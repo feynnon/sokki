@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Esperando a Google…",
       "gmailDisconnect": "Desconectar",
       "gmailContinue": "Continuar a Google",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "sentAt": "a las {{time}}",
+      "namedLater": "Nombrados después",
+      "resend": "Enviar ahora",
+      "notSent": "No recibieron nada",
+      "why": {
+        "me": "tú",
+        "declined": "rechazó",
+        "objected": "no quiere correos",
+        "not_a_person": "no es una persona",
+        "no_address": "sin dirección",
+        "no_name": "aún sin nombre"
+      },
+      "held": "Resumen y tareas",
+      "heldTranscript": "Resumen, tareas, transcripción (archivo)",
+      "transcript": "Adjuntar la transcripción",
+      "transcriptHint": "Como archivo de texto en el mismo correo."
     },
     "notes": {
       "label": "Tus notas",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "No se pudo guardar",
-    "mailsTo": "Recibe las notas en {{email}}"
+    "mailsTo": "Recibe las notas en {{email}}",
+    "noMailNoName": "No recibe las notas: aún sin nombre",
+    "noMailNoAddress": "No recibe las notas: sin dirección",
+    "namePlaceholder": "Escribe un nombre …",
+    "alsoHere": "también habla aquí",
+    "keptOnClose": "Intro, Esc o un clic fuera lo guarda.",
+    "merged": "{{from}} ahora es {{to}}.",
+    "learned": "Voz aprendida.",
+    "notLearnedCloser": "Suena más a {{name}}: no aprendido.",
+    "notLearnedShort": "Demasiado corto para aprender.",
+    "undo": "Deshacer",
+    "itsYou": "tú",
+    "create": "Agregar"
   }
 }

@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Google को प्रतीक्षा…",
       "gmailDisconnect": "विच्छेद गर्नुहोस्",
       "gmailContinue": "Google मा जारी राख्नुहोस्",
-      "cancel": "रद्द गर्नुहोस्"
+      "cancel": "रद्द गर्नुहोस्",
+      "sentAt": "{{time}} बजे",
+      "namedLater": "पछि नाम दिइएका",
+      "resend": "अहिले पठाउनुहोस्",
+      "notSent": "केही पाएनन्",
+      "why": {
+        "me": "तपाईं",
+        "declined": "अस्वीकार गर्नुभयो",
+        "objected": "इमेल चाहँदैन",
+        "not_a_person": "व्यक्ति होइन",
+        "no_address": "ठेगाना छैन",
+        "no_name": "अझै नाम छैन"
+      },
+      "held": "सारांश र कामहरू",
+      "heldTranscript": "सारांश, कामहरू, ट्रान्सक्रिप्ट (फाइल)",
+      "transcript": "ट्रान्सक्रिप्ट संलग्न गर्नुहोस्",
+      "transcriptHint": "उही इमेलमा टेक्स्ट फाइलको रूपमा।"
     },
     "notes": {
       "label": "तपाईंका नोटहरू",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "सुरक्षित गर्न सकिएन",
-    "mailsTo": "{{email}} मा नोटहरू पाउँछ"
+    "mailsTo": "{{email}} मा नोटहरू पाउँछ",
+    "noMailNoName": "नोटहरू पाउँदैन: अझै नाम छैन",
+    "noMailNoAddress": "नोटहरू पाउँदैन: ठेगाना छैन",
+    "namePlaceholder": "नाम लेख्नुहोस् …",
+    "alsoHere": "यहाँ पनि बोल्छ",
+    "keptOnClose": "Enter, Esc वा बाहिर क्लिकले सुरक्षित गर्छ।",
+    "merged": "{{from}} अब {{to}} हो।",
+    "learned": "आवाज सिकियो।",
+    "notLearnedCloser": "{{name}} जस्तो बढी सुनिन्छ: सिकिएन।",
+    "notLearnedShort": "सिक्न धेरै छोटो।",
+    "undo": "पूर्ववत् गर्नुहोस्",
+    "itsYou": "तपाईं",
+    "create": "थप्नुहोस्"
   }
 }

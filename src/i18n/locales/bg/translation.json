@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Чака се Google …",
       "gmailDisconnect": "Прекъсни връзката",
       "gmailContinue": "Продължи към Google",
-      "cancel": "Отказ"
+      "cancel": "Отказ",
+      "sentAt": "в {{time}}",
+      "namedLater": "Назовани по-късно",
+      "resend": "Изпрати сега",
+      "notSent": "Не получиха нищо",
+      "why": {
+        "me": "вие",
+        "declined": "отказа",
+        "objected": "не иска имейли",
+        "not_a_person": "не е човек",
+        "no_address": "няма адрес",
+        "no_name": "още без име"
+      },
+      "held": "Резюме и задачи",
+      "heldTranscript": "Резюме, задачи, транскрипция (файл)",
+      "transcript": "Прикачи транскрипцията",
+      "transcriptHint": "Като текстов файл в същия имейл."
     },
     "notes": {
       "label": "Твоите бележки",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Неуспешно запазване",
-    "mailsTo": "Получава бележките на {{email}}"
+    "mailsTo": "Получава бележките на {{email}}",
+    "noMailNoName": "Не получава бележки: още без име",
+    "noMailNoAddress": "Не получава бележки: няма адрес",
+    "namePlaceholder": "Въведете име …",
+    "alsoHere": "говори и тук",
+    "keptOnClose": "Enter, Esc или клик встрани запазва.",
+    "merged": "{{from}} вече е {{to}}.",
+    "learned": "Гласът е научен.",
+    "notLearnedCloser": "Звучи повече като {{name}}: не е научен.",
+    "notLearnedShort": "Твърде кратко за учене.",
+    "undo": "Отмени",
+    "itsYou": "вие",
+    "create": "Добави"
   }
 }

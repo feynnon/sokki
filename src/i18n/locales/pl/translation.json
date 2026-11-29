@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Czekam na Google …",
       "gmailDisconnect": "Rozłącz",
       "gmailContinue": "Przejdź do Google",
-      "cancel": "Anuluj"
+      "cancel": "Anuluj",
+      "sentAt": "o {{time}}",
+      "namedLater": "Nazwani później",
+      "resend": "Wyślij teraz",
+      "notSent": "Nic nie dostali",
+      "why": {
+        "me": "ty",
+        "declined": "odmówił(a)",
+        "objected": "nie chce maili",
+        "not_a_person": "to nie osoba",
+        "no_address": "brak adresu",
+        "no_name": "jeszcze bez imienia"
+      },
+      "held": "Podsumowanie i zadania",
+      "heldTranscript": "Podsumowanie, zadania, transkrypcja (plik)",
+      "transcript": "Dołącz transkrypcję",
+      "transcriptHint": "Jako plik tekstowy w tym samym mailu."
     },
     "notes": {
       "label": "Twoje notatki",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Nie udało się zapisać",
-    "mailsTo": "Dostaje notatki na {{email}}"
+    "mailsTo": "Dostaje notatki na {{email}}",
+    "noMailNoName": "Nie dostaje notatek: jeszcze bez imienia",
+    "noMailNoAddress": "Nie dostaje notatek: brak adresu",
+    "namePlaceholder": "Wpisz imię …",
+    "alsoHere": "mówi też tutaj",
+    "keptOnClose": "Enter, Esc lub kliknięcie obok zapisuje.",
+    "merged": "{{from}} to teraz {{to}}.",
+    "learned": "Głos nauczony.",
+    "notLearnedCloser": "Brzmi bardziej jak {{name}}: nie nauczono.",
+    "notLearnedShort": "Za krótkie, by się nauczyć.",
+    "undo": "Cofnij",
+    "itsYou": "ty",
+    "create": "Dodaj"
   }
 }

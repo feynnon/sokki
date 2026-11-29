@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Väntar på Google …",
       "gmailDisconnect": "Koppla från",
       "gmailContinue": "Fortsätt till Google",
-      "cancel": "Avbryt"
+      "cancel": "Avbryt",
+      "sentAt": "kl. {{time}}",
+      "namedLater": "Namngivna efteråt",
+      "resend": "Skicka nu",
+      "notSent": "Fick inget",
+      "why": {
+        "me": "du",
+        "declined": "tackade nej",
+        "objected": "vill inte ha mejl",
+        "not_a_person": "inte en person",
+        "no_address": "ingen adress",
+        "no_name": "inget namn än"
+      },
+      "held": "Sammanfattning och uppgifter",
+      "heldTranscript": "Sammanfattning, uppgifter, transkript (fil)",
+      "transcript": "Bifoga transkriptet",
+      "transcriptHint": "Som textfil i samma mejl."
     },
     "notes": {
       "label": "Dina anteckningar",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Kunde inte spara",
-    "mailsTo": "Får anteckningarna till {{email}}"
+    "mailsTo": "Får anteckningarna till {{email}}",
+    "noMailNoName": "Får inga anteckningar: inget namn än",
+    "noMailNoAddress": "Får inga anteckningar: ingen adress",
+    "namePlaceholder": "Skriv ett namn …",
+    "alsoHere": "pratar här också",
+    "keptOnClose": "Retur, Esc eller ett klick utanför sparar.",
+    "merged": "{{from}} är nu {{to}}.",
+    "learned": "Rösten inlärd.",
+    "notLearnedCloser": "Låter mer som {{name}}: inte inlärd.",
+    "notLearnedShort": "För kort för att lära av.",
+    "undo": "Ångra",
+    "itsYou": "du",
+    "create": "Lägg till"
   }
 }

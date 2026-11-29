@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Google を待っています…",
       "gmailDisconnect": "接続解除",
       "gmailContinue": "Google へ進む",
-      "cancel": "キャンセル"
+      "cancel": "キャンセル",
+      "sentAt": "{{time}}",
+      "namedLater": "あとから名前を付けた人",
+      "resend": "今すぐ送信",
+      "notSent": "届いていない人",
+      "why": {
+        "me": "あなた",
+        "declined": "辞退",
+        "objected": "メール不要",
+        "not_a_person": "人ではない",
+        "no_address": "アドレスなし",
+        "no_name": "名前がまだない"
+      },
+      "held": "要約とアクションアイテム",
+      "heldTranscript": "要約、アクションアイテム、文字起こし（ファイル）",
+      "transcript": "文字起こしを添付",
+      "transcriptHint": "同じメールにテキストファイルとして。"
     },
     "notes": {
       "label": "自分のメモ",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "保存できませんでした",
-    "mailsTo": "{{email}} にノートが届きます"
+    "mailsTo": "{{email}} にノートが届きます",
+    "noMailNoName": "ノートは届きません：名前がまだありません",
+    "noMailNoAddress": "ノートは届きません：アドレスがありません",
+    "namePlaceholder": "名前を入力 …",
+    "alsoHere": "ここでも話しています",
+    "keptOnClose": "Enter、Esc、または外側のクリックで保存します。",
+    "merged": "{{from}} は {{to}} になりました。",
+    "learned": "声を学習しました。",
+    "notLearnedCloser": "{{name}} に近い声です：学習しませんでした。",
+    "notLearnedShort": "短すぎて学習できません。",
+    "undo": "元に戻す",
+    "itsYou": "あなた",
+    "create": "追加"
   }
 }

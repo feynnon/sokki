@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Čeká se na Google …",
       "gmailDisconnect": "Odpojit",
       "gmailContinue": "Pokračovat na Google",
-      "cancel": "Zrušit"
+      "cancel": "Zrušit",
+      "sentAt": "v {{time}}",
+      "namedLater": "Pojmenováni později",
+      "resend": "Odeslat teď",
+      "notSent": "Nedostali nic",
+      "why": {
+        "me": "vy",
+        "declined": "odmítl(a)",
+        "objected": "nechce e-maily",
+        "not_a_person": "není osoba",
+        "no_address": "bez adresy",
+        "no_name": "zatím bez jména"
+      },
+      "held": "Shrnutí a úkoly",
+      "heldTranscript": "Shrnutí, úkoly, přepis (soubor)",
+      "transcript": "Přiložit přepis",
+      "transcriptHint": "Jako textový soubor ve stejném e-mailu."
     },
     "notes": {
       "label": "Tvoje poznámky",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Nelze uložit",
-    "mailsTo": "Dostává poznámky na {{email}}"
+    "mailsTo": "Dostává poznámky na {{email}}",
+    "noMailNoName": "Nedostává poznámky: zatím bez jména",
+    "noMailNoAddress": "Nedostává poznámky: bez adresy",
+    "namePlaceholder": "Zadejte jméno …",
+    "alsoHere": "mluví i tady",
+    "keptOnClose": "Enter, Esc nebo kliknutí vedle uloží.",
+    "merged": "{{from}} je teď {{to}}.",
+    "learned": "Hlas naučen.",
+    "notLearnedCloser": "Zní spíš jako {{name}}: nenaučeno.",
+    "notLearnedShort": "Příliš krátké na učení.",
+    "undo": "Zpět",
+    "itsYou": "vy",
+    "create": "Přidat"
   }
 }

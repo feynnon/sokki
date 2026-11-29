@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Menunggu Google…",
       "gmailDisconnect": "Putuskan",
       "gmailContinue": "Lanjut ke Google",
-      "cancel": "Batal"
+      "cancel": "Batal",
+      "sentAt": "pukul {{time}}",
+      "namedLater": "Dinamai kemudian",
+      "resend": "Kirim sekarang",
+      "notSent": "Tidak menerima apa pun",
+      "why": {
+        "me": "Anda",
+        "declined": "menolak",
+        "objected": "tidak mau email",
+        "not_a_person": "bukan orang",
+        "no_address": "tidak ada alamat",
+        "no_name": "belum bernama"
+      },
+      "held": "Ringkasan dan tindak lanjut",
+      "heldTranscript": "Ringkasan, tindak lanjut, transkrip (file)",
+      "transcript": "Lampirkan transkrip",
+      "transcriptHint": "Sebagai file teks di email yang sama."
     },
     "notes": {
       "label": "Catatanmu",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Tidak dapat menyimpan",
-    "mailsTo": "Menerima catatan di {{email}}"
+    "mailsTo": "Menerima catatan di {{email}}",
+    "noMailNoName": "Tidak menerima catatan: belum bernama",
+    "noMailNoAddress": "Tidak menerima catatan: tidak ada alamat",
+    "namePlaceholder": "Ketik nama …",
+    "alsoHere": "juga bicara di sini",
+    "keptOnClose": "Enter, Esc, atau klik di luar menyimpannya.",
+    "merged": "{{from}} sekarang {{to}}.",
+    "learned": "Suara dipelajari.",
+    "notLearnedCloser": "Lebih mirip {{name}}: tidak dipelajari.",
+    "notLearnedShort": "Terlalu pendek untuk dipelajari.",
+    "undo": "Urungkan",
+    "itsYou": "Anda",
+    "create": "Tambah"
   }
 }

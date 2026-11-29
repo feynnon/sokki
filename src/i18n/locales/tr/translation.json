@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Google bekleniyor…",
       "gmailDisconnect": "Bağlantıyı kes",
       "gmailContinue": "Google'a devam et",
-      "cancel": "İptal"
+      "cancel": "İptal",
+      "sentAt": "{{time}} saatinde",
+      "namedLater": "Sonradan adlandırılanlar",
+      "resend": "Şimdi gönder",
+      "notSent": "Hiçbir şey almadı",
+      "why": {
+        "me": "siz",
+        "declined": "reddetti",
+        "objected": "e-posta istemiyor",
+        "not_a_person": "bir kişi değil",
+        "no_address": "adres yok",
+        "no_name": "henüz adı yok"
+      },
+      "held": "Özet ve görevler",
+      "heldTranscript": "Özet, görevler, transkript (dosya)",
+      "transcript": "Transkripti ekle",
+      "transcriptHint": "Aynı e-postada metin dosyası olarak."
     },
     "notes": {
       "label": "Notların",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Kaydedilemedi",
-    "mailsTo": "Notları {{email}} adresine alır"
+    "mailsTo": "Notları {{email}} adresine alır",
+    "noMailNoName": "Not almıyor: henüz adı yok",
+    "noMailNoAddress": "Not almıyor: adres yok",
+    "namePlaceholder": "Bir ad yazın …",
+    "alsoHere": "burada da konuşuyor",
+    "keptOnClose": "Enter, Esc veya dışarı tıklamak kaydeder.",
+    "merged": "{{from}} artık {{to}}.",
+    "learned": "Ses öğrenildi.",
+    "notLearnedCloser": "Daha çok {{name}} gibi: öğrenilmedi.",
+    "notLearnedShort": "Öğrenmek için çok kısa.",
+    "undo": "Geri al",
+    "itsYou": "siz",
+    "create": "Ekle"
   }
 }

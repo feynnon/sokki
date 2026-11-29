@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Venter på Google …",
       "gmailDisconnect": "Afbryd forbindelse",
       "gmailContinue": "Fortsæt til Google",
-      "cancel": "Annuller"
+      "cancel": "Annuller",
+      "sentAt": "kl. {{time}}",
+      "namedLater": "Navngivet bagefter",
+      "resend": "Send nu",
+      "notSent": "Fik intet",
+      "why": {
+        "me": "dig",
+        "declined": "har meldt afbud",
+        "objected": "vil ikke have mails",
+        "not_a_person": "ikke en person",
+        "no_address": "ingen adresse",
+        "no_name": "intet navn endnu"
+      },
+      "held": "Resumé og opgaver",
+      "heldTranscript": "Resumé, opgaver, transskription (fil)",
+      "transcript": "Vedhæft transskriptionen",
+      "transcriptHint": "Som tekstfil i samme mail."
     },
     "notes": {
       "label": "Dine noter",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Kunne ikke gemme",
-    "mailsTo": "Får noterne på {{email}}"
+    "mailsTo": "Får noterne på {{email}}",
+    "noMailNoName": "Får ingen noter: intet navn endnu",
+    "noMailNoAddress": "Får ingen noter: ingen adresse",
+    "namePlaceholder": "Skriv et navn …",
+    "alsoHere": "taler også her",
+    "keptOnClose": "Enter, Esc eller et klik ved siden af gemmer.",
+    "merged": "{{from}} er nu {{to}}.",
+    "learned": "Stemme lært.",
+    "notLearnedCloser": "Lyder mere som {{name}}: ikke lært.",
+    "notLearnedShort": "For kort til at lære af.",
+    "undo": "Fortryd",
+    "itsYou": "dig",
+    "create": "Tilføj"
   }
 }

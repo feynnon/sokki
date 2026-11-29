@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Wachten op Google…",
       "gmailDisconnect": "Verbinding verbreken",
       "gmailContinue": "Verder naar Google",
-      "cancel": "Annuleren"
+      "cancel": "Annuleren",
+      "sentAt": "om {{time}}",
+      "namedLater": "Later benoemd",
+      "resend": "Nu versturen",
+      "notSent": "Niets ontvangen",
+      "why": {
+        "me": "jij",
+        "declined": "heeft afgezegd",
+        "objected": "wil geen mail",
+        "not_a_person": "geen persoon",
+        "no_address": "geen adres",
+        "no_name": "nog geen naam"
+      },
+      "held": "Samenvatting en actiepunten",
+      "heldTranscript": "Samenvatting, actiepunten, transcript (bestand)",
+      "transcript": "Transcript bijvoegen",
+      "transcriptHint": "Als tekstbestand bij dezelfde mail."
     },
     "notes": {
       "label": "Jouw notities",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Kon niet opslaan",
-    "mailsTo": "Krijgt de notities op {{email}}"
+    "mailsTo": "Krijgt de notities op {{email}}",
+    "noMailNoName": "Krijgt geen notities: nog geen naam",
+    "noMailNoAddress": "Krijgt geen notities: geen adres",
+    "namePlaceholder": "Typ een naam …",
+    "alsoHere": "spreekt hier ook",
+    "keptOnClose": "Enter, Esc of ernaast klikken bewaart het.",
+    "merged": "{{from}} is nu {{to}}.",
+    "learned": "Stem bijgeleerd.",
+    "notLearnedCloser": "Klinkt meer als {{name}}: niet bijgeleerd.",
+    "notLearnedShort": "Te kort om van te leren.",
+    "undo": "Ongedaan maken",
+    "itsYou": "jij",
+    "create": "Toevoegen"
   }
 }

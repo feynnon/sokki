@@ -1341,7 +1341,23 @@
       "gmailWaiting": "正在等待 Google…",
       "gmailDisconnect": "断开连接",
       "gmailContinue": "继续前往 Google",
-      "cancel": "取消"
+      "cancel": "取消",
+      "sentAt": "{{time}}",
+      "namedLater": "之后命名",
+      "resend": "立即发送",
+      "notSent": "未收到",
+      "why": {
+        "me": "你",
+        "declined": "已拒绝",
+        "objected": "不想收邮件",
+        "not_a_person": "不是人",
+        "no_address": "没有地址",
+        "no_name": "还没有名字"
+      },
+      "held": "摘要和待办事项",
+      "heldTranscript": "摘要、待办事项、转录（文件）",
+      "transcript": "附上转录",
+      "transcriptHint": "作为同一封邮件中的文本文件。"
     },
     "notes": {
       "label": "我的笔记",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "无法保存",
-    "mailsTo": "笔记发送至 {{email}}"
+    "mailsTo": "笔记发送至 {{email}}",
+    "noMailNoName": "收不到笔记：还没有名字",
+    "noMailNoAddress": "收不到笔记：没有地址",
+    "namePlaceholder": "输入名字 …",
+    "alsoHere": "也在这里发言",
+    "keptOnClose": "按 Enter、Esc 或点击旁边即可保存。",
+    "merged": "{{from}} 现在是 {{to}}。",
+    "learned": "已学习声音。",
+    "notLearnedCloser": "更像 {{name}}：未学习。",
+    "notLearnedShort": "太短，无法学习。",
+    "undo": "撤销",
+    "itsYou": "你",
+    "create": "添加"
   }
 }

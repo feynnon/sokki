@@ -1341,7 +1341,23 @@
       "gmailWaiting": "ממתין ל-Google…",
       "gmailDisconnect": "ניתוק",
       "gmailContinue": "המשך ל-Google",
-      "cancel": "ביטול"
+      "cancel": "ביטול",
+      "sentAt": "ב-{{time}}",
+      "namedLater": "קיבלו שם אחר כך",
+      "resend": "שלח עכשיו",
+      "notSent": "לא קיבלו כלום",
+      "why": {
+        "me": "אתה",
+        "declined": "דחה",
+        "objected": "לא רוצה דוא״ל",
+        "not_a_person": "לא אדם",
+        "no_address": "אין כתובת",
+        "no_name": "עדיין בלי שם"
+      },
+      "held": "סיכום ומשימות",
+      "heldTranscript": "סיכום, משימות, תמליל (קובץ)",
+      "transcript": "צרף את התמליל",
+      "transcriptHint": "כקובץ טקסט באותו דוא״ל."
     },
     "notes": {
       "label": "ההערות שלך",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "לא ניתן לשמור",
-    "mailsTo": "מקבל את הסיכום ב-{{email}}"
+    "mailsTo": "מקבל את הסיכום ב-{{email}}",
+    "noMailNoName": "לא מקבל את הסיכום: עדיין בלי שם",
+    "noMailNoAddress": "לא מקבל את הסיכום: אין כתובת",
+    "namePlaceholder": "הקלד שם …",
+    "alsoHere": "מדבר גם כאן",
+    "keptOnClose": "Enter, Esc או לחיצה מחוץ שומרים.",
+    "merged": "{{from}} הוא עכשיו {{to}}.",
+    "learned": "הקול נלמד.",
+    "notLearnedCloser": "נשמע יותר כמו {{name}}: לא נלמד.",
+    "notLearnedShort": "קצר מדי ללמידה.",
+    "undo": "בטל",
+    "itsYou": "אתה",
+    "create": "הוסף"
   }
 }

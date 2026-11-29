@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Đang chờ Google…",
       "gmailDisconnect": "Ngắt kết nối",
       "gmailContinue": "Tiếp tục với Google",
-      "cancel": "Hủy"
+      "cancel": "Hủy",
+      "sentAt": "lúc {{time}}",
+      "namedLater": "Đặt tên sau đó",
+      "resend": "Gửi ngay",
+      "notSent": "Không nhận được gì",
+      "why": {
+        "me": "bạn",
+        "declined": "đã từ chối",
+        "objected": "không muốn nhận email",
+        "not_a_person": "không phải người",
+        "no_address": "không có địa chỉ",
+        "no_name": "chưa có tên"
+      },
+      "held": "Bản tóm tắt và việc cần làm",
+      "heldTranscript": "Bản tóm tắt, việc cần làm, bản ghi (tệp)",
+      "transcript": "Đính kèm bản ghi",
+      "transcriptHint": "Dưới dạng tệp văn bản trong cùng email."
     },
     "notes": {
       "label": "Ghi chú của bạn",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Không thể lưu",
-    "mailsTo": "Nhận ghi chú tại {{email}}"
+    "mailsTo": "Nhận ghi chú tại {{email}}",
+    "noMailNoName": "Không nhận ghi chú: chưa có tên",
+    "noMailNoAddress": "Không nhận ghi chú: không có địa chỉ",
+    "namePlaceholder": "Nhập tên …",
+    "alsoHere": "cũng nói ở đây",
+    "keptOnClose": "Enter, Esc hoặc bấm ra ngoài sẽ lưu.",
+    "merged": "{{from}} giờ là {{to}}.",
+    "learned": "Đã học giọng nói.",
+    "notLearnedCloser": "Nghe giống {{name}} hơn: chưa học.",
+    "notLearnedShort": "Quá ngắn để học.",
+    "undo": "Hoàn tác",
+    "itsYou": "bạn",
+    "create": "Thêm"
   }
 }

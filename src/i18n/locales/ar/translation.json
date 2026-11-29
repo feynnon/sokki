@@ -1341,7 +1341,23 @@
       "gmailWaiting": "في انتظار Google…",
       "gmailDisconnect": "قطع الربط",
       "gmailContinue": "المتابعة إلى Google",
-      "cancel": "إلغاء"
+      "cancel": "إلغاء",
+      "sentAt": "الساعة {{time}}",
+      "namedLater": "سُمّوا لاحقًا",
+      "resend": "أرسل الآن",
+      "notSent": "لم يتلقوا شيئًا",
+      "why": {
+        "me": "أنت",
+        "declined": "اعتذر",
+        "objected": "لا يريد رسائل",
+        "not_a_person": "ليس شخصًا",
+        "no_address": "لا يوجد عنوان",
+        "no_name": "بلا اسم بعد"
+      },
+      "held": "الملخص والمهام",
+      "heldTranscript": "الملخص والمهام والنص المفرغ (ملف)",
+      "transcript": "أرفق النص المفرغ",
+      "transcriptHint": "كملف نصي في الرسالة نفسها."
     },
     "notes": {
       "label": "ملاحظاتك",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "تعذّر الحفظ",
-    "mailsTo": "يتلقى الملاحظات على {{email}}"
+    "mailsTo": "يتلقى الملاحظات على {{email}}",
+    "noMailNoName": "لا يتلقى الملاحظات: بلا اسم بعد",
+    "noMailNoAddress": "لا يتلقى الملاحظات: لا يوجد عنوان",
+    "namePlaceholder": "اكتب اسمًا …",
+    "alsoHere": "يتحدث هنا أيضًا",
+    "keptOnClose": "Enter أو Esc أو النقر خارجًا يحفظه.",
+    "merged": "{{from}} أصبح الآن {{to}}.",
+    "learned": "تم تعلّم الصوت.",
+    "notLearnedCloser": "يشبه {{name}} أكثر: لم يُتعلَّم.",
+    "notLearnedShort": "أقصر من أن يُتعلَّم منه.",
+    "undo": "تراجع",
+    "itsYou": "أنت",
+    "create": "إضافة"
   }
 }

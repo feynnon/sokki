@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Google을 기다리는 중…",
       "gmailDisconnect": "연결 해제",
       "gmailContinue": "Google로 계속",
-      "cancel": "취소"
+      "cancel": "취소",
+      "sentAt": "{{time}}",
+      "namedLater": "나중에 이름 붙임",
+      "resend": "지금 보내기",
+      "notSent": "받지 못함",
+      "why": {
+        "me": "나",
+        "declined": "거절함",
+        "objected": "메일 원치 않음",
+        "not_a_person": "사람이 아님",
+        "no_address": "주소 없음",
+        "no_name": "아직 이름 없음"
+      },
+      "held": "요약과 할 일",
+      "heldTranscript": "요약, 할 일, 녹취록(파일)",
+      "transcript": "녹취록 첨부",
+      "transcriptHint": "같은 메일에 텍스트 파일로."
     },
     "notes": {
       "label": "내 메모",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "저장할 수 없음",
-    "mailsTo": "{{email}}(으)로 노트를 받습니다"
+    "mailsTo": "{{email}}(으)로 노트를 받습니다",
+    "noMailNoName": "노트를 받지 않음: 아직 이름 없음",
+    "noMailNoAddress": "노트를 받지 않음: 주소 없음",
+    "namePlaceholder": "이름 입력 …",
+    "alsoHere": "여기서도 말함",
+    "keptOnClose": "Enter, Esc 또는 바깥을 클릭하면 저장됩니다.",
+    "merged": "{{from}}은(는) 이제 {{to}}입니다.",
+    "learned": "목소리를 학습했습니다.",
+    "notLearnedCloser": "{{name}}에 더 가깝습니다: 학습하지 않음.",
+    "notLearnedShort": "너무 짧아 학습할 수 없습니다.",
+    "undo": "실행 취소",
+    "itsYou": "나",
+    "create": "추가"
   }
 }

@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Чекаємо на Google…",
       "gmailDisconnect": "Відключити",
       "gmailContinue": "Продовжити в Google",
-      "cancel": "Скасувати"
+      "cancel": "Скасувати",
+      "sentAt": "о {{time}}",
+      "namedLater": "Названі пізніше",
+      "resend": "Надіслати зараз",
+      "notSent": "Нічого не отримали",
+      "why": {
+        "me": "ви",
+        "declined": "відмовився(-лась)",
+        "objected": "не хоче листів",
+        "not_a_person": "не людина",
+        "no_address": "немає адреси",
+        "no_name": "ще без імені"
+      },
+      "held": "Підсумок і завдання",
+      "heldTranscript": "Підсумок, завдання, транскрипт (файл)",
+      "transcript": "Додати транскрипт",
+      "transcriptHint": "Текстовим файлом у тому самому листі."
     },
     "notes": {
       "label": "Твої нотатки",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Не вдалося зберегти",
-    "mailsTo": "Отримує нотатки на {{email}}"
+    "mailsTo": "Отримує нотатки на {{email}}",
+    "noMailNoName": "Не отримує нотатки: ще без імені",
+    "noMailNoAddress": "Не отримує нотатки: немає адреси",
+    "namePlaceholder": "Введіть ім’я …",
+    "alsoHere": "говорить і тут",
+    "keptOnClose": "Enter, Esc або клік поруч зберігає.",
+    "merged": "{{from}} тепер — {{to}}.",
+    "learned": "Голос вивчено.",
+    "notLearnedCloser": "Більше схоже на {{name}}: не вивчено.",
+    "notLearnedShort": "Закоротко, щоб вивчити.",
+    "undo": "Скасувати",
+    "itsYou": "ви",
+    "create": "Додати"
   }
 }

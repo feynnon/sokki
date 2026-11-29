@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Ждём Google …",
       "gmailDisconnect": "Отключить",
       "gmailContinue": "Перейти в Google",
-      "cancel": "Отмена"
+      "cancel": "Отмена",
+      "sentAt": "в {{time}}",
+      "namedLater": "Названы позже",
+      "resend": "Отправить сейчас",
+      "notSent": "Ничего не получили",
+      "why": {
+        "me": "вы",
+        "declined": "отказался(-ась)",
+        "objected": "не хочет писем",
+        "not_a_person": "не человек",
+        "no_address": "нет адреса",
+        "no_name": "пока без имени"
+      },
+      "held": "Сводка и задачи",
+      "heldTranscript": "Сводка, задачи, расшифровка (файл)",
+      "transcript": "Приложить расшифровку",
+      "transcriptHint": "Текстовым файлом в том же письме."
     },
     "notes": {
       "label": "Твои заметки",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Не удалось сохранить",
-    "mailsTo": "Получает заметки на {{email}}"
+    "mailsTo": "Получает заметки на {{email}}",
+    "noMailNoName": "Не получает заметки: пока без имени",
+    "noMailNoAddress": "Не получает заметки: нет адреса",
+    "namePlaceholder": "Введите имя …",
+    "alsoHere": "говорит и здесь",
+    "keptOnClose": "Enter, Esc или клик мимо сохраняет.",
+    "merged": "{{from}} теперь — {{to}}.",
+    "learned": "Голос выучен.",
+    "notLearnedCloser": "Больше похоже на {{name}}: не выучено.",
+    "notLearnedShort": "Слишком коротко, чтобы выучить.",
+    "undo": "Отменить",
+    "itsYou": "вы",
+    "create": "Добавить"
   }
 }

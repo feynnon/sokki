@@ -1341,7 +1341,23 @@
       "gmailWaiting": "Esperant Google…",
       "gmailDisconnect": "Desconnecta",
       "gmailContinue": "Continua a Google",
-      "cancel": "Cancel·la"
+      "cancel": "Cancel·la",
+      "sentAt": "a les {{time}}",
+      "namedLater": "Anomenats després",
+      "resend": "Envia ara",
+      "notSent": "No han rebut res",
+      "why": {
+        "me": "tu",
+        "declined": "ha declinat",
+        "objected": "no vol correus",
+        "not_a_person": "no és una persona",
+        "no_address": "sense adreça",
+        "no_name": "encara sense nom"
+      },
+      "held": "Resum i tasques",
+      "heldTranscript": "Resum, tasques, transcripció (fitxer)",
+      "transcript": "Adjunta la transcripció",
+      "transcriptHint": "Com a fitxer de text al mateix correu."
     },
     "notes": {
       "label": "Les teves notes",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "No s'ha pogut desar",
-    "mailsTo": "Rep les notes a {{email}}"
+    "mailsTo": "Rep les notes a {{email}}",
+    "noMailNoName": "No rep les notes: encara sense nom",
+    "noMailNoAddress": "No rep les notes: sense adreça",
+    "namePlaceholder": "Escriviu un nom …",
+    "alsoHere": "també parla aquí",
+    "keptOnClose": "Retorn, Esc o un clic fora ho desa.",
+    "merged": "{{from}} ara és {{to}}.",
+    "learned": "Veu apresa.",
+    "notLearnedCloser": "S’assembla més a {{name}}: no après.",
+    "notLearnedShort": "Massa curt per aprendre’n.",
+    "undo": "Desfés",
+    "itsYou": "tu",
+    "create": "Afegeix"
   }
 }

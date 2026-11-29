@@ -1341,7 +1341,23 @@
       "gmailWaiting": "正在等待 Google…",
       "gmailDisconnect": "中斷連結",
       "gmailContinue": "繼續前往 Google",
-      "cancel": "取消"
+      "cancel": "取消",
+      "sentAt": "{{time}}",
+      "namedLater": "之後命名",
+      "resend": "立即寄送",
+      "notSent": "未收到",
+      "why": {
+        "me": "你",
+        "declined": "已婉拒",
+        "objected": "不想收郵件",
+        "not_a_person": "不是人",
+        "no_address": "沒有地址",
+        "no_name": "還沒有名字"
+      },
+      "held": "摘要和待辦事項",
+      "heldTranscript": "摘要、待辦事項、逐字稿（檔案）",
+      "transcript": "附上逐字稿",
+      "transcriptHint": "以同一封郵件中的文字檔附上。"
     },
     "notes": {
       "label": "我的筆記",
@@ -1664,6 +1680,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "無法儲存",
-    "mailsTo": "筆記寄至 {{email}}"
+    "mailsTo": "筆記寄至 {{email}}",
+    "noMailNoName": "收不到筆記：還沒有名字",
+    "noMailNoAddress": "收不到筆記：沒有地址",
+    "namePlaceholder": "輸入名字 …",
+    "alsoHere": "也在這裡發言",
+    "keptOnClose": "按 Enter、Esc 或點擊旁邊即可儲存。",
+    "merged": "{{from}} 現在是 {{to}}。",
+    "learned": "已學習聲音。",
+    "notLearnedCloser": "更像 {{name}}：未學習。",
+    "notLearnedShort": "太短，無法學習。",
+    "undo": "復原",
+    "itsYou": "你",
+    "create": "新增"
   }
 }

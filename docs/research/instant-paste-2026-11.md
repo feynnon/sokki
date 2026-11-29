@@ -38,6 +38,10 @@ By length (median, first paste / edit): up to 30 words 0.21 / 1.82 s; 30–60 wo
 - **Slack, Claude, Notes.** Not in the lab (real accounts and notes). Each instant paste logs its outcome (`Instant paste: …`), so a few days of Robin's use will show how often the edit is skipped there.
 - **Unit tests** (`tail.rs`): the edit replaces only the changed words, leaves the field when the person typed on, moved the cursor, selected text or sent the message, and copes with one line break shown for a blank line, emoji and umlauts.
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Robin picked 2 (a small pill until the end is cleaned), 26 Nov 2026. Not picked: 1 (nothing on screen), 3 (the panel stays open), 4 (a hint afterwards).
+
 ## Sources
 
 - Replay logs: private, `reports/Sokki eval data/live-vs-final/logs8` (instant paste) and `logs5` (one paste, 30-word pieces).

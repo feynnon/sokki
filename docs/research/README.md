@@ -44,6 +44,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 | `memory-index-recall-2026-11.md` | The index's keyword search on a made-up German set: whole words (FTS5 unicode61) vs trigram vs both, recall@1/@5 and MRR per category (compound parts, inflections, no umlauts, English↔German). Why `sokki search` fuses both. |
 | `screen-recording-size-2026-11.md` | "Meeting with screen" file size: resolution (native to 720 lines), frame rate, HEVC vs H.264, constant quality vs bit rate, read back with OCR on made-up 11/12 pt screens. 26.4 → 0.27 MB per minute at 1080 lines, 2 fps, quality 0.5. Why the videos had no sound (FLAC header). |
 | `agent-readability-2026-11.md` | What AI assistants could learn about Sokki from sokki.org and GitHub (27 Nov 2026): five agent-style searches (Sokki named in none), site files before and after (llms.txt, JSON-LD, sitemap, robots.txt), `sokki ask` failing on default installs, and a sourced comparison with Granola, Superwhisper, Otter and Fathom. |
+| `design-decisions-2026-11.md` | Decided designs without a note of their own (pill, opening the meeting from the pill, newest live text, setting details, phone sharing, the dropped guest mail), recorded when their boards left the design canvas (29 Nov 2026). Features with a note list their dropped designs there under "Designs not picked". |
 
 ## Decisions these measurements support (Nov 2026)
 

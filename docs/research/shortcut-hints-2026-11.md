@@ -57,3 +57,9 @@ overview (`ShortcutKeys`). On Linux, Super showed as "⊞".
 Apple's Return glyph from text (images only; ↩ is the usual convention),
 Linear's hover delay, whether Superhuman's hints fade, tooltip shortcuts in
 Notion, Arc, VS Code.
+
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Robin picked A (key as a chip inside the button), 29 Nov 2026; the rule is `docs/design/shortcuts.md`.
+
+Not picked: B (key quietly beside the button), C (action bar at the bottom, Raycast-style), D (form with a sentence, key only in the tooltip).

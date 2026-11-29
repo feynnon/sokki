@@ -90,6 +90,14 @@ Robin's picks on the canvas, after two rounds of four versions each:
   - Two lines got the same fact ("without Apple Pay") because the additions overlap across lines.
   - Every line got the full 3 additions; whether 3 is too many needs real meetings.
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+- Round 1, A notepad, B at the pill, C beside the live text, D notes become headings (26 Nov): all dropped. Robin: "ich mag keins davon. Ich will auch das Live-Transkript sehen können."
+- Round 2, picked 1 side by side. 2 switch between notes and live text, 3 Sokki makes room, 4 in the timeline: not picked.
+- Copying, picked 1 "as today" (Robin: "Eher wie heute lassen"). 2 in the view switch, 3 one button, 4 at the text: not picked.
+- Toolbar buttons, picked C filled, with icons. A quiet, B grouped, D icons only: not picked (Robin: the old ones "sehen als Buttons einfach komisch aus").
+- Where notes live, picked C folders (All · Meetings · Only notes, 29 Nov). A one list, B separate, D quick note: not picked; Robin wanted to make a note without going to Meetings and to filter by meetings.
+
 ## Sources
 1. https://docs.granola.ai/help-center/taking-notes/ai-enhanced-notes
 2. https://techcrunch.com/2024/05/22/granola-debuts-an-ai-notepad-for-meetings

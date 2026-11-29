@@ -99,6 +99,10 @@ For a meeting of half an hour or more, reading the transcript costs several time
 
 What would work: summarise parts of a long meeting while it records and only combine them at the stop (the map step that long meetings already use), or put the transcript as heard first and the names after it. Both change the summary prompt and put 10–50 s of GPU work into the call. That needs a blind rating and a test meeting under that load first (KNOWN_ISSUES S14).
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Robin picked 2 (raw words dimmed), 26 Nov 2026. Not picked: 1 italic (built first; still used without cleanup), 3 dotted underline, 4 light highlight.
+
 ## Sources
 
 - Replay logs and per-dictation results: private, `reports/Sokki eval data/live-vs-final/logs5` (30 words), `logs6` (60), `logs7` (20), `results-*.json`.

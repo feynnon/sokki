@@ -123,13 +123,14 @@ Google Search Console and Bing Webmaster Tools (needs Robin's login).
 
 ## Search engines (27 Nov 2026, after the site went live)
 
-- **Google Search Console:** property `https://sokki.org/` verified by the
-  HTML file `website/googleee2b472ac5e3bae1.html` (keep it on the site).
-  Owners: the work Google account that verified it, and the private Google
-  account that owns Cloudflare (added as owner). Sitemap submitted;
-  indexing requested for `/` and `/facts/`. Google had already found
-  `/facts/` through the sitemap ("discovered, not indexed yet").
-  A domain property (DNS TXT) would need a Cloudflare login; not needed.
+- **Google Search Console:** property `https://sokki.org/`. Sitemap
+  submitted; indexing requested for `/` and `/facts/`. Google had already
+  found `/facts/` through the sitemap ("discovered, not indexed yet").
+  Owner: only Robin's private Google account, verified through the domain
+  property `sokki.org` (DNS TXT on the apex in Cloudflare). On 29 Nov 2026
+  Robin had the work account removed as owner (Sokki is private, no work
+  address) and its HTML verification file deleted from the site; don't
+  add a work account again.
 - **Bing and other IndexNow engines:** key file
   `website/2eb85e1705d1029f0f414e31b21831a5.txt` (keep it). Pinged
   `api.indexnow.org` (202) and `bing.com/indexnow` (200) with the site's

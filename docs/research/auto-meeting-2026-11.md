@@ -135,6 +135,16 @@ Findings:
 - The user's real voice on the built-in mic scores 0.64–0.70 against one stored sample, against 0.91–0.92 for the synthesised test voices. Unknown speech scored at most 0.47. The 0.5 bar sits close to both.
 - The user turned auto start off. It stays off on that Mac until the user decides otherwise.
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Built: the one-line card M2.2 (glass like macOS, X on hover, Auto-Start switch). Not picked, with Robin's reasons (26 Nov 2026):
+
+- 1 pill and card (built first), 2 only the pill, 3 macOS notification, 4 quiet: after the first real start "Auto-Start aus" did not look like a button and the card was too much at once.
+- Cards 1–5 (three buttons, switch, two buttons, list, at the pill): Robin found the switch (2) clearest ("man checkt direkt, dass man ein Setting ausschaltet"), but it did not look good yet.
+- 2A–2D (switch in a group, in the header, in a footer, plain): still too much text; Robin: "Von selbst aufgenommen" says it all.
+- M1, M3, M4 (notification-like, two lines, with Stop): smaller is better, no Stop in the card. M2.1 capsule, M2.3 next to the pill, M2.4 one chip: not picked for M2.2.
+- Settings A–D for Auto-Start: built as the group "Aufnahme starten" (C) with the last starts (D) in Settings › Meetings (ab147942); A one row and B with status were not picked.
+
 ## Sources
 
 - Wispr Flow: https://docs.wisprflow.ai/articles/6391241694-use-flow-hands-free ; https://docs.wisprflow.ai/articles/9319084321-notetaker-settings-explained-beta ; https://docs.wisprflow.ai/articles/8533503284-knwon-audio-playback-airpod-issues-ios-macos ; https://www.producthunt.com/posts/wispr-flow/reviews

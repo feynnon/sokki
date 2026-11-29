@@ -154,6 +154,10 @@ Robin picked versions 2, 3 and 1 together, and cited summaries for every meeting
 - A time mark at every cited point, the quote on hover with "Listen" (only while the recording is
   kept) and "Show in transcript", and a click on the point jumps to the highlighted lines.
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Robin picked 2, 3 and 1 together (27 Nov 2026). 4 (play the recording from that moment) as a version of its own was dropped; "Anhören" lives in 3's hover instead, only while the recording is kept. Marking a point as wrong was dropped too.
+
 ## Sources
 
 - Bench: `scripts/summary-citations/` (`run.sh`, `bench.py`, `cite.py`, `analyze.py`,

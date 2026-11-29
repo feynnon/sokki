@@ -41,3 +41,7 @@ why from the logs, fix both, test without a person.
 - Test: `scripts/test-call-end.sh` (simulated Zoom call, test app). Before:
   started by hand, still recording 30 s after the end. After: hand and
   prompt stop 20.2 s after "Ended"; "Keep recording" keeps it.
+
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+Robin (27 Nov 2026): "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!" Built 1 (sender line with Sokki's mark and name, like a macOS notification; 0.2.35). Not picked: 2 (large app icon), 3 (header line with the name), 4 ("Sokki fragt …" as the title). A smaller call window (Popup-Klein, Popup-Familie) is still open on the canvas.

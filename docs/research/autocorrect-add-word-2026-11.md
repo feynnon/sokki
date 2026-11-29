@@ -85,6 +85,13 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 
 **Tests:** hook `a_caught_key_needs_its_exact_modifiers_and_ends` (two keys at once); Playwright `the word can be corrected in the Wörterbuch first` and `a word from the pill's Bearbeiten waits in the field, selected`.
 
+## Designs not picked (removed from the canvas, 29 Nov 2026)
+
+- Word to the Wörterbuch, picked 2 (pill after the word, 27 Nov). Not picked: 1 (a shortcut on the word at the cursor), 3 (underlined words in the menu bar menu), 4 (learned by itself after the second use; learned words were not precise enough yet, 4 of 8 wrong in the first check).
+- Abbreviations, picked 1 (pill) plus the list from 3 (29 Nov). Not picked: 2 (learns short forms by itself), 4 (confirm with Tab first). From 3 only the Wörterbuch list was kept.
+- Correcting a word before adding it, picked 4 (Bearbeiten in the Wörterbuch, 29 Nov: "Für Dummys wie mich perfekt. Ist am klarsten."). Not picked: 1 (upper/lower case in one click), 2 (click the word in the pill and type), 3 (Sokki suggests the spelling).
+- Hinzufügen button with its key, picked A (key chip inside the button, Robin's rule A, 29 Nov). B, C and D (the other key-hint styles) were not picked, with the shortcut rule (see `shortcut-hints-2026-11.md`).
+
 ## Sources
 
 1. Apple, NSSpellChecker (`learnWord(_:)`, `unlearnWord(_:)`, `hasLearnedWord(_:)`): https://developer.apple.com/documentation/appkit/nsspellchecker

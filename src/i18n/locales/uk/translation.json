@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Додати скорочення",
       "abbreviationsSuggested": "Пропозиції",
       "abbreviationsNote": "Розгортається після пробілу чи розділового знака в застосунках, де Sokki виправляє помилки. Backspace одразу після повертає скорочення.",
-      "makeAbbreviation": "Зробити {{word}} скороченням"
+      "makeAbbreviation": "Зробити {{word}} скороченням",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

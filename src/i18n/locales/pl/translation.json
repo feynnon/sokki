@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Dodaj skrót",
       "abbreviationsSuggested": "Propozycje",
       "abbreviationsNote": "Rozwijany po spacji lub znaku interpunkcyjnym, w aplikacjach, w których Sokki poprawia literówki. Backspace zaraz potem przywraca skrót.",
-      "makeAbbreviation": "Zrób z {{word}} skrót"
+      "makeAbbreviation": "Zrób z {{word}} skrót",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

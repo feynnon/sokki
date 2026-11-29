@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Kısaltma ekle",
       "abbreviationsSuggested": "Öneriler",
       "abbreviationsNote": "Sokki'nin yazım hatalarını düzelttiği uygulamalarda boşluk veya noktalamadan sonra açılır. Hemen ardından geri silme kısa hali geri getirir.",
-      "makeAbbreviation": "{{word}} kısaltma yap"
+      "makeAbbreviation": "{{word}} kısaltma yap",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

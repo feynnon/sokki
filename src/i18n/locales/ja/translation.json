@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "略語を追加",
       "abbreviationsSuggested": "候補",
       "abbreviationsNote": "Sokki が入力ミスを直すアプリで、スペースや句読点のあとに展開します。直後のバックスペースで略語に戻ります。",
-      "makeAbbreviation": "{{word}} を略語にする"
+      "makeAbbreviation": "{{word}} を略語にする",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

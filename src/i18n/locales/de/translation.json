@@ -1437,7 +1437,8 @@
       "abbreviationsAdd": "Abkürzung hinzufügen",
       "abbreviationsSuggested": "Vorschläge",
       "abbreviationsNote": "Nach Leertaste oder Satzzeichen ausgeschrieben, in Apps, in denen Sokki Tippfehler korrigiert. Rücktaste direkt danach holt die Kurzform zurück.",
-      "makeAbbreviation": "{{word}} zur Abkürzung machen"
+      "makeAbbreviation": "{{word}} zur Abkürzung machen",
+      "addButton": "Hinzufügen"
     },
     "voice": {
       "title": "Deine Daten",

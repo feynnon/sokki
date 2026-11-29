@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Tambah singkatan",
       "abbreviationsSuggested": "Saran",
       "abbreviationsNote": "Ditulis lengkap setelah spasi atau tanda baca, di aplikasi tempat Sokki memperbaiki salah ketik. Backspace tepat setelahnya mengembalikan bentuk pendek.",
-      "makeAbbreviation": "Jadikan {{word}} singkatan"
+      "makeAbbreviation": "Jadikan {{word}} singkatan",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

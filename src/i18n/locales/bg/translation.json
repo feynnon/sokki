@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Добави съкращение",
       "abbreviationsSuggested": "Предложения",
       "abbreviationsNote": "Изписва се изцяло след интервал или препинателен знак, в приложенията, където Sokki поправя грешки. Backspace веднага след това връща съкращението.",
-      "makeAbbreviation": "Направи {{word}} съкращение"
+      "makeAbbreviation": "Направи {{word}} съкращение",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

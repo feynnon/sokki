@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Thêm viết tắt",
       "abbreviationsSuggested": "Gợi ý",
       "abbreviationsNote": "Viết đầy đủ sau dấu cách hoặc dấu câu, trong các ứng dụng Sokki sửa lỗi gõ. Nhấn xóa ngay sau đó để lấy lại dạng ngắn.",
-      "makeAbbreviation": "Biến {{word}} thành viết tắt"
+      "makeAbbreviation": "Biến {{word}} thành viết tắt",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

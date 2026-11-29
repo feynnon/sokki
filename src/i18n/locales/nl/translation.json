@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Afkorting toevoegen",
       "abbreviationsSuggested": "Suggesties",
       "abbreviationsNote": "Voluit geschreven na een spatie of leesteken, in apps waar Sokki typfouten verbetert. Backspace direct erna zet de korte vorm terug.",
-      "makeAbbreviation": "{{word}} een afkorting maken"
+      "makeAbbreviation": "{{word}} een afkorting maken",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

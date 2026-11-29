@@ -8,6 +8,9 @@
 //   ax <pid> gone <label> [seconds]   exit 0 once no element has the label
 //   ax type <text>                    types the text into the focused field
 //   ax key escape|return|selectall    one key (selectall: Cmd+A)
+//   ax key ctrl-opt-e|cmd-h           ⌃⌥E (the dictionary pill's Bearbeiten), ⌘H (hide the app)
+//   ax focused                        prints the front app's bundle id, the focused field's
+//                                     value and its selected text, tab-separated
 // A label matches an element's title, description or value, exactly; with
 // a trailing "*" it matches as a prefix. Front-window test: run ONLY when
 // nobody uses the Mac (night run). Needs Accessibility for the caller.
@@ -110,8 +113,22 @@ if args.first == "key", args.count == 2 {
     case "escape": key(53)
     case "return": key(36)
     case "selectall": key(0, flags: .maskCommand)
+    case "ctrl-opt-e": key(14, flags: [.maskControl, .maskAlternate])
+    case "cmd-h": key(4, flags: .maskCommand)
     default: fail("unknown key \(args[1])")
     }
+    exit(0)
+}
+if args.first == "focused" {
+    let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+    let sys = AXUIElementCreateSystemWide()
+    var value = "", selected = ""
+    if let f = attr(sys, kAXFocusedUIElementAttribute) {
+        let el = f as! AXUIElement
+        value = (attr(el, kAXValueAttribute) as? String) ?? ""
+        selected = (attr(el, kAXSelectedTextAttribute) as? String) ?? ""
+    }
+    print("\(front)\t\(value)\t\(selected)")
     exit(0)
 }
 guard args.count >= 3, let pid = pid_t(args[0]) else { fail("usage: see the top of ax.swift") }

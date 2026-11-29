@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Lägg till en förkortning",
       "abbreviationsSuggested": "Förslag",
       "abbreviationsNote": "Skrivs ut efter mellanslag eller skiljetecken, i appar där Sokki rättar stavfel. Backsteg direkt efteråt ger tillbaka kortformen.",
-      "makeAbbreviation": "Gör {{word}} till en förkortning"
+      "makeAbbreviation": "Gör {{word}} till en förkortning",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

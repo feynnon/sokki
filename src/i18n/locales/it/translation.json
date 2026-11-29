@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Aggiungi un'abbreviazione",
       "abbreviationsSuggested": "Suggerimenti",
       "abbreviationsNote": "Scritta per intero dopo uno spazio o la punteggiatura, nelle app in cui Sokki corregge i refusi. Backspace subito dopo ripristina la forma breve.",
-      "makeAbbreviation": "Rendi {{word}} un'abbreviazione"
+      "makeAbbreviation": "Rendi {{word}} un'abbreviazione",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

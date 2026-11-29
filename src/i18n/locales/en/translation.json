@@ -1437,7 +1437,8 @@
       "abbreviationsAdd": "Add an abbreviation",
       "abbreviationsSuggested": "Suggestions",
       "abbreviationsNote": "Written out after a space or punctuation, in apps where Sokki fixes typos. Backspace right after brings the short form back.",
-      "makeAbbreviation": "Make {{word}} an abbreviation"
+      "makeAbbreviation": "Make {{word}} an abbreviation",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

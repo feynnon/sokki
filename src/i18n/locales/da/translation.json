@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Tilføj en forkortelse",
       "abbreviationsSuggested": "Forslag",
       "abbreviationsNote": "Skrives helt ud efter mellemrum eller tegnsætning, i apps hvor Sokki retter tastefejl. Tilbagetast lige efter giver den korte form tilbage.",
-      "makeAbbreviation": "Gør {{word}} til en forkortelse"
+      "makeAbbreviation": "Gør {{word}} til en forkortelse",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

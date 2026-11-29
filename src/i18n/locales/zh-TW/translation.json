@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "新增縮寫",
       "abbreviationsSuggested": "建議",
       "abbreviationsNote": "在 Sokki 修正錯字的 App 中，輸入空格或標點後展開。緊接著按退格鍵可恢復縮寫。",
-      "makeAbbreviation": "把 {{word}} 設為縮寫"
+      "makeAbbreviation": "把 {{word}} 設為縮寫",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

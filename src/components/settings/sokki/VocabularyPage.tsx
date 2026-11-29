@@ -4,6 +4,7 @@ import { ArrowRight, Plus, X } from "lucide-react";
 import { commands, type Abbreviation, type MeetingSettings } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/Input";
+import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { Page, PageHeader } from "./parts";
 import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
 
@@ -14,6 +15,27 @@ import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
  * writing ("Keep what I write") and how the speech model hears it.
  * Abbreviations: short forms written out while typing ("eig" -> "eigentlich",
  * Robin 29.11.2026); a short word in the list can become one. */
+
+/** "Hinzufügen ↩" next to a field: the key as a chip in the button
+ * (docs/design/shortcuts.md, Robin picked A on 29 Nov 2026; here: "sonst
+ * checke ich das nicht, dass ich enter drücken muss"). */
+const AddButton: React.FC<{ onClick: () => void; label: string }> = ({
+  onClick,
+  label,
+}) => {
+  const keys = useKeyNames();
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-keyshortcuts="Enter"
+      className="h-[38px] ps-3.5 pe-2 inline-flex flex-none items-center gap-2 rounded-lg text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+    >
+      {label}
+      <Kbd onFill>{keys.enter}</Kbd>
+    </button>
+  );
+};
 
 /** A word that may be a short form: 2 to 5 small letters. */
 const looksShort = (w: string) => /^\p{Ll}{2,5}$/u.test(w);
@@ -135,6 +157,7 @@ export const SokkiVocabularyPage: React.FC = () => {
             className="flex-1"
             aria-label={t("sokki.vocabulary.add")}
           />
+          <AddButton onClick={add} label={t("sokki.vocabulary.addButton")} />
         </div>
         {words.length === 0 ? (
           <p className="text-[13px] text-ink-3">
@@ -199,16 +222,23 @@ export const SokkiVocabularyPage: React.FC = () => {
             </button>
           )}
         </div>
-        <Input
-          id="abbreviation-input"
-          value={abbrDraft}
-          placeholder={t("sokki.vocabulary.abbreviationsPlaceholder")}
-          onChange={(e) => setAbbrDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter") addDraftAbbreviation();
-          }}
-          aria-label={t("sokki.vocabulary.abbreviationsAdd")}
-        />
+        <div className="flex gap-2">
+          <Input
+            id="abbreviation-input"
+            className="flex-1"
+            value={abbrDraft}
+            placeholder={t("sokki.vocabulary.abbreviationsPlaceholder")}
+            onChange={(e) => setAbbrDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") addDraftAbbreviation();
+            }}
+            aria-label={t("sokki.vocabulary.abbreviationsAdd")}
+          />
+          <AddButton
+            onClick={addDraftAbbreviation}
+            label={t("sokki.vocabulary.addButton")}
+          />
+        </div>
         {abbreviations.length > 0 && (
           <ul className="flex flex-wrap gap-2">
             {abbreviations.map((a) => (

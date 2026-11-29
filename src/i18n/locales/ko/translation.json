@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "약어 추가",
       "abbreviationsSuggested": "제안",
       "abbreviationsNote": "Sokki가 오타를 고치는 앱에서 공백이나 문장 부호 뒤에 풀어 씁니다. 바로 백스페이스를 누르면 약어로 돌아갑니다.",
-      "makeAbbreviation": "{{word}}을(를) 약어로 만들기"
+      "makeAbbreviation": "{{word}}을(를) 약어로 만들기",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

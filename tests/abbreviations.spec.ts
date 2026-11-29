@@ -80,3 +80,23 @@ test("a word from the pill's Bearbeiten waits in the field, selected", async ({
   const args = await page.evaluate(() => (window as any).__args);
   expect(JSON.stringify(args)).toContain("Omarchy");
 });
+
+test("both fields have an add button with its key", async ({ page }) => {
+  await openPage(page, []);
+  const buttons = page.getByRole("button", { name: "Hinzufügen" });
+  await expect(buttons).toHaveCount(2);
+  await expect(buttons.first()).toContainText("↩");
+  await page.locator("#vocabulary-input").fill("Quorbit");
+  await buttons.first().click();
+  const args = await page.evaluate(() => (window as any).__args);
+  expect(JSON.stringify(args)).toContain("Quorbit");
+  await page.locator("#abbreviation-input").fill("bzgl = bezüglich");
+  await buttons.nth(1).click();
+  const after = await page.evaluate(() => (window as any).__args);
+  expect(after).toContainEqual([
+    "dictionary_set_abbreviations",
+    { list: [{ short: "bzgl", long: "bezüglich" }] },
+  ]);
+  await page.locator("#vocabulary-input").fill("omarchy");
+  await page.screenshot({ path: `${SHOTS}/4-add-buttons.png` });
+});

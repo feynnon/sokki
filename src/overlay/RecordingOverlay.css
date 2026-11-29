@@ -539,14 +539,25 @@
   opacity: 0.8;
 }
 
-/* the key for a pill button, always shown at the button (Robin's pick A) */
+/* the key for a pill button, as Kbd.tsx draws it (docs/design/shortcuts.md):
+   white at 20 % inside the filled button, a hairline elsewhere; no mono font */
 .wkb {
-  margin-inline-start: 6px;
-  font-family: -apple-system, system-ui, sans-serif;
-  font-size: 10.5px;
+  margin-inline-start: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  min-width: 18px;
   padding: 0 4px;
-  border: 1px solid currentColor;
   border-radius: 4px;
-  opacity: 0.6;
-  line-height: 14px;
+  font-family: -apple-system, system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1;
+  border: 1px solid var(--s-line, rgba(255, 255, 255, 0.22));
+}
+.wbtn.go .wkb {
+  border-color: transparent;
+  background: rgba(255, 255, 255, 0.2);
+  color: inherit;
 }

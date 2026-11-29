@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "إضافة اختصار",
       "abbreviationsSuggested": "اقتراحات",
       "abbreviationsNote": "تُكتب كاملة بعد مسافة أو علامة ترقيم، في التطبيقات التي يصحح فيها Sokki الأخطاء. زر الحذف مباشرة بعدها يعيد الاختصار.",
-      "makeAbbreviation": "اجعل {{word}} اختصارًا"
+      "makeAbbreviation": "اجعل {{word}} اختصارًا",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

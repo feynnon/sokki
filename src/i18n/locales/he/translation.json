@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "הוספת קיצור",
       "abbreviationsSuggested": "הצעות",
       "abbreviationsNote": "נכתב במלואו אחרי רווח או סימן פיסוק, באפליקציות שבהן Sokki מתקן שגיאות. מחיקה מיד אחר כך מחזירה את הקיצור.",
-      "makeAbbreviation": "להפוך את {{word}} לקיצור"
+      "makeAbbreviation": "להפוך את {{word}} לקיצור",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

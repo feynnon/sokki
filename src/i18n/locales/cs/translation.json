@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Přidat zkratku",
       "abbreviationsSuggested": "Návrhy",
       "abbreviationsNote": "Rozepíše se po mezeře nebo interpunkci v aplikacích, kde Sokki opravuje překlepy. Backspace hned potom vrátí zkratku.",
-      "makeAbbreviation": "Udělat z {{word}} zkratku"
+      "makeAbbreviation": "Udělat z {{word}} zkratku",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

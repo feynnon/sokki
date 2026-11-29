@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "संक्षिप्त रूप जोड़ें",
       "abbreviationsSuggested": "सुझाव",
       "abbreviationsNote": "स्पेस या विराम चिह्न के बाद पूरा लिखा जाता है, उन ऐप्स में जहाँ Sokki टाइपो ठीक करता है। तुरंत बाद बैकस्पेस छोटा रूप वापस लाता है।",
-      "makeAbbreviation": "{{word}} को संक्षिप्त रूप बनाएँ"
+      "makeAbbreviation": "{{word}} को संक्षिप्त रूप बनाएँ",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

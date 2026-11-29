@@ -1273,7 +1273,8 @@
       "abbreviationsAdd": "Добавить сокращение",
       "abbreviationsSuggested": "Предложения",
       "abbreviationsNote": "Раскрывается после пробела или знака препинания в приложениях, где Sokki исправляет опечатки. Backspace сразу после возвращает сокращение.",
-      "makeAbbreviation": "Сделать {{word}} сокращением"
+      "makeAbbreviation": "Сделать {{word}} сокращением",
+      "addButton": "Add"
     },
     "voice": {
       "title": "Your data",

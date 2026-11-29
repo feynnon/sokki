@@ -36,6 +36,16 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 - Tests: engine `a_word_typed_key_by_key_with_no_fix_is_reported_for_the_dictionary_offer`; hook `a_caught_key_needs_its_exact_modifiers_and_ends`; `dictionary.rs` unit tests (3); Playwright `tests/word-pill.spec.ts` (5); end to end in a test app `scripts/test-word-pill.sh` (6/6 on 27 Nov: three words taught, one taken back on removal, all taken back with the switch off, the real Mac's dictionary untouched, no word in the log).
 - Not tested without a person yet: the pill after real typing (autocorrect is off in test mode; needs a keyboard), and whether Chrome drops an existing underline at once.
 
+## Changed after first use (29 Nov 2026)
+
+**Task:** Robin, after two days with the pill: he likes it, but "da waren auch einige eindeutige typos dabei. Zuletzt auch \"LEsbar\"", and suggests offering a word only once it is typed a second time.
+
+**Result:** Up to 29 Nov the pill offered 11 words; 2 were added, 1 declined (counts from Sokki's log, which by design names no words, so which typos were offered can't be read back). Now:
+- A word is offered only the second time it is typed (any case, also across restarts). The first sighting is kept as a hash only, in `dictionary_seen_words.txt` (at most 5,000, oldest dropped), so the typed words never sit on disk. A typo is rarely typed the same way twice; a name or term you use is.
+- Two capitals followed by small letters ("LEsbar") is a slip on Shift, never offered. Words in all capitals ("NASA") and "iPhone" still are.
+- Unchanged: a fix undone with Backspace adds the word at once (that is a deliberate choice, not a typo).
+- Tests: `offers_a_word_only_the_second_time_it_is_typed`, `a_slip_on_shift_is_no_word` in `dictionary.rs`.
+
 ## Sources
 
 1. Apple, NSSpellChecker (`learnWord(_:)`, `unlearnWord(_:)`, `hasLearnedWord(_:)`): https://developer.apple.com/documentation/appkit/nsspellchecker

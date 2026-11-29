@@ -17,7 +17,7 @@ mkdir -p "$out"
 if grep -q '"kind": *"\(recording\|processing\)"' "$index" 2>/dev/null; then
   echo "FAIL: a meeting records or processes; try later"; exit 1
 fi
-idle=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print $NF; exit}') / 1000000000 ))
+idle=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
 if [ "$idle" -lt 600 ] && [ -z "${FORCE:-}" ]; then
   echo "FAIL: the Mac was used ${idle}s ago; this test types into the front window"; exit 1
 fi

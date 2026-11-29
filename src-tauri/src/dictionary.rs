@@ -9,7 +9,10 @@
 //!   `spelling_taught_words.txt` in the app data folder. Learned words (`vocabulary_learned`)
 //!   are not taught: their precision isn't proven yet (`docs/research/word-learning-2026-11.md`).
 //! - After a word typed key by key that the spell checker doesn't know and autocorrect leaves,
-//!   a pill offers to add it (click, or ⌃⌥W while it shows), once per word. A fix undone with
+//!   a pill offers to add it (click, or ⌃⌥W while it shows), once per word, and only the
+//!   second time it is typed: a typo is rarely typed the same way twice (Robin, 29.11.2026:
+//!   "einige eindeutige typos dabei … ab dem Moment wo es ein 2. mal getippt wurde"). Words
+//!   seen once are kept only as hashes (`dictionary_seen_words.txt`). A fix undone with
 //!   Backspace adds the typed word right away, with an Undo on the pill.
 //!
 //! All of it only with `autocorrect_add_words` on (off by default; Robin tries it first,
@@ -33,6 +36,9 @@ const W_KEY: u16 = 13;
 /// Words offered on the pill since Sokki started: each only once.
 static OFFERED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
 
+/// How many first sightings `dictionary_seen_words.txt` keeps; the oldest go first.
+const SEEN_MAX: usize = 5000;
+
 fn taught_file(app: &AppHandle) -> Option<PathBuf> {
     Some(
         app.path()
@@ -49,6 +55,65 @@ fn declined_file(app: &AppHandle) -> Option<PathBuf> {
             .ok()?
             .join("dictionary_declined_words.txt"),
     )
+}
+
+fn seen_file(app: &AppHandle) -> Option<PathBuf> {
+    Some(
+        app.path()
+            .app_data_dir()
+            .ok()?
+            .join("dictionary_seen_words.txt"),
+    )
+}
+
+/// A stable hash of a word (FNV-1a, lower case), so words seen once never sit on disk.
+fn word_hash(word: &str) -> String {
+    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
+    for b in word.to_lowercase().bytes() {
+        h ^= u64::from(b);
+        h = h.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!("{h:016x}")
+}
+
+/// Whether `word` was seen before; a first sighting is noted (and returns false), a second
+/// one is taken off the list (and returns true).
+fn seen_before(seen: &mut Vec<String>, word: &str) -> bool {
+    let h = word_hash(word);
+    if let Some(i) = seen.iter().position(|s| *s == h) {
+        seen.remove(i);
+        return true;
+    }
+    seen.push(h);
+    if seen.len() > SEEN_MAX {
+        let extra = seen.len() - SEEN_MAX;
+        seen.drain(..extra);
+    }
+    false
+}
+
+fn second_sighting(app: &AppHandle, word: &str) -> bool {
+    let p = seen_file(app);
+    let mut seen: Vec<String> = p
+        .as_ref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|s| s.lines().map(str::to_string).collect())
+        .unwrap_or_default();
+    let again = seen_before(&mut seen, word);
+    if let Some(p) = p {
+        let body: String = seen.iter().map(|h| format!("{h}\n")).collect();
+        let _ = std::fs::write(p, body);
+    }
+    again
+}
+
+/// "LEsbar": two capitals, then small letters, is a slip on Shift, not a word.
+fn shift_slip(w: &str) -> bool {
+    let c: Vec<char> = w.chars().collect();
+    c.len() >= 3
+        && c[0].is_uppercase()
+        && c[1].is_uppercase()
+        && c[2..].iter().any(|c| c.is_lowercase())
 }
 
 fn read_set(p: Option<PathBuf>) -> BTreeSet<String> {
@@ -194,10 +259,15 @@ pub fn remove_word(app: &AppHandle, word: &str) {
 }
 
 /// Autocorrect left `word` as typed: offer it on the pill if the spell checker doesn't know
-/// it, it isn't in the dictionary, and it wasn't offered or declined before.
+/// it, it isn't in the dictionary, it wasn't offered or declined before, and this is the
+/// second time it is typed.
 pub fn offer(app: &AppHandle, word: &str) {
     let s = settings::get_settings(app);
-    if !s.autocorrect_add_words || !plain_word(word, 3) || in_dictionary(&s, word) {
+    if !s.autocorrect_add_words
+        || !plain_word(word, 3)
+        || shift_slip(word)
+        || in_dictionary(&s, word)
+    {
         return;
     }
     let key = word.to_lowercase();
@@ -213,6 +283,9 @@ pub fn offer(app: &AppHandle, word: &str) {
         }
         #[cfg(target_os = "macos")]
         if sokki_journal::mac::spell_known(word, &s.spoken_languages) {
+            return;
+        }
+        if !second_sighting(app, word) {
             return;
         }
         o.insert(key);
@@ -330,6 +403,35 @@ mod tests {
             spelling_words(&s),
             set(&["Kelvaro", "Mendtz", "O'Brannwick"])
         );
+    }
+
+    #[test]
+    fn offers_a_word_only_the_second_time_it_is_typed() {
+        let mut seen = Vec::new();
+        assert!(!seen_before(&mut seen, "Quorbit"), "first time: not yet");
+        assert!(!seen_before(&mut seen, "Tarnisio"));
+        assert!(seen_before(&mut seen, "quorbit"), "second time, any case");
+        assert!(
+            !seen.contains(&word_hash("Quorbit")),
+            "taken off once offered"
+        );
+        assert!(
+            seen.iter().all(|h| !h.contains("Tarnisio")),
+            "only hashes kept"
+        );
+        for i in 0..SEEN_MAX + 10 {
+            seen_before(&mut seen, &format!("w{i}"));
+        }
+        assert_eq!(seen.len(), SEEN_MAX);
+        assert!(!seen_before(&mut seen, "Tarnisio"), "the oldest went first");
+    }
+
+    #[test]
+    fn a_slip_on_shift_is_no_word() {
+        assert!(shift_slip("LEsbar"));
+        assert!(!shift_slip("Lesbar"));
+        assert!(!shift_slip("NASA"));
+        assert!(!shift_slip("iPhone"));
     }
 
     #[test]

@@ -1,9 +1,11 @@
-//! The runner as a host starts it (`hooks::start`, its own thread): an
-//! event in, the hook run, a recording holding it back, own notes waiting
-//! for quiet, listeners without content. One process, one runner, so this
-//! file has one test.
+//! The runner as a host starts it (`hooks::start`, its own threads): an
+//! event in, the hook run, a recording holding it back, a start running
+//! next to it, own notes waiting for quiet, listeners without content. One
+//! process, one runner, so this file has one test.
 
-use sokki_engine::hooks::event::{MEETING_NOTE_READY, OWN_NOTES_SAVED};
+use sokki_engine::hooks::event::{
+    DICTATION_STARTED, MEETING_NOTE_READY, MEETING_RECORDED, MEETING_STARTED, OWN_NOTES_SAVED,
+};
 use sokki_engine::hooks::{self, tools, Gate, HookEvent, Host, Meta, Paths, Report};
 use std::path::Path;
 use std::sync::atomic::{AtomicU8, Ordering};
@@ -30,7 +32,10 @@ fn events_reach_hooks_through_the_runner_thread() {
     std::fs::write(
         paths.config_file(),
         "[[hook]]\nname = \"note\"\non = \"meeting.note_ready\"\nrun = \"cat > note-$SOKKI_ID.json\"\nscope = [\"tasks\"]\n\n\
-         [[hook]]\nname = \"own\"\non = \"own_notes.saved\"\nrun = \"cat >> own.jsonl\"\nscope = [\"own_notes\"]\n",
+         [[hook]]\nname = \"own\"\non = \"own_notes.saved\"\nrun = \"cat >> own.jsonl\"\nscope = [\"own_notes\"]\n\n\
+         [[hook]]\nname = \"slow\"\non = \"meeting.recorded\"\nrun = \"touch slow.started; sleep 4; touch slow.done\"\n\n\
+         [[hook]]\nname = \"status\"\non = \"meeting.started\"\nrun = \"cat > started.json\"\n\n\
+         [[hook]]\nname = \"focus\"\non = \"dictation.started\"\nrun = \"cat > dictating.json\"\n",
     )
     .unwrap();
 
@@ -82,6 +87,42 @@ fn events_reach_hooks_through_the_runner_thread() {
     });
     let seen: HookEvent = serde_json::from_str(&std::fs::read_to_string(&out).unwrap()).unwrap();
     assert_eq!(seen.content.tasks.as_ref().map(Vec::len), Some(3));
+
+    // A start's hook runs at once, during the recording, even while a
+    // queued hook is paused for that recording.
+    let dir = &paths.config_dir;
+    hooks::emit(tools::fixture_event(MEETING_RECORDED, &fixtures).unwrap());
+    wait_for("the slow hook", Duration::from_secs(10), || {
+        dir.join("slow.started").exists()
+    });
+    gate.store(1, Ordering::SeqCst); // the next meeting records
+    std::thread::sleep(Duration::from_millis(300)); // the slow hook is paused
+    let begun = Instant::now();
+    hooks::emit(tools::fixture_event(MEETING_STARTED, &fixtures).unwrap());
+    hooks::emit(tools::fixture_event(DICTATION_STARTED, &fixtures).unwrap());
+    wait_for("the start hooks", Duration::from_secs(5), || {
+        dir.join("started.json").exists() && dir.join("dictating.json").exists()
+    });
+    assert!(
+        begun.elapsed() < Duration::from_secs(3),
+        "start hooks took {:?}",
+        begun.elapsed()
+    );
+    let started: HookEvent =
+        serde_json::from_str(&std::fs::read_to_string(dir.join("started.json")).unwrap()).unwrap();
+    assert_eq!(started.event, MEETING_STARTED);
+    assert_eq!(started.id, tools::FIXTURE_ID);
+    std::thread::sleep(Duration::from_secs(4));
+    assert!(
+        !dir.join("slow.done").exists(),
+        "the queued hook ran on during the recording"
+    );
+    gate.store(0, Ordering::SeqCst);
+    wait_for(
+        "the slow hook after the recording",
+        Duration::from_secs(10),
+        || dir.join("slow.done").exists(),
+    );
 
     // Own notes: three saves in a row, one run once they rest.
     let notes = root.join("notes.md");

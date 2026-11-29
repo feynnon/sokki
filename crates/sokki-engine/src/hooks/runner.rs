@@ -1,6 +1,7 @@
-//! The runner's thread: takes events, queues a job per matching hook,
-//! fires schedules, and runs one job at a time whenever no meeting needs
-//! the computer.
+//! The runner's threads. The queue's: takes events, queues a job per
+//! matching hook, fires schedules, and runs one job at a time whenever no
+//! meeting needs the computer. The starts' ([`super::event::AT_ONCE`]):
+//! queues and runs their hooks at once, one at a time, meeting or not.
 
 use std::path::PathBuf;
 use std::sync::{Arc, PoisonError};
@@ -8,9 +9,9 @@ use std::time::{Duration, Instant};
 
 use super::config::{self, Config};
 use super::content;
-use super::event::{HookEvent, ScheduleInfo, DICTATION_DONE, SCHEDULE};
+use super::event::{runs_at_once, HookEvent, ScheduleInfo, DICTATION_DONE, SCHEDULE};
 use super::exec;
-use super::store::{now_ms, Job, Store, KEEP_RUNS};
+use super::store::{now_ms, Job, Lane, Store, KEEP_RUNS};
 use super::{Gate, Host, Report, Shared};
 
 /// How often schedules are checked, and the longest sleep.
@@ -55,14 +56,58 @@ pub(super) fn queue_into(store: &Store, cfg: &Config, events: Vec<HookEvent>) {
     }
 }
 
+impl Runner {
+    fn new(host: Host, store: Store) -> Runner {
+        Runner {
+            host,
+            store,
+            told_config: None,
+            last_schedule_check: None,
+            runs_since_prune: 0,
+        }
+    }
+
+    /// How long to sleep at most, until `lane`'s next job (a retry) is due.
+    fn sleep_for(&self, lane: Lane) -> Duration {
+        match self.store.next_wake_in(lane) {
+            Ok(Some(next)) => {
+                let ms = (next - now_ms()).max(0) as u64;
+                TICK.min(Duration::from_millis(ms.max(100)))
+            }
+            _ => TICK,
+        }
+    }
+}
+
+/// The starts' thread: their hooks run as soon as they come, one at a
+/// time, never paused for a meeting.
+pub(super) fn run_at_once(host: Host, store: Store, shared: Arc<Shared>) {
+    let mut r = Runner::new(host, store);
+    loop {
+        let events: Vec<HookEvent> = shared
+            .at_once
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .drain(..)
+            .collect();
+        if !events.is_empty() {
+            r.queue(events);
+        }
+        match r.store.next_due_in(now_ms(), Lane::AtOnce) {
+            Ok(Some(job)) => {
+                r.run_job(job);
+                continue;
+            }
+            Ok(None) => {}
+            Err(e) => log::warn!("Hooks: reading the queue failed: {e:#}"),
+        }
+        let sleep = r.sleep_for(Lane::AtOnce);
+        shared.wake_now.sleep(sleep);
+    }
+}
+
 pub(super) fn run(host: Host, store: Store, shared: Arc<Shared>) {
-    let mut r = Runner {
-        host,
-        store,
-        told_config: None,
-        last_schedule_check: None,
-        runs_since_prune: 0,
-    };
+    let mut r = Runner::new(host, store);
     loop {
         let mut events: Vec<HookEvent> = shared
             .incoming
@@ -99,7 +144,7 @@ pub(super) fn run(host: Host, store: Store, shared: Arc<Shared>) {
             shared.sleep(BUSY_WAIT);
             continue;
         }
-        match r.store.next_due(now_ms()) {
+        match r.store.next_due_in(now_ms(), Lane::Queue) {
             Ok(Some(job)) => {
                 r.run_job(job);
                 continue;
@@ -107,11 +152,7 @@ pub(super) fn run(host: Host, store: Store, shared: Arc<Shared>) {
             Ok(None) => {}
             Err(e) => log::warn!("Hooks: reading the queue failed: {e:#}"),
         }
-        let mut sleep = TICK;
-        if let Ok(Some(next)) = r.store.next_wake() {
-            let ms = (next - now_ms()).max(0) as u64;
-            sleep = sleep.min(Duration::from_millis(ms.max(100)));
-        }
+        let mut sleep = r.sleep_for(Lane::Queue);
         if let Some(first) = shared
             .debounced
             .lock()
@@ -246,7 +287,12 @@ impl Runner {
         };
         let begun = Instant::now();
         let env = (self.host.env)();
-        let gate = self.host.gate.clone();
+        // A start's hook runs next to the meeting, never paused for it.
+        let gate: Arc<super::GateFn> = if runs_at_once(&job.event) {
+            Arc::new(|| Gate::Free)
+        } else {
+            self.host.gate.clone()
+        };
         let outcome = exec::run(&hook, &cfg.dir, &payload, &env, &*gate, &log_path);
         let what = outcome.describe(hook.timeout);
         let error = (!outcome.is_ok()).then_some(what.as_str());
@@ -313,14 +359,7 @@ mod tests {
             env: Arc::new(|| vec![("SOKKI_NOTES_DIR".into(), "/notes".into())]),
         };
         let store = Store::open(&paths.state_dir).unwrap();
-        let r = Runner {
-            host,
-            store,
-            told_config: None,
-            last_schedule_check: None,
-            runs_since_prune: 0,
-        };
-        (r, reports, paths)
+        (Runner::new(host, store), reports, paths)
     }
 
     fn note_ready(paths: &Paths, app: &str) -> HookEvent {

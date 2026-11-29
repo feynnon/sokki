@@ -128,6 +128,11 @@ pub fn flush() {
     hooks::flush();
 }
 
+/// `dictation.started`: the microphone is open. Its hooks run at once.
+pub fn dictation_started() {
+    hooks::emit(HookEvent::dictation_started(Meta::default()));
+}
+
 /// `dictation.done` for a dictation saved to the history.
 pub fn dictation_done(history_id: i64, text: &str, language: Option<&str>) {
     if text.trim().is_empty() {

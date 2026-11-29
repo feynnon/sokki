@@ -179,3 +179,16 @@ What this means for Sokki:
 "Ask my meetings" is now a commodity. Granola, Fireflies, Otter, Fathom, Read AI, tl;dv, Circleback, Krisp and Wispr Flow all ship MCP servers with the same shape ([Granola](https://docs.granola.ai/help-center/sharing/integrations/mcp); [Fireflies](https://docs.fireflies.ai/mcp-tools/overview); [Circleback](https://circleback.ai/docs/support/platform/circleback-mcp); [tl;dv comparison](https://tldv.io/blog/meeting-mcp-servers/)). Sokki's assets lie elsewhere: dictations, audio kept on the Mac for checking, a mic/system split that tells "me" from "others" without a model, and no cloud vendor that can be bought and shut down. So the layer's first customer is the frontier agent, which wants grep, filters, ids and verified cites. Its second customer is Sokki's own model, which needs the vectors. The evidence also flips the expected ranking. The proven value is literal recall by time and person, which needs no model. The flashy analytics (sentiment, engagement, burnout) are where products got sued or rolled back.
 
 Still unmeasured: trigram vs vectors on German meetings; Gemma's precision per extracted item; whether §87 BetrVG reaches a self-installed tool; whether anyone uses spoken predictions once they resurface. The eval gate settles the first two before any vector work ships.
+
+## Robin's verdict (29 Nov 2026)
+
+Robin answered the use-case table on 29 Nov 2026. The full handover to the release manager is in the vault (`Sokki/Release-Manager-Übergabe.md`, section 29).
+
+| Use case | Robin | Next step |
+|---|---|---|
+| Half-remembered moment (#2) | "Love this … we should enable right away" | Build first: in-app search, passages with cites, jump to the minute. No model needed for v1. There is no search in the app today |
+| Decision archaeology (#3) | Same interface as the moment? | Yes: the same search, plus one thread view across meetings in date order |
+| Doctor visits (#1) | Same interface? | Finding and re-listening, yes. New: keep one meeting's audio (the default deletes it) and Sokki sends one meeting to one person |
+| Agents read cited passages (#5) | "Yes, always!" | A standing rule for every answer: the transcript is the record, and summaries are only an index |
+| Private self-coaching (#9) | "Love it" | Brainstorm, research and four designs |
+| Verbatim customer quotes (#10) | "Amazing as well" | Brainstorm, research and four designs |

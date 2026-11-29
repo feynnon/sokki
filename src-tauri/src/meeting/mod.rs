@@ -408,6 +408,12 @@ pub(crate) fn start_meeting_as(
     if !sample {
         detect::recording_started(app, &meeting_id);
     }
+    // Its hooks run at once, next to the recording (the sample fires none).
+    crate::hooks::meeting_event(
+        app,
+        sokki_engine::hooks::event::MEETING_STARTED,
+        &meeting_id,
+    );
     Ok(meeting_id)
 }
 
@@ -434,6 +440,10 @@ pub fn discard_meeting(app: &AppHandle) -> std::result::Result<String, String> {
     }
     #[cfg(not(target_os = "macos"))]
     let _ = duration;
+    // Its `meeting.started` hooks get their end: it left the list.
+    if let Some(r) = store.get(&meeting_id) {
+        crate::hooks::meeting_event_for(sokki_engine::hooks::event::MEETING_DELETED, &r);
+    }
     if let Err(e) = store.remove(&meeting_id) {
         log::warn!("Meeting {meeting_id}: deleting the discarded recording failed: {e:#}");
     }

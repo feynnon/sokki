@@ -19,6 +19,9 @@ use std::path::Path;
 /// The payload version. A change that breaks a hook gets a new one.
 pub const VERSION: u32 = 1;
 
+/// A meeting started recording. Its hooks run at once, next to the
+/// recording ([`AT_ONCE`]).
+pub const MEETING_STARTED: &str = "meeting.started";
 /// The recording stopped and its audio is on disk; the note comes later.
 pub const MEETING_RECORDED: &str = "meeting.recorded";
 /// The note is written: after processing, or, while the summary waits for
@@ -29,6 +32,9 @@ pub const MEETING_NOTE_READY: &str = "meeting.note_ready";
 pub const MEETING_SPEAKERS_NAMED: &str = "meeting.speakers_named";
 /// The meeting left Sokki's list (its audio is gone; the note stays).
 pub const MEETING_DELETED: &str = "meeting.deleted";
+/// A dictation started: the microphone is open. Its hooks run at once
+/// ([`AT_ONCE`]).
+pub const DICTATION_STARTED: &str = "dictation.started";
 /// A dictation was transcribed and saved to the history.
 pub const DICTATION_DONE: &str = "dictation.done";
 /// The person's own notes of a meeting were saved (once typing pauses).
@@ -37,11 +43,13 @@ pub const OWN_NOTES_SAVED: &str = "own_notes.saved";
 pub const SCHEDULE: &str = "schedule";
 
 /// Every event a hook can listen to.
-pub const EVENTS: [&str; 7] = [
+pub const EVENTS: [&str; 9] = [
+    MEETING_STARTED,
     MEETING_RECORDED,
     MEETING_NOTE_READY,
     MEETING_SPEAKERS_NAMED,
     MEETING_DELETED,
+    DICTATION_STARTED,
     DICTATION_DONE,
     OWN_NOTES_SAVED,
     SCHEDULE,
@@ -49,15 +57,26 @@ pub const EVENTS: [&str; 7] = [
 
 /// Events that are planned but not there yet; a hook on one is refused with
 /// a clear message instead of never running.
-pub const LATER: [&str; 2] = ["calendar.upcoming", "meeting.started"];
+pub const LATER: [&str; 1] = ["calendar.upcoming"];
+
+/// Events whose hooks run at once: a start is worth something only while
+/// it is happening (a status, Focus, a timer). They have their own lane:
+/// they don't wait for a meeting (a running one is never paused for it)
+/// nor behind other hooks, and run one at a time among themselves.
+pub const AT_ONCE: [&str; 2] = [MEETING_STARTED, DICTATION_STARTED];
+
+pub fn runs_at_once(event: &str) -> bool {
+    AT_ONCE.contains(&event)
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct HookEvent {
     pub v: u32,
     /// One of [`EVENTS`], e.g. "meeting.note_ready".
     pub event: String,
-    /// A meeting: its folder name. A dictation: `d:<history id>`. A
-    /// schedule: `schedule:<hook name>`.
+    /// A meeting: its folder name. A dictation: `d:<history id>`; a
+    /// started one, which has no history entry yet: `d:start:<unix ms>`.
+    /// A schedule: `schedule:<hook name>`.
     pub id: String,
     /// When it happened, RFC 3339 local time.
     pub at: String,
@@ -183,6 +202,22 @@ impl HookEvent {
         }
     }
 
+    /// `dictation.started`, the moment the microphone is open.
+    pub fn dictation_started(meta: Meta) -> Self {
+        let ms = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_millis())
+            .unwrap_or_default();
+        let e = HookEvent::new(DICTATION_STARTED, format!("d:start:{ms}"));
+        HookEvent {
+            meta: Meta {
+                started_at: Some(e.at.clone()),
+                ..meta
+            },
+            ..e
+        }
+    }
+
     /// `own_notes.saved` for a meeting's own notes file. The text reaches
     /// only hooks with scope `own_notes`.
     pub fn own_notes(meeting_id: &str, notes_path: &Path, meta: Meta) -> Self {
@@ -242,5 +277,18 @@ mod tests {
         assert!(e.without_content().content.is_empty());
         let back: HookEvent = serde_json::from_str(&e.to_json()).unwrap();
         assert_eq!(back, e);
+        let s = HookEvent::dictation_started(Meta::default());
+        assert!(s.id.starts_with("d:start:"), "{}", s.id);
+        assert_eq!(s.meta.started_at.as_deref(), Some(s.at.as_str()));
+        assert!(s.content.is_empty());
+    }
+
+    #[test]
+    fn only_starts_run_at_once() {
+        assert!(runs_at_once(MEETING_STARTED) && runs_at_once(DICTATION_STARTED));
+        for e in EVENTS.iter().filter(|e| !AT_ONCE.contains(e)) {
+            assert!(!runs_at_once(e), "{e}");
+        }
+        assert!(AT_ONCE.iter().all(|e| EVENTS.contains(e)));
     }
 }

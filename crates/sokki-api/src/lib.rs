@@ -25,8 +25,9 @@
 //! ## Hook events
 //!
 //! Subscribers also get one `sokki_engine::hooks::HookEvent` line per event hooks run on
-//! (`meeting.recorded`, `meeting.note_ready`, `meeting.speakers_named`,
-//! `meeting.deleted`, `dictation.done`, `own_notes.saved`, `schedule`; see
+//! (`meeting.started`, `meeting.recorded`, `meeting.note_ready`,
+//! `meeting.speakers_named`, `meeting.deleted`, `dictation.started`,
+//! `dictation.done`, `own_notes.saved`, `schedule`; see
 //! `sokki_engine::hooks::event`). Its `event` field is dotted, so it never
 //! clashes with `state`, `note`, `error` or `offline`; parse it as a
 //! `HookEvent` when the value contains a dot. On the socket `content` is

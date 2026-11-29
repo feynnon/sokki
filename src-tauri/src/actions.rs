@@ -710,6 +710,7 @@ impl ShortcutAction for TranscribeAction {
             if !self.post_process {
                 crate::dictation_cleanup::begin(app);
             }
+            crate::hooks::dictation_started();
         } else {
             // Starting failed (for example due to blocked microphone permissions).
             // Revert UI state so we don't stay stuck in the recording overlay.

@@ -78,6 +78,17 @@ pub fn fixture_event(kind: &str, dir: &Path) -> Result<HookEvent> {
             }),
             ..HookEvent::new(event::SCHEDULE, "schedule:test")
         },
+        event::DICTATION_STARTED => HookEvent::dictation_started(Meta::default()),
+        event::MEETING_STARTED => HookEvent::meeting(
+            kind,
+            FIXTURE_ID,
+            None,
+            Meta {
+                title: None,
+                duration_s: None,
+                ..meta
+            },
+        ),
         event::MEETING_RECORDED => HookEvent::meeting(kind, FIXTURE_ID, None, meta),
         k if event::EVENTS.contains(&k) => HookEvent::meeting(k, FIXTURE_ID, Some(&note), meta),
         other => bail!(
@@ -97,7 +108,9 @@ pub struct Ran {
 }
 
 /// Runs `name` on `event` now, outside the queue, and logs it like any run.
-/// It gets what its scope names, as in a run on an event. Waits while a meeting records or is processed.
+/// It gets what its scope names, as in a run on an event. Waits while a
+/// meeting records or is processed, except a start's hook, which runs next
+/// to it as it does on the real event.
 pub fn run_once(
     paths: &Paths,
     name: &str,
@@ -120,6 +133,9 @@ pub fn run_once(
             hook.on
         );
     }
+    let at_once = event::runs_at_once(&hook.on);
+    let free = || Gate::Free;
+    let gate: &dyn Fn() -> Gate = if at_once { &free } else { gate };
     let mut told = false;
     while gate() != Gate::Free {
         if !told {
@@ -215,7 +231,9 @@ mod tests {
             let e = fixture_event(kind, &dir).unwrap();
             assert_eq!(e.event, kind);
         }
-        assert!(fixture_event("meeting.started", &dir).is_err());
+        assert!(fixture_event("calendar.upcoming", &dir).is_err());
+        let started = fixture_event(event::MEETING_STARTED, &dir).unwrap();
+        assert!(started.note_path.is_none() && started.meta.title.is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

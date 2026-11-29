@@ -406,7 +406,15 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | H6 | Gone 27.11.2026: hooks need no approval any more (Robin: free code execution), so nothing is pinned | – | – |
 | H7 | `meeting.note_ready` can fire more than once per meeting | after a reprocess; once more when a summary that waited for the model lands | by design (the note changed); hooks dedupe, as the Reminders example does |
 | H8 | Not tried for real: whether Reminders shows its window when the example hook starts it | tested only in test mode, which leaves Reminders alone | try it once on a Mac nobody is using; it quits Reminders again if it started it |
-| H9 | Hooks have no Settings page yet | allowing and the log are CLI-only; the notice names the command | four designs on the canvas first (Robin's rule) |
+| H9 | Hooks have no Settings page yet | the list and the log are CLI-only; the notice names the command | four designs on the canvas first (Robin's rule) |
 | H10 | A schedule runs only while Sokki runs | Friday 17:00 with the app closed runs at the next start, once | by design (anacron-like), documented |
+| H13 | `dictation.started` and `dictation.done` don't share an id | `d:start:1764400000000`, then `d:42`: the history entry exists only once the text is saved | give `dictation.done` the start's id in `meta` once a hook needs to pair them |
+| H14 | `meeting.deleted` for a thrown-away recording (a short auto-started one, "stop" in the call's chat) not run end to end | test mode can't throw a recording away yet; tested: start, stop, `meeting.recorded` | test it when auto-start's test mode can discard |
 | H12 | Not tried with a hook that really asks for a grant: what macOS shows when a disclaimed hook first uses the microphone, Accessibility or Apple Events (Reminders) | the 27.11. test checked only, without prompting, that a hook no longer inherits its parent's microphone grant and answers for itself | try it once on a Mac nobody is using |
 | H11 | A hook running when Sokki quits keeps running, and runs again at the next start | the run counts as cut off (`recover`), so a slow hook can do its step twice | stop the hook's process group at quit, if a real case shows up |
+
+## Supply chain (2026-11-29)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| SC1 | GitHub Actions are referenced by version tag, not commit SHA | 8 `uses:` lines in `website.yml` and `linux-release.yml` (`actions/checkout@v4`, …); a hijacked tag runs new code (tj-actions, CVE-2025-30066) | pin each to a full commit SHA, let Dependabot bump them (`docs/research/supporter-tiers-2026-11.md`) |

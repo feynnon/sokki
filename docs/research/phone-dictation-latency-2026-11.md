@@ -115,6 +115,15 @@ Robin: "the full text is there after dictation end within 0.7s, and I can alread
 | Mixed 9 s | 0.25 s | 1.3 s |
 | Robin 65 s / 30 s / 20 s | 0.13 / 0.02 / 0.22 s | 1.6 / 1.5 / 2.8 s |
 
+- **On Robin's Pixel through his Mac** (Sokki 0.2.53, 29 Nov):
+
+  | Clip | First words | Draft after stop | Formatted, swapped in |
+  |---|---|---|---|
+  | German 27 s | 0.67 s | 0.25 s | 2.8 s |
+  | English 14 s | 1.16 s | 0.31 s | 1.5 s |
+
+  - The swap replaced 295 and 222 characters: the draft of a short dictation is the raw text, so the formatted one differs from early on.
+  - While another session's test app read speech on the same graphics chip, the Mac's reads ran ~30× slower: the draft came 14 s and 3.9 s after the stop, and the phone waited (keep-alive) and swapped in correctly.
 - **The cleanup's own draft was too late:** 0.2–1.7 s after the stop, because it waits for a step that is still running. The Mac now builds the draft itself.
 - **Pieces of 8–20 s** instead of 15–30 s shorten the last read at the stop (65 s dictation: done 1.6 s instead of 2.5 s).
 

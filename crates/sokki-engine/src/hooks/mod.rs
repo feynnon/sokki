@@ -10,6 +10,9 @@
 //!   ([`store`]): one hook at a time, one retry, a log file per run. A
 //!   meeting outranks every hook: none starts while one records or is
 //!   processed, and a running one is paused until it is over ([`exec`]).
+//!   The exception are the starts (`meeting.started`, `dictation.started`,
+//!   [`event::AT_ONCE`]): their hooks have a second thread of their own and
+//!   run at once, next to the recording.
 //! - **Free code:** a hook in hooks.toml runs; there is no approval. An
 //!   agent adds one by writing hooks.toml and its script. On macOS a hook
 //!   runs apart from Sokki, so it never gets Sokki's privacy grants
@@ -117,33 +120,48 @@ pub struct Host {
 struct Shared {
     paths: Paths,
     incoming: Mutex<VecDeque<HookEvent>>,
+    /// Starts, for the thread that runs them at once.
+    at_once: Mutex<VecDeque<HookEvent>>,
     /// Events that wait until nothing changed for a while (own notes are
     /// saved as they are typed), by key.
     debounced: Mutex<HashMap<String, (Instant, HookEvent)>>,
-    wake: Condvar,
-    wake_lock: Mutex<bool>,
+    /// Wakes the queue's thread.
+    wake: Wake,
+    /// Wakes the thread of the starts.
+    wake_now: Wake,
+}
+
+#[derive(Default)]
+struct Wake {
+    woken: Mutex<bool>,
+    cv: Condvar,
+}
+
+impl Wake {
+    fn poke(&self) {
+        let mut woken = self.woken.lock().unwrap_or_else(PoisonError::into_inner);
+        *woken = true;
+        self.cv.notify_all();
+    }
+
+    fn sleep(&self, at_most: Duration) {
+        let woken = self.woken.lock().unwrap_or_else(PoisonError::into_inner);
+        let (mut woken, _) = self
+            .cv
+            .wait_timeout_while(woken, at_most, |w| !*w)
+            .unwrap_or_else(PoisonError::into_inner);
+        *woken = false;
+    }
 }
 
 impl Shared {
     fn poke(&self) {
-        let mut woken = self
-            .wake_lock
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        *woken = true;
-        self.wake.notify_all();
+        self.wake.poke();
+        self.wake_now.poke();
     }
 
     fn sleep(&self, at_most: Duration) {
-        let woken = self
-            .wake_lock
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let (mut woken, _) = self
-            .wake
-            .wait_timeout_while(woken, at_most, |w| !*w)
-            .unwrap_or_else(PoisonError::into_inner);
-        *woken = false;
+        self.wake.sleep(at_most);
     }
 }
 
@@ -178,12 +196,15 @@ pub fn emit(event: HookEvent) {
     log::info!("Hook event {} {}", event.event, event.id);
     tell_listeners(&event);
     if let Some(shared) = RUNNER.get() {
-        shared
-            .incoming
-            .lock()
+        let (list, wake) = if event::runs_at_once(&event.event) {
+            (&shared.at_once, &shared.wake_now)
+        } else {
+            (&shared.incoming, &shared.wake)
+        };
+        list.lock()
             .unwrap_or_else(PoisonError::into_inner)
             .push_back(event);
-        shared.poke();
+        wake.poke();
     }
 }
 
@@ -210,12 +231,14 @@ pub const OWN_NOTES_QUIET: Duration = Duration::from_secs(30);
 /// instead of being lost. Call it from the host's quit path.
 pub fn flush() {
     let Some(shared) = RUNNER.get() else { return };
-    let mut events: Vec<HookEvent> = shared
-        .incoming
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .drain(..)
-        .collect();
+    let mut events: Vec<HookEvent> = Vec::new();
+    for list in [&shared.at_once, &shared.incoming] {
+        events.extend(
+            list.lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .drain(..),
+        );
+    }
     let resting: Vec<HookEvent> = shared
         .debounced
         .lock()
@@ -250,16 +273,19 @@ pub fn started() -> bool {
     RUNNER.get().is_some()
 }
 
-/// Starts the runner thread. Once per process; a second call is refused.
+/// Starts the runner: the queue's thread and the thread of the starts.
+/// Once per process; a second call is refused.
 pub fn start(host: Host) -> anyhow::Result<()> {
     let store = store::Store::open(&host.paths.state_dir)?;
     store.recover()?;
+    let store_now = store::Store::open(&host.paths.state_dir)?;
     let shared = Arc::new(Shared {
         paths: host.paths.clone(),
         incoming: Mutex::new(VecDeque::new()),
+        at_once: Mutex::new(VecDeque::new()),
         debounced: Mutex::new(HashMap::new()),
-        wake: Condvar::new(),
-        wake_lock: Mutex::new(false),
+        wake: Wake::default(),
+        wake_now: Wake::default(),
     });
     RUNNER
         .set(shared.clone())
@@ -269,6 +295,10 @@ pub fn start(host: Host) -> anyhow::Result<()> {
         host.paths.config_file().display(),
         host.paths.state_dir.display()
     );
+    let (host_now, shared_now) = (host.clone(), shared.clone());
+    std::thread::Builder::new()
+        .name("hooks-now".into())
+        .spawn(move || runner::run_at_once(host_now, store_now, shared_now))?;
     std::thread::Builder::new()
         .name("hooks".into())
         .spawn(move || runner::run(host, store, shared))?;

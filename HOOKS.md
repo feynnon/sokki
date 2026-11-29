@@ -1,7 +1,7 @@
 # Hooks
 
-Hooks are your own commands, run by Sokki when something happens: a note
-is ready, a dictation is done, it's Friday at five. Sokki provides the facts
+Hooks are your own commands, run by Sokki when something happens: a
+meeting starts, a note is ready, a dictation is done, it's Friday at five. Sokki provides the facts
 and the events; the hook decides what to do with them, whether that's a
 reminder, a git commit, a language model or anything else. The contract
 works like git hooks and Claude Code hooks: JSON on stdin, a few
@@ -64,10 +64,12 @@ and the app shows "Hooks Paused" with the reason.
 
 | Event | When | `id` | `note_path` |
 |---|---|---|---|
+| `meeting.started` | A meeting started recording. Its hooks run at once, during the recording (see "Starts run at once"). `meta` has `started_at` and `app` (the call app, when Sokki knows it). Every start ends in `meeting.recorded`, or `meeting.deleted` if the recording was thrown away. | the meeting | – |
 | `meeting.recorded` | The recording stopped and its audio is saved (also a recording from the phone). The note comes later. | the meeting's folder name | – |
 | `meeting.note_ready` | The note is written. If the summary is waiting for the language model, it fires once the summary is in. It fires again after a reprocess or a summary added by hand. | the meeting | the note |
 | `meeting.speakers_named` | You named a speaker of a processed meeting; the note already has the name. | the meeting | the note |
-| `meeting.deleted` | The meeting left Sokki's list: you deleted it, or nobody spoke. The note stays where it is. | the meeting | the note, if there was one |
+| `meeting.deleted` | The meeting left Sokki's list: you deleted it, nobody spoke, or the recording was thrown away (a short auto-started one, a "stop" in the call's chat). The note stays where it is. | the meeting | the note, if there was one |
+| `dictation.started` | A dictation started: the microphone is open. Its hooks run at once. | `d:start:<unix ms>` (there is no history entry yet) | – |
 | `dictation.done` | A dictation was transcribed and saved to the history. | `d:<history id>` (Linux: `d:<unix ms>`) | – |
 | `own_notes.saved` | Your own notes of a meeting were saved and haven't changed for 30 s. | the meeting | the notes file |
 | `schedule` | The hook's `cron` came due. A run missed while the Mac slept or Sokki was closed happens once, when it can. A new hook starts from now. | `schedule:<name>` | – |
@@ -129,7 +131,8 @@ The environment:
 - Every run writes a log: its stdout and stderr, and when it was paused,
   stopped or done. `sokki hooks log NAME` shows the last one. Sokki keeps
   the newest 500 runs.
-- One hook runs at a time, in the order the events came. The queue is in
+- One hook runs at a time, in the order the events came (the starts have a
+  lane of their own, below). The queue is in
   SQLite and survives a restart; a run cut off by a quit counts as a try.
   Events still waiting in memory at a quit (own notes that haven't rested
   yet) go into the queue then and run at the next start.
@@ -143,6 +146,28 @@ already running when one starts is paused (SIGSTOP) and continues
 afterwards (SIGCONT); the pause doesn't count towards its timeout. The
 recording stays alone on the Mac, as it does with `sokki ask` and
 `sokki transcribe`.
+
+### Starts run at once
+
+A hook on `meeting.started` or `dictation.started` is worth something only
+while it's happening: a Slack status, Focus mode, a timer. So these run at
+once, next to the recording. They have a lane of their own: they don't
+wait behind other hooks (not even one paused for the meeting), are never
+paused, and run one at a time among themselves. Keep them short; they run
+while the meeting is being recorded. The usual pair:
+
+```toml
+[[hook]]
+name = "slack-status-on"
+on   = "meeting.started"
+run  = "./slack-status.sh in-a-call"
+timeout = "30s"
+
+[[hook]]
+name = "slack-status-off"
+on   = "meeting.recorded"
+run  = "./slack-status.sh clear"
+```
 
 ## Text as code
 
@@ -206,7 +231,7 @@ process group.
 | Command | |
 |---|---|
 | `sokki hooks list [--json]` | Every hook, on or off, its last run |
-| `sokki hooks run NAME [--event E] [--id ID \| --note FILE \| --text TEXT]` | Run it now, logged like any run. Without `--id` it runs on a made-up meeting. It waits while a meeting records. |
+| `sokki hooks run NAME [--event E] [--id ID \| --note FILE \| --text TEXT]` | Run it now, logged like any run. Without `--id` it runs on a made-up meeting. It waits while a meeting records, unless it's a start's hook. |
 | `sokki hooks test [NAME]` | Every hook, or one, on made-up data, with `SOKKI_HOOK_TEST=1` and `SOKKI_NOTES_DIR` pointing to the made-up notes |
 | `sokki hooks log [NAME] [-n N] [--json]` | Recent runs; with `NAME` also the last run's output |
 | `sokki events` (Linux) | Also streams every hook event, with `content` left empty |

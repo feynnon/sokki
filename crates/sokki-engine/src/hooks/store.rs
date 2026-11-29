@@ -20,6 +20,37 @@ pub struct Store {
     conn: Connection,
 }
 
+/// Which jobs a runner thread takes: the queue, or the starts that run at
+/// once ([`super::event::AT_ONCE`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Lane {
+    Queue,
+    AtOnce,
+}
+
+impl Lane {
+    pub fn of(event: &str) -> Lane {
+        if super::event::runs_at_once(event) {
+            Lane::AtOnce
+        } else {
+            Lane::Queue
+        }
+    }
+
+    /// The lane's jobs, as a condition on `jobs.event`.
+    fn sql(self) -> String {
+        let list = super::event::AT_ONCE
+            .iter()
+            .map(|e| format!("'{e}'"))
+            .collect::<Vec<_>>()
+            .join(", ");
+        match self {
+            Lane::Queue => format!("event NOT IN ({list})"),
+            Lane::AtOnce => format!("event IN ({list})"),
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Job {
     pub id: i64,
@@ -44,7 +75,7 @@ pub struct Run {
     pub trigger: String,
     pub started_ms: i64,
     pub finished_ms: Option<i64>,
-    /// "running", "ok", "failed", "timeout", "not_allowed", "error".
+    /// "running", "ok", "failed", "timeout", "error".
     pub status: String,
     pub exit_code: Option<i64>,
     pub error: Option<String>,
@@ -153,13 +184,24 @@ impl Store {
         Ok(self.conn.last_insert_rowid())
     }
 
-    /// The oldest job that is due at `now`.
+    /// The oldest job of any lane that is due at `now`.
     pub fn next_due(&self, now: i64) -> Result<Option<Job>> {
+        self.next_due_where(now, "1")
+    }
+
+    /// The oldest job of `lane` that is due at `now`.
+    pub fn next_due_in(&self, now: i64, lane: Lane) -> Result<Option<Job>> {
+        self.next_due_where(now, &lane.sql())
+    }
+
+    fn next_due_where(&self, now: i64, lane: &str) -> Result<Option<Job>> {
         Ok(self
             .conn
             .query_row(
-                "SELECT id, hook, event, subject, payload, attempts FROM jobs
-                 WHERE status = 'pending' AND next_ms <= ?1 ORDER BY id LIMIT 1",
+                &format!(
+                    "SELECT id, hook, event, subject, payload, attempts FROM jobs
+                     WHERE status = 'pending' AND next_ms <= ?1 AND {lane} ORDER BY id LIMIT 1"
+                ),
                 [now],
                 |r| {
                     Ok(Job {
@@ -175,10 +217,13 @@ impl Store {
             .optional()?)
     }
 
-    /// When the next pending job comes due, if any.
-    pub fn next_wake(&self) -> Result<Option<i64>> {
+    /// When the next pending job of `lane` comes due, if any.
+    pub fn next_wake_in(&self, lane: Lane) -> Result<Option<i64>> {
         Ok(self.conn.query_row(
-            "SELECT MIN(next_ms) FROM jobs WHERE status = 'pending'",
+            &format!(
+                "SELECT MIN(next_ms) FROM jobs WHERE status = 'pending' AND {}",
+                lane.sql()
+            ),
             [],
             |r| r.get(0),
         )?)

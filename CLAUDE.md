@@ -22,6 +22,22 @@ Read @AGENTS.md
 - Releases: `scripts/release.sh`. It uploads the update feed (`latest.json`)
   that installed apps update from; a release made by hand has none.
 
+## Design canvas: only what is current
+
+The canvas "Sokki app" (https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK)
+shows Sokki as it is, so every session can see what is current. Robin
+(2026-11-29): "alte Ideen raus, nur was gerade noch implementiert ist bleibt
+drin … immer aufräumen am Ende."
+
+- Page "Sokki heute" shows what ships, one board per screen or state. A built
+  design replaces the board it changes; it doesn't sit next to it.
+- Page "Offen" holds only questions Robin still has to decide.
+- When a decision is made, delete the versions that weren't picked and their
+  notes at once. Move the picked one to "Sokki heute" once it is built.
+  Record what was dropped and why in the feature's `docs/research/` note,
+  not on the canvas.
+- A session isn't done until its canvas boards are cleaned up this way.
+
 ## Test it yourself
 
 Test every change yourself, end to end in the installed app, before asking

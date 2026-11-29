@@ -17,6 +17,8 @@
 #                                               # draft ("first paste") and the edit
 #   (needs Sokki's cleanup model; the "not pasted" line then shows the
 #   cleaned text, "live text" the transcript)
+#   HOOKS=dir scripts/test-dictation.sh ...     # run the hooks in dir/hooks.toml (HOOKS.md)
+#                                               # and print each run's log
 #   SOKKI_TEST_LLM=1 scripts/test-dictation.sh  # also start the built-in language
 #                                               # model once (bundled server, Sokki's
 #                                               # downloaded model, linked, not copied)
@@ -147,11 +149,13 @@ done
 quit_test_app
 sleep 1
 FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
+BEGUN=$(mktemp)
 # The app starts the dictation itself 3 s after launch and stops it after HOLD.
 echo "Dictating ${LENGTH}s of audio, stopping after ${HOLD}s…"
 open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]+"${LLM_ENV[@]}"} \
   ${PIECE:+--env SOKKI_TEST_PIECE_WORDS="$PIECE"} \
-  ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} -a "$TESTAPP"
+  ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} \
+  ${HOOKS:+--env SOKKI_HOOKS_DIR="$(cd "$HOOKS" && pwd)"} -a "$TESTAPP"
 # Wait for the paste: the dictation itself, then up to 60 s more.
 for _ in $(seq 1 $(( (${HOLD%.*} + 63) * 2 ))); do
   tail -c +"$FROM" "$LOG" 2>/dev/null | grep -qE "Test mode, (not pasted|edited)|Instant paste: (left|nothing|the cleanup failed)" && break
@@ -165,9 +169,25 @@ if [[ -n "${SOKKI_TEST_LLM:-}" ]]; then
   done
 fi
 
+if [[ -n "${HOOKS:-}" ]]; then
+  # The queued hooks (dictation.done) run after the paste.
+  for _ in $(seq 1 60); do
+    tail -c +"$FROM" "$LOG" 2>/dev/null | grep -qE "Hooks: .* on dictation.done " && break
+    sleep 0.5
+  done
+fi
+
 tail -c +"$FROM" "$LOG" \
-  | grep -E "Test mode|anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|ERROR|WARN" \
+  | grep -E "Test mode|anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|Hook|ERROR|WARN" \
   | grep -v "Loaded settings"
+if [[ -n "${HOOKS:-}" ]]; then
+  # Each run's log: the hook's own output (the test's made-up data only).
+  for f in "$DATA/hooks/logs/"*; do
+    [[ -f "$f" && "$f" -nt "$BEGUN" ]] || continue
+    echo "--- $f"; cat "$f"
+  done
+fi
+rm -f "$BEGUN"
 
 quit_test_app
 # The summary model (SOKKI_TEST_LLM) and the cleanup model each run in a

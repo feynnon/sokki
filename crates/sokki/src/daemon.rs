@@ -546,6 +546,7 @@ impl Daemon {
                 None => "all output".into(),
             }
         );
+        meeting_event(sokki_engine::hooks::event::MEETING_STARTED, &record);
         self.recording = Some(Recording {
             id: record.id,
             mic,
@@ -772,6 +773,9 @@ impl Daemon {
         });
         self.dictation_capture = Some(cap);
         self.dictation = DictationState::Listening;
+        sokki_engine::hooks::emit(sokki_engine::hooks::HookEvent::dictation_started(
+            Default::default(),
+        ));
         // Load the model while the person speaks.
         self.load_transcriber();
         Reply::ok()

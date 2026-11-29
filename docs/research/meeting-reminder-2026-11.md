@@ -74,6 +74,30 @@ Robin's pick: the button names the service ("Zoom", "Meet", "Teams"; he didn't r
 - Screen (2026-11-29): Robin noticed the screen recording was missing. Four drafts 1Q–1T, then 1U, which he picked: the button's right half is a screen icon that joins (or records, in person) with the screen in one click, hint on hover. A toggle in the button (1S) was dropped: a split button's right half usually opens a menu, and a state in it is easy to miss. The hint shows below the row; above it would cover the menu bar.
 - Not tested by an agent: the window on a real screen (hidden in test mode), a real calendar, a real call opening, and the call's end after "join".
 
+## Where the designs are
+
+- **Built design:** canvas page "Sokki heute", row "Meetings und Aufnahme":
+  [Erinnerung-vor-dem-Meeting](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-vor-dem-Meeting)
+  (1N with the screen half 1U: upcoming, running, two at once, in person)
+  and [Erinnerung-Einstellungen](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-Einstellungen)
+  (where the gear leads).
+- **Screenshots of the built window** (Playwright, made-up events):
+  `docs/assets/meeting-reminder/` — `upcoming-de.png`, `running-de.png`,
+  `two-de.png`, `in-person-de.png`, `screen-hint-de.png`, `settings-de.png`.
+  Regenerate with `bunx playwright test tests/meeting-reminder.spec.ts`
+  (writes to `test-results/meeting-reminder/`).
+- **Drafts not taken** were removed from the canvas on 2026-11-29 (Robin):
+  1–4 (card top right with a remembered switch, pill at the bottom, macOS
+  notification, one click; 4 recommended), 1A–1D (switch above "Beitreten",
+  in the header, button says it, large like the model), 1E–1H (compact row:
+  gear on hover, gear in the row, time bar, button says "record"), 1I–1L
+  (mic switch, two lines, camera in the button, Sokki mark in the button),
+  1M, 1O, 1P (camera or mic, app logo left, app logo in the button; Robin
+  didn't recognise the drawn logos), 1Q–1T (screen button, screen switch,
+  screen toggle in the button, two lines). The reasons are under "Robin's
+  decisions" and "Built" above; the generator lives only in a session
+  scratchpad, so the drafts are not kept elsewhere.
+
 ## Open questions for building
 
 - Google Calendar used only in the browser (not added to the Mac's Calendar app) is invisible to EventKit (KNOWN_ISSUES, mail section). Sokki already signs in to Google for `gmail.send`; reading the calendar would need the `calendar.events.readonly` scope (a sensitive scope: Google's verification). Not needed for Robin if his calendar is in Calendar.app.

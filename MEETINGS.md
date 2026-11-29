@@ -447,14 +447,18 @@ Goal (Robin): every speaker named in transcripts and summaries.
 
 One minute before a calendar event with a call link or other people, a
 compact row shows top right (`meeting/reminder.rs`, page
-`src/meeting-prompt/` with `kind=reminder`; canvas 1N, Robin's pick
-2026-11-29): the Sokki mark, the time and title, a gear, and one button.
+`src/meeting-prompt/` with `kind=reminder`; Robin's pick 2026-11-29,
+canvas page "Sokki heute", boards
+[Erinnerung-vor-dem-Meeting](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-vor-dem-Meeting)
+and
+[Erinnerung-Einstellungen](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-Einstellungen);
+screenshots of the built window in `docs/assets/meeting-reminder/`): the Sokki mark, the time and title, a gear, and one button.
 With a call link the button names the service ("Zoom", "Meet", "Teams") and
 joins it: the recording starts first, then the link opens. In person it says
-"Record". The button's right half, a screen icon (canvas 1U), does the same
+"Record". The button's right half, a screen icon, does the same
 and records the screen too ("Meeting with screen"); its hint "Mit Bildschirm
-beitreten" shows below it on hover. Once the meeting has begun, the time says "seit 3 Min. · noch 27
-Min." and a thin bar fills. The X (on hover) closes a row; ignoring or
+beitreten" shows below it on hover. Once the meeting has begun, the time
+says "seit 3 Min. · noch 27 Min." and a thin bar fills. The X (on hover) closes a row; ignoring or
 closing records nothing. The gear opens Meetings › Settings at the switch
 "Remind me before meetings" (`meetings.reminders_enabled`, on by default).
 

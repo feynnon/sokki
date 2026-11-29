@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Afkorting …",
     "wordSave": "Bewaren",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, vanaf nu"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, vanaf nu",
+    "wordEdit": "Bewerken …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",

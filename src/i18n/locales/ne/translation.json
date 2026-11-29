@@ -1012,7 +1012,8 @@
     "wordAbbrev": "संक्षिप्त रूप …",
     "wordSave": "सुरक्षित गर्नुहोस्",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, अबदेखि"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, अबदेखि",
+    "wordEdit": "सम्पादन …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} ले 1 सर्टकट रोकिरहेको हुन सक्छ",

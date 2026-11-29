@@ -38,6 +38,8 @@ interface WordPill {
 /** Adds the offered word while its pill shows (caught by Sokki's keyboard
  * hook only then). */
 const ADD_WORD_KEYS = "⌃⌥W";
+/** Opens the offered word in the Wörterbuch to correct it first. */
+const EDIT_WORD_KEYS = "⌃⌥E";
 
 const isNoticeState = (state: OverlayState) =>
   state === "notice" || state === "live_notice";
@@ -537,12 +539,25 @@ const RecordingOverlay: React.FC = () => {
               </>
             ) : wordPill.kind === "offer" ? (
               <>
-                {!long && <kbd className="wkeys">{ADD_WORD_KEYS}</kbd>}
                 <button
                   className="wbtn go"
                   onClick={() => commands.dictionaryAddWord(w)}
+                  aria-keyshortcuts="Control+Alt+W"
                 >
                   {t("overlay.wordAdd")}
+                  <kbd className="wkb" aria-hidden="true">
+                    {ADD_WORD_KEYS}
+                  </kbd>
+                </button>
+                <button
+                  className="wbtn"
+                  onClick={() => commands.dictionaryEditWord(w)}
+                  aria-keyshortcuts="Control+Alt+E"
+                >
+                  {t("overlay.wordEdit")}
+                  <kbd className="wkb" aria-hidden="true">
+                    {EDIT_WORD_KEYS}
+                  </kbd>
                 </button>
                 {long && (
                   <button

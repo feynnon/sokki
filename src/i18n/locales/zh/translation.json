@@ -1012,7 +1012,8 @@
     "wordAbbrev": "缩写 …",
     "wordSave": "保存",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 从现在起"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 从现在起",
+    "wordEdit": "编辑 …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",

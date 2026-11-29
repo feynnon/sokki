@@ -1012,7 +1012,8 @@
     "wordAbbrev": "קיצור …",
     "wordSave": "שמירה",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, מעכשיו"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, מעכשיו",
+    "wordEdit": "עריכה …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",

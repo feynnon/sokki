@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Förkortning …",
     "wordSave": "Spara",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, från och med nu"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, från och med nu",
+    "wordEdit": "Redigera …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",

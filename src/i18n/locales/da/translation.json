@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Forkortelse …",
     "wordSave": "Gem",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, fra nu af"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, fra nu af",
+    "wordEdit": "Rediger …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",

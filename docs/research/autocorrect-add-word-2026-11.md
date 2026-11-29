@@ -77,6 +77,14 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 - Works where autocorrect works: not in Apple's own apps (`allowed`), where macOS's own text replacements do the same.
 - Tests: engine `tests/typing.rs` (4: written out after space and comma, capitals, Backspace only this once, a longer word starting the same stays); `dictionary.rs` `abbreviation_short_forms_are_in_the_dictionary_and_taught`; Playwright `tests/word-pill.spec.ts` (2 new) and `tests/abbreviations.spec.ts` (3); end to end in a test app `scripts/test-word-pill.sh` (short form taught and taken back with the switch, the real Mac dictionary untouched, the log names no word).
 
+## Correcting a word before adding it (29 Nov 2026)
+
+**Task:** Robin, on the pill "Add omarchy to Vocabulary?": "I had it written with not capital O, so I don't want to add it like that. can we make it such, that I can correct it before adding?" Four designs on the canvas (`Schreibweise-1-Gross-Klein` … `Schreibweise-4-Im-Woerterbuch`). Checked first: typing in the pill itself is possible (a non-activating NSPanel may become key without activating Sokki, like Spotlight; `can_become_key_window` is off today). Robin picked 4: "Für Dummys wie mich perfekt. Ist am klarsten."
+
+**Built:** the offer pill has "Bearbeiten …" with ⌃⌥E (both keys always shown as a chip at their button, Robin's rule A). It hides the pill, opens Sokki on the Wörterbuch page and puts the word in the add field, selected: type the right spelling, Enter. The keyboard hook now catches several keys at once (`sokki_keys::catch_key`). The pill window is 560 px wide (transparent) to fit "Hinzufügen ⌃⌥W", "Bearbeiten … ⌃⌥E" and "Abkürzung …". An edit is noted in `dictionary_offers.jsonl` as `edit`.
+
+**Tests:** hook `a_caught_key_needs_its_exact_modifiers_and_ends` (two keys at once); Playwright `the word can be corrected in the Wörterbuch first` and `a word from the pill's Bearbeiten waits in the field, selected`.
+
 ## Sources
 
 1. Apple, NSSpellChecker (`learnWord(_:)`, `unlearnWord(_:)`, `hasLearnedWord(_:)`): https://developer.apple.com/documentation/appkit/nsspellchecker

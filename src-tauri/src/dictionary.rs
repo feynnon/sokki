@@ -25,13 +25,16 @@ use std::path::PathBuf;
 use std::sync::Mutex;
 use std::time::Duration;
 
-use tauri::{AppHandle, Manager};
+use tauri::{AppHandle, Emitter, Manager};
 
 use crate::overlay::{self, WordPill};
 use crate::settings::{self, Abbreviation, AppSettings};
 
 /// ⌃⌥W adds the offered word while its pill shows.
 const W_KEY: u16 = 13;
+/// ⌃⌥E opens it in the Wörterbuch to correct it first (Robin, 29.11.2026: "can we make it
+/// such, that I can correct it before adding?"; picked version 4, "am klarsten").
+const E_KEY: u16 = 14;
 
 /// Words offered on the pill since Sokki started: each only once.
 static OFFERED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
@@ -375,6 +378,13 @@ pub fn offer(app: &AppHandle, word: &str) {
             Duration::from_secs(600),
             move || added(&a, &w),
         );
+        let (a, w) = (app.clone(), word.to_string());
+        sokki_keys::catch_key(
+            E_KEY,
+            sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
+            Duration::from_secs(600),
+            move || edit(&a, &w),
+        );
         log::info!("dictionary: offered a word");
         note_offer(app, "offered", Some(word), None);
     }
@@ -605,6 +615,26 @@ pub fn kept(app: &AppHandle, word: &str) {
 #[specta::specta]
 pub fn dictionary_add_word(app: AppHandle, word: String) -> Result<(), String> {
     added(&app, &word);
+    Ok(())
+}
+
+/// Opens the Wörterbuch with `word` in its field, selected, to correct and add it there.
+fn edit(app: &AppHandle, word: &str) {
+    sokki_keys::stop_catching();
+    note_offer(app, "edit", Some(word), None);
+    overlay::dismiss_overlay_notice(app);
+    let (a, w) = (app.clone(), word.to_string());
+    let _ = app.run_on_main_thread(move || {
+        crate::show_main_window(&a);
+        let _ = a.emit_to("main", "vocabulary-edit", w);
+    });
+}
+
+/// The pill's "Bearbeiten …": correct the word in the Wörterbuch before adding it.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_edit_word(app: AppHandle, word: String) -> Result<(), String> {
+    edit(&app, &word);
     Ok(())
 }
 

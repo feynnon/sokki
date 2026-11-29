@@ -120,7 +120,7 @@ struct Catch {
     on: std::sync::Arc<dyn Fn() + Send + Sync>,
 }
 
-static CATCH: Mutex<Option<Catch>> = Mutex::new(None);
+static CATCH: Mutex<Vec<Catch>> = Mutex::new(Vec::new());
 
 /// ⇧ ⌃ ⌥ ⌘ in CGEventFlags.
 pub const SHIFT: u64 = 0x2_0000;
@@ -131,14 +131,17 @@ pub const COMMAND: u64 = 0x10_0000;
 const MODIFIERS: u64 = SHIFT | CONTROL | OPTION | COMMAND;
 
 /// For `for_`, the key `keycode` with exactly `modifiers` down goes to `on` (on its own
-/// thread) instead of the app. A newer call replaces the older one.
+/// thread) instead of the app. Several keys can be caught at once (⌃⌥W and ⌃⌥E on the
+/// dictionary pill); a newer call for the same key replaces the older one.
 pub fn catch_key(
     keycode: u16,
     modifiers: u64,
     for_: Duration,
     on: impl Fn() + Send + Sync + 'static,
 ) {
-    *CATCH.lock().unwrap_or_else(|e| e.into_inner()) = Some(Catch {
+    let mut c = CATCH.lock().unwrap_or_else(|e| e.into_inner());
+    c.retain(|k| !(k.keycode == keycode && k.modifiers == modifiers));
+    c.push(Catch {
         keycode,
         modifiers,
         until: Instant::now() + for_,
@@ -146,23 +149,23 @@ pub fn catch_key(
     });
 }
 
-/// The caught key goes back to the apps.
+/// Every caught key goes back to the apps.
 pub fn stop_catching() {
-    *CATCH.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    CATCH.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
 /// The hook: whether this key is caught for Sokki (and must not pass).
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn caught(keycode: u16, flags: u64, key_down: bool) -> bool {
     let mut c = CATCH.lock().unwrap_or_else(|e| e.into_inner());
-    let Some(k) = c.as_ref() else { return false };
-    if Instant::now() > k.until {
-        *c = None;
+    let now = Instant::now();
+    c.retain(|k| now <= k.until);
+    let Some(k) = c
+        .iter()
+        .find(|k| k.keycode == keycode && flags & MODIFIERS == k.modifiers)
+    else {
         return false;
-    }
-    if k.keycode != keycode || flags & MODIFIERS != k.modifiers {
-        return false;
-    }
+    };
     if key_down {
         let on = k.on.clone();
         std::thread::spawn(move || on());
@@ -244,6 +247,10 @@ mod tests {
         assert!(!caught(12, CONTROL | OPTION, true));
         assert!(caught(13, CONTROL | OPTION, true));
         assert!(caught(13, CONTROL | OPTION, false));
+        // a second key at the same time
+        catch_key(14, CONTROL | OPTION, Duration::from_secs(5), || {});
+        assert!(caught(14, CONTROL | OPTION, true), "⌃⌥E too");
+        assert!(caught(13, CONTROL | OPTION, false), "⌃⌥W still");
         stop_catching();
         assert!(!caught(13, CONTROL | OPTION, true));
         std::thread::sleep(Duration::from_millis(50));

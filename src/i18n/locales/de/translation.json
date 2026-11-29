@@ -1074,7 +1074,8 @@
     "wordAbbrev": "Abkürzung …",
     "wordSave": "Sichern",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, ab jetzt"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, ab jetzt",
+    "wordEdit": "Bearbeiten …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",

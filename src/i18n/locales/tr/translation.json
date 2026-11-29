@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Kısaltma …",
     "wordSave": "Kaydet",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, bundan sonra"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, bundan sonra",
+    "wordEdit": "Düzenle …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",

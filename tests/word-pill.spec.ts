@@ -12,7 +12,7 @@ import { open } from "./fake-app";
 const SHOTS = process.env.SHOT_DIR ?? "test-results/word-pill";
 
 /** The pill's window (OVERLAY_WORD_WIDTH x OVERLAY_HEIGHT in overlay.rs). */
-const WINDOW = { width: 440, height: 50 };
+const WINDOW = { width: 560, height: 50 };
 
 async function showPill(
   page: Page,
@@ -154,5 +154,20 @@ test("an abbreviation just set shows with an Undo", async ({ page }) => {
   expect(await calls(page)).toContainEqual([
     "dictionary_remove_abbreviation",
     { short: "eig" },
+  ]);
+});
+
+test("the word can be corrected in the Wörterbuch first", async ({ page }) => {
+  await showPill(page, "offer", "omarchy");
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("⌃⌥W");
+  await expect(pill).toContainText("⌃⌥E");
+  await page.screenshot({ path: `${SHOTS}/8-edit-offer.png` });
+  const box = await pill.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(WINDOW.width);
+  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  expect(await calls(page)).toContainEqual([
+    "dictionary_edit_word",
+    { word: "omarchy" },
   ]);
 });

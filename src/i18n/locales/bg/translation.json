@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Съкращение …",
     "wordSave": "Запази",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, отсега"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, отсега",
+    "wordEdit": "Редактирай …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може да блокира 1 бърз клавиш",

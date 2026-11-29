@@ -1012,7 +1012,8 @@
     "wordAbbrev": "약어 …",
     "wordSave": "저장",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 이제부터"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 이제부터",
+    "wordEdit": "편집 …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",

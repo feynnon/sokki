@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Abreviatura …",
     "wordSave": "Desa",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, d'ara endavant"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, d'ara endavant",
+    "wordEdit": "Edita …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",

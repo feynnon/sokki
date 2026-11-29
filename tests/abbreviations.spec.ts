@@ -59,3 +59,24 @@ test("a short word in the list becomes an abbreviation", async ({ page }) => {
   ).toContainText("eig→eigentlich");
   await page.screenshot({ path: `${SHOTS}/2-eig-made.png`, fullPage: true });
 });
+
+test("a word from the pill's Bearbeiten waits in the field, selected", async ({
+  page,
+}) => {
+  await open(page, { lang: "de", theme: "dark", section: "voice" });
+  await page.evaluate(() =>
+    (window as any).__emit("vocabulary-edit", "omarchy"),
+  );
+  await expect(page.locator("#vocabulary-input")).toHaveValue("omarchy");
+  await expect(page.locator("#vocabulary-input")).toBeFocused();
+  const selected = await page.evaluate(() => {
+    const el = document.getElementById("vocabulary-input") as HTMLInputElement;
+    return el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
+  });
+  expect(selected).toBe("omarchy");
+  await page.screenshot({ path: `${SHOTS}/3-edit-word.png` });
+  await page.locator("#vocabulary-input").fill("Omarchy");
+  await page.locator("#vocabulary-input").press("Enter");
+  const args = await page.evaluate(() => (window as any).__args);
+  expect(JSON.stringify(args)).toContain("Omarchy");
+});

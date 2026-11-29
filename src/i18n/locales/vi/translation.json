@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Viết tắt …",
     "wordSave": "Lưu",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, từ giờ"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, từ giờ",
+    "wordEdit": "Sửa …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",

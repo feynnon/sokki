@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Abréviation …",
     "wordSave": "Enregistrer",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, désormais"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, désormais",
+    "wordEdit": "Modifier …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",

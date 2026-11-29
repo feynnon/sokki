@@ -981,6 +981,7 @@ pub fn run(cli_args: CliArgs) {
             dictionary::dictionary_add_word,
             dictionary::dictionary_remove_word,
             dictionary::dictionary_decline_word,
+            dictionary::dictionary_edit_word,
             dictionary::dictionary_make_abbreviation,
             dictionary::dictionary_remove_abbreviation,
             dictionary::dictionary_set_abbreviations,

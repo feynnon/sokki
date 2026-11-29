@@ -1012,7 +1012,8 @@
     "wordAbbrev": "اختصار …",
     "wordSave": "حفظ",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, من الآن"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, من الآن",
+    "wordEdit": "تعديل …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",

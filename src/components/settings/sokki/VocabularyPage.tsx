@@ -5,6 +5,7 @@ import { commands, type Abbreviation, type MeetingSettings } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/Input";
 import { Page, PageHeader } from "./parts";
+import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
 
 /** One list of names and terms for meetings and dictation. The summary
  * prompt lists them all. Dictation swaps in only words of 6+ letters
@@ -27,8 +28,32 @@ export const SokkiVocabularyPage: React.FC = () => {
   const { settings, refreshSettings } = useSettings();
   const [draft, setDraft] = useState("");
   const [abbrDraft, setAbbrDraft] = useState("");
+  const [selectDraft, setSelectDraft] = useState(false);
   const [suggested, setSuggested] = useState<Abbreviation[]>([]);
   const [fromMac, setFromMac] = useState<Abbreviation[]>([]);
+  // A word from the dictionary pill's "Bearbeiten …": in the field,
+  // selected, to correct and add with Enter.
+  useEffect(() => {
+    const take = () => {
+      const w = takePendingWord();
+      if (!w) return;
+      setDraft(w);
+      setSelectDraft(true);
+    };
+    take();
+    window.addEventListener(EDIT_WORD_EVENT, take);
+    return () => window.removeEventListener(EDIT_WORD_EVENT, take);
+  }, []);
+  // after the word is in the field: focus it and select the word
+  useEffect(() => {
+    if (!selectDraft) return;
+    setSelectDraft(false);
+    const el = document.getElementById(
+      "vocabulary-input",
+    ) as HTMLInputElement | null;
+    el?.focus();
+    el?.select();
+  }, [selectDraft, draft]);
   useEffect(() => {
     void commands
       .dictionaryAbbreviationSuggestions()
@@ -100,6 +125,7 @@ export const SokkiVocabularyPage: React.FC = () => {
       <div className="vb-card p-4 flex flex-col gap-4">
         <div className="flex gap-2">
           <Input
+            id="vocabulary-input"
             value={draft}
             placeholder={t("sokki.vocabulary.placeholder")}
             onChange={(e) => setDraft(e.target.value)}

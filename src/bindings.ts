@@ -1624,6 +1624,17 @@ async dictionaryAbbreviationSuggestions() : Promise<Abbreviation[]> {
 async macosTextReplacements() : Promise<Abbreviation[]> {
     return await TAURI_INVOKE("macos_text_replacements");
 },
+/**
+ * The pill's "Bearbeiten …": correct the word in the Wörterbuch before adding it.
+ */
+async dictionaryEditWord(word: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_edit_word", { word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async dictionaryDeclineWord(word: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("dictionary_decline_word", { word }) };

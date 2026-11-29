@@ -8,6 +8,8 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
+import { listen } from "@tauri-apps/api/event";
+import { setPendingWord } from "@/lib/editWord";
 import {
   checkAccessibilityPermission,
   checkMicrophonePermission,
@@ -114,6 +116,17 @@ function App() {
       setCurrentSection((e as CustomEvent<SidebarSection>).detail);
     window.addEventListener("sokki-open-section", open);
     return () => window.removeEventListener("sokki-open-section", open);
+  }, []);
+  // The dictionary pill's "Bearbeiten …": the Wörterbuch, with the word in
+  // its field.
+  useEffect(() => {
+    const off = listen<string>("vocabulary-edit", (e) => {
+      setPendingWord(e.payload);
+      setCurrentSection("vocabulary");
+    });
+    return () => {
+      void off.then((f) => f());
+    };
   }, []);
   const { settings, updateSetting } = useSettings();
   const direction = getLanguageDirection(i18n.language);

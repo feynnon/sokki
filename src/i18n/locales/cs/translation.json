@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Zkratka …",
     "wordSave": "Uložit",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, od teď"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, od teď",
+    "wordEdit": "Upravit …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",

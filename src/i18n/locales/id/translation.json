@@ -1012,7 +1012,8 @@
     "wordAbbrev": "Singkatan …",
     "wordSave": "Simpan",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
-    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, mulai sekarang"
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, mulai sekarang",
+    "wordEdit": "Edit …"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",

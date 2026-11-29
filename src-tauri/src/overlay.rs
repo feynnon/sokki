@@ -72,7 +72,7 @@ const NOTICE_STATE: &str = "notice";
 /// The dictionary pill after a typed word (`dictionary.rs`): a little wider than
 /// the compact pill, for the word and its button.
 const WORD_STATE: &str = "word";
-const OVERLAY_WORD_WIDTH: f64 = 440.0;
+const OVERLAY_WORD_WIDTH: f64 = 560.0;
 /// How long the dictionary pill holds before it fades, counted again from when the mouse
 /// leaves it (Robin, 29.11.2026: "Auf 5 Sekunden bitte, das reicht, und dann bei hover auf
 /// der Pille dalassen").

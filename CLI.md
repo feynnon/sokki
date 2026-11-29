@@ -128,6 +128,7 @@ version may add some.
 | `decisions` | decision | as `tasks`, without owner and status |
 | `hook_items` | item a hook added | `item_id`, `meeting_id`, `kind`, `text`, `owner`, `evidence_ms`, `evidence_quote`, `quote_verified`, `added_by` |
 | `own_notes` | line of own notes | `segment_id`, `meeting_id`, `line`, `start_ms`, `typed` (1: the person's line, 0: Sokki's addition), `text` |
+| `meeting_people` | speaker in a meeting | `meeting_id`, `meeting_title`, `meeting_started_at`, `speaker`, `speaker_id`, `person_id`, `is_me`, `channel`, `name_confirmed`, `talk_ms` |
 | `dictations` (table) | dictation | `source_id` (`d:<n>`), `history_id`, `at`, `at_ms`, `target_app`, `raw`, `cleaned`, `language` |
 | `people` (table) | person | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms` |
 | `sources`, `segments`, `items`, `source_people` (tables) | the rows behind the views | `sokki db schema` |
@@ -145,6 +146,12 @@ SELECT t.cite, t.speaker, t.text FROM segments_tri
 -- my open tasks, newest meeting first
 SELECT meeting_started_at, text, evidence_quote FROM tasks
  WHERE owner_person_id = 'me' AND status = 'open' ORDER BY meeting_started_at DESC;
+
+-- who spoke in my last meeting, and for how long
+SELECT p.speaker, p.channel, p.talk_ms / 60000.0 AS minutes FROM meetings m
+  JOIN meeting_people p ON p.meeting_id = m.id
+ WHERE m.id = (SELECT id FROM meetings ORDER BY started_ms DESC LIMIT 1)
+ ORDER BY p.talk_ms DESC;
 
 -- who talked how much in the last 30 days
 SELECT speaker, sum(end_ms - start_ms) / 60000.0 AS minutes FROM turns

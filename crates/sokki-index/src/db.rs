@@ -168,6 +168,16 @@ CREATE VIEW IF NOT EXISTS own_notes AS
 SELECT s.id AS segment_id, src.ref AS meeting_id, s.ord AS line, s.start_ms,
        s.person_id IS 'me' AS typed, s.text
   FROM segments s JOIN sources src ON src.id = s.source_id WHERE src.kind = 'notes';
+
+-- Who spoke in which meeting, keyed by meeting_id like the other views
+-- (source_people is keyed by sources.id, 'm:<id>'). Added within schema 2,
+-- so an existing index gets it the next time the app opens it.
+CREATE VIEW IF NOT EXISTS meeting_people AS
+SELECT src.ref AS meeting_id, src.title AS meeting_title, src.started_at AS meeting_started_at,
+       sp.speaker, sp.speaker_id, sp.person_id, sp.person_id IS 'me' AS is_me,
+       sp.channel, sp.name_confirmed, sp.talk_ms
+  FROM source_people sp JOIN sources src ON src.id = sp.source_id
+ WHERE src.kind = 'meeting';
 "#;
 
 /// Keeps the `-wal` and `-shm` files when the last connection closes.
@@ -274,6 +284,7 @@ impl Index {
              DROP VIEW IF EXISTS decisions;
              DROP VIEW IF EXISTS hook_items;
              DROP VIEW IF EXISTS own_notes;
+             DROP VIEW IF EXISTS meeting_people;
              DROP TRIGGER IF EXISTS segments_ai;
              DROP TRIGGER IF EXISTS segments_ad;
              DROP TABLE IF EXISTS segments_fts;

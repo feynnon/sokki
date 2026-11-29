@@ -124,6 +124,27 @@ fn the_index_commands_answer_in_json() {
     assert_eq!(q["rows"][0]["speaker"], "Jana Beispiel");
     let views = json(&sokki(&root, &["sql", "SELECT (SELECT count(*) FROM meetings) AS m, (SELECT count(*) FROM tasks WHERE status = 'open') AS t, (SELECT count(*) FROM dictations) AS d", "--json"], None));
     assert_eq!((views["rows"][0]["m"].as_i64(), views["rows"][0]["t"].as_i64(), views["rows"][0]["d"].as_i64()), (Some(3), Some(4), Some(2)));
+    // Speakers join on meetings.id, like every other view.
+    let who = json(&sokki(
+        &root,
+        &["sql", "SELECT p.speaker, p.person_id, p.is_me, p.channel, p.talk_ms FROM meetings m JOIN meeting_people p ON p.meeting_id = m.id WHERE m.title = 'Rahmenvertrag Druckerei' ORDER BY p.talk_ms DESC", "--json"],
+        None,
+    ));
+    let speakers: Vec<(&str, Option<&str>, i64, &str)> = who["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| (r["speaker"].as_str().unwrap(), r["person_id"].as_str(), r["is_me"].as_i64().unwrap(), r["channel"].as_str().unwrap()))
+        .collect();
+    assert_eq!(
+        speakers,
+        vec![
+            ("Jana Beispiel", Some("jana-beispiel"), 0, "system"),
+            ("Ich", Some("me"), 1, "mic"),
+            ("Speaker 3", None, 0, "system"),
+        ],
+        "{who}"
+    );
     let write = sokki(&root, &["sql", "DELETE FROM sources"], None);
     assert_ne!(write.code, 0, "read-only");
     let limited = json(&sokki(&root, &["sql", "SELECT * FROM turns", "--max-rows", "2", "--json"], None));

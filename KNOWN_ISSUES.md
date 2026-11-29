@@ -390,6 +390,9 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | IX12 | Hooks needed `agent_access` on to read through `sokki` | – | fixed 27.11.: no gate, a hook reads everything through `sokki` (its `scope` still decides what it gets on stdin) |
 | IX13 | Quitting by signal (SIGTERM, as the test scripts do) skips `RunEvent::Exit`, so `sokki.sock` stays as a file; clients then say "not running", and the next start replaces it (tested 26.11.) | – | none needed; a quit from the menu removes it |
 | IX14 | Own notes were in the index twice: the typed lines from `notes.md` and again from the note's "Meine Notizen" section | – | fixed 27.11.: with a `notes.md`, the note's section adds only Sokki's additions |
+| IX15 | `source_people` is keyed by `sources.id` (`m:<id>`), every view by the plain meeting id, so a join on `meetings.id` found no speakers | an agent counted 0 speakers in every meeting (29.11.) | fixed 29.11.: view `meeting_people`, keyed by `meeting_id` |
+| IX16 | Mic or call side (`channel`) and `speaker_id` only for meetings since the sidecar (26.11.) | Robin's Mac 29.11.: 6 of 43 meetings, 2,197 of 2,693 turns without a channel; older `speakers.json` hold a track for 11 of 104 speakers (224 turns) | none planned: grows with every new meeting |
+| IX17 | Dictations in the index lack language and mostly the cleaned text | Robin's Mac 29.11.: language 0 of 39, cleaned 1 of 39 (Müsli on); target app 0 of 39, but none was dictated since it exists | open: check whether the model reports a language and whether Müsli's output reaches `post_processed_text` |
 
 ## Hooks (2026-11-26, HOOKS.md)
 

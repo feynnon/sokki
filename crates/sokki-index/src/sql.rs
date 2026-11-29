@@ -106,7 +106,7 @@ mod tests {
         assert!(run(&path, "SELECT 1; SELECT 2", 10).is_err(), "one statement");
         let s = schema(&path).unwrap();
         let names: Vec<&str> = s["objects"].as_array().unwrap().iter().map(|o| o["name"].as_str().unwrap()).collect();
-        for v in ["meetings", "turns", "tasks", "decisions", "own_notes", "dictations", "people", "segments_tri"] {
+        for v in ["meetings", "turns", "tasks", "decisions", "own_notes", "meeting_people", "dictations", "people", "segments_tri"] {
             assert!(names.contains(&v), "{v} missing: {names:?}");
         }
         let _ = std::fs::remove_dir_all(&dir);

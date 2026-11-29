@@ -44,7 +44,7 @@ sokki sql "SELECT …" [--json]    # one read-only statement; or: sqlite3 -reado
 Views: `meetings` (id, cite, title, started_at, duration_s, app, note_path), `turns` (meeting_id, cite,
 start_ms, end_ms, at_ms, speaker, person_id, name_confirmed, channel, text), `tasks` (meeting_id, text,
 owner, owner_person_id, status, evidence_quote), `decisions`, `own_notes` (meeting_id, typed, text),
-`hook_items`; tables `dictations` (at, target_app, raw, cleaned) and `people` (person_id, name, meetings,
+`meeting_people` (meeting_id, speaker, person_id, is_me, channel, talk_ms), `hook_items`; tables `dictations` (at, target_app, raw, cleaned) and `people` (person_id, name, meetings,
 talk_ms). Full text: `segments_fts` (whole words, `vertrag*` for a prefix) and `segments_tri` (parts of
 compounds), joined on `turns.segment_id = <table>.rowid`.
 

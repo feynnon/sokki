@@ -508,7 +508,7 @@ pub fn stop_meeting(app: &AppHandle) -> std::result::Result<String, String> {
         r.warnings.extend(warnings);
         r.status = if tracks.is_empty() {
             MeetingStatus::Failed {
-                error: "Nothing was recorded.".into(),
+                error: store::NOTHING_RECORDED.into(),
             }
         } else {
             MeetingStatus::Processing {
@@ -517,6 +517,17 @@ pub fn stop_meeting(app: &AppHandle) -> std::result::Result<String, String> {
             }
         };
     });
+    if tracks.is_empty() {
+        // No audio at all (the microphone never delivered): nothing to keep
+        // or process. Robin (2026-11-29): the note "should not stay around
+        // as trash". `process::no_speech` drops it as it does a silent one.
+        log::warn!("Meeting {meeting_id}: nothing was recorded on any track");
+        if let Some(record) = store.get(&meeting_id) {
+            if let Err(e) = process::no_speech(app, &store, &record) {
+                log::warn!("Meeting {meeting_id}: removing the empty recording failed: {e:#}");
+            }
+        }
+    }
     emit_changed(app, &meeting_id);
     notices::clear(app, NoticeSource::Meeting);
     if !tracks.is_empty() {

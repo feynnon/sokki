@@ -32,7 +32,7 @@ pub mod tracks;
 pub mod voices;
 
 pub use process::{
-    provisional_title, run, summarize_note, Deps, Input, NoSpeech, Output, OwnNotes, Settings,
+    provisional_title, run, summarize_note, Deps, Input, NoSpeech, Output, MIN_WORDS, OwnNotes, Settings,
     Stage,
     Summarized, SummaryMissing, SUMMARY_FAILED, SUMMARY_WAITING,
 };

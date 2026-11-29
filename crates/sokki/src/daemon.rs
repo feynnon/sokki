@@ -409,6 +409,21 @@ impl Daemon {
                 notes: Some(self.store.list().iter().take(limit).map(note_info).collect()),
                 ..Reply::ok()
             },
+            Request::MeetingDelete { meeting } => match self.store.get(&meeting) {
+                Err(_) => Reply::error(format!("no meeting {meeting}")),
+                Ok(r)
+                    if matches!(
+                        r.status,
+                        Status::Recording | Status::Queued | Status::Processing
+                    ) =>
+                {
+                    Reply::error("Stop the recording or wait for processing to finish first.")
+                }
+                Ok(_) => match std::fs::remove_dir_all(self.store.dir(&meeting)) {
+                    Ok(()) => Reply::ok(),
+                    Err(e) => Reply::error(format!("deleting {meeting}: {e}")),
+                },
+            },
             Request::Speakers { meeting } => {
                 let dir = self.store.dir(&meeting);
                 let speakers = sokki_engine::speakers::load(&dir)

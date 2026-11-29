@@ -215,37 +215,31 @@ impl MeetingStore {
     }
 }
 
-/// Meetings whose note says nobody spoke, from before Sokki stopped writing
-/// such notes (2026-11-25; Robin: "Would be great to delete them anyways"):
-/// their audio and note go to the Trash, where Finder can put them back, and
-/// they leave the list. A meeting the person named stays. When the Trash
+/// Meetings with nothing in them leave the list: their audio and note go to
+/// the Trash, where Finder can put them back. Robin (2026-11-25): "Would be
+/// great to delete them anyways"; (2026-11-29): "at least the meeting note
+/// should not stay around as trash". A meeting the person named stays, and
+/// one whose transcription failed (the audio had speech). When the Trash
 /// refuses the audio, the meeting stays too.
 fn trash_no_speech(root: &Path, records: &mut Vec<MeetingRecord>) {
     records.retain(|r| {
-        if r.status != MeetingStatus::Done || r.sample || r.title_by_hand {
-            return true;
-        }
-        let Some(note) = r.note_path.as_deref().map(Path::new) else {
+        let Some(why) = nothing_in_it(r) else {
             return true;
         };
-        let Ok(md) = std::fs::read_to_string(note) else {
-            return true;
-        };
-        if !meeting_core::note::is_no_speech_note(&md) {
-            return true;
-        }
         let dir = root.join(&r.id);
         if dir.starts_with(root) && dir != root && dir.exists() {
             if let Err(e) = move_to_trash(&dir) {
-                log::warn!("Meeting {}: no speech, but kept: {e:#}", r.id);
+                log::warn!("Meeting {}: {why}, but kept: {e:#}", r.id);
                 return true;
             }
         }
-        if let Err(e) = move_to_trash(note) {
-            log::warn!("Meeting {}: its empty note stays: {e:#}", r.id);
+        if let Some(note) = r.note_path.as_deref().map(Path::new) {
+            if let Err(e) = move_to_trash(note) {
+                log::warn!("Meeting {}: its empty note stays: {e:#}", r.id);
+            }
         }
         log::info!(
-            "Meeting {} ({:.0} s, {}): no speech; moved to the Trash",
+            "Meeting {} ({:.0} s, {}): {why}; moved to the Trash",
             r.id,
             r.duration_s,
             r.source_app.as_deref().unwrap_or("no app")
@@ -253,6 +247,44 @@ fn trash_no_speech(root: &Path, records: &mut Vec<MeetingRecord>) {
         false
     });
 }
+
+/// Why a meeting holds nothing worth keeping, or `None` when it does:
+/// - nothing was recorded (no track, e.g. the microphone never delivered);
+/// - its note says nobody spoke (written before 2026-11-25);
+/// - its transcript has fewer than [`sokki_engine::MIN_WORDS`] words
+///   (written before 2026-11-29).
+fn nothing_in_it(r: &MeetingRecord) -> Option<&'static str> {
+    if r.sample || r.title_by_hand {
+        return None;
+    }
+    match &r.status {
+        MeetingStatus::Failed { error } if r.tracks.is_empty() && error == NOTHING_RECORDED => {
+            return Some("nothing recorded");
+        }
+        MeetingStatus::Done => {}
+        _ => return None,
+    }
+    let failed = meeting_core::pipeline::PARTS_NOT_TRANSCRIBED;
+    if r.warnings.iter().any(|w| w == failed) {
+        return None;
+    }
+    let md = std::fs::read_to_string(r.note_path.as_deref()?).ok()?;
+    if meeting_core::note::is_no_speech_note(&md) {
+        return Some("no speech");
+    }
+    // Only a transcript in today's shape counts: a note whose lines can't be
+    // read back (older shape, edited by hand) stays.
+    let segments = meeting_core::note::transcript_from_note(&md).segments;
+    let words: usize = segments
+        .iter()
+        .map(|s| s.text.split_whitespace().count())
+        .sum();
+    (!segments.is_empty() && words < sokki_engine::MIN_WORDS).then_some("next to nothing said")
+}
+
+/// The card's line for a meeting with no track at all. New ones go to the
+/// Trash at the stop; this matches the ones left from before.
+pub const NOTHING_RECORDED: &str = "Nothing was recorded.";
 
 /// Moves a file or folder to the Trash, where Finder can put it back.
 #[cfg(all(target_os = "macos", not(test)))]
@@ -402,12 +434,17 @@ mod tests {
         let notes = dir.join("notes");
         std::fs::create_dir_all(&notes).unwrap();
         let empty = "# Meeting 2026-11-24 14:43\n\n## Transkript\n\n_Keine Sprache erkannt._\n";
-        let spoken = "# Plan\n\n## Transkript\n\n**[00:03] Anna:** Hallo.\n";
+        let spoken =
+            "# Plan\n\n## Transkript\n\n**[00:03] Anna:** Hallo, wie war dein Wochenende?\n";
+        let two_words = "# Treffen ohne Inhalt\n\n## Zusammenfassung\n\n- Nichts.\n\n## Transkript\n\n**[00:40] Speaker 1:** Okay gut.\n";
+        let old_shape = "# Alt\n\n## Transkript\n\nAnna sagt hallo.\n";
         let mut records = Vec::new();
         for (id, md, by_hand) in [
             ("e", empty, false),
             ("s", spoken, false),
             ("named", empty, true),
+            ("two", two_words, false),
+            ("old", old_shape, false),
         ] {
             let note = notes.join(format!("{id}.md"));
             std::fs::write(&note, md).unwrap();
@@ -418,22 +455,51 @@ mod tests {
             r.title_by_hand = by_hand;
             records.push(r);
         }
+        // Its transcription failed: the audio had speech, it stays.
+        let mut broken = record("broken", "2026-11-24T15:00:00+01:00", MeetingStatus::Done);
+        let note = notes.join("broken.md");
+        std::fs::write(&note, two_words).unwrap();
+        broken.note_path = Some(note.to_string_lossy().into_owned());
+        broken.warnings = vec![meeting_core::pipeline::PARTS_NOT_TRANSCRIBED.into()];
+        records.push(broken);
+        // The microphone never delivered: no track, no note.
+        let mut nothing = record(
+            "nothing",
+            "2026-11-29T04:47:00+01:00",
+            MeetingStatus::Failed {
+                error: NOTHING_RECORDED.into(),
+            },
+        );
+        nothing.tracks = vec![];
+        std::fs::create_dir_all(dir.join("nothing")).unwrap();
+        records.push(nothing);
+        // A failed meeting with audio stays: it can be processed again.
+        records.push(record(
+            "interrupted",
+            "2026-11-24T16:00:00+01:00",
+            MeetingStatus::Failed {
+                error: "Interrupted.".into(),
+            },
+        ));
         std::fs::write(
             dir.join("index.json"),
             serde_json::to_string(&records).unwrap(),
         )
         .unwrap();
         let s = MeetingStore::open(&dir).unwrap();
-        let ids: Vec<String> = s.list().into_iter().map(|r| r.id).collect();
-        assert_eq!(ids.len(), 2);
-        assert!(!ids.contains(&"e".to_string()), "{ids:?}");
+        let mut ids: Vec<String> = s.list().into_iter().map(|r| r.id).collect();
+        ids.sort();
+        assert_eq!(ids, ["broken", "interrupted", "named", "old", "s"]);
+        assert!(dir.join("trash").join("two").join("mic.flac").exists());
+        assert!(notes.join("trash").join("two.md").exists());
+        assert!(dir.join("trash").join("nothing").exists());
         // Moved, not deleted.
         assert!(!dir.join("e").exists() && dir.join("trash").join("e").join("mic.flac").exists());
         assert!(!notes.join("e.md").exists() && notes.join("trash").join("e.md").exists());
         assert!(notes.join("s.md").exists() && notes.join("named.md").exists());
         // Saved: the next start finds the same list.
         drop(s);
-        assert_eq!(MeetingStore::open(&dir).unwrap().list().len(), 2);
+        assert_eq!(MeetingStore::open(&dir).unwrap().list().len(), 5);
         let _ = std::fs::remove_dir_all(&dir);
     }
 

@@ -342,7 +342,11 @@ pub const NO_SPEECH_EVENT: &str = "meeting-no-speech";
 /// to existence"): no note, the audio goes to the Trash and the meeting
 /// leaves the list. A meeting that had a note already (reprocessed) keeps
 /// it, and a screen video stays where it is.
-fn no_speech(app: &AppHandle, store: &MeetingStore, record: &MeetingRecord) -> Result<()> {
+pub(super) fn no_speech(
+    app: &AppHandle,
+    store: &MeetingStore,
+    record: &MeetingRecord,
+) -> Result<()> {
     let id = &record.id;
     if record.note_path.is_some() {
         log::info!("Meeting {id}: no speech on reprocessing; the earlier note stays");

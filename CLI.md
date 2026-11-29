@@ -29,6 +29,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
+| `sokki meeting delete ID` | Delete a meeting, as the app's Delete does: record and audio go, the note stays in the notes folder. Refused while it records or processes. IDs from `sokki notes --json`. |
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |

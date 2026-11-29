@@ -204,6 +204,16 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
             ),
             ..Reply::ok()
         },
+        Request::MeetingDelete { meeting } => {
+            if app.state::<Arc<MeetingStore>>().get(&meeting).is_none() {
+                return Reply::error(format!("no meeting {meeting}"));
+            }
+            log::info!("Meeting {meeting}: delete via the local API");
+            match crate::commands::meeting::delete_meeting(app.clone(), meeting) {
+                Ok(()) => Reply::ok(),
+                Err(e) => Reply::error(e),
+            }
+        }
         Request::Speakers { meeting } => {
             let store = app.state::<Arc<MeetingStore>>();
             let Some(record) = store.get(&meeting) else {

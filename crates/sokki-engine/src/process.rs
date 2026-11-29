@@ -197,11 +197,11 @@ pub struct Output {
     pub tracks: Vec<Track>,
 }
 
-/// [`run`]'s error when no track has a single word: speaker detection found
-/// no turn, or every turn came back empty. A failed transcription is not
-/// this ([`pipeline::PARTS_NOT_TRANSCRIBED`]): then the audio had speech.
-/// No note is written and an earlier note stays as it was. Hosts find it
-/// with `err.downcast_ref::<NoSpeech>()`.
+/// [`run`]'s error when nothing was said: speaker detection found no turn,
+/// or all turns together hold fewer than [`MIN_WORDS`] words. A failed
+/// transcription is not this ([`pipeline::PARTS_NOT_TRANSCRIBED`]): then the
+/// audio had speech. No note is written and an earlier note stays as it was.
+/// Hosts find it with `err.downcast_ref::<NoSpeech>()`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct NoSpeech;
 
@@ -213,15 +213,25 @@ impl std::fmt::Display for NoSpeech {
 
 impl std::error::Error for NoSpeech {}
 
-/// The pipeline heard nothing: no turn, or no word in any turn, and no
-/// transcription failed.
-fn no_speech(r: &pipeline::PipelineResult) -> bool {
-    let words = r
-        .transcript
+/// Fewer words than this in a whole meeting is nothing said. A meeting
+/// started by mistake (2026-11-27, 41 s) heard two words, a cough-length
+/// turn, and got a note titled "meeting without content". The shortest real
+/// meeting so far had 49 s and about 80 words.
+pub const MIN_WORDS: usize = 5;
+
+/// The words of all turns together.
+fn word_count(r: &pipeline::PipelineResult) -> usize {
+    r.transcript
         .segments
         .iter()
-        .any(|s| !s.text.trim().is_empty());
-    !words
+        .map(|s| s.text.split_whitespace().count())
+        .sum()
+}
+
+/// The pipeline heard nothing worth a note: fewer than [`MIN_WORDS`] words,
+/// and no transcription failed.
+fn no_speech(r: &pipeline::PipelineResult) -> bool {
+    word_count(r) < MIN_WORDS
         && !r
             .warnings
             .iter()
@@ -335,8 +345,9 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
         // Nothing was said on any track: no note (Robin, 2026-11-25: empty
         // meetings only fill the list). The host removes the meeting.
         log::info!(
-            "No speech found on any track ({} turns): no note written",
-            result.jobs
+            "No speech found on any track ({} turns, {} words): no note written",
+            result.jobs,
+            word_count(&result)
         );
         return Err(NoSpeech.into());
     }
@@ -1173,6 +1184,24 @@ mod tests {
         }
     }
 
+    /// Hears two words, as in a meeting started by mistake.
+    struct TwoWords;
+
+    impl Transcriber for TwoWords {
+        fn transcribe(&self, _samples: &[f32]) -> Result<String> {
+            Ok("Okay gut.".into())
+        }
+    }
+
+    /// Hears a short real sentence.
+    struct Sentence;
+
+    impl Transcriber for Sentence {
+        fn transcribe(&self, _samples: &[f32]) -> Result<String> {
+            Ok("Lass uns morgen um zehn weitermachen.".into())
+        }
+    }
+
     /// Fails every turn.
     struct Broken;
 
@@ -1232,6 +1261,28 @@ mod tests {
         assert_eq!(err.downcast_ref::<NoSpeech>(), Some(&NoSpeech));
         let notes = std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
         assert_eq!(notes, 0, "no note in {}", dir.display());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn two_words_are_nothing_said() {
+        let dir =
+            std::env::temp_dir().join(format!("sokki-engine-twowords-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let err = run_two_tracks(&TwoWords, &dir).unwrap_err();
+        assert_eq!(err.downcast_ref::<NoSpeech>(), Some(&NoSpeech));
+        let notes = std::fs::read_dir(&dir).map(|d| d.count()).unwrap_or(0);
+        assert_eq!(notes, 0, "no note in {}", dir.display());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_short_sentence_gets_a_note() {
+        let dir =
+            std::env::temp_dir().join(format!("sokki-engine-sentence-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let out = run_two_tracks(&Sentence, &dir).expect("a note");
+        assert!(out.note_path.exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 

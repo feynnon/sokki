@@ -58,6 +58,7 @@ sokki: dictation and meeting notes, on your computer.
 
 Usage:
   sokki meeting record|stop|toggle|dismiss   Record a meeting, or answer the question
+  sokki meeting delete ID                    Delete a meeting (record and audio; the note stays)
   sokki dictation start|stop|toggle|cancel   Dictate into the focused window
   sokki status [--json]                      What Sokki is doing
   sokki notes [--json] [-n N]                Recent meetings
@@ -143,6 +144,9 @@ fn run(words: &[&str]) -> Result<()> {
         ["meeting", "stop"] => simple(Request::MeetingStop),
         ["meeting", "toggle"] => simple(Request::MeetingToggle),
         ["meeting", "dismiss"] => simple(Request::MeetingDismiss),
+        ["meeting", "delete", id] => simple(Request::MeetingDelete {
+            meeting: id.to_string(),
+        }),
         ["dictation", "start"] => simple(Request::DictationStart),
         ["dictation", "stop"] => simple(Request::DictationStop),
         ["dictation", "toggle"] => simple(Request::DictationToggle),

@@ -20,6 +20,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 | `live-vs-final-2026-11.md` | Live text vs. pasted transcript on 34 real dictations, with Whisper large-v3 and Canary 1B v2 as tie-breakers; the live dictation cleanup in four rounds (what it cleans while you speak, redo, wait). |
 | `word-learning-2026-11.md` | The word list and word learning: what the swap fixes and breaks, the language model as word judge, how other dictation apps learn words, the typed-text journal tests. |
 | `meeting-shortcut-typing-2026-11.md` | Meetings that "started by themselves" (2026-11-27): the Option+M shortcut fired while typing umlauts on the US layout; 4 of 4 cases in the logs. Why the meeting shortcut now fires on a clean release. |
+| `empty-meetings-2026-11.md` | Meetings with nothing in them (2026-11-29): every meeting start since 0.2.36 by trigger and speech (0 false starts kept); why fewer than 5 words now counts as no speech, and empty recordings leave the list. |
 | `data/live_vs_final.json` | Per dictation and round: word differences, distances to both references, cleanup steps, redo and wait. |
 | `live-pieces-and-summary-preload-2026-11.md` | The live panel as one growing text: live pieces of 20, 30 and 60 words on the same 34 dictations (wait, quality, how much raw text shows). The summary model loaded during the meeting (memory, the macOS memory warning, time saved) and how long reading a transcript takes. |
 | `data/live_pieces.json` | Per dictation and piece size: live steps, wait, raw words shown, words changed. |

@@ -87,6 +87,9 @@ pub enum Request {
     MeetingStop,
     /// Record if idle or asking, stop if recording.
     MeetingToggle,
+    /// Delete a meeting: its record and audio, as the app's Delete does. The
+    /// note stays in the notes folder. Refused while it records or processes.
+    MeetingDelete { meeting: String },
     DictationStart,
     DictationStop,
     DictationToggle,

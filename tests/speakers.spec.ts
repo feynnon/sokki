@@ -266,7 +266,7 @@ test.describe("names in a meeting", () => {
     ]);
   });
 
-  test("someone else: a small card at the chip, Benennen at the bottom right", async ({
+  test('someone new: the name field, the address, "Anlegen ↩" at the bottom right', async ({
     page,
   }) => {
     await open(page, {
@@ -321,13 +321,16 @@ test.describe("names in a meeting", () => {
     await expect(card).toHaveCount(0);
 
     await chip.click();
-    await card.getByRole("button", { name: "Jemand anderes …" }).click();
+    // The proposal is the first row under the name field.
+    await expect(card.getByRole("button", { name: /Lena Vogt/ })).toBeVisible();
     await card
       .getByRole("textbox", { name: "Name", exact: true })
       .fill("Mia Sand");
     const mail = card.getByRole("textbox", { name: "E-Mail-Adressen" });
     await mail.fill("mia@example.com");
-    const button = card.getByRole("button", { name: "Benennen" });
+    // The key is in the button (docs/design/shortcuts.md, Robin chose A).
+    const button = card.getByRole("button", { name: /^Anlegen/ });
+    await expect(button.locator("kbd")).toHaveText("↩\uFE0E");
     const [b, m, c] = await Promise.all([
       button.boundingBox(),
       mail.boundingBox(),

@@ -15,7 +15,8 @@
 //! - [`objections`]: the local list of people who asked for no more mail
 //!   (BGH VI ZR 134/15: after an objection, no more mail).
 //! - [`compose`]: the mail for a note: its summary, decisions and action
-//!   items as plain text, no transcript, ending with the note's Sokki line.
+//!   items as plain text, ending with the note's Sokki line; the transcript
+//!   only as an attached text file ([`compose::transcript_file`]).
 //! - [`apple_mail`] (macOS): sends through the person's Apple Mail with
 //!   AppleScript, and reads "stop" replies.
 //! - [`gmail`]: sends through the person's Gmail (`gmail.send` only).
@@ -28,6 +29,7 @@ pub mod compose;
 pub mod gmail;
 pub mod objections;
 pub mod recipients;
+pub mod reminder;
 
 #[cfg(target_os = "macos")]
 pub mod apple_mail;
@@ -52,6 +54,18 @@ pub struct Mail {
     pub subject: String,
     /// Plain text.
     pub body: String,
+    /// Text files sent along, such as the meeting's transcript.
+    #[serde(default)]
+    pub attachments: Vec<Attachment>,
+}
+
+/// A text file sent along with a mail.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Attachment {
+    /// The name the recipient sees, e.g. "Weekly 2026-11-24 Transkript.txt".
+    pub file_name: String,
+    /// UTF-8 text.
+    pub content: String,
 }
 
 /// Why a mail could not be sent.

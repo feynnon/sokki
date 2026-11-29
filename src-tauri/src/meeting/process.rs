@@ -902,7 +902,7 @@ impl ChildDiarizer {
 const VOICES_NOT_RECOGNISED: &str =
     "Known voices weren't recognized this time, so speakers have generic names.";
 
-fn profiles_path(app: &AppHandle) -> PathBuf {
+pub fn profiles_path(app: &AppHandle) -> PathBuf {
     app.path()
         .app_data_dir()
         .unwrap_or_else(|_| std::env::temp_dir())

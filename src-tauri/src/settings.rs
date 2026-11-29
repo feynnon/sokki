@@ -709,9 +709,9 @@ pub struct MeetingSettings {
     /// (Sokki turns Meet's captions on for this, visible to the user only).
     /// Uses Accessibility (`meeting/call_speakers.rs`).
     pub call_names_enabled: bool,
-    /// After a meeting, send its notes (summary, decisions, action items; no
-    /// transcript) to everyone who was there (named speakers), from the user's own
-    /// Gmail or Apple Mail and in their name. On by default (Robin,
+    /// After a meeting, send its notes (summary, decisions, action items; the
+    /// transcript only as a file, see `mail_transcript`) to everyone who was
+    /// there (named speakers), from the user's own Gmail or Apple Mail and in their name. On by default (Robin,
     /// 2026-11-25: "summaries sent to everyone is on by default, and can be
     /// deactivated"); the note's "Send to everyone" button works either way
     /// (`meeting/mail.rs`).
@@ -719,6 +719,13 @@ pub struct MeetingSettings {
     /// The person set `mail_notes_auto` themselves (Settings). Until then
     /// the default may change under them; after, never.
     pub mail_notes_auto_set: bool,
+    /// Attach the meeting's transcript to the notes mail as a text file
+    /// ("<title> <date> Transkript.txt"), automatic or by the button. On by
+    /// default (Robin, 2026-11-29: "Das Transkript wäre evtl. auch cool zu
+    /// haben – bei Fathom kriegt man das ja auch. Evtl. als file mit
+    /// angehängt?"). Only the transcript, never the user's own notes
+    /// (`meeting/mail.rs`).
+    pub mail_transcript: bool,
     /// The Gmail address notes are sent from, once Gmail is connected
     /// (Settings › Meetings › Notes by mail). Shown only; the token is in
     /// the Keychain (`meeting/gmail_account.rs`). None: Apple Mail sends.
@@ -760,6 +767,12 @@ pub struct MeetingSettings {
     /// listening in (Robin: "Conversation keeps going for more than 2 mins
     /// (else drop)").
     pub auto_start_min_talk_s: u32,
+    /// One minute before a calendar event with a call link or other people:
+    /// a row with "join" (records and opens the call) or "record"
+    /// (`meeting/reminder.rs`). On by default, but it only works with the
+    /// calendar access the person gave (for mail, or with this switch); it
+    /// never asks by itself.
+    pub reminders_enabled: bool,
 }
 
 impl Default for MeetingSettings {
@@ -782,6 +795,7 @@ impl Default for MeetingSettings {
             call_names_enabled: true,
             mail_notes_auto: true,
             mail_notes_auto_set: false,
+            mail_transcript: true,
             gmail_address: None,
             gmail_testing: false,
             slack_post_huddles: false,
@@ -791,6 +805,7 @@ impl Default for MeetingSettings {
             auto_start_set: false,
             auto_start_show_after_s: 60,
             auto_start_min_talk_s: 120,
+            reminders_enabled: true,
         }
     }
 }
@@ -2108,6 +2123,13 @@ mod tests {
             MeetingSettings::default().mail_notes_auto,
             "new installs: on"
         );
+    }
+
+    #[test]
+    fn an_older_settings_file_attaches_the_transcript() {
+        let m: MeetingSettings =
+            serde_json::from_str(r#"{"mail_notes_auto": true}"#).expect("parses");
+        assert!(m.mail_transcript);
     }
 
     #[test]

@@ -87,7 +87,37 @@
       "hintBoth": "Sta beide toe om door te gaan",
       "hintMicrophone": "Sta de microfoon toe om door te gaan",
       "welcomeBack": "Welkom terug. We gaan verder waar je was gebleven.",
-      "relaunch": "Reageert de sneltoets hierna niet? <relaunch>Start Sokki opnieuw</relaunch> en je komt direct weer hier uit."
+      "relaunch": "Reageert de sneltoets hierna niet? <relaunch>Start Sokki opnieuw</relaunch> en je komt direct weer hier uit.",
+      "title_one": "Eén toestemming, dan ben je klaar",
+      "title_two": "Twee toestemmingen, dan ben je klaar",
+      "title_three": "Drie toestemmingen, dan ben je klaar",
+      "title_four": "Vier toestemmingen, dan ben je klaar",
+      "forBoth": "Voor dicteren en meetings.",
+      "forDictation": "Voor dicteren.",
+      "forMeetings": "Voor meetings.",
+      "hint_three": "Sta alle drie toe om door te gaan",
+      "hint_four": "Sta alle vier toe om door te gaan",
+      "asked": "Gevraagd",
+      "systemSound": {
+        "name": "Systeemgeluid",
+        "why": "Zodat je notities iedereen in het gesprek bevatten."
+      },
+      "screen": {
+        "name": "Scherm",
+        "why": "Om je scherm op te nemen bij een meeting, als je dat wilt.",
+        "reopen": "Na Scherm opent macOS Sokki opnieuw. Je komt dan hier terug."
+      },
+      "optional": "Optioneel",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Stuurt iedereen de notities na de meeting.",
+        "connect": "Verbinden",
+        "connectGmail": "Gmail verbinden",
+        "connected": "Verbonden",
+        "inBrowser": "Rond af in je browser. Google meldt misschien dat Sokki nog niet geverifieerd is.",
+        "without": "Doorgaan zonder",
+        "noticeSend": "Sokki vraagt Google om namens jou e-mail te versturen en je adres te zien. Sokki kan je e-mail niet lezen. Notities gaan van deze Mac rechtstreeks naar Gmail."
+      }
     },
     "shell": {
       "back": "Terug",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Werkt het niet? <guide>Linux-installatiegids</guide>",
       "done": "Werkt het niet in andere apps? <guide>Linux-installatiegids</guide>"
+    },
+    "purpose": {
+      "title": "Waarvoor ga je Sokki gebruiken?",
+      "dictation": "Dicteren",
+      "meetings": "Meetings",
+      "asksFor": "Vraagt om",
+      "later": "Wat je overslaat, wordt gevraagd zodra je het voor het eerst gebruikt.",
+      "pickOne": "Kies er minstens één om door te gaan"
+    },
+    "summary": {
+      "title": "Notities voor je meetings",
+      "subtitle": "Na elke meeting schrijft een taalmodel de samenvatting, besluiten en taken.",
+      "local": "Draait op deze Mac. Je meetings verlaten hem nooit.",
+      "memoryLabel": "Geheugen",
+      "memory": "Heeft ongeveer {{needs}} nodig. Je Mac heeft {{has}}.",
+      "memoryUnknown": "Heeft ongeveer {{needs}} nodig.",
+      "noBuiltin": "Deze Mac kan het ingebouwde model niet draaien.",
+      "notesLabel": "Notities",
+      "notesWhen": "Ongeveer 3 minuten nadat je ophangt",
+      "downloading": "{{percent}}% · {{done}} van {{total}}",
+      "background": "Downloadt op de achtergrond",
+      "ready": "Op deze Mac",
+      "othersSmall": "Met {{has}} blijft er te weinig over voor macOS en je apps. Dit werkt wel:",
+      "othersNone": "Dit werkt wel:",
+      "ollama": "Ollama",
+      "ollamaLine": "Een kleiner model naar keuze, op deze Mac",
+      "ownKey": "Je eigen sleutel",
+      "ownKeyLine": "Claude of GPT. Het transcript gaat naar die aanbieder.",
+      "where": "Kies er later een via Modellen → Taalmodel.",
+      "notNow": "Niet nu",
+      "downloadAnyway": "Toch downloaden",
+      "retry": "Opnieuw proberen"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Na een huddle plaatst Sokki de samenvatting in de thread van de huddle, vanaf je account, met het transcript als bestand.",
+      "slackConnect": "Slack verbinden",
+      "slackWaiting": "Wachten op Slack in je browser…",
+      "slackCancel": "Annuleren",
+      "slackConnected": "Verbonden met {{team}}.",
+      "slackPost": "Na elke huddle in de thread plaatsen",
+      "slackDisconnect": "Verbinding verbreken",
+      "slackFailed": "Verbinden mislukt: {{error}}",
       "footer": "Voettekst",
       "footerDescription": "Staat onder elke samenvatting:",
       "footerSupporters": "Vanaf 20 € steun kun je hem uitzetten.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Opname starten",
+      "autoStart": "Gesprekken vanzelf opnemen",
+      "autoStartDescription": "Zonder gesprek: start als Sokki je stem hoort, stopt na 2 minuten stilte.",
+      "autoRecent": "Onlangs vanzelf gestart",
+      "autoToday": "Vandaag, {{time}}",
+      "autoYesterday": "Gisteren, {{time}}",
+      "autoUntitled": "Gesprek",
+      "autoRecording": "neemt op",
+      "autoDeleted": "verwijderd, te kort",
+      "autoStopped": "door jou gestopt",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Herinner me voor vergaderingen",
+      "remindersDescription": "Een minuut voor elke agendavergadering met een link of andere mensen: deelnemen en opnemen met één klik. Sluit de herinnering om over te slaan.",
+      "remindersNoAccess": "Sokki kan de agenda van de Mac nog niet lezen.",
+      "remindersAllow": "Agenda toestaan",
+      "remindersDenied": "Agendatoegang staat uit voor Sokki in Systeeminstellingen.",
+      "remindersOpenSettings": "Systeeminstellingen openen"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Samenvatting kopiëren",
+      "savePage": "Bewaren als webpagina",
+      "savePageHint": "Titel, datum en samenvatting in één bestand dat in elke browser opent. Zonder transcript.",
+      "saved": "Bewaard",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Meeting",
+    "startWithScreen": "Meeting met scherm",
+    "screenVideo": "Schermvideo",
+    "screenNotAllowed": "Sta Schermopname toe voor Sokki in Systeeminstellingen en open Sokki daarna opnieuw.",
+    "prompt": {
+      "now": "nu",
+      "autoTitle": "Neemt vanzelf op",
+      "autoSwitch": "Autostart",
+      "close": "Sluiten",
+      "startedTitle": "Gesprek in {{app}}",
+      "startedHint": "Laat iedereen weten dat je opneemt.",
+      "screen": "Ook scherm opnemen",
+      "notNow": "Niet nu",
+      "record": "Opnemen",
+      "endedTitle": "Gesprek in {{app}} beëindigd",
+      "endedHint": "Opname stoppen?",
+      "keep": "Blijven opnemen",
+      "stop": "Stoppen"
+    },
+    "group": {
+      "today": "Vandaag",
+      "todayOn": "Vandaag, {{date}}",
+      "yesterday": "Gisteren",
+      "yesterdayOn": "Gisteren, {{date}}",
+      "more": "Meer",
+      "show": "Toon in Finder",
+      "liveHint": "Tekst verschijnt tot 25 seconden later."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Je notities komen ongeveer 3 minuten nadat je ophangt.",
+    "sample": {
+      "tag": "Voorbeeld",
+      "place": "Voorbeeld",
+      "title": "Voorbeeldmeeting",
+      "cardTitle": "Vandaag geen meeting? Luister naar een voorbeeld.",
+      "body": "Een gesprek van twee minuten tussen drie verzonnen mensen. Sokki speelt het hardop af en maakt notities alsof je erbij was: wat er gezegd is, wie het zei, en een samenvatting.",
+      "play": "Voorbeeldmeeting afspelen",
+      "length": "2 min · speelt hardop af",
+      "waiting": "Klaar zodra het samenvattingsmodel er is · {{percent}}% van {{total}}",
+      "needsModel": "Het voorbeeld heeft een samenvattingsmodel nodig.",
+      "setUp": "Instellen",
+      "playing": "Voorbeeldgesprek · {{at}} van {{length}}",
+      "stop": "Voorbeeld stoppen",
+      "live": "Sokki schrijft mee terwijl het luistert. Wie wat zei, en de samenvatting, volgen als het gesprek voorbij is.",
+      "listening": "Luistert…",
+      "soon": "De notities van het voorbeeld komen over ongeveer 2 minuten."
+    },
+    "mail": {
+      "title": "Notities per e-mail",
+      "auto": "Na elke meeting naar iedereen sturen",
+      "autoHint": "Samenvatting en actiepunten, zonder transcript, naar iedereen die erbij was.",
+      "noCalendar": "Sokki kan je agenda niet lezen: Systeeminstellingen › Privacy en beveiliging › Agenda's.",
+      "objections": "Geen e-mail naar",
+      "remove": "Verwijderen",
+      "addPlaceholder": "naam@bedrijf.nl",
+      "add": "+ Adres",
+      "send": "Naar iedereen sturen",
+      "sending": "Versturen…",
+      "sent": "Verstuurd naar {{count}}",
+      "sentTo": "Verstuurd naar {{names}}",
+      "sendHint": "Samenvatting, besluiten en actiepunten naar {{names}}, vanuit je mailbox.",
+      "problem": {
+        "no_summary": "Nog geen samenvatting.",
+        "calendar_not_asked": "Bij de eerste keer versturen vraagt Sokki om je agenda.",
+        "calendar_denied": "Sokki mag de agenda niet lezen. Sta het toe in Systeeminstellingen › Privacy en beveiliging › Agenda's.",
+        "no_event": "Geen agenda-afspraak voor deze meeting.",
+        "no_recipients": "Niemand in de afspraak behalve jij.",
+        "no_people": "Nog niemand die sprak heeft een naam en adres. Geef de sprekers een naam."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki vraagt Google om namens jou e-mail te versturen en je adres te zien. Sokki kan je e-mail niet lezen. Notities gaan van deze Mac rechtstreeks naar Gmail.",
+      "gmailConnect": "Verbinden",
+      "gmailWaiting": "Wachten op Google…",
+      "gmailDisconnect": "Verbinding verbreken",
+      "gmailContinue": "Verder naar Google",
+      "cancel": "Annuleren"
+    },
     "notes": {
       "label": "Jouw notities",
       "placeholder": "Typ je notities. Sokki vult aan wat er gezegd is.",
@@ -1188,15 +1357,23 @@
         "summary": "AI-samenvatting",
         "transcript": "Transcript"
       }
+    },
+    "reminder": {
+      "record": "Opnemen",
+      "joinLabel": "Deelnemen in {{service}} en opnemen met Sokki",
+      "recordLabel": "Opnemen met Sokki",
+      "running": "{{since}} min bezig · nog {{left}} min",
+      "settings": "Herinneringsinstellingen"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Steun",
+      "dictations": "Dictaten",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} uur met Sokki",
+      "body": "Zoveel heeft Sokki voor je opgeschreven, allemaal op deze Mac. Sokki blijft gratis, en ik bouw het met AI. Was het je dat waard, trakteer me dan op een paar tokens zodat ik verder kan bouwen! – Robin",
+      "sponsor": "Tokens doneren",
+      "save": "Afbeelding bewaren",
+      "saved": "Bewaard",
+      "notNow": "Niet nu",
+      "pictureHours": "{{hours}} uur",
+      "pictureLine": "getranscribeerd op mijn Mac met Sokki"
+    },
+    "star": {
+      "title": "Blij met Sokki?",
+      "body": "Een ster op GitHub helpt anderen het te vinden.",
+      "star": "Ster geven op GitHub",
+      "notNow": "Niet nu",
+      "close": "Sluiten"
+    },
+    "phoneCard": {
+      "title": "Sokki ook op je telefoon",
+      "body": "Neem de ruimte op en dicteer in elke app. Notities komen hier op je Mac.",
+      "scan": "Scan met de camera van je telefoon",
+      "copy": "Link kopiëren",
+      "copied": "Gekopieerd",
+      "email": "Mail het naar mij",
+      "notNow": "Niet nu",
+      "mailSubject": "Sokki voor je telefoon",
+      "mailBody": "Open dit op je telefoon om Sokki te krijgen:"
+    },
+    "bar": {
+      "idle": "Neemt niet op",
+      "noSpeech": "Geen spraak, niets bewaard.",
+      "more": "Meer opnames",
+      "recordVideo": "Video opnemen",
+      "transcribeFile": "Bestand transcriberen…",
+      "stop": "Stoppen",
+      "mic": "Microfoon",
+      "noSound": "Sokki hoort niets van {{app}}.",
+      "micSilent": "Sokki hoort geen spraak van ‘{{mic}}’. Juiste microfoon?",
+      "micSilentUnnamed": "Sokki hoort geen spraak van je microfoon. Juiste microfoon?",
+      "switchMic": "Andere microfoon kiezen",
+      "noOtherMic": "Geen andere microfoon gevonden",
+      "hideHint": "Verberg",
+      "switchFailed": "Wisselen van microfoon mislukt"
+    },
+    "dictations": {
+      "title": "Dictaten",
+      "description": "Wat je in andere apps hebt gedicteerd.",
+      "copy": "Kopiëren",
+      "show": "Toon in Finder",
+      "tip": "Je dictaten staan nu onder Dictaten.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Alles op deze Mac, {{size}}.",
+      "hoursTile": "uur getranscribeerd",
+      "words": "woorden gedicteerd",
+      "meetings": "meetings",
+      "latest": "Recent",
+      "sharing": "Delen",
+      "change": "Wijzigen",
+      "shareImprove": "Je deelt fouten en gebruik onder een willekeurige ID. Geen opnames.",
+      "shareNothing": "Je deelt niets.",
+      "shareAll": "Je deelt al je opnames.",
+      "emptyTitle": "Nog niets getranscribeerd.",
+      "emptyLine": "Alles wat je opneemt, blijft op deze Mac.",
+      "twoWays": "Twee manieren",
+      "dictateTitle": "Dicteer in elke app",
+      "dictateLine": "De tekst komt waar je typt.",
+      "meetingTitle": "Neem een meeting op",
+      "meetingLine": "Sokki schrijft het op en vat het samen.",
+      "cancel": "Annuleren",
+      "space": "Spatie"
+    },
+    "message": {
+      "later": "Later",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

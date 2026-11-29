@@ -298,6 +298,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     {
         meeting::detect::sync_with_settings(app_handle);
         meeting::auto::spawn(app_handle);
+        meeting::reminder::spawn(app_handle);
         // One person, one name: joins first-name and full-name records of
         // the same person (meeting/voices.rs), off the start path.
         let handle = app_handle.clone();
@@ -922,6 +923,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::save_meeting_page,
             commands::meeting::meeting_mail_preview,
             commands::meeting::meeting_mail_send,
+            commands::meeting::meeting_mail_send_to,
             commands::meeting::mail_setup,
             commands::meeting::mail_objections,
             commands::meeting::auto_meeting_recent,
@@ -941,6 +943,8 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::get_meeting_notes,
             commands::meeting::set_meeting_notes,
             commands::meeting::meeting_prompt_answer,
+            commands::meeting::meeting_reminder_action,
+            commands::meeting::meeting_calendar_access,
             commands::video::start_meeting_with_screen,
             commands::video::video_list,
             commands::video::video_reveal,
@@ -1004,6 +1008,8 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::voice_offer_done,
             commands::meeting::name_voice,
             commands::meeting::person_emails,
+            commands::meeting::learn_voice_sample,
+            commands::meeting::undo_naming,
             commands::meeting::set_person_emails,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,

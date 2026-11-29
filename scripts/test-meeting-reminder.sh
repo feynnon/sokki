@@ -1,0 +1,129 @@
+#!/bin/bash
+# The reminder one minute before a calendar meeting (src-tauri/src/meeting/
+# reminder.rs), tested without a person in a test app, which never touches
+# Robin's Sokki or calendar. The calendar is a file of made-up events
+# (SOKKI_TEST_CALENDAR); the window is built hidden and the call link is
+# logged, not opened. The recording takes the test files for the microphone
+# and the call side (SOKKI_TEST_MEETING; SOKKI_TEST_AUTO keeps the test mode
+# from starting a meeting of its own). For each action the app clicks it in the first row a
+# second after it shows:
+#
+#   join      records (the Zoom row) and would open the call
+#   record    records (the in-person row: no link)
+#   close     closes the row; nothing records
+#   settings  the gear: every row goes, Settings would open
+#
+#   TEST_ID=org.sokki.test.reminder TEST_NAME="Sokki Test Reminder" scripts/test-dictation.sh --build
+#   TEST_ID=org.sokki.test.reminder TEST_NAME="Sokki Test Reminder" scripts/test-meeting-reminder.sh [action …]
+#
+# Exit code 0 when every action did what it should.
+set -euo pipefail
+
+ID="${TEST_ID:-org.sokki.test}"
+NAME="${TEST_NAME:-Sokki Test}"
+TESTAPP="${TESTAPP:-$HOME/Applications/$NAME.app}"
+DATA="$HOME/Library/Application Support/$ID"
+LOG="$HOME/Library/Logs/$ID/sokki.log"
+REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
+SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
+ACTIONS=("$@")
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join record close settings)
+
+quit_test_app() {
+  pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
+  for _ in $(seq 1 10); do
+    pgrep -f "^$TESTAPP/Contents/MacOS/" >/dev/null || return 0
+    sleep 0.5
+  done
+  pkill -KILL -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || true
+}
+
+[[ -d "$TESTAPP" ]] || { echo "No test app; run: scripts/test-dictation.sh --build" >&2; exit 1; }
+if strings "$TESTAPP/Contents/MacOS/sokki" | grep -q /usr/bin/tccutil; then
+  echo "The test app still contains tccutil; rebuild it from current meetings." >&2
+  exit 1
+fi
+
+WORK="$(mktemp -d)"
+ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=220:sample_rate=16000" -t 3 -c:a pcm_s16le "$WORK/mic.wav"
+mkdir -p "$DATA"
+jq '.settings.onboarding_completed = true
+  | .settings.start_hidden = true
+  | .settings.autostart_enabled = false
+  | .settings.update_checks_enabled = false
+  | .settings.show_tray_icon = false
+  | .settings.meetings.detection_enabled = false
+  | .settings.meetings.auto_start_enabled = false
+  | .settings.meetings.phone_link_enabled = false
+  | .settings.meetings.mail_notes_auto = false
+  | .settings.meetings.chat_notice_enabled = false
+  | .settings.meetings.slack_post_huddles = false
+  | .settings.meetings.summary_enabled = false
+  | .settings.meetings.reminders_enabled = true' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
+
+# Made-up events, relative to now: a Zoom call starting in 40 s with a
+# person, a Meet call at the same time, and an in-person coffee. The row
+# order is by start, then title.
+events() {
+  local now; now=$(date +%s)
+  local first="$1"
+  jq -n --argjson now "$now" --arg first "$first" '
+    def person(n): {name: n, email: ("mailto:" + (n|ascii_downcase) + "@example.com"), is_me: false, status: "accepted", kind: "person"};
+    def ev(t; s; m; url): {title: t, start: ($now + s), end: ($now + s + m * 60), all_day: false, url: url, location: null, notes: null, attendees: [person("Anna")]};
+    if $first == "in_person" then
+      [ev("A Kaffee mit Lena"; 40; 30; null)]
+    else
+      [ev("A Design-Review Website"; 40; 60; "https://zoom.us/j/123456789?pwd=made-up"),
+       ev("B Wochenplanung Herbstaktion"; 40; 30; "https://meet.google.com/abc-defg-hij"),
+       ev("C Fokuszeit"; 40; 60; null) + {attendees: []}]
+    end'
+}
+
+mkdir -p "$(dirname "$LOG")"
+touch "$LOG"
+trap 'quit_test_app; rm -rf "$WORK"' EXIT
+FAILED=0
+for action in "${ACTIONS[@]}"; do
+  quit_test_app
+  first=calls; [[ "$action" == record ]] && first=in_person
+  events "$first" > "$WORK/events.json"
+  : > "$WORK/log.txt"
+  tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
+  TAILPID=$!
+  sleep 1
+  open -g --env SOKKI_TEST_MIC="$WORK/mic.wav" --env SOKKI_TEST_CALENDAR="$WORK/events.json" \
+    --env SOKKI_TEST_REMINDER="$action" --env SOKKI_TEST_MEETING=1 \
+    --env SOKKI_TEST_SYSTEM="$WORK/mic.wav" --env SOKKI_TEST_NO_LIVE=1 \
+    --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
+  END=$(( $(date +%s) + 60 ))
+  while (( $(date +%s) < END )); do
+    sleep 1
+    grep -q "Test mode: reminder done" "$WORK/log.txt" && break
+  done
+  { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
+  echo "== $action"
+  grep -E "Meeting reminder|Test mode: (reminder|recording after|would open)" "$WORK/log.txt" || true
+  ok=1
+  grep -q "Meeting reminder shown: " "$WORK/log.txt" || ok=0
+  grep -q "Test mode: reminder done, back on screen: false" "$WORK/log.txt" || ok=0
+  case "$action" in
+    join)
+      grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: join (Zoom) → recording" "$WORK/log.txt" || ok=0
+      grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0
+      grep -q "pwd=" "$WORK/log.txt" && ok=0 ;;
+    record)
+      grep -q "Meeting reminder shown: 1 row(s): in person" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: record (in person) → recording" "$WORK/log.txt" || ok=0
+      grep -q "would open" "$WORK/log.txt" && ok=0 ;;
+    close)
+      grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0
+      grep -q "→ recording" "$WORK/log.txt" && ok=0 ;;
+    settings)
+      grep -q "Meeting reminder: settings opened" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: gone" "$WORK/log.txt" || ok=0
+      grep -q "→ recording" "$WORK/log.txt" && ok=0 ;;
+  esac
+  if (( ok )); then echo "   ok"; else echo "   FAILED"; FAILED=1; fi
+done
+exit $FAILED

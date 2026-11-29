@@ -1165,7 +1165,13 @@
       "autoDeleted": "deleted, too short",
       "autoStopped": "stopped by you",
       "autoMinutes_one": "{{count}} min",
-      "autoMinutes_other": "{{count}} min"
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Remind me before meetings",
+      "remindersDescription": "A minute before each calendar meeting with a call link or other people: join and record with one click. Close the reminder to skip it.",
+      "remindersNoAccess": "Sokki can't read your Mac's calendar yet.",
+      "remindersAllow": "Allow calendar",
+      "remindersDenied": "Calendar access is off for Sokki in System Settings.",
+      "remindersOpenSettings": "Open System Settings"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1310,7 +1316,7 @@
     "mail": {
       "title": "Notes by mail",
       "auto": "Send to everyone after each meeting",
-      "autoHint": "Summary and action items, no transcript, to everyone who was there.",
+      "autoHint": "Summary and action items to everyone who was there.",
       "noCalendar": "Sokki can't read your calendar: System Settings › Privacy › Calendars.",
       "objections": "No mail to",
       "remove": "Remove",
@@ -1318,7 +1324,7 @@
       "add": "+ Address",
       "send": "Send to everyone",
       "sending": "Sending …",
-      "sent": "Sent to {{count}}",
+      "sent": "Sent",
       "sentTo": "Sent to {{names}}",
       "sendHint": "Summary, decisions and action items to {{names}}, from your mailbox.",
       "problem": {
@@ -1335,7 +1341,23 @@
       "gmailWaiting": "Waiting for Google …",
       "gmailDisconnect": "Disconnect",
       "gmailContinue": "Continue to Google",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "sentAt": "at {{time}}",
+      "namedLater": "Named afterwards",
+      "resend": "Send now",
+      "notSent": "Got nothing",
+      "why": {
+        "me": "you",
+        "declined": "declined",
+        "objected": "wants no mail",
+        "not_a_person": "not a person",
+        "no_address": "no address",
+        "no_name": "no name yet"
+      },
+      "held": "Summary and action items",
+      "heldTranscript": "Summary, action items, transcript (file)",
+      "transcript": "Attach the transcript",
+      "transcriptHint": "As a text file on the same mail."
     },
     "notes": {
       "label": "Your notes",
@@ -1351,6 +1373,13 @@
         "summary": "AI summary",
         "transcript": "Transcript"
       }
+    },
+    "reminder": {
+      "record": "Record",
+      "joinLabel": "Join in {{service}} and record with Sokki",
+      "recordLabel": "Record with Sokki",
+      "running": "{{since}} min in · {{left}} min left",
+      "settings": "Reminder settings"
     }
   },
   "sokki": {
@@ -1647,6 +1676,18 @@
     "offerKeep": "Remember",
     "offerLater": "Not now",
     "saveFailed": "Couldn't save",
-    "mailsTo": "Gets the notes at {{email}}"
+    "mailsTo": "Gets the notes at {{email}}",
+    "noMailNoName": "Gets no notes: no name yet",
+    "noMailNoAddress": "Gets no notes: no address",
+    "namePlaceholder": "Type a name …",
+    "alsoHere": "speaks here too",
+    "keptOnClose": "Enter, Esc or a click outside keeps it.",
+    "merged": "{{from}} is now {{to}}.",
+    "learned": "Voice learned.",
+    "notLearnedCloser": "Sounds more like {{name}}: not learned.",
+    "notLearnedShort": "Too short to learn from.",
+    "undo": "Undo",
+    "itsYou": "you",
+    "create": "Add"
   }
 }

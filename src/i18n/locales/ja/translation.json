@@ -87,7 +87,37 @@
       "hintBoth": "続けるには両方を許可してください",
       "hintMicrophone": "続けるにはマイクを許可してください",
       "welcomeBack": "おかえりなさい。前回の続きから始めます。",
-      "relaunch": "このあとショートカットが反応しない場合は、<relaunch>Sokki を再起動</relaunch>してください。この画面にすぐ戻れます。"
+      "relaunch": "このあとショートカットが反応しない場合は、<relaunch>Sokki を再起動</relaunch>してください。この画面にすぐ戻れます。",
+      "title_one": "許可は1つだけで準備完了です",
+      "title_two": "許可は2つだけで準備完了です",
+      "title_three": "許可は3つだけで準備完了です",
+      "title_four": "許可は4つだけで準備完了です",
+      "forBoth": "音声入力とミーティング用。",
+      "forDictation": "音声入力用。",
+      "forMeetings": "ミーティング用。",
+      "hint_three": "3つすべてを許可して続行",
+      "hint_four": "4つすべてを許可して続行",
+      "asked": "確認済み",
+      "systemSound": {
+        "name": "システムサウンド",
+        "why": "通話の参加者全員の声をメモに残すため。"
+      },
+      "screen": {
+        "name": "画面",
+        "why": "選んだときに、ミーティングと一緒に画面を録画するため。",
+        "reopen": "画面を許可すると macOS が Sokki を再起動し、この画面に戻ります。"
+      },
+      "optional": "任意",
+      "gmail": {
+        "name": "Gmail",
+        "why": "ミーティング後に全員へメモを送ります。",
+        "connect": "接続",
+        "connectGmail": "Gmail を接続",
+        "connected": "接続済み",
+        "inBrowser": "ブラウザで完了してください。Google に「Sokki は未確認」と表示されることがあります。",
+        "without": "接続せずに続行",
+        "noticeSend": "Sokki は Google に、あなたに代わってメールを送る権限とメールアドレスの確認を求めます。Sokki はメールを読めません。メモはこの Mac から直接 Gmail へ送られます。"
+      }
     },
     "shell": {
       "back": "戻る",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "うまくいかない場合は <guide>Linux セットアップガイド</guide>",
       "done": "ほかのアプリで動かない場合は <guide>Linux セットアップガイド</guide>"
+    },
+    "purpose": {
+      "title": "Sokki を何に使いますか？",
+      "dictation": "音声入力",
+      "meetings": "ミーティング",
+      "asksFor": "必要な許可",
+      "later": "スキップしたものは、初めて使うときに確認します。",
+      "pickOne": "1つ以上選んで続行"
+    },
+    "summary": {
+      "title": "ミーティングのメモ",
+      "subtitle": "ミーティングのたびに、言語モデルが要約・決定事項・タスクを書きます。",
+      "local": "この Mac 上で動作。ミーティングが外に出ることはありません。",
+      "memoryLabel": "メモリ",
+      "memory": "約 {{needs}} 必要です。この Mac は {{has}} です。",
+      "memoryUnknown": "約 {{needs}} 必要です。",
+      "noBuiltin": "この Mac では内蔵モデルを実行できません。",
+      "notesLabel": "メモ",
+      "notesWhen": "通話終了から約3分後",
+      "downloading": "{{percent}}% · {{done}} / {{total}}",
+      "background": "バックグラウンドでダウンロード",
+      "ready": "この Mac 上",
+      "othersSmall": "{{has}} では macOS とアプリに残るメモリが少なすぎます。代わりにこちらが使えます：",
+      "othersNone": "代わりにこちらが使えます：",
+      "ollama": "Ollama",
+      "ollamaLine": "好きな小さめのモデルを、この Mac 上で",
+      "ownKey": "自分の API キー",
+      "ownKeyLine": "Claude または GPT。文字起こしはそのプロバイダに送られます。",
+      "where": "あとで「モデル → 言語モデル」で選べます。",
+      "notNow": "今はしない",
+      "downloadAnyway": "それでもダウンロード",
+      "retry": "再試行"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "ハドルの後、Sokki があなたのアカウントからハドルのスレッドに要約を投稿し、文字起こしをファイルで添付します。",
+      "slackConnect": "Slack を接続",
+      "slackWaiting": "ブラウザで Slack を待っています…",
+      "slackCancel": "キャンセル",
+      "slackConnected": "{{team}} に接続済み。",
+      "slackPost": "ハドルのたびにスレッドへ投稿",
+      "slackDisconnect": "接続解除",
+      "slackFailed": "接続できませんでした：{{error}}",
       "footer": "フッター",
       "footerDescription": "すべての要約の下に表示されます：",
       "footerSupporters": "20 € 以上の支援でオフにできます。",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "録音の開始",
+      "autoStart": "会話を自動で録音",
+      "autoStartDescription": "通話なしでも、あなたの声が聞こえたら開始し、2分間無音が続くと停止します。",
+      "autoRecent": "最近自動で開始した録音",
+      "autoToday": "今日 {{time}}",
+      "autoYesterday": "昨日 {{time}}",
+      "autoUntitled": "会話",
+      "autoRecording": "録音中",
+      "autoDeleted": "短すぎるため削除",
+      "autoStopped": "手動で停止",
+      "autoMinutes_one": "{{count}} 分",
+      "autoMinutes_other": "{{count}} 分",
+      "reminders": "会議の前に知らせる",
+      "remindersDescription": "リンクか他の参加者があるカレンダーの会議の1分前に:ワンクリックで参加して録音。録音しないならリマインダーを閉じます。",
+      "remindersNoAccess": "Sokki はまだ Mac のカレンダーを読めません。",
+      "remindersAllow": "カレンダーを許可",
+      "remindersDenied": "システム設定で Sokki のカレンダーアクセスがオフです。",
+      "remindersOpenSettings": "システム設定を開く"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "要約をコピー",
+      "savePage": "Web ページとして保存",
+      "savePageHint": "タイトル・日付・要約を、どのブラウザでも開ける1つのファイルに。文字起こしは含みません。",
+      "saved": "保存しました",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "ミーティング",
+    "startWithScreen": "画面付きミーティング",
+    "screenVideo": "画面の録画",
+    "screenNotAllowed": "システム設定で Sokki の画面収録を許可してから、Sokki を開き直してください。",
+    "prompt": {
+      "now": "たった今",
+      "autoTitle": "自動で録音中",
+      "autoSwitch": "自動開始",
+      "close": "閉じる",
+      "startedTitle": "{{app}} で通話中",
+      "startedHint": "録音することを全員に伝えてください。",
+      "screen": "画面も録画",
+      "notNow": "今はしない",
+      "record": "録音",
+      "endedTitle": "{{app}} の通話が終了しました",
+      "endedHint": "録音を停止しますか？",
+      "keep": "録音を続ける",
+      "stop": "停止"
+    },
+    "group": {
+      "today": "今日",
+      "todayOn": "今日、{{date}}",
+      "yesterday": "昨日",
+      "yesterdayOn": "昨日、{{date}}",
+      "more": "さらに表示",
+      "show": "Finder で表示",
+      "liveHint": "テキストは最大25秒遅れて表示されます。"
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "メモは通話終了から約3分後に届きます。",
+    "sample": {
+      "tag": "サンプル",
+      "place": "サンプル",
+      "title": "サンプルミーティング",
+      "cardTitle": "今日はミーティングなし？サンプルを聞いてみましょう。",
+      "body": "架空の3人による2分間の通話です。Sokki が音声を再生し、あなたが通話に参加しているかのようにメモを取ります。話した内容、話した人、そして要約。",
+      "play": "サンプルミーティングを再生",
+      "length": "2分 · 音声が流れます",
+      "waiting": "要約モデルの準備ができ次第 · {{total}} 中 {{percent}}%",
+      "needsModel": "サンプルには要約モデルが必要です。",
+      "setUp": "設定する",
+      "playing": "サンプル通話 · {{at}} / {{length}}",
+      "stop": "サンプルを停止",
+      "live": "Sokki は聞きながら書き取ります。誰が何を話したかと要約は、通話の終了後に届きます。",
+      "listening": "聞いています…",
+      "soon": "サンプルのメモは約2分後に届きます。"
+    },
+    "mail": {
+      "title": "メモをメールで",
+      "auto": "ミーティングのたびに全員へ送信",
+      "autoHint": "要約とアクションアイテムを、参加者全員に。文字起こしは含みません。",
+      "noCalendar": "Sokki はカレンダーを読めません：システム設定 › プライバシーとセキュリティ › カレンダー",
+      "objections": "送信しない相手",
+      "remove": "削除",
+      "addPlaceholder": "name@company.com",
+      "add": "+ アドレス",
+      "send": "全員に送信",
+      "sending": "送信中…",
+      "sent": "{{count}} 人に送信しました",
+      "sentTo": "{{names}} に送信しました",
+      "sendHint": "要約・決定事項・アクションアイテムを、あなたのメールから {{names}} へ。",
+      "problem": {
+        "no_summary": "まだ要約がありません。",
+        "calendar_not_asked": "初めて送信するときに、Sokki がカレンダーへのアクセスを求めます。",
+        "calendar_denied": "Sokki はカレンダーを読めません。システム設定 › プライバシーとセキュリティ › カレンダーで許可してください。",
+        "no_event": "このミーティングのカレンダー予定がありません。",
+        "no_recipients": "予定の参加者があなただけです。",
+        "no_people": "話した人にまだ名前とアドレスがありません。話者に名前を付けてください。"
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki は Google に、あなたに代わってメールを送る権限とメールアドレスの確認を求めます。Sokki はメールを読めません。メモはこの Mac から直接 Gmail へ送られます。",
+      "gmailConnect": "接続",
+      "gmailWaiting": "Google を待っています…",
+      "gmailDisconnect": "接続解除",
+      "gmailContinue": "Google へ進む",
+      "cancel": "キャンセル"
+    },
     "notes": {
       "label": "自分のメモ",
       "placeholder": "メモを入力。発言内容は Sokki が補います。",
@@ -1188,15 +1357,23 @@
         "summary": "AI 要約",
         "transcript": "文字起こし"
       }
+    },
+    "reminder": {
+      "record": "録音",
+      "joinLabel": "{{service}} に参加して Sokki で録音",
+      "recordLabel": "Sokki で録音",
+      "running": "開始から {{since}} 分 · 残り {{left}} 分",
+      "settings": "リマインダーの設定"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "支援する",
+      "dictations": "音声入力",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "Sokki と過ごした {{hours}} 時間",
+      "body": "Sokki がこの Mac 上だけであなたのために書き取った時間です。Sokki は無料のままで、私は AI と一緒に開発しています。役に立ったなら、開発を続けるためのトークンを少し贈ってください！ – Robin",
+      "sponsor": "トークンを寄付",
+      "save": "画像を保存",
+      "saved": "保存しました",
+      "notNow": "今はしない",
+      "pictureHours": "{{hours}} 時間",
+      "pictureLine": "Sokki で自分の Mac 上で文字起こし"
+    },
+    "star": {
+      "title": "Sokki を気に入っていただけましたか？",
+      "body": "GitHub のスターがあると、ほかの人が見つけやすくなります。",
+      "star": "GitHub でスターを付ける",
+      "notNow": "今はしない",
+      "close": "閉じる"
+    },
+    "phoneCard": {
+      "title": "スマートフォンでも Sokki を",
+      "body": "その場の会話を録音し、どのアプリでも音声入力。メモはこの Mac に届きます。",
+      "scan": "スマートフォンのカメラでスキャン",
+      "copy": "リンクをコピー",
+      "copied": "コピーしました",
+      "email": "自分にメールで送る",
+      "notNow": "今はしない",
+      "mailSubject": "スマートフォン用 Sokki",
+      "mailBody": "スマートフォンでこれを開いて Sokki を入手してください："
+    },
+    "bar": {
+      "idle": "録音していません",
+      "noSpeech": "音声がないため、保存していません。",
+      "more": "その他の録音",
+      "recordVideo": "ビデオを録画",
+      "transcribeFile": "ファイルを文字起こし…",
+      "stop": "停止",
+      "mic": "マイク",
+      "noSound": "{{app}} から何も聞こえません。",
+      "micSilent": "「{{mic}}」から声が聞こえません。マイクは合っていますか？",
+      "micSilentUnnamed": "マイクから声が聞こえません。マイクは合っていますか？",
+      "switchMic": "マイクを切り替え",
+      "noOtherMic": "ほかのマイクが見つかりません",
+      "hideHint": "隠す",
+      "switchFailed": "マイクを切り替えられませんでした"
+    },
+    "dictations": {
+      "title": "音声入力",
+      "description": "ほかのアプリで音声入力した内容。",
+      "copy": "コピー",
+      "show": "Finder で表示",
+      "tip": "音声入力の内容は「音声入力」にまとまりました。",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "すべてこの Mac 上に、{{size}}。",
+      "hoursTile": "時間の文字起こし",
+      "words": "語の音声入力",
+      "meetings": "件のミーティング",
+      "latest": "最近",
+      "sharing": "共有",
+      "change": "変更",
+      "shareImprove": "エラーと利用状況をランダムな ID で共有しています。録音は共有しません。",
+      "shareNothing": "何も共有していません。",
+      "shareAll": "すべての録音を共有しています。",
+      "emptyTitle": "まだ文字起こしはありません。",
+      "emptyLine": "録音したものはすべてこの Mac に残ります。",
+      "twoWays": "2つの使い方",
+      "dictateTitle": "どのアプリでも音声入力",
+      "dictateLine": "入力中の場所にテキストが入ります。",
+      "meetingTitle": "ミーティングを録音",
+      "meetingLine": "Sokki が書き取り、要約します。",
+      "cancel": "キャンセル",
+      "space": "スペース"
+    },
+    "message": {
+      "later": "あとで",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

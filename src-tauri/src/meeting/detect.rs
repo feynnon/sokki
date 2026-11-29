@@ -107,7 +107,20 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                 .current
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = Some(meeting.id.to_string());
+            // The person is in a call: the reminder rows go.
+            #[cfg(target_os = "macos")]
+            super::reminder::call_started(app);
             if let Some(recording) = app.state::<Arc<MeetingManager>>().active_id() {
+                // Started by the reminder's "join" for this call: the call's
+                // end asks as for a recording from the call prompt.
+                #[cfg(target_os = "macos")]
+                if super::reminder::take_joined(&recording) {
+                    *app.state::<Arc<DetectState>>()
+                        .started
+                        .lock()
+                        .unwrap_or_else(|e| e.into_inner()) =
+                        Some((meeting.id.to_string(), recording.clone()));
+                }
                 // Recording already runs (started before the call): the
                 // call still gets its line.
                 #[cfg(target_os = "macos")]

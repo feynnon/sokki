@@ -1196,6 +1196,32 @@ async meetingPromptAnswer(answer: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * A click in the meeting reminder (`meeting/reminder.rs`): "join",
+ * "record", "close" or "settings" for the row `key`. Off the main thread:
+ * starting the recording must never wait for the window.
+ */
+async meetingReminderAction(key: string, action: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_reminder_action", { key, action }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Mac calendar access for the reminder switch: "allowed",
+ * "not_determined", "denied", "restricted" or "write_only". `ask`: show
+ * macOS's prompt when never asked (after the person turned the switch on).
+ */
+async meetingCalendarAccess(ask: boolean) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_calendar_access", { ask }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts a meeting with its screen. Returns the meeting id. The error
  * "screen_not_allowed" means macOS was just asked for Screen Recording.
  * Stops with the meeting (the recording pill or `stop_meeting_recording`).
@@ -1318,6 +1344,18 @@ async saveMeetingPage(id: string, path: string, date: string) : Promise<Result<n
 async meetingMailPreview(id: string) : Promise<Result<MailPreview, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("meeting_mail_preview", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sends the notes of meeting `id` to these addresses only: people named
+ * after the notes went out.
+ */
+async meetingMailSendTo(id: string, emails: string[]) : Promise<Result<Mailed, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_mail_send_to", { id, emails }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -1789,6 +1827,31 @@ async voiceOfferDone(id: string) : Promise<Result<null, string>> {
 async nameVoice(members: VoiceMember[], name: string, emails: string[], consent: boolean) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("name_voice", { members, name, emails, consent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Before a speaker is given to someone Sokki knows: checks the speaker's
+ * voice against that person and every other known voice, and adds it to
+ * the person's profile only when it can't be mistaken for anyone else.
+ */
+async learnVoiceSample(id: string, speaker: string, name: string) : Promise<Result<VoiceSampleCheck, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("learn_voice_sample", { id, speaker, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Undoes the last naming of `speaker` as `name` in meeting `id`: the note
+ * and the speakers as they were, and the voice sample it added.
+ */
+async undoNaming(id: string, speaker: string, name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_naming", { id, speaker, name }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2769,6 +2832,10 @@ mail_notes_auto: boolean;
  */
 mail_notes_auto_set: boolean; 
 /**
+ * Attach the transcript to the notes mail, as a text file.
+ */
+mail_transcript: boolean; 
+/**
  * The Gmail address notes are sent from, once Gmail is connected
  * (Settings › Meetings › Notes by mail). Shown only; the token is in
  * the Keychain (`meeting/gmail_account.rs`). None: Apple Mail sends.
@@ -2826,7 +2893,15 @@ auto_start_show_after_s: number;
  * listening in (Robin: "Conversation keeps going for more than 2 mins
  * (else drop)").
  */
-auto_start_min_talk_s: number }
+auto_start_min_talk_s: number; 
+/**
+ * One minute before a calendar event with a call link or other people:
+ * a row with "join" (records and opens the call) or "record"
+ * (`meeting/reminder.rs`). On by default, but it only works with the
+ * calendar access the person gave (for mail, or with this switch); it
+ * never asks by itself.
+ */
+reminders_enabled: boolean }
 /**
  * Where a meeting is in its life.
  */
@@ -2949,6 +3024,18 @@ export type VoiceMember = { meeting_id: string; speaker: string }
 /**
  * A name proposed for a voice, with why.
  */
+/**
+ * What happened to a voice sample given to a person.
+ */
+export type VoiceSampleCheck = { learned: boolean; 
+/**
+ * The other person the voice is closer to; then nothing is learned.
+ */
+closer_to: string | null; 
+/**
+ * "learned", "closer", "short", "no_consent" or "no_profile".
+ */
+reason: string }
 export type VoiceSuggestion = { name: string; email: string | null; 
 /**
  * Meetings of this voice the person was invited to.

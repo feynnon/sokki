@@ -77,8 +77,9 @@ Most useful keys:
 | `meetings.detection_enabled` | `bool` | `true` | Offer to record when a meeting app starts using the microphone. |
 | `meetings.chat_notice_enabled` | `bool` | `false` | When Sokki records a detected call (Zoom, Teams, Google Meet in Chrome, Arc, Edge or Brave), post one line into the meeting's chat, once per call, from the user's account: that Sokki records, locally, and that "stop" in the chat stops and deletes the recording. Uses Accessibility. |
 | `meetings.call_names_enabled` | `bool` | `true` | Name the speakers of a recorded call after who the call app shows as speaking: Zoom's active-speaker tile, Google Meet's captions (Sokki turns Meet's captions on for this, visible to the user only). Uses Accessibility (`meeting/call_speakers.rs`). |
-| `meetings.mail_notes_auto` | `bool` | `true` | After a meeting, send its notes (summary, decisions, action items; no transcript) to everyone invited in the calendar, from the user's own Gmail or Apple Mail and in their name. On by default since 2026-11-25 (older installs: turned on once, unless `mail_notes_auto_set`); the note's "Send to everyone" button works either way. |
+| `meetings.mail_notes_auto` | `bool` | `true` | After a meeting, send its notes (summary, decisions, action items; the transcript only as a file, see `mail_transcript`) to everyone invited in the calendar, from the user's own Gmail or Apple Mail and in their name. On by default since 2026-11-25 (older installs: turned on once, unless `mail_notes_auto_set`); the note's "Send to everyone" button works either way. |
 | `meetings.mail_notes_auto_set` | `bool` | `false` | The person set the switch above themselves; a later default never changes it. |
+| `meetings.mail_transcript` | `bool` | `true` | Attach the meeting's transcript to the notes mail as a text file ("<title> <date> Transkript.txt"), automatic or by the button. On by default since 2026-11-29. Only the transcript, never the user's own notes. |
 | `meetings.gmail_address` | `Option<String>` | `null` | The Gmail address notes are sent from, once Gmail is connected (Settings › Meetings › Notes by mail). Shown only; the token is in the Keychain. None: Apple Mail sends. |
 | `meetings.gmail_testing` | `bool` | `false` | Offer Gmail before Google has reviewed Sokki (test mode: only the Google project's test users can connect; everyone else would see Google's "Access blocked"). For Robin's test Mac; set by hand in the settings file. Off: Apple Mail only, until the review passes. |
 | `meetings.slack_post_huddles` | `bool` | `false` | After a Slack huddle, post the summary (with the Sokki line) into the huddle's thread as the user, with the transcript as a file. Needs "Connect Slack"; connecting turns it on. |
@@ -88,6 +89,7 @@ Most useful keys:
 | `meetings.auto_start_set` | `bool` | `false` | The person set auto start themselves (the card's switch); a later default never changes it. |
 | `meetings.auto_start_show_after_s` | `u32` | `60` | Seconds Sokki listens in on a conversation, in memory only, before it shows it as a meeting. A conversation that ends sooner is dropped and nothing is kept. At most 240. |
 | `meetings.auto_start_min_talk_s` | `u32` | `120` | A meeting that started by itself is deleted when its conversation lasted less than this many seconds, counted from when Sokki began listening in. |
+| `meetings.reminders_enabled` | `bool` | `true` | One minute before a calendar event with a call link or other people: a row with "join" (records and opens the call) or "record" (`meeting/reminder.rs`). On by default, but it only works with the calendar access the person gave (for mail, or with this switch); it never asks by itself. |
 
 ## All other settings
 

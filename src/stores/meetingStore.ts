@@ -210,6 +210,16 @@ export function watchMeetings(): () => void {
   const offOpen = listen<OpenMeetingEvent>("open-meeting", (e) =>
     onOpenMeeting(e.payload),
   );
+  // The meeting reminder's gear (meeting/reminder.rs): Meetings › Settings
+  // at the reminder switch.
+  // The hash makes a Meetings page that mounts for it open there.
+  const offReminderSettings = listen("open-meeting-settings", () => {
+    window.location.hash = "meeting-reminders-setting";
+    window.dispatchEvent(
+      new CustomEvent("sokki-open-section", { detail: "meetings" }),
+    );
+    window.dispatchEvent(new Event("sokki-open-meeting-settings"));
+  });
   const offLevel = listen<{
     mic: number;
     system: number;
@@ -233,6 +243,7 @@ export function watchMeetings(): () => void {
   return () => {
     offChanged.then((fn) => fn());
     offOpen.then((fn) => fn());
+    offReminderSettings.then((fn) => fn());
     offLevel.then((fn) => fn());
   };
 }

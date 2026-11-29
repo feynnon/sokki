@@ -1,0 +1,230 @@
+import { test, expect, type Page } from "@playwright/test";
+import { open } from "./fake-app";
+
+/**
+ * The reminder one minute before a calendar meeting (meeting/reminder.rs,
+ * canvas 1N, Robin's pick 2026-11-29) and its switch in Settings › Meetings.
+ * Headless, with the fake app from fake-app.ts; the meetings are made up.
+ * Screenshots land in test-results/meeting-reminder/ (or $SHOT_DIR).
+ */
+
+const SHOTS = process.env.SHOT_DIR ?? "test-results/meeting-reminder";
+const shot = (page: Page, name: string) =>
+  page.screenshot({ path: `${SHOTS}/${name}.png` });
+
+const now = Date.now() / 1000;
+type Row = {
+  key: string;
+  title: string;
+  start: number;
+  end: number;
+  service: string | null;
+};
+const row = (
+  title: string,
+  startIn: number,
+  minutes: number,
+  service: string | null,
+): Row => ({
+  key: `${Math.round(now + startIn)}|${title}`,
+  title,
+  start: now + startIn,
+  end: now + startIn + minutes * 60,
+  service,
+});
+
+/** The window Rust opens for n rows (ROW_HEIGHT, ROW_GAP, MARGIN). */
+const windowSize = (n: number) => ({
+  width: 400 + 28,
+  height: n * 56 + (n - 1) * 8 + 28,
+});
+
+const openReminder = async (page: Page, rows: Row[], lang: "de" | "en") => {
+  await open(page, {
+    lang,
+    theme: "dark",
+    path: `/src/meeting-prompt/index.html?kind=reminder&rows=${encodeURIComponent(JSON.stringify(rows))}`,
+  });
+  await page.setViewportSize(windowSize(rows.length));
+};
+
+const actions = (page: Page) =>
+  page.evaluate(() =>
+    ((window as any).__args as [string, any][])
+      .filter(([c]) => c === "meeting_reminder_action")
+      .map(([, a]) => `${a.action}:${a.key.split("|")[1]}`),
+  );
+
+const fits = async (page: Page, n: number) => {
+  const size = await page.evaluate(() => ({
+    w: document.documentElement.scrollWidth,
+    h: document.documentElement.scrollHeight,
+  }));
+  expect(size.w).toBeLessThanOrEqual(windowSize(n).width);
+  expect(size.h).toBeLessThanOrEqual(windowSize(n).height);
+};
+
+for (const lang of ["de", "en"] as const)
+  test(`one minute before: time, title, gear and the service's button (${lang})`, async ({
+    page,
+  }) => {
+    await openReminder(
+      page,
+      [row("Wochenplanung Herbstaktion", 55, 30, "Meet")],
+      lang,
+    );
+    const r = page.getByRole("dialog", { name: "Wochenplanung Herbstaktion" });
+    await expect(r).toBeVisible();
+    await expect(r.locator(".reminder-time")).toHaveText(
+      /^\d{1,2}:\d{2}( [AP]M)? – \d{1,2}:\d{2}( [AP]M)?$/,
+    );
+    // The button names the service and says, for screen readers and on
+    // hover, that it records.
+    const go = r.locator(".reminder-go");
+    await expect(go).toHaveText("Meet");
+    await expect(go).toHaveAttribute(
+      "aria-label",
+      lang === "de"
+        ? "In Meet beitreten und mit Sokki aufnehmen"
+        : "Join in Meet and record with Sokki",
+    );
+    await expect(go.locator("svg")).toHaveCount(1);
+    await expect(r.locator(".reminder-bar")).toHaveCount(0);
+    // No red recording dot anywhere (Robin, 2026-11-29).
+    await expect(page.locator(".dot")).toHaveCount(0);
+    await fits(page, 1);
+    // The X shows with the mouse only.
+    await expect(r.locator(".auto-close")).toBeHidden();
+    await r.hover();
+    await expect(r.locator(".auto-close")).toBeVisible();
+    await shot(page, `upcoming-${lang}`);
+  });
+
+test("running: since and left in amber, the bar fills", async ({ page }) => {
+  await openReminder(
+    page,
+    [row("Wochenplanung Herbstaktion", -180, 30, "Teams")],
+    "de",
+  );
+  const r = page.getByRole("dialog");
+  await expect(r.locator(".reminder-time")).toHaveText(
+    "seit 3 Min. · noch 27 Min.",
+  );
+  const share = await r
+    .locator(".reminder-bar span")
+    .evaluate((e) => parseFloat((e as HTMLElement).style.width));
+  expect(share).toBeGreaterThan(8);
+  expect(share).toBeLessThan(12);
+  await expect(r.locator(".reminder-go")).toHaveText("Teams");
+  await fits(page, 1);
+  await shot(page, "running-de");
+});
+
+test("two at once: a row each, each with its own button", async ({ page }) => {
+  await openReminder(
+    page,
+    [
+      row("Design-Review Website", 40, 60, "Zoom"),
+      row("Wochenplanung Herbstaktion", 40, 30, "Meet"),
+    ],
+    "de",
+  );
+  await expect(page.locator(".reminder-row")).toHaveCount(2);
+  await expect(page.locator(".reminder-go")).toHaveText(["Zoom", "Meet"]);
+  await fits(page, 2);
+  await shot(page, "two-de");
+  // Joining one leaves the other.
+  await page.locator(".reminder-go").first().click();
+  await expect(page.locator(".reminder-row")).toHaveCount(1);
+  await expect
+    .poll(() => actions(page))
+    .toEqual(["join:Design-Review Website"]);
+});
+
+test("in person: microphone and Record, which only records", async ({
+  page,
+}) => {
+  await openReminder(page, [row("Kaffee mit Lena", 50, 30, null)], "de");
+  const go = page.locator(".reminder-go");
+  await expect(go).toHaveText("Aufnehmen");
+  await expect(go).toHaveAttribute("aria-label", "Mit Sokki aufnehmen");
+  await fits(page, 1);
+  await shot(page, "in-person-de");
+  await go.click();
+  await expect.poll(() => actions(page)).toEqual(["record:Kaffee mit Lena"]);
+});
+
+test("X closes, the gear opens the settings", async ({ page }) => {
+  await openReminder(
+    page,
+    [
+      row("Design-Review Website", 40, 60, "Zoom"),
+      row("Wochenplanung Herbstaktion", 40, 30, "Meet"),
+    ],
+    "en",
+  );
+  const first = page.locator(".reminder-row").first();
+  await first.hover();
+  await first.getByRole("button", { name: "Close" }).click();
+  await page
+    .locator(".reminder-row")
+    .first()
+    .getByRole("button", { name: "Reminder settings" })
+    .click();
+  await expect
+    .poll(() => actions(page))
+    .toEqual([
+      "close:Design-Review Website",
+      "settings:Wochenplanung Herbstaktion",
+    ]);
+});
+
+test("Settings › Meetings: the switch, and the gear lands on it", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: { meeting_calendar_access: "not_determined" },
+  });
+  const box = page.locator("#meeting-reminders-setting");
+  await expect(box).toBeVisible();
+  await expect(box.getByText("Vor Meetings erinnern")).toBeVisible();
+  await expect(box.getByRole("checkbox")).toBeChecked();
+  // Marked for a moment, so the eye finds it.
+  await expect(box).toHaveClass(/ring-2/);
+  await expect(
+    box.getByText("Sokki kann den Kalender des Mac noch nicht lesen."),
+  ).toBeVisible();
+  await shot(page, "settings-de");
+  await box.getByRole("button", { name: "Kalender erlauben" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__args as [string, any][])
+          .filter(([c]) => c === "meeting_calendar_access")
+          .map(([, a]) => a.ask),
+      ),
+    )
+    .toContain(true);
+  await expect(box).not.toHaveClass(/ring-2/, { timeout: 4000 });
+});
+
+test("Settings › Meetings: with calendar access, no extra line", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "en",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: { meeting_calendar_access: "allowed" },
+  });
+  const box = page.locator("#meeting-reminders-setting");
+  await expect(box.getByText("Remind me before meetings")).toBeVisible();
+  await expect(
+    box.getByRole("button", { name: /calendar|Settings/ }),
+  ).toHaveCount(0);
+});

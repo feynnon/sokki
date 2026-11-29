@@ -87,7 +87,37 @@
       "hintBoth": "जारी राख्न दुवैलाई अनुमति दिनुहोस्",
       "hintMicrophone": "जारी राख्न माइक्रोफोनलाई अनुमति दिनुहोस्",
       "welcomeBack": "फेरि स्वागत छ। जहाँ छोड्नुभएको थियो, त्यहीँबाट सुरु गरौँ।",
-      "relaunch": "यसपछि सर्टकटले काम गरेन? <relaunch>Sokki फेरि सुरु गर्नुहोस्</relaunch> र तपाईं ठ्याक्कै यहीँ फर्कनुहुनेछ।"
+      "relaunch": "यसपछि सर्टकटले काम गरेन? <relaunch>Sokki फेरि सुरु गर्नुहोस्</relaunch> र तपाईं ठ्याक्कै यहीँ फर्कनुहुनेछ।",
+      "title_one": "एउटा अनुमति, अनि सबै तयार",
+      "title_two": "दुई अनुमति, अनि सबै तयार",
+      "title_three": "तीन अनुमति, अनि सबै तयार",
+      "title_four": "चार अनुमति, अनि सबै तयार",
+      "forBoth": "डिक्टेसन र मिटिङका लागि।",
+      "forDictation": "डिक्टेसनका लागि।",
+      "forMeetings": "मिटिङका लागि।",
+      "hint_three": "जारी राख्न तीनवटैलाई अनुमति दिनुहोस्",
+      "hint_four": "जारी राख्न चारवटैलाई अनुमति दिनुहोस्",
+      "asked": "सोधियो",
+      "systemSound": {
+        "name": "सिस्टम साउन्ड",
+        "why": "ताकि तपाईंका नोटहरूमा कलमा भएका सबै समेटिऊन्।"
+      },
+      "screen": {
+        "name": "स्क्रिन",
+        "why": "तपाईं चाहँदा मिटिङसँगै स्क्रिन रेकर्ड गर्न।",
+        "reopen": "स्क्रिनपछि macOS ले Sokki फेरि खोल्छ। तपाईं यहीँ फर्कनुहुन्छ।"
+      },
+      "optional": "ऐच्छिक",
+      "gmail": {
+        "name": "Gmail",
+        "why": "मिटिङपछि सबैलाई नोटहरू पठाउँछ।",
+        "connect": "जोड्नुहोस्",
+        "connectGmail": "Gmail जोड्नुहोस्",
+        "connected": "जोडियो",
+        "inBrowser": "आफ्नो ब्राउजरमा पूरा गर्नुहोस्। Google ले Sokki अझै प्रमाणित भएको छैन भन्न सक्छ।",
+        "without": "यसबिना जारी राख्नुहोस्",
+        "noticeSend": "Sokki ले Google सँग तपाईंको तर्फबाट इमेल पठाउने र तपाईंको ठेगाना हेर्ने अनुमति माग्छ। Sokki ले तपाईंका इमेल पढ्न सक्दैन। नोटहरू यो Mac बाट सिधै Gmail मा जान्छन्।"
+      }
     },
     "shell": {
       "back": "पछाडि",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "काम गरेन? <guide>Linux सेटअप गाइड</guide>",
       "done": "अन्य एपहरूमा काम गरेन? <guide>Linux सेटअप गाइड</guide>"
+    },
+    "purpose": {
+      "title": "तपाईं Sokki केका लागि प्रयोग गर्नुहुन्छ?",
+      "dictation": "डिक्टेसन",
+      "meetings": "मिटिङ",
+      "asksFor": "माग्छ",
+      "later": "तपाईंले छोडेको कुरा पहिलो पटक प्रयोग गर्दा सोधिन्छ।",
+      "pickOne": "जारी राख्न कम्तीमा एउटा छान्नुहोस्"
+    },
+    "summary": {
+      "title": "तपाईंका मिटिङका नोटहरू",
+      "subtitle": "हरेक मिटिङपछि एउटा भाषा मोडेलले सारांश, निर्णय र कामहरू लेख्छ।",
+      "local": "यही Mac मा चल्छ। तपाईंका मिटिङ यहाँबाट कहीँ जाँदैनन्।",
+      "memoryLabel": "मेमोरी",
+      "memory": "करिब {{needs}} चाहिन्छ। तपाईंको Mac मा {{has}} छ।",
+      "memoryUnknown": "करिब {{needs}} चाहिन्छ।",
+      "noBuiltin": "यो Mac ले बिल्ट-इन मोडेल चलाउन सक्दैन।",
+      "notesLabel": "नोटहरू",
+      "notesWhen": "कल सकिएको करिब ३ मिनेटपछि",
+      "downloading": "{{percent}}% · {{total}} मध्ये {{done}}",
+      "background": "ब्याकग्राउन्डमा डाउनलोड हुन्छ",
+      "ready": "यही Mac मा",
+      "othersSmall": "{{has}} ले macOS र तपाईंका एपहरूलाई धेरै कम ठाउँ छोड्छ। यसको सट्टा यी चल्छन्:",
+      "othersNone": "यसको सट्टा यी चल्छन्:",
+      "ollama": "Ollama",
+      "ollamaLine": "तपाईंको रोजाइको सानो मोडेल, यही Mac मा",
+      "ownKey": "आफ्नै की",
+      "ownKeyLine": "Claude वा GPT। ट्रान्सक्रिप्ट त्यो प्रदायककहाँ जान्छ।",
+      "where": "पछि मोडेलहरू → भाषा मोडेलमा एउटा छान्नुहोस्।",
+      "notNow": "अहिले होइन",
+      "downloadAnyway": "जे भए पनि डाउनलोड गर्नुहोस्",
+      "retry": "फेरि प्रयास गर्नुहोस्"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "हडलपछि Sokki ले तपाईंको खाताबाट हडलको थ्रेडमा सारांश पोस्ट गर्छ, ट्रान्सक्रिप्ट फाइलको रूपमा।",
+      "slackConnect": "Slack जोड्नुहोस्",
+      "slackWaiting": "तपाईंको ब्राउजरमा Slack को प्रतीक्षा…",
+      "slackCancel": "रद्द गर्नुहोस्",
+      "slackConnected": "{{team}} मा जोडियो।",
+      "slackPost": "हरेक हडलपछि थ्रेडमा पोस्ट गर्नुहोस्",
+      "slackDisconnect": "विच्छेद गर्नुहोस्",
+      "slackFailed": "जोड्न सकिएन: {{error}}",
       "footer": "फुटर",
       "footerDescription": "हरेक सारांशको तल देखिन्छ:",
       "footerSupporters": "२० € वा बढीको सहयोगपछि तपाईं यसलाई बन्द गर्न सक्नुहुन्छ।",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "रेकर्डिङ सुरु",
+      "autoStart": "कुराकानी आफैँ रेकर्ड गर्नुहोस्",
+      "autoStartDescription": "कलबिना: Sokki ले तपाईंको आवाज सुन्दा सुरु हुन्छ, २ मिनेट मौनतापछि रोकिन्छ।",
+      "autoRecent": "हालै आफैँ सुरु भएका",
+      "autoToday": "आज, {{time}}",
+      "autoYesterday": "हिजो, {{time}}",
+      "autoUntitled": "कुराकानी",
+      "autoRecording": "रेकर्ड हुँदैछ",
+      "autoDeleted": "मेटाइयो, धेरै छोटो",
+      "autoStopped": "तपाईंले रोक्नुभयो",
+      "autoMinutes_one": "{{count}} मिनेट",
+      "autoMinutes_other": "{{count}} मिनेट",
+      "reminders": "बैठक अघि सम्झाउनुहोस्",
+      "remindersDescription": "लिंक वा अरू मानिस भएको हरेक क्यालेन्डर बैठकको एक मिनेट अघि: एक क्लिकमा जोडिनुहोस् र रेकर्ड गर्नुहोस्। छोड्न रिमाइन्डर बन्द गर्नुहोस्।",
+      "remindersNoAccess": "Sokki ले अझै Mac को क्यालेन्डर पढ्न सक्दैन।",
+      "remindersAllow": "क्यालेन्डर अनुमति दिनुहोस्",
+      "remindersDenied": "सिस्टम सेटिङमा Sokki का लागि क्यालेन्डर पहुँच बन्द छ।",
+      "remindersOpenSettings": "सिस्टम सेटिङ खोल्नुहोस्"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "सारांश कपी गर्नुहोस्",
+      "savePage": "वेब पेजको रूपमा सेभ गर्नुहोस्",
+      "savePageHint": "शीर्षक, मिति र सारांश एउटै फाइलमा, जुन जुनसुकै ब्राउजरमा खुल्छ। ट्रान्सक्रिप्ट छैन।",
+      "saved": "सेभ भयो",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "मिटिङ",
+    "startWithScreen": "स्क्रिनसहित मिटिङ",
+    "screenVideo": "स्क्रिन भिडियो",
+    "screenNotAllowed": "System Settings मा Sokki लाई Screen Recording को अनुमति दिनुहोस्, अनि Sokki फेरि खोल्नुहोस्।",
+    "prompt": {
+      "now": "अहिले",
+      "autoTitle": "आफैँ रेकर्ड हुँदैछ",
+      "autoSwitch": "अटो स्टार्ट",
+      "close": "बन्द गर्नुहोस्",
+      "startedTitle": "{{app}} मा कल",
+      "startedHint": "सबैलाई तपाईं रेकर्ड गर्दै हुनुहुन्छ भन्नुहोस्।",
+      "screen": "स्क्रिन पनि रेकर्ड गर्नुहोस्",
+      "notNow": "अहिले होइन",
+      "record": "रेकर्ड गर्नुहोस्",
+      "endedTitle": "{{app}} मा कल सकियो",
+      "endedHint": "रेकर्डिङ रोक्ने?",
+      "keep": "रेकर्डिङ जारी राख्नुहोस्",
+      "stop": "रोक्नुहोस्"
+    },
+    "group": {
+      "today": "आज",
+      "todayOn": "आज, {{date}}",
+      "yesterday": "हिजो",
+      "yesterdayOn": "हिजो, {{date}}",
+      "more": "थप",
+      "show": "Finder मा देखाउनुहोस्",
+      "liveHint": "टेक्स्ट २५ सेकेन्डसम्म ढिलो देखिन्छ।"
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "कल सकिएको करिब ३ मिनेटपछि तपाईंका नोटहरू आउँछन्।",
+    "sample": {
+      "tag": "नमुना",
+      "place": "नमुना",
+      "title": "नमुना मिटिङ",
+      "cardTitle": "आज मिटिङ छैन? एउटा नमुना सुन्नुहोस्।",
+      "body": "तीन काल्पनिक व्यक्तिबीचको दुई मिनेटको कल। Sokki ले यसलाई ठूलो स्वरमा बजाउँछ र तपाईं कलमै भएजस्तो नोट लिन्छ: के भनियो, कसले भन्यो, र सारांश।",
+      "play": "नमुना मिटिङ बजाउनुहोस्",
+      "length": "२ मिनेट · ठूलो स्वरमा बज्छ",
+      "waiting": "सारांश मोडेल आएपछि तयार · {{total}} को {{percent}}%",
+      "needsModel": "नमुनालाई सारांश मोडेल चाहिन्छ।",
+      "setUp": "सेटअप गर्नुहोस्",
+      "playing": "नमुना कल · {{length}} मध्ये {{at}}",
+      "stop": "नमुना रोक्नुहोस्",
+      "live": "Sokki सुन्दै लेख्छ। कसले के भन्यो र सारांश कल सकिएपछि आउँछन्।",
+      "listening": "सुन्दैछ…",
+      "soon": "नमुनाका नोटहरू करिब २ मिनेटमा आउँछन्।"
+    },
+    "mail": {
+      "title": "इमेलबाट नोटहरू",
+      "auto": "हरेक मिटिङपछि सबैलाई पठाउनुहोस्",
+      "autoHint": "सारांश र कामहरू, ट्रान्सक्रिप्टबिना, उपस्थित सबैलाई।",
+      "noCalendar": "Sokki ले तपाईंको क्यालेन्डर पढ्न सक्दैन: System Settings › Privacy & Security › Calendars।",
+      "objections": "यिनलाई इमेल नपठाउनुहोस्",
+      "remove": "हटाउनुहोस्",
+      "addPlaceholder": "name@company.com",
+      "add": "+ ठेगाना",
+      "send": "सबैलाई पठाउनुहोस्",
+      "sending": "पठाउँदै…",
+      "sent": "{{count}} जनालाई पठाइयो",
+      "sentTo": "{{names}} लाई पठाइयो",
+      "sendHint": "सारांश, निर्णय र कामहरू {{names}} लाई, तपाईंको मेलबक्सबाट।",
+      "problem": {
+        "no_summary": "अझै सारांश छैन।",
+        "calendar_not_asked": "पहिलो पटक पठाउँदा Sokki ले तपाईंको क्यालेन्डरको अनुमति माग्छ।",
+        "calendar_denied": "Sokki लाई क्यालेन्डर पढ्ने अनुमति छैन। System Settings › Privacy & Security › Calendars मा अनुमति दिनुहोस्।",
+        "no_event": "यो मिटिङको क्यालेन्डर इभेन्ट छैन।",
+        "no_recipients": "इभेन्टमा तपाईंबाहेक कोही छैन।",
+        "no_people": "बोल्नेहरूमध्ये कसैको अझै नाम र ठेगाना छैन। वक्ताहरूलाई नाम दिनुहोस्।"
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki ले Google सँग तपाईंको तर्फबाट इमेल पठाउने र तपाईंको ठेगाना हेर्ने अनुमति माग्छ। Sokki ले तपाईंका इमेल पढ्न सक्दैन। नोटहरू यो Mac बाट सिधै Gmail मा जान्छन्।",
+      "gmailConnect": "जोड्नुहोस्",
+      "gmailWaiting": "Google को प्रतीक्षा…",
+      "gmailDisconnect": "विच्छेद गर्नुहोस्",
+      "gmailContinue": "Google मा जारी राख्नुहोस्",
+      "cancel": "रद्द गर्नुहोस्"
+    },
     "notes": {
       "label": "तपाईंका नोटहरू",
       "placeholder": "नोट लेख्नुहोस्। भनिएको कुरा Sokki थप्छ।",
@@ -1188,15 +1357,23 @@
         "summary": "AI सारांश",
         "transcript": "ट्रान्सक्रिप्ट"
       }
+    },
+    "reminder": {
+      "record": "रेकर्ड गर्नुहोस्",
+      "joinLabel": "{{service}} मा जोडिनुहोस् र Sokki ले रेकर्ड गर्नुहोस्",
+      "recordLabel": "Sokki ले रेकर्ड गर्नुहोस्",
+      "running": "{{since}} मिनेटदेखि · {{left}} मिनेट बाँकी",
+      "settings": "रिमाइन्डर सेटिङ"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "दान गर्नुहोस्",
+      "dictations": "डिक्टेसनहरू",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "Sokki सँग {{hours}} घण्टा",
+      "body": "Sokki ले तपाईंका लागि यति लेख्यो, सबै यही Mac मा। Sokki निःशुल्क रहन्छ, र म यसलाई AI सँग बनाउँछु। यदि यो तपाईंलाई काम लाग्यो भने, मलाई बनाइरहन केही टोकन दिनुहोस्! – Robin",
+      "sponsor": "टोकन दान गर्नुहोस्",
+      "save": "तस्बिर सेभ गर्नुहोस्",
+      "saved": "सेभ भयो",
+      "notNow": "अहिले होइन",
+      "pictureHours": "{{hours}} घण्टा",
+      "pictureLine": "मेरो Mac मा Sokki ले ट्रान्सक्राइब गरेको"
+    },
+    "star": {
+      "title": "Sokki मन पर्‍यो?",
+      "body": "GitHub मा एउटा स्टारले अरूलाई यो भेट्टाउन मद्दत गर्छ।",
+      "star": "GitHub मा स्टार दिनुहोस्",
+      "notNow": "अहिले होइन",
+      "close": "बन्द गर्नुहोस्"
+    },
+    "phoneCard": {
+      "title": "तपाईंको फोनमा पनि Sokki",
+      "body": "कोठाको कुराकानी रेकर्ड गर्नुहोस् र जुनसुकै एपमा डिक्टेट गर्नुहोस्। नोटहरू यहाँ तपाईंको Mac मा आउँछन्।",
+      "scan": "आफ्नो फोनको क्यामेराले स्क्यान गर्नुहोस्",
+      "copy": "लिंक कपी गर्नुहोस्",
+      "copied": "कपी भयो",
+      "email": "मलाई इमेल गर्नुहोस्",
+      "notNow": "अहिले होइन",
+      "mailSubject": "तपाईंको फोनका लागि Sokki",
+      "mailBody": "Sokki पाउन यो आफ्नो फोनमा खोल्नुहोस्:"
+    },
+    "bar": {
+      "idle": "रेकर्ड भइरहेको छैन",
+      "noSpeech": "बोली छैन, केही सेभ भएन।",
+      "more": "थप रेकर्डिङहरू",
+      "recordVideo": "भिडियो रेकर्ड गर्नुहोस्",
+      "transcribeFile": "फाइल ट्रान्सक्राइब गर्नुहोस्…",
+      "stop": "रोक्नुहोस्",
+      "mic": "माइक्रोफोन",
+      "noSound": "Sokki ले {{app}} बाट केही सुन्दैन।",
+      "micSilent": "Sokki ले “{{mic}}” बाट बोली सुन्दैन। सही माइक्रोफोन हो?",
+      "micSilentUnnamed": "Sokki ले तपाईंको माइक्रोफोनबाट बोली सुन्दैन। सही माइक्रोफोन हो?",
+      "switchMic": "माइक्रोफोन बदल्नुहोस्",
+      "noOtherMic": "अर्को माइक्रोफोन भेटिएन",
+      "hideHint": "लुकाउनुहोस्",
+      "switchFailed": "माइक्रोफोन बदल्न सकिएन"
+    },
+    "dictations": {
+      "title": "डिक्टेसनहरू",
+      "description": "तपाईंले अन्य एपहरूमा डिक्टेट गरेका कुरा।",
+      "copy": "कपी गर्नुहोस्",
+      "show": "Finder मा देखाउनुहोस्",
+      "tip": "तपाईंका डिक्टेसनहरू अब डिक्टेसनहरूमा छन्।",
+      "ok": "ठीक छ"
+    },
+    "home": {
+      "onThisMac": "सबै यही Mac मा, {{size}}।",
+      "hoursTile": "घण्टा ट्रान्सक्राइब",
+      "words": "शब्द डिक्टेट",
+      "meetings": "मिटिङ",
+      "latest": "पछिल्लो",
+      "sharing": "सेयरिङ",
+      "change": "बदल्नुहोस्",
+      "shareImprove": "तपाईं र्‍यान्डम ID अन्तर्गत त्रुटि र प्रयोग सेयर गर्नुहुन्छ। रेकर्डिङ होइन।",
+      "shareNothing": "तपाईं केही सेयर गर्नुहुन्न।",
+      "shareAll": "तपाईं आफ्ना सबै रेकर्डिङ सेयर गर्नुहुन्छ।",
+      "emptyTitle": "अझै केही ट्रान्सक्राइब भएको छैन।",
+      "emptyLine": "तपाईंले रेकर्ड गर्ने सबै कुरा यही Mac मा रहन्छ।",
+      "twoWays": "दुई तरिका",
+      "dictateTitle": "जुनसुकै एपमा डिक्टेट गर्नुहोस्",
+      "dictateLine": "तपाईं टाइप गर्ने ठाउँमै टेक्स्ट आउँछ।",
+      "meetingTitle": "मिटिङ रेकर्ड गर्नुहोस्",
+      "meetingLine": "Sokki ले लेख्छ र सारांश बनाउँछ।",
+      "cancel": "रद्द गर्नुहोस्",
+      "space": "स्पेस"
+    },
+    "message": {
+      "later": "पछि",
+      "ok": "ठीक छ"
     },
     "developer": {
       "title": "Developer mode",

@@ -1,0 +1,445 @@
+//! The reminder one minute before a calendar meeting (design 1N, Robin
+//! 2026-11-29): a compact row per meeting, top right, with the Sokki mark,
+//! time and title, a gear, and one button. With a call link the button names
+//! the service ("Zoom", "Meet", "Teams"); one click starts the recording and
+//! opens the call. Without one (in person) it says "Record". Robin: "Immer
+//! direkt das Meeting recorden. Wer das nicht will, kann es dann ja
+//! schließen." So the click is the consent; closing or ignoring the row
+//! records nothing.
+//!
+//! Which events are due is `meeting_mail::reminder::due`. Here: a watcher
+//! that reads the calendar every few seconds (only with calendar access the
+//! person already gave; it never asks), the window (page
+//! `src/meeting-prompt/`, `kind=reminder`) and the clicks.
+//!
+//! Call detection stays the base and needs no calendar: when a call app
+//! takes the microphone, the rows go ([`call_started`]); a recording started
+//! here means detection doesn't ask again (`detect.rs`).
+//!
+//! Test mode: `SOKKI_TEST_REMINDER=<join|record|close|settings>` with
+//! `SOKKI_TEST_CALENDAR` clicks that in the first row once it shows; the
+//! window is built hidden and the link is logged, not opened
+//! (`scripts/test-meeting-reminder.sh`).
+
+use std::collections::HashMap;
+use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
+
+use meeting_mail::reminder::{due, Reminder, LEAD_S};
+use serde::Serialize;
+use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use super::calendar::{self, CalendarAccess};
+use super::MeetingManager;
+
+const LABEL: &str = "meeting_reminder";
+/// The row's width; the window adds room for the X over the corner and the
+/// shadow.
+const ROW_WIDTH: f64 = 400.0;
+const ROW_HEIGHT: f64 = 56.0;
+const ROW_GAP: f64 = 8.0;
+const MARGIN: f64 = 14.0;
+const TICK: Duration = Duration::from_secs(5);
+
+#[derive(Default)]
+struct State {
+    /// Rows on screen, as last drawn.
+    shown: Vec<Reminder>,
+    /// Closed, joined or recorded: key → the event's end, so the set only
+    /// holds events that haven't ended.
+    done: HashMap<String, f64>,
+}
+
+static STATE: Mutex<Option<State>> = Mutex::new(None);
+
+/// The recording the last "join" started, so call detection can treat it as
+/// its own when the call app takes the microphone: the "call ended" question
+/// then comes as for a recording started from the call prompt.
+static JOINED: Mutex<Option<(String, Instant)>> = Mutex::new(None);
+
+/// Whether `meeting_id` was started by "join" in the last ten minutes (a
+/// call app takes a while to open). Asked once by `detect.rs`.
+pub fn take_joined(meeting_id: &str) -> bool {
+    let mut j = JOINED.lock().unwrap_or_else(|e| e.into_inner());
+    match j.take() {
+        Some((id, at)) if id == meeting_id && at.elapsed() < Duration::from_secs(600) => true,
+        other => {
+            *j = other;
+            false
+        }
+    }
+}
+
+fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
+    let mut guard = STATE.lock().unwrap_or_else(|e| e.into_inner());
+    f(guard.get_or_insert_with(State::default))
+}
+
+fn now_s() -> f64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs_f64())
+        .unwrap_or(0.0)
+}
+
+/// Starts the watcher. It checks the setting and the calendar access on
+/// every tick, so turning the switch on or off needs no restart.
+pub fn spawn(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::Builder::new()
+        .name("meeting-reminder".into())
+        .spawn(move || loop {
+            tick(&app);
+            std::thread::sleep(TICK);
+        })
+        .ok();
+}
+
+/// Rows that should be on screen now.
+fn wanted(app: &AppHandle) -> Vec<Reminder> {
+    if !crate::settings::get_settings(app)
+        .meetings
+        .reminders_enabled
+    {
+        return Vec::new();
+    }
+    if calendar::access() != CalendarAccess::Allowed {
+        return Vec::new();
+    }
+    let now = now_s();
+    let rows = due(
+        &calendar::events(now - 6.0 * 3600.0, now + LEAD_S + 10.0),
+        now,
+    );
+    // While a meeting records, nothing to remind of: the person is in one.
+    if app.state::<Arc<MeetingManager>>().is_recording() {
+        with_state(|s| {
+            for r in &rows {
+                s.done.insert(r.key.clone(), r.end);
+            }
+        });
+        return Vec::new();
+    }
+    with_state(|s| {
+        s.done.retain(|_, end| *end > now);
+        rows.into_iter()
+            .filter(|r| !s.done.contains_key(&r.key))
+            .collect()
+    })
+}
+
+/// Draws what's due, when it changed.
+fn tick(app: &AppHandle) {
+    let rows = wanted(app);
+    let changed = with_state(|s| {
+        let same =
+            s.shown.len() == rows.len() && s.shown.iter().zip(&rows).all(|(a, b)| a.key == b.key);
+        if same {
+            return false;
+        }
+        s.shown = rows.clone();
+        true
+    });
+    if !changed {
+        return;
+    }
+    if rows.is_empty() {
+        destroy(app);
+        log::info!("Meeting reminder: gone");
+        return;
+    }
+    if show(app, &rows) {
+        log::info!(
+            "Meeting reminder shown: {} row(s): {}",
+            rows.len(),
+            rows.iter()
+                .map(|r| r.service.as_deref().unwrap_or("in person"))
+                .collect::<Vec<_>>()
+                .join(", ")
+        );
+        if crate::test_mic::active() {
+            test_click(app, &rows[0]);
+        }
+    }
+}
+
+/// A call app took the microphone: the person is in a call, the rows go.
+/// From call detection (`detect.rs`).
+pub fn call_started(app: &AppHandle) {
+    let had = with_state(|s| {
+        let had = !s.shown.is_empty();
+        for r in s.shown.drain(..) {
+            s.done.insert(r.key, r.end);
+        }
+        had
+    });
+    if had {
+        destroy(app);
+        log::info!("Meeting reminder: a call started, gone");
+    }
+}
+
+/// One row's click: "join", "record", "close" or "settings".
+pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
+    let begun = Instant::now();
+    let row = with_state(|s| s.shown.iter().find(|r| r.key == key).cloned())
+        .ok_or_else(|| "this reminder is gone".to_string())?;
+    let forget = |keys: Vec<(String, f64)>| {
+        with_state(|s| {
+            for (k, end) in keys {
+                s.shown.retain(|r| r.key != k);
+                s.done.insert(k, end);
+            }
+        })
+    };
+    match action {
+        "close" => {
+            forget(vec![(row.key.clone(), row.end)]);
+            log::info!("Meeting reminder closed");
+        }
+        "settings" => {
+            // The gear closes every row and opens the switch in Settings.
+            let all = with_state(|s| s.shown.iter().map(|r| (r.key.clone(), r.end)).collect());
+            forget(all);
+            open_settings(app);
+            log::info!("Meeting reminder: settings opened");
+        }
+        "join" | "record" => {
+            forget(vec![(row.key.clone(), row.end)]);
+            // Recording first (instant), then the call opens behind it.
+            let source =
+                service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
+            let started = super::start_meeting(app, source);
+            match &started {
+                Ok(id) => {
+                    log::info!(
+                        "Meeting reminder: {action} ({}) → recording {id} in {} ms",
+                        row.service.as_deref().unwrap_or("in person"),
+                        begun.elapsed().as_millis()
+                    );
+                    if action == "join" {
+                        *JOINED.lock().unwrap_or_else(|e| e.into_inner()) =
+                            Some((id.clone(), Instant::now()));
+                    }
+                }
+                Err(e) => log::warn!("Meeting reminder: recording didn't start: {e}"),
+            }
+            if action == "join" {
+                if let Some(link) = &row.link {
+                    open_link(app, link);
+                }
+            }
+            started?;
+        }
+        other => return Err(format!("unknown reminder action {other}")),
+    }
+    redraw(app);
+    Ok(())
+}
+
+fn service_of(row: &Reminder) -> Option<meeting_mail::calendar::Service> {
+    row.link
+        .as_deref()
+        .and_then(meeting_mail::calendar::link_service)
+}
+
+/// After a click: the rows left, or nothing.
+fn redraw(app: &AppHandle) {
+    let rows = with_state(|s| s.shown.clone());
+    if rows.is_empty() {
+        destroy(app);
+        log::info!("Meeting reminder: gone");
+    } else {
+        show(app, &rows);
+    }
+}
+
+fn open_link(app: &AppHandle, link: &str) {
+    if crate::test_mic::active() {
+        log::info!("Test mode: would open the call link ({})", link_host(link));
+        return;
+    }
+    use tauri_plugin_opener::OpenerExt;
+    if let Err(e) = app.opener().open_url(link, None::<&str>) {
+        log::warn!("Meeting reminder: opening the call failed: {e}");
+    }
+}
+
+/// The link's host, for the log (the rest can hold a meeting password).
+fn link_host(link: &str) -> &str {
+    link.split_once("://")
+        .map(|(_, r)| r)
+        .unwrap_or(link)
+        .split(['/', '?', '#'])
+        .next()
+        .unwrap_or("")
+}
+
+#[derive(Clone, Serialize)]
+struct OpenMeetingSettings {
+    focus: &'static str,
+}
+
+/// Brings Sokki forward on Meetings › Settings at the reminder switch.
+fn open_settings(app: &AppHandle) {
+    let _ = app.emit_to(
+        "main",
+        "open-meeting-settings",
+        OpenMeetingSettings { focus: "reminders" },
+    );
+    if crate::test_mic::active() {
+        return;
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || crate::show_main_window(&handle));
+}
+
+/// Test mode: clicks `SOKKI_TEST_REMINDER` in the first row, a second
+/// after it shows, as a person would.
+fn test_click(app: &AppHandle, row: &Reminder) {
+    let Ok(action) = std::env::var("SOKKI_TEST_REMINDER") else {
+        return;
+    };
+    let (app, key) = (app.clone(), row.key.clone());
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs(1));
+        let result = act(&app, &key, &action);
+        log::info!("Test mode: reminder {action}: {result:?}");
+        if matches!(action.as_str(), "join" | "record") {
+            std::thread::sleep(Duration::from_secs(3));
+            let recording = app.state::<Arc<MeetingManager>>().active_id();
+            log::info!("Test mode: recording after the reminder: {recording:?}");
+            if recording.is_some() {
+                let _ = super::stop_meeting(&app);
+            }
+        }
+        // Nothing comes back for the same event.
+        std::thread::sleep(TICK * 2);
+        let back = with_state(|s| s.shown.iter().any(|r| r.key == key));
+        log::info!("Test mode: reminder done, back on screen: {back}");
+    });
+}
+
+/// The page's rows: what it shows, as JSON in the URL.
+#[derive(Serialize)]
+struct Row<'a> {
+    key: &'a str,
+    title: &'a str,
+    start: f64,
+    end: f64,
+    service: Option<&'a str>,
+}
+
+fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
+    let data: Vec<Row> = rows
+        .iter()
+        .map(|r| Row {
+            key: &r.key,
+            title: &r.title,
+            start: r.start,
+            end: r.end,
+            service: r.service.as_deref(),
+        })
+        .collect();
+    let json = serde_json::to_string(&data).unwrap_or_else(|_| "[]".into());
+    let url = format!(
+        "src/meeting-prompt/index.html?kind=reminder&rows={}",
+        encode(&json)
+    );
+    let n = rows.len() as f64;
+    let width = ROW_WIDTH + 2.0 * MARGIN;
+    let height = n * ROW_HEIGHT + (n - 1.0) * ROW_GAP + 2.0 * MARGIN;
+    let visible = !crate::test_mic::active();
+    destroy(app);
+    let gone_by = Instant::now() + Duration::from_secs(2);
+    while app.get_webview_window(LABEL).is_some() && Instant::now() < gone_by {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let handle = app.clone();
+    let (tx, rx) = std::sync::mpsc::channel::<bool>();
+    let sent = app.run_on_main_thread(move || {
+        let (x, y) = position(&handle, width);
+        let built = WebviewWindowBuilder::new(&handle, LABEL, WebviewUrl::App(url.into()))
+            .title(crate::brand::app_name())
+            .inner_size(width, height)
+            .position(x, y)
+            .decorations(false)
+            .transparent(true)
+            .shadow(false)
+            .resizable(false)
+            .always_on_top(true)
+            .visible_on_all_workspaces(true)
+            .skip_taskbar(true)
+            .focused(false)
+            .accept_first_mouse(true)
+            .visible(visible)
+            .build();
+        if let Err(e) = &built {
+            log::warn!("Meeting reminder could not be shown: {e}");
+        }
+        let _ = tx.send(built.is_ok());
+    });
+    sent.is_ok() && rx.recv_timeout(Duration::from_secs(5)).unwrap_or(false)
+}
+
+/// Removes the window for good (not `close()`, which the app turns into a
+/// hide; see `prompt.rs`).
+fn destroy(app: &AppHandle) {
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        if let Some(w) = handle.get_webview_window(LABEL) {
+            let _ = w.destroy();
+        }
+    });
+}
+
+/// Top right of the monitor with the cursor, below the menu bar; the row's
+/// right edge 16 px from the screen's, where the call prompt sits.
+fn position(app: &AppHandle, width: f64) -> (f64, f64) {
+    let monitor = app
+        .cursor_position()
+        .ok()
+        .and_then(|p| app.monitor_from_point(p.x, p.y).ok().flatten())
+        .or_else(|| app.primary_monitor().ok().flatten());
+    match monitor {
+        Some(m) => {
+            let scale = m.scale_factor();
+            let pos = m.position().to_logical::<f64>(scale);
+            let size = m.size().to_logical::<f64>(scale);
+            (
+                pos.x + size.width - width - 16.0 + MARGIN,
+                pos.y + 40.0 - MARGIN + 8.0,
+            )
+        }
+        None => (1000.0, 40.0),
+    }
+}
+
+/// Percent-encodes a query value.
+fn encode(s: &str) -> String {
+    s.bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            _ => format!("%{b:02X}"),
+        })
+        .collect()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::link_host;
+
+    #[test]
+    fn the_log_gets_only_the_host() {
+        assert_eq!(
+            link_host("https://us02web.zoom.us/j/123?pwd=secret"),
+            "us02web.zoom.us"
+        );
+        assert_eq!(
+            link_host("https://meet.google.com/abc-defg-hij"),
+            "meet.google.com"
+        );
+    }
+}

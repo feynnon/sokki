@@ -87,7 +87,37 @@
       "hintBoth": "Izinkan keduanya untuk melanjutkan",
       "hintMicrophone": "Izinkan mikrofon untuk melanjutkan",
       "welcomeBack": "Selamat datang kembali. Kita lanjutkan dari tadi.",
-      "relaunch": "Pintasan tidak merespons setelah ini? <relaunch>Luncurkan ulang Sokki</relaunch> dan Anda akan kembali tepat ke sini."
+      "relaunch": "Pintasan tidak merespons setelah ini? <relaunch>Luncurkan ulang Sokki</relaunch> dan Anda akan kembali tepat ke sini.",
+      "title_one": "Satu izin, lalu siap",
+      "title_two": "Dua izin, lalu siap",
+      "title_three": "Tiga izin, lalu siap",
+      "title_four": "Empat izin, lalu siap",
+      "forBoth": "Untuk dikte dan rapat.",
+      "forDictation": "Untuk dikte.",
+      "forMeetings": "Untuk rapat.",
+      "hint_three": "Izinkan ketiganya untuk melanjutkan",
+      "hint_four": "Izinkan keempatnya untuk melanjutkan",
+      "asked": "Sudah diminta",
+      "systemSound": {
+        "name": "Suara sistem",
+        "why": "Agar catatan Anda mencakup semua orang di panggilan."
+      },
+      "screen": {
+        "name": "Layar",
+        "why": "Untuk merekam layar bersama rapat, saat Anda memilihnya.",
+        "reopen": "Setelah izin Layar, macOS membuka ulang Sokki. Anda kembali ke sini."
+      },
+      "optional": "Opsional",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Mengirim catatan ke semua orang setelah rapat.",
+        "connect": "Hubungkan",
+        "connectGmail": "Hubungkan Gmail",
+        "connected": "Terhubung",
+        "inBrowser": "Selesaikan di browser Anda. Google mungkin menyebut Sokki belum terverifikasi.",
+        "without": "Lanjut tanpa",
+        "noticeSend": "Sokki meminta izin Google untuk mengirim email atas nama Anda dan melihat alamat Anda. Sokki tidak bisa membaca email Anda. Catatan dikirim dari Mac ini langsung ke Gmail."
+      }
     },
     "shell": {
       "back": "Kembali",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Tidak berfungsi? <guide>Panduan penyiapan Linux</guide>",
       "done": "Tidak berfungsi di aplikasi lain? <guide>Panduan penyiapan Linux</guide>"
+    },
+    "purpose": {
+      "title": "Untuk apa Anda akan memakai Sokki?",
+      "dictation": "Dikte",
+      "meetings": "Rapat",
+      "asksFor": "Meminta",
+      "later": "Yang Anda lewati akan ditanyakan saat pertama kali dipakai.",
+      "pickOne": "Pilih setidaknya satu untuk melanjutkan"
+    },
+    "summary": {
+      "title": "Catatan untuk rapat Anda",
+      "subtitle": "Setelah setiap rapat, model bahasa menulis ringkasan, keputusan, dan tugas.",
+      "local": "Berjalan di Mac ini. Rapat Anda tidak pernah keluar darinya.",
+      "memoryLabel": "Memori",
+      "memory": "Butuh sekitar {{needs}}. Mac Anda punya {{has}}.",
+      "memoryUnknown": "Butuh sekitar {{needs}}.",
+      "noBuiltin": "Mac ini tidak bisa menjalankan model bawaan.",
+      "notesLabel": "Catatan",
+      "notesWhen": "Sekitar 3 menit setelah Anda menutup panggilan",
+      "downloading": "{{percent}}% · {{done}} dari {{total}}",
+      "background": "Diunduh di latar belakang",
+      "ready": "Di Mac ini",
+      "othersSmall": "Dengan {{has}}, memori yang tersisa untuk macOS dan aplikasi Anda terlalu sedikit. Pilihan lain:",
+      "othersNone": "Pilihan lain:",
+      "ollama": "Ollama",
+      "ollamaLine": "Model lebih kecil pilihan Anda, di Mac ini",
+      "ownKey": "Kunci Anda sendiri",
+      "ownKeyLine": "Claude atau GPT. Transkrip dikirim ke penyedia tersebut.",
+      "where": "Pilih nanti di Model → Model bahasa.",
+      "notNow": "Nanti saja",
+      "downloadAnyway": "Tetap unduh",
+      "retry": "Coba lagi"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Setelah huddle, Sokki memposting ringkasan ke thread huddle dari akun Anda, dengan transkrip sebagai file.",
+      "slackConnect": "Hubungkan Slack",
+      "slackWaiting": "Menunggu Slack di browser Anda…",
+      "slackCancel": "Batal",
+      "slackConnected": "Terhubung ke {{team}}.",
+      "slackPost": "Posting ke thread setelah setiap huddle",
+      "slackDisconnect": "Putuskan",
+      "slackFailed": "Tidak bisa terhubung: {{error}}",
       "footer": "Footer",
       "footerDescription": "Muncul di bawah setiap ringkasan:",
       "footerSupporters": "Dengan dukungan 20 € atau lebih, kamu bisa mematikannya.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Mulai merekam",
+      "autoStart": "Rekam percakapan secara otomatis",
+      "autoStartDescription": "Tanpa panggilan: mulai saat Sokki mendengar suara Anda, berhenti setelah 2 menit hening.",
+      "autoRecent": "Baru-baru ini dimulai otomatis",
+      "autoToday": "Hari ini, {{time}}",
+      "autoYesterday": "Kemarin, {{time}}",
+      "autoUntitled": "Percakapan",
+      "autoRecording": "merekam",
+      "autoDeleted": "dihapus, terlalu pendek",
+      "autoStopped": "dihentikan oleh Anda",
+      "autoMinutes_one": "{{count}} mnt",
+      "autoMinutes_other": "{{count}} mnt",
+      "reminders": "Ingatkan sebelum rapat",
+      "remindersDescription": "Satu menit sebelum setiap rapat kalender yang punya tautan atau orang lain: gabung dan rekam dengan satu klik. Tutup pengingat untuk melewatinya.",
+      "remindersNoAccess": "Sokki belum bisa membaca kalender Mac.",
+      "remindersAllow": "Izinkan kalender",
+      "remindersDenied": "Akses kalender untuk Sokki mati di Pengaturan Sistem.",
+      "remindersOpenSettings": "Buka Pengaturan Sistem"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Salin ringkasan",
+      "savePage": "Simpan sebagai halaman web",
+      "savePageHint": "Judul, tanggal, dan ringkasan dalam satu file yang bisa dibuka di browser apa pun. Tanpa transkrip.",
+      "saved": "Tersimpan",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Rapat",
+    "startWithScreen": "Rapat dengan layar",
+    "screenVideo": "Video layar",
+    "screenNotAllowed": "Izinkan Rekaman Layar untuk Sokki di Pengaturan Sistem, lalu buka ulang Sokki.",
+    "prompt": {
+      "now": "sekarang",
+      "autoTitle": "Merekam otomatis",
+      "autoSwitch": "Mulai otomatis",
+      "close": "Tutup",
+      "startedTitle": "Panggilan di {{app}}",
+      "startedHint": "Beri tahu semua orang bahwa Anda merekam.",
+      "screen": "Rekam layar juga",
+      "notNow": "Nanti saja",
+      "record": "Rekam",
+      "endedTitle": "Panggilan di {{app}} berakhir",
+      "endedHint": "Hentikan rekaman?",
+      "keep": "Terus merekam",
+      "stop": "Hentikan"
+    },
+    "group": {
+      "today": "Hari ini",
+      "todayOn": "Hari ini, {{date}}",
+      "yesterday": "Kemarin",
+      "yesterdayOn": "Kemarin, {{date}}",
+      "more": "Lainnya",
+      "show": "Tampilkan di Finder",
+      "liveHint": "Teks muncul hingga 25 detik terlambat."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Catatan Anda tiba sekitar 3 menit setelah panggilan ditutup.",
+    "sample": {
+      "tag": "Contoh",
+      "place": "Contoh",
+      "title": "Contoh rapat",
+      "cardTitle": "Tidak ada rapat hari ini? Dengarkan contohnya.",
+      "body": "Panggilan dua menit antara tiga orang fiktif. Sokki memutarnya dengan suara keras dan mencatat seolah Anda ikut dalam panggilan: apa yang dikatakan, siapa yang mengatakannya, dan ringkasannya.",
+      "play": "Putar contoh rapat",
+      "length": "2 mnt · diputar dengan suara",
+      "waiting": "Siap setelah model ringkasan tersedia · {{percent}}% dari {{total}}",
+      "needsModel": "Contoh ini membutuhkan model ringkasan.",
+      "setUp": "Siapkan",
+      "playing": "Contoh panggilan · {{at}} dari {{length}}",
+      "stop": "Hentikan contoh",
+      "live": "Sokki menulis sambil mendengarkan. Siapa berkata apa, dan ringkasannya, menyusul setelah panggilan berakhir.",
+      "listening": "Mendengarkan…",
+      "soon": "Catatan contoh tiba dalam sekitar 2 menit."
+    },
+    "mail": {
+      "title": "Catatan lewat email",
+      "auto": "Kirim ke semua orang setelah setiap rapat",
+      "autoHint": "Ringkasan dan tindak lanjut, tanpa transkrip, ke semua yang hadir.",
+      "noCalendar": "Sokki tidak bisa membaca kalender Anda: Pengaturan Sistem › Privasi & Keamanan › Kalender.",
+      "objections": "Jangan kirim ke",
+      "remove": "Hapus",
+      "addPlaceholder": "name@company.com",
+      "add": "+ Alamat",
+      "send": "Kirim ke semua",
+      "sending": "Mengirim…",
+      "sent": "Terkirim ke {{count}}",
+      "sentTo": "Terkirim ke {{names}}",
+      "sendHint": "Ringkasan, keputusan, dan tindak lanjut ke {{names}}, dari kotak surat Anda.",
+      "problem": {
+        "no_summary": "Belum ada ringkasan.",
+        "calendar_not_asked": "Saat pertama kali Anda mengirim, Sokki akan meminta akses kalender.",
+        "calendar_denied": "Sokki tidak diizinkan membaca kalender. Izinkan di Pengaturan Sistem › Privasi & Keamanan › Kalender.",
+        "no_event": "Tidak ada acara kalender untuk rapat ini.",
+        "no_recipients": "Tidak ada orang lain di acara selain Anda.",
+        "no_people": "Belum ada pembicara yang punya nama dan alamat. Beri nama pembicaranya."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki meminta izin Google untuk mengirim email atas nama Anda dan melihat alamat Anda. Sokki tidak bisa membaca email Anda. Catatan dikirim dari Mac ini langsung ke Gmail.",
+      "gmailConnect": "Hubungkan",
+      "gmailWaiting": "Menunggu Google…",
+      "gmailDisconnect": "Putuskan",
+      "gmailContinue": "Lanjut ke Google",
+      "cancel": "Batal"
+    },
     "notes": {
       "label": "Catatanmu",
       "placeholder": "Ketik catatanmu. Sokki menambahkan yang dikatakan.",
@@ -1188,15 +1357,23 @@
         "summary": "Ringkasan AI",
         "transcript": "Transkrip"
       }
+    },
+    "reminder": {
+      "record": "Rekam",
+      "joinLabel": "Gabung di {{service}} dan rekam dengan Sokki",
+      "recordLabel": "Rekam dengan Sokki",
+      "running": "sudah {{since}} mnt · sisa {{left}} mnt",
+      "settings": "Pengaturan pengingat"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Dukung",
+      "dictations": "Dikte",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} jam bersama Sokki",
+      "body": "Sebanyak itulah yang dicatat Sokki untuk Anda, semuanya di Mac ini. Sokki tetap gratis, dan saya membangunnya dengan AI. Kalau Sokki bermanfaat bagi Anda, beri saya sedikit token agar bisa terus membangun! – Robin",
+      "sponsor": "Donasikan token",
+      "save": "Simpan gambar",
+      "saved": "Tersimpan",
+      "notNow": "Nanti saja",
+      "pictureHours": "{{hours}} jam",
+      "pictureLine": "ditranskripsi di Mac saya dengan Sokki"
+    },
+    "star": {
+      "title": "Suka Sokki?",
+      "body": "Bintang di GitHub membantu orang lain menemukannya.",
+      "star": "Beri bintang di GitHub",
+      "notNow": "Nanti saja",
+      "close": "Tutup"
+    },
+    "phoneCard": {
+      "title": "Sokki juga di ponsel Anda",
+      "body": "Rekam percakapan di ruangan dan dikte di aplikasi apa pun. Catatan masuk ke sini, di Mac Anda.",
+      "scan": "Pindai dengan kamera ponsel",
+      "copy": "Salin tautan",
+      "copied": "Disalin",
+      "email": "Kirim ke email saya",
+      "notNow": "Nanti saja",
+      "mailSubject": "Sokki untuk ponsel Anda",
+      "mailBody": "Buka ini di ponsel Anda untuk mendapatkan Sokki:"
+    },
+    "bar": {
+      "idle": "Tidak merekam",
+      "noSpeech": "Tidak ada ucapan, tidak ada yang disimpan.",
+      "more": "Rekaman lainnya",
+      "recordVideo": "Rekam video",
+      "transcribeFile": "Transkripsikan file…",
+      "stop": "Hentikan",
+      "mic": "Mikrofon",
+      "noSound": "Sokki tidak mendengar apa pun dari {{app}}.",
+      "micSilent": "Sokki tidak mendengar ucapan dari “{{mic}}”. Mikrofonnya benar?",
+      "micSilentUnnamed": "Sokki tidak mendengar ucapan dari mikrofon Anda. Mikrofonnya benar?",
+      "switchMic": "Ganti mikrofon",
+      "noOtherMic": "Tidak ada mikrofon lain",
+      "hideHint": "Sembunyikan",
+      "switchFailed": "Tidak bisa mengganti mikrofon"
+    },
+    "dictations": {
+      "title": "Dikte",
+      "description": "Yang Anda diktekan di aplikasi lain.",
+      "copy": "Salin",
+      "show": "Tampilkan di Finder",
+      "tip": "Dikte Anda sekarang ada di bagian Dikte.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Semua di Mac ini, {{size}}.",
+      "hoursTile": "jam ditranskripsi",
+      "words": "kata didiktekan",
+      "meetings": "rapat",
+      "latest": "Terbaru",
+      "sharing": "Berbagi",
+      "change": "Ubah",
+      "shareImprove": "Anda membagikan error dan data penggunaan dengan ID acak. Tanpa rekaman.",
+      "shareNothing": "Anda tidak membagikan apa pun.",
+      "shareAll": "Anda membagikan semua rekaman Anda.",
+      "emptyTitle": "Belum ada yang ditranskripsi.",
+      "emptyLine": "Semua yang Anda rekam tetap di Mac ini.",
+      "twoWays": "Dua cara",
+      "dictateTitle": "Dikte di aplikasi apa pun",
+      "dictateLine": "Teks muncul di tempat Anda mengetik.",
+      "meetingTitle": "Rekam rapat",
+      "meetingLine": "Sokki mencatat dan meringkasnya.",
+      "cancel": "Batal",
+      "space": "Spasi"
+    },
+    "message": {
+      "later": "Nanti",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

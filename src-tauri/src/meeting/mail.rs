@@ -11,9 +11,11 @@
 //!   nothing. Never the person: not their own name, not their addresses (the
 //!   calendar's "me" mark is not used: in a colleague's shared calendar it
 //!   marks the colleague). Minus the objection list.
-//! - **What:** the note's summary, decisions and action items, no
-//!   transcript, ending with the note's Sokki line when the note has one,
-//!   and how to say no ("reply stop").
+//! - **What:** the note's summary, decisions and action items, ending with
+//!   the note's Sokki line when the note has one, and how to say no ("reply
+//!   stop"). The transcript goes along as a text file when
+//!   `meetings.mail_transcript` is on (on by default, Robin, 2026-11-29),
+//!   and the mail says so; never the person's own notes.
 //! - **When:** the note's "Send to everyone" button, or by itself after
 //!   each meeting when `meetings.mail_notes_auto` is on (on by default,
 //!   Robin, 2026-11-25). By itself only for a meeting from the last day,
@@ -21,6 +23,9 @@
 //!   Mail prompts come up then, after a meeting, not at start. A prompt
 //!   declined, no event, nobody to send to: the mail is skipped with one
 //!   log line; only a send that failed shows on the meeting's card.
+//! - **Again, to some:** [`send_to`] sends the same mail later to people
+//!   named after it went out ("Nachsenden"), only to addresses the plan
+//!   would send to anyway, and adds them to the record's `mailed.to`.
 //! - **Objections:** before each send through Apple Mail, Sokki reads
 //!   Mail's inbox for "stop" replies to these mails and adds the senders to
 //!   the list (Gmail's `gmail.send` can't read; there the person adds them)
@@ -41,7 +46,7 @@ use meeting_mail::apple_mail::AppleMail;
 use meeting_mail::calendar::CalendarEvent;
 use meeting_mail::objections::{Objections, Source};
 use meeting_mail::recipients::{address_for, recipients, with_speakers, Skipped};
-use meeting_mail::{compose, Mail, MailSender, Recipient, SendError};
+use meeting_mail::{compose, Attachment, Mail, MailSender, Recipient, SendError};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -118,6 +123,8 @@ pub struct MailPreview {
 struct Plan {
     event: Option<CalendarEvent>,
     composed: Option<compose::Composed>,
+    /// The transcript file, when `meetings.mail_transcript` is on.
+    attachment: Option<Attachment>,
     problem: Option<MailProblem>,
 }
 
@@ -149,6 +156,17 @@ fn span(r: &MeetingRecord) -> Option<(f64, f64)> {
     Some((start, start + r.duration_s.max(0.0)))
 }
 
+/// The recording's day, "YYYY-MM-DD", for the transcript's file name.
+fn meeting_date(r: &MeetingRecord) -> String {
+    chrono::DateTime::parse_from_rfc3339(&r.started_at)
+        .map(|t| {
+            t.with_timezone(&chrono::Local)
+                .format("%Y-%m-%d")
+                .to_string()
+        })
+        .unwrap_or_else(|_| r.started_at.chars().take(10).collect())
+}
+
 /// The meeting's calendar event, by time and meeting link. Needs access.
 pub(crate) fn find_event(r: &MeetingRecord) -> Option<CalendarEvent> {
     let (start, end) = span(r)?;
@@ -159,14 +177,31 @@ pub(crate) fn find_event(r: &MeetingRecord) -> Option<CalendarEvent> {
 /// `resolve`: may ask Slack who was in a huddle (blocking; not for the
 /// preview, which reads only what is stored).
 fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
-    let composed = r
+    let title = r.title.as_deref().unwrap_or("Meeting");
+    let md = r
         .note_path
         .as_deref()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .and_then(|md| compose::summary_mail(&md, r.title.as_deref().unwrap_or("Meeting")));
+        .and_then(|p| std::fs::read_to_string(p).ok());
+    let mut composed = md
+        .as_deref()
+        .and_then(|md| compose::summary_mail(md, title));
+    let mut attachment = None;
+    if let (Some(md), Some(c)) = (md.as_deref(), composed.take()) {
+        attachment = crate::settings::get_settings(app)
+            .meetings
+            .mail_transcript
+            .then(|| compose::transcript_file(md, title, &meeting_date(r), c.language))
+            .flatten();
+        composed = Some(if attachment.is_some() {
+            compose::with_transcript_line(c)
+        } else {
+            c
+        });
+    }
     let mut plan = Plan {
         event: None,
         composed,
+        attachment,
         problem: None,
     };
     if plan.composed.is_none() || r.status != MeetingStatus::Done {
@@ -385,7 +420,19 @@ fn problem_text(app: &AppHandle, p: MailProblem) -> String {
 /// calendar prompt): call it off the main thread. `auto`: the automatic
 /// setting, which never asks for anything and never sends twice.
 pub fn send(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, String> {
-    send_inner(app, id, auto).map_err(|f| f.text)
+    send_inner(app, id, auto, None).map_err(|f| f.text)
+}
+
+/// Sends the notes of meeting `id` again, only to `emails` ("Nachsenden":
+/// people named after the notes went out). The button's path: the same
+/// checks, test-mode rules and objection list as [`send`], never to the
+/// person. Every address must be one [`send`] would mail now (compared
+/// without case); any other refuses the whole send, so Sokki never mails an
+/// address the plan doesn't hold. Afterwards the record's `mailed.to` holds
+/// the earlier and the new addresses, `mailed.at` stays the first send's.
+/// Blocks: call it off the main thread.
+pub fn send_to(app: &AppHandle, id: &str, emails: &[String]) -> Result<Mailed, String> {
+    send_inner(app, id, false, Some(emails)).map_err(|f| f.text)
 }
 
 /// Why a send didn't happen. `skip`: nothing to send or not allowed (a
@@ -420,8 +467,40 @@ impl Fail {
     }
 }
 
-fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
+/// `only`: send to these addresses alone ([`send_to`]).
+fn send_inner(
+    app: &AppHandle,
+    id: &str,
+    auto: bool,
+    only: Option<&[String]>,
+) -> Result<Mailed, Fail> {
     let started = Instant::now();
+    let only: Option<Vec<String>> = match only {
+        None => None,
+        Some(list) => {
+            let mut wanted: Vec<String> = Vec::new();
+            for e in list {
+                let Some(e) = meeting_mail::normalize_email(e) else {
+                    return Err(Fail::error(say(
+                        app,
+                        "Das ist keine Mailadresse.",
+                        "That is not an e-mail address.",
+                    )));
+                };
+                if !wanted.contains(&e) {
+                    wanted.push(e);
+                }
+            }
+            if wanted.is_empty() {
+                return Err(Fail::skip(say(
+                    app,
+                    "Niemand ausgewählt.",
+                    "Nobody selected.",
+                )));
+            }
+            Some(wanted)
+        }
+    };
     let test = crate::test_mic::active() || std::env::var_os("SOKKI_TEST_CALENDAR").is_some();
     let test_to = test_mail_to();
     let dry = test && std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some();
@@ -453,11 +532,15 @@ fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
     let (Some(event), Some(composed)) = (p.event, p.composed) else {
         return Err(Fail::skip(problem_text(app, MailProblem::NoEvent)));
     };
+    let attachments: Vec<Attachment> = p.attachment.into_iter().collect();
 
     // Test mode, dry: who would get the notes (made-up addresses), no mail
     // app touched.
     if dry {
-        let list = recipients(&event, &[], &objections(app));
+        let mut list = recipients(&event, &[], &objections(app));
+        if let Some(only) = &only {
+            list.to = only_these(list.to, only).map_err(|n| not_planned(app, n))?;
+        }
         log::info!(
             "Test mode: notes would go to {:?}; left out {:?}",
             list.to.iter().map(|r| r.email.as_str()).collect::<Vec<_>>(),
@@ -508,9 +591,12 @@ fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
             )
         }
     };
-    let list = recipients(&event, &own, &objections);
+    let mut list = recipients(&event, &own, &objections);
     if list.to.is_empty() {
         return Err(Fail::skip(problem_text(app, MailProblem::NoRecipients)));
+    }
+    if let Some(only) = &only {
+        list.to = only_these(list.to, only).map_err(|n| not_planned(app, n))?;
     }
     let to: Vec<Recipient> = match &test_to {
         Some(addr) => vec![Recipient {
@@ -524,6 +610,7 @@ fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
         to,
         subject: composed.subject,
         body: composed.body,
+        attachments,
     };
     match &gmail {
         Some(g) => g.send(&mail),
@@ -531,18 +618,37 @@ fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
     }
     .map_err(|e| Fail::send(app, &e))?;
 
-    let mailed = Mailed {
-        at: chrono::Local::now().to_rfc3339(),
-        to: mail.to.iter().map(|r| r.email.clone()).collect(),
-        auto,
+    let sent_to: Vec<String> = mail.to.iter().map(|r| r.email.clone()).collect();
+    let mailed = match (&only, &r.mailed) {
+        // Sent again to some: the first send's time, everyone so far.
+        (Some(_), Some(before)) => {
+            let mut to = before.to.clone();
+            for e in &sent_to {
+                if !to.iter().any(|t| t.eq_ignore_ascii_case(e)) {
+                    to.push(e.clone());
+                }
+            }
+            Mailed {
+                at: before.at.clone(),
+                to,
+                auto: before.auto,
+            }
+        }
+        _ => Mailed {
+            at: chrono::Local::now().to_rfc3339(),
+            to: sent_to.clone(),
+            auto,
+        },
     };
     let _ = store.update(id, |r| r.mailed = Some(mailed.clone()));
     super::emit_changed(app, id);
     // Counts and reasons only: attendees' addresses stay out of the log.
     log::info!(
-        "Meeting {id}: notes mailed through {via} to {} address(es){} in {:.1} s ({} in the event, left out: {})",
-        mailed.to.len(),
+        "Meeting {id}: notes mailed{} through {via} to {} address(es){}{} in {:.1} s ({} in the event, left out: {})",
+        if only.is_some() { " again" } else { "" },
+        sent_to.len(),
         if test_to.is_some() { ", the test address" } else { "" },
+        if mail.attachments.is_empty() { "" } else { ", transcript attached" },
         started.elapsed().as_secs_f32(),
         list.to.len(),
         list.skipped
@@ -552,6 +658,32 @@ fn send_inner(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, Fail> {
             .join(", ")
     );
     Ok(mailed)
+}
+
+/// The planned recipients that are in `only` (compared without case).
+/// `Err(n)`: `n` addresses of `only` aren't planned recipients.
+fn only_these(planned: Vec<Recipient>, only: &[String]) -> Result<Vec<Recipient>, usize> {
+    let missing = only
+        .iter()
+        .filter(|o| !planned.iter().any(|p| p.email.eq_ignore_ascii_case(o)))
+        .count();
+    if missing > 0 {
+        return Err(missing);
+    }
+    Ok(planned
+        .into_iter()
+        .filter(|p| only.iter().any(|o| p.email.eq_ignore_ascii_case(o)))
+        .collect())
+}
+
+fn not_planned(app: &AppHandle, n: usize) -> Fail {
+    // Count only: the addresses stay out of logs and errors.
+    log::warn!("Notes not sent again: {n} address(es) are not among the meeting's recipients");
+    Fail::error(say(
+        app,
+        "Nur an Leute aus diesem Meeting, die Sokki anschreiben darf.",
+        "Only to people from this meeting whom Sokki may write to.",
+    ))
 }
 
 /// After a meeting's note is done (or its summary added): sends the notes
@@ -594,7 +726,7 @@ pub fn after_note(app: &AppHandle, id: &str) {
                 }
                 std::thread::sleep(Duration::from_secs(30));
             }
-            match send_inner(&app, &id, true) {
+            match send_inner(&app, &id, true, None) {
                 Ok(m) => {
                     let names = m.to.join(", ");
                     super::detect::notify(
@@ -672,4 +804,34 @@ pub fn add_objection(app: &AppHandle, email: &str) -> Result<bool, String> {
 
 pub fn remove_objection(app: &AppHandle, email: &str) -> Result<bool, String> {
     objections(app).remove(email).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn r(email: &str) -> Recipient {
+        Recipient {
+            name: None,
+            email: email.into(),
+        }
+    }
+
+    #[test]
+    fn only_planned_addresses_are_sent_again() {
+        let planned = vec![r("anna@example.com"), r("ben@example.com")];
+        let got = only_these(planned.clone(), &["ben@example.com".into()]).unwrap();
+        assert_eq!(got, vec![r("ben@example.com")]);
+        // Case does not matter.
+        let got = only_these(planned.clone(), &["ANNA@example.com".into()]).unwrap();
+        assert_eq!(got, vec![r("anna@example.com")]);
+        // An address the plan doesn't hold refuses the whole send.
+        assert_eq!(
+            only_these(
+                planned,
+                &["ben@example.com".into(), "eve@example.com".into()]
+            ),
+            Err(1)
+        );
+    }
 }

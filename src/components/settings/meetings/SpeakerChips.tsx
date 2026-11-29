@@ -6,8 +6,11 @@ import {
   type MeetingRecord,
   type NameCandidate,
   type SpeakerProposal,
+  type VoiceSampleCheck,
 } from "@/bindings";
 import { Button } from "@/components/ui/Button";
+import { useSettings } from "@/hooks/useSettings";
+import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { Input } from "@/components/ui/Input";
 import { parseEmails, useVoiceClip } from "../speakers/voiceClip";
 import { notify } from "@/stores/noticeStore";
@@ -22,16 +25,37 @@ function guess(c: NameCandidate[], or: string): string {
   return `${first[0]}, ${first[1]} +${first.length - 2}?`;
 }
 
-/** The speakers of a meeting as chips. A click names one; Sokki proposes
- * who it may be (same voice elsewhere, who was invited) and names the last
- * one by itself once only one name is left (board card speaker-names). */
+/** Someone Sokki knows, offered while a name is typed. */
+type Person = { name: string; emails: string[]; me: boolean };
+
+const initials = (n: string) =>
+  n
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
+/** What happened to the voice sample when a speaker was given to someone
+ * Sokki knows (shown under the chips, with "Rückgängig"). */
+type Given = { from: string; to: string; check: VoiceSampleCheck | null };
+
+/** The speakers of a meeting as chips. A click opens the person card: the
+ * name (always editable), known people as you type, the addresses. A dot
+ * says who gets the notes: green with an address, grey without (Ablauf 3,
+ * Robin 29 Nov 2026). Giving a speaker to someone who already spoke merges
+ * the two: the case that happens most (one person split in two or three). */
 export const SpeakerChips: React.FC<{
   record: MeetingRecord;
   onDone: () => void;
 }> = ({ record, onDone }) => {
   const { t } = useTranslation();
+  const { settings } = useSettings();
+  const user = settings?.meetings?.user_name ?? "";
   const [proposals, setProposals] = useState<SpeakerProposal[]>([]);
+  const [people, setPeople] = useState<Person[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
+  const [last, setLast] = useState<Given | null>(null);
   // Where the card hangs: under the clicked chip (also when the chips wrap
   // to a second row), kept inside the column.
   const [at, setAt] = useState({ top: 30, left: 0, arrow: 16 });
@@ -75,6 +99,22 @@ export const SpeakerChips: React.FC<{
       .catch(() => {
         if (live) setProposals([]);
       });
+    // Everyone with a name, once per person, the user first.
+    void commands
+      .listVoices()
+      .then((r) => {
+        if (!live || r?.status !== "ok") return;
+        const seen = new Set<string>();
+        const list: Person[] = [];
+        for (const v of r.data?.voices ?? []) {
+          if (!v.name || seen.has(v.name)) continue;
+          seen.add(v.name);
+          list.push({ name: v.name, emails: v.emails ?? [], me: v.is_user });
+        }
+        list.sort((a, b) => Number(b.me) - Number(a.me));
+        setPeople(list);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -84,6 +124,7 @@ export const SpeakerChips: React.FC<{
     return null;
   const or = t("speakers.or");
   const unnamed = record.speakers.some((s) => PLACEHOLDER.test(s));
+  const isMe = (s: string) => s === user;
 
   return (
     <div ref={box} className="flex flex-col gap-2 relative">
@@ -92,16 +133,20 @@ export const SpeakerChips: React.FC<{
           const shown = given[sp] ?? sp;
           const p = proposals.find((x) => x.speaker === sp);
           const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;
+          const me = isMe(shown);
+          const title = me
+            ? t("meetings.renameSpeaker")
+            : mail[sp]
+              ? t("speakers.mailsTo", { email: mail[sp] })
+              : PLACEHOLDER.test(shown)
+                ? t("speakers.noMailNoName")
+                : t("speakers.noMailNoAddress");
           return (
             <button
               key={sp}
               type="button"
               aria-expanded={editing === sp}
-              title={
-                mail[sp]
-                  ? t("speakers.mailsTo", { email: mail[sp] })
-                  : t("meetings.renameSpeaker")
-              }
+              title={title}
               onClick={(e) => {
                 const chip = e.currentTarget;
                 const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
@@ -112,14 +157,15 @@ export const SpeakerChips: React.FC<{
                   left,
                   arrow: Math.max(12, middle - 5),
                 });
+                setLast(null);
                 setEditing(editing === sp ? null : sp);
               }}
-              className={`h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${suggest ? "text-text bg-wash border border-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
+              className={`h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${suggest ? "text-text bg-wash border border-logo-primary" : editing === sp ? "bg-wash text-text ring-1 ring-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
             >
-              {!suggest && mail[sp] && (
+              {!suggest && !me && (
                 <span
                   aria-hidden="true"
-                  className="size-1.5 rounded-full bg-emerald-400 me-1.5 shrink-0"
+                  className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] ? "bg-emerald-400" : "border border-ink-3"}`}
                 />
               )}
               {suggest ? guess(p.candidates, or) : shown}
@@ -127,8 +173,24 @@ export const SpeakerChips: React.FC<{
           );
         })}
       </div>
-      {unnamed && !editing && (
+      {unnamed && !editing && !last && (
         <p className="text-[12px] text-ink-3">{t("speakers.hint")}</p>
+      )}
+      {last && !editing && (
+        <GivenNote
+          given={last}
+          onUndo={async () => {
+            setLast(null);
+            const r = await commands.undoNaming(record.id, last.from, last.to);
+            if (r.status === "ok") onDone();
+            else
+              notify({
+                title: t("speakers.saveFailed"),
+                detail: r.error,
+                level: "error",
+              });
+          }}
+        />
       )}
       {editing && (
         <NamePanel
@@ -138,10 +200,12 @@ export const SpeakerChips: React.FC<{
           candidates={
             proposals.find((x) => x.speaker === editing)?.candidates ?? []
           }
+          people={people}
           onNamed={(name) => {
             setGiven((g) => ({ ...g, [editing]: name }));
             setEditing(null);
           }}
+          onGiven={setLast}
           onDone={onDone}
           onClose={() => setEditing(null)}
           at={at}
@@ -152,24 +216,68 @@ export const SpeakerChips: React.FC<{
   );
 };
 
+/** One line under the chips after a speaker went to someone Sokki knows:
+ * what was merged, whether the voice was learned, and why not. */
+const GivenNote: React.FC<{ given: Given; onUndo: () => void }> = ({
+  given,
+  onUndo,
+}) => {
+  const { t } = useTranslation();
+  const c = given.check;
+  return (
+    <p className="text-[12px] text-ink-2 flex flex-wrap items-center gap-x-1.5">
+      <span>{t("speakers.merged", { from: given.from, to: given.to })}</span>
+      {c?.learned && <span className="text-moss">{t("speakers.learned")}</span>}
+      {c && !c.learned && c.closer_to && (
+        <span className="text-amber-400">
+          {t("speakers.notLearnedCloser", { name: c.closer_to })}
+        </span>
+      )}
+      {c && !c.learned && !c.closer_to && c.reason === "short" && (
+        <span className="text-ink-3">{t("speakers.notLearnedShort")}</span>
+      )}
+      <button
+        type="button"
+        onClick={onUndo}
+        className="text-ink-2 underline underline-offset-2 hover:text-text cursor-pointer"
+      >
+        {t("speakers.undo")}
+      </button>
+    </p>
+  );
+};
+
 const PANEL_W = 300;
 
-/** A small card hanging from the clicked chip, over the note: who this
- * voice is (proposals, or a name and email addresses), "Benennen" at the
- * bottom right. A click outside or Esc closes it (Robin chose 6a,
- * 26 Nov 2026). */
+/** The person card, hanging from the clicked chip, over the note. The
+ * name is always a field: typing shows the people Sokki knows (the voice
+ * match and the invited first), a click gives the speaker to one of them.
+ * A named speaker's name can be corrected the same way. Addresses below.
+ * Everything is kept on Enter, Esc or a click outside; no button
+ * (Ablauf 3, Robin 29 Nov 2026). */
 const NamePanel: React.FC<{
   record: MeetingRecord;
   speaker: string;
   candidates: NameCandidate[];
+  people: Person[];
   onNamed: (name: string) => void;
+  onGiven: (g: Given) => void;
   onDone: () => void;
   onClose: () => void;
   at: { top: number; left: number; arrow: number };
-}> = ({ record, speaker, candidates, onNamed, onDone, onClose, at }) => {
+}> = ({
+  record,
+  speaker,
+  candidates,
+  people,
+  onNamed,
+  onGiven,
+  onDone,
+  onClose,
+  at,
+}) => {
   const { t } = useTranslation();
   const clip = useVoiceClip();
-  const [other, setOther] = useState(candidates.length === 0);
   const placeholder = PLACEHOLDER.test(speaker);
   const [name, setName] = useState(placeholder ? "" : speaker);
   const [emails, setEmails] = useState("");
@@ -194,8 +302,8 @@ const NamePanel: React.FC<{
     };
   }, [speaker, placeholder]);
 
-  // What's typed is saved on Enter, on "Benennen" and when the card closes
-  // (click outside, Esc): an address typed is never lost (Robin, 27 Nov).
+  // What's typed is saved on Enter and when the card closes (click
+  // outside, Esc): an address typed is never lost (Robin, 27 Nov).
   const latest = useRef({ name, emails });
   latest.current = { name, emails };
   const done = useRef(false);
@@ -204,16 +312,30 @@ const NamePanel: React.FC<{
     const n = to.trim();
     if (!n || n === speaker) return;
     onNamed(n);
+    // Someone Sokki knows, or who spoke here too: the two are one person.
+    // Sokki checks the voice before it learns from it (research
+    // speaker-merge-profile-2026-11.md).
+    const known =
+      record.speakers.includes(n) || people.some((p) => p.name === n);
+    let check: VoiceSampleCheck | null = null;
+    if (known) {
+      const c = await commands
+        .learnVoiceSample(record.id, speaker, n)
+        .catch(() => null);
+      if (c?.status === "ok") check = c.data;
+    }
     const r = await commands.nameVoice(
       [{ meeting_id: record.id, speaker }],
       n,
       mails,
-      // Keeping the voice is asked once, for everyone, at the end
+      // Keeping a new voice is asked once, for everyone, at the end
       // (VoiceOffer).
       false,
     );
-    if (r.status === "ok") onDone();
-    else
+    if (r.status === "ok") {
+      if (known) onGiven({ from: speaker, to: n, check });
+      onDone();
+    } else
       notify({
         title: t("speakers.saveFailed"),
         detail: r.error,
@@ -279,15 +401,94 @@ const NamePanel: React.FC<{
     };
   }, []);
 
-  const submit = () => {
-    const n = name.trim();
-    const renames = n && n !== speaker;
-    commit();
-    if (!renames) onClose();
+  const pick = (to: string, mails: string[]) => {
+    done.current = true;
+    void give(to, mails);
   };
   const onEnter = (e: React.KeyboardEvent) => {
-    if (e.key === "Enter") submit();
+    if (e.key === "Enter") close();
   };
+
+  // Who it may be: Sokki's proposals first, then everyone known whose name
+  // starts with what's typed (any word), the speakers of this meeting too.
+  const typed = name.trim().toLowerCase();
+  const changed = name.trim() !== (placeholder ? "" : speaker);
+  const starts = (n: string) =>
+    !typed ||
+    n
+      .toLowerCase()
+      .split(/\s+/)
+      .some((w) => w.startsWith(typed)) ||
+    n.toLowerCase().startsWith(typed);
+  type Match = { name: string; sub: string; emails: string[] };
+  const matches: Match[] = [];
+  const add = (m: Match) => {
+    if (m.name === speaker || matches.some((x) => x.name === m.name)) return;
+    if (matches.length < 5) matches.push(m);
+  };
+  for (const c of candidates)
+    if (starts(c.name))
+      add({
+        name: c.name,
+        sub: [
+          c.source === "voice"
+            ? t("speakers.fromVoice")
+            : t("speakers.invited"),
+          c.email,
+        ]
+          .filter(Boolean)
+          .join(" · "),
+        emails: c.email ? [c.email] : [],
+      });
+  if (typed || placeholder) {
+    for (const s of record.speakers)
+      if (!PLACEHOLDER.test(s) && starts(s)) {
+        const p = people.find((x) => x.name === s);
+        add({
+          name: s,
+          sub: p?.me ? t("speakers.itsYou") : t("speakers.alsoHere"),
+          emails: p?.emails ?? [],
+        });
+      }
+    if (typed)
+      for (const p of people)
+        if (starts(p.name))
+          add({
+            name: p.name,
+            sub: p.me ? t("speakers.itsYou") : (p.emails[0] ?? ""),
+            emails: p.emails,
+          });
+  }
+  const exact = matches.some((m) => m.name.toLowerCase() === typed);
+  const showList = (placeholder || changed) && matches.length > 0;
+  // A new person: a button to confirm it, Enter does the same (Robin,
+  // 29 Nov 2026).
+  const creating = !!typed && !exact && changed;
+  // Addresses: for a person, or a new name typed.
+  const showMail = !placeholder || (typed && !exact);
+  const field =
+    "w-full h-8 px-2.5 rounded-md bg-wash border border-line text-[13px] text-text placeholder:text-ink-3 focus:outline-none focus:border-logo-primary";
+  const nameField = (
+    <input
+      autoFocus={placeholder}
+      value={name}
+      placeholder={t("speakers.namePlaceholder")}
+      aria-label={t("speakers.name")}
+      onChange={(e) => setName(e.target.value)}
+      onKeyDown={onEnter}
+      className={field}
+    />
+  );
+  const mailField = (
+    <input
+      value={emails}
+      placeholder={t("speakers.emails")}
+      aria-label={t("speakers.emails")}
+      onChange={(e) => setEmails(e.target.value)}
+      onKeyDown={onEnter}
+      className={field}
+    />
+  );
 
   return (
     <div
@@ -309,79 +510,77 @@ const NamePanel: React.FC<{
             aria-label={t("speakers.play")}
             title={t("speakers.play")}
             onClick={() => void clip.play("chip", record.id, speaker, null)}
-            className="size-7 grid place-items-center rounded-full text-white bg-background-ui cursor-pointer shrink-0"
+            className="size-6 grid place-items-center rounded-full text-white bg-background-ui cursor-pointer shrink-0"
           >
             {clip.playing ? (
-              <Pause width={12} height={12} />
+              <Pause width={11} height={11} />
             ) : (
-              <Play width={12} height={12} className="ms-0.5" />
+              <Play width={11} height={11} className="ms-0.5" />
             )}
           </button>
         )}
         <span className="text-[13px] text-ink-2">
-          {t("speakers.is", { speaker })}
+          {placeholder ? t("speakers.is", { speaker }) : t("speakers.name")}
         </span>
       </div>
-      {candidates.length > 0 && (
-        <div className="flex flex-wrap gap-1.5">
-          {candidates.map((c) => (
+      {nameField}
+      {showList && (
+        <div className="flex flex-col -mx-1">
+          {matches.map((m) => (
             <button
-              key={c.name}
+              key={m.name}
               type="button"
-              onClick={() => {
-                done.current = true;
-                void give(c.name, c.email ? [c.email] : []);
-              }}
-              className="h-8 px-3 inline-flex items-center gap-1.5 rounded-full bg-wash border border-line hover:border-logo-primary text-[13px] cursor-pointer"
+              onClick={() => pick(m.name, m.emails)}
+              className="flex items-center gap-2 px-1 py-1 rounded-md text-start hover:bg-wash cursor-pointer"
             >
-              {c.name}
-              <span className="text-[11px] text-ink-3">
-                {c.source === "voice"
-                  ? t("speakers.fromVoice")
-                  : t("speakers.invited")}
+              <span
+                aria-hidden="true"
+                className="size-6 rounded-full grid place-items-center bg-wash text-[10px] font-semibold text-ink-2 shrink-0"
+              >
+                {initials(m.name)}
+              </span>
+              <span className="flex flex-col min-w-0">
+                <span className="text-[13px] font-medium truncate">
+                  {m.name}
+                </span>
+                {m.sub && (
+                  <span className="text-[11px] text-ink-3 truncate">
+                    {m.sub}
+                  </span>
+                )}
               </span>
             </button>
           ))}
-          {!other && (
-            <button
-              type="button"
-              onClick={() => setOther(true)}
-              className="h-8 px-3 rounded-full text-[13px] text-ink-2 hover:text-text cursor-pointer"
-            >
-              {t("speakers.someoneElse")}
-            </button>
-          )}
         </div>
       )}
-      {other && (
-        <>
-          <Input
-            autoFocus
-            value={name}
-            placeholder={t("speakers.name")}
-            aria-label={t("speakers.name")}
-            onChange={(e) => setName(e.target.value)}
-            onKeyDown={onEnter}
-            className="w-full"
-          />
-          <Input
-            value={emails}
-            placeholder={t("speakers.emails")}
-            aria-label={t("speakers.emails")}
-            onChange={(e) => setEmails(e.target.value)}
-            onKeyDown={onEnter}
-            className="w-full"
-          />
-          <div className="flex justify-end">
-            <Button size="sm" onClick={submit} disabled={!name.trim()}>
-              {t("speakers.nameButton")}
-            </Button>
-          </div>
-        </>
+      {showMail && mailField}
+      {creating ? (
+        <CreateRow onCreate={() => close()} />
+      ) : (
+        <p className="text-[11px] text-ink-3">{t("speakers.keptOnClose")}</p>
       )}
       {clip.error && (
         <p className="text-[12px] text-red-500 select-text">{clip.error}</p>
       )}
+    </div>
+  );
+};
+
+/** "Anlegen ↩" for a new person: the key as a chip in the button
+ * (docs/design/shortcuts.md, Robin picked version A on 29 Nov 2026). */
+const CreateRow: React.FC<{ onCreate: () => void }> = ({ onCreate }) => {
+  const { t } = useTranslation();
+  const keys = useKeyNames();
+  return (
+    <div className="flex justify-end">
+      <button
+        type="button"
+        onClick={onCreate}
+        className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+      >
+        {t("speakers.create")}
+        <Kbd onFill>{keys.enter}</Kbd>
+      </button>
     </div>
   );
 };

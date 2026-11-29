@@ -28,6 +28,7 @@ import {
   type VideoMeta,
 } from "@/bindings";
 import { usePressAway } from "@/hooks/usePressAway";
+import { useSettings } from "@/hooks/useSettings";
 import { useMeetingStore } from "@/stores/meetingStore";
 import { copyToClipboard } from "../history/clipboard";
 import { ErrorBoundary } from "../../ErrorBoundary";
@@ -457,10 +458,14 @@ const useMailPreview = (record: MeetingRecord, done: boolean) => {
   return preview;
 };
 
+const PLACEHOLDER = /^(Speaker|Sprecher|Sprecherin) \d+$/;
+
 /**
  * "Send to everyone": the note's summary, decisions and action items, from
- * the person's own Mail, to everyone in the meeting's calendar event. One
- * click sends; the tooltip names who gets it.
+ * the person's own mailbox, to everyone who was there. One click sends;
+ * the tooltip names who gets it. Once sent it says "Gesendet" and opens
+ * the list of who got the notes, who didn't and why, and "Nachsenden" for
+ * people named after the mail went out (Ablauf 3, Robin 29 Nov 2026).
  */
 const SendToAll: React.FC<{
   record: MeetingRecord;
@@ -472,6 +477,9 @@ const SendToAll: React.FC<{
   const { t } = useTranslation();
   const preview = useMailPreview(record, done);
   const [sending, setSending] = useState(false);
+  const [open, setOpen] = useState(false);
+  const wrap = useRef<HTMLDivElement>(null);
+  usePressAway(open, wrap, () => setOpen(false));
   if (!done || record.sample || !preview || preview.problem === "no_summary")
     return null;
   const mailed = record.mailed ?? preview.mailed;
@@ -482,15 +490,29 @@ const SendToAll: React.FC<{
     preview.problem === "no_recipients" ||
     preview.problem === "no_people" ||
     preview.problem === "calendar_denied";
+  const sentTo = new Set((mailed?.to ?? []).map((e) => e.toLowerCase()));
+  const later = mailed
+    ? (preview.to ?? []).filter((r) => !sentTo.has(r.email.toLowerCase()))
+    : [];
   const hint = mailed
-    ? t("meetings.mail.sentTo", { names: (mailed.to ?? []).join(", ") })
+    ? t("meetings.mail.sentTo", {
+        names: (mailed.to ?? [])
+          .map(
+            (e) =>
+              (preview.to ?? []).find((r) => r.email.toLowerCase() === e)
+                ?.name ?? e,
+          )
+          .join(", "),
+      })
     : preview.problem
       ? t(`meetings.mail.problem.${preview.problem}`)
       : t("meetings.mail.sendHint", { names, count: preview.to.length });
-  const send = async () => {
+  const send = async (only?: string[]) => {
     setSending(true);
     try {
-      const r = await commands.meetingMailSend(record.id);
+      const r = only
+        ? await commands.meetingMailSendTo(record.id, only)
+        : await commands.meetingMailSend(record.id);
       if (r?.status === "error") onError(r.error);
     } catch (e) {
       onError(String(e));
@@ -500,26 +522,164 @@ const SendToAll: React.FC<{
   const label = busy
     ? t("meetings.mail.sending")
     : mailed
-      ? t("meetings.mail.sent", { count: (mailed.to ?? []).length })
+      ? t("meetings.mail.sent")
       : t("meetings.mail.send");
   return (
-    <button
-      type="button"
-      title={compact ? `${label}: ${hint}` : hint}
-      aria-label={compact ? label : undefined}
-      disabled={busy || blocked || !!mailed}
-      onClick={() => void send()}
-      className={`h-7 shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${mailed || blocked ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 cursor-default" : "bg-background-ui text-white hover:bg-background-ui/90 disabled:opacity-60 disabled:cursor-default"} ${compact ? "w-7" : "px-3"}`}
-    >
-      {busy ? (
-        <Loader2 width={14} height={14} className="animate-spin" />
-      ) : mailed ? (
-        <Check width={16} height={16} className="text-moss" />
-      ) : (
-        <Send width={14} height={14} />
+    <div ref={wrap} className="relative shrink-0">
+      <button
+        type="button"
+        title={compact ? `${label}: ${hint}` : mailed ? undefined : hint}
+        aria-label={compact ? label : undefined}
+        aria-expanded={mailed ? open : undefined}
+        disabled={busy || (!mailed && blocked)}
+        onClick={() => (mailed ? setOpen((o) => !o) : void send())}
+        className={`h-7 shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${mailed ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 hover:text-text" : blocked ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 cursor-default" : "bg-background-ui text-white hover:bg-background-ui/90 disabled:opacity-60 disabled:cursor-default"} ${compact ? "w-7" : "px-3"}`}
+      >
+        {busy ? (
+          <Loader2 width={14} height={14} className="animate-spin" />
+        ) : mailed ? (
+          <Check width={16} height={16} className="text-moss" />
+        ) : (
+          <Send width={14} height={14} />
+        )}
+        {!compact && label}
+        {!compact && mailed && later.length > 0 && (
+          <span
+            aria-hidden="true"
+            className="size-1.5 rounded-full bg-amber-400"
+          />
+        )}
+      </button>
+      {open && mailed && (
+        <SentList
+          record={record}
+          preview={preview}
+          mailed={mailed}
+          later={later}
+          busy={busy}
+          onResend={(emails) => void send(emails)}
+        />
       )}
-      {!compact && label}
-    </button>
+    </div>
+  );
+};
+
+const avatar = (n: string) =>
+  n
+    .split(/[\s@.]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((w) => w[0]?.toUpperCase() ?? "")
+    .join("");
+
+/** One person in the "Gesendet" list. */
+const SentRow: React.FC<{
+  name: string;
+  sub: string;
+  end?: React.ReactNode;
+}> = ({ name, sub, end }) => (
+  <div className="flex items-center gap-2 px-2 py-1.5">
+    <span
+      aria-hidden="true"
+      className="size-6 rounded-full grid place-items-center bg-wash text-[10px] font-semibold text-ink-2 shrink-0"
+    >
+      {avatar(name)}
+    </span>
+    <span className="flex flex-col min-w-0 flex-1">
+      <span className="text-[13px] font-medium truncate">{name}</span>
+      {sub && <span className="text-[11px] text-ink-3 truncate">{sub}</span>}
+    </span>
+    {end}
+  </div>
+);
+
+/** Who got the notes (name, address), who was named afterwards (with
+ * "Nachsenden"), and who got nothing and why; what the mail held. */
+const SentList: React.FC<{
+  record: MeetingRecord;
+  preview: MailPreview;
+  mailed: NonNullable<MailPreview["mailed"]>;
+  later: MailPreview["to"];
+  busy: boolean;
+  onResend: (emails: string[]) => void;
+}> = ({ record, preview, mailed, later, busy, onResend }) => {
+  const { t, i18n } = useTranslation();
+  const { settings } = useSettings();
+  const transcript = settings?.meetings?.mail_transcript ?? false;
+  const at = new Date(mailed.at).toLocaleTimeString(i18n.language, {
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+  const nameOf = (email: string) =>
+    (preview.to ?? []).find((r) => r.email.toLowerCase() === email)?.name;
+  const unnamed = record.speakers.filter((s) => PLACEHOLDER.test(s));
+  const label = "px-2 pt-2 pb-0.5 text-[11px] font-medium text-ink-3";
+  return (
+    <div
+      role="dialog"
+      aria-label={t("meetings.mail.sent")}
+      className="absolute end-0 top-full z-30 mt-1 w-[320px] rounded-xl border border-line bg-background p-1 shadow-lg"
+    >
+      <div className="px-2 pt-1.5 pb-1 flex items-baseline gap-2">
+        <span className="text-[13px] font-semibold">
+          {t("meetings.mail.sent")}
+        </span>
+        <span className="text-[11px] text-ink-3">
+          {t("meetings.mail.sentAt", { time: at })}
+        </span>
+      </div>
+      {mailed.to.map((e) => (
+        <SentRow
+          key={e}
+          name={nameOf(e) ?? e}
+          sub={nameOf(e) ? e : ""}
+          end={<Check width={14} height={14} className="text-moss" />}
+        />
+      ))}
+      {later.length > 0 && (
+        <>
+          <div className={label}>{t("meetings.mail.namedLater")}</div>
+          {later.map((r) => (
+            <SentRow
+              key={r.email}
+              name={r.name ?? r.email}
+              sub={r.name ? r.email : ""}
+              end={
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => onResend([r.email])}
+                  className="h-6 px-2.5 rounded-md text-[12px] font-medium text-white bg-background-ui hover:bg-background-ui/90 disabled:opacity-60 cursor-pointer"
+                >
+                  {t("meetings.mail.resend")}
+                </button>
+              }
+            />
+          ))}
+        </>
+      )}
+      {(preview.skipped.length > 0 || unnamed.length > 0) && (
+        <>
+          <div className={label}>{t("meetings.mail.notSent")}</div>
+          {unnamed.map((s) => (
+            <SentRow key={s} name={s} sub={t("meetings.mail.why.no_name")} />
+          ))}
+          {preview.skipped.map((s) => (
+            <SentRow
+              key={s.who}
+              name={s.who}
+              sub={t(`meetings.mail.why.${s.why}`, { defaultValue: "" })}
+            />
+          ))}
+        </>
+      )}
+      <div className="mx-2 mt-1 pt-2 pb-1.5 border-t border-line text-[11px] text-ink-3 flex items-center gap-1.5">
+        <FileText width={12} height={12} className="shrink-0" />
+        {transcript
+          ? t("meetings.mail.heldTranscript")
+          : t("meetings.mail.held")}
+      </div>
+    </div>
   );
 };
 

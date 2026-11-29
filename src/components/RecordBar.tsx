@@ -15,6 +15,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { usePressAway } from "@/hooks/usePressAway";
 import { keycapLabels } from "@/lib/utils/keyboard";
+import { Kbd } from "@/components/ui/Kbd";
 import { notify } from "@/stores/noticeStore";
 import {
   levelHeight,
@@ -42,8 +43,6 @@ export function useMeetingKeys(): string {
 }
 
 const BAR_SHAPE = [6, 12, 16, 9, 5];
-/** Shown next to "Transcribe file…"; handled in RecordBar. */
-const OPEN_FILE_KEYS = "⌘O";
 
 /** Five small bars that move with one track's level; flat when silent. */
 const Meter: React.FC<{ level: number; flat: boolean }> = ({ level, flat }) => {
@@ -303,6 +302,12 @@ const Idle: React.FC = () => {
   const screenHint = useMeetingStore((s) => s.screenHint);
   const noSpeech = useNoSpeech();
   const keys = useMeetingKeys();
+  const osType = useOsType();
+  // ⌘O on a Mac, Ctrl+O elsewhere (handled below).
+  const openFileKeys = keycapLabels(
+    osType === "macos" ? "command+o" : "ctrl+o",
+    osType,
+  ).join(osType === "macos" ? "" : "+");
   const [menu, setMenu] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   usePressAway(menu, menuRef, () => setMenu(false));
@@ -326,9 +331,8 @@ const Idle: React.FC = () => {
           </span>
         </div>
       )}
-      <span className="ms-auto shrink-0 whitespace-nowrap font-mono text-[12px] text-ink-3">
-        {keys}
-      </span>
+      {/* The shortcut sits in the button (docs/design/shortcuts.md). */}
+      <span className="ms-auto" />
       <div ref={menuRef} className="relative flex shrink-0 whitespace-nowrap">
         <button
           type="button"
@@ -339,6 +343,7 @@ const Idle: React.FC = () => {
         >
           <Mic width={16} height={16} />
           {t("meetings.start")}
+          {keys && <Kbd onFill>{keys}</Kbd>}
         </button>
         <button
           type="button"
@@ -381,9 +386,7 @@ const Idle: React.FC = () => {
             >
               <FileUp width={16} height={16} className="text-ink-2" />
               <span className="flex-1">{t("sokki.bar.transcribeFile")}</span>
-              <span className="font-mono text-[12px] text-ink-3">
-                {OPEN_FILE_KEYS}
-              </span>
+              <Kbd>{openFileKeys}</Kbd>
             </button>
           </div>
         )}
@@ -397,12 +400,13 @@ const Idle: React.FC = () => {
 export const RecordBar: React.FC = () => {
   const { t } = useTranslation();
   const recording = useMeetingStore((s) => s.recording);
+  const mac = useOsType() === "macos";
 
-  // ⌘O transcribes a file from anywhere in the window.
+  // ⌘O (Linux: Ctrl+O) transcribes a file from anywhere in the window.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (
-        e.metaKey &&
+        (mac ? e.metaKey : e.ctrlKey && !e.metaKey) &&
         !e.shiftKey &&
         !e.altKey &&
         e.key.toLowerCase() === "o"
@@ -415,7 +419,7 @@ export const RecordBar: React.FC = () => {
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [t]);
+  }, [t, mac]);
 
   return recording ? <Recording /> : <Idle />;
 };

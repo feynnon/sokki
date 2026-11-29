@@ -520,7 +520,9 @@ impl<S: TokenStore> Gmail<S> {
 
 /// The mail as an RFC 2822 message: UTF-8 headers as encoded words, the
 /// plain-text body in base64. `From` only when the mail names one (Gmail
-/// fills in the connected address otherwise).
+/// fills in the connected address otherwise). With attachments, a
+/// `multipart/mixed` message: the body first, then each file as
+/// `text/plain; charset=UTF-8`, base64, `Content-Disposition: attachment`.
 pub fn rfc2822(mail: &Mail) -> Vec<u8> {
     let mut out = String::new();
     if let Some(from) = mail.from.as_deref().and_then(crate::parse_mailbox) {
@@ -530,15 +532,70 @@ pub fn rfc2822(mail: &Mail) -> Vec<u8> {
     out.push_str(&format!("To: {}\r\n", to.join(",\r\n ")));
     out.push_str(&format!("Subject: {}\r\n", encode_words(&mail.subject)));
     out.push_str("MIME-Version: 1.0\r\n");
+    if mail.attachments.is_empty() {
+        out.push_str("Content-Type: text/plain; charset=UTF-8\r\n");
+        out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
+        push_base64(&mut out, &crlf(&mail.body));
+        return out.into_bytes();
+    }
+    let boundary = boundary();
+    out.push_str(&format!(
+        "Content-Type: multipart/mixed; boundary=\"{boundary}\"\r\n\r\n"
+    ));
+    out.push_str(&format!("--{boundary}\r\n"));
     out.push_str("Content-Type: text/plain; charset=UTF-8\r\n");
     out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
-    let body = mail.body.replace("\r\n", "\n").replace('\n', "\r\n");
-    let encoded = STANDARD.encode(body.as_bytes());
+    push_base64(&mut out, &crlf(&mail.body));
+    for a in &mail.attachments {
+        let name = file_name_param(&a.file_name);
+        out.push_str(&format!("--{boundary}\r\n"));
+        out.push_str(&format!(
+            "Content-Type: text/plain; charset=UTF-8; name={name}\r\n"
+        ));
+        out.push_str("Content-Transfer-Encoding: base64\r\n");
+        out.push_str(&format!(
+            "Content-Disposition: attachment; filename={name}\r\n\r\n"
+        ));
+        push_base64(&mut out, &crlf(&a.content));
+    }
+    out.push_str(&format!("--{boundary}--\r\n"));
+    out.into_bytes()
+}
+
+fn crlf(s: &str) -> String {
+    s.replace("\r\n", "\n").replace('\n', "\r\n")
+}
+
+/// `text` in base64, in lines of 76 characters.
+fn push_base64(out: &mut String, text: &str) {
+    let encoded = STANDARD.encode(text.as_bytes());
     for chunk in encoded.as_bytes().chunks(76) {
         out.push_str(std::str::from_utf8(chunk).unwrap_or(""));
         out.push_str("\r\n");
     }
-    out.into_bytes()
+}
+
+/// A multipart boundary: base64 never contains "=_", so no body line can
+/// match it.
+fn boundary() -> String {
+    format!("=_sokki_{}", random_token(18))
+}
+
+/// A file name as a header parameter: quoted when plain ASCII, else an RFC
+/// 2047 encoded word in quotes, which Gmail, Apple Mail and Outlook all read
+/// (RFC 2231 is the standard, but these show the encoded word as well).
+/// One header line can run long with a long name; RFC 5322 allows up to
+/// 998 characters.
+fn file_name_param(name: &str) -> String {
+    let name: String = name
+        .chars()
+        .filter(|c| !c.is_control() && *c != '"' && *c != '\\')
+        .collect();
+    if name.is_ascii() {
+        format!("\"{name}\"")
+    } else {
+        format!("\"=?UTF-8?B?{}?=\"", STANDARD.encode(name.as_bytes()))
+    }
 }
 
 fn mailbox_header(r: &Recipient) -> String {
@@ -693,6 +750,7 @@ mod tests {
             ],
             subject: "Notizen: Übergabe „Launch“ mit einem sehr langen Titel, der umbricht".into(),
             body: "Hier sind die Notizen.\n\n• Größe prüfen\n".into(),
+            attachments: Vec::new(),
         };
         let raw = String::from_utf8(rfc2822(&mail)).unwrap();
         assert!(raw.is_ascii());
@@ -720,5 +778,61 @@ mod tests {
         let body64: String = raw.split("\r\n\r\n").nth(1).unwrap().replace("\r\n", "");
         let body = String::from_utf8(STANDARD.decode(body64).unwrap()).unwrap();
         assert_eq!(body, "Hier sind die Notizen.\r\n\r\n• Größe prüfen\r\n");
+    }
+
+    #[test]
+    fn an_attachment_makes_a_multipart_message() {
+        let mail = Mail {
+            from: None,
+            to: vec![Recipient {
+                name: None,
+                email: "anna@example.com".into(),
+            }],
+            subject: "Notizen: Sync".into(),
+            body: "Hier sind die Notizen.\n".into(),
+            attachments: vec![crate::Attachment {
+                file_name: "Sync 2026-11-29 Transkript.txt".into(),
+                content: "[00:01] Anna: Hallo, Größe prüfen.\n".into(),
+            }],
+        };
+        let raw = String::from_utf8(rfc2822(&mail)).unwrap();
+        assert!(raw.is_ascii());
+        let boundary = raw
+            .split("boundary=\"")
+            .nth(1)
+            .unwrap()
+            .split('"')
+            .next()
+            .unwrap()
+            .to_string();
+        assert!(boundary.starts_with("=_sokki_"));
+        assert!(raw.contains("Content-Type: multipart/mixed; boundary=\""));
+        let parts: Vec<&str> = raw.split(&format!("--{boundary}")).collect();
+        // Preamble, body, attachment, closing "--".
+        assert_eq!(parts.len(), 4, "{raw}");
+        assert!(parts[3].starts_with("--\r\n"));
+        let decode = |part: &str| {
+            let b64 = part.split("\r\n\r\n").nth(1).unwrap().replace("\r\n", "");
+            String::from_utf8(STANDARD.decode(b64).unwrap()).unwrap()
+        };
+        assert!(parts[1].contains("Content-Type: text/plain; charset=UTF-8\r\n"));
+        assert!(!parts[1].contains("Content-Disposition"));
+        assert_eq!(decode(parts[1]), "Hier sind die Notizen.\r\n");
+        assert!(parts[2].contains(
+            "Content-Disposition: attachment; filename=\"Sync 2026-11-29 Transkript.txt\"\r\n"
+        ));
+        assert!(parts[2].contains("Content-Transfer-Encoding: base64\r\n"));
+        assert_eq!(decode(parts[2]), "[00:01] Anna: Hallo, Größe prüfen.\r\n");
+        assert!(raw.contains(&STANDARD.encode("[00:01] Anna: Hallo, Größe prüfen.\r\n")));
+
+        // A non-ASCII name goes as an encoded word.
+        assert_eq!(
+            file_name_param("Übergabe Transkript.txt"),
+            format!(
+                "\"=?UTF-8?B?{}?=\"",
+                STANDARD.encode("Übergabe Transkript.txt")
+            )
+        );
+        assert_eq!(file_name_param("a\"b\r\n.txt"), "\"ab.txt\"");
     }
 }

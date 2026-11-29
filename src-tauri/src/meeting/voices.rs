@@ -25,6 +25,7 @@ use sokki_engine::voices::{self, Invitee, MeetingSpeakers, Person, Proposal};
 use tauri::{AppHandle, Manager};
 
 use super::store::{MeetingRecord, MeetingStatus, MeetingStore};
+use super::voice_types::VoiceSampleCheck;
 use super::{calendar, process};
 
 pub use super::voice_types::*;
@@ -689,6 +690,183 @@ pub fn name_voice(
     Ok(changed)
 }
 
+// ------------------------------------------------- merge: check and undo
+
+/// Speech shorter than this is not learned (research
+/// speaker-merge-profile-2026-11.md: "under ~5 s of speech").
+const MIN_SAMPLE_S: f64 = 5.0;
+
+/// Whether adding `sample` to a person's `own` embeddings would make one of
+/// the `others` (other people's speakers and profiles) match the person.
+/// Returns the other person closest to the sample among those, with its
+/// similarity: then the sample is not learned. The rule of
+/// docs/research/speaker-merge-profile-2026-11.md: it refused the two
+/// polluting samples of the real case (5 and 31 wrong matches) and accepted
+/// the two good ones.
+fn sample_pollutes(
+    own: &[Vec<f32>],
+    sample: &[f32],
+    others: &[(String, Vec<f32>)],
+    threshold: f32,
+) -> Option<(String, f32)> {
+    let best = |e: &[f32]| {
+        own.iter()
+            .filter(|o| o.len() == e.len())
+            .map(|o| diarize::cosine(o, e))
+            .fold(f32::MIN, f32::max)
+    };
+    let mut worst: Option<(String, f32)> = None;
+    for (name, e) in others {
+        if e.len() != sample.len() {
+            continue;
+        }
+        let with = diarize::cosine(sample, e);
+        if with >= threshold && best(e) < threshold && worst.as_ref().is_none_or(|w| with > w.1) {
+            worst = Some((name.clone(), with));
+        }
+    }
+    worst
+}
+
+const UNDO_DIR: &str = "undo-naming";
+
+/// Keeps what a naming from the card changes in meeting `id` (its note,
+/// speakers, speaker list) and the voice profiles, so "Rückgängig" can put
+/// them back. One step deep: the next naming replaces it.
+fn keep_for_undo(app: &AppHandle, store: &MeetingStore, id: &str) -> Result<()> {
+    let r = store.get(id).context("Meeting not found")?;
+    let dir = store.audio_dir(id);
+    let undo = dir.join(UNDO_DIR);
+    let _ = std::fs::remove_dir_all(&undo);
+    std::fs::create_dir_all(&undo).with_context(|| format!("Can't create {}", undo.display()))?;
+    let copy = |from: &Path, name: &str| -> Result<()> {
+        if from.exists() {
+            std::fs::copy(from, undo.join(name))
+                .with_context(|| format!("Can't copy {}", from.display()))?;
+        }
+        Ok(())
+    };
+    copy(&dir.join(process::SPEAKERS_FILE), "speakers.json")?;
+    if let Some(note) = r.note_path.as_deref() {
+        copy(Path::new(note), "note.md")?;
+    }
+    copy(&process::profiles_path(app), "voice-profiles.json")?;
+    std::fs::write(
+        undo.join("record-speakers.json"),
+        serde_json::to_string(&r.speakers)?,
+    )?;
+    Ok(())
+}
+
+/// Before a speaker of meeting `id` is given to `name`, someone Sokki knows:
+/// keeps the meeting for "Rückgängig", then adds the speaker's voice to
+/// the person's profile only when the person agreed to be recognised, the
+/// sample is long enough, and it can't be mistaken for anyone else.
+pub fn learn_voice_sample(
+    app: &AppHandle,
+    id: &str,
+    speaker: &str,
+    name: &str,
+) -> Result<VoiceSampleCheck> {
+    let store = store(app);
+    keep_for_undo(app, &store, id)?;
+    let name = person_name(app, name);
+    let dir = store.audio_dir(id);
+    let Some(s) = process::load_speakers(&dir)
+        .into_iter()
+        .find(|s| s.name == speaker)
+    else {
+        return Ok(VoiceSampleCheck::not("no_sample"));
+    };
+    let Some(sample) = s.embedding else {
+        return Ok(VoiceSampleCheck::not("no_sample"));
+    };
+    if s.speech_s.is_some_and(|t| t < MIN_SAMPLE_S) {
+        return Ok(VoiceSampleCheck::not("short"));
+    }
+    let mut profiles = process::voice_profiles(app).context("Voice profiles unavailable")?;
+    let Some(person) = profiles.person(&name).filter(|p| !p.embeddings.is_empty()) else {
+        return Ok(VoiceSampleCheck::not("no_profile"));
+    };
+    if person.consent_at.is_none() {
+        return Ok(VoiceSampleCheck::not("no_consent"));
+    }
+    let own = person.embeddings.clone();
+    // Everyone else Sokki knows: other people's named speakers in every
+    // meeting, and their profiles.
+    let mut others: Vec<(String, Vec<f32>)> = Vec::new();
+    for r in store.list().iter().filter(|r| processed(r)) {
+        for o in process::load_speakers(&store.audio_dir(&r.id)) {
+            if is_placeholder(&o.name) || (r.id == id && o.name == speaker) {
+                continue;
+            }
+            let who = profiles.canonical(&o.name);
+            if who != name {
+                if let Some(e) = o.embedding {
+                    others.push((who, e));
+                }
+            }
+        }
+    }
+    for p in profiles.profiles() {
+        if p.name != name {
+            others.extend(p.embeddings.iter().map(|e| (p.name.clone(), e.clone())));
+        }
+    }
+    if let Some((closer, score)) = sample_pollutes(&own, &sample, &others, profiles.threshold()) {
+        log::info!("Meeting {id}: a speaker's voice was not learned, {score:.2} to someone else");
+        return Ok(VoiceSampleCheck {
+            learned: false,
+            closer_to: Some(closer),
+            reason: "closer".into(),
+        });
+    }
+    profiles.enroll(&name, &sample)?;
+    profiles.update(&name, |p| {
+        p.last_heard = Some(chrono::Utc::now().to_rfc3339())
+    })?;
+    log::info!("Meeting {id}: a speaker's voice was added to a known person");
+    Ok(VoiceSampleCheck {
+        learned: true,
+        closer_to: None,
+        reason: "learned".into(),
+    })
+}
+
+/// Undoes the last naming from the card in meeting `id` (`speaker` given
+/// to `name`): the note, the speakers and the voice profiles as they were.
+pub fn undo_naming(app: &AppHandle, id: &str, speaker: &str, _name: &str) -> Result<()> {
+    let store = store(app);
+    let r = store.get(id).context("Meeting not found")?;
+    let dir = store.audio_dir(id);
+    let undo = dir.join(UNDO_DIR);
+    let speakers: Vec<String> = std::fs::read_to_string(undo.join("record-speakers.json"))
+        .ok()
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .context("Nothing to undo")?;
+    if !speakers.iter().any(|s| s == speaker) {
+        bail!("Nothing to undo for {speaker}");
+    }
+    let back = |name: &str, to: &Path| -> Result<()> {
+        let from = undo.join(name);
+        if from.exists() {
+            std::fs::copy(&from, to).with_context(|| format!("Can't restore {}", to.display()))?;
+        }
+        Ok(())
+    };
+    back("speakers.json", &dir.join(process::SPEAKERS_FILE))?;
+    if let Some(note) = r.note_path.as_deref() {
+        back("note.md", Path::new(note))?;
+    }
+    back("voice-profiles.json", &process::profiles_path(app))?;
+    store.update(id, |r| r.speakers = speakers)?;
+    let _ = std::fs::remove_dir_all(&undo);
+    log::info!("Meeting {id}: a naming was undone");
+    super::emit_changed(app, id);
+    crate::local_index::refresh(app);
+    Ok(())
+}
+
 /// Marks a meeting whose "remember these voices?" question was answered.
 const VOICE_OFFER_DONE: &str = "voice_offer_done";
 
@@ -1103,6 +1281,19 @@ mod span_tests {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_sample_close_to_someone_else_is_not_learned() {
+        let own = vec![vec![1.0, 0.0, 0.0]];
+        let other = ("Jonas Weber".to_string(), vec![0.0, 1.0, 0.0]);
+        // Close to Jonas, far from the person: refused, Jonas named.
+        let bad = [0.1, 0.99, 0.0];
+        let got = sample_pollutes(&own, &bad, std::slice::from_ref(&other), 0.6);
+        assert_eq!(got.map(|g| g.0).as_deref(), Some("Jonas Weber"));
+        // The person further from the mic: far from Jonas, learned.
+        let good = [0.7, 0.1, 0.7];
+        assert!(sample_pollutes(&own, &good, &[other], 0.6).is_none());
+    }
 
     #[test]
     fn a_backup_holds_every_file_byte_for_byte() {

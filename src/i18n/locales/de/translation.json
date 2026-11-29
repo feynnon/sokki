@@ -1165,7 +1165,13 @@
       "autoDeleted": "gelöscht, zu kurz",
       "autoStopped": "von dir gestoppt",
       "autoMinutes_one": "{{count}} Min.",
-      "autoMinutes_other": "{{count}} Min."
+      "autoMinutes_other": "{{count}} Min.",
+      "reminders": "Vor Meetings erinnern",
+      "remindersDescription": "Eine Minute vor jedem Termin mit Call-Link oder anderen Leuten: beitreten und aufnehmen mit einem Klick. Wer nicht aufnehmen will, schließt die Erinnerung.",
+      "remindersNoAccess": "Sokki kann den Kalender des Mac noch nicht lesen.",
+      "remindersAllow": "Kalender erlauben",
+      "remindersDenied": "Der Kalender ist für Sokki in den Systemeinstellungen aus.",
+      "remindersOpenSettings": "Systemeinstellungen öffnen"
     },
     "lm": {
       "tabSpeech": "Sprache",
@@ -1310,7 +1316,7 @@
     "mail": {
       "title": "Notizen per Mail",
       "auto": "Nach jedem Meeting an alle senden",
-      "autoHint": "Zusammenfassung und Aufgaben, kein Transkript, an alle, die dabei waren.",
+      "autoHint": "Zusammenfassung und Aufgaben an alle, die dabei waren.",
       "noCalendar": "Sokki darf deinen Kalender nicht lesen: Systemeinstellungen › Datenschutz › Kalender.",
       "objections": "Keine Mails an",
       "remove": "Entfernen",
@@ -1318,7 +1324,7 @@
       "add": "+ Adresse",
       "send": "An alle senden",
       "sending": "Wird gesendet …",
-      "sent": "An {{count}} gesendet",
+      "sent": "Gesendet",
       "sentTo": "Gesendet an {{names}}",
       "sendHint": "Zusammenfassung, Entscheidungen und Aufgaben an {{names}}, aus deinem Postfach.",
       "problem": {
@@ -1335,7 +1341,23 @@
       "gmailWaiting": "Warte auf Google …",
       "gmailDisconnect": "Trennen",
       "gmailContinue": "Weiter zu Google",
-      "cancel": "Abbrechen"
+      "cancel": "Abbrechen",
+      "sentAt": "um {{time}}",
+      "namedLater": "Danach benannt",
+      "resend": "Nachsenden",
+      "notSent": "Nichts bekommen",
+      "why": {
+        "me": "du selbst",
+        "declined": "hat abgesagt",
+        "objected": "will keine Mails",
+        "not_a_person": "keine Person",
+        "no_address": "keine Adresse",
+        "no_name": "noch ohne Namen"
+      },
+      "held": "Zusammenfassung und Aufgaben",
+      "heldTranscript": "Zusammenfassung, Aufgaben, Transkript (Datei)",
+      "transcript": "Transkript anhängen",
+      "transcriptHint": "Als Textdatei an derselben Mail."
     },
     "notes": {
       "label": "Deine Notizen",
@@ -1351,6 +1373,13 @@
         "summary": "AI-Zusammenfassung",
         "transcript": "Transkript"
       }
+    },
+    "reminder": {
+      "record": "Aufnehmen",
+      "joinLabel": "In {{service}} beitreten und mit Sokki aufnehmen",
+      "recordLabel": "Mit Sokki aufnehmen",
+      "running": "seit {{since}} Min. · noch {{left}} Min.",
+      "settings": "Erinnerungen einstellen"
     }
   },
   "sokki": {
@@ -1647,6 +1676,18 @@
     "offerKeep": "Merken",
     "offerLater": "Nicht jetzt",
     "saveFailed": "Konnte nicht sichern",
-    "mailsTo": "Bekommt die Notizen an {{email}}"
+    "mailsTo": "Bekommt die Notizen an {{email}}",
+    "noMailNoName": "Bekommt keine Notizen: noch ohne Namen",
+    "noMailNoAddress": "Bekommt keine Notizen: keine Adresse",
+    "namePlaceholder": "Name eingeben …",
+    "alsoHere": "spricht auch hier",
+    "keptOnClose": "Enter, Esc oder Klick daneben sichert.",
+    "merged": "{{from}} gehört jetzt zu {{to}}.",
+    "learned": "Stimme dazugelernt.",
+    "notLearnedCloser": "Klingt eher wie {{name}}: nicht dazugelernt.",
+    "notLearnedShort": "Zu kurz zum Dazulernen.",
+    "undo": "Rückgängig",
+    "itsYou": "du selbst",
+    "create": "Anlegen"
   }
 }

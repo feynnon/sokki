@@ -49,7 +49,7 @@ import {
   type NoteView,
 } from "./OwnNotes";
 import { SlackHuddles } from "./SlackHuddles";
-import { RecordingStart } from "./RecordingStart";
+import { RecordingStart, REMINDERS_ANCHOR } from "./RecordingStart";
 import {
   commands,
   events,
@@ -790,7 +790,9 @@ export const MeetingsSettings: React.FC = () => {
   const reload = useMeetingStore((s) => s.reload);
   const selectedId = useMeetingStore((s) => s.selectedId);
   const select = useMeetingStore((s) => s.select);
-  const [view, setView] = useState<"list" | "settings">("list");
+  const [view, setView] = useState<"list" | "settings">(() =>
+    window.location.hash.includes(REMINDERS_ANCHOR) ? "settings" : "list",
+  );
   const [llm, setLlm] = useState<LlmStatus | null>(null);
   const meetingSettings = settings?.meetings as MeetingSettingsType | undefined;
   // Opening a meeting (a click on the recording pill) leaves the settings.
@@ -798,6 +800,20 @@ export const MeetingsSettings: React.FC = () => {
     const toList = () => setView("list");
     window.addEventListener("sokki-open-meeting", toList);
     return () => window.removeEventListener("sokki-open-meeting", toList);
+  }, []);
+  // The meeting reminder's gear: the settings, at the reminder switch.
+  useEffect(() => {
+    const toReminders = () => {
+      window.location.hash = REMINDERS_ANCHOR;
+      setView("settings");
+      window.setTimeout(
+        () => window.dispatchEvent(new Event("sokki-focus-reminders")),
+        50,
+      );
+    };
+    window.addEventListener("sokki-open-meeting-settings", toReminders);
+    return () =>
+      window.removeEventListener("sokki-open-meeting-settings", toReminders);
   }, []);
 
   useEffect(() => {

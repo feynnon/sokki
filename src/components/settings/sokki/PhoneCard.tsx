@@ -5,6 +5,8 @@ import { commands } from "@/bindings";
 
 /** Where the card sends people; `s` says which surface the visit came from. */
 const GET_URL = "https://sokki.org/get?s=mac-card";
+/** Shown under the QR code for typing it in by hand. */
+const GET_URL_SHORT = "sokki.org/get";
 const DISMISSED_KEY = "sokki.phoneCard.dismissed";
 /** Dictations before the card appears, unless a meeting note comes first. */
 const DICTATIONS_BEFORE_CARD = 20;
@@ -96,7 +98,7 @@ export const PhoneCard: React.FC = () => {
           {t("sokki.phoneCard.body")}
         </p>
         <p className="mt-1 select-text text-[12px] text-ink-3">
-          {t("sokki.phoneCard.scan")} · sokki.org/get
+          {t("sokki.phoneCard.scan")} · {GET_URL_SHORT}
         </p>
         <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
           <button

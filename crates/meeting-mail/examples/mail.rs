@@ -63,6 +63,16 @@ fn main() {
                 }],
                 subject: m.subject,
                 body: m.body,
+                // The transcript as a file, as the app sends it with
+                // `meetings.mail_transcript` on.
+                attachments: meeting_mail::compose::transcript_file(
+                    &md,
+                    &arg(2),
+                    "2026-01-01",
+                    m.language,
+                )
+                .into_iter()
+                .collect(),
             };
             let t = std::time::Instant::now();
             match AppleMail.send(&mail) {
@@ -118,6 +128,16 @@ fn main() {
                 }],
                 subject: m.subject,
                 body: m.body,
+                // The transcript as a file, as the app sends it with
+                // `meetings.mail_transcript` on.
+                attachments: meeting_mail::compose::transcript_file(
+                    &md,
+                    &arg(2),
+                    "2026-01-01",
+                    m.language,
+                )
+                .into_iter()
+                .collect(),
             };
             let t = std::time::Instant::now();
             match g.send(&mail) {

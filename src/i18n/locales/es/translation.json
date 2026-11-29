@@ -87,7 +87,37 @@
       "hintBoth": "Permite ambos para continuar",
       "hintMicrophone": "Permite el micrófono para continuar",
       "welcomeBack": "Te damos la bienvenida de nuevo. Seguimos donde lo dejaste.",
-      "relaunch": "¿El atajo no responde después de esto? <relaunch>Reinicia Sokki</relaunch> y volverás justo aquí."
+      "relaunch": "¿El atajo no responde después de esto? <relaunch>Reinicia Sokki</relaunch> y volverás justo aquí.",
+      "title_one": "Un permiso y listo",
+      "title_two": "Dos permisos y listo",
+      "title_three": "Tres permisos y listo",
+      "title_four": "Cuatro permisos y listo",
+      "forBoth": "Para dictado y reuniones.",
+      "forDictation": "Para dictado.",
+      "forMeetings": "Para reuniones.",
+      "hint_three": "Permite los tres para continuar",
+      "hint_four": "Permite los cuatro para continuar",
+      "asked": "Solicitado",
+      "systemSound": {
+        "name": "Sonido del sistema",
+        "why": "Para que tus notas incluyan a todos los de la llamada."
+      },
+      "screen": {
+        "name": "Pantalla",
+        "why": "Para grabar tu pantalla con una reunión, cuando tú quieras.",
+        "reopen": "Tras Pantalla, macOS vuelve a abrir Sokki. Regresas aquí."
+      },
+      "optional": "Opcional",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Envía las notas a todos después de la reunión.",
+        "connect": "Conectar",
+        "connectGmail": "Conectar Gmail",
+        "connected": "Conectado",
+        "inBrowser": "Termina en tu navegador. Puede que Google diga que Sokki aún no está verificado.",
+        "without": "Continuar sin Gmail",
+        "noticeSend": "Sokki pide a Google enviar correos en tu nombre y ver tu dirección. Sokki no puede leer tu correo. Las notas van desde este Mac directamente a Gmail."
+      }
     },
     "shell": {
       "back": "Atrás",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "¿No funciona? <guide>Guía de configuración para Linux</guide>",
       "done": "¿No funciona en otras apps? <guide>Guía de configuración para Linux</guide>"
+    },
+    "purpose": {
+      "title": "¿Para qué usarás Sokki?",
+      "dictation": "Dictado",
+      "meetings": "Reuniones",
+      "asksFor": "Solicita",
+      "later": "Lo que omitas se pedirá la primera vez que lo uses.",
+      "pickOne": "Elige al menos uno para continuar"
+    },
+    "summary": {
+      "title": "Notas de tus reuniones",
+      "subtitle": "Tras cada reunión, un modelo de lenguaje escribe el resumen, las decisiones y las tareas.",
+      "local": "Se ejecuta en este Mac. Tus reuniones nunca salen de él.",
+      "memoryLabel": "Memoria",
+      "memory": "Necesita unos {{needs}}. Tu Mac tiene {{has}}.",
+      "memoryUnknown": "Necesita unos {{needs}}.",
+      "noBuiltin": "Este Mac no puede ejecutar el modelo integrado.",
+      "notesLabel": "Notas",
+      "notesWhen": "Unos 3 minutos después de colgar",
+      "downloading": "{{percent}} % · {{done}} de {{total}}",
+      "background": "Se descarga en segundo plano",
+      "ready": "En este Mac",
+      "othersSmall": "Con {{has}}, queda muy poco para macOS y tus apps. Estas opciones sirven:",
+      "othersNone": "Estas opciones sirven:",
+      "ollama": "Ollama",
+      "ollamaLine": "Un modelo más pequeño a tu elección, en este Mac",
+      "ownKey": "Tu propia clave",
+      "ownKeyLine": "Claude o GPT. La transcripción va a ese proveedor.",
+      "where": "Elige uno más tarde en Modelos → Modelo de lenguaje.",
+      "notNow": "Ahora no",
+      "downloadAnyway": "Descargar igualmente",
+      "retry": "Reintentar"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Tras un huddle, Sokki publica el resumen en el hilo del huddle, desde tu cuenta, con la transcripción como archivo.",
+      "slackConnect": "Conectar Slack",
+      "slackWaiting": "Esperando a Slack en tu navegador…",
+      "slackCancel": "Cancelar",
+      "slackConnected": "Conectado a {{team}}.",
+      "slackPost": "Publicar en el hilo tras cada huddle",
+      "slackDisconnect": "Desconectar",
+      "slackFailed": "No se pudo conectar: {{error}}",
       "footer": "Pie de página",
       "footerDescription": "Aparece debajo de cada resumen:",
       "footerSupporters": "Con un apoyo de 20 € o más puedes desactivarla.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Empezar a grabar",
+      "autoStart": "Grabar conversaciones automáticamente",
+      "autoStartDescription": "Sin llamada: empieza cuando Sokki oye tu voz y para tras 2 minutos de silencio.",
+      "autoRecent": "Iniciadas solas hace poco",
+      "autoToday": "Hoy, {{time}}",
+      "autoYesterday": "Ayer, {{time}}",
+      "autoUntitled": "Conversación",
+      "autoRecording": "grabando",
+      "autoDeleted": "borrada, demasiado corta",
+      "autoStopped": "detenida por ti",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Recordarme antes de las reuniones",
+      "remindersDescription": "Un minuto antes de cada reunión del calendario con enlace o con otras personas: únete y graba con un clic. Cierra el recordatorio para omitirlo.",
+      "remindersNoAccess": "Sokki aún no puede leer el calendario del Mac.",
+      "remindersAllow": "Permitir calendario",
+      "remindersDenied": "El acceso al calendario está desactivado para Sokki en Ajustes del Sistema.",
+      "remindersOpenSettings": "Abrir Ajustes del Sistema"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Copiar resumen",
+      "savePage": "Guardar como página web",
+      "savePageHint": "Título, fecha y resumen en un archivo que se abre en cualquier navegador. Sin transcripción.",
+      "saved": "Guardado",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Reunión",
+    "startWithScreen": "Reunión con pantalla",
+    "screenVideo": "Vídeo de pantalla",
+    "screenNotAllowed": "Permite la grabación de pantalla para Sokki en Ajustes del Sistema y vuelve a abrir Sokki.",
+    "prompt": {
+      "now": "ahora",
+      "autoTitle": "Grabando por sí solo",
+      "autoSwitch": "Inicio automático",
+      "close": "Cerrar",
+      "startedTitle": "Llamada en {{app}}",
+      "startedHint": "Avisa a todos de que estás grabando.",
+      "screen": "Grabar también la pantalla",
+      "notNow": "Ahora no",
+      "record": "Grabar",
+      "endedTitle": "Llamada en {{app}} finalizada",
+      "endedHint": "¿Detener la grabación?",
+      "keep": "Seguir grabando",
+      "stop": "Detener"
+    },
+    "group": {
+      "today": "Hoy",
+      "todayOn": "Hoy, {{date}}",
+      "yesterday": "Ayer",
+      "yesterdayOn": "Ayer, {{date}}",
+      "more": "Más",
+      "show": "Mostrar en el Finder",
+      "liveHint": "El texto aparece con hasta 25 segundos de retraso."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Tus notas llegan unos 3 minutos después de colgar.",
+    "sample": {
+      "tag": "Ejemplo",
+      "place": "Ejemplo",
+      "title": "Reunión de ejemplo",
+      "cardTitle": "¿Sin reuniones hoy? Escucha un ejemplo.",
+      "body": "Una llamada de dos minutos entre tres personas inventadas. Sokki la reproduce en voz alta y toma notas como si estuvieras en la llamada: qué se dijo, quién lo dijo y un resumen.",
+      "play": "Reproducir reunión de ejemplo",
+      "length": "2 min · se oye en voz alta",
+      "waiting": "Listo cuando esté el modelo de resumen · {{percent}} % de {{total}}",
+      "needsModel": "El ejemplo necesita un modelo de resumen.",
+      "setUp": "Configurar",
+      "playing": "Llamada de ejemplo · {{at}} de {{length}}",
+      "stop": "Detener ejemplo",
+      "live": "Sokki escribe mientras escucha. Quién dijo qué y el resumen llegan al terminar la llamada.",
+      "listening": "Escuchando…",
+      "soon": "Las notas del ejemplo llegan en unos 2 minutos."
+    },
+    "mail": {
+      "title": "Notas por correo",
+      "auto": "Enviar a todos tras cada reunión",
+      "autoHint": "Resumen y tareas, sin transcripción, a todos los que estuvieron.",
+      "noCalendar": "Sokki no puede leer tu calendario: Ajustes del Sistema › Privacidad y seguridad › Calendarios.",
+      "objections": "Sin correo a",
+      "remove": "Quitar",
+      "addPlaceholder": "nombre@empresa.com",
+      "add": "+ Dirección",
+      "send": "Enviar a todos",
+      "sending": "Enviando…",
+      "sent": "Enviado a {{count}}",
+      "sentTo": "Enviado a {{names}}",
+      "sendHint": "Resumen, decisiones y tareas a {{names}}, desde tu buzón.",
+      "problem": {
+        "no_summary": "Aún no hay resumen.",
+        "calendar_not_asked": "La primera vez que envíes, Sokki pedirá acceso a tu calendario.",
+        "calendar_denied": "Sokki no tiene permiso para leer el calendario. Permítelo en Ajustes del Sistema › Privacidad y seguridad › Calendarios.",
+        "no_event": "No hay ningún evento del calendario para esta reunión.",
+        "no_recipients": "En el evento no hay nadie más que tú.",
+        "no_people": "Nadie que habló tiene aún nombre y dirección. Pon nombre a los hablantes."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki pide a Google enviar correos en tu nombre y ver tu dirección. Sokki no puede leer tu correo. Las notas van desde este Mac directamente a Gmail.",
+      "gmailConnect": "Conectar",
+      "gmailWaiting": "Esperando a Google…",
+      "gmailDisconnect": "Desconectar",
+      "gmailContinue": "Continuar a Google",
+      "cancel": "Cancelar"
+    },
     "notes": {
       "label": "Tus notas",
       "placeholder": "Escribe tus notas. Sokki añade lo que se dijo.",
@@ -1188,15 +1357,23 @@
         "summary": "Resumen IA",
         "transcript": "Transcripción"
       }
+    },
+    "reminder": {
+      "record": "Grabar",
+      "joinLabel": "Unirse en {{service}} y grabar con Sokki",
+      "recordLabel": "Grabar con Sokki",
+      "running": "hace {{since}} min · quedan {{left}} min",
+      "settings": "Ajustes de recordatorios"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Apoyar",
+      "dictations": "Dictados",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} horas con Sokki",
+      "body": "Eso es lo que Sokki ha escrito por ti, todo en este Mac. Sokki sigue siendo gratis y lo construyo con IA. Si te ha merecido la pena, ¡regálame unos tokens para seguir construyendo! – Robin",
+      "sponsor": "Donar tokens",
+      "save": "Guardar imagen",
+      "saved": "Guardada",
+      "notNow": "Ahora no",
+      "pictureHours": "{{hours}} horas",
+      "pictureLine": "transcritas en mi Mac con Sokki"
+    },
+    "star": {
+      "title": "¿Te gusta Sokki?",
+      "body": "Una estrella en GitHub ayuda a que otros lo encuentren.",
+      "star": "Dar una estrella en GitHub",
+      "notNow": "Ahora no",
+      "close": "Cerrar"
+    },
+    "phoneCard": {
+      "title": "Sokki también en tu móvil",
+      "body": "Graba la sala y dicta en cualquier app. Las notas llegan aquí, a tu Mac.",
+      "scan": "Escanea con la cámara del móvil",
+      "copy": "Copiar enlace",
+      "copied": "Copiado",
+      "email": "Envíamelo por correo",
+      "notNow": "Ahora no",
+      "mailSubject": "Sokki para tu móvil",
+      "mailBody": "Abre esto en tu móvil para conseguir Sokki:"
+    },
+    "bar": {
+      "idle": "Sin grabar",
+      "noSpeech": "Sin voz, no se guardó nada.",
+      "more": "Más grabaciones",
+      "recordVideo": "Grabar vídeo",
+      "transcribeFile": "Transcribir archivo…",
+      "stop": "Detener",
+      "mic": "Micrófono",
+      "noSound": "Sokki no oye nada de {{app}}.",
+      "micSilent": "Sokki no oye voz en «{{mic}}». ¿Es el micrófono correcto?",
+      "micSilentUnnamed": "Sokki no oye voz en tu micrófono. ¿Es el micrófono correcto?",
+      "switchMic": "Cambiar micrófono",
+      "noOtherMic": "No se encontró otro micrófono",
+      "hideHint": "Ocultar",
+      "switchFailed": "No se pudo cambiar el micrófono"
+    },
+    "dictations": {
+      "title": "Dictados",
+      "description": "Lo que dictaste en otras apps.",
+      "copy": "Copiar",
+      "show": "Mostrar en el Finder",
+      "tip": "Tus dictados están ahora en Dictados.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Todo en este Mac, {{size}}.",
+      "hoursTile": "horas transcritas",
+      "words": "palabras dictadas",
+      "meetings": "reuniones",
+      "latest": "Lo último",
+      "sharing": "Compartir",
+      "change": "Cambiar",
+      "shareImprove": "Compartes errores y uso con un ID aleatorio. Ninguna grabación.",
+      "shareNothing": "No compartes nada.",
+      "shareAll": "Compartes todas tus grabaciones.",
+      "emptyTitle": "Aún no hay nada transcrito.",
+      "emptyLine": "Todo lo que grabas se queda en este Mac.",
+      "twoWays": "Dos formas",
+      "dictateTitle": "Dicta en cualquier app",
+      "dictateLine": "El texto aparece donde escribes.",
+      "meetingTitle": "Graba una reunión",
+      "meetingLine": "Sokki lo anota y lo resume.",
+      "cancel": "Cancelar",
+      "space": "Espacio"
+    },
+    "message": {
+      "later": "Más tarde",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

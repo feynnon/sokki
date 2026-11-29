@@ -87,7 +87,37 @@
       "hintBoth": "請允許兩項權限以繼續",
       "hintMicrophone": "請允許麥克風以繼續",
       "welcomeBack": "歡迎回來，我們從上次中斷的地方繼續。",
-      "relaunch": "之後快捷鍵沒有反應嗎？<relaunch>重新啟動 Sokki</relaunch>，就會直接回到這裡。"
+      "relaunch": "之後快捷鍵沒有反應嗎？<relaunch>重新啟動 Sokki</relaunch>，就會直接回到這裡。",
+      "title_one": "一項權限，然後就大功告成",
+      "title_two": "兩項權限，然後就大功告成",
+      "title_three": "三項權限，然後就大功告成",
+      "title_four": "四項權限，然後就大功告成",
+      "forBoth": "用於聽寫和會議。",
+      "forDictation": "用於聽寫。",
+      "forMeetings": "用於會議。",
+      "hint_three": "請允許全部三項權限以繼續",
+      "hint_four": "請允許全部四項權限以繼續",
+      "asked": "已詢問",
+      "systemSound": {
+        "name": "系統聲音",
+        "why": "讓筆記包含通話中每個人的發言。"
+      },
+      "screen": {
+        "name": "螢幕",
+        "why": "在您選擇時，隨會議一起錄製螢幕。",
+        "reopen": "允許螢幕權限後，macOS 會重新開啟 Sokki，您會回到這裡。"
+      },
+      "optional": "選用",
+      "gmail": {
+        "name": "Gmail",
+        "why": "會議結束後把筆記寄給每個人。",
+        "connect": "連結",
+        "connectGmail": "連結 Gmail",
+        "connected": "已連結",
+        "inBrowser": "請在瀏覽器中完成。Google 可能會顯示 Sokki 尚未經過驗證。",
+        "without": "不連結，繼續",
+        "noticeSend": "Sokki 會請 Google 允許代您寄送郵件並查看您的地址。Sokki 無法讀取您的郵件。筆記從這台 Mac 直接送到 Gmail。"
+      }
     },
     "shell": {
       "back": "返回",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "沒有作用嗎？<guide>Linux 設定指南</guide>",
       "done": "在其他應用程式中沒有作用嗎？<guide>Linux 設定指南</guide>"
+    },
+    "purpose": {
+      "title": "您想用 Sokki 做什麼？",
+      "dictation": "聽寫",
+      "meetings": "會議",
+      "asksFor": "需要",
+      "later": "略過的項目會在您第一次使用時再詢問。",
+      "pickOne": "請至少選擇一項以繼續"
+    },
+    "summary": {
+      "title": "會議筆記",
+      "subtitle": "每次會議結束後，語言模型會寫出摘要、決議和任務。",
+      "local": "在這台 Mac 上執行。您的會議絕不會離開它。",
+      "memoryLabel": "記憶體",
+      "memory": "約需 {{needs}}。您的 Mac 有 {{has}}。",
+      "memoryUnknown": "約需 {{needs}}。",
+      "noBuiltin": "這台 Mac 無法執行內建模型。",
+      "notesLabel": "筆記",
+      "notesWhen": "掛斷後約 3 分鐘",
+      "downloading": "{{percent}}% · {{done}} / {{total}}",
+      "background": "在背景下載",
+      "ready": "已在這台 Mac 上",
+      "othersSmall": "只有 {{has}} 的話，留給 macOS 和其他應用程式的記憶體就太少了。可以改用這些：",
+      "othersNone": "可以改用這些：",
+      "ollama": "Ollama",
+      "ollamaLine": "自選一個較小的模型，在這台 Mac 上執行",
+      "ownKey": "您自己的金鑰",
+      "ownKeyLine": "Claude 或 GPT。逐字稿會傳送給該服務供應商。",
+      "where": "稍後可在「模型 → 語言模型」中選擇。",
+      "notNow": "以後再說",
+      "downloadAnyway": "仍要下載",
+      "retry": "重試"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "huddle 結束後，Sokki 會用您的帳號把摘要貼到 huddle 的討論串中，並附上逐字稿檔案。",
+      "slackConnect": "連結 Slack",
+      "slackWaiting": "正在瀏覽器中等待 Slack…",
+      "slackCancel": "取消",
+      "slackConnected": "已連結到 {{team}}。",
+      "slackPost": "每次 huddle 後貼到討論串",
+      "slackDisconnect": "中斷連結",
+      "slackFailed": "無法連結：{{error}}",
       "footer": "頁尾",
       "footerDescription": "顯示在每份摘要下方：",
       "footerSupporters": "支持 20 € 以上即可關閉。",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "開始錄製",
+      "autoStart": "自動錄製對話",
+      "autoStartDescription": "不需通話：Sokki 聽到您的聲音時開始，靜音 2 分鐘後停止。",
+      "autoRecent": "最近自動開始的錄製",
+      "autoToday": "今天 {{time}}",
+      "autoYesterday": "昨天 {{time}}",
+      "autoUntitled": "對話",
+      "autoRecording": "錄製中",
+      "autoDeleted": "太短，已刪除",
+      "autoStopped": "已由您停止",
+      "autoMinutes_one": "{{count}} 分鐘",
+      "autoMinutes_other": "{{count}} 分鐘",
+      "reminders": "會議前提醒我",
+      "remindersDescription": "每個有連結或其他人參加的行事曆會議開始前一分鐘:一鍵加入並錄音。不想錄音就關閉提醒。",
+      "remindersNoAccess": "Sokki 還不能讀取 Mac 的行事曆。",
+      "remindersAllow": "允許取用行事曆",
+      "remindersDenied": "系統設定中已關閉 Sokki 的行事曆取用。",
+      "remindersOpenSettings": "打開系統設定"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "複製摘要",
+      "savePage": "儲存為網頁",
+      "savePageHint": "標題、日期和摘要合成一個檔案，任何瀏覽器都能開啟。不含逐字稿。",
+      "saved": "已儲存",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "會議",
+    "startWithScreen": "會議並錄製螢幕",
+    "screenVideo": "螢幕影片",
+    "screenNotAllowed": "請在「系統設定」中允許 Sokki 螢幕錄製，然後重新開啟 Sokki。",
+    "prompt": {
+      "now": "剛剛",
+      "autoTitle": "正在自動錄製",
+      "autoSwitch": "自動開始",
+      "close": "關閉",
+      "startedTitle": "{{app}} 通話中",
+      "startedHint": "請告訴大家您正在錄音。",
+      "screen": "同時錄製螢幕",
+      "notNow": "以後再說",
+      "record": "錄製",
+      "endedTitle": "{{app}} 通話已結束",
+      "endedHint": "要停止錄製嗎？",
+      "keep": "繼續錄製",
+      "stop": "停止"
+    },
+    "group": {
+      "today": "今天",
+      "todayOn": "今天，{{date}}",
+      "yesterday": "昨天",
+      "yesterdayOn": "昨天，{{date}}",
+      "more": "更多",
+      "show": "在 Finder 中顯示",
+      "liveHint": "文字最多會延遲 25 秒出現。"
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "筆記會在掛斷後約 3 分鐘送達。",
+    "sample": {
+      "tag": "範例",
+      "place": "範例",
+      "title": "範例會議",
+      "cardTitle": "今天沒有會議？聽聽範例吧。",
+      "body": "三位虛構人物之間的兩分鐘通話。Sokki 會大聲播放，並像您參加了通話一樣做筆記：說了什麼、誰說的，以及摘要。",
+      "play": "播放範例會議",
+      "length": "2 分鐘 · 會大聲播放",
+      "waiting": "摘要模型就緒後即可播放 · {{percent}}%（共 {{total}}）",
+      "needsModel": "範例需要摘要模型。",
+      "setUp": "設定",
+      "playing": "範例通話 · {{at}} / {{length}}",
+      "stop": "停止範例",
+      "live": "Sokki 邊聽邊寫。誰說了什麼以及摘要，會在通話結束後送達。",
+      "listening": "正在聆聽…",
+      "soon": "範例的筆記約 2 分鐘後送達。"
+    },
+    "mail": {
+      "title": "透過郵件寄送筆記",
+      "auto": "每次會議後寄給所有人",
+      "autoHint": "摘要和待辦事項，不含逐字稿，寄給所有與會者。",
+      "noCalendar": "Sokki 無法讀取您的行事曆：系統設定 › 隱私權與安全性 › 行事曆。",
+      "objections": "不寄給",
+      "remove": "移除",
+      "addPlaceholder": "name@company.com",
+      "add": "+ 地址",
+      "send": "寄給所有人",
+      "sending": "正在寄送…",
+      "sent": "已寄給 {{count}} 人",
+      "sentTo": "已寄給 {{names}}",
+      "sendHint": "從您的信箱把摘要、決議和待辦事項寄給 {{names}}。",
+      "problem": {
+        "no_summary": "還沒有摘要。",
+        "calendar_not_asked": "第一次寄送時，Sokki 會請求取用您的行事曆。",
+        "calendar_denied": "Sokki 無權讀取行事曆。請在系統設定 › 隱私權與安全性 › 行事曆中允許。",
+        "no_event": "這場會議沒有對應的行事曆活動。",
+        "no_recipients": "活動中除了您沒有其他人。",
+        "no_people": "發言者都還沒有姓名和地址。請為發言者命名。"
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki 會請 Google 允許代您寄送郵件並查看您的地址。Sokki 無法讀取您的郵件。筆記從這台 Mac 直接送到 Gmail。",
+      "gmailConnect": "連結",
+      "gmailWaiting": "正在等待 Google…",
+      "gmailDisconnect": "中斷連結",
+      "gmailContinue": "繼續前往 Google",
+      "cancel": "取消"
+    },
     "notes": {
       "label": "我的筆記",
       "placeholder": "輸入筆記，Sokki 會補上說過的內容。",
@@ -1188,15 +1357,23 @@
         "summary": "AI 摘要",
         "transcript": "逐字稿"
       }
+    },
+    "reminder": {
+      "record": "錄音",
+      "joinLabel": "在 {{service}} 中加入並用 Sokki 錄音",
+      "recordLabel": "用 Sokki 錄音",
+      "running": "已開始 {{since}} 分鐘 · 還剩 {{left}} 分鐘",
+      "settings": "提醒設定"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "贊助",
+      "dictations": "聽寫",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "與 Sokki 共度 {{hours}} 小時",
+      "body": "這是 Sokki 為您記下的時數，全部在這台 Mac 上完成。Sokki 會一直免費，我用 AI 來開發它。如果它對您有幫助，請送我一些 token，讓我繼續開發！– Robin",
+      "sponsor": "捐贈 token",
+      "save": "儲存圖片",
+      "saved": "已儲存",
+      "notNow": "以後再說",
+      "pictureHours": "{{hours}} 小時",
+      "pictureLine": "用 Sokki 在我的 Mac 上轉錄"
+    },
+    "star": {
+      "title": "喜歡 Sokki 嗎？",
+      "body": "在 GitHub 上按個星星，能幫更多人找到它。",
+      "star": "在 GitHub 上按星星",
+      "notNow": "以後再說",
+      "close": "關閉"
+    },
+    "phoneCard": {
+      "title": "手機上也有 Sokki",
+      "body": "錄下現場對話，在任何應用程式中聽寫。筆記會送到這台 Mac。",
+      "scan": "用手機相機掃描",
+      "copy": "複製連結",
+      "copied": "已複製",
+      "email": "寄給我自己",
+      "notNow": "以後再說",
+      "mailSubject": "手機版 Sokki",
+      "mailBody": "在手機上開啟此連結即可取得 Sokki："
+    },
+    "bar": {
+      "idle": "未在錄製",
+      "noSpeech": "沒有語音，未儲存任何內容。",
+      "more": "更多錄製方式",
+      "recordVideo": "錄製影片",
+      "transcribeFile": "轉錄檔案…",
+      "stop": "停止",
+      "mic": "麥克風",
+      "noSound": "Sokki 聽不到來自 {{app}} 的聲音。",
+      "micSilent": "Sokki 聽不到來自「{{mic}}」的語音。麥克風選對了嗎？",
+      "micSilentUnnamed": "Sokki 聽不到來自麥克風的語音。麥克風選對了嗎？",
+      "switchMic": "切換麥克風",
+      "noOtherMic": "找不到其他麥克風",
+      "hideHint": "隱藏",
+      "switchFailed": "無法切換麥克風"
+    },
+    "dictations": {
+      "title": "聽寫",
+      "description": "您在其他應用程式中聽寫的內容。",
+      "copy": "複製",
+      "show": "在 Finder 中顯示",
+      "tip": "您的聽寫內容現在都在「聽寫」底下。",
+      "ok": "好"
+    },
+    "home": {
+      "onThisMac": "全部在這台 Mac 上，{{size}}。",
+      "hoursTile": "小時已轉錄",
+      "words": "字已聽寫",
+      "meetings": "場會議",
+      "latest": "最近",
+      "sharing": "分享",
+      "change": "更改",
+      "shareImprove": "您以隨機 ID 分享錯誤和使用情形，不含錄音。",
+      "shareNothing": "您不分享任何內容。",
+      "shareAll": "您分享所有錄音。",
+      "emptyTitle": "還沒有轉錄任何內容。",
+      "emptyLine": "您錄製的一切都留在這台 Mac 上。",
+      "twoWays": "兩種方式",
+      "dictateTitle": "在任何應用程式中聽寫",
+      "dictateLine": "文字會出現在您輸入的位置。",
+      "meetingTitle": "錄製會議",
+      "meetingLine": "Sokki 會記錄並摘要。",
+      "cancel": "取消",
+      "space": "空白鍵"
+    },
+    "message": {
+      "later": "稍後",
+      "ok": "好"
     },
     "developer": {
       "title": "Developer mode",

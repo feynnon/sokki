@@ -87,7 +87,37 @@
       "hintBoth": "אשר את שתיהן כדי להמשיך",
       "hintMicrophone": "אשר את המיקרופון כדי להמשיך",
       "welcomeBack": "ברוך שובך. ממשיכים מהמקום שבו עצרת.",
-      "relaunch": "קיצור המקשים לא מגיב אחרי זה? <relaunch>הפעל מחדש את Sokki</relaunch> ותחזור בדיוק לכאן."
+      "relaunch": "קיצור המקשים לא מגיב אחרי זה? <relaunch>הפעל מחדש את Sokki</relaunch> ותחזור בדיוק לכאן.",
+      "title_one": "הרשאה אחת והכול מוכן",
+      "title_two": "שתי הרשאות והכול מוכן",
+      "title_three": "שלוש הרשאות והכול מוכן",
+      "title_four": "ארבע הרשאות והכול מוכן",
+      "forBoth": "להכתבה ולפגישות.",
+      "forDictation": "להכתבה.",
+      "forMeetings": "לפגישות.",
+      "hint_three": "אשרו את שלושתן כדי להמשיך",
+      "hint_four": "אשרו את ארבעתן כדי להמשיך",
+      "asked": "התבקש",
+      "systemSound": {
+        "name": "צליל המערכת",
+        "why": "כדי שהסיכום יכלול את כל המשתתפים בשיחה."
+      },
+      "screen": {
+        "name": "מסך",
+        "why": "כדי להקליט את המסך יחד עם פגישה, כשתבחרו בכך.",
+        "reopen": "אחרי הרשאת המסך, macOS פותחת את Sokki מחדש. תחזרו בדיוק לכאן."
+      },
+      "optional": "אופציונלי",
+      "gmail": {
+        "name": "Gmail",
+        "why": "שולח לכולם את הסיכום אחרי הפגישה.",
+        "connect": "חיבור",
+        "connectGmail": "חיבור Gmail",
+        "connected": "מחובר",
+        "inBrowser": "סיימו בדפדפן. ייתכן ש-Google תציין ש-Sokki עדיין לא מאומת.",
+        "without": "המשך בלי",
+        "noticeSend": "Sokki מבקש מ-Google הרשאה לשלוח דוא״ל בשמכם ולראות את הכתובת שלכם. Sokki לא יכול לקרוא את הדואר שלכם. הסיכומים נשלחים מה-Mac הזה ישירות ל-Gmail."
+      }
     },
     "shell": {
       "back": "חזרה",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "לא עובד? <guide>מדריך ההתקנה ללינוקס</guide>",
       "done": "לא עובד באפליקציות אחרות? <guide>מדריך ההתקנה ללינוקס</guide>"
+    },
+    "purpose": {
+      "title": "למה תשתמשו ב-Sokki?",
+      "dictation": "הכתבה",
+      "meetings": "פגישות",
+      "asksFor": "מבקש",
+      "later": "מה שתדלגו עליו יתבקש בשימוש הראשון.",
+      "pickOne": "בחרו לפחות אחד כדי להמשיך"
+    },
+    "summary": {
+      "title": "סיכומים לפגישות שלכם",
+      "subtitle": "אחרי כל פגישה, מודל שפה כותב את הסיכום, ההחלטות והמשימות.",
+      "local": "רץ על ה-Mac הזה. הפגישות שלכם לא יוצאות ממנו.",
+      "memoryLabel": "זיכרון",
+      "memory": "דרושים כ-{{needs}}. ב-Mac שלכם יש {{has}}.",
+      "memoryUnknown": "דרושים כ-{{needs}}.",
+      "noBuiltin": "ה-Mac הזה לא יכול להריץ את המודל המובנה.",
+      "notesLabel": "סיכומים",
+      "notesWhen": "כ-3 דקות אחרי שמנתקים",
+      "downloading": "{{percent}}% · {{done}} מתוך {{total}}",
+      "background": "מוריד ברקע",
+      "ready": "על ה-Mac הזה",
+      "othersSmall": "עם {{has}} יישאר מעט מדי ל-macOS ולאפליקציות שלכם. אלה יעבדו במקום:",
+      "othersNone": "אלה יעבדו במקום:",
+      "ollama": "Ollama",
+      "ollamaLine": "מודל קטן יותר לבחירתכם, על ה-Mac הזה",
+      "ownKey": "מפתח משלכם",
+      "ownKeyLine": "Claude או GPT. התמליל נשלח לספק הזה.",
+      "where": "בחרו אחד מאוחר יותר תחת מודלים → מודל שפה.",
+      "notNow": "לא עכשיו",
+      "downloadAnyway": "להוריד בכל זאת",
+      "retry": "נסו שוב"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "אחרי האדל, Sokki מפרסם את הסיכום בשרשור של ההאדל מהחשבון שלכם, עם התמליל כקובץ.",
+      "slackConnect": "חיבור Slack",
+      "slackWaiting": "ממתין ל-Slack בדפדפן…",
+      "slackCancel": "ביטול",
+      "slackConnected": "מחובר ל-{{team}}.",
+      "slackPost": "לפרסם בשרשור אחרי כל האדל",
+      "slackDisconnect": "ניתוק",
+      "slackFailed": "החיבור נכשל: {{error}}",
       "footer": "כותרת תחתונה",
       "footerDescription": "מופיעה מתחת לכל סיכום:",
       "footerSupporters": "בתמיכה של 20 € ומעלה אפשר לכבות אותה.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "התחלת הקלטה",
+      "autoStart": "להקליט שיחות באופן אוטומטי",
+      "autoStartDescription": "בלי שיחה: מתחיל כש-Sokki שומע את הקול שלכם ועוצר אחרי 2 דקות של שקט.",
+      "autoRecent": "התחילו לאחרונה מעצמן",
+      "autoToday": "היום, {{time}}",
+      "autoYesterday": "אתמול, {{time}}",
+      "autoUntitled": "שיחה",
+      "autoRecording": "מקליט",
+      "autoDeleted": "נמחקה, קצרה מדי",
+      "autoStopped": "נעצרה על ידיכם",
+      "autoMinutes_one": "{{count}} דק׳",
+      "autoMinutes_other": "{{count}} דק׳",
+      "reminders": "להזכיר לפני פגישות",
+      "remindersDescription": "דקה לפני כל פגישה ביומן עם קישור או אנשים נוספים: הצטרפות והקלטה בלחיצה אחת. סגרו את התזכורת כדי לדלג.",
+      "remindersNoAccess": "Sokki עדיין לא יכול לקרוא את היומן של ה-Mac.",
+      "remindersAllow": "לאפשר יומן",
+      "remindersDenied": "הגישה ליומן כבויה עבור Sokki בהגדרות המערכת.",
+      "remindersOpenSettings": "לפתוח את הגדרות המערכת"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "העתקת הסיכום",
+      "savePage": "שמירה כדף אינטרנט",
+      "savePageHint": "כותרת, תאריך וסיכום בקובץ אחד שנפתח בכל דפדפן. בלי תמליל.",
+      "saved": "נשמר",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "פגישה",
+    "startWithScreen": "פגישה עם מסך",
+    "screenVideo": "וידאו של המסך",
+    "screenNotAllowed": "אפשרו ל-Sokki הקלטת מסך בהגדרות המערכת, ואז פתחו את Sokki מחדש.",
+    "prompt": {
+      "now": "עכשיו",
+      "autoTitle": "מקליט מעצמו",
+      "autoSwitch": "התחלה אוטומטית",
+      "close": "סגירה",
+      "startedTitle": "שיחה ב-{{app}}",
+      "startedHint": "ספרו לכולם שאתם מקליטים.",
+      "screen": "להקליט גם את המסך",
+      "notNow": "לא עכשיו",
+      "record": "הקלטה",
+      "endedTitle": "השיחה ב-{{app}} הסתיימה",
+      "endedHint": "לעצור את ההקלטה?",
+      "keep": "להמשיך להקליט",
+      "stop": "עצירה"
+    },
+    "group": {
+      "today": "היום",
+      "todayOn": "היום, {{date}}",
+      "yesterday": "אתמול",
+      "yesterdayOn": "אתמול, {{date}}",
+      "more": "עוד",
+      "show": "הצגה ב-Finder",
+      "liveHint": "הטקסט מופיע בעיכוב של עד 25 שניות."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "הסיכום יגיע כ-3 דקות אחרי שתנתקו.",
+    "sample": {
+      "tag": "דוגמה",
+      "place": "דוגמה",
+      "title": "פגישה לדוגמה",
+      "cardTitle": "אין פגישה היום? האזינו לדוגמה.",
+      "body": "שיחה של שתי דקות בין שלושה אנשים בדויים. Sokki מנגן אותה בקול ורושם כאילו הייתם בשיחה: מה נאמר, מי אמר, וסיכום.",
+      "play": "הפעלת פגישה לדוגמה",
+      "length": "2 דק׳ · מתנגן בקול",
+      "waiting": "יהיה מוכן כשמודל הסיכום יירד · {{percent}}% מתוך {{total}}",
+      "needsModel": "הדוגמה צריכה מודל סיכום.",
+      "setUp": "הגדרה",
+      "playing": "שיחה לדוגמה · {{at}} מתוך {{length}}",
+      "stop": "עצירת הדוגמה",
+      "live": "Sokki כותב תוך כדי האזנה. מי אמר מה, והסיכום, יגיעו כשהשיחה תסתיים.",
+      "listening": "מאזין…",
+      "soon": "הסיכום של הדוגמה יגיע בעוד כ-2 דקות."
+    },
+    "mail": {
+      "title": "סיכומים בדוא״ל",
+      "auto": "לשלוח לכולם אחרי כל פגישה",
+      "autoHint": "סיכום ומשימות, בלי תמליל, לכל מי שהשתתף.",
+      "noCalendar": "Sokki לא יכול לקרוא את לוח השנה שלכם: הגדרות המערכת › פרטיות ואבטחה › לוחות שנה.",
+      "objections": "לא לשלוח אל",
+      "remove": "הסרה",
+      "addPlaceholder": "name@company.com",
+      "add": "+ כתובת",
+      "send": "שליחה לכולם",
+      "sending": "שולח…",
+      "sent": "נשלח אל {{count}}",
+      "sentTo": "נשלח אל {{names}}",
+      "sendHint": "סיכום, החלטות ומשימות אל {{names}}, מתיבת הדואר שלכם.",
+      "problem": {
+        "no_summary": "עדיין אין סיכום.",
+        "calendar_not_asked": "בשליחה הראשונה Sokki יבקש גישה ללוח השנה שלכם.",
+        "calendar_denied": "ל-Sokki אין גישה ללוח השנה. אפשרו אותה בהגדרות המערכת › פרטיות ואבטחה › לוחות שנה.",
+        "no_event": "אין אירוע בלוח השנה לפגישה הזו.",
+        "no_recipients": "אין באירוע אף אחד מלבדכם.",
+        "no_people": "לאף אחד מהדוברים אין עדיין שם וכתובת. תנו שמות לדוברים."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki מבקש מ-Google הרשאה לשלוח דוא״ל בשמכם ולראות את הכתובת שלכם. Sokki לא יכול לקרוא את הדואר שלכם. הסיכומים נשלחים מה-Mac הזה ישירות ל-Gmail.",
+      "gmailConnect": "חיבור",
+      "gmailWaiting": "ממתין ל-Google…",
+      "gmailDisconnect": "ניתוק",
+      "gmailContinue": "המשך ל-Google",
+      "cancel": "ביטול"
+    },
     "notes": {
       "label": "ההערות שלך",
       "placeholder": "הקלד הערות. Sokki משלים את מה שנאמר.",
@@ -1188,15 +1357,23 @@
         "summary": "סיכום AI",
         "transcript": "תמלול"
       }
+    },
+    "reminder": {
+      "record": "הקלטה",
+      "joinLabel": "הצטרפות ב-{{service}} והקלטה עם Sokki",
+      "recordLabel": "הקלטה עם Sokki",
+      "running": "לפני {{since}} דק׳ · נותרו {{left}} דק׳",
+      "settings": "הגדרות תזכורות"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "תרומה",
+      "dictations": "הכתבות",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} שעות עם Sokki",
+      "body": "זה כמה ש-Sokki כתב בשבילכם, הכול על ה-Mac הזה. Sokki נשאר חינמי, ואני בונה אותו בעזרת AI. אם זה היה שווה לכם, תנו לי כמה טוקנים כדי שאמשיך לבנות! – Robin",
+      "sponsor": "תרומת טוקנים",
+      "save": "שמירת התמונה",
+      "saved": "נשמר",
+      "notNow": "לא עכשיו",
+      "pictureHours": "{{hours}} שעות",
+      "pictureLine": "תומללו על ה-Mac שלי עם Sokki"
+    },
+    "star": {
+      "title": "נהנים מ-Sokki?",
+      "body": "כוכב ב-GitHub עוזר לאחרים למצוא אותו.",
+      "star": "כוכב ב-GitHub",
+      "notNow": "לא עכשיו",
+      "close": "סגירה"
+    },
+    "phoneCard": {
+      "title": "Sokki גם בטלפון",
+      "body": "הקליטו את מה שקורה בחדר והכתיבו בכל אפליקציה. הסיכומים מגיעים לכאן, ל-Mac שלכם.",
+      "scan": "סרקו עם מצלמת הטלפון",
+      "copy": "העתקת קישור",
+      "copied": "הועתק",
+      "email": "שלחו לי בדוא״ל",
+      "notNow": "לא עכשיו",
+      "mailSubject": "Sokki לטלפון שלכם",
+      "mailBody": "פתחו את זה בטלפון כדי להשיג את Sokki:"
+    },
+    "bar": {
+      "idle": "לא מקליט",
+      "noSpeech": "אין דיבור, לא נשמר כלום.",
+      "more": "הקלטות נוספות",
+      "recordVideo": "הקלטת וידאו",
+      "transcribeFile": "תמלול קובץ…",
+      "stop": "עצירה",
+      "mic": "מיקרופון",
+      "noSound": "Sokki לא שומע כלום מ-{{app}}.",
+      "micSilent": "Sokki לא שומע דיבור מ-„{{mic}}”. המיקרופון הנכון?",
+      "micSilentUnnamed": "Sokki לא שומע דיבור מהמיקרופון שלכם. המיקרופון הנכון?",
+      "switchMic": "החלפת מיקרופון",
+      "noOtherMic": "לא נמצא מיקרופון אחר",
+      "hideHint": "הסתרה",
+      "switchFailed": "לא ניתן היה להחליף מיקרופון"
+    },
+    "dictations": {
+      "title": "הכתבות",
+      "description": "מה שהכתבתם באפליקציות אחרות.",
+      "copy": "העתקה",
+      "show": "הצגה ב-Finder",
+      "tip": "ההכתבות שלכם נמצאות עכשיו תחת הכתבות.",
+      "ok": "אישור"
+    },
+    "home": {
+      "onThisMac": "הכול על ה-Mac הזה, {{size}}.",
+      "hoursTile": "שעות תומללו",
+      "words": "מילים הוכתבו",
+      "meetings": "פגישות",
+      "latest": "אחרונים",
+      "sharing": "שיתוף",
+      "change": "שינוי",
+      "shareImprove": "אתם משתפים שגיאות ונתוני שימוש תחת מזהה אקראי. בלי הקלטות.",
+      "shareNothing": "אתם לא משתפים כלום.",
+      "shareAll": "אתם משתפים את כל ההקלטות שלכם.",
+      "emptyTitle": "עדיין לא תומלל כלום.",
+      "emptyLine": "כל מה שתקליטו נשאר על ה-Mac הזה.",
+      "twoWays": "שתי דרכים",
+      "dictateTitle": "הכתיבו בכל אפליקציה",
+      "dictateLine": "הטקסט מופיע איפה שאתם מקלידים.",
+      "meetingTitle": "הקליטו פגישה",
+      "meetingLine": "Sokki כותב אותה ומסכם.",
+      "cancel": "ביטול",
+      "space": "רווח"
+    },
+    "message": {
+      "later": "אחר כך",
+      "ok": "אישור"
     },
     "developer": {
       "title": "Developer mode",

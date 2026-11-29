@@ -87,7 +87,37 @@
       "hintBoth": "Tillad begge for at fortsætte",
       "hintMicrophone": "Tillad mikrofonen for at fortsætte",
       "welcomeBack": "Velkommen tilbage. Vi fortsætter, hvor du slap.",
-      "relaunch": "Reagerer genvejen ikke efter dette? <relaunch>Genstart Sokki</relaunch>, så lander du lige her igen."
+      "relaunch": "Reagerer genvejen ikke efter dette? <relaunch>Genstart Sokki</relaunch>, så lander du lige her igen.",
+      "title_one": "Én tilladelse, så er du klar",
+      "title_two": "To tilladelser, så er du klar",
+      "title_three": "Tre tilladelser, så er du klar",
+      "title_four": "Fire tilladelser, så er du klar",
+      "forBoth": "Til diktering og møder.",
+      "forDictation": "Til diktering.",
+      "forMeetings": "Til møder.",
+      "hint_three": "Tillad alle tre for at fortsætte",
+      "hint_four": "Tillad alle fire for at fortsætte",
+      "asked": "Spurgt",
+      "systemSound": {
+        "name": "Systemlyd",
+        "why": "Så dine noter får alle i opkaldet med."
+      },
+      "screen": {
+        "name": "Skærm",
+        "why": "Så du kan optage skærmen under et møde, når du vil.",
+        "reopen": "Efter Skærm åbner macOS Sokki igen. Du lander her igen."
+      },
+      "optional": "Valgfrit",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Sender noterne til alle efter mødet.",
+        "connect": "Forbind",
+        "connectGmail": "Forbind Gmail",
+        "connected": "Forbundet",
+        "inBrowser": "Gør det færdigt i din browser. Google siger måske, at Sokki ikke er bekræftet endnu.",
+        "without": "Fortsæt uden",
+        "noticeSend": "Sokki beder Google om lov til at sende e-mail på dine vegne og se din adresse. Sokki kan ikke læse din post. Noterne går fra denne Mac direkte til Gmail."
+      }
     },
     "shell": {
       "back": "Tilbage",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Virker det ikke? <guide>Linux-opsætningsguide</guide>",
       "done": "Virker det ikke i andre apps? <guide>Linux-opsætningsguide</guide>"
+    },
+    "purpose": {
+      "title": "Hvad vil du bruge Sokki til?",
+      "dictation": "Diktering",
+      "meetings": "Møder",
+      "asksFor": "Beder om",
+      "later": "Det, du springer over, spørger vi om, første gang du bruger det.",
+      "pickOne": "Vælg mindst ét for at fortsætte"
+    },
+    "summary": {
+      "title": "Noter til dine møder",
+      "subtitle": "Efter hvert møde skriver en sprogmodel resumé, beslutninger og opgaver.",
+      "local": "Kører på denne Mac. Dine møder forlader den aldrig.",
+      "memoryLabel": "Hukommelse",
+      "memory": "Kræver ca. {{needs}}. Din Mac har {{has}}.",
+      "memoryUnknown": "Kræver ca. {{needs}}.",
+      "noBuiltin": "Denne Mac kan ikke køre den indbyggede model.",
+      "notesLabel": "Noter",
+      "notesWhen": "Ca. 3 minutter efter, du har lagt på",
+      "downloading": "{{percent}} % · {{done}} af {{total}}",
+      "background": "Downloader i baggrunden",
+      "ready": "På denne Mac",
+      "othersSmall": "Med {{has}} er der for lidt tilbage til macOS og dine apps. Disse virker i stedet:",
+      "othersNone": "Disse virker i stedet:",
+      "ollama": "Ollama",
+      "ollamaLine": "En mindre model efter eget valg, på denne Mac",
+      "ownKey": "Din egen nøgle",
+      "ownKeyLine": "Claude eller GPT. Transskriptionen sendes til den udbyder.",
+      "where": "Vælg en senere under Modeller → Sprogmodel.",
+      "notNow": "Ikke nu",
+      "downloadAnyway": "Download alligevel",
+      "retry": "Prøv igen"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Efter en huddle poster Sokki resuméet i huddlens tråd, fra din konto, med transskriptionen som fil.",
+      "slackConnect": "Forbind Slack",
+      "slackWaiting": "Venter på Slack i din browser…",
+      "slackCancel": "Annuller",
+      "slackConnected": "Forbundet til {{team}}.",
+      "slackPost": "Post i tråden efter hver huddle",
+      "slackDisconnect": "Afbryd forbindelse",
+      "slackFailed": "Kunne ikke forbinde: {{error}}",
       "footer": "Sidefod",
       "footerDescription": "Står under hvert resumé:",
       "footerSupporters": "Med en støtte på 20 € eller mere kan du slå den fra.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Start optagelse",
+      "autoStart": "Optag samtaler af sig selv",
+      "autoStartDescription": "Uden opkald: starter, når Sokki hører din stemme, stopper efter 2 minutters stilhed.",
+      "autoRecent": "For nylig startet af sig selv",
+      "autoToday": "I dag, {{time}}",
+      "autoYesterday": "I går, {{time}}",
+      "autoUntitled": "Samtale",
+      "autoRecording": "optager",
+      "autoDeleted": "slettet, for kort",
+      "autoStopped": "stoppet af dig",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Påmind mig før møder",
+      "remindersDescription": "Et minut før hvert kalendermøde med link eller andre personer: deltag og optag med ét klik. Luk påmindelsen for at springe over.",
+      "remindersNoAccess": "Sokki kan ikke læse Mac'ens kalender endnu.",
+      "remindersAllow": "Tillad kalender",
+      "remindersDenied": "Kalenderadgang er slået fra for Sokki i Systemindstillinger.",
+      "remindersOpenSettings": "Åbn Systemindstillinger"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Kopiér resumé",
+      "savePage": "Gem som webside",
+      "savePageHint": "Titel, dato og resumé i én fil, der åbner i enhver browser. Ingen transskription.",
+      "saved": "Gemt",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Møde",
+    "startWithScreen": "Møde med skærm",
+    "screenVideo": "Skærmvideo",
+    "screenNotAllowed": "Tillad Skærmoptagelse for Sokki i Systemindstillinger, og åbn så Sokki igen.",
+    "prompt": {
+      "now": "nu",
+      "autoTitle": "Optager af sig selv",
+      "autoSwitch": "Autostart",
+      "close": "Luk",
+      "startedTitle": "Opkald i {{app}}",
+      "startedHint": "Fortæl alle, at du optager.",
+      "screen": "Optag også skærmen",
+      "notNow": "Ikke nu",
+      "record": "Optag",
+      "endedTitle": "Opkaldet i {{app}} er slut",
+      "endedHint": "Stop optagelsen?",
+      "keep": "Fortsæt optagelsen",
+      "stop": "Stop"
+    },
+    "group": {
+      "today": "I dag",
+      "todayOn": "I dag, {{date}}",
+      "yesterday": "I går",
+      "yesterdayOn": "I går, {{date}}",
+      "more": "Mere",
+      "show": "Vis i Finder",
+      "liveHint": "Teksten kan komme op til 25 sekunder bagefter."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Dine noter kommer ca. 3 minutter efter, du har lagt på.",
+    "sample": {
+      "tag": "Eksempel",
+      "place": "Eksempel",
+      "title": "Eksempelmøde",
+      "cardTitle": "Intet møde i dag? Hør et eksempel.",
+      "body": "Et to minutters opkald mellem tre opdigtede personer. Sokki afspiller det højt og tager noter, som om du var med: hvad der blev sagt, hvem der sagde det, og et resumé.",
+      "play": "Afspil eksempelmøde",
+      "length": "2 min · afspilles højt",
+      "waiting": "Klar, når resumémodellen er hentet · {{percent}} % af {{total}}",
+      "needsModel": "Eksemplet kræver en resumémodel.",
+      "setUp": "Konfigurer",
+      "playing": "Eksempelopkald · {{at}} af {{length}}",
+      "stop": "Stop eksemplet",
+      "live": "Sokki skriver med, mens den lytter. Hvem der sagde hvad, og resuméet, kommer, når opkaldet slutter.",
+      "listening": "Lytter…",
+      "soon": "Eksemplets noter kommer om ca. 2 minutter."
+    },
+    "mail": {
+      "title": "Noter på mail",
+      "auto": "Send til alle efter hvert møde",
+      "autoHint": "Resumé og opgaver, ingen transskription, til alle, der var med.",
+      "noCalendar": "Sokki kan ikke læse din kalender: Systemindstillinger › Anonymitet og sikkerhed › Kalendere.",
+      "objections": "Ingen mail til",
+      "remove": "Fjern",
+      "addPlaceholder": "navn@firma.dk",
+      "add": "+ Adresse",
+      "send": "Send til alle",
+      "sending": "Sender …",
+      "sent": "Sendt til {{count}}",
+      "sentTo": "Sendt til {{names}}",
+      "sendHint": "Resumé, beslutninger og opgaver til {{names}}, fra din postkasse.",
+      "problem": {
+        "no_summary": "Intet resumé endnu.",
+        "calendar_not_asked": "Første gang du sender, beder Sokki om adgang til din kalender.",
+        "calendar_denied": "Sokki må ikke læse kalenderen. Tillad det i Systemindstillinger › Anonymitet og sikkerhed › Kalendere.",
+        "no_event": "Ingen kalenderbegivenhed for dette møde.",
+        "no_recipients": "Ingen i begivenheden ud over dig.",
+        "no_people": "Ingen, der talte, har et navn og en adresse endnu. Navngiv talerne."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki beder Google om lov til at sende e-mail på dine vegne og se din adresse. Sokki kan ikke læse din post. Noterne går fra denne Mac direkte til Gmail.",
+      "gmailConnect": "Forbind",
+      "gmailWaiting": "Venter på Google …",
+      "gmailDisconnect": "Afbryd forbindelse",
+      "gmailContinue": "Fortsæt til Google",
+      "cancel": "Annuller"
+    },
     "notes": {
       "label": "Dine noter",
       "placeholder": "Skriv dine noter. Sokki tilføjer det, der blev sagt.",
@@ -1188,15 +1357,23 @@
         "summary": "AI-resumé",
         "transcript": "Transskription"
       }
+    },
+    "reminder": {
+      "record": "Optag",
+      "joinLabel": "Deltag i {{service}} og optag med Sokki",
+      "recordLabel": "Optag med Sokki",
+      "running": "{{since}} min inde · {{left}} min tilbage",
+      "settings": "Påmindelsesindstillinger"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Støt",
+      "dictations": "Diktater",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} timer med Sokki",
+      "body": "Så meget har Sokki skrevet ned for dig, alt sammen på denne Mac. Sokki forbliver gratis, og jeg bygger det med AI. Hvis det var det værd for dig, så giv mig et par tokens, så jeg kan bygge videre! – Robin",
+      "sponsor": "Donér tokens",
+      "save": "Gem billede",
+      "saved": "Gemt",
+      "notNow": "Ikke nu",
+      "pictureHours": "{{hours}} timer",
+      "pictureLine": "transskriberet på min Mac med Sokki"
+    },
+    "star": {
+      "title": "Kan du lide Sokki?",
+      "body": "En stjerne på GitHub hjælper andre med at finde det.",
+      "star": "Giv en stjerne på GitHub",
+      "notNow": "Ikke nu",
+      "close": "Luk"
+    },
+    "phoneCard": {
+      "title": "Sokki på din telefon også",
+      "body": "Optag rummet, og diktér i enhver app. Noterne lander her på din Mac.",
+      "scan": "Scan med telefonens kamera",
+      "copy": "Kopiér link",
+      "copied": "Kopieret",
+      "email": "Mail det til mig",
+      "notNow": "Ikke nu",
+      "mailSubject": "Sokki til din telefon",
+      "mailBody": "Åbn dette på din telefon for at få Sokki:"
+    },
+    "bar": {
+      "idle": "Optager ikke",
+      "noSpeech": "Ingen tale, intet gemt.",
+      "more": "Flere optagelser",
+      "recordVideo": "Optag video",
+      "transcribeFile": "Transskribér fil…",
+      "stop": "Stop",
+      "mic": "Mikrofon",
+      "noSound": "Sokki hører intet fra {{app}}.",
+      "micSilent": "Sokki hører ingen tale fra »{{mic}}«. Rigtig mikrofon?",
+      "micSilentUnnamed": "Sokki hører ingen tale fra din mikrofon. Rigtig mikrofon?",
+      "switchMic": "Skift mikrofon",
+      "noOtherMic": "Ingen anden mikrofon fundet",
+      "hideHint": "Skjul",
+      "switchFailed": "Kunne ikke skifte mikrofon"
+    },
+    "dictations": {
+      "title": "Diktater",
+      "description": "Det, du har dikteret i andre apps.",
+      "copy": "Kopiér",
+      "show": "Vis i Finder",
+      "tip": "Dine diktater ligger nu under Diktater.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Alt på denne Mac, {{size}}.",
+      "hoursTile": "timer transskriberet",
+      "words": "ord dikteret",
+      "meetings": "møder",
+      "latest": "Seneste",
+      "sharing": "Deling",
+      "change": "Skift",
+      "shareImprove": "Du deler fejl og brug under et tilfældigt ID. Ingen optagelser.",
+      "shareNothing": "Du deler intet.",
+      "shareAll": "Du deler alle dine optagelser.",
+      "emptyTitle": "Intet transskriberet endnu.",
+      "emptyLine": "Alt, du optager, bliver på denne Mac.",
+      "twoWays": "To måder",
+      "dictateTitle": "Diktér i enhver app",
+      "dictateLine": "Teksten lander, hvor du skriver.",
+      "meetingTitle": "Optag et møde",
+      "meetingLine": "Sokki skriver det ned og opsummerer det.",
+      "cancel": "Annuller",
+      "space": "Mellemrum"
+    },
+    "message": {
+      "later": "Senere",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

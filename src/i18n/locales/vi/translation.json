@@ -87,7 +87,37 @@
       "hintBoth": "Hãy cho phép cả hai để tiếp tục",
       "hintMicrophone": "Hãy cho phép micrô để tiếp tục",
       "welcomeBack": "Chào mừng bạn quay lại. Tiếp tục từ chỗ bạn đã dừng.",
-      "relaunch": "Phím tắt không phản hồi sau bước này? <relaunch>Khởi chạy lại Sokki</relaunch> và bạn sẽ quay lại đúng chỗ này."
+      "relaunch": "Phím tắt không phản hồi sau bước này? <relaunch>Khởi chạy lại Sokki</relaunch> và bạn sẽ quay lại đúng chỗ này.",
+      "title_one": "Một quyền nữa là xong",
+      "title_two": "Hai quyền nữa là xong",
+      "title_three": "Ba quyền nữa là xong",
+      "title_four": "Bốn quyền nữa là xong",
+      "forBoth": "Cho đọc chính tả và cuộc họp.",
+      "forDictation": "Cho đọc chính tả.",
+      "forMeetings": "Cho cuộc họp.",
+      "hint_three": "Cho phép cả ba để tiếp tục",
+      "hint_four": "Cho phép cả bốn để tiếp tục",
+      "asked": "Đã hỏi",
+      "systemSound": {
+        "name": "Âm thanh hệ thống",
+        "why": "Để ghi chú có đủ mọi người trong cuộc gọi."
+      },
+      "screen": {
+        "name": "Màn hình",
+        "why": "Để ghi màn hình cùng cuộc họp, khi bạn muốn.",
+        "reopen": "Sau quyền Màn hình, macOS sẽ mở lại Sokki. Bạn sẽ quay lại đây."
+      },
+      "optional": "Tùy chọn",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Gửi ghi chú cho mọi người sau cuộc họp.",
+        "connect": "Kết nối",
+        "connectGmail": "Kết nối Gmail",
+        "connected": "Đã kết nối",
+        "inBrowser": "Hoàn tất trong trình duyệt. Google có thể báo Sokki chưa được xác minh.",
+        "without": "Tiếp tục mà không kết nối",
+        "noticeSend": "Sokki xin Google quyền gửi email thay bạn và xem địa chỉ của bạn. Sokki không thể đọc thư của bạn. Ghi chú đi thẳng từ Mac này đến Gmail."
+      }
     },
     "shell": {
       "back": "Quay lại",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Không hoạt động? <guide>Hướng dẫn thiết lập Linux</guide>",
       "done": "Không hoạt động trong các ứng dụng khác? <guide>Hướng dẫn thiết lập Linux</guide>"
+    },
+    "purpose": {
+      "title": "Bạn sẽ dùng Sokki để làm gì?",
+      "dictation": "Đọc chính tả",
+      "meetings": "Cuộc họp",
+      "asksFor": "Cần quyền",
+      "later": "Mục nào bạn bỏ qua sẽ được hỏi khi bạn dùng lần đầu.",
+      "pickOne": "Chọn ít nhất một mục để tiếp tục"
+    },
+    "summary": {
+      "title": "Ghi chú cho cuộc họp",
+      "subtitle": "Sau mỗi cuộc họp, một mô hình ngôn ngữ viết bản tóm tắt, quyết định và việc cần làm.",
+      "local": "Chạy trên Mac này. Cuộc họp của bạn không bao giờ rời khỏi máy.",
+      "memoryLabel": "Bộ nhớ",
+      "memory": "Cần khoảng {{needs}}. Mac của bạn có {{has}}.",
+      "memoryUnknown": "Cần khoảng {{needs}}.",
+      "noBuiltin": "Mac này không chạy được mô hình tích hợp.",
+      "notesLabel": "Ghi chú",
+      "notesWhen": "Khoảng 3 phút sau khi bạn gác máy",
+      "downloading": "{{percent}}% · {{done}} / {{total}}",
+      "background": "Tải xuống trong nền",
+      "ready": "Trên Mac này",
+      "othersSmall": "Với {{has}}, macOS và các ứng dụng của bạn sẽ còn quá ít bộ nhớ. Bạn có thể dùng:",
+      "othersNone": "Bạn có thể dùng:",
+      "ollama": "Ollama",
+      "ollamaLine": "Một mô hình nhỏ hơn tùy bạn chọn, trên Mac này",
+      "ownKey": "Khóa của riêng bạn",
+      "ownKeyLine": "Claude hoặc GPT. Bản ghi được gửi đến nhà cung cấp đó.",
+      "where": "Chọn sau trong Mô hình → Mô hình ngôn ngữ.",
+      "notNow": "Để sau",
+      "downloadAnyway": "Vẫn tải xuống",
+      "retry": "Thử lại"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Sau một huddle, Sokki đăng bản tóm tắt vào chuỗi tin nhắn của huddle bằng tài khoản của bạn, kèm bản ghi dưới dạng tệp.",
+      "slackConnect": "Kết nối Slack",
+      "slackWaiting": "Đang chờ Slack trong trình duyệt…",
+      "slackCancel": "Hủy",
+      "slackConnected": "Đã kết nối với {{team}}.",
+      "slackPost": "Đăng vào chuỗi tin nhắn sau mỗi huddle",
+      "slackDisconnect": "Ngắt kết nối",
+      "slackFailed": "Không thể kết nối: {{error}}",
       "footer": "Chân trang",
       "footerDescription": "Xuất hiện dưới mỗi bản tóm tắt:",
       "footerSupporters": "Ủng hộ từ 20 € trở lên là bạn có thể tắt nó.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Bắt đầu ghi",
+      "autoStart": "Tự ghi lại các cuộc trò chuyện",
+      "autoStartDescription": "Không cần cuộc gọi: bắt đầu khi Sokki nghe thấy giọng bạn, dừng sau 2 phút im lặng.",
+      "autoRecent": "Gần đây tự bắt đầu",
+      "autoToday": "Hôm nay, {{time}}",
+      "autoYesterday": "Hôm qua, {{time}}",
+      "autoUntitled": "Cuộc trò chuyện",
+      "autoRecording": "đang ghi",
+      "autoDeleted": "đã xóa, quá ngắn",
+      "autoStopped": "bạn đã dừng",
+      "autoMinutes_one": "{{count}} phút",
+      "autoMinutes_other": "{{count}} phút",
+      "reminders": "Nhắc tôi trước cuộc họp",
+      "remindersDescription": "Một phút trước mỗi cuộc họp trong lịch có liên kết hoặc người khác: tham gia và ghi âm chỉ với một cú nhấp. Đóng lời nhắc để bỏ qua.",
+      "remindersNoAccess": "Sokki chưa thể đọc lịch của Mac.",
+      "remindersAllow": "Cho phép lịch",
+      "remindersDenied": "Quyền truy cập lịch của Sokki đang tắt trong Cài đặt hệ thống.",
+      "remindersOpenSettings": "Mở Cài đặt hệ thống"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Sao chép bản tóm tắt",
+      "savePage": "Lưu thành trang web",
+      "savePageHint": "Tiêu đề, ngày và bản tóm tắt trong một tệp, mở được bằng mọi trình duyệt. Không kèm bản ghi.",
+      "saved": "Đã lưu",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Cuộc họp",
+    "startWithScreen": "Cuộc họp kèm màn hình",
+    "screenVideo": "Video màn hình",
+    "screenNotAllowed": "Cho phép Sokki Ghi màn hình trong Cài đặt hệ thống, rồi mở lại Sokki.",
+    "prompt": {
+      "now": "vừa xong",
+      "autoTitle": "Đang tự ghi",
+      "autoSwitch": "Tự bắt đầu",
+      "close": "Đóng",
+      "startedTitle": "Cuộc gọi trong {{app}}",
+      "startedHint": "Hãy báo cho mọi người biết bạn đang ghi.",
+      "screen": "Ghi cả màn hình",
+      "notNow": "Để sau",
+      "record": "Ghi",
+      "endedTitle": "Cuộc gọi trong {{app}} đã kết thúc",
+      "endedHint": "Dừng ghi?",
+      "keep": "Tiếp tục ghi",
+      "stop": "Dừng"
+    },
+    "group": {
+      "today": "Hôm nay",
+      "todayOn": "Hôm nay, {{date}}",
+      "yesterday": "Hôm qua",
+      "yesterdayOn": "Hôm qua, {{date}}",
+      "more": "Thêm",
+      "show": "Hiện trong Finder",
+      "liveHint": "Văn bản có thể xuất hiện chậm tới 25 giây."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Ghi chú sẽ đến khoảng 3 phút sau khi bạn gác máy.",
+    "sample": {
+      "tag": "Mẫu",
+      "place": "Mẫu",
+      "title": "Cuộc họp mẫu",
+      "cardTitle": "Hôm nay không có cuộc họp? Nghe thử một cuộc mẫu.",
+      "body": "Cuộc gọi hai phút giữa ba người hư cấu. Sokki phát to thành tiếng và ghi chú như thể bạn đang tham gia: ai nói gì, nói những gì, và một bản tóm tắt.",
+      "play": "Phát cuộc họp mẫu",
+      "length": "2 phút · phát thành tiếng",
+      "waiting": "Sẵn sàng khi có mô hình tóm tắt · {{percent}}% của {{total}}",
+      "needsModel": "Bản mẫu cần một mô hình tóm tắt.",
+      "setUp": "Thiết lập",
+      "playing": "Cuộc gọi mẫu · {{at}} / {{length}}",
+      "stop": "Dừng bản mẫu",
+      "live": "Sokki ghi lại trong khi nghe. Ai nói gì và bản tóm tắt sẽ có khi cuộc gọi kết thúc.",
+      "listening": "Đang nghe…",
+      "soon": "Ghi chú của bản mẫu sẽ đến trong khoảng 2 phút."
+    },
+    "mail": {
+      "title": "Ghi chú qua email",
+      "auto": "Gửi cho mọi người sau mỗi cuộc họp",
+      "autoHint": "Bản tóm tắt và việc cần làm, không kèm bản ghi, gửi đến mọi người đã tham dự.",
+      "noCalendar": "Sokki không đọc được lịch của bạn: Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Lịch.",
+      "objections": "Không gửi cho",
+      "remove": "Xóa",
+      "addPlaceholder": "name@company.com",
+      "add": "+ Địa chỉ",
+      "send": "Gửi cho mọi người",
+      "sending": "Đang gửi…",
+      "sent": "Đã gửi cho {{count}} người",
+      "sentTo": "Đã gửi cho {{names}}",
+      "sendHint": "Bản tóm tắt, quyết định và việc cần làm gửi cho {{names}}, từ hộp thư của bạn.",
+      "problem": {
+        "no_summary": "Chưa có bản tóm tắt.",
+        "calendar_not_asked": "Lần đầu bạn gửi, Sokki sẽ xin quyền truy cập lịch.",
+        "calendar_denied": "Sokki không được phép đọc lịch. Hãy cho phép trong Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Lịch.",
+        "no_event": "Không có sự kiện lịch nào cho cuộc họp này.",
+        "no_recipients": "Sự kiện không có ai ngoài bạn.",
+        "no_people": "Chưa ai trong số người nói có tên và địa chỉ. Hãy đặt tên cho người nói."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki xin Google quyền gửi email thay bạn và xem địa chỉ của bạn. Sokki không thể đọc thư của bạn. Ghi chú đi thẳng từ Mac này đến Gmail.",
+      "gmailConnect": "Kết nối",
+      "gmailWaiting": "Đang chờ Google…",
+      "gmailDisconnect": "Ngắt kết nối",
+      "gmailContinue": "Tiếp tục với Google",
+      "cancel": "Hủy"
+    },
     "notes": {
       "label": "Ghi chú của bạn",
       "placeholder": "Gõ ghi chú. Sokki bổ sung những gì đã nói.",
@@ -1188,15 +1357,23 @@
         "summary": "Tóm tắt AI",
         "transcript": "Bản ghi"
       }
+    },
+    "reminder": {
+      "record": "Ghi âm",
+      "joinLabel": "Tham gia {{service}} và ghi âm với Sokki",
+      "recordLabel": "Ghi âm với Sokki",
+      "running": "đã {{since}} phút · còn {{left}} phút",
+      "settings": "Cài đặt nhắc nhở"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Ủng hộ",
+      "dictations": "Đọc chính tả",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} giờ cùng Sokki",
+      "body": "Đó là thời lượng Sokki đã ghi lại cho bạn, tất cả trên Mac này. Sokki vẫn miễn phí, và tôi xây dựng nó bằng AI. Nếu thấy đáng, hãy tặng tôi ít token để tiếp tục phát triển nhé! – Robin",
+      "sponsor": "Tặng token",
+      "save": "Lưu ảnh",
+      "saved": "Đã lưu",
+      "notNow": "Để sau",
+      "pictureHours": "{{hours}} giờ",
+      "pictureLine": "được chép lời trên Mac của tôi với Sokki"
+    },
+    "star": {
+      "title": "Bạn thích Sokki?",
+      "body": "Một ngôi sao trên GitHub giúp người khác tìm thấy Sokki.",
+      "star": "Gắn sao trên GitHub",
+      "notNow": "Để sau",
+      "close": "Đóng"
+    },
+    "phoneCard": {
+      "title": "Sokki trên cả điện thoại",
+      "body": "Ghi âm cuộc trò chuyện tại chỗ và đọc chính tả trong mọi ứng dụng. Ghi chú về đây, trên Mac của bạn.",
+      "scan": "Quét bằng camera điện thoại",
+      "copy": "Sao chép liên kết",
+      "copied": "Đã sao chép",
+      "email": "Gửi email cho tôi",
+      "notNow": "Để sau",
+      "mailSubject": "Sokki cho điện thoại của bạn",
+      "mailBody": "Mở liên kết này trên điện thoại để tải Sokki:"
+    },
+    "bar": {
+      "idle": "Không ghi",
+      "noSpeech": "Không có giọng nói, không lưu gì.",
+      "more": "Cách ghi khác",
+      "recordVideo": "Quay video",
+      "transcribeFile": "Chép lời tệp…",
+      "stop": "Dừng",
+      "mic": "Micrô",
+      "noSound": "Sokki không nghe thấy gì từ {{app}}.",
+      "micSilent": "Sokki không nghe thấy giọng nói từ “{{mic}}”. Đúng micrô chưa?",
+      "micSilentUnnamed": "Sokki không nghe thấy giọng nói từ micrô của bạn. Đúng micrô chưa?",
+      "switchMic": "Đổi micrô",
+      "noOtherMic": "Không tìm thấy micrô nào khác",
+      "hideHint": "Ẩn",
+      "switchFailed": "Không thể đổi micrô"
+    },
+    "dictations": {
+      "title": "Đọc chính tả",
+      "description": "Những gì bạn đọc chính tả trong các ứng dụng khác.",
+      "copy": "Sao chép",
+      "show": "Hiện trong Finder",
+      "tip": "Các bản đọc chính tả giờ nằm trong mục Đọc chính tả.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Tất cả trên Mac này, {{size}}.",
+      "hoursTile": "giờ đã chép lời",
+      "words": "từ đã đọc chính tả",
+      "meetings": "cuộc họp",
+      "latest": "Gần đây",
+      "sharing": "Chia sẻ",
+      "change": "Thay đổi",
+      "shareImprove": "Bạn chia sẻ lỗi và dữ liệu sử dụng dưới một ID ngẫu nhiên. Không có bản ghi âm.",
+      "shareNothing": "Bạn không chia sẻ gì.",
+      "shareAll": "Bạn chia sẻ mọi bản ghi âm.",
+      "emptyTitle": "Chưa chép lời gì.",
+      "emptyLine": "Mọi thứ bạn ghi đều ở lại trên Mac này.",
+      "twoWays": "Hai cách",
+      "dictateTitle": "Đọc chính tả trong mọi ứng dụng",
+      "dictateLine": "Văn bản hiện ra ngay chỗ bạn gõ.",
+      "meetingTitle": "Ghi một cuộc họp",
+      "meetingLine": "Sokki ghi lại và tóm tắt.",
+      "cancel": "Hủy",
+      "space": "Phím cách"
+    },
+    "message": {
+      "later": "Để sau",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

@@ -86,6 +86,60 @@ pub fn meeting_prompt_answer(answer: String) -> Result<(), String> {
     Ok(())
 }
 
+/// A click in the meeting reminder (`meeting/reminder.rs`): "join",
+/// "record", "close" or "settings" for the row `key`. Off the main thread:
+/// starting the recording must never wait for the window.
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_reminder_action(
+    app: AppHandle,
+    key: String,
+    action: String,
+) -> Result<(), String> {
+    #[cfg(target_os = "macos")]
+    {
+        tokio::task::spawn_blocking(move || meeting::reminder::act(&app, &key, &action))
+            .await
+            .map_err(|e| e.to_string())?
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (app, key, action);
+        Err("meeting reminders need the Mac calendar".into())
+    }
+}
+
+/// The Mac calendar access for the reminder switch: "allowed",
+/// "not_determined", "denied", "restricted" or "write_only". `ask`: show
+/// macOS's prompt when never asked (after the person turned the switch on).
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_calendar_access(ask: bool) -> Result<String, String> {
+    #[cfg(target_os = "macos")]
+    {
+        use meeting::calendar::{self, CalendarAccess};
+        let access = tokio::task::spawn_blocking(move || match calendar::access() {
+            CalendarAccess::NotDetermined if ask => calendar::request(),
+            other => other,
+        })
+        .await
+        .map_err(|e| e.to_string())?;
+        Ok(match access {
+            CalendarAccess::Allowed => "allowed",
+            CalendarAccess::NotDetermined => "not_determined",
+            CalendarAccess::Denied => "denied",
+            CalendarAccess::Restricted => "restricted",
+            CalendarAccess::WriteOnly => "write_only",
+        }
+        .into())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = ask;
+        Ok("restricted".into())
+    }
+}
+
 /// Phone link pairing details for the settings page.
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -331,6 +385,21 @@ pub async fn meeting_mail_send(
     id: String,
 ) -> Result<crate::meeting::store::Mailed, String> {
     tokio::task::spawn_blocking(move || crate::meeting::mail::send(&app, &id, false))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Sends the meeting's notes to these addresses only: people named after
+/// the notes went out ("Nachsenden").
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_mail_send_to(
+    app: AppHandle,
+    id: String,
+    emails: Vec<String>,
+) -> Result<crate::meeting::store::Mailed, String> {
+    tokio::task::spawn_blocking(move || crate::meeting::mail::send_to(&app, &id, &emails))
         .await
         .map_err(|e| e.to_string())?
 }
@@ -944,6 +1013,43 @@ pub async fn name_voice(
     .map_err(|e| format!("{e:#}"))
 }
 
+/// Before a speaker is given to someone Sokki knows: keeps the meeting for
+/// "Rückgängig", checks the voice against everyone else Sokki knows, and
+/// adds it to the person only when it can't be mistaken for anyone else.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn learn_voice_sample(
+    app: AppHandle,
+    id: String,
+    speaker: String,
+    name: String,
+) -> Result<crate::meeting::voice_types::VoiceSampleCheck, String> {
+    tokio::task::spawn_blocking(move || {
+        meeting::voices::learn_voice_sample(&app, &id, &speaker, &name)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| format!("{e:#}"))
+}
+
+/// Undoes the last naming of `speaker` as `name` in meeting `id`: the note
+/// and the speakers as they were, and the voice sample it added.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_naming(
+    app: AppHandle,
+    id: String,
+    speaker: String,
+    name: String,
+) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::voices::undo_naming(&app, &id, &speaker, &name))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
 /// A person's email addresses (empty when Sokki knows none).
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -1276,6 +1382,24 @@ pub async fn name_voice(
     _emails: Vec<String>,
     _consent: bool,
 ) -> Result<u32, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn learn_voice_sample(
+    _id: String,
+    _speaker: String,
+    _name: String,
+) -> Result<crate::meeting::voice_types::VoiceSampleCheck, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_naming(_id: String, _speaker: String, _name: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

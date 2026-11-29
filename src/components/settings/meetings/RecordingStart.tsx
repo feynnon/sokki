@@ -1,5 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import {
   commands,
   type AutoStart,
@@ -47,7 +48,99 @@ export const RecordingStart: React.FC<{
         grouped
       />
       {recent.length > 0 && <Recent recent={recent} />}
+      <Reminders meetingSettings={meetingSettings} save={save} />
     </SettingsGroup>
+  );
+};
+
+/** Where the reminder's gear lands (meeting/reminder.rs). */
+export const REMINDERS_ANCHOR = "meeting-reminders-setting";
+
+/**
+ * "Remind me before meetings" (canvas 1N): on by default, but it works only
+ * with the Mac calendar. Turning it on asks macOS once; without access a
+ * line says so, with the one button that fixes it.
+ */
+const Reminders: React.FC<{
+  meetingSettings: MeetingSettingsType;
+  save: (patch: Partial<MeetingSettingsType>) => Promise<void>;
+}> = ({ meetingSettings, save }) => {
+  const { t } = useTranslation();
+  const [access, setAccess] = useState<string | null>(null);
+  const [flash, setFlash] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const check = (ask: boolean) =>
+    commands
+      .meetingCalendarAccess(ask)
+      .then((r) => setAccess(r.status === "ok" ? r.data : null))
+      .catch(() => setAccess(null));
+  useEffect(() => {
+    void check(false);
+  }, []);
+  // Arrived from the reminder's gear: scroll to the switch and mark it,
+  // whether this page was open already ("sokki-focus-reminders") or opens
+  // for it (the hash).
+  useEffect(() => {
+    const focus = () => {
+      ref.current?.scrollIntoView({ block: "center" });
+      setFlash(true);
+      if (window.location.hash)
+        history.replaceState(null, "", window.location.pathname);
+    };
+    if (window.location.hash.includes(REMINDERS_ANCHOR)) focus();
+    window.addEventListener("sokki-focus-reminders", focus);
+    return () => window.removeEventListener("sokki-focus-reminders", focus);
+  }, []);
+  useEffect(() => {
+    if (!flash) return;
+    const id = window.setTimeout(() => setFlash(false), 1800);
+    return () => window.clearTimeout(id);
+  }, [flash]);
+  const on = meetingSettings.reminders_enabled;
+  const missing = on && access !== null && access !== "allowed";
+  return (
+    <div
+      ref={ref}
+      id={REMINDERS_ANCHOR}
+      className={`rounded-lg transition-shadow duration-500 ${
+        flash ? "ring-2 ring-logo-primary ring-inset" : ""
+      }`}
+    >
+      <ToggleSwitch
+        checked={on}
+        onChange={(v) => {
+          void save({ reminders_enabled: v });
+          if (v) void check(true);
+        }}
+        label={t("meetings.settings.reminders")}
+        description={t("meetings.settings.remindersDescription")}
+        grouped
+      />
+      {missing && (
+        <div className="flex items-center gap-3 px-4 pb-3 text-[12.5px] leading-[18px] text-ink-3">
+          <span className="min-w-0 flex-1">
+            {access === "denied"
+              ? t("meetings.settings.remindersDenied")
+              : t("meetings.settings.remindersNoAccess")}
+          </span>
+          <button
+            type="button"
+            className="shrink-0 rounded-md px-2 py-1 font-medium text-logo-primary hover:bg-logo-primary/10"
+            onClick={() =>
+              access === "not_determined"
+                ? void check(true)
+                : void openUrl(
+                    "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
+                  )
+            }
+          >
+            {access === "not_determined"
+              ? t("meetings.settings.remindersAllow")
+              : t("meetings.settings.remindersOpenSettings")}
+          </button>
+        </div>
+      )}
+    </div>
   );
 };
 

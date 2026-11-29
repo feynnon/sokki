@@ -87,7 +87,37 @@
       "hintBoth": "Permeteu-los tots dos per continuar",
       "hintMicrophone": "Permeteu el micròfon per continuar",
       "welcomeBack": "Us donem la benvinguda de nou. Continuem on ho havíeu deixat.",
-      "relaunch": "La drecera no respon després d'això? <relaunch>Reinicieu el Sokki</relaunch> i tornareu a aparèixer just aquí."
+      "relaunch": "La drecera no respon després d'això? <relaunch>Reinicieu el Sokki</relaunch> i tornareu a aparèixer just aquí.",
+      "title_one": "Un permís i ja està",
+      "title_two": "Dos permisos i ja està",
+      "title_three": "Tres permisos i ja està",
+      "title_four": "Quatre permisos i ja està",
+      "forBoth": "Per al dictat i les reunions.",
+      "forDictation": "Per al dictat.",
+      "forMeetings": "Per a les reunions.",
+      "hint_three": "Permet-los tots tres per continuar",
+      "hint_four": "Permet-los tots quatre per continuar",
+      "asked": "Demanat",
+      "systemSound": {
+        "name": "So del sistema",
+        "why": "Perquè les teves notes incloguin tothom de la trucada."
+      },
+      "screen": {
+        "name": "Pantalla",
+        "why": "Per gravar la pantalla amb una reunió, quan tu vulguis.",
+        "reopen": "Després de Pantalla, el macOS torna a obrir el Sokki. Tornes aquí."
+      },
+      "optional": "Opcional",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Envia les notes a tothom després de la reunió.",
+        "connect": "Connecta",
+        "connectGmail": "Connecta el Gmail",
+        "connected": "Connectat",
+        "inBrowser": "Acaba al navegador. És possible que Google digui que el Sokki encara no està verificat.",
+        "without": "Continua sense",
+        "noticeSend": "El Sokki demana a Google enviar correus en nom teu i veure la teva adreça. El Sokki no pot llegir el teu correu. Les notes van d’aquest Mac directament al Gmail."
+      }
     },
     "shell": {
       "back": "Enrere",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "No funciona? <guide>Guia de configuració per a Linux</guide>",
       "done": "No funciona a altres aplicacions? <guide>Guia de configuració per a Linux</guide>"
+    },
+    "purpose": {
+      "title": "Per a què faràs servir el Sokki?",
+      "dictation": "Dictat",
+      "meetings": "Reunions",
+      "asksFor": "Demana",
+      "later": "El que ometis es demanarà el primer cop que ho facis servir.",
+      "pickOne": "Tria’n almenys un per continuar"
+    },
+    "summary": {
+      "title": "Notes de les teves reunions",
+      "subtitle": "Després de cada reunió, un model de llenguatge escriu el resum, les decisions i les tasques.",
+      "local": "Funciona en aquest Mac. Les teves reunions no en surten mai.",
+      "memoryLabel": "Memòria",
+      "memory": "Necessita uns {{needs}}. El teu Mac en té {{has}}.",
+      "memoryUnknown": "Necessita uns {{needs}}.",
+      "noBuiltin": "Aquest Mac no pot executar el model integrat.",
+      "notesLabel": "Notes",
+      "notesWhen": "Uns 3 minuts després de penjar",
+      "downloading": "{{percent}} % · {{done}} de {{total}}",
+      "background": "Es baixa en segon pla",
+      "ready": "En aquest Mac",
+      "othersSmall": "Amb {{has}}, en queda massa poc per al macOS i les teves apps. Aquestes opcions funcionen:",
+      "othersNone": "Aquestes opcions funcionen:",
+      "ollama": "Ollama",
+      "ollamaLine": "Un model més petit que triïs tu, en aquest Mac",
+      "ownKey": "La teva pròpia clau",
+      "ownKeyLine": "Claude o GPT. La transcripció va a aquest proveïdor.",
+      "where": "Tria’n un més tard a Models → Model de llenguatge.",
+      "notNow": "Ara no",
+      "downloadAnyway": "Baixa igualment",
+      "retry": "Torna-ho a provar"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Després d’un huddle, el Sokki publica el resum al fil del huddle, des del teu compte, amb la transcripció com a fitxer.",
+      "slackConnect": "Connecta l’Slack",
+      "slackWaiting": "Esperant l’Slack al navegador…",
+      "slackCancel": "Cancel·la",
+      "slackConnected": "Connectat a {{team}}.",
+      "slackPost": "Publica al fil després de cada huddle",
+      "slackDisconnect": "Desconnecta",
+      "slackFailed": "No s’ha pogut connectar: {{error}}",
       "footer": "Peu de pàgina",
       "footerDescription": "Apareix sota cada resum:",
       "footerSupporters": "Amb un suport de 20 € o més la pots desactivar.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Comença a gravar",
+      "autoStart": "Grava converses tot sol",
+      "autoStartDescription": "Sense trucada: comença quan el Sokki sent la teva veu i s’atura després de 2 minuts de silenci.",
+      "autoRecent": "Iniciades soles fa poc",
+      "autoToday": "Avui, {{time}}",
+      "autoYesterday": "Ahir, {{time}}",
+      "autoUntitled": "Conversa",
+      "autoRecording": "gravant",
+      "autoDeleted": "esborrada, massa curta",
+      "autoStopped": "aturada per tu",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Recorda'm abans de les reunions",
+      "remindersDescription": "Un minut abans de cada reunió del calendari amb enllaç o altres persones: uneix-te i enregistra amb un clic. Tanca el recordatori per ometre'l.",
+      "remindersNoAccess": "Sokki encara no pot llegir el calendari del Mac.",
+      "remindersAllow": "Permet el calendari",
+      "remindersDenied": "L'accés al calendari està desactivat per a Sokki a la Configuració del Sistema.",
+      "remindersOpenSettings": "Obre la Configuració del Sistema"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Copia el resum",
+      "savePage": "Desa com a pàgina web",
+      "savePageHint": "Títol, data i resum en un fitxer que s’obre en qualsevol navegador. Sense transcripció.",
+      "saved": "Desat",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Reunió",
+    "startWithScreen": "Reunió amb pantalla",
+    "screenVideo": "Vídeo de la pantalla",
+    "screenNotAllowed": "Permet la gravació de pantalla per al Sokki a Configuració del Sistema i torna a obrir el Sokki.",
+    "prompt": {
+      "now": "ara",
+      "autoTitle": "Gravant tot sol",
+      "autoSwitch": "Inici automàtic",
+      "close": "Tanca",
+      "startedTitle": "Trucada a {{app}}",
+      "startedHint": "Avisa tothom que estàs gravant.",
+      "screen": "Grava també la pantalla",
+      "notNow": "Ara no",
+      "record": "Grava",
+      "endedTitle": "Trucada a {{app}} acabada",
+      "endedHint": "Vols aturar la gravació?",
+      "keep": "Continua gravant",
+      "stop": "Atura"
+    },
+    "group": {
+      "today": "Avui",
+      "todayOn": "Avui, {{date}}",
+      "yesterday": "Ahir",
+      "yesterdayOn": "Ahir, {{date}}",
+      "more": "Més",
+      "show": "Mostra al Finder",
+      "liveHint": "El text apareix amb fins a 25 segons de retard."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Les notes arriben uns 3 minuts després de penjar.",
+    "sample": {
+      "tag": "Exemple",
+      "place": "Exemple",
+      "title": "Reunió d’exemple",
+      "cardTitle": "No tens cap reunió avui? Escolta’n un exemple.",
+      "body": "Una trucada de dos minuts entre tres persones inventades. El Sokki la reprodueix en veu alta i pren notes com si fossis a la trucada: què s’ha dit, qui ho ha dit i un resum.",
+      "play": "Reprodueix la reunió d’exemple",
+      "length": "2 min · sona en veu alta",
+      "waiting": "A punt quan hi hagi el model de resum · {{percent}} % de {{total}}",
+      "needsModel": "L’exemple necessita un model de resum.",
+      "setUp": "Configura",
+      "playing": "Trucada d’exemple · {{at}} de {{length}}",
+      "stop": "Atura l’exemple",
+      "live": "El Sokki escriu mentre escolta. Qui ha dit què i el resum arriben quan acaba la trucada.",
+      "listening": "Escoltant…",
+      "soon": "Les notes de l’exemple arriben d’aquí a uns 2 minuts."
+    },
+    "mail": {
+      "title": "Notes per correu",
+      "auto": "Envia a tothom després de cada reunió",
+      "autoHint": "Resum i tasques, sense transcripció, a tothom qui hi era.",
+      "noCalendar": "El Sokki no pot llegir el teu calendari: Configuració del Sistema › Privacitat i seguretat › Calendaris.",
+      "objections": "Sense correu a",
+      "remove": "Elimina",
+      "addPlaceholder": "nom@empresa.cat",
+      "add": "+ Adreça",
+      "send": "Envia a tothom",
+      "sending": "Enviant…",
+      "sent": "Enviat a {{count}}",
+      "sentTo": "Enviat a {{names}}",
+      "sendHint": "Resum, decisions i tasques a {{names}}, des de la teva bústia.",
+      "problem": {
+        "no_summary": "Encara no hi ha resum.",
+        "calendar_not_asked": "El primer cop que enviïs, el Sokki demanarà accés al teu calendari.",
+        "calendar_denied": "El Sokki no té permís per llegir el calendari. Permet-ho a Configuració del Sistema › Privacitat i seguretat › Calendaris.",
+        "no_event": "No hi ha cap esdeveniment del calendari per a aquesta reunió.",
+        "no_recipients": "A l’esdeveniment no hi ha ningú més que tu.",
+        "no_people": "Ningú que hagi parlat té encara nom i adreça. Posa nom als parlants."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "El Sokki demana a Google enviar correus en nom teu i veure la teva adreça. El Sokki no pot llegir el teu correu. Les notes van d’aquest Mac directament al Gmail.",
+      "gmailConnect": "Connecta",
+      "gmailWaiting": "Esperant Google…",
+      "gmailDisconnect": "Desconnecta",
+      "gmailContinue": "Continua a Google",
+      "cancel": "Cancel·la"
+    },
     "notes": {
       "label": "Les teves notes",
       "placeholder": "Escriu les teves notes. Sokki hi afegeix el que s'ha dit.",
@@ -1188,15 +1357,23 @@
         "summary": "Resum IA",
         "transcript": "Transcripció"
       }
+    },
+    "reminder": {
+      "record": "Enregistra",
+      "joinLabel": "Uneix-te a {{service}} i enregistra amb Sokki",
+      "recordLabel": "Enregistra amb Sokki",
+      "running": "fa {{since}} min · queden {{left}} min",
+      "settings": "Configuració dels recordatoris"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Dona suport",
+      "dictations": "Dictats",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} hores amb el Sokki",
+      "body": "Això és el que el Sokki ha escrit per tu, tot en aquest Mac. El Sokki continua sent gratuït i el construeixo amb IA. Si t’ha valgut la pena, regala’m uns quants tokens per continuar construint-lo! – Robin",
+      "sponsor": "Dona tokens",
+      "save": "Desa la imatge",
+      "saved": "Desada",
+      "notNow": "Ara no",
+      "pictureHours": "{{hours}} hores",
+      "pictureLine": "transcrites al meu Mac amb el Sokki"
+    },
+    "star": {
+      "title": "T’agrada el Sokki?",
+      "body": "Una estrella a GitHub ajuda altres persones a trobar-lo.",
+      "star": "Dona una estrella a GitHub",
+      "notNow": "Ara no",
+      "close": "Tanca"
+    },
+    "phoneCard": {
+      "title": "El Sokki també al mòbil",
+      "body": "Grava la sala i dicta a qualsevol app. Les notes arriben aquí, al teu Mac.",
+      "scan": "Escaneja amb la càmera del mòbil",
+      "copy": "Copia l’enllaç",
+      "copied": "Copiat",
+      "email": "Envia-me’l per correu",
+      "notNow": "Ara no",
+      "mailSubject": "El Sokki per al mòbil",
+      "mailBody": "Obre això al mòbil per obtenir el Sokki:"
+    },
+    "bar": {
+      "idle": "No s’està gravant",
+      "noSpeech": "Sense veu, no s’ha desat res.",
+      "more": "Més gravacions",
+      "recordVideo": "Grava un vídeo",
+      "transcribeFile": "Transcriu un fitxer…",
+      "stop": "Atura",
+      "mic": "Micròfon",
+      "noSound": "El Sokki no sent res de {{app}}.",
+      "micSilent": "El Sokki no sent veu a «{{mic}}». És el micròfon correcte?",
+      "micSilentUnnamed": "El Sokki no sent veu al teu micròfon. És el micròfon correcte?",
+      "switchMic": "Canvia de micròfon",
+      "noOtherMic": "No s’ha trobat cap altre micròfon",
+      "hideHint": "Amaga",
+      "switchFailed": "No s’ha pogut canviar el micròfon"
+    },
+    "dictations": {
+      "title": "Dictats",
+      "description": "El que has dictat en altres apps.",
+      "copy": "Copia",
+      "show": "Mostra al Finder",
+      "tip": "Ara els teus dictats són a Dictats.",
+      "ok": "D’acord"
+    },
+    "home": {
+      "onThisMac": "Tot en aquest Mac, {{size}}.",
+      "hoursTile": "hores transcrites",
+      "words": "paraules dictades",
+      "meetings": "reunions",
+      "latest": "Recent",
+      "sharing": "Compartir",
+      "change": "Canvia",
+      "shareImprove": "Comparteixes errors i ús amb un ID aleatori. Cap gravació.",
+      "shareNothing": "No comparteixes res.",
+      "shareAll": "Comparteixes totes les teves gravacions.",
+      "emptyTitle": "Encara no hi ha res transcrit.",
+      "emptyLine": "Tot el que gravis es queda en aquest Mac.",
+      "twoWays": "Dues maneres",
+      "dictateTitle": "Dicta a qualsevol app",
+      "dictateLine": "El text apareix on escrius.",
+      "meetingTitle": "Grava una reunió",
+      "meetingLine": "El Sokki ho anota i ho resumeix.",
+      "cancel": "Cancel·la",
+      "space": "Espai"
+    },
+    "message": {
+      "later": "Més tard",
+      "ok": "D’acord"
     },
     "developer": {
       "title": "Developer mode",

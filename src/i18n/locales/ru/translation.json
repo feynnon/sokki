@@ -87,7 +87,37 @@
       "hintBoth": "Чтобы продолжить, разрешите оба",
       "hintMicrophone": "Чтобы продолжить, разрешите доступ к микрофону",
       "welcomeBack": "С возвращением. Продолжаем с того места, где вы остановились.",
-      "relaunch": "Сочетание клавиш не реагирует? <relaunch>Перезапустите Sokki</relaunch>, и вы вернётесь прямо сюда."
+      "relaunch": "Сочетание клавиш не реагирует? <relaunch>Перезапустите Sokki</relaunch>, и вы вернётесь прямо сюда.",
+      "title_one": "Одно разрешение, и всё готово",
+      "title_two": "Два разрешения, и всё готово",
+      "title_three": "Три разрешения, и всё готово",
+      "title_four": "Четыре разрешения, и всё готово",
+      "forBoth": "Для диктовки и встреч.",
+      "forDictation": "Для диктовки.",
+      "forMeetings": "Для встреч.",
+      "hint_three": "Чтобы продолжить, разрешите все три",
+      "hint_four": "Чтобы продолжить, разрешите все четыре",
+      "asked": "Запрошено",
+      "systemSound": {
+        "name": "Системный звук",
+        "why": "Чтобы в заметки попали все участники звонка."
+      },
+      "screen": {
+        "name": "Экран",
+        "why": "Чтобы записывать экран во время встречи, когда захотите.",
+        "reopen": "После «Экрана» macOS перезапустит Sokki. Вы вернётесь сюда."
+      },
+      "optional": "Необязательно",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Рассылает заметки всем после встречи.",
+        "connect": "Подключить",
+        "connectGmail": "Подключить Gmail",
+        "connected": "Подключено",
+        "inBrowser": "Завершите в браузере. Google может предупредить, что Sokki ещё не проверен.",
+        "without": "Продолжить без",
+        "noticeSend": "Sokki просит у Google право отправлять письма от вашего имени и видеть ваш адрес. Читать вашу почту Sokki не может. Заметки идут с этого Mac прямо в Gmail."
+      }
     },
     "shell": {
       "back": "Назад",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Не работает? <guide>Руководство по настройке в Linux</guide>",
       "done": "Не работает в других приложениях? <guide>Руководство по настройке в Linux</guide>"
+    },
+    "purpose": {
+      "title": "Для чего вам Sokki?",
+      "dictation": "Диктовка",
+      "meetings": "Встречи",
+      "asksFor": "Запросит",
+      "later": "Пропущенное мы спросим при первом использовании.",
+      "pickOne": "Чтобы продолжить, выберите хотя бы одно"
+    },
+    "summary": {
+      "title": "Заметки к вашим встречам",
+      "subtitle": "После каждой встречи языковая модель пишет сводку, решения и задачи.",
+      "local": "Работает на этом Mac. Ваши встречи никогда его не покидают.",
+      "memoryLabel": "Память",
+      "memory": "Нужно около {{needs}}. На вашем Mac {{has}}.",
+      "memoryUnknown": "Нужно около {{needs}}.",
+      "noBuiltin": "Этот Mac не потянет встроенную модель.",
+      "notesLabel": "Заметки",
+      "notesWhen": "Примерно через 3 минуты после звонка",
+      "downloading": "{{percent}} % · {{done}} из {{total}}",
+      "background": "Загружается в фоне",
+      "ready": "На этом Mac",
+      "othersSmall": "При {{has}} останется слишком мало для macOS и ваших приложений. Вместо этого подойдут:",
+      "othersNone": "Вместо этого подойдут:",
+      "ollama": "Ollama",
+      "ollamaLine": "Модель поменьше на ваш выбор, на этом Mac",
+      "ownKey": "Свой ключ",
+      "ownKeyLine": "Claude или GPT. Расшифровка уходит этому провайдеру.",
+      "where": "Выберите позже в разделе Модели → Языковая модель.",
+      "notNow": "Не сейчас",
+      "downloadAnyway": "Всё равно скачать",
+      "retry": "Повторить"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "После хаддла Sokki публикует сводку в ветке хаддла от вашего имени, с расшифровкой в виде файла.",
+      "slackConnect": "Подключить Slack",
+      "slackWaiting": "Ждём Slack в браузере…",
+      "slackCancel": "Отмена",
+      "slackConnected": "Подключено к {{team}}.",
+      "slackPost": "Публиковать в ветке после каждого хаддла",
+      "slackDisconnect": "Отключить",
+      "slackFailed": "Не удалось подключиться: {{error}}",
       "footer": "Подпись",
       "footerDescription": "Стоит под каждым резюме:",
       "footerSupporters": "При поддержке от 20 € её можно отключить.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Начало записи",
+      "autoStart": "Записывать разговоры автоматически",
+      "autoStartDescription": "Без звонка: начинает, когда Sokki слышит ваш голос, и останавливается после 2 минут тишины.",
+      "autoRecent": "Недавно запущены автоматически",
+      "autoToday": "Сегодня, {{time}}",
+      "autoYesterday": "Вчера, {{time}}",
+      "autoUntitled": "Разговор",
+      "autoRecording": "идёт запись",
+      "autoDeleted": "удалено, слишком коротко",
+      "autoStopped": "остановлено вами",
+      "autoMinutes_one": "{{count}} мин",
+      "autoMinutes_other": "{{count}} мин",
+      "reminders": "Напоминать перед встречами",
+      "remindersDescription": "За минуту до каждой встречи в календаре со ссылкой или другими людьми: войти и записать одним нажатием. Закройте напоминание, чтобы пропустить.",
+      "remindersNoAccess": "Sokki пока не может читать календарь Mac.",
+      "remindersAllow": "Разрешить календарь",
+      "remindersDenied": "Доступ к календарю для Sokki выключен в Системных настройках.",
+      "remindersOpenSettings": "Открыть Системные настройки"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Копировать сводку",
+      "savePage": "Сохранить как веб-страницу",
+      "savePageHint": "Название, дата и сводка в одном файле, который откроется в любом браузере. Без расшифровки.",
+      "saved": "Сохранено",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Встреча",
+    "startWithScreen": "Встреча с экраном",
+    "screenVideo": "Видео экрана",
+    "screenNotAllowed": "Разрешите Sokki запись экрана в Системных настройках, затем снова откройте Sokki.",
+    "prompt": {
+      "now": "сейчас",
+      "autoTitle": "Запись началась сама",
+      "autoSwitch": "Автостарт",
+      "close": "Закрыть",
+      "startedTitle": "Звонок в {{app}}",
+      "startedHint": "Предупредите всех, что ведёте запись.",
+      "screen": "Записывать и экран",
+      "notNow": "Не сейчас",
+      "record": "Записать",
+      "endedTitle": "Звонок в {{app}} завершён",
+      "endedHint": "Остановить запись?",
+      "keep": "Продолжить запись",
+      "stop": "Стоп"
+    },
+    "group": {
+      "today": "Сегодня",
+      "todayOn": "Сегодня, {{date}}",
+      "yesterday": "Вчера",
+      "yesterdayOn": "Вчера, {{date}}",
+      "more": "Ещё",
+      "show": "Показать в Finder",
+      "liveHint": "Текст может отставать до 25 секунд."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Заметки появятся примерно через 3 минуты после звонка.",
+    "sample": {
+      "tag": "Пример",
+      "place": "Пример",
+      "title": "Пример встречи",
+      "cardTitle": "Сегодня нет встреч? Послушайте пример.",
+      "body": "Двухминутный звонок трёх выдуманных людей. Sokki проигрывает его вслух и ведёт заметки, как будто вы участвуете: что сказали, кто сказал, и сводка.",
+      "play": "Воспроизвести пример встречи",
+      "length": "2 мин · звучит вслух",
+      "waiting": "Будет готово, когда загрузится модель для сводок · {{percent}} % из {{total}}",
+      "needsModel": "Для примера нужна модель для сводок.",
+      "setUp": "Настроить",
+      "playing": "Пример звонка · {{at}} из {{length}}",
+      "stop": "Остановить пример",
+      "live": "Sokki пишет, пока слушает. Кто что сказал и сводка появятся после окончания звонка.",
+      "listening": "Слушаю…",
+      "soon": "Заметки к примеру появятся примерно через 2 минуты."
+    },
+    "mail": {
+      "title": "Заметки по почте",
+      "auto": "Отправлять всем после каждой встречи",
+      "autoHint": "Сводка и задачи, без расшифровки, всем участникам.",
+      "noCalendar": "Sokki не может читать ваш календарь: Системные настройки › Конфиденциальность и безопасность › Календари.",
+      "objections": "Не отправлять",
+      "remove": "Удалить",
+      "addPlaceholder": "imya@company.ru",
+      "add": "+ Адрес",
+      "send": "Отправить всем",
+      "sending": "Отправка …",
+      "sent": "Отправлено: {{count}}",
+      "sentTo": "Отправлено: {{names}}",
+      "sendHint": "Сводка, решения и задачи для {{names}}, с вашего почтового ящика.",
+      "problem": {
+        "no_summary": "Сводки пока нет.",
+        "calendar_not_asked": "При первой отправке Sokki запросит доступ к календарю.",
+        "calendar_denied": "Sokki не может читать календарь. Разрешите это в Системные настройки › Конфиденциальность и безопасность › Календари.",
+        "no_event": "Для этой встречи нет события в календаре.",
+        "no_recipients": "В событии никого, кроме вас.",
+        "no_people": "Ни у кого из говоривших пока нет имени и адреса. Назовите спикеров."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki просит у Google право отправлять письма от вашего имени и видеть ваш адрес. Читать вашу почту Sokki не может. Заметки идут с этого Mac прямо в Gmail.",
+      "gmailConnect": "Подключить",
+      "gmailWaiting": "Ждём Google …",
+      "gmailDisconnect": "Отключить",
+      "gmailContinue": "Перейти в Google",
+      "cancel": "Отмена"
+    },
     "notes": {
       "label": "Твои заметки",
       "placeholder": "Пиши заметки. Sokki добавит то, что было сказано.",
@@ -1188,15 +1357,23 @@
         "summary": "ИИ-сводка",
         "transcript": "Расшифровка"
       }
+    },
+    "reminder": {
+      "record": "Записать",
+      "joinLabel": "Войти в {{service}} и записать в Sokki",
+      "recordLabel": "Записать в Sokki",
+      "running": "идёт {{since}} мин · осталось {{left}} мин",
+      "settings": "Настройки напоминаний"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Поддержать",
+      "dictations": "Диктовки",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} ч с Sokki",
+      "body": "Столько Sokki записал за вас, и всё на этом Mac. Sokki остаётся бесплатным, а я делаю его с помощью ИИ. Если оно того стоило, подарите мне немного токенов, чтобы я мог продолжать! – Robin",
+      "sponsor": "Подарить токены",
+      "save": "Сохранить картинку",
+      "saved": "Сохранено",
+      "notNow": "Не сейчас",
+      "pictureHours": "{{hours}} ч",
+      "pictureLine": "расшифровано на моём Mac с Sokki"
+    },
+    "star": {
+      "title": "Нравится Sokki?",
+      "body": "Звезда на GitHub помогает другим его найти.",
+      "star": "Поставить звезду на GitHub",
+      "notNow": "Не сейчас",
+      "close": "Закрыть"
+    },
+    "phoneCard": {
+      "title": "Sokki и на телефоне",
+      "body": "Записывайте встречи вживую и диктуйте в любом приложении. Заметки приходят сюда, на ваш Mac.",
+      "scan": "Отсканируйте камерой телефона",
+      "copy": "Копировать ссылку",
+      "copied": "Скопировано",
+      "email": "Отправить мне на почту",
+      "notNow": "Не сейчас",
+      "mailSubject": "Sokki для вашего телефона",
+      "mailBody": "Откройте это на телефоне, чтобы установить Sokki:"
+    },
+    "bar": {
+      "idle": "Запись не идёт",
+      "noSpeech": "Речи нет, ничего не сохранено.",
+      "more": "Другие записи",
+      "recordVideo": "Записать видео",
+      "transcribeFile": "Расшифровать файл…",
+      "stop": "Стоп",
+      "mic": "Микрофон",
+      "noSound": "Sokki ничего не слышит из {{app}}.",
+      "micSilent": "Sokki не слышит речи с «{{mic}}». Тот микрофон?",
+      "micSilentUnnamed": "Sokki не слышит речи с вашего микрофона. Тот микрофон?",
+      "switchMic": "Сменить микрофон",
+      "noOtherMic": "Другой микрофон не найден",
+      "hideHint": "Скрыть",
+      "switchFailed": "Не удалось сменить микрофон"
+    },
+    "dictations": {
+      "title": "Диктовки",
+      "description": "То, что вы надиктовали в других приложениях.",
+      "copy": "Копировать",
+      "show": "Показать в Finder",
+      "tip": "Ваши диктовки теперь в разделе «Диктовки».",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Всё на этом Mac, {{size}}.",
+      "hoursTile": "ч расшифровано",
+      "words": "слов надиктовано",
+      "meetings": "встреч",
+      "latest": "Последнее",
+      "sharing": "Отправка данных",
+      "change": "Изменить",
+      "shareImprove": "Вы отправляете ошибки и данные об использовании под случайным ID. Без записей.",
+      "shareNothing": "Вы ничего не отправляете.",
+      "shareAll": "Вы отправляете все свои записи.",
+      "emptyTitle": "Пока ничего не расшифровано.",
+      "emptyLine": "Всё, что вы записываете, остаётся на этом Mac.",
+      "twoWays": "Два способа",
+      "dictateTitle": "Диктуйте в любом приложении",
+      "dictateLine": "Текст появляется там, где вы печатаете.",
+      "meetingTitle": "Запишите встречу",
+      "meetingLine": "Sokki запишет её и подведёт итоги.",
+      "cancel": "Отмена",
+      "space": "Пробел"
+    },
+    "message": {
+      "later": "Позже",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

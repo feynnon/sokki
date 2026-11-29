@@ -72,3 +72,25 @@ pub struct SpeakerProposal {
     pub speaker: String,
     pub candidates: Vec<NameCandidate>,
 }
+
+/// What happened to a speaker's voice when it was given to someone Sokki
+/// knows ("Speaker 3" is Lea: the two are merged).
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct VoiceSampleCheck {
+    pub learned: bool,
+    /// The other person the voice is closer to; then nothing is learned.
+    pub closer_to: Option<String>,
+    /// "learned", "closer", "short", "no_consent", "no_profile" or
+    /// "no_sample".
+    pub reason: String,
+}
+
+impl VoiceSampleCheck {
+    pub fn not(reason: &str) -> Self {
+        Self {
+            learned: false,
+            closer_to: None,
+            reason: reason.into(),
+        }
+    }
+}

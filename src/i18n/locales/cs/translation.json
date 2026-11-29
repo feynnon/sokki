@@ -87,7 +87,37 @@
       "hintBoth": "Pro pokračování povolte obojí",
       "hintMicrophone": "Pro pokračování povolte mikrofon",
       "welcomeBack": "Vítejte zpět. Pokračujeme tam, kde jste skončili.",
-      "relaunch": "Zkratka po tomhle nereaguje? <relaunch>Restartujte Sokki</relaunch> a skončíte hned zase tady."
+      "relaunch": "Zkratka po tomhle nereaguje? <relaunch>Restartujte Sokki</relaunch> a skončíte hned zase tady.",
+      "title_one": "Jedno oprávnění a máte hotovo",
+      "title_two": "Dvě oprávnění a máte hotovo",
+      "title_three": "Tři oprávnění a máte hotovo",
+      "title_four": "Čtyři oprávnění a máte hotovo",
+      "forBoth": "Pro diktování a schůzky.",
+      "forDictation": "Pro diktování.",
+      "forMeetings": "Pro schůzky.",
+      "hint_three": "Pro pokračování povolte všechna tři",
+      "hint_four": "Pro pokračování povolte všechna čtyři",
+      "asked": "Vyžádáno",
+      "systemSound": {
+        "name": "Zvuk systému",
+        "why": "Aby poznámky zachytily všechny v hovoru."
+      },
+      "screen": {
+        "name": "Obrazovka",
+        "why": "K nahrávání obrazovky se schůzkou, když budete chtít.",
+        "reopen": "Po Obrazovce macOS Sokki znovu otevře. Vrátíte se sem."
+      },
+      "optional": "Volitelné",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Po schůzce pošle poznámky všem.",
+        "connect": "Připojit",
+        "connectGmail": "Připojit Gmail",
+        "connected": "Připojeno",
+        "inBrowser": "Dokončete to v prohlížeči. Google může hlásit, že Sokki ještě není ověřený.",
+        "without": "Pokračovat bez",
+        "noticeSend": "Sokki žádá Google o povolení posílat e-maily vaším jménem a vidět vaši adresu. Vaši poštu číst nemůže. Poznámky jdou z tohoto Macu rovnou do Gmailu."
+      }
     },
     "shell": {
       "back": "Zpět",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Nefunguje to? <guide>Průvodce nastavením pro Linux</guide>",
       "done": "Nefunguje to v jiných aplikacích? <guide>Průvodce nastavením pro Linux</guide>"
+    },
+    "purpose": {
+      "title": "K čemu budete Sokki používat?",
+      "dictation": "Diktování",
+      "meetings": "Schůzky",
+      "asksFor": "Žádá o",
+      "later": "Na to, co přeskočíte, se zeptáme při prvním použití.",
+      "pickOne": "Pro pokračování vyberte aspoň jedno"
+    },
+    "summary": {
+      "title": "Poznámky ke schůzkám",
+      "subtitle": "Po každé schůzce napíše jazykový model shrnutí, rozhodnutí a úkoly.",
+      "local": "Běží na tomto Macu. Vaše schůzky ho nikdy neopustí.",
+      "memoryLabel": "Paměť",
+      "memory": "Potřebuje asi {{needs}}. Váš Mac má {{has}}.",
+      "memoryUnknown": "Potřebuje asi {{needs}}.",
+      "noBuiltin": "Tento Mac nezvládne vestavěný model.",
+      "notesLabel": "Poznámky",
+      "notesWhen": "Asi 3 minuty po zavěšení",
+      "downloading": "{{percent}} % · {{done}} z {{total}}",
+      "background": "Stahuje se na pozadí",
+      "ready": "Na tomto Macu",
+      "othersSmall": "S {{has}} by zbylo příliš málo pro macOS a vaše aplikace. Místo toho funguje:",
+      "othersNone": "Místo toho funguje:",
+      "ollama": "Ollama",
+      "ollamaLine": "Menší model podle vašeho výběru, na tomto Macu",
+      "ownKey": "Vlastní klíč",
+      "ownKeyLine": "Claude nebo GPT. Přepis jde k tomuto poskytovateli.",
+      "where": "Vyberte později v Modely → Jazykový model.",
+      "notNow": "Teď ne",
+      "downloadAnyway": "Přesto stáhnout",
+      "retry": "Zkusit znovu"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Po huddlu pošle Sokki shrnutí do vlákna huddlu z tvého účtu, s přepisem jako souborem.",
+      "slackConnect": "Připojit Slack",
+      "slackWaiting": "Čeká se na Slack v prohlížeči…",
+      "slackCancel": "Zrušit",
+      "slackConnected": "Připojeno k {{team}}.",
+      "slackPost": "Po každém huddlu poslat do vlákna",
+      "slackDisconnect": "Odpojit",
+      "slackFailed": "Nepodařilo se připojit: {{error}}",
       "footer": "Zápatí",
       "footerDescription": "Je pod každým shrnutím:",
       "footerSupporters": "S podporou od 20 € ho můžete vypnout.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Spuštění nahrávání",
+      "autoStart": "Nahrávat rozhovory samo",
+      "autoStartDescription": "Bez hovoru: začne, když Sokki uslyší tvůj hlas, skončí po 2 minutách ticha.",
+      "autoRecent": "Nedávno spuštěno samo",
+      "autoToday": "Dnes, {{time}}",
+      "autoYesterday": "Včera, {{time}}",
+      "autoUntitled": "Rozhovor",
+      "autoRecording": "nahrává se",
+      "autoDeleted": "smazáno, příliš krátké",
+      "autoStopped": "zastaveno tebou",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Připomínat před schůzkami",
+      "remindersDescription": "Minutu před každou schůzkou v kalendáři s odkazem nebo dalšími lidmi: připojte se a nahrávejte jedním kliknutím. Zavřete připomínku, pokud nechcete.",
+      "remindersNoAccess": "Sokki zatím nemůže číst kalendář Macu.",
+      "remindersAllow": "Povolit kalendář",
+      "remindersDenied": "Přístup ke kalendáři je pro Sokki vypnutý v Nastavení systému.",
+      "remindersOpenSettings": "Otevřít Nastavení systému"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Kopírovat shrnutí",
+      "savePage": "Uložit jako webovou stránku",
+      "savePageHint": "Název, datum a shrnutí v jednom souboru, který otevře každý prohlížeč. Bez přepisu.",
+      "saved": "Uloženo",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Schůzka",
+    "startWithScreen": "Schůzka s obrazovkou",
+    "screenVideo": "Video obrazovky",
+    "screenNotAllowed": "Povol Sokki Nahrávání obrazovky v Nastavení systému a pak Sokki znovu otevři.",
+    "prompt": {
+      "now": "teď",
+      "autoTitle": "Nahrává se samo",
+      "autoSwitch": "Automatický start",
+      "close": "Zavřít",
+      "startedTitle": "Hovor v {{app}}",
+      "startedHint": "Řekni všem, že nahráváš.",
+      "screen": "Nahrávat i obrazovku",
+      "notNow": "Teď ne",
+      "record": "Nahrávat",
+      "endedTitle": "Hovor v {{app}} skončil",
+      "endedHint": "Zastavit nahrávání?",
+      "keep": "Nahrávat dál",
+      "stop": "Zastavit"
+    },
+    "group": {
+      "today": "Dnes",
+      "todayOn": "Dnes, {{date}}",
+      "yesterday": "Včera",
+      "yesterdayOn": "Včera, {{date}}",
+      "more": "Další",
+      "show": "Zobrazit ve Finderu",
+      "liveHint": "Text se může zpožďovat až o 25 sekund."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Poznámky dorazí asi 3 minuty po zavěšení.",
+    "sample": {
+      "tag": "Ukázka",
+      "place": "Ukázka",
+      "title": "Ukázková schůzka",
+      "cardTitle": "Dnes žádná schůzka? Poslechni si ukázku.",
+      "body": "Dvouminutový hovor tří smyšlených lidí. Sokki ho přehraje nahlas a dělá si poznámky, jako bys byl v hovoru: co zaznělo, kdo to řekl, a shrnutí.",
+      "play": "Přehrát ukázkovou schůzku",
+      "length": "2 min · přehrává se nahlas",
+      "waiting": "Připraveno, jakmile bude model pro shrnutí stažen · {{percent}} % z {{total}}",
+      "needsModel": "Ukázka potřebuje model pro shrnutí.",
+      "setUp": "Nastavit",
+      "playing": "Ukázkový hovor · {{at}} z {{length}}",
+      "stop": "Zastavit ukázku",
+      "live": "Sokki píše, zatímco poslouchá. Kdo co řekl a shrnutí přijdou po konci hovoru.",
+      "listening": "Poslouchá…",
+      "soon": "Poznámky z ukázky dorazí asi za 2 minuty."
+    },
+    "mail": {
+      "title": "Poznámky e-mailem",
+      "auto": "Po každé schůzce poslat všem",
+      "autoHint": "Shrnutí a úkoly, bez přepisu, všem, kdo byli u toho.",
+      "noCalendar": "Sokki nemůže číst tvůj kalendář: Nastavení systému › Soukromí a zabezpečení › Kalendáře.",
+      "objections": "Neposílat na",
+      "remove": "Odebrat",
+      "addPlaceholder": "jmeno@firma.cz",
+      "add": "+ Adresa",
+      "send": "Poslat všem",
+      "sending": "Odesílá se …",
+      "sent": "Odesláno: {{count}}",
+      "sentTo": "Odesláno: {{names}}",
+      "sendHint": "Shrnutí, rozhodnutí a úkoly pro {{names}}, z tvé schránky.",
+      "problem": {
+        "no_summary": "Zatím žádné shrnutí.",
+        "calendar_not_asked": "Při prvním odeslání Sokki požádá o přístup ke kalendáři.",
+        "calendar_denied": "Sokki nesmí číst kalendář. Povol to v Nastavení systému › Soukromí a zabezpečení › Kalendáře.",
+        "no_event": "K této schůzce není žádná událost v kalendáři.",
+        "no_recipients": "V události nikdo kromě tebe.",
+        "no_people": "Nikdo, kdo mluvil, zatím nemá jméno a adresu. Pojmenuj mluvčí."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki žádá Google o povolení posílat e-maily tvým jménem a vidět tvou adresu. Tvou poštu číst nemůže. Poznámky jdou z tohoto Macu rovnou do Gmailu.",
+      "gmailConnect": "Připojit",
+      "gmailWaiting": "Čeká se na Google …",
+      "gmailDisconnect": "Odpojit",
+      "gmailContinue": "Pokračovat na Google",
+      "cancel": "Zrušit"
+    },
     "notes": {
       "label": "Tvoje poznámky",
       "placeholder": "Piš poznámky. Sokki doplní, co zaznělo.",
@@ -1188,15 +1357,23 @@
         "summary": "AI shrnutí",
         "transcript": "Přepis"
       }
+    },
+    "reminder": {
+      "record": "Nahrát",
+      "joinLabel": "Připojit se v {{service}} a nahrávat se Sokki",
+      "recordLabel": "Nahrávat se Sokki",
+      "running": "{{since}} min běží · zbývá {{left}} min",
+      "settings": "Nastavení připomínek"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Podpořit",
+      "dictations": "Diktáty",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} h se Sokki",
+      "body": "Tolik toho za tebe Sokki zapsal, a všechno na tomto Macu. Sokki zůstane zdarma a stavím ho s pomocí AI. Jestli ti to za to stálo, daruj mi pár tokenů, ať můžu stavět dál! – Robin",
+      "sponsor": "Darovat tokeny",
+      "save": "Uložit obrázek",
+      "saved": "Uloženo",
+      "notNow": "Teď ne",
+      "pictureHours": "{{hours}} h",
+      "pictureLine": "přepsáno na mém Macu se Sokki"
+    },
+    "star": {
+      "title": "Líbí se ti Sokki?",
+      "body": "Hvězdička na GitHubu pomůže ostatním ho najít.",
+      "star": "Dát hvězdičku na GitHubu",
+      "notNow": "Teď ne",
+      "close": "Zavřít"
+    },
+    "phoneCard": {
+      "title": "Sokki i v telefonu",
+      "body": "Nahrávej místnost a diktuj v jakékoli aplikaci. Poznámky skončí tady na tvém Macu.",
+      "scan": "Naskenuj fotoaparátem telefonu",
+      "copy": "Kopírovat odkaz",
+      "copied": "Zkopírováno",
+      "email": "Poslat mi e-mailem",
+      "notNow": "Teď ne",
+      "mailSubject": "Sokki pro tvůj telefon",
+      "mailBody": "Otevři tohle v telefonu a získej Sokki:"
+    },
+    "bar": {
+      "idle": "Nenahrává se",
+      "noSpeech": "Žádná řeč, nic se neuložilo.",
+      "more": "Další nahrávání",
+      "recordVideo": "Nahrát video",
+      "transcribeFile": "Přepsat soubor…",
+      "stop": "Zastavit",
+      "mic": "Mikrofon",
+      "noSound": "Sokki z {{app}} nic neslyší.",
+      "micSilent": "Sokki neslyší z „{{mic}}“ žádnou řeč. Správný mikrofon?",
+      "micSilentUnnamed": "Sokki neslyší z tvého mikrofonu žádnou řeč. Správný mikrofon?",
+      "switchMic": "Přepnout mikrofon",
+      "noOtherMic": "Jiný mikrofon nenalezen",
+      "hideHint": "Skrýt",
+      "switchFailed": "Mikrofon se nepodařilo přepnout"
+    },
+    "dictations": {
+      "title": "Diktáty",
+      "description": "Co jsi nadiktoval v jiných aplikacích.",
+      "copy": "Kopírovat",
+      "show": "Zobrazit ve Finderu",
+      "tip": "Tvoje diktáty jsou teď v sekci Diktáty.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Vše na tomto Macu, {{size}}.",
+      "hoursTile": "hodin přepsáno",
+      "words": "slov nadiktováno",
+      "meetings": "schůzek",
+      "latest": "Nejnovější",
+      "sharing": "Sdílení",
+      "change": "Změnit",
+      "shareImprove": "Sdílíš chyby a používání pod náhodným ID. Žádné nahrávky.",
+      "shareNothing": "Nesdílíš nic.",
+      "shareAll": "Sdílíš všechny své nahrávky.",
+      "emptyTitle": "Zatím nic přepsáno.",
+      "emptyLine": "Vše, co nahraješ, zůstane na tomto Macu.",
+      "twoWays": "Dva způsoby",
+      "dictateTitle": "Diktuj v jakékoli aplikaci",
+      "dictateLine": "Text se objeví tam, kde píšeš.",
+      "meetingTitle": "Nahraj schůzku",
+      "meetingLine": "Sokki ji zapíše a shrne.",
+      "cancel": "Zrušit",
+      "space": "Mezerník"
+    },
+    "message": {
+      "later": "Později",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

@@ -24,6 +24,11 @@ export type Scenario = {
   perms?: { mic: boolean; acc: boolean; scr: boolean };
   /** Another page than the main window, e.g. the call window. */
   path?: string;
+  /** Overrides for the first meeting ("Wochenplanung Produkt"), e.g. its
+   * speakers or `mailed`. */
+  m1?: Record<string, unknown>;
+  /** Email addresses Sokki already knows, per person. */
+  emails?: Record<string, string[]>;
   /** More fake answers, by command name; `{ __throw: x }` fails with x. */
   extra?: Record<string, unknown>;
 };
@@ -82,7 +87,10 @@ function fixtures(s: Scenario) {
               ),
             ]
           : []),
-        meeting("m1", "Wochenplanung Produkt", at(0, 10), 34, "Zoom"),
+        {
+          ...meeting("m1", "Wochenplanung Produkt", at(0, 10), 34, "Zoom"),
+          ...(s.m1 ?? {}),
+        },
         meeting(
           "m2",
           "Kundengespräch Lieferzeiten",
@@ -242,12 +250,15 @@ function fixtures(s: Scenario) {
         // On by default since 2026-11-25 (meeting/mail.rs).
         mail_notes_auto: true,
         mail_notes_auto_set: false,
+        mail_transcript: true,
         silence_hint_enabled: true,
         // On by default since 2026-11-26 (meeting/auto.rs).
         auto_start_enabled: true,
         auto_start_set: false,
         auto_start_show_after_s: 60,
         auto_start_min_talk_s: 120,
+        // On by default; works with calendar access (meeting/reminder.rs).
+        reminders_enabled: true,
       },
       videos: { enabled: true, display: null },
       custom_words: ["Sokki", "Parakeet", "Obsidian", "Tauri"],
@@ -356,6 +367,7 @@ export async function open(page: Page, s: Scenario) {
       } catch {}
       // Every command the page sends, in order (no event plumbing).
       w.__calls = [] as string[];
+      if (s.emails) w.__emails = JSON.parse(JSON.stringify(s.emails));
       w.__args = [] as [string, unknown][];
       const perm = { ...(s.perms ?? { mic: true, acc: true, scr: true }) };
       w.__TAURI_OS_PLUGIN_INTERNALS__ = {
@@ -406,8 +418,32 @@ export async function open(page: Page, s: Scenario) {
           const all = ((w.__emails ??= {})[a.name as string] ??= []);
           for (const e of a.emails as string[])
             if (!all.includes(e)) all.push(e);
+          // The meetings get the name; two speakers with one name merge.
+          for (const m of a.members as {
+            meeting_id: string;
+            speaker: string;
+          }[]) {
+            const r = data.meetings.find((x: any) => x.id === m.meeting_id);
+            if (!r) continue;
+            r.speakers = [
+              ...new Set(
+                r.speakers.map((x: string) => (x === m.speaker ? a.name : x)),
+              ),
+            ];
+          }
           return (a.members as unknown[]).length + 1;
         },
+        learn_voice_sample: () => ({
+          learned: true,
+          closer_to: null,
+          reason: "learned",
+        }),
+        undo_naming: () => null,
+        meeting_mail_send_to: (a) => ({
+          at: new Date().toISOString(),
+          to: a.emails,
+          auto: false,
+        }),
         person_emails: (a) => (w.__emails ??= {})[a.name as string] ?? [],
         set_person_emails: (a) => {
           (w.__emails ??= {})[a.name as string] = a.emails;

@@ -87,7 +87,37 @@
       "hintBoth": "Tillåt båda för att fortsätta",
       "hintMicrophone": "Tillåt mikrofonen för att fortsätta",
       "welcomeBack": "Välkommen tillbaka. Vi fortsätter där du slutade.",
-      "relaunch": "Svarar inte genvägen efter detta? <relaunch>Starta om Sokki</relaunch> så hamnar du direkt här igen."
+      "relaunch": "Svarar inte genvägen efter detta? <relaunch>Starta om Sokki</relaunch> så hamnar du direkt här igen.",
+      "title_one": "En behörighet, sedan är du klar",
+      "title_two": "Två behörigheter, sedan är du klar",
+      "title_three": "Tre behörigheter, sedan är du klar",
+      "title_four": "Fyra behörigheter, sedan är du klar",
+      "forBoth": "För diktering och möten.",
+      "forDictation": "För diktering.",
+      "forMeetings": "För möten.",
+      "hint_three": "Tillåt alla tre för att fortsätta",
+      "hint_four": "Tillåt alla fyra för att fortsätta",
+      "asked": "Frågat",
+      "systemSound": {
+        "name": "Systemljud",
+        "why": "Så att dina anteckningar får med alla i samtalet."
+      },
+      "screen": {
+        "name": "Skärm",
+        "why": "För att spela in skärmen under ett möte, när du vill.",
+        "reopen": "Efter Skärm öppnar macOS Sokki igen. Du kommer tillbaka hit."
+      },
+      "optional": "Valfritt",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Skickar anteckningarna till alla efter mötet.",
+        "connect": "Anslut",
+        "connectGmail": "Anslut Gmail",
+        "connected": "Ansluten",
+        "inBrowser": "Slutför i webbläsaren. Google kan säga att Sokki inte är verifierad än.",
+        "without": "Fortsätt utan",
+        "noticeSend": "Sokki ber Google om att få skicka e-post åt dig och se din adress. Sokki kan inte läsa din e-post. Anteckningarna går från den här Macen direkt till Gmail."
+      }
     },
     "shell": {
       "back": "Tillbaka",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Fungerar det inte? <guide>Installationsguide för Linux</guide>",
       "done": "Fungerar det inte i andra appar? <guide>Installationsguide för Linux</guide>"
+    },
+    "purpose": {
+      "title": "Vad ska du använda Sokki till?",
+      "dictation": "Diktering",
+      "meetings": "Möten",
+      "asksFor": "Frågar om",
+      "later": "Det du hoppar över frågar vi om första gången du använder det.",
+      "pickOne": "Välj minst ett för att fortsätta"
+    },
+    "summary": {
+      "title": "Anteckningar till dina möten",
+      "subtitle": "Efter varje möte skriver en språkmodell sammanfattningen, besluten och uppgifterna.",
+      "local": "Körs på den här Macen. Dina möten lämnar den aldrig.",
+      "memoryLabel": "Minne",
+      "memory": "Behöver cirka {{needs}}. Din Mac har {{has}}.",
+      "memoryUnknown": "Behöver cirka {{needs}}.",
+      "noBuiltin": "Den här Macen kan inte köra den inbyggda modellen.",
+      "notesLabel": "Anteckningar",
+      "notesWhen": "Cirka 3 minuter efter att du lagt på",
+      "downloading": "{{percent}} % · {{done}} av {{total}}",
+      "background": "Laddas ner i bakgrunden",
+      "ready": "På den här Macen",
+      "othersSmall": "Med {{has}} blir det för lite kvar för macOS och dina appar. Det här fungerar i stället:",
+      "othersNone": "Det här fungerar i stället:",
+      "ollama": "Ollama",
+      "ollamaLine": "En mindre modell som du väljer, på den här Macen",
+      "ownKey": "Din egen nyckel",
+      "ownKeyLine": "Claude eller GPT. Transkriptet skickas till den leverantören.",
+      "where": "Välj en senare under Modeller → Språkmodell.",
+      "notNow": "Inte nu",
+      "downloadAnyway": "Ladda ner ändå",
+      "retry": "Försök igen"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Efter en huddle publicerar Sokki sammanfattningen i huddlens tråd, från ditt konto, med transkriptet som fil.",
+      "slackConnect": "Anslut Slack",
+      "slackWaiting": "Väntar på Slack i webbläsaren…",
+      "slackCancel": "Avbryt",
+      "slackConnected": "Ansluten till {{team}}.",
+      "slackPost": "Publicera i tråden efter varje huddle",
+      "slackDisconnect": "Koppla från",
+      "slackFailed": "Kunde inte ansluta: {{error}}",
       "footer": "Sidfot",
       "footerDescription": "Står under varje sammanfattning:",
       "footerSupporters": "Med ett stöd på 20 € eller mer kan du stänga av den.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Starta inspelning",
+      "autoStart": "Spela in samtal av sig självt",
+      "autoStartDescription": "Utan samtal: startar när Sokki hör din röst, stoppar efter 2 minuters tystnad.",
+      "autoRecent": "Nyligen startade av sig själva",
+      "autoToday": "I dag, {{time}}",
+      "autoYesterday": "I går, {{time}}",
+      "autoUntitled": "Samtal",
+      "autoRecording": "spelar in",
+      "autoDeleted": "raderad, för kort",
+      "autoStopped": "stoppad av dig",
+      "autoMinutes_one": "{{count}} min",
+      "autoMinutes_other": "{{count}} min",
+      "reminders": "Påminn mig före möten",
+      "remindersDescription": "En minut före varje kalendermöte med länk eller andra personer: gå med och spela in med ett klick. Stäng påminnelsen för att hoppa över.",
+      "remindersNoAccess": "Sokki kan inte läsa Macens kalender än.",
+      "remindersAllow": "Tillåt kalender",
+      "remindersDenied": "Kalenderåtkomst är av för Sokki i Systeminställningar.",
+      "remindersOpenSettings": "Öppna Systeminställningar"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Kopiera sammanfattning",
+      "savePage": "Spara som webbsida",
+      "savePageHint": "Titel, datum och sammanfattning i en fil som öppnas i alla webbläsare. Inget transkript.",
+      "saved": "Sparad",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Möte",
+    "startWithScreen": "Möte med skärm",
+    "screenVideo": "Skärmvideo",
+    "screenNotAllowed": "Tillåt Skärminspelning för Sokki i Systeminställningar och öppna sedan Sokki igen.",
+    "prompt": {
+      "now": "nu",
+      "autoTitle": "Spelar in av sig själv",
+      "autoSwitch": "Autostart",
+      "close": "Stäng",
+      "startedTitle": "Samtal i {{app}}",
+      "startedHint": "Berätta för alla att du spelar in.",
+      "screen": "Spela in skärmen också",
+      "notNow": "Inte nu",
+      "record": "Spela in",
+      "endedTitle": "Samtalet i {{app}} har avslutats",
+      "endedHint": "Stoppa inspelningen?",
+      "keep": "Fortsätt spela in",
+      "stop": "Stoppa"
+    },
+    "group": {
+      "today": "I dag",
+      "todayOn": "I dag, {{date}}",
+      "yesterday": "I går",
+      "yesterdayOn": "I går, {{date}}",
+      "more": "Mer",
+      "show": "Visa i Finder",
+      "liveHint": "Texten kan släpa upp till 25 sekunder efter."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Dina anteckningar kommer cirka 3 minuter efter att du lagt på.",
+    "sample": {
+      "tag": "Exempel",
+      "place": "Exempel",
+      "title": "Exempelmöte",
+      "cardTitle": "Inget möte i dag? Lyssna på ett exempel.",
+      "body": "Ett tvåminuterssamtal mellan tre påhittade personer. Sokki spelar upp det högt och antecknar som om du var med: vad som sades, vem som sa det och en sammanfattning.",
+      "play": "Spela upp exempelmöte",
+      "length": "2 min · spelas upp högt",
+      "waiting": "Klart när sammanfattningsmodellen är på plats · {{percent}} % av {{total}}",
+      "needsModel": "Exemplet behöver en sammanfattningsmodell.",
+      "setUp": "Konfigurera",
+      "playing": "Exempelsamtal · {{at}} av {{length}}",
+      "stop": "Stoppa exemplet",
+      "live": "Sokki skriver medan det lyssnar. Vem som sa vad och sammanfattningen kommer när samtalet är slut.",
+      "listening": "Lyssnar…",
+      "soon": "Exemplets anteckningar kommer om cirka 2 minuter."
+    },
+    "mail": {
+      "title": "Anteckningar via e-post",
+      "auto": "Skicka till alla efter varje möte",
+      "autoHint": "Sammanfattning och uppgifter, inget transkript, till alla som var med.",
+      "noCalendar": "Sokki kan inte läsa din kalender: Systeminställningar › Integritet och säkerhet › Kalendrar.",
+      "objections": "Ingen e-post till",
+      "remove": "Ta bort",
+      "addPlaceholder": "namn@foretag.se",
+      "add": "+ Adress",
+      "send": "Skicka till alla",
+      "sending": "Skickar …",
+      "sent": "Skickat till {{count}}",
+      "sentTo": "Skickat till {{names}}",
+      "sendHint": "Sammanfattning, beslut och uppgifter till {{names}}, från din brevlåda.",
+      "problem": {
+        "no_summary": "Ingen sammanfattning än.",
+        "calendar_not_asked": "Första gången du skickar ber Sokki om tillgång till din kalender.",
+        "calendar_denied": "Sokki får inte läsa kalendern. Tillåt det i Systeminställningar › Integritet och säkerhet › Kalendrar.",
+        "no_event": "Ingen kalenderhändelse för det här mötet.",
+        "no_recipients": "Ingen i händelsen utom du.",
+        "no_people": "Ingen som pratade har ett namn och en adress än. Namnge talarna."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki ber Google om att få skicka e-post åt dig och se din adress. Sokki kan inte läsa din e-post. Anteckningarna går från den här Macen direkt till Gmail.",
+      "gmailConnect": "Anslut",
+      "gmailWaiting": "Väntar på Google …",
+      "gmailDisconnect": "Koppla från",
+      "gmailContinue": "Fortsätt till Google",
+      "cancel": "Avbryt"
+    },
     "notes": {
       "label": "Dina anteckningar",
       "placeholder": "Skriv dina anteckningar. Sokki fyller i det som sades.",
@@ -1188,15 +1357,23 @@
         "summary": "AI-sammanfattning",
         "transcript": "Transkript"
       }
+    },
+    "reminder": {
+      "record": "Spela in",
+      "joinLabel": "Gå med i {{service}} och spela in med Sokki",
+      "recordLabel": "Spela in med Sokki",
+      "running": "{{since}} min in · {{left}} min kvar",
+      "settings": "Påminnelseinställningar"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Stöd",
+      "dictations": "Diktat",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "{{hours}} timmar med Sokki",
+      "body": "Så mycket har Sokki skrivit ner åt dig, allt på den här Macen. Sokki förblir gratis, och jag bygger det med AI. Om det var värt det för dig, bjud mig på några tokens så jag kan fortsätta bygga! – Robin",
+      "sponsor": "Donera tokens",
+      "save": "Spara bild",
+      "saved": "Sparad",
+      "notNow": "Inte nu",
+      "pictureHours": "{{hours}} timmar",
+      "pictureLine": "transkriberat på min Mac med Sokki"
+    },
+    "star": {
+      "title": "Gillar du Sokki?",
+      "body": "En stjärna på GitHub hjälper andra att hitta det.",
+      "star": "Stjärnmärk på GitHub",
+      "notNow": "Inte nu",
+      "close": "Stäng"
+    },
+    "phoneCard": {
+      "title": "Sokki i mobilen också",
+      "body": "Spela in rummet och diktera i alla appar. Anteckningarna hamnar här på din Mac.",
+      "scan": "Skanna med mobilens kamera",
+      "copy": "Kopiera länk",
+      "copied": "Kopierad",
+      "email": "Mejla den till mig",
+      "notNow": "Inte nu",
+      "mailSubject": "Sokki för din mobil",
+      "mailBody": "Öppna det här i mobilen för att skaffa Sokki:"
+    },
+    "bar": {
+      "idle": "Spelar inte in",
+      "noSpeech": "Inget tal, inget sparat.",
+      "more": "Fler inspelningar",
+      "recordVideo": "Spela in video",
+      "transcribeFile": "Transkribera fil…",
+      "stop": "Stoppa",
+      "mic": "Mikrofon",
+      "noSound": "Sokki hör ingenting från {{app}}.",
+      "micSilent": "Sokki hör inget tal från ”{{mic}}”. Rätt mikrofon?",
+      "micSilentUnnamed": "Sokki hör inget tal från din mikrofon. Rätt mikrofon?",
+      "switchMic": "Byt mikrofon",
+      "noOtherMic": "Ingen annan mikrofon hittades",
+      "hideHint": "Dölj",
+      "switchFailed": "Kunde inte byta mikrofon"
+    },
+    "dictations": {
+      "title": "Diktat",
+      "description": "Det du dikterade i andra appar.",
+      "copy": "Kopiera",
+      "show": "Visa i Finder",
+      "tip": "Dina diktat finns nu under Diktat.",
+      "ok": "OK"
+    },
+    "home": {
+      "onThisMac": "Allt på den här Macen, {{size}}.",
+      "hoursTile": "timmar transkriberat",
+      "words": "dikterade ord",
+      "meetings": "möten",
+      "latest": "Senaste",
+      "sharing": "Delning",
+      "change": "Ändra",
+      "shareImprove": "Du delar fel och användning under ett slumpmässigt ID. Inga inspelningar.",
+      "shareNothing": "Du delar ingenting.",
+      "shareAll": "Du delar alla dina inspelningar.",
+      "emptyTitle": "Inget transkriberat än.",
+      "emptyLine": "Allt du spelar in stannar på den här Macen.",
+      "twoWays": "Två sätt",
+      "dictateTitle": "Diktera i alla appar",
+      "dictateLine": "Texten hamnar där du skriver.",
+      "meetingTitle": "Spela in ett möte",
+      "meetingLine": "Sokki skriver ner det och sammanfattar.",
+      "cancel": "Avbryt",
+      "space": "Mellanslag"
+    },
+    "message": {
+      "later": "Senare",
+      "ok": "OK"
     },
     "developer": {
       "title": "Developer mode",

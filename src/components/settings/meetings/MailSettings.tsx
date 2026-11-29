@@ -192,6 +192,14 @@ const MailSettingsBox: React.FC<{
       {on && problem && (
         <p className="px-4 pb-3 text-[12.5px] text-error">{problem}</p>
       )}
+      <ToggleSwitch
+        checked={meetingSettings.mail_transcript ?? true}
+        onChange={(v) => void save({ mail_transcript: v })}
+        label={t("meetings.mail.transcript")}
+        description={t("meetings.mail.transcriptHint")}
+        descriptionMode="inline"
+        grouped
+      />
       <SettingContainer
         title={t("meetings.mail.objections")}
         description=""

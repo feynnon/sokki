@@ -87,7 +87,37 @@
       "hintBoth": "Devam etmek için ikisine de izin verin",
       "hintMicrophone": "Devam etmek için mikrofona izin verin",
       "welcomeBack": "Tekrar hoş geldiniz. Kaldığınız yerden devam ediyoruz.",
-      "relaunch": "Bundan sonra kısayol yanıt vermiyor mu? <relaunch>Sokki'yi yeniden başlatın</relaunch>, doğrudan buraya döneceksiniz."
+      "relaunch": "Bundan sonra kısayol yanıt vermiyor mu? <relaunch>Sokki'yi yeniden başlatın</relaunch>, doğrudan buraya döneceksiniz.",
+      "title_one": "Bir izin, sonra hazırsınız",
+      "title_two": "İki izin, sonra hazırsınız",
+      "title_three": "Üç izin, sonra hazırsınız",
+      "title_four": "Dört izin, sonra hazırsınız",
+      "forBoth": "Dikte ve toplantılar için.",
+      "forDictation": "Dikte için.",
+      "forMeetings": "Toplantılar için.",
+      "hint_three": "Devam etmek için üçüne de izin verin",
+      "hint_four": "Devam etmek için dördüne de izin verin",
+      "asked": "Soruldu",
+      "systemSound": {
+        "name": "Sistem sesi",
+        "why": "Notlarınızda görüşmedeki herkes yer alsın diye."
+      },
+      "screen": {
+        "name": "Ekran",
+        "why": "İstediğinizde ekranınızı toplantıyla birlikte kaydetmek için.",
+        "reopen": "Ekran izninden sonra macOS Sokki'yi yeniden açar. Buraya geri dönersiniz."
+      },
+      "optional": "İsteğe bağlı",
+      "gmail": {
+        "name": "Gmail",
+        "why": "Toplantıdan sonra notları herkese gönderir.",
+        "connect": "Bağla",
+        "connectGmail": "Gmail'i bağla",
+        "connected": "Bağlandı",
+        "inBrowser": "Tarayıcınızda tamamlayın. Google, Sokki'nin henüz doğrulanmadığını söyleyebilir.",
+        "without": "Bağlamadan devam et",
+        "noticeSend": "Sokki, Google'dan sizin adınıza e-posta göndermek ve adresinizi görmek için izin ister. Sokki postalarınızı okuyamaz. Notlar bu Mac'ten doğrudan Gmail'e gider."
+      }
     },
     "shell": {
       "back": "Geri",
@@ -218,6 +248,38 @@
     "linux": {
       "tryIt": "Çalışmıyor mu? <guide>Linux kurulum rehberi</guide>",
       "done": "Diğer uygulamalarda çalışmıyor mu? <guide>Linux kurulum rehberi</guide>"
+    },
+    "purpose": {
+      "title": "Sokki'yi ne için kullanacaksınız?",
+      "dictation": "Dikte",
+      "meetings": "Toplantılar",
+      "asksFor": "İstenenler",
+      "later": "Atladığınız her şey ilk kullandığınızda sorulur.",
+      "pickOne": "Devam etmek için en az birini seçin"
+    },
+    "summary": {
+      "title": "Toplantılarınız için notlar",
+      "subtitle": "Her toplantıdan sonra bir dil modeli özeti, kararları ve görevleri yazar.",
+      "local": "Bu Mac'te çalışır. Toplantılarınız buradan hiç çıkmaz.",
+      "memoryLabel": "Bellek",
+      "memory": "Yaklaşık {{needs}} gerekir. Mac'inizde {{has}} var.",
+      "memoryUnknown": "Yaklaşık {{needs}} gerekir.",
+      "noBuiltin": "Bu Mac yerleşik modeli çalıştıramaz.",
+      "notesLabel": "Notlar",
+      "notesWhen": "Görüşmeyi kapattıktan yaklaşık 3 dakika sonra",
+      "downloading": "%{{percent}} · {{done}} / {{total}}",
+      "background": "Arka planda indirilir",
+      "ready": "Bu Mac'te",
+      "othersSmall": "{{has}} ile macOS ve uygulamalarınıza çok az yer kalır. Bunun yerine şunlar çalışır:",
+      "othersNone": "Bunun yerine şunlar çalışır:",
+      "ollama": "Ollama",
+      "ollamaLine": "Seçtiğiniz daha küçük bir model, bu Mac'te",
+      "ownKey": "Kendi anahtarınız",
+      "ownKeyLine": "Claude veya GPT. Transkript o sağlayıcıya gider.",
+      "where": "Daha sonra Modeller → Dil modeli bölümünden seçin.",
+      "notNow": "Şimdi değil",
+      "downloadAnyway": "Yine de indir",
+      "retry": "Tekrar dene"
     }
   },
   "modelTable": {
@@ -1064,6 +1126,15 @@
       "chatNoticeDescription": "When Sokki records a call, it posts one line in the chat, from your account. If someone types “stop”, Sokki stops and deletes the recording.",
       "silenceHint": "Warn when Sokki hears nothing",
       "silenceHintDescription": "While a meeting records: if Sokki hears nothing from your microphone (muted, wrong device) or from the call, it says so, once per meeting.",
+      "slack": "Slack",
+      "slackDescription": "Bir huddle'dan sonra Sokki, özeti huddle'ın akışına sizin hesabınızdan gönderir; transkript dosya olarak eklenir.",
+      "slackConnect": "Slack'i bağla",
+      "slackWaiting": "Tarayıcınızda Slack bekleniyor…",
+      "slackCancel": "İptal",
+      "slackConnected": "{{team}} ile bağlandı.",
+      "slackPost": "Her huddle'dan sonra akışa gönder",
+      "slackDisconnect": "Bağlantıyı kes",
+      "slackFailed": "Bağlanılamadı: {{error}}",
       "footer": "Alt bilgi",
       "footerDescription": "Her özetin altında yer alır:",
       "footerSupporters": "20 € veya daha fazla destek verenler kapatabilir.",
@@ -1082,7 +1153,25 @@
       "modelDescription": "Chosen under Models → Language model.",
       "change": "Change",
       "callNames": "Names from the call",
-      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them."
+      "callNamesDescription": "Sokki names the speakers the way Zoom and Google Meet show them. In Google Meet, Sokki turns on captions for this; only you see them.",
+      "startTitle": "Kaydı başlat",
+      "autoStart": "Konuşmaları kendiliğinden kaydet",
+      "autoStartDescription": "Görüşme olmadan: Sokki sesinizi duyunca başlar, 2 dakikalık sessizlikten sonra durur.",
+      "autoRecent": "Son kendiliğinden başlayanlar",
+      "autoToday": "Bugün, {{time}}",
+      "autoYesterday": "Dün, {{time}}",
+      "autoUntitled": "Konuşma",
+      "autoRecording": "kaydediliyor",
+      "autoDeleted": "silindi, çok kısa",
+      "autoStopped": "sizin tarafınızdan durduruldu",
+      "autoMinutes_one": "{{count}} dk",
+      "autoMinutes_other": "{{count}} dk",
+      "reminders": "Toplantılardan önce hatırlat",
+      "remindersDescription": "Bağlantılı ya da başka kişilerin olduğu her takvim toplantısından bir dakika önce: tek tıkla katıl ve kaydet. Atlamak için hatırlatıcıyı kapat.",
+      "remindersNoAccess": "Sokki henüz Mac takvimini okuyamıyor.",
+      "remindersAllow": "Takvime izin ver",
+      "remindersDenied": "Sistem Ayarları'nda Sokki için takvim erişimi kapalı.",
+      "remindersOpenSettings": "Sistem Ayarları'nı aç"
     },
     "lm": {
       "tabSpeech": "Speech",
@@ -1129,6 +1218,10 @@
     "details": {
       "summary": "Summary",
       "copyTranscript": "Copy transcript",
+      "copySummary": "Özeti kopyala",
+      "savePage": "Web sayfası olarak kaydet",
+      "savePageHint": "Başlık, tarih ve özet, her tarayıcıda açılan tek bir dosyada. Transkript yok.",
+      "saved": "Kaydedildi",
       "copied": "Copied",
       "transcript": "Transcript",
       "noSummary": "This meeting has no summary.",
@@ -1158,6 +1251,34 @@
       "inviteDescription": "Opens your mail app with install steps for your phone and other devices. Send it to yourself.",
       "inviteButton": "Email me the setup"
     },
+    "startPlain": "Toplantı",
+    "startWithScreen": "Ekranlı toplantı",
+    "screenVideo": "Ekran videosu",
+    "screenNotAllowed": "Sistem Ayarları'nda Sokki için Ekran Kaydı'na izin verin, sonra Sokki'yi yeniden açın.",
+    "prompt": {
+      "now": "şimdi",
+      "autoTitle": "Kendiliğinden kaydediyor",
+      "autoSwitch": "Otomatik başlat",
+      "close": "Kapat",
+      "startedTitle": "{{app}} görüşmesi",
+      "startedHint": "Herkese kayıt yaptığınızı söyleyin.",
+      "screen": "Ekranı da kaydet",
+      "notNow": "Şimdi değil",
+      "record": "Kaydet",
+      "endedTitle": "{{app}} görüşmesi bitti",
+      "endedHint": "Kayıt durdurulsun mu?",
+      "keep": "Kayda devam et",
+      "stop": "Durdur"
+    },
+    "group": {
+      "today": "Bugün",
+      "todayOn": "Bugün, {{date}}",
+      "yesterday": "Dün",
+      "yesterdayOn": "Dün, {{date}}",
+      "more": "Daha fazla",
+      "show": "Finder'da göster",
+      "liveHint": "Metin 25 saniyeye kadar gecikmeli görünür."
+    },
     "titleProvisional": "Provisional title",
     "titleEdit": "Edit title",
     "titleEditHint": "Enter saves, Esc cancels.",
@@ -1174,6 +1295,54 @@
     },
     "placeholder": "{{place}}, {{time}}",
     "placeholderNoPlace": "Meeting, {{time}}",
+    "notesWhen": "Notlarınız görüşmeyi kapattıktan yaklaşık 3 dakika sonra gelir.",
+    "sample": {
+      "tag": "Örnek",
+      "place": "Örnek",
+      "title": "Örnek toplantı",
+      "cardTitle": "Bugün toplantı yok mu? Bir örnek dinleyin.",
+      "body": "Üç hayali kişi arasında iki dakikalık bir görüşme. Sokki onu sesli çalar ve görüşmedeymişsiniz gibi not alır: ne söylendi, kim söyledi ve bir özet.",
+      "play": "Örnek toplantıyı çal",
+      "length": "2 dk · sesli çalar",
+      "waiting": "Özet modeli inince hazır · %{{percent}} / {{total}}",
+      "needsModel": "Örnek için bir özet modeli gerekir.",
+      "setUp": "Kur",
+      "playing": "Örnek görüşme · {{at}} / {{length}}",
+      "stop": "Örneği durdur",
+      "live": "Sokki dinlerken yazar. Kimin ne dediği ve özet, görüşme bitince gelir.",
+      "listening": "Dinleniyor…",
+      "soon": "Örneğin notları yaklaşık 2 dakika içinde gelir."
+    },
+    "mail": {
+      "title": "Notlar e-postayla",
+      "auto": "Her toplantıdan sonra herkese gönder",
+      "autoHint": "Özet ve görevler, transkript olmadan, orada bulunan herkese.",
+      "noCalendar": "Sokki takviminizi okuyamıyor: Sistem Ayarları › Gizlilik ve Güvenlik › Takvimler.",
+      "objections": "E-posta gönderilmeyecekler",
+      "remove": "Kaldır",
+      "addPlaceholder": "name@company.com",
+      "add": "+ Adres",
+      "send": "Herkese gönder",
+      "sending": "Gönderiliyor…",
+      "sent": "{{count}} kişiye gönderildi",
+      "sentTo": "Gönderildi: {{names}}",
+      "sendHint": "Özet, kararlar ve görevler; posta kutunuzdan {{names}} için.",
+      "problem": {
+        "no_summary": "Henüz özet yok.",
+        "calendar_not_asked": "İlk gönderişte Sokki takviminiz için izin ister.",
+        "calendar_denied": "Sokki takvimi okuyamıyor. Sistem Ayarları › Gizlilik ve Güvenlik › Takvimler'den izin verin.",
+        "no_event": "Bu toplantı için takvim etkinliği yok.",
+        "no_recipients": "Etkinlikte sizden başka kimse yok.",
+        "no_people": "Konuşanların hiçbirinin henüz adı ve adresi yok. Konuşmacılara ad verin."
+      },
+      "gmail": "Gmail",
+      "gmailNotice": "Sokki, Google'dan sizin adınıza e-posta göndermek ve adresinizi görmek için izin ister. Sokki postalarınızı okuyamaz. Notlar bu Mac'ten doğrudan Gmail'e gider.",
+      "gmailConnect": "Bağla",
+      "gmailWaiting": "Google bekleniyor…",
+      "gmailDisconnect": "Bağlantıyı kes",
+      "gmailContinue": "Google'a devam et",
+      "cancel": "İptal"
+    },
     "notes": {
       "label": "Notların",
       "placeholder": "Notlarını yaz. Sokki söyleneni ekler.",
@@ -1188,15 +1357,23 @@
         "summary": "Yapay zekâ özeti",
         "transcript": "Döküm"
       }
+    },
+    "reminder": {
+      "record": "Kaydet",
+      "joinLabel": "{{service}} ile katıl ve Sokki ile kaydet",
+      "recordLabel": "Sokki ile kaydet",
+      "running": "{{since}} dk oldu · {{left}} dk kaldı",
+      "settings": "Hatırlatıcı ayarları"
     }
   },
   "sokki": {
     "nav": {
-      "home": "Home",
       "vocabulary": "Vocabulary",
       "settings": "Settings",
       "sound": "Sound",
       "voice": "Your data",
+      "sponsor": "Bağış yap",
+      "dictations": "Dikteler",
       "speakers": "Speakers"
     },
     "keep": {
@@ -1336,6 +1513,83 @@
       "cancel": "Cancel",
       "failed": "Couldn't reach Sokki. Try again later.",
       "donated": "Shared so far: {{duration}}."
+    },
+    "milestone": {
+      "title": "Sokki ile {{hours}} saat",
+      "body": "Sokki sizin için bu kadarını yazdı, hepsi bu Mac'te. Sokki ücretsiz kalıyor ve onu yapay zekâyla geliştiriyorum. Size değdiyse, geliştirmeye devam edebilmem için birkaç token bağışlayın! – Robin",
+      "sponsor": "Token bağışla",
+      "save": "Resmi kaydet",
+      "saved": "Kaydedildi",
+      "notNow": "Şimdi değil",
+      "pictureHours": "{{hours}} saat",
+      "pictureLine": "Mac'imde Sokki ile yazıya döküldü"
+    },
+    "star": {
+      "title": "Sokki'yi beğendiniz mi?",
+      "body": "GitHub'daki bir yıldız başkalarının onu bulmasına yardım eder.",
+      "star": "GitHub'da yıldız ver",
+      "notNow": "Şimdi değil",
+      "close": "Kapat"
+    },
+    "phoneCard": {
+      "title": "Sokki telefonunuzda da",
+      "body": "Odadaki konuşmayı kaydedin ve her uygulamada dikte edin. Notlar buraya, Mac'inize gelir.",
+      "scan": "Telefonunuzun kamerasıyla tarayın",
+      "copy": "Bağlantıyı kopyala",
+      "copied": "Kopyalandı",
+      "email": "Bana e-postayla gönder",
+      "notNow": "Şimdi değil",
+      "mailSubject": "Telefonunuz için Sokki",
+      "mailBody": "Sokki'yi edinmek için bunu telefonunuzda açın:"
+    },
+    "bar": {
+      "idle": "Kayıt yok",
+      "noSpeech": "Konuşma yok, hiçbir şey kaydedilmedi.",
+      "more": "Diğer kayıtlar",
+      "recordVideo": "Video kaydet",
+      "transcribeFile": "Dosyayı yazıya dök…",
+      "stop": "Durdur",
+      "mic": "Mikrofon",
+      "noSound": "Sokki {{app}} uygulamasından hiçbir şey duymuyor.",
+      "micSilent": "Sokki “{{mic}}” mikrofonundan konuşma duymuyor. Doğru mikrofon mu?",
+      "micSilentUnnamed": "Sokki mikrofonunuzdan konuşma duymuyor. Doğru mikrofon mu?",
+      "switchMic": "Mikrofonu değiştir",
+      "noOtherMic": "Başka mikrofon bulunamadı",
+      "hideHint": "Gizle",
+      "switchFailed": "Mikrofon değiştirilemedi"
+    },
+    "dictations": {
+      "title": "Dikteler",
+      "description": "Diğer uygulamalarda dikte ettikleriniz.",
+      "copy": "Kopyala",
+      "show": "Finder'da göster",
+      "tip": "Diktelerinizi artık Dikteler bölümünde bulabilirsiniz.",
+      "ok": "Tamam"
+    },
+    "home": {
+      "onThisMac": "Hepsi bu Mac'te, {{size}}.",
+      "hoursTile": "saat yazıya döküldü",
+      "words": "kelime dikte edildi",
+      "meetings": "toplantı",
+      "latest": "Son",
+      "sharing": "Paylaşım",
+      "change": "Değiştir",
+      "shareImprove": "Hataları ve kullanımı rastgele bir kimlikle paylaşıyorsunuz. Kayıt yok.",
+      "shareNothing": "Hiçbir şey paylaşmıyorsunuz.",
+      "shareAll": "Tüm kayıtlarınızı paylaşıyorsunuz.",
+      "emptyTitle": "Henüz hiçbir şey yazıya dökülmedi.",
+      "emptyLine": "Kaydettiğiniz her şey bu Mac'te kalır.",
+      "twoWays": "İki yol",
+      "dictateTitle": "Her uygulamada dikte edin",
+      "dictateLine": "Metin, yazdığınız yere gelir.",
+      "meetingTitle": "Bir toplantı kaydedin",
+      "meetingLine": "Sokki yazıya döker ve özetler.",
+      "cancel": "İptal",
+      "space": "Boşluk"
+    },
+    "message": {
+      "later": "Sonra",
+      "ok": "Tamam"
     },
     "developer": {
       "title": "Developer mode",

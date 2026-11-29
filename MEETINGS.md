@@ -96,8 +96,10 @@ Icons are drawn as SVG in
      calendar bridge `swift/calendar.swift`; button "Send to everyone" on
      the note, switch `meetings.mail_notes_auto`, on by default since
      2026-11-25, schema 8 turns it on once for older installs): the
-     note's summary, decisions and action items (no transcript, ending with
-     the note's Sokki line) go to the people who were there (below),
+     note's summary, decisions and action items (ending with the note's
+     Sokki line; the transcript as an attached text file
+     "<title> <date> Transkript.txt" while `meetings.mail_transcript` is
+     on, the default since 2026-11-29) go to the people who were there (below),
      from the user's own mailbox in their name: Gmail when connected
      (Settings › Notes by mail › Connect Gmail: Google's consent page,
      only `gmail.send` + `openid email`, loopback + PKCE, refresh token in
@@ -440,6 +442,30 @@ Goal (Robin): every speaker named in transcripts and summaries.
   (diarize), `tests/speakers.spec.ts` (Playwright), and a Sokki Test run
   with made-up voices: `CALENDAR=events.json NAME_SPEAKER="Speaker 2=…"
   KEEP_VOICES=all KEEP_MEETINGS=1 scripts/test-meeting.sh mic.wav system.wav`.
+
+## Reminder before a calendar meeting
+
+One minute before a calendar event with a call link or other people, a
+compact row shows top right (`meeting/reminder.rs`, page
+`src/meeting-prompt/` with `kind=reminder`; canvas 1N, Robin's pick
+2026-11-29): the Sokki mark, the time and title, a gear, and one button.
+With a call link the button names the service ("Zoom", "Meet", "Teams") and
+joins it: the recording starts first, then the link opens. In person it says
+"Record". Once the meeting has begun, the time says "seit 3 Min. · noch 27
+Min." and a thin bar fills. The X (on hover) closes a row; ignoring or
+closing records nothing. The gear opens Meetings › Settings at the switch
+"Remind me before meetings" (`meetings.reminders_enabled`, on by default).
+
+Which events: `meeting_mail::reminder::due` (all-day, declined and solo
+events without a link are left out). It needs calendar access and never
+asks by itself; the switch asks once. Without the calendar nothing changes:
+call detection still asks "record this call?" when a call app takes the
+microphone. When it does, the rows go; a recording started by "join"
+counts as the call's own, so the call's end asks "keep recording?" as usual.
+
+Tests: `cargo test -p meeting-mail reminder`, `tests/meeting-reminder.spec.ts`
+(Playwright), and `scripts/test-meeting-reminder.sh` (Sokki Test, headless,
+made-up events in `SOKKI_TEST_CALENDAR`; `SOKKI_TEST_REMINDER` clicks).
 
 ## Meeting with screen
 

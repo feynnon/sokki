@@ -1,11 +1,15 @@
 //! The mail for a meeting note: the summary part of the note (summary,
-//! decisions, action items), no transcript, as plain text. It ends with the
+//! decisions, action items) as plain text; the transcript only as an
+//! attached text file ([`transcript_file`], setting `meetings.mail_transcript`;
+//! Robin, 2026-11-29: "bei Fathom kriegt man das ja auch"). It ends with the
 //! note's own last line, the Sokki line, when the note has one: whether a
 //! note carries it is decided where the note is written
 //! (`sokki_engine::process::Settings`), so the mail follows that choice and
 //! never adds a line of its own.
 
 use meeting_core::note::split_note;
+
+use crate::Attachment;
 
 /// Subject and body of the notes mail.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -20,19 +24,36 @@ struct Words {
     subject: &'static str,
     intro: &'static str,
     stop: &'static str,
+    attached: &'static str,
+    transcript: &'static str,
+    meeting: &'static str,
 }
 
 const DE: Words = Words {
     subject: "Notizen: ",
     intro: "Hier sind die Notizen zu „{title}“.",
     stop: "Keine solchen Mails mehr? Antworte mit „stopp“.",
+    attached: "Das Transkript hängt als Textdatei an.",
+    transcript: "Transkript",
+    meeting: "Meeting",
 };
 
 const EN: Words = Words {
     subject: "Notes: ",
     intro: "Here are the notes from “{title}”.",
     stop: "Rather not get these? Reply “stop”.",
+    attached: "The transcript is attached as a text file.",
+    transcript: "Transcript",
+    meeting: "Meeting",
 };
+
+fn words(language: &str) -> &'static Words {
+    if language == "de" {
+        &DE
+    } else {
+        &EN
+    }
+}
 
 /// The subject prefixes of Sokki's mails in every language, to find replies
 /// to them: these notes, and the mail before a meeting (card
@@ -69,6 +90,86 @@ pub fn summary_mail(md: &str, title: &str) -> Option<Composed> {
         body,
         language,
     })
+}
+
+/// The note's transcript as a text file to attach, named
+/// "<title> <date> Transkript.txt" ("… Transcript.txt" in English) in the
+/// mail's `language`. `date` is "YYYY-MM-DD". Only the transcript: not the
+/// person's own notes ("## Meine Notizen"), not the summary. `None` when
+/// the note has no transcript.
+pub fn transcript_file(md: &str, title: &str, date: &str, language: &str) -> Option<Attachment> {
+    let transcript = split_note(md).transcript;
+    let transcript = transcript.trim();
+    if transcript.is_empty() {
+        return None;
+    }
+    let w = words(language);
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let name_title = file_name_part(&title);
+    let name_title = if name_title.is_empty() {
+        w.meeting.to_string()
+    } else {
+        name_title
+    };
+    let date = file_name_part(date);
+    let file_name = [name_title.as_str(), date.as_str(), w.transcript]
+        .iter()
+        .filter(|p| !p.is_empty())
+        .copied()
+        .collect::<Vec<_>>()
+        .join(" ");
+    let heading = if title.is_empty() { w.meeting } else { &title };
+    let mut content = String::new();
+    content.push_str(heading);
+    if !date.is_empty() {
+        content.push_str(", ");
+        content.push_str(&date);
+    }
+    content.push_str("\n\n");
+    // One turn per paragraph, easier to read than one block.
+    content.push_str(&transcript.lines().collect::<Vec<_>>().join("\n\n"));
+    content.push('\n');
+    Some(Attachment {
+        file_name: format!("{file_name}.txt"),
+        content,
+    })
+}
+
+/// `c` with the line that says the transcript is attached, before the
+/// "reply stop" line.
+pub fn with_transcript_line(mut c: Composed) -> Composed {
+    let w = words(c.language);
+    let tail = format!("\n\n{}\n", w.stop);
+    if let Some(head) = c.body.strip_suffix(&tail) {
+        c.body = format!("{head}\n\n{}{tail}", w.attached);
+    } else {
+        c.body = format!("{}\n\n{}\n", c.body.trim_end(), w.attached);
+    }
+    c
+}
+
+/// A piece of a file name every mail app and file system takes: no path
+/// separators, no characters Windows or macOS refuse (`/ \ : * ? " < > |`),
+/// no control characters, no leading dots, at most 80 characters.
+fn file_name_part(s: &str) -> String {
+    let cleaned: String = s
+        .chars()
+        .map(|c| match c {
+            '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => ' ',
+            c if c.is_control() => ' ',
+            c => c,
+        })
+        .collect();
+    let cleaned = cleaned.split_whitespace().collect::<Vec<_>>().join(" ");
+    let cleaned = cleaned
+        .trim_start_matches(|c: char| c == '.' || c.is_whitespace())
+        .trim();
+    cleaned
+        .chars()
+        .take(80)
+        .collect::<String>()
+        .trim()
+        .to_string()
 }
 
 /// The summary's Markdown as plain text for a mail: headings as their own
@@ -140,6 +241,44 @@ Keine solchen Mails mehr? Antworte mit „stopp“.\n"
             .body
             .starts_with("Here are the notes from “Sync”.\n\nSummary\n\nWe met."));
         assert!(m.body.ends_with("Rather not get these? Reply “stop”.\n"));
+    }
+
+    #[test]
+    fn the_transcript_goes_as_a_file() {
+        let f = transcript_file(NOTE, "Weekly  Nordlicht", "2026-11-24", "de").unwrap();
+        assert_eq!(f.file_name, "Weekly Nordlicht 2026-11-24 Transkript.txt");
+        assert_eq!(
+            f.content,
+            "Weekly Nordlicht, 2026-11-24\n\n[00:03] Mira: Hallo zusammen, geheim.\n"
+        );
+        assert!(!f.content.contains("Zusammenfassung"));
+        assert!(!f.content.contains("sokki.org"));
+
+        let md = "# Sync\n\n## Summary\n\nWe met.\n\n## Transcript\n\n**[00:01] A:** hi\n";
+        let f = transcript_file(md, "Q4: plan/budget? <draft>", "2026-11-29", "en").unwrap();
+        assert_eq!(
+            f.file_name,
+            "Q4 plan budget draft 2026-11-29 Transcript.txt"
+        );
+        let f = transcript_file(md, " ../.. ", "2026-11-29", "en").unwrap();
+        assert_eq!(f.file_name, "Meeting 2026-11-29 Transcript.txt");
+
+        let none = "# Sync\n\n## Summary\n\nWe met.\n";
+        assert_eq!(transcript_file(none, "Sync", "2026-11-29", "en"), None);
+    }
+
+    #[test]
+    fn the_mail_says_the_transcript_is_attached() {
+        let m = with_transcript_line(summary_mail(NOTE, "Weekly").unwrap());
+        assert!(m.body.ends_with(
+            "sokki.org\n\nDas Transkript hängt als Textdatei an.\n\n\
+Keine solchen Mails mehr? Antworte mit „stopp“.\n"
+        ));
+        let md = "# Sync\n\n## Summary\n\nWe met.\n\n## Transcript\n\n**[00:01] A:** hi\n";
+        let m = with_transcript_line(summary_mail(md, "Sync").unwrap());
+        assert!(m.body.ends_with(
+            "We met.\n\nThe transcript is attached as a text file.\n\nRather not get these? Reply “stop”.\n"
+        ));
     }
 
     #[test]

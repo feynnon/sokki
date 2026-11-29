@@ -41,6 +41,8 @@ pub mod process;
 pub mod prompt;
 pub mod pull;
 pub mod rate;
+#[cfg(target_os = "macos")]
+pub mod reminder;
 pub mod sample;
 pub mod silence;
 pub mod slack;

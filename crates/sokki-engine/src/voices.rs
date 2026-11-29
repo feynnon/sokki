@@ -166,6 +166,25 @@ pub fn group(meetings: &[MeetingSpeakers], user_name: &str, threshold: f32) -> V
         ca.meetings.extend(cb.meetings);
         ca.name = ca.name.or(cb.name);
     }
+    // A name is one person, however different the voice sounded (another
+    // mic, a phone, a cold): Robin saw himself five times (29 Nov 2026).
+    let mut by_name: HashMap<String, usize> = HashMap::new();
+    for i in 0..n {
+        let Some(name) = clusters[i].as_ref().and_then(|c| c.name) else {
+            continue;
+        };
+        match by_name.entry(name.trim().to_lowercase()) {
+            std::collections::hash_map::Entry::Vacant(e) => {
+                e.insert(i);
+            }
+            std::collections::hash_map::Entry::Occupied(e) => {
+                let c = clusters[i].take().expect("live cluster");
+                let into = clusters[*e.get()].as_mut().expect("live cluster");
+                into.items.extend(c.items);
+                into.meetings.extend(c.meetings);
+            }
+        }
+    }
     let mut out: Vec<VoiceGroup> = clusters
         .into_iter()
         .flatten()
@@ -733,6 +752,24 @@ mod tests {
         // Newest first, inside the group and across groups.
         assert_eq!(other.members[0].meeting_id, "m2");
         assert_eq!(g[0].last, "2026-11-03T10:00:00Z");
+    }
+
+    #[test]
+    fn one_name_is_one_voice_however_it_sounded() {
+        // The user on the laptop mic, a headset and a phone: three voices
+        // far apart, one person.
+        let ms = vec![
+            meeting("m1", "2026-11-01T10:00:00Z", vec![sp("Mara Lind", &[1.0, 0.0, 0.0])]),
+            meeting("m2", "2026-11-02T10:00:00Z", vec![sp("Mara Lind", &[0.0, 1.0, 0.0])]),
+            meeting("m3", "2026-11-03T10:00:00Z", vec![sp("mara lind", &[0.0, 0.0, 1.0])]),
+            meeting("m4", "2026-11-04T10:00:00Z", vec![sp("Jonas Weber", &[1.0, 0.0, 0.0])]),
+        ];
+        let g = group(&ms, "Mara Lind", 0.6);
+        let users: Vec<_> = g.iter().filter(|x| x.is_user).collect();
+        assert_eq!(users.len(), 1);
+        assert_eq!(users[0].members.len(), 3);
+        assert_eq!(users[0].members[0].meeting_id, "m3");
+        assert_eq!(g.len(), 2);
     }
 
     #[test]

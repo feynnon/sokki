@@ -510,7 +510,12 @@ pub fn page(app: &AppHandle) -> VoicesPage {
             id: g.id.clone(),
             name: g.name.clone(),
             is_user: g.is_user,
-            meetings: g.members.len() as u32,
+            meetings: {
+                let mut ids: Vec<&str> = g.members.iter().map(|m| m.meeting_id.as_str()).collect();
+                ids.sort_unstable();
+                ids.dedup();
+                ids.len() as u32
+            },
             unnamed,
             last: g.last.clone(),
             members: g

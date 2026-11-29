@@ -2,7 +2,7 @@
 
 - **Date:** 26–27 Nov 2026.
 - **Task:** session keyboard-improve. Robin, 26 Nov 2026: "The meeting transcript, speakers, summary might all be available in very short time after a meeting ends. Sounds worth it to me. Please build it, then let's monitor how this behaves." Until then the phone sent the whole recording after the stop.
-- **Result:** the phone sends its recording to the Mac in 5-second pieces while it records. The Mac decodes them as they arrive into the same live transcript as its own recordings. On a 3-minute test meeting, transcript and speakers were ready 2 s after the last piece arrived (7 s after the stop). The note followed 35 s after the stop, 23 s of that the summary, whose model isn't preloaded for phone meetings yet (KNOWN_ISSUES P4). Done afterwards, speakers and transcript took 9.2 s for the same 3 minutes; that part grows with the meeting's length, so longer meetings gain more.
+- **Result:** the phone sends its recording to the Mac in 5-second pieces while it records. The Mac decodes them as they arrive into the same live transcript as its own recordings. On a 3-minute test meeting, transcript and speakers were ready 2 s after the last piece arrived (7 s after the stop). The note followed 35 s after the stop, 23 s of that the summary. With the summary model preloaded during the meeting (29 Nov), the note came ~25 s after the stop (summary 14.4 s). Done afterwards, speakers and transcript took 9.2 s for the same 3 minutes; that part grows with the meeting's length, so longer meetings gain more.
 - **Sources:** our own runs (below): Android emulator (Pixel 7 image) against the Mac test app built from this branch, on Robin's Mac (M1 Pro, 32 GB), and against a stand-in Mac (`crates/sokki-link/examples/meeting_mac.rs`). The Mac's own live transcript, measured earlier: `live-pieces-and-summary-preload-2026-11.md`, `MEETINGS.md` (13-minute call: note 6.8 s after the stop with the live part, 41 s without).
 
 ## How it works
@@ -37,6 +37,19 @@ Emulator → Mac test app (Parakeet Ultra, speakers on the GPU, Gemma 4 E4B summ
 | Note on the phone after the stop | ~39 s | ~29 s plus the upload |
 
 For 3 minutes, the summary model's load eats the gain. The live part saves what grows with length: here 7 s for 3 minutes. Not measured: a 10- or 30-minute meeting from the phone. The test hook's 10-minute file was too large for the command line; `cdp.ts` needs a subcommand that reads the file itself.
+
+## Summary model preloaded during a phone meeting (29 Nov 2026)
+
+Robin, 27 Nov 2026: "Yes, do it" (load the summary model during phone meetings, as during the Mac's own). Same 3:00 meeting, same setup, Mac test app from this branch:
+
+| | Model loaded at the stop (27 Nov) | Preloaded during the meeting (29 Nov) |
+|---|---|---|
+| Model | loaded for the summary | loaded 2:41 into the meeting in 11.0 s, once enough memory was free (it waited 1:40 for memory: 15.8–17.2 of 34 GB free, other jobs running) |
+| Summary step | 23.2 s | 14.4 s |
+| Processing in all | 25.3 s | 16.2 s |
+| Note ready after the stop | ~35 s | ~25 s |
+
+The memory warning came while the model loaded (31 % free), as for the Mac's own meetings (`live-pieces-and-summary-preload-2026-11.md`); the model stayed.
 
 ## Link behaviour on the emulator
 

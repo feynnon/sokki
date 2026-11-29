@@ -11,7 +11,13 @@ async function wsUrl(): Promise<string> {
     .map((l) => l.match(/@(webview_devtools_remote_\d+)/)?.[1])
     .filter(Boolean) as string[];
   if (!sockets.length) throw new Error("No debuggable WebView: is the app running?");
-  await $`adb forward tcp:9333 localabstract:${sockets[sockets.length - 1]}`.quiet();
+  // The running app's own socket: a killed process's can stay listed (after
+  // `pm clear`, 29 Nov 2026), and it serves nothing. SOKKI_PACKAGE for
+  // another app id (Robin's phone: dev.verbatim.mobile).
+  const pkg = process.env.SOKKI_PACKAGE ?? "org.sokki.app";
+  const pid = (await $`adb shell pidof ${pkg}`.nothrow().text()).trim().split(/\s+/)[0];
+  const socket = sockets.find((s) => pid && s.endsWith(`_${pid}`)) ?? sockets[sockets.length - 1];
+  await $`adb forward tcp:9333 localabstract:${socket}`.quiet();
   const pages = await (await fetch("http://127.0.0.1:9333/json")).json();
   const page = pages.find((p: { type: string }) => p.type === "page") ?? pages[0];
   return page.webSocketDebuggerUrl;

@@ -122,6 +122,20 @@ fn why_not(app: &AppHandle) -> Option<String> {
 
 /// Loads the summary model during the meeting `id`, if it may.
 pub fn spawn(app: AppHandle, id: String) {
+    let meeting = id.clone();
+    spawn_while(app, id, move |app| {
+        app.state::<Arc<MeetingManager>>().active_id().as_deref() == Some(meeting.as_str())
+    });
+}
+
+/// The same for a meeting this Mac doesn't record itself (one the phone
+/// sends as it records, `phone_live.rs`): `recording` says whether it is
+/// still going.
+pub fn spawn_while(
+    app: AppHandle,
+    id: String,
+    recording: impl Fn(&AppHandle) -> bool + Send + 'static,
+) {
     let Some(after) = preload_after() else {
         return;
     };
@@ -129,14 +143,14 @@ pub fn spawn(app: AppHandle, id: String) {
     let name = format!("llm-preload-{id}");
     let spawned = std::thread::Builder::new()
         .name(name.clone())
-        .spawn(move || run(&app, &id, started + after));
+        .spawn(move || run(&app, &id, started + after, recording));
     if let Err(e) = spawned {
         log::warn!("{name}: no preload ({e})");
     }
 }
 
-fn run(app: &AppHandle, id: &str, due: Instant) {
-    let recording = || app.state::<Arc<MeetingManager>>().active_id().as_deref() == Some(id);
+fn run(app: &AppHandle, id: &str, due: Instant, recording: impl Fn(&AppHandle) -> bool) {
+    let recording = || recording(app);
     while Instant::now() < due {
         if !recording() {
             return;

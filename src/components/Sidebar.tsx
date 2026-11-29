@@ -28,7 +28,7 @@ import {
   SpeakersPage,
 } from "./settings";
 
-/** Sokki's "Sponsor" entry: sokki.org/sponsor/ forwards to GitHub Sponsors. */
+/** Sokki's "Sponsor" entry: sokki.org/sponsor/ shows Ko-fi and GitHub Sponsors. */
 const SPONSOR_URL = "https://sokki.org/sponsor/?s=sidebar";
 
 export type SidebarSection = keyof typeof SECTIONS_CONFIG;

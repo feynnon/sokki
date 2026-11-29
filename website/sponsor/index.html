@@ -4,16 +4,31 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sponsor Sokki</title>
-<meta name="description" content="Sokki is free, with no limits. Sponsor its development on GitHub.">
+<meta name="description" content="Sokki is free, with no limits. Grant it a few tokens on Ko-fi or GitHub Sponsors.">
 <link rel="canonical" href="https://sokki.org/sponsor/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <style>
 .sponsor { padding-top: 96px; }
-.sponsor .buttons { justify-content: center; margin-top: 40px; }
+.sponsor .mark { display: block; margin: 0 auto 28px; }
+.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 40px; text-align: left; }
+.way { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
+.way p { margin: 0; font-size: 14px; color: var(--ink-2); }
+.way .btn { justify-content: center; }
+/* Going live is one line: list the accounts that exist in <body data-live>,
+   e.g. data-live="kofi github". Each button shows once its account is listed;
+   the "opens soon" line shows while none is. */
+.way { display: none; }
+[data-live~="kofi"] .way.kofi, [data-live~="github"] .way.github { display: flex; }
+[data-live~="kofi"] .soon, [data-live~="github"] .soon { display: none; }
+[data-live~="kofi"]:not([data-live~="github"]) .ways,
+[data-live~="github"]:not([data-live~="kofi"]) .ways { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; }
+@media (max-width: 700px) { .ways { grid-template-columns: 1fr; } }
 </style>
 </head>
-<body>
+<!-- Links go through the counter (website-counter/): /kofi -> ko-fi.com/sokkiapp,
+     /sponsor/github -> github.com/sponsors/feynnon. ?s= tags the button. -->
+<body data-live="">
 <header class="wrap nav">
 <a href="/" class="brand" aria-label="Sokki home">
 <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
@@ -22,13 +37,28 @@ Sokki</a>
 </header>
 
 <main class="wrap narrow center sponsor">
-<h1 class="display">Sponsor Sokki.</h1>
-<p class="lead">Sokki is free, with no limits, and stays that way. It runs on your Mac, so there are no servers to pay for. Only the time to build it.</p>
-<!-- Until GitHub Sponsors is approved; then: "Sponsor on GitHub" -> https://github.com/sponsors/feynnon -->
-<p>Sponsoring through GitHub opens soon. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
-<div class="buttons">
-<a class="btn primary" href="/github">Star Sokki on GitHub</a>
+<svg class="mark" width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+<h1 class="display">Grant Sokki a few tokens.</h1>
+<p class="lead">Sokki is free, with no limits, and stays that way. It runs on your Mac, so there are no servers to pay for. I build it with AI, and the AI runs on tokens. If Sokki saves you time, grant me a few to keep building.</p>
+
+<div class="ways">
+<div class="way card kofi">
+<a class="btn primary" href="/kofi?s=sponsor-page">Donate on Ko-fi</a>
+<p>No account needed. Once or monthly, by card, Apple Pay or PayPal.</p>
 </div>
+<div class="way card github">
+<a class="btn" href="/sponsor/github?s=sponsor-page">Sponsor on GitHub</a>
+<p>For developers and companies with a GitHub account.</p>
+</div>
+</div>
+
+<div class="soon">
+<p>Donating opens in a few days. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
+<div class="buttons" style="margin-top: 24px">
+<a class="btn primary" href="/github?s=sponsor-page">Star Sokki on GitHub</a>
+</div>
+</div>
+<p class="caption">– Robin</p>
 </main>
 
 <footer class="footer">

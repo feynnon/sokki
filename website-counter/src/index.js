@@ -9,13 +9,25 @@
 //
 //   sokki.org/download  counts a click, then redirects to the latest release
 //   sokki.org/github    counts a click, then redirects to the repository
+//   sokki.org/kofi, sokki.org/sponsor/github
+//                       count a click, then redirect to Ko-fi or GitHub Sponsors
 //   every hour          counts new zip downloads from GitHub's release numbers
 //                       (the Terminal install downloads the zip too)
 
 const RELEASES = "https://github.com/feynnon/sokki/releases/latest";
 const REPO = "https://github.com/feynnon/sokki";
 const RELEASES_API = "https://api.github.com/repos/feynnon/sokki/releases?per_page=100";
-const LINKS = { "/download": [RELEASES, "download_click"], "/github": [REPO, "github_click"] };
+// Donating (sokki.org/sponsor/). ko-fi.com/sokki belongs to someone else, so
+// Sokki's page is "sokkiapp" (free on 29.11.2026). Robin creates it; until
+// then the sponsor page hides its button (website/sponsor/, data-live).
+const KOFI = "https://ko-fi.com/sokkiapp";
+const GITHUB_SPONSORS = "https://github.com/sponsors/feynnon";
+const LINKS = {
+  "/download": [RELEASES, "download_click"],
+  "/github": [REPO, "github_click"],
+  "/kofi": [KOFI, "kofi_click"],
+  "/sponsor/github": [GITHUB_SPONSORS, "sponsors_click"],
+};
 
 // Not people: crawlers, link previews, scripts, monitors.
 const BOT =

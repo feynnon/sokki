@@ -94,3 +94,8 @@ The full report is local only: `reports/Sokki income in the AI era.md`.
 11. https://simonwillison.net/2026/mar/7/codex-for-open-source
 12. https://www.granola.ai/pricing
 13. https://nlnet.nl/restack/
+
+## Reconciled (29 Nov 2026)
+
+- **The recap sends itself.** The report's team feature "Send recap" assumed the user presses send. Sokki's rule "Sokki does the step itself" (24 Nov) wins: Sokki sends the recap on its own once the user has opted in once.
+- **The ad-line perk belongs to option 2.** Switching off the Sokki line under summaries is the supporter licence's main perk. See `supporter-licence-2026-11.md`, which also records the open threshold question (€10 or €20).

@@ -74,6 +74,15 @@ struct Stream {
 
 static STREAMS: LazyLock<Mutex<HashMap<String, Stream>>> = LazyLock::new(Default::default);
 
+/// Meetings between their end and the start of their processing: still
+/// going, for the summary model's preload.
+static ENDING: LazyLock<Mutex<std::collections::HashSet<String>>> = LazyLock::new(Default::default);
+
+/// Whether the phone meeting `id` is still being sent or handed on.
+fn going(id: &str) -> bool {
+    STREAMS.lock().unwrap().contains_key(id) || ENDING.lock().unwrap().contains(id)
+}
+
 /// The decoder's input: blocks until the next piece, ends when the sender
 /// is dropped.
 struct Pipe {
@@ -197,6 +206,9 @@ pub(super) fn start(app: &AppHandle, started_at: &str, mime: &str) -> Result<Str
             minute: now,
         },
     );
+    // The summary model loads during the meeting, as for a recording here.
+    let meeting = id.clone();
+    super::preload::spawn_while(app.clone(), id.clone(), move |_| going(&meeting));
     log::info!(
         "Phone link: live meeting {id} started ({mime}, live transcript {})",
         if streams[&id].live.is_some() {
@@ -258,8 +270,17 @@ pub(super) fn end(app: &AppHandle, id: &str, total: u64) -> Result<Value> {
         if s.have < total {
             return Ok(json!({ "have": s.have }));
         }
+        ENDING.lock().unwrap().insert(id.to_string());
         streams.remove(id).expect("just found")
     };
+    // Until processing has it (the preload keeps the model meanwhile).
+    struct Ended<'a>(&'a str);
+    impl Drop for Ended<'_> {
+        fn drop(&mut self) {
+            ENDING.lock().unwrap().remove(self.0);
+        }
+    }
+    let _ended = Ended(id);
     let stopped = Instant::now();
     s.file.flush()?;
     drop(s.bytes.take());

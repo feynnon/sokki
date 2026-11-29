@@ -477,7 +477,12 @@ const RecordingOverlay: React.FC = () => {
         dir={direction}
         className={`ov-stage ${position} ov-fade ${isVisible ? "show" : ""}`}
       >
-        <div className="scard compact cword" data-testid="word-pill">
+        <div
+          className="scard compact cword"
+          data-testid="word-pill"
+          onMouseEnter={() => commands.wordPillHover(true)}
+          onMouseLeave={() => commands.wordPillHover(false)}
+        >
           <div className="sbase swordrow">
             {wordPill.kind !== "offer" && (
               <svg className="wcheck" viewBox="0 0 16 16" aria-hidden="true">

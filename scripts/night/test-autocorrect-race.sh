@@ -22,6 +22,11 @@ if [ "$idle" -lt 600 ] && [ -z "${FORCE:-}" ]; then
   echo "FAIL: the Mac was used ${idle}s ago; this test types into the front window"; exit 1
 fi
 
+# A locked screen takes no typed keys (29 Nov 2026: every run stopped at "not in front")
+if ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes'; then
+  echo "FAIL: the screen is locked; the test needs an unlocked, unused Mac"; exit 1
+fi
+
 zsh "$root/scripts/autocorrect-lab.sh" build >/dev/null
 open -g -a "Google Chrome" "file://$root/crates/sokki-autocorrect/examples/lab/paste-edit.html"
 sleep 3
@@ -39,5 +44,27 @@ for mode in nohold hold; do
     if [ "$mode" = hold ] && ! echo "$line" | grep -q " 0 wrong"; then fails=$((fails + 1)); fi
   done
 done
+# Typing above other lines (Robin, 29 Nov 2026: a fix at a line's end deleted line breaks
+# below): a textarea, a rich editor (contenteditable) and TextEdit, with the fix.
+lines_fails=0
+lines_case() { # <name> <pid> <bundle id>
+  f="$out/lines-$1.txt"
+  zsh "$root/scripts/autocorrect-lab.sh" race "$2" "$3" "$f" hold 12 10 lines
+  line=$(grep "^result:" "$f" || echo "result: none (see $f)")
+  echo "lines $1: $line"
+  echo "$line" | grep -q " 0 wrong" || lines_fails=$((lines_fails + 1))
+}
+lines_case chrome-textarea "$pid" com.google.Chrome
+open -g -a "Google Chrome" "file://$root/crates/sokki-autocorrect/examples/lab/paste-edit.html?rich"
+sleep 3
+lines_case chrome-rich "$pid" com.google.Chrome
+: > "$out/textedit.txt"
+open -g -a TextEdit "$out/textedit.txt"
+sleep 3
+te=$(pgrep -x TextEdit | head -1)
+[ -n "$te" ] && lines_case textedit "$te" com.apple.TextEdit || { echo "lines textedit: not running"; lines_fails=$((lines_fails + 1)); }
+osascript -e 'tell application "TextEdit" to close every document saving no' >/dev/null 2>&1 || true
+[ "$lines_fails" -eq 0 ] || fails=$((fails + 1))
+
 echo "details: $out"
 [ "$fails" -eq 0 ] && echo "PASS" || { echo "FAIL: runs ended wrong with the fix"; exit 1; }

@@ -34,12 +34,16 @@ enum Ev {
     Text(String),
     /// Sokki's Accessibility selection
     Select(usize, usize),
+    /// Sokki's arrow key to the right
+    Right,
 }
 
 #[derive(Clone)]
 struct State {
     text: Vec<u16>,
     sel: (usize, usize),
+    /// the selection Accessibility reports, when it isn't the real one
+    shown: Option<(usize, usize)>,
 }
 
 impl State {
@@ -48,10 +52,12 @@ impl State {
         let ins: Vec<u16> = s.encode_utf16().collect();
         self.text.splice(at..at + len, ins.iter().copied());
         self.sel = (at + ins.len(), 0);
+        self.shown = None;
     }
-    fn apply(&mut self, e: &Ev) {
+    fn apply(&mut self, e: &Ev, app: &App) {
         match e {
             Ev::Key('\u{8}') => {
+                self.shown = None;
                 let (at, len) = self.sel;
                 if len == 0 && at > 0 {
                     self.sel = (at - 1, 1);
@@ -60,9 +66,25 @@ impl State {
             }
             Ev::Key(c) => self.put(&c.to_string()),
             Ev::Text(s) => self.put(s),
+            Ev::Right => {
+                let (at, len) = self.sel;
+                let n = self.text.len();
+                self.sel = (if len > 0 { at + len } else { (at + 1).min(n) }, 0);
+                self.shown = None;
+            }
             Ev::Select(a, l) => {
                 let n = self.text.len();
                 self.sel = ((*a).min(n), (*l).min(n - (*a).min(n)));
+                self.shown = None;
+                let end = self.sel.0 + self.sel.1;
+                if app.selection_runs_into_next_line
+                    && self.sel.1 > 0
+                    && self.text.get(end) == Some(&10)
+                {
+                    // the end at a line's end is taken as the start of the next line
+                    self.shown = Some(self.sel);
+                    self.sel.1 += 1;
+                }
             }
         }
     }
@@ -75,6 +97,24 @@ struct App {
     lag: f64,
     /// one Accessibility read, ms
     read: f64,
+    /// a line break in text Sokki types as one key event is dropped (as a web editor may do
+    /// with a typed "\n": a typed key event is text, not the Return key)
+    drops_typed_newlines: bool,
+    /// a selection that ends at the end of a line (before a line break) ends after the break
+    /// in the app, while Accessibility reports the range asked for (suspected in web editors,
+    /// 29 Nov 2026)
+    selection_runs_into_next_line: bool,
+}
+
+impl App {
+    fn new(lag: f64, read: f64) -> App {
+        App {
+            lag,
+            read,
+            drops_typed_newlines: false,
+            selection_runs_into_next_line: false,
+        }
+    }
 }
 
 struct Sim {
@@ -103,9 +143,15 @@ const HID: f64 = 0.5;
 
 impl Sim {
     fn new(app: App, script: Vec<(f64, char)>) -> Sim {
+        Sim::with_text(app, script, "", 0)
+    }
+
+    /// The field already holds `text`, the cursor at `cursor` (UTF-16).
+    fn with_text(app: App, script: Vec<(f64, char)>, text: &str, cursor: usize) -> Sim {
         let s = State {
-            text: Vec::new(),
-            sel: (0, 0),
+            text: text.encode_utf16().collect(),
+            sel: (cursor, 0),
+            shown: None,
         };
         Sim {
             app,
@@ -172,8 +218,13 @@ impl Sim {
                     .next()
                     .unwrap()
             };
-            let (_, e) = self.queue.borrow_mut().remove(i);
-            self.state.borrow_mut().apply(&e);
+            let (_, mut e) = self.queue.borrow_mut().remove(i);
+            if let Ev::Text(t) = &e {
+                if self.app.drops_typed_newlines {
+                    e = Ev::Text(t.replace('\n', ""));
+                }
+            }
+            self.state.borrow_mut().apply(&e, &self.app);
             if std::env::var_os("SIM_TRACE").is_some() {
                 let st = self.state.borrow();
                 eprintln!(
@@ -214,7 +265,8 @@ impl Field for Sim {
     }
     fn selection(&self) -> Option<(usize, usize)> {
         self.pass(self.app.read / 2.0);
-        Some(self.seen().sel)
+        let s = self.seen();
+        Some(s.shown.unwrap_or(s.sel))
     }
     fn replaceable(&self) -> bool {
         true
@@ -236,6 +288,13 @@ impl Field for Sim {
     }
     fn insert(&self, text: &str) -> bool {
         self.post(Ev::Text(text.to_string()));
+        self.pass(0.1);
+        true
+    }
+    fn step_right(&self, n: usize) -> bool {
+        for _ in 0..n {
+            self.post(Ev::Right);
+        }
         self.pass(0.1);
         true
     }
@@ -341,8 +400,20 @@ fn run(app: App, s: &str, per_s: f64, seed: u64) -> Run {
 }
 
 fn run_with(ac: &mut Autocorrect, app: App, s: &str, per_s: f64, seed: u64) -> Run {
+    run_in(ac, app, s, per_s, seed, "", 0)
+}
+
+fn run_in(
+    ac: &mut Autocorrect,
+    app: App,
+    s: &str,
+    per_s: f64,
+    seed: u64,
+    text: &str,
+    cursor: usize,
+) -> Run {
     let mut rng = Rng(seed);
-    let sim = Sim::new(app, script(s, per_s, &mut rng));
+    let sim = Sim::with_text(app, script(s, per_s, &mut rng), text, cursor);
     let mut seen = 0;
     let mut key_at = 0.0;
     let mut fixed = 0;
@@ -400,22 +471,14 @@ fn trace_one() {
             it.next().unwrap(),
             it.next().unwrap() as u64,
         );
-        let r = run(App { lag, read: 2.0 }, TYPED, per_s, seed * 7919);
+        let r = run(App::new(lag, 2.0), TYPED, per_s, seed * 7919);
         eprintln!("{:?} {:?}", r.text, r.skipped);
     }
 }
 
 #[test]
 fn slow_typing_in_an_app_that_shows_keys_at_once_is_fixed() {
-    let r = run(
-        App {
-            lag: 0.0,
-            read: 1.0,
-        },
-        TYPED,
-        5.0,
-        1,
-    );
+    let r = run(App::new(0.0, 1.0), TYPED, 5.0, 1);
     assert_eq!(r.text, "Das ist nicht gut und works nicht so ");
     assert_eq!(r.fixed, 2);
 }
@@ -432,7 +495,7 @@ fn fast_typing_never_loses_or_moves_a_key() {
     for per_s in [8.0, 12.0, 15.0, 20.0] {
         for lag in [0.0, 5.0, 10.0, 20.0, 30.0] {
             for seed in 1..=40u64 {
-                let r = run(App { lag, read: 2.0 }, TYPED, per_s, seed * 7919);
+                let r = run(App::new(lag, 2.0), TYPED, per_s, seed * 7919);
                 runs += 1;
                 fixes += r.fixed;
                 let cell = by_lag.entry(lag as u32).or_default();
@@ -482,13 +545,7 @@ fn a_key_typed_while_the_word_is_swapped_lands_after_it() {
             (t, c)
         })
         .collect();
-    let sim = Sim::new(
-        App {
-            lag: 10.0,
-            read: 2.0,
-        },
-        script,
-    );
+    let sim = Sim::new(App::new(10.0, 2.0), script);
     let mut ac = Autocorrect::new(typos(), None);
     let mut seen = 0;
     for _ in 0..200 {
@@ -517,13 +574,7 @@ fn backspace_right_after_a_fix_still_brings_the_word_back_while_keys_are_held() 
             (t, c)
         })
         .collect();
-    let sim = Sim::new(
-        App {
-            lag: 10.0,
-            read: 2.0,
-        },
-        script,
-    );
+    let sim = Sim::new(App::new(10.0, 2.0), script);
     let mut ac = Autocorrect::new(typos(), None);
     let (mut seen, mut got) = (0, Vec::new());
     for _ in 0..200 {
@@ -541,4 +592,53 @@ fn backspace_right_after_a_fix_still_brings_the_word_back_while_keys_are_held() 
         matches!(got.last(), Some(Outcome::Undone { .. })),
         "{got:?}"
     );
+}
+
+/// Robin, 29 Nov 2026: "Wenn ich wo schreibe was nicht die Last line ist, und eine Korrektur
+/// wird ausgeführt, dann werden teilweise manchmal new lines darunter gekillt." Typing on the
+/// first of three lines, a sentence ended with Return right after a typo: the lines below
+/// must stay exactly as they were, also in an editor that drops a line break typed as text.
+#[test]
+fn typing_above_other_lines_never_loses_a_line_break() {
+    let below = "\nZweite Zeile\n\nDritte Zeile";
+    let typed = "Das ist nihct gut.\nUnd wroks nicht.\n";
+    let ok = |t: &str| {
+        ["nihct", "nicht"].iter().any(|a| {
+            ["wroks", "works"]
+                .iter()
+                .any(|b| t == format!("Das ist {a} gut.\nUnd {b} nicht.\n{below}"))
+        })
+    };
+    let mut ac = Autocorrect::new(typos(), None);
+    let (mut wrong, mut runs, mut fixes) = (Vec::new(), 0, 0);
+    for (drops, runs_on) in [(false, false), (true, false), (false, true)] {
+        for per_s in [8.0, 12.0, 15.0, 20.0] {
+            for lag in [0.0, 5.0, 10.0, 20.0, 30.0] {
+                for seed in 1..=20u64 {
+                    let mut app = App::new(lag, 2.0);
+                    app.drops_typed_newlines = drops;
+                    app.selection_runs_into_next_line = runs_on;
+                    ac.reset();
+                    let r = run_in(&mut ac, app, typed, per_s, seed * 104_729, below, 0);
+                    runs += 1;
+                    fixes += r.fixed;
+                    if !ok(&r.text) {
+                        wrong.push(format!(
+                            "drops {drops}, runs on {runs_on}, {per_s}/s, {lag} ms behind, seed {seed}: {:?}",
+                            r.text
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    eprintln!(
+        "above other lines: {runs} runs, {} wrong, {fixes} of {} typos fixed",
+        wrong.len(),
+        runs * 2
+    );
+    for w in wrong.iter().take(8) {
+        eprintln!("  {w}");
+    }
+    assert!(wrong.is_empty(), "{} of {runs} runs lost text", wrong.len());
 }

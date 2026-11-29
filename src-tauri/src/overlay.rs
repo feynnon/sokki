@@ -73,8 +73,22 @@ const NOTICE_STATE: &str = "notice";
 /// the compact pill, for the word and its button.
 const WORD_STATE: &str = "word";
 const OVERLAY_WORD_WIDTH: f64 = 400.0;
-/// How long the dictionary pill holds before it fades.
-pub const WORD_HOLD: Duration = Duration::from_secs(4);
+/// How long the dictionary pill holds before it fades, counted again from when the mouse
+/// leaves it (Robin, 29.11.2026: "Auf 5 Sekunden bitte, das reicht, und dann bei hover auf
+/// der Pille dalassen").
+pub const WORD_HOLD: Duration = Duration::from_secs(5);
+/// The mouse is over the dictionary pill: it stays.
+static WORD_HOVER: AtomicBool = AtomicBool::new(false);
+/// When the dictionary pill fades, as ms since the Unix epoch.
+static WORD_UNTIL_MS: AtomicU64 = AtomicU64::new(0);
+/// The latest dictionary pill (its show generation).
+static WORD_GENERATION: AtomicU64 = AtomicU64::new(0);
+
+fn now_ms() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
 const LIVE_NOTICE_STATE: &str = "live_notice";
 
 /// How long a notice holds before the overlay fades it.
@@ -748,14 +762,41 @@ pub fn show_word_pill(app_handle: &AppHandle, pill: WordPill) -> bool {
         show_overlay_state_on_main(&handle, WORD_STATE);
         let generation = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
         OVERLAY_NOTICE_GENERATION.store(generation, Ordering::SeqCst);
+        WORD_GENERATION.store(generation, Ordering::SeqCst);
+        WORD_HOVER.store(false, Ordering::SeqCst);
+        WORD_UNTIL_MS.store(now_ms() + WORD_HOLD.as_millis() as u64, Ordering::SeqCst);
         std::thread::spawn(move || {
-            std::thread::sleep(WORD_HOLD);
-            if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) == generation {
-                hide_recording_overlay(&handle);
+            // holds while the mouse is over it; fades WORD_HOLD after it left
+            loop {
+                std::thread::sleep(Duration::from_millis(100));
+                if OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst) != generation {
+                    break;
+                }
+                if !WORD_HOVER.load(Ordering::SeqCst)
+                    && now_ms() >= WORD_UNTIL_MS.load(Ordering::SeqCst)
+                {
+                    hide_recording_overlay(&handle);
+                    break;
+                }
+            }
+            // ⌃⌥W is the app's again, unless a newer dictionary pill took it
+            if WORD_GENERATION.load(Ordering::SeqCst) == generation {
+                sokki_keys::stop_catching();
             }
         });
     });
     true
+}
+
+/// The mouse went over the dictionary pill (it stays) or left it (it fades
+/// [`WORD_HOLD`] later).
+#[tauri::command]
+#[specta::specta]
+pub fn word_pill_hover(over: bool) {
+    if !over {
+        WORD_UNTIL_MS.store(now_ms() + WORD_HOLD.as_millis() as u64, Ordering::SeqCst);
+    }
+    WORD_HOVER.store(over, Ordering::SeqCst);
 }
 
 /// Hides the notice early, unless a new session has replaced it.

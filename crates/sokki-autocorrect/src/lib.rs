@@ -53,6 +53,11 @@ pub trait Field {
     fn select(&self, start: usize, len: usize) -> bool;
     /// Types `text` over the selection.
     fn insert(&self, text: &str) -> bool;
+    /// Moves the cursor `n` characters to the right, as the arrow key does. `false` when the
+    /// field can't.
+    fn step_right(&self, _n: usize) -> bool {
+        false
+    }
     /// Waits briefly until the field's text passes `ok` (apps may show a change a few ms late).
     fn settle(&self, ok: &dyn Fn(&str) -> bool) -> bool {
         self.settle_within(250, ok)
@@ -466,7 +471,14 @@ impl Autocorrect {
             .collect::<Vec<u16>>();
         let ending = String::from_utf16_lossy(&ending);
         let selected = format!("{typed}{ending}");
-        if !field.select(start, sel_len) {
+        // At the end of a line that isn't the last, select only the word: a web editor takes a
+        // selection that ends right before a line break as running into the next line, and the
+        // typed fix took the break with it (Robin, 29 Nov 2026: "new lines darunter gekillt").
+        let line_end = at_line_break(text, cursor);
+        if line_end && !field.step_right(0) {
+            return Outcome::Skipped("at a line's end, can't move the cursor");
+        }
+        if !field.select(start, if line_end { len } else { sel_len }) {
             return Outcome::Skipped("can't select");
         }
         if keys() != keys_at_read {
@@ -481,7 +493,12 @@ impl Autocorrect {
                 "typing on"
             });
         }
-        if !field.insert(&format!("{fix}{ending}")) {
+        let typed_fix = if line_end {
+            fix.to_string()
+        } else {
+            format!("{fix}{ending}")
+        };
+        if !field.insert(&typed_fix) || (line_end && !field.step_right(sel_len - len)) {
             field.select(cursor, 0);
             return Outcome::Skipped("can't type the fix");
         }
@@ -566,13 +583,27 @@ impl Autocorrect {
                 .take(end - start - len)
                 .collect::<Vec<u16>>(),
         );
-        if !field.select(start, end - start) {
+        // at the end of a line that isn't the last: only the word, then the cursor over what
+        // follows it (see `replace`)
+        let line_end = at_line_break(&now, end);
+        if line_end && !field.step_right(0) {
+            return Outcome::Skipped("at a line's end, can't move the cursor");
+        }
+        if !field.select(start, if line_end { len } else { end - start }) {
             leave_cursor(field, end);
             return Outcome::Skipped("can't select");
         }
-        if !field.insert(&format!("{fix}{after_word}")) {
+        let typed_fix = if line_end {
+            fix.to_string()
+        } else {
+            format!("{fix}{after_word}")
+        };
+        if !field.insert(&typed_fix) {
             leave_cursor(field, end);
             return Outcome::Skipped("can't type the fix");
+        }
+        if line_end && !field.step_right(u16_len(&after_word)) {
+            return Outcome::Skipped("can't move the cursor after the fix");
         }
         let expected = text::replace_u16(&now, start, len, fix);
         let after = end + u16_len(fix) - len;
@@ -749,6 +780,13 @@ fn leave_cursor(field: &dyn Field, at: usize) {
     if field.selection().is_some_and(|(_, l)| l > 0) {
         field.select(at, 0);
     }
+}
+
+/// Whether a line break follows `at` (UTF-16): a line that isn't the last.
+fn at_line_break(text: &str, at: usize) -> bool {
+    text.encode_utf16()
+        .nth(at)
+        .is_some_and(|u| matches!(u, 0x0a | 0x0d | 0x2028 | 0x2029))
 }
 
 fn is_space(u: u16) -> bool {

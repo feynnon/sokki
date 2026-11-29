@@ -116,6 +116,12 @@ impl Field for Fake {
         }
         true
     }
+    fn step_right(&self, n: usize) -> bool {
+        let (at, len) = self.sel.get();
+        let end = sokki_autocorrect::u16_len(&self.text.borrow());
+        self.sel.set(((at + len.max(n)).min(end), 0));
+        true
+    }
 }
 
 /// Types `s` key by key; Sokki looks after each key, as its thread does.

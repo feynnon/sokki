@@ -1582,6 +1582,13 @@ async dictionaryDeclineWord(word: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * The mouse went over the dictionary pill (it stays) or left it (it fades
+ * [`WORD_HOLD`] later).
+ */
+async wordPillHover(over: boolean) : Promise<void> {
+    await TAURI_INVOKE("word_pill_hover", { over });
+},
+/**
  * Memory, the built-in summary model's state, and its download, for
  * setup's summary screen. Cheap: no model is loaded.
  */

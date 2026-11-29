@@ -43,7 +43,19 @@ A wrong run here is the bug Robin saw: the letter after the fixed word ends up a
 
 Keys are held only while a word is swapped: about 40–60 ms in an app that keeps up, up to about 110 ms when Accessibility is 30 ms behind. Typing at 15 keys a second is one key every 67 ms, so at most one or two keys come a few tens of ms late.
 
-**Real Chrome, night run:** `scripts/night/test-autocorrect-race.sh` (03:00, Mac idle): the lab app runs Sokki's hook and types the same sentence as real key events at 12 and 15 keys a second, 10 runs each, with and without holding. Result: pending (first night run).
+**Real Chrome, night run:** `scripts/night/test-autocorrect-race.sh` (03:00, Mac idle): the lab app runs Sokki's hook and types the same sentence as real key events at 12 and 15 keys a second, 10 runs each, with and without holding. Result so far: no numbers. 28 Nov: did not run (the Mac never idle 10 min). 29 Nov, 03:13 (forced): every run stopped at once, "the app is not in front", because the screen was locked; the script now refuses a locked screen. Next try in the next night run.
+
+## Line breaks below lost on a fix (29 Nov 2026)
+
+**Task:** Robin: "Wenn ich wo schreibe was nicht die Last line ist, und eine Korrektur wird ausgeführt, dann werden teilweise manchmal new lines darunter gekillt." Reproduce, find the cause, fix, regression test.
+
+**Cause (found in simulation; real editors in the night run):** a fix selects the word and the character after it up to the cursor, and types over it. Typing at the end of a line that isn't the last, the cursor sits right before a line break. A web editor can take a selection that ends there as running into the next line while Accessibility reports the range asked for; the typed fix then replaces the line break too. On the last line nothing follows, so it never shows there. One sign in Robin's log: T3 Code, 29 Nov 07:39, "the fix didn't arrive, field changed" after 271 ms. Another suspect, a line break typed during the swap and retyped as text, is ruled out: 0 of 800 simulated runs lost a line that way.
+
+**Fix:** at the end of a line followed by a line break, Sokki selects only the word, types the fix, then moves the cursor over the space with the Right arrow key (sent to the app only, no modifiers). Elsewhere unchanged.
+
+**Numbers:** `typing_above_other_lines_never_loses_a_line_break` (`tests/fast_typing.rs`): typing two sentences ended with Return above two more lines, 8 to 20 keys a second, Accessibility 0 to 30 ms behind, 20 seeds, three editor models (plain; drops a typed line break; selection runs into the next line): before the fix 379 of 1,200 runs lost a line break (all in the third model), after it 0 of 1,200; 1,974 of 2,400 typos fixed. The earlier sweep stays 0 of 800 wrong.
+
+**Real editors:** the night script now also types above two lines in a Chrome textarea, a Chrome rich editor (contenteditable) and TextEdit (`race … lines`). Result: pending.
 
 **Found on the way, not changed:** at 5–10 ms lag about 4 in 10 typos are left unfixed in both versions ("start of the word not seen typed": the same constant lag makes Sokki think a word wasn't typed key by key). It never puts a wrong letter in the text, but it is why Sokki sometimes doesn't fix at all. Handed to the autocorrect session.
 

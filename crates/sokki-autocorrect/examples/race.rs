@@ -8,6 +8,9 @@
 //! refuse to hold keys: Sokki before 27 Nov 2026. Each run types a made-up sentence with two
 //! typos into the app's focused field (cleared with ⌘A, Delete first) and reads it back.
 //! The hook holds keys at most 300 ms; it is gone when this process exits.
+//! A 7th argument `lines` first puts two more lines into the field and types above them, at
+//! the end of the first line (Robin, 29 Nov 2026: a fix there deleted line breaks below); each
+//! run must then also keep the lines below exactly.
 //! Posts keys into the front window: run ONLY when nobody uses the Mac.
 use std::ffi::c_void;
 use std::io::Write;
@@ -83,6 +86,9 @@ impl Field for Tested<'_> {
     fn insert(&self, t: &str) -> bool {
         self.f.insert(t)
     }
+    fn step_right(&self, n: usize) -> bool {
+        self.f.step_right(n)
+    }
     fn settle_within(&self, ms: u64, ok: &dyn Fn(&str) -> bool) -> bool {
         self.f.settle_within(ms, ok)
     }
@@ -110,6 +116,8 @@ fn main() {
     let hold = a[4] == "hold";
     let per_s: f64 = a[5].parse().unwrap();
     let runs: usize = a[6].parse().unwrap();
+    let lines = a.get(7).is_some_and(|x| x == "lines");
+    const BELOW: &str = "\n\nZweite Zeile";
     say!(out, "trusted: {}", mac::trusted());
     if !mac::trusted() {
         return;
@@ -143,6 +151,18 @@ fn main() {
         key(0, Some('a'), 1 << 20);
         key(51, None, 0);
         std::thread::sleep(Duration::from_millis(300));
+        if lines {
+            // two lines below, then the cursor back to the very start (⌘↑)
+            for c in BELOW.chars() {
+                key(
+                    if c == '\n' { 36 } else { 0 },
+                    Some(if c == '\n' { '\r' } else { c }),
+                    0,
+                );
+            }
+            key(126, None, 1 << 20);
+            std::thread::sleep(Duration::from_millis(300));
+        }
         let typing = Arc::new(AtomicBool::new(true));
         let gaps: Vec<f64> = TYPED
             .chars()
@@ -202,7 +222,11 @@ fn main() {
             .and_then(|f| f.value())
             .unwrap_or_default()
             .replace('\u{a0}', " ");
-        let ok = OK.contains(&text.as_str());
+        let ok = if lines {
+            OK.iter().any(|o| text == format!("{o}{BELOW}"))
+        } else {
+            OK.contains(&text.as_str())
+        };
         wrong += usize::from(!ok);
         say!(
             out,

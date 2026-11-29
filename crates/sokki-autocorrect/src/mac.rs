@@ -394,6 +394,24 @@ impl Field for AxField {
         true
     }
 
+    /// The Right arrow key, sent to the app only, `n` times (no modifiers, so a held Shift
+    /// never turns it into a selection).
+    fn step_right(&self, n: usize) -> bool {
+        for _ in 0..n {
+            for down in [true, false] {
+                let e = Cf(unsafe { CGEventCreateKeyboardEvent(ptr::null(), 124, down) });
+                if e.0.is_null() {
+                    return false;
+                }
+                unsafe {
+                    CGEventSetFlags(e.0, 0);
+                    CGEventPostToPid(self.pid, e.0);
+                }
+            }
+        }
+        true
+    }
+
     /// The keyboard hook holds the user's keys (`sokki_keys::hold`) and later sends them to
     /// this app, after Sokki's typed fix.
     fn hold_keys(&self) -> Option<crate::Held> {

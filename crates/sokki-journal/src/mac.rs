@@ -206,6 +206,29 @@ pub fn spell_teach(word: &str, learn: bool) {
     }
 }
 
+/// The Mac's spell checker's guesses for `word` in each of `languages` (empty: the user's
+/// own languages), best first per language.
+pub fn spell_guesses(word: &str, languages: &[String]) -> Vec<String> {
+    use objc2_app_kit::NSSpellChecker;
+    use objc2_foundation::{NSRange, NSString};
+    let checker = NSSpellChecker::sharedSpellChecker();
+    let text = NSString::from_str(word);
+    let range = NSRange::new(0, text.length());
+    let guesses = |lang: Option<&NSString>| -> Vec<String> {
+        checker
+            .guessesForWordRange_inString_language_inSpellDocumentWithTag(range, &text, lang, 0)
+            .map(|a| a.iter().map(|g| g.to_string()).collect())
+            .unwrap_or_default()
+    };
+    if languages.is_empty() {
+        return guesses(None);
+    }
+    languages
+        .iter()
+        .flat_map(|l| guesses(Some(&NSString::from_str(l))))
+        .collect()
+}
+
 /// Whether the Mac's spell checker knows `word` in any of `languages`
 /// ("de", "en", …; empty: the user's own languages). Names it doesn't know
 /// are what Sokki may learn.

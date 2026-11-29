@@ -981,6 +981,7 @@ pub fn run(cli_args: CliArgs) {
             dictionary::dictionary_add_word,
             dictionary::dictionary_remove_word,
             dictionary::dictionary_decline_word,
+            overlay::word_pill_hover,
             commands::meeting::summary_model_setup,
             commands::meeting::start_sample_meeting,
             commands::meeting::stop_sample_meeting,

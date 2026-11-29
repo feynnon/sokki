@@ -107,6 +107,59 @@ fn second_sighting(app: &AppHandle, word: &str) -> bool {
     again
 }
 
+/// The suggestions and what became of them, to improve the filter (Robin, 29.11.2026: "Wir
+/// tracken hoffentlich welche Wörter vorgeschlagen wurden"). One JSON line each, in the app
+/// data folder only: it holds typed words, so it never goes into Sokki's log, a report or the
+/// repo. A word offered with no "added" or "declined" after it faded unanswered.
+fn note_offer(app: &AppHandle, event: &str, word: Option<&str>, near: Option<&str>) {
+    let Ok(dir) = app.path().app_data_dir() else {
+        return;
+    };
+    let line = serde_json::json!({
+        "t": chrono::Local::now().to_rfc3339(),
+        "event": event,
+        "word": word,
+        "near": near,
+    });
+    use std::io::Write;
+    if let Ok(mut f) = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(dir.join("dictionary_offers.jsonl"))
+    {
+        let _ = writeln!(f, "{line}");
+    }
+}
+
+/// Whether `word` is `known` with only a slip: two neighbouring letters swapped ("nihct",
+/// "wroks"), or only the case, if `known` is written normally (no capital inside). Measured on
+/// 29.11.2026 with the Mac's guesses (`docs/research/autocorrect-add-word-2026-11.md`): any one
+/// wrong, missing or extra letter also matched most new words (Tauri, Sokki, Gemma), a swap
+/// or the case matched 15 of 16 typos and 1 of 24 new words.
+fn slip_of(word: &str, known: &str) -> bool {
+    let a: Vec<char> = word.to_lowercase().chars().collect();
+    let b: Vec<char> = known.to_lowercase().chars().collect();
+    if a == b {
+        return word != known && !known.chars().skip(1).any(char::is_uppercase);
+    }
+    if a.len() != b.len() {
+        return false;
+    }
+    let diff: Vec<usize> = (0..a.len()).filter(|&i| a[i] != b[i]).collect();
+    diff.len() == 2
+        && diff[1] == diff[0] + 1
+        && a[diff[0]] == b[diff[1]]
+        && a[diff[1]] == b[diff[0]]
+}
+
+/// A known word `word` is a slip of: then it is a typo, not a new word.
+fn near_known<'a>(word: &str, guesses: &'a [String]) -> Option<&'a str> {
+    guesses
+        .iter()
+        .find(|g| !g.contains(' ') && slip_of(word, g))
+        .map(String::as_str)
+}
+
 /// "LEsbar": two capitals, then small letters, is a slip on Shift, not a word.
 fn shift_slip(w: &str) -> bool {
     let c: Vec<char> = w.chars().collect();
@@ -285,7 +338,17 @@ pub fn offer(app: &AppHandle, word: &str) {
         if sokki_journal::mac::spell_known(word, &s.spoken_languages) {
             return;
         }
+        #[cfg(target_os = "macos")]
+        {
+            let guesses = sokki_journal::mac::spell_guesses(word, &s.spoken_languages);
+            if let Some(g) = near_known(word, &guesses) {
+                note_offer(app, "typo", Some(word), Some(g));
+                return;
+            }
+        }
         if !second_sighting(app, word) {
+            // only counted: a word seen once stays a hash
+            note_offer(app, "first_seen", None, None);
             return;
         }
         o.insert(key);
@@ -302,16 +365,19 @@ pub fn offer(app: &AppHandle, word: &str) {
         sokki_keys::catch_key(
             W_KEY,
             sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
-            overlay::WORD_HOLD,
+            // the pill may stay longer under the mouse; it ends the catch when it fades
+            Duration::from_secs(600),
             move || added(&a, &w),
         );
         log::info!("dictionary: offered a word");
+        note_offer(app, "offered", Some(word), None);
     }
 }
 
 /// The offered word was added (click or ⌃⌥W): show it as added, with Undo.
 fn added(app: &AppHandle, word: &str) {
     sokki_keys::stop_catching();
+    note_offer(app, "added", Some(word), None);
     add_word(app, word);
     overlay::show_word_pill(
         app,
@@ -365,6 +431,18 @@ pub fn dictionary_decline_word(app: AppHandle, word: String) -> Result<(), Strin
     let mut d = read_set(declined_file(&app));
     d.insert(word.to_lowercase());
     write_set(declined_file(&app), &d);
+    // and never learned from dictations either (the Wörterbuch's "never learn" list)
+    let mut s = settings::get_settings(&app);
+    if !s
+        .vocabulary_rejected
+        .iter()
+        .any(|w| w.eq_ignore_ascii_case(&word))
+    {
+        s.vocabulary_rejected.push(word.clone());
+        settings::write_settings(&app, s);
+    }
+    log::info!("dictionary: a word declined");
+    note_offer(&app, "declined", Some(&word), None);
     overlay::dismiss_overlay_notice(&app);
     Ok(())
 }
@@ -424,6 +502,33 @@ mod tests {
         }
         assert_eq!(seen.len(), SEEN_MAX);
         assert!(!seen_before(&mut seen, "Tarnisio"), "the oldest went first");
+    }
+
+    #[test]
+    fn a_word_one_slip_from_a_known_one_is_a_typo() {
+        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(near_known("nihct", &g(&["nicht"])), Some("nicht"), "swap");
+        assert_eq!(
+            near_known("wahrscheinlihc", &g(&["wahrscheinlich"])),
+            Some("wahrscheinlich")
+        );
+        assert_eq!(
+            near_known("LEsbar", &g(&["lesbar"])),
+            Some("lesbar"),
+            "case"
+        );
+        assert_eq!(
+            near_known("Sokki", &g(&["Sokei"])),
+            None,
+            "one letter: a name"
+        );
+        assert_eq!(
+            near_known("Gemma", &g(&["Emma"])),
+            None,
+            "one missing: a name"
+        );
+        assert_eq!(near_known("Onboarding", &g(&["onbOarding"])), None);
+        assert_eq!(near_known("Kelvaro", &g(&[])), None, "no guess: a new word");
     }
 
     #[test]

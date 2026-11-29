@@ -92,3 +92,15 @@ test("a long word still fits its window", async ({ page }) => {
   ).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/4-long-word.png` });
 });
+
+test("the pill stays while the mouse is over it", async ({ page }) => {
+  await showPill(page, "offer", "Tarnisio");
+  const pill = page.getByTestId("word-pill");
+  await pill.hover();
+  await page.mouse.move(0, 0);
+  const got = (await calls(page)).filter(([c]) => c === "word_pill_hover");
+  expect(got).toEqual([
+    ["word_pill_hover", { over: true }],
+    ["word_pill_hover", { over: false }],
+  ]);
+});

@@ -46,6 +46,25 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 - Unchanged: a fix undone with Backspace adds the word at once (that is a deliberate choice, not a typo).
 - Tests: `offers_a_word_only_the_second_time_it_is_typed`, `a_slip_on_shift_is_no_word` in `dictionary.rs`.
 
+## Second round of feedback (29 Nov 2026)
+
+**Task:** Robin, after a day with the pill: hold it a bit longer (5 s), keep it while the mouse is over it, remember a declined word, and "vor allem typos vorgeschlagen … Wir tracken hoffentlich welche Wörter vorgeschlagen wurden".
+
+**Result:**
+- The pill holds 5 s (was 4 s), and stays while the mouse is over it; the 5 s start again when it leaves. ⌃⌥W works as long as it shows.
+- Declined (✕) was already remembered across restarts (`dictionary_declined_words.txt`); it now also goes on the Wörterbuch's "never learn" list, so word learning never picks it either.
+- Every suggestion is noted with what became of it, in `dictionary_offers.jsonl` in the app data folder only (typed words; never in Sokki's log, a report or the repo): `offered`, `added`, `declined` (offered with neither: faded unanswered), `typo` (filtered, with the known word), `first_seen` (counted only, no word). Before 29 Nov only counts exist: 21 offers in the log by 29 Nov 07:47, which words isn't known.
+- New filter: a word the Mac's spell checker guesses as a known word with only a slip is a typo, never offered. Measured on 29 Nov with the Mac's de+en guesses, 16 made-up typos and 24 real new words (names, product and tech terms, "eig", "wsl"):
+
+| Rule | typos caught | new words wrongly caught |
+|---|---|---|
+| any one letter wrong, missing, extra, or two swapped | 16 of 16 | 16 of 24 (Tauri, Sokki, Gemma, Ollama, Vercel, eig, wsl …) |
+| two neighbours swapped, or only the case (guess written normally) | 15 of 16 | 1 of 24 (Tauri: guess "Tarui") |
+
+  The second rule ships; the one typo it misses (a missing letter) still needs the second typing to show up. With the log, the rule can be checked on Robin's real suggestions after a few days.
+- Tests: `a_word_one_slip_from_a_known_one_is_a_typo` (dictionary.rs), Playwright `the pill stays while the mouse is over it` (6/6).
+- Second-time rule checked in the installed 0.2.44 (29 Nov 08:47): a first sighting stored as one hash, no plain word, no pill.
+
 ## Sources
 
 1. Apple, NSSpellChecker (`learnWord(_:)`, `unlearnWord(_:)`, `hasLearnedWord(_:)`): https://developer.apple.com/documentation/appkit/nsspellchecker

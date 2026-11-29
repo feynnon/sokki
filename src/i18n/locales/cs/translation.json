@@ -20,7 +20,8 @@
     "history": "Historie",
     "debug": "Ladění",
     "about": "O aplikaci",
-    "meetings": "Schůzky"
+    "meetings": "Schůzky",
+    "notes": "Poznámky"
   },
   "onboarding": {
     "customModelDescription": "Oficiálně nepodporováno",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Nahrávat s obrazovkou",
       "joinScreenLabel": "Připojit se v {{service}} a nahrávat zvuk i obrazovku se Sokki",
       "recordScreenLabel": "Nahrávat zvuk i obrazovku se Sokki"
+    },
+    "folder": {
+      "all": "Vše",
+      "meetings": "Schůzky",
+      "notes": "Jen poznámky"
+    },
+    "note": {
+      "new": "Poznámka",
+      "newLabel": "Nová poznámka",
+      "untitled": "Nová poznámka",
+      "kind": "Poznámka",
+      "startRecording": "Spustit nahrávání",
+      "hint": "Když tu spustíš nahrávání, z poznámky bude schůzka; tvé řádky zůstanou nahoře.",
+      "emptyNotes": "Zatím žádné poznámky. „+ Poznámka“ začne novou.",
+      "placeholder": "Začni psát."
     }
   },
   "sokki": {

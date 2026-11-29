@@ -87,6 +87,11 @@ pub struct MeetingRecord {
     /// The notes went to the meeting's attendees (`meeting/mail.rs`).
     #[serde(default)]
     pub mailed: Option<Mailed>,
+    /// A note the person typed without a recording ("+ Notiz"): no audio,
+    /// never processed. Its text is `notes.md` in its folder
+    /// ([`super::own_notes`]). Starting a recording from it makes a meeting.
+    #[serde(default)]
+    pub note_only: bool,
 }
 
 /// When the notes were mailed, and to whom.
@@ -419,6 +424,7 @@ mod tests {
             title_provisional: false,
             sample: false,
             mailed: None,
+            note_only: false,
         }
     }
 

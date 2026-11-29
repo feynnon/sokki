@@ -72,7 +72,10 @@ fn load(app: &AppHandle) -> State {
                 return state;
             };
             for m in store.list() {
-                if matches!(m.status, crate::meeting::store::MeetingStatus::Done) && !m.sample {
+                if matches!(m.status, crate::meeting::store::MeetingStatus::Done)
+                    && !m.sample
+                    && !m.note_only
+                {
                     state.seconds += m.duration_s;
                     state.meetings.push(m.id);
                 }

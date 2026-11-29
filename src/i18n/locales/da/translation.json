@@ -20,7 +20,8 @@
     "history": "Historik",
     "debug": "Fejlfinding",
     "about": "Om",
-    "meetings": "Møder"
+    "meetings": "Møder",
+    "notes": "Noter"
   },
   "onboarding": {
     "customModelDescription": "Ikke officielt understøttet",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Optag med skærm",
       "joinScreenLabel": "Deltag i {{service}} og optag lyd og skærm med Sokki",
       "recordScreenLabel": "Optag lyd og skærm med Sokki"
+    },
+    "folder": {
+      "all": "Alle",
+      "meetings": "Møder",
+      "notes": "Kun noter"
+    },
+    "note": {
+      "new": "Note",
+      "newLabel": "Ny note",
+      "untitled": "Ny note",
+      "kind": "Note",
+      "startRecording": "Start optagelse",
+      "hint": "Starter du en optagelse her, bliver noten til et møde; dine linjer bliver øverst.",
+      "emptyNotes": "Ingen noter endnu. “+ Note” starter en.",
+      "placeholder": "Begynd at skrive."
     }
   },
   "sokki": {

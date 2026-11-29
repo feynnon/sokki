@@ -12,6 +12,8 @@ export type Scenario = {
   theme: "dark" | "light";
   empty?: boolean;
   recording?: boolean;
+  /** Adds a typed note without a recording (design C · Ordner). */
+  notes?: boolean;
   firstRun?: boolean;
   section?: string;
   /** the Wörterbuch's words, instead of the fixture's */
@@ -101,6 +103,18 @@ function fixtures(s: Scenario) {
         meeting("m3", "1:1 mit Jonas", at(3, 9), 22, "Microsoft Teams"),
         meeting("m4", "Interview Nutzerforschung", at(9, 14), 41, "Zoom"),
         meeting("m5", null, at(12, 16, 15), 9, null),
+        ...(s.notes
+          ? [
+              {
+                ...meeting("n1", "Ideen Herbstaktion", at(0, 14, 20), 0, null),
+                tracks: [],
+                note_path: null,
+                speakers: [],
+                online: null,
+                note_only: true,
+              },
+            ]
+          : []),
       ];
   // Voices across meetings (Sprecher page); invented people.
   const line = (
@@ -388,7 +402,8 @@ export async function open(page: Page, s: Scenario) {
       const answers: Record<string, (a: any) => unknown> = {
         get_app_settings: () => data.settings,
         get_retired_models: () => [],
-        list_meetings: () => data.meetings,
+        // A copy, like a real reply: the page sees what changed.
+        list_meetings: () => JSON.parse(JSON.stringify(data.meetings)),
         is_meeting_recording: () =>
           data.meetings.some((m: any) => m.status.kind === "recording"),
         get_meeting_note: () => data.note,
@@ -396,7 +411,54 @@ export async function open(page: Page, s: Scenario) {
         get_meeting_notes: (a) => (w.__notes ??= {})[a.id] ?? "",
         set_meeting_notes: (a) => {
           (w.__notes ??= {})[a.id] = a.text;
+          // A note's first line is its title, as in Rust.
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          if (r?.note_only && !r.title_by_hand)
+            r.title = (a.text as string).split("\n")[0].trim() || null;
+          if (r?.note_only)
+            setTimeout(() => w.__emit("meeting-changed", { id: a.id }), 0);
           return null;
+        },
+        delete_meeting: (a) => {
+          data.meetings = data.meetings.filter((m: any) => m.id !== a.id);
+          return null;
+        },
+        new_note: () => {
+          const id = `n${data.meetings.length + 1}`;
+          data.meetings.unshift({
+            id,
+            started_at: new Date().toISOString(),
+            duration_s: 0,
+            status: { kind: "done" },
+            tracks: [],
+            source_app: null,
+            title: null,
+            note_path: null,
+            speakers: [],
+            warnings: [],
+            summary_missing: null,
+            audio_deleted: false,
+            online: null,
+            note_only: true,
+          });
+          return id;
+        },
+        // The note becomes a recording meeting; its lines move along.
+        start_meeting_from_note: (a) => {
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          const id = "rec-from-note";
+          (w.__notes ??= {})[id] = w.__notes[a.id] ?? "";
+          data.meetings = data.meetings.filter((m: any) => m.id !== a.id);
+          data.meetings.unshift({
+            ...r,
+            id,
+            started_at: new Date().toISOString(),
+            status: { kind: "recording" },
+            title: null,
+            note_only: false,
+            tracks: ["mic.flac"],
+          });
+          return id;
         },
         // Live text per meeting id; a test pushes lines into `__live`.
         meeting_live_transcript: (a) => (w.__live ?? {})[a.id] ?? [],

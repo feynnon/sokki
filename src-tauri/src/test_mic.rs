@@ -382,7 +382,7 @@ fn second_meeting() -> Option<(f64, f64)> {
 
 /// `SOKKI_TEST_OWN_NOTES="12=Budget?|40=Druckerei bis Fr"`: types these
 /// lines into the meeting's notes, each at its second into the recording,
-/// the way the notes field saves them.
+/// below what is there, the way the notes field saves them.
 fn type_own_notes(app: &tauri::AppHandle, id: &str) {
     use crate::meeting::store::MeetingStore;
     use tauri::Manager;
@@ -400,7 +400,9 @@ fn type_own_notes(app: &tauri::AppHandle, id: &str) {
     let id = id.to_string();
     std::thread::spawn(move || {
         let started = Instant::now();
-        let mut text = String::new();
+        // Like the field: typing goes below what is there (a note the
+        // meeting started from, `SOKKI_TEST_NOTE_FIRST`).
+        let mut text = crate::meeting::own_notes::text(&store, &id);
         for (at, line) in lines {
             let wait = at - started.elapsed().as_secs_f64();
             if wait > 0.0 {
@@ -470,6 +472,34 @@ fn log_own_notes(store: &crate::meeting::store::MeetingStore, id: &str) {
     );
 }
 
+/// `SOKKI_TEST_NOTE_FIRST="Budget?|Druckerei bis Fr"`: makes a note
+/// without a recording ("+ Notiz") with these lines; the first meeting then
+/// starts from it ("Aufnahme starten"). Returns the note's id.
+fn test_note(app: &tauri::AppHandle) -> Option<String> {
+    use tauri::Manager;
+    let spec = std::env::var("SOKKI_TEST_NOTE_FIRST").ok()?;
+    let store = app.state::<std::sync::Arc<crate::meeting::store::MeetingStore>>();
+    let note = match crate::meeting::own_notes::new_note(&store) {
+        Ok(n) => n,
+        Err(e) => {
+            warn!("Test mode: the note wasn't made: {e:#}");
+            return None;
+        }
+    };
+    let text = spec.split('|').collect::<Vec<_>>().join("\n");
+    if let Err(e) = crate::meeting::own_notes::save(&store, &note, &text) {
+        warn!("Test mode: the note wasn't saved: {e:#}");
+    }
+    let title = store.get(&note.id).and_then(|r| r.title);
+    info!(
+        "Test mode: note {} made, title {:?}, {} lines",
+        note.id,
+        title,
+        spec.split('|').count()
+    );
+    Some(note.id)
+}
+
 /// Starts a meeting the way the window's button does and logs how long
 /// until it is recording (what the window and the pill show) and until the
 /// microphone's first audio arrived.
@@ -481,7 +511,10 @@ fn start_timed(app: &tauri::AppHandle, which: &str) -> Option<String> {
         .map(|d| d.as_micros() as u64)
         .unwrap_or(0);
     let click = Instant::now();
-    let started = if which == "first" && with_screen() {
+    let note = (which == "first").then(|| test_note(app)).flatten();
+    let started = if let Some(note) = &note {
+        crate::meeting::start_meeting_from_note(app, note)
+    } else if which == "first" && with_screen() {
         crate::video::start(app, Some("Test".into()))
     } else {
         crate::meeting::start_meeting(app, Some("Test".into()))
@@ -494,6 +527,15 @@ fn start_timed(app: &tauri::AppHandle, which: &str) -> Option<String> {
         }
     };
     let recording_ms = click.elapsed().as_secs_f64() * 1000.0;
+    if let Some(note) = &note {
+        use tauri::Manager;
+        let store = app.state::<std::sync::Arc<crate::meeting::store::MeetingStore>>();
+        info!(
+            "Test mode: note {note} became meeting {id}: note gone {}, meeting has {} note lines",
+            store.get(note).is_none(),
+            crate::meeting::own_notes::read(&store, &id).len()
+        );
+    }
     // The fake microphone's first block lands within a block or two.
     let mut first_us = 0;
     while click.elapsed() < Duration::from_secs(5) {

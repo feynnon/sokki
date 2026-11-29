@@ -230,7 +230,8 @@ const Filled: React.FC<{ stats: VoiceDataStats; totals: Totals }> = ({
   const lang = i18n.language;
   const dates = useFormatLocale();
   const meetings = useMeetingStore((s) => s.meetings);
-  const latest = meetings.find((m) => m.status.kind !== "recording") ?? null;
+  const latest =
+    meetings.find((m) => m.status.kind !== "recording" && !m.note_only) ?? null;
   const { copied, copy } = useCopyNote(latest?.id ?? null);
   const tile = "vb-card px-4 py-3.5 flex flex-col gap-0.5";
   const num = "font-display text-title leading-[1.15] font-[650] tabular-nums";
@@ -331,7 +332,9 @@ export const Overview: React.FC<{
   const { t } = useTranslation();
   const [totals, setTotals] = useState<Totals | null>(null);
   const [tip, setTip] = useState(false);
-  const meetingCount = useMeetingStore((s) => s.meetings.length);
+  const meetingCount = useMeetingStore(
+    (s) => s.meetings.filter((m) => !m.note_only).length,
+  );
 
   useEffect(() => {
     const load = () =>

@@ -20,7 +20,8 @@
     "history": "Lịch sử",
     "debug": "Gỡ lỗi",
     "about": "Giới thiệu",
-    "meetings": "Cuộc họp"
+    "meetings": "Cuộc họp",
+    "notes": "Ghi chú"
   },
   "onboarding": {
     "customModelDescription": "Không được hỗ trợ chính thức",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Ghi kèm màn hình",
       "joinScreenLabel": "Tham gia {{service}} và ghi âm thanh cùng màn hình với Sokki",
       "recordScreenLabel": "Ghi âm thanh và màn hình với Sokki"
+    },
+    "folder": {
+      "all": "Tất cả",
+      "meetings": "Cuộc họp",
+      "notes": "Chỉ ghi chú"
+    },
+    "note": {
+      "new": "Ghi chú",
+      "newLabel": "Ghi chú mới",
+      "untitled": "Ghi chú mới",
+      "kind": "Ghi chú",
+      "startRecording": "Bắt đầu ghi",
+      "hint": "Bắt đầu ghi ở đây thì ghi chú thành cuộc họp; các dòng của bạn vẫn ở trên cùng.",
+      "emptyNotes": "Chưa có ghi chú. “+ Ghi chú” để tạo.",
+      "placeholder": "Bắt đầu gõ."
     }
   },
   "sokki": {

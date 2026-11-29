@@ -326,12 +326,42 @@ pub fn get_meeting_notes(store: State<'_, Arc<MeetingStore>>, id: String) -> Str
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_notes(
+    app: AppHandle,
     store: State<'_, Arc<MeetingStore>>,
     id: String,
     text: String,
 ) -> Result<(), String> {
     let record = store.get(&id).ok_or("Meeting not found")?;
-    crate::meeting::own_notes::save(&store, &record, &text).map_err(|e| format!("{e:#}"))
+    crate::meeting::own_notes::save(&store, &record, &text).map_err(|e| format!("{e:#}"))?;
+    // A note's first line is its title: the list shows the new one.
+    if record.note_only && store.get(&id).map(|r| r.title) != Some(record.title) {
+        meeting::emit_changed(&app, &id);
+    }
+    Ok(())
+}
+
+/// "+ Notiz": a new, empty note without a recording. Returns its id.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn new_note(app: AppHandle) -> Result<String, String> {
+    let store = app.state::<Arc<MeetingStore>>();
+    let r = crate::meeting::own_notes::new_note(&store).map_err(|e| format!("{e:#}"))?;
+    log::info!("New note {}", r.id);
+    meeting::emit_changed(&app, &r.id);
+    Ok(r.id)
+}
+
+/// "Aufnahme starten" in a note: a meeting starts, the note's lines move
+/// into it. Off the main thread, like every start. Returns the meeting's id.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn start_meeting_from_note(app: AppHandle, id: String) -> Result<String, String> {
+    log::info!("Meeting start from note {id}");
+    tokio::task::spawn_blocking(move || meeting::start_meeting_from_note(&app, &id))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Saves the meeting's note as one web page (title, date, summary; no
@@ -1204,6 +1234,20 @@ pub fn get_meeting_notes(_id: String) -> String {
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_notes(_id: String, _text: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn new_note() -> Result<String, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn start_meeting_from_note(_id: String) -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 

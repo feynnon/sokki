@@ -20,7 +20,8 @@
     "history": "السجل",
     "debug": "تصحيح الأخطاء",
     "about": "حول",
-    "meetings": "الاجتماعات"
+    "meetings": "الاجتماعات",
+    "notes": "الملاحظات"
   },
   "onboarding": {
     "customModelDescription": "غير مدعوم رسميًا",
@@ -1384,6 +1385,21 @@
       "recordScreen": "سجّل مع الشاشة",
       "joinScreenLabel": "انضم في {{service}} وسجّل الصوت والشاشة مع Sokki",
       "recordScreenLabel": "سجّل الصوت والشاشة مع Sokki"
+    },
+    "folder": {
+      "all": "الكل",
+      "meetings": "الاجتماعات",
+      "notes": "الملاحظات فقط"
+    },
+    "note": {
+      "new": "ملاحظة",
+      "newLabel": "ملاحظة جديدة",
+      "untitled": "ملاحظة جديدة",
+      "kind": "ملاحظة",
+      "startRecording": "ابدأ التسجيل",
+      "hint": "ابدأ التسجيل هنا فتصبح الملاحظة اجتماعًا؛ وتبقى أسطرك في الأعلى.",
+      "emptyNotes": "لا توجد ملاحظات بعد. «+ ملاحظة» تبدأ واحدة.",
+      "placeholder": "ابدأ الكتابة."
     }
   },
   "sokki": {

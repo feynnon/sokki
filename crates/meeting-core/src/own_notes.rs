@@ -157,8 +157,9 @@ pub fn merge_times(old: &[NoteLine], texts: &[&str], now: Option<u32>) -> Vec<No
             if text.trim().is_empty() {
                 return Some(None);
             }
-            let j =
-                (0..old.len()).find(|&j| !used[j] && old[j].text == *text && old[j].t.is_some())?;
+            // An unchanged line keeps its time, or its lack of one (a line
+            // from a note the meeting started from, typed before it).
+            let j = (0..old.len()).find(|&j| !used[j] && old[j].text == *text)?;
             used[j] = true;
             Some(old[j].t)
         })
@@ -509,5 +510,16 @@ mod tests {
     #[test]
     fn no_blocks_no_change() {
         assert_eq!(set_section(NOTE, "m", &[]), NOTE);
+    }
+
+    #[test]
+    fn lines_typed_before_the_recording_keep_no_time() {
+        let old = vec![NoteLine {
+            text: "Ideen Herbstaktion".into(),
+            t: None,
+        }];
+        let merged = merge_times(&old, &["Ideen Herbstaktion", "Gutschein?"], Some(20));
+        assert_eq!(merged[0].t, None);
+        assert_eq!(merged[1].t, Some(20));
     }
 }

@@ -20,7 +20,8 @@
     "history": "履歴",
     "debug": "デバッグ",
     "about": "概要",
-    "meetings": "ミーティング"
+    "meetings": "ミーティング",
+    "notes": "メモ"
   },
   "onboarding": {
     "customModelDescription": "公式サポート対象外",
@@ -1384,6 +1385,21 @@
       "recordScreen": "画面ありで録画",
       "joinScreenLabel": "{{service}} に参加して Sokki で音声と画面を録画",
       "recordScreenLabel": "Sokki で音声と画面を録画"
+    },
+    "folder": {
+      "all": "すべて",
+      "meetings": "ミーティング",
+      "notes": "メモのみ"
+    },
+    "note": {
+      "new": "メモ",
+      "newLabel": "新規メモ",
+      "untitled": "新規メモ",
+      "kind": "メモ",
+      "startRecording": "録音を開始",
+      "hint": "ここで録音を始めるとメモはミーティングになります。あなたの行は上に残ります。",
+      "emptyNotes": "メモはまだありません。「+ メモ」で作成できます。",
+      "placeholder": "入力を始めましょう。"
     }
   },
   "sokki": {

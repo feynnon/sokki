@@ -20,7 +20,8 @@
     "history": "Riwayat",
     "debug": "Debug",
     "about": "Tentang",
-    "meetings": "Rapat"
+    "meetings": "Rapat",
+    "notes": "Catatan"
   },
   "onboarding": {
     "customModelDescription": "Tidak didukung secara resmi",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Rekam dengan layar",
       "joinScreenLabel": "Gabung di {{service}} dan rekam suara serta layar dengan Sokki",
       "recordScreenLabel": "Rekam suara dan layar dengan Sokki"
+    },
+    "folder": {
+      "all": "Semua",
+      "meetings": "Rapat",
+      "notes": "Hanya catatan"
+    },
+    "note": {
+      "new": "Catatan",
+      "newLabel": "Catatan baru",
+      "untitled": "Catatan baru",
+      "kind": "Catatan",
+      "startRecording": "Mulai rekam",
+      "hint": "Mulai rekaman di sini dan catatan menjadi rapat; baris Anda tetap di atas.",
+      "emptyNotes": "Belum ada catatan. “+ Catatan” memulai satu.",
+      "placeholder": "Mulai mengetik."
     }
   },
   "sokki": {

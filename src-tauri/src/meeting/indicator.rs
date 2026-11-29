@@ -102,6 +102,7 @@ pub fn pill_meeting(
     active.or_else(|| {
         meetings
             .iter()
+            .filter(|m| !m.note_only)
             .max_by(|a, b| a.started_at.cmp(&b.started_at))
             .map(|m| m.id.clone())
     })

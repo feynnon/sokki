@@ -20,7 +20,8 @@
     "history": "历史记录",
     "debug": "调试",
     "about": "关于",
-    "meetings": "会议"
+    "meetings": "会议",
+    "notes": "笔记"
   },
   "onboarding": {
     "customModelDescription": "非官方支持",
@@ -1384,6 +1385,21 @@
       "recordScreen": "带屏幕录制",
       "joinScreenLabel": "在 {{service}} 中加入并用 Sokki 录制声音和屏幕",
       "recordScreenLabel": "用 Sokki 录制声音和屏幕"
+    },
+    "folder": {
+      "all": "全部",
+      "meetings": "会议",
+      "notes": "仅笔记"
+    },
+    "note": {
+      "new": "笔记",
+      "newLabel": "新建笔记",
+      "untitled": "新笔记",
+      "kind": "笔记",
+      "startRecording": "开始录音",
+      "hint": "在这里开始录音，笔记就会变成会议；你写的行留在最上面。",
+      "emptyNotes": "还没有笔记。点“+ 笔记”新建一条。",
+      "placeholder": "开始输入。"
     }
   },
   "sokki": {

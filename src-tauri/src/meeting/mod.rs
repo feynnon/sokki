@@ -337,6 +337,46 @@ pub fn start_meeting(
     start_meeting_as(app, source_app, false)
 }
 
+/// "Aufnahme starten" in a note without a recording: a meeting starts at
+/// once, the note's lines move into it, and the note goes; a title the
+/// person typed stays. Returns the meeting's id.
+pub fn start_meeting_from_note(
+    app: &AppHandle,
+    note_id: &str,
+) -> std::result::Result<String, String> {
+    let store = app.state::<Arc<MeetingStore>>().inner().clone();
+    let note = store
+        .get(note_id)
+        .filter(|r| r.note_only)
+        .ok_or("Note not found")?;
+    let id = start_meeting(app, None)?;
+    let Some(meeting) = store.get(&id) else {
+        return Ok(id);
+    };
+    if let Err(e) = own_notes::move_lines(&store, note_id, &meeting) {
+        // The note stays, so nothing typed is lost.
+        log::warn!("Moving note {note_id} into meeting {id} failed: {e:#}");
+        return Ok(id);
+    }
+    if note.title_by_hand {
+        if let Some(t) = note.title.clone() {
+            let _ = store.update(&id, |r| {
+                r.title = Some(t);
+                r.title_by_hand = true;
+                r.title_provisional = false;
+            });
+        }
+    }
+    if let Err(e) = store.remove(note_id) {
+        log::warn!("Removing note {note_id} after its move failed: {e:#}");
+    }
+    log::info!("Note {note_id} became meeting {id}");
+    emit_changed(app, note_id);
+    emit_changed(app, &id);
+    crate::local_index::refresh(app);
+    Ok(id)
+}
+
 /// Starts a meeting; `sample` marks the sample meeting ([`sample`]).
 pub(crate) fn start_meeting_as(
     app: &AppHandle,
@@ -377,6 +417,7 @@ pub(crate) fn start_meeting_as(
         title_provisional: false,
         sample,
         mailed: None,
+        note_only: false,
     };
     if let Err(e) = store.insert(record) {
         log::warn!("Saving the meeting record failed: {e:#}");
@@ -680,6 +721,7 @@ mod resume_tests {
             title_provisional: false,
             sample: false,
             mailed: None,
+            note_only: false,
         }
     }
 

@@ -947,6 +947,8 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::get_meeting_note,
             commands::meeting::get_meeting_notes,
             commands::meeting::set_meeting_notes,
+            commands::meeting::new_note,
+            commands::meeting::start_meeting_from_note,
             commands::meeting::meeting_prompt_answer,
             commands::meeting::meeting_reminder_action,
             commands::meeting::meeting_calendar_access,

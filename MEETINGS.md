@@ -550,13 +550,32 @@ the last choice is remembered. The toolbar keeps "Transkript kopieren" and
 "Zusammenfassung kopieren" (design C: grey filled with icons; "An alle
 senden" blue like "Meeting starten").
 
-Not yet: a note without a recording, and new additions after editing the
-notes of a processed meeting.
+### Notes without a recording (design C · Ordner, Robin 2026-11-29)
 
-Tests: `cargo test own_notes` (meeting-core, sokki-engine),
-`tests/own-notes.spec.ts`, and in the test app
-`OWN_NOTES="15=Apple Pay?|50=ship Thu" TITLE_AFTER=600
-scripts/test-meeting.sh mic.wav system.wav`.
+The sidebar entry is "Notizen", with three folders under it like
+mailboxes in Mail: Alle, Meetings, Nur Notizen (`Sidebar.tsx`,
+`meetingStore.folder`). "+ Notiz" over the list makes an empty note and
+opens it with the cursor in it (`new_note`); its first line is its title,
+until a title is typed by hand. A note is a meeting record with
+`note_only: true`: no audio, status done, never processed, its text in
+`meetings/<id>/notes.md` like any own notes (`note-<time>` ids). Making a
+new note drops older ones that were never typed into.
+
+"Aufnahme starten" in a note starts a meeting at once
+(`start_meeting_from_note`): the note's lines move into the meeting's
+`notes.md` (without times), a typed title goes along, and the note record
+goes. The meeting then shows the two columns as above. Milestones, the
+recording pill's "newest meeting" and the local API's note list leave
+notes out; search indexes their `notes.md` (`n:<id>`).
+
+Not yet: new additions after editing the notes of a processed meeting, and
+a Markdown copy of a note in the notes folder.
+
+Tests: `cargo test own_notes` (meeting-core, sokki-engine, src-tauri),
+`tests/own-notes.spec.ts`, `tests/note-folders.spec.ts`, and in the test
+app `OWN_NOTES="15=Apple Pay?|50=ship Thu" TITLE_AFTER=600
+scripts/test-meeting.sh mic.wav system.wav` (add `NOTE_FIRST="a|b"` to
+start the meeting from a note).
 
 ## Layout
 

@@ -16,6 +16,14 @@ export function levelHeight(rms: number): number {
   return Math.min(1, Math.max(0, (db + 55) / 40)) ** 0.6;
 }
 
+/** The folders under "Notizen" in the sidebar, like Mail's mailboxes
+ * (design C · Ordner, Robin 2026-11-29). */
+export type NoteFolder = "all" | "meetings" | "notes";
+
+/** Whether a record belongs in a folder. */
+export const inFolder = (m: MeetingRecord, f: NoteFolder) =>
+  f === "all" || (f === "notes") === !!m.note_only;
+
 interface MeetingState {
   /** Newest first, as the app lists them. */
   meetings: MeetingRecord[];
@@ -44,6 +52,13 @@ interface MeetingState {
   stop: () => Promise<void>;
   startWithScreen: () => Promise<void>;
   select: (id: string | null) => void;
+  /** The folder the list shows. */
+  folder: NoteFolder;
+  setFolder: (f: NoteFolder) => void;
+  /** "+ Notiz": a new note, shown at once. */
+  newNote: () => Promise<void>;
+  /** "Aufnahme starten" in a note: it becomes a meeting. */
+  startFromNote: (id: string) => Promise<void>;
 }
 
 export const useMeetingStore = create<MeetingState>((set, get) => ({
@@ -125,6 +140,39 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   },
 
   select: (id) => set({ selectedId: id }),
+
+  folder: "all",
+  setFolder: (folder) => set({ folder }),
+
+  newNote: async () => {
+    const r = await commands.newNote();
+    if (r.status !== "ok") return console.error(r.error);
+    // A new note shows in a folder that holds notes.
+    if (get().folder === "meetings") set({ folder: "all" });
+    set({ selectedId: r.data });
+    await get().reload();
+  },
+
+  startFromNote: async (id) => {
+    if (get().busy || get().recording) return;
+    set({ busy: true, screenHint: false });
+    try {
+      const r = await commands.startMeetingFromNote(id);
+      if (r.status === "ok") {
+        const now = Date.now();
+        set({
+          recording: true,
+          micHeardAt: now,
+          systemHeardAt: now,
+          selectedId: r.data,
+          ...(get().folder === "notes" ? { folder: "all" as const } : {}),
+        });
+      } else console.error(r.error);
+      await get().reload();
+    } finally {
+      set({ busy: false });
+    }
+  },
 }));
 
 /** The running meeting, if one records. */

@@ -20,7 +20,8 @@
     "history": "Histórico",
     "debug": "Depuração",
     "about": "Sobre",
-    "meetings": "Reuniões"
+    "meetings": "Reuniões",
+    "notes": "Notas"
   },
   "onboarding": {
     "customModelDescription": "Não suportado oficialmente",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Gravar com a tela",
       "joinScreenLabel": "Entrar no {{service}} e gravar som e tela com o Sokki",
       "recordScreenLabel": "Gravar som e tela com o Sokki"
+    },
+    "folder": {
+      "all": "Todas",
+      "meetings": "Reuniões",
+      "notes": "Só notas"
+    },
+    "note": {
+      "new": "Nota",
+      "newLabel": "Nova nota",
+      "untitled": "Nova nota",
+      "kind": "Nota",
+      "startRecording": "Iniciar gravação",
+      "hint": "Se iniciares uma gravação aqui, a nota torna-se uma reunião; as tuas linhas ficam no topo.",
+      "emptyNotes": "Ainda sem notas. «+ Nota» começa uma.",
+      "placeholder": "Começa a escrever."
     }
   },
   "sokki": {

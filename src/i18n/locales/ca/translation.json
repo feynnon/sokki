@@ -20,7 +20,8 @@
     "history": "Historial",
     "debug": "Depuració",
     "about": "Quant a",
-    "meetings": "Reunions"
+    "meetings": "Reunions",
+    "notes": "Notes"
   },
   "onboarding": {
     "customModelDescription": "Sense suport oficial",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Enregistra amb la pantalla",
       "joinScreenLabel": "Uneix-te a {{service}} i enregistra so i pantalla amb Sokki",
       "recordScreenLabel": "Enregistra so i pantalla amb Sokki"
+    },
+    "folder": {
+      "all": "Totes",
+      "meetings": "Reunions",
+      "notes": "Només notes"
+    },
+    "note": {
+      "new": "Nota",
+      "newLabel": "Nota nova",
+      "untitled": "Nota nova",
+      "kind": "Nota",
+      "startRecording": "Comença a gravar",
+      "hint": "Si comences a gravar aquí, la nota es converteix en una reunió; les teves línies queden a dalt.",
+      "emptyNotes": "Encara no hi ha notes. «+ Nota» en comença una.",
+      "placeholder": "Comença a escriure."
     }
   },
   "sokki": {

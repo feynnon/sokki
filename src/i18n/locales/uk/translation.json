@@ -20,7 +20,8 @@
     "history": "Історія",
     "debug": "Дебаг",
     "about": "Інфо",
-    "meetings": "Зустрічі"
+    "meetings": "Зустрічі",
+    "notes": "Нотатки"
   },
   "onboarding": {
     "customModelDescription": "Офіційно не підтримується",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Записати з екраном",
       "joinScreenLabel": "Увійти в {{service}} і записати звук та екран у Sokki",
       "recordScreenLabel": "Записати звук та екран у Sokki"
+    },
+    "folder": {
+      "all": "Усі",
+      "meetings": "Зустрічі",
+      "notes": "Лише нотатки"
+    },
+    "note": {
+      "new": "Нотатка",
+      "newLabel": "Нова нотатка",
+      "untitled": "Нова нотатка",
+      "kind": "Нотатка",
+      "startRecording": "Почати запис",
+      "hint": "Почни тут запис, і нотатка стане зустріччю; твої рядки залишаться вгорі.",
+      "emptyNotes": "Нотаток ще немає. «+ Нотатка» починає нову.",
+      "placeholder": "Почни писати."
     }
   },
   "sokki": {

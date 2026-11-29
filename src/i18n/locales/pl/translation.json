@@ -20,7 +20,8 @@
     "history": "Historia",
     "debug": "Debugowanie",
     "about": "O programie",
-    "meetings": "Spotkania"
+    "meetings": "Spotkania",
+    "notes": "Notatki"
   },
   "onboarding": {
     "customModelDescription": "Nieoficjalnie wspierane",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Nagrywaj z ekranem",
       "joinScreenLabel": "Dołącz w {{service}} i nagrywaj dźwięk i ekran z Sokki",
       "recordScreenLabel": "Nagrywaj dźwięk i ekran z Sokki"
+    },
+    "folder": {
+      "all": "Wszystkie",
+      "meetings": "Spotkania",
+      "notes": "Tylko notatki"
+    },
+    "note": {
+      "new": "Notatka",
+      "newLabel": "Nowa notatka",
+      "untitled": "Nowa notatka",
+      "kind": "Notatka",
+      "startRecording": "Zacznij nagrywać",
+      "hint": "Zacznij tu nagrywanie, a notatka stanie się spotkaniem; twoje linijki zostaną na górze.",
+      "emptyNotes": "Brak notatek. „+ Notatka” zaczyna nową.",
+      "placeholder": "Zacznij pisać."
     }
   },
   "sokki": {

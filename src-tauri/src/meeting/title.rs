@@ -216,6 +216,7 @@ mod tests {
             title_provisional: false,
             sample: false,
             mailed: None,
+            note_only: false,
         }
     }
 

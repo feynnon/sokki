@@ -20,7 +20,8 @@
     "history": "히스토리",
     "debug": "디버그",
     "about": "정보",
-    "meetings": "회의"
+    "meetings": "회의",
+    "notes": "노트"
   },
   "onboarding": {
     "customModelDescription": "공식 지원되지 않음",
@@ -1384,6 +1385,21 @@
       "recordScreen": "화면과 함께 녹화",
       "joinScreenLabel": "{{service}}에 참가하고 Sokki로 소리와 화면 녹화",
       "recordScreenLabel": "Sokki로 소리와 화면 녹화"
+    },
+    "folder": {
+      "all": "전체",
+      "meetings": "회의",
+      "notes": "노트만"
+    },
+    "note": {
+      "new": "노트",
+      "newLabel": "새 노트",
+      "untitled": "새 노트",
+      "kind": "노트",
+      "startRecording": "녹음 시작",
+      "hint": "여기서 녹음을 시작하면 노트가 회의가 되고, 적은 줄은 맨 위에 남습니다.",
+      "emptyNotes": "아직 노트가 없습니다. “+ 노트”로 시작하세요.",
+      "placeholder": "입력을 시작하세요."
     }
   },
   "sokki": {

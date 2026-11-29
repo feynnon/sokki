@@ -20,7 +20,8 @@
     "history": "इतिहास",
     "debug": "डिबग",
     "about": "के बारे में",
-    "meetings": "मीटिंग"
+    "meetings": "मीटिंग",
+    "notes": "नोट्स"
   },
   "onboarding": {
     "customModelDescription": "आधिकारिक रूप से समर्थित नहीं",
@@ -1384,6 +1385,21 @@
       "recordScreen": "स्क्रीन के साथ रिकॉर्ड करें",
       "joinScreenLabel": "{{service}} में जुड़ें और Sokki से आवाज़ और स्क्रीन रिकॉर्ड करें",
       "recordScreenLabel": "Sokki से आवाज़ और स्क्रीन रिकॉर्ड करें"
+    },
+    "folder": {
+      "all": "सभी",
+      "meetings": "मीटिंग",
+      "notes": "सिर्फ़ नोट्स"
+    },
+    "note": {
+      "new": "नोट",
+      "newLabel": "नया नोट",
+      "untitled": "नया नोट",
+      "kind": "नोट",
+      "startRecording": "रिकॉर्डिंग शुरू करें",
+      "hint": "यहाँ रिकॉर्डिंग शुरू करें तो नोट मीटिंग बन जाता है; आपकी पंक्तियाँ ऊपर रहती हैं।",
+      "emptyNotes": "अभी कोई नोट नहीं। “+ नोट” से शुरू करें।",
+      "placeholder": "लिखना शुरू करें।"
     }
   },
   "sokki": {

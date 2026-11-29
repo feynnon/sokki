@@ -5,7 +5,9 @@ import {
   ArrowLeft,
   FolderOpen,
   Loader2,
+  Mic,
   Pencil,
+  Plus,
   RotateCcw,
   Settings,
   Trash2,
@@ -33,7 +35,7 @@ import {
   readerWhen,
   time,
 } from "./meetingDates";
-import { useMeetingStore } from "@/stores/meetingStore";
+import { inFolder, useMeetingStore } from "@/stores/meetingStore";
 import { useFormatLocale } from "./useFormatLocale";
 import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
@@ -450,6 +452,7 @@ function useShownTitle(record: MeetingRecord): string {
   const { t } = useTranslation();
   const dates = useFormatLocale();
   const place = usePlace(record);
+  if (record.note_only) return record.title || t("meetings.note.untitled");
   if (record.title && !isDateTitle(record.title)) return record.title;
   if (record.sample) return t("meetings.sample.title");
   const at = time(new Date(Date.parse(record.started_at)), dates);
@@ -529,18 +532,30 @@ const ListItem: React.FC<{
   const shown = useShownTitle(record);
   const meta = rec
     ? [t("meetings.recording"), place].filter(Boolean).join(" · ")
-    : [time(at, dates), place, minutes(record.duration_s, i18n.language)]
-        .filter(Boolean)
-        .join(" · ");
-  const guess =
-    !record.title || isDateTitle(record.title) || record.title_provisional;
+    : record.note_only
+      ? [time(at, dates), t("meetings.note.kind")].join(" · ")
+      : [time(at, dates), place, minutes(record.duration_s, i18n.language)]
+          .filter(Boolean)
+          .join(" · ");
+  const guess = record.note_only
+    ? !record.title
+    : !record.title || isDateTitle(record.title) || record.title_provisional;
+  // A pen for a typed note, a microphone for a meeting (design C).
+  const Kind = record.note_only ? Pencil : Mic;
   return (
     <button
       type="button"
       aria-current={selected ? "true" : undefined}
       onClick={onSelect}
+      data-kind={record.note_only ? "note" : "meeting"}
       className={`flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-start cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${selected ? "bg-line" : "hover:bg-wash"}`}
     >
+      <Kind
+        width={14}
+        height={14}
+        aria-hidden="true"
+        className="shrink-0 self-start mt-[3px] text-ink-3"
+      />
       <span className="flex flex-col gap-px min-w-0 flex-1">
         <span
           className={`text-[13px] truncate ${guess ? "font-medium text-ink-2" : "font-semibold text-text"}`}
@@ -663,6 +678,9 @@ const Reader: React.FC<{
     .join(" · ");
   const shown = error ?? noteError;
 
+  if (record.note_only)
+    return <NoteReader record={record} title={title} onChanged={onChanged} />;
+
   return (
     <div className="flex-1 min-w-0 flex flex-col" data-meeting-page={record.id}>
       {rec ? (
@@ -709,6 +727,82 @@ const Reader: React.FC<{
             <LiveColumn record={record} />
           </div>
         )}
+      </div>
+    </div>
+  );
+};
+
+/** A note typed without a recording: the text, and "Aufnahme starten",
+ * which makes a meeting of it (design C · Ordner, Robin 2026-11-29). */
+const NoteReader: React.FC<{
+  record: MeetingRecord;
+  title: string;
+  onChanged: () => void;
+}> = ({ record, title, onChanged }) => {
+  const { t } = useTranslation();
+  const dates = useFormatLocale();
+  const recording = useMeetingStore((s) => s.recording);
+  const busy = useMeetingStore((s) => s.busy);
+  const startFromNote = useMeetingStore((s) => s.startFromNote);
+  const [error, setError] = useState<string | null>(null);
+  const at = new Date(Date.parse(record.started_at));
+  const meta = [
+    readerWhen(at, new Date(), dates, (g) => t(`meetings.group.${g}`)),
+    t("meetings.note.kind"),
+  ].join(" · ");
+  return (
+    <div className="flex-1 min-w-0 flex flex-col" data-meeting-page={record.id}>
+      <div
+        data-note-toolbar
+        className="h-[52px] shrink-0 flex items-center justify-end gap-2 px-4"
+      >
+        {!recording && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void startFromNote(record.id)}
+            className="h-7 shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 rounded-[10px] px-3 text-[13px] font-medium cursor-pointer disabled:opacity-60 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary bg-[color-mix(in_srgb,var(--vb-rec)_14%,transparent)] hover:bg-[color-mix(in_srgb,var(--vb-rec)_22%,transparent)]"
+            style={{ color: "var(--vb-rec)" }}
+          >
+            <Mic width={16} height={16} />
+            {t("meetings.note.startRecording")}
+          </button>
+        )}
+        <button
+          type="button"
+          title={t("meetings.delete")}
+          aria-label={t("meetings.delete")}
+          onClick={() => {
+            // Gone from the list at once; the file follows.
+            useMeetingStore.setState((s) => ({
+              meetings: s.meetings.filter((m) => m.id !== record.id),
+            }));
+            void commands.deleteMeeting(record.id).then(onChanged);
+          }}
+          className="size-7 flex items-center justify-center rounded-lg text-ink-2 hover:bg-wash hover:text-text cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        >
+          <Trash2 width={16} height={16} />
+        </button>
+      </div>
+      <div className="flex-1 min-h-0 overflow-y-auto px-12 pt-1 pb-6">
+        <div className="max-w-[720px] flex flex-col gap-3">
+          {/* Like Apple Notes: the first line is the title, shown once.
+              A title typed by hand gets its own heading. */}
+          <div>
+            {record.title_by_hand && (
+              <Title record={record} title={title} onError={setError} />
+            )}
+            <div className="mt-1 text-[13px] text-ink-3">{meta}</div>
+          </div>
+          {error && <p className="text-xs text-red-500 select-text">{error}</p>}
+          <NotesEditor
+            record={record}
+            autoFocus
+            minRows={4}
+            placeholder={t("meetings.note.placeholder")}
+          />
+          <p className="text-[12.5px] text-ink-3">{t("meetings.note.hint")}</p>
+        </div>
       </div>
     </div>
   );
@@ -790,6 +884,8 @@ export const MeetingsSettings: React.FC = () => {
   const reload = useMeetingStore((s) => s.reload);
   const selectedId = useMeetingStore((s) => s.selectedId);
   const select = useMeetingStore((s) => s.select);
+  const folder = useMeetingStore((s) => s.folder);
+  const newNote = useMeetingStore((s) => s.newNote);
   const [view, setView] = useState<"list" | "settings">(() =>
     window.location.hash.includes(REMINDERS_ANCHOR) ? "settings" : "list",
   );
@@ -852,12 +948,14 @@ export const MeetingsSettings: React.FC = () => {
 
   const now = new Date();
   // A running meeting first, then newest first.
-  const ordered = [...meetings].sort(
-    (a, b) =>
-      Number(b.status.kind === "recording") -
-        Number(a.status.kind === "recording") ||
-      Date.parse(b.started_at) - Date.parse(a.started_at),
-  );
+  const ordered = meetings
+    .filter((m) => inFolder(m, folder))
+    .sort(
+      (a, b) =>
+        Number(b.status.kind === "recording") -
+          Number(a.status.kind === "recording") ||
+        Date.parse(b.started_at) - Date.parse(a.started_at),
+    );
   const selected =
     ordered.find((m) => m.id === selectedId) ?? ordered[0] ?? null;
   // One group per day, its header with the date (Robin, 2026-11-25).
@@ -907,8 +1005,18 @@ export const MeetingsSettings: React.FC = () => {
       >
         <div className="h-[52px] shrink-0 flex items-center justify-between ps-4 pe-3">
           <h1 className="font-display text-[17px] font-[650]">
-            {t("meetings.title")}
+            {t(`meetings.folder.${folder}`)}
           </h1>
+          <div className="flex-1" />
+          <button
+            type="button"
+            onClick={() => void newNote()}
+            aria-label={t("meetings.note.newLabel")}
+            className="h-7 me-1 inline-flex items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium bg-background-ui text-white hover:brightness-110 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          >
+            <Plus width={15} height={15} />
+            {t("meetings.note.new")}
+          </button>
           <button
             type="button"
             onClick={() => setView("settings")}
@@ -922,7 +1030,9 @@ export const MeetingsSettings: React.FC = () => {
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3">
           {loaded && ordered.length === 0 && (
             <p className="px-2 py-3 text-[13px] text-ink-3">
-              {t("meetings.empty")}
+              {folder === "notes"
+                ? t("meetings.note.emptyNotes")
+                : t("meetings.empty")}
             </p>
           )}
           {groups.map(({ day, items, header }) => (
@@ -953,7 +1063,7 @@ export const MeetingsSettings: React.FC = () => {
       ) : (
         <div className="flex-1 min-w-0 overflow-y-auto px-12 pt-[52px] pb-6 flex flex-col gap-4">
           {/* The card says what the sample needs, setup hints included. */}
-          {loaded && (
+          {loaded && folder !== "notes" && (
             <SampleCard
               llmReady={llm?.state === "ready"}
               onSetUp={openLanguageModels}

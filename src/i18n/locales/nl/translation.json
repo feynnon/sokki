@@ -20,7 +20,8 @@
     "history": "Geschiedenis",
     "debug": "Probleemoplossing",
     "about": "Over Sokki",
-    "meetings": "Meetings"
+    "meetings": "Meetings",
+    "notes": "Notities"
   },
   "onboarding": {
     "customModelDescription": "Niet officieel ondersteund",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Opnemen met scherm",
       "joinScreenLabel": "Deelnemen in {{service}} en geluid en scherm opnemen met Sokki",
       "recordScreenLabel": "Geluid en scherm opnemen met Sokki"
+    },
+    "folder": {
+      "all": "Alle",
+      "meetings": "Meetings",
+      "notes": "Alleen notities"
+    },
+    "note": {
+      "new": "Notitie",
+      "newLabel": "Nieuwe notitie",
+      "untitled": "Nieuwe notitie",
+      "kind": "Notitie",
+      "startRecording": "Opname starten",
+      "hint": "Start je hier een opname, dan wordt de notitie een meeting; je regels blijven bovenaan.",
+      "emptyNotes": "Nog geen notities. ‘+ Notitie’ begint er een.",
+      "placeholder": "Begin met typen."
     }
   },
   "sokki": {

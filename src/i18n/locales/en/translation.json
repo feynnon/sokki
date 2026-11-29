@@ -20,7 +20,8 @@
     "history": "History",
     "debug": "Debug",
     "about": "About",
-    "meetings": "Meetings"
+    "meetings": "Meetings",
+    "notes": "Notes"
   },
   "onboarding": {
     "customModelDescription": "Not officially supported",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Record with screen",
       "joinScreenLabel": "Join in {{service}} and record sound and screen with Sokki",
       "recordScreenLabel": "Record sound and screen with Sokki"
+    },
+    "folder": {
+      "all": "All",
+      "meetings": "Meetings",
+      "notes": "Notes only"
+    },
+    "note": {
+      "new": "Note",
+      "newLabel": "New note",
+      "untitled": "New note",
+      "kind": "Note",
+      "startRecording": "Start recording",
+      "hint": "Start a recording here and the note becomes a meeting; your lines stay at the top.",
+      "emptyNotes": "No notes yet. “+ Note” starts one.",
+      "placeholder": "Start typing."
     }
   },
   "sokki": {

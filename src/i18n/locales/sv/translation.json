@@ -20,7 +20,8 @@
     "history": "Historik",
     "debug": "Felsökning",
     "about": "Om",
-    "meetings": "Möten"
+    "meetings": "Möten",
+    "notes": "Anteckningar"
   },
   "onboarding": {
     "customModelDescription": "Stöds inte officiellt",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Spela in med skärm",
       "joinScreenLabel": "Gå med i {{service}} och spela in ljud och skärm med Sokki",
       "recordScreenLabel": "Spela in ljud och skärm med Sokki"
+    },
+    "folder": {
+      "all": "Alla",
+      "meetings": "Möten",
+      "notes": "Bara anteckningar"
+    },
+    "note": {
+      "new": "Anteckning",
+      "newLabel": "Ny anteckning",
+      "untitled": "Ny anteckning",
+      "kind": "Anteckning",
+      "startRecording": "Starta inspelning",
+      "hint": "Startar du en inspelning här blir anteckningen ett möte; dina rader stannar överst.",
+      "emptyNotes": "Inga anteckningar än. ”+ Anteckning” börjar en.",
+      "placeholder": "Börja skriva."
     }
   },
   "sokki": {

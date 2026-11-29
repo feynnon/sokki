@@ -20,7 +20,8 @@
     "history": "История",
     "debug": "Отстраняване",
     "about": "За приложението",
-    "meetings": "Срещи"
+    "meetings": "Срещи",
+    "notes": "Бележки"
   },
   "onboarding": {
     "customModelDescription": "Не се поддържа официално",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Записвай с екрана",
       "joinScreenLabel": "Влез в {{service}} и записвай звук и екран със Sokki",
       "recordScreenLabel": "Записвай звук и екран със Sokki"
+    },
+    "folder": {
+      "all": "Всички",
+      "meetings": "Срещи",
+      "notes": "Само бележки"
+    },
+    "note": {
+      "new": "Бележка",
+      "newLabel": "Нова бележка",
+      "untitled": "Нова бележка",
+      "kind": "Бележка",
+      "startRecording": "Започни запис",
+      "hint": "Започнеш ли запис тук, бележката става среща; твоите редове остават горе.",
+      "emptyNotes": "Още няма бележки. „+ Бележка“ започва нова.",
+      "placeholder": "Започни да пишеш."
     }
   },
   "sokki": {

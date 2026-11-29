@@ -64,7 +64,7 @@ and the app shows "Hooks Paused" with the reason.
 
 | Event | When | `id` | `note_path` |
 |---|---|---|---|
-| `meeting.started` | A meeting started recording. Its hooks run at once, during the recording (see "Starts run at once"). `meta` has `started_at` and `app` (the call app, when Sokki knows it). Every start ends in `meeting.recorded`, or `meeting.deleted` if the recording was thrown away. | the meeting | – |
+| `meeting.started` | A meeting started recording. Its hooks run at once, during the recording (see "Starts run at once"). `meta` has `started_at` and `app` (the call app, when Sokki knows it). Every start ends in `meeting.recorded`, or `meeting.deleted` if the recording was thrown away. A meeting that started by itself fires it once it shows, after a minute of listening in. | the meeting | – |
 | `meeting.recorded` | The recording stopped and its audio is saved (also a recording from the phone). The note comes later. | the meeting's folder name | – |
 | `meeting.note_ready` | The note is written. If the summary is waiting for the language model, it fires once the summary is in. It fires again after a reprocess or a summary added by hand. | the meeting | the note |
 | `meeting.speakers_named` | You named a speaker of a processed meeting; the note already has the name. | the meeting | the note |

@@ -20,7 +20,8 @@
     "history": "歷史紀錄",
     "debug": "偵錯",
     "about": "關於",
-    "meetings": "會議"
+    "meetings": "會議",
+    "notes": "筆記"
   },
   "onboarding": {
     "customModelDescription": "官方不支援",
@@ -1384,6 +1385,21 @@
       "recordScreen": "帶螢幕錄製",
       "joinScreenLabel": "在 {{service}} 中加入並用 Sokki 錄製聲音和螢幕",
       "recordScreenLabel": "用 Sokki 錄製聲音和螢幕"
+    },
+    "folder": {
+      "all": "全部",
+      "meetings": "會議",
+      "notes": "僅筆記"
+    },
+    "note": {
+      "new": "筆記",
+      "newLabel": "新增筆記",
+      "untitled": "新筆記",
+      "kind": "筆記",
+      "startRecording": "開始錄音",
+      "hint": "在這裡開始錄音，筆記就會變成會議；你寫的行留在最上面。",
+      "emptyNotes": "還沒有筆記。點「+ 筆記」新增一則。",
+      "placeholder": "開始輸入。"
     }
   },
   "sokki": {

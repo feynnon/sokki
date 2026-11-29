@@ -20,7 +20,8 @@
     "history": "Geçmiş",
     "debug": "Hata Ayıklama",
     "about": "Hakkında",
-    "meetings": "Toplantılar"
+    "meetings": "Toplantılar",
+    "notes": "Notlar"
   },
   "onboarding": {
     "customModelDescription": "Resmi olarak desteklenmiyor",
@@ -1384,6 +1385,21 @@
       "recordScreen": "Ekranla kaydet",
       "joinScreenLabel": "{{service}} ile katıl, sesi ve ekranı Sokki ile kaydet",
       "recordScreenLabel": "Sesi ve ekranı Sokki ile kaydet"
+    },
+    "folder": {
+      "all": "Tümü",
+      "meetings": "Toplantılar",
+      "notes": "Yalnızca notlar"
+    },
+    "note": {
+      "new": "Not",
+      "newLabel": "Yeni not",
+      "untitled": "Yeni not",
+      "kind": "Not",
+      "startRecording": "Kaydı başlat",
+      "hint": "Burada kayıt başlatırsan not bir toplantıya dönüşür; satırların en üstte kalır.",
+      "emptyNotes": "Henüz not yok. “+ Not” yeni bir not açar.",
+      "placeholder": "Yazmaya başla."
     }
   },
   "sokki": {

@@ -197,7 +197,8 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
                 app.state::<Arc<MeetingStore>>()
                     .list()
                     .iter()
-                    .filter(|r| !r.sample)
+                    // A typed note without a recording has no note file.
+                    .filter(|r| !r.sample && !r.note_only)
                     .take(limit)
                     .map(note_info)
                     .collect(),
@@ -362,7 +363,7 @@ fn subscribe(app: &AppHandle, mut out: UnixStream) {
         app.state::<Arc<MeetingStore>>()
             .list()
             .into_iter()
-            .filter(|r| r.status == MeetingStatus::Done)
+            .filter(|r| r.status == MeetingStatus::Done && !r.note_only)
             .map(|r| (r.id, r.note_path))
             .collect()
     };

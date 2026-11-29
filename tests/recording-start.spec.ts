@@ -62,7 +62,9 @@ test("Aufnahme starten: both switches on top, the last three auto starts", async
   await expect(page.getByText("Aufnahme starten")).toBeVisible();
   // The group comes before "Notizen".
   const start = await page.getByText("Aufnahme starten").boundingBox();
-  const notes = await page.getByText("Notizen", { exact: true }).boundingBox();
+  const notes = await page
+    .getByRole("heading", { name: "Notizen", exact: true })
+    .boundingBox();
   expect(start!.y).toBeLessThan(notes!.y);
   await expect(page.getByText("Bei Calls fragen")).toBeVisible();
   await expect(page.getByText("Gespräche von selbst aufnehmen")).toBeVisible();

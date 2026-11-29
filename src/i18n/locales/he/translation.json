@@ -20,7 +20,8 @@
     "history": "היסטוריה",
     "debug": "ניפוי שגיאות",
     "about": "אודות",
-    "meetings": "פגישות"
+    "meetings": "פגישות",
+    "notes": "הערות"
   },
   "onboarding": {
     "customModelDescription": "לא נתמך באופן רשמי",
@@ -1384,6 +1385,21 @@
       "recordScreen": "הקלטה עם המסך",
       "joinScreenLabel": "הצטרפות ב-{{service}} והקלטת קול ומסך עם Sokki",
       "recordScreenLabel": "הקלטת קול ומסך עם Sokki"
+    },
+    "folder": {
+      "all": "הכול",
+      "meetings": "פגישות",
+      "notes": "רק הערות"
+    },
+    "note": {
+      "new": "הערה",
+      "newLabel": "הערה חדשה",
+      "untitled": "הערה חדשה",
+      "kind": "הערה",
+      "startRecording": "התחלת הקלטה",
+      "hint": "כשמתחילים כאן הקלטה, ההערה הופכת לפגישה; השורות שלך נשארות למעלה.",
+      "emptyNotes": "אין עדיין הערות. „+ הערה” פותח אחת.",
+      "placeholder": "אפשר להתחיל לכתוב."
     }
   },
   "sokki": {

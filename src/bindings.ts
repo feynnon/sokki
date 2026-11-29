@@ -1316,6 +1316,29 @@ async getMeetingNotes(id: string) : Promise<string> {
 /**
  * Saves the meeting's notes; called as the person types.
  */
+/**
+ * "+ Notiz": a new, empty note without a recording. Returns its id.
+ */
+async newNote() : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("new_note") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Aufnahme starten" in a note: a meeting starts, the note's lines move
+ * into it. Off the main thread, like every start. Returns the meeting's id.
+ */
+async startMeetingFromNote(id: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("start_meeting_from_note", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async setMeetingNotes(id: string, text: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("set_meeting_notes", { id, text }) };
@@ -2725,7 +2748,13 @@ sample?: boolean;
 /**
  * The notes went to the meeting's attendees (`meeting/mail.rs`).
  */
-mailed?: Mailed | null }
+mailed?: Mailed | null; 
+/**
+ * A note the person typed without a recording ("+ Notiz"): no audio,
+ * never processed. Its text is `notes.md` in its folder
+ * ([`super::own_notes`]). Starting a recording from it makes a meeting.
+ */
+note_only?: boolean }
 /**
  * Settings for meeting notes. Every field falls back to its default when
  * missing, so older stores load unchanged.

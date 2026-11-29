@@ -14,7 +14,9 @@ export const NotesEditor: React.FC<{
   autoFocus?: boolean;
   /** Fewer rows when shown after the meeting. */
   minRows?: number;
-}> = ({ record, autoFocus, minRows = 12 }) => {
+  /** The grey text in the empty field. */
+  placeholder?: string;
+}> = ({ record, autoFocus, minRows = 12, placeholder }) => {
   const { t } = useTranslation();
   const [text, setText] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +70,7 @@ export const NotesEditor: React.FC<{
         rows={minRows}
         spellCheck
         aria-label={t("meetings.notes.label")}
-        placeholder={t("meetings.notes.placeholder")}
+        placeholder={placeholder ?? t("meetings.notes.placeholder")}
         onChange={(e) => {
           setText(e.target.value);
           pending.current = e.target.value;

@@ -90,6 +90,44 @@ Robin's picks on the canvas, after two rounds of four versions each:
   - Two lines got the same fact ("without Apple Pay") because the additions overlap across lines.
   - Every line got the full 3 additions; whether 3 is too many needs real meetings.
 
+## Is a note a meeting? (Granola, researched 2026-11-26)
+
+**Task:** Robin asked: "Also ist eine Notiz ein Meeting? … Wäre für mich nicht intuitiv, wenn ich ne Notiz erstellen will erstmal in Meetings zu gehen." How does Granola handle this? Sources 22–25.
+
+- **One kind of object: the note.** Granola's home has one list, "Your notes". In their words, every note, from a calendar event or an ad-hoc call, appears there. There is no separate "Meetings" section (22).
+- **"Coming up"** above the list shows the calendar's next meetings. A click on one creates its note, also ahead of time for prep notes (22, 23).
+- **"➕ Quick Note"** is for a call that isn't in the calendar. Transcription starts with it, shown by green bars at the bottom (23, 24). Granola never starts transcribing by itself, and you can stop and resume it in the note (24).
+- **Folders and spaces** ("My notes", team space) sort notes; a chat asks across them (22, 25).
+- **Not found:** a documented notes-only mode without transcription. A note made early for prep notes comes closest (22).
+
+**For Sokki:**
+- Sokki has the reverse today: everything is a meeting, and the note is part of it.
+- Granola's model would be one list called "Notizen" (meetings included), with a "+ Notiz" that starts typing at once. Recording becomes a switch inside the note, not the way in.
+
+## Notes without a recording, in folders (built 2026-11-29)
+
+Task: build Robin's pick "C · Ordner" (Notizen with Alle | Meetings | Nur
+Notizen, "+ Notiz", "Aufnahme starten" in a note) and test it end to end.
+
+Test app "Sokki Test", sample English call (system track only; the mic
+fixture is silent on purpose), 60 s, Gemma summary model on
+(`NOTE_FIRST="Questions for the call|Apple Pay?|ship date"
+OWN_NOTES="20=pricing" TITLE_AFTER=600 scripts/test-meeting.sh`):
+
+| What | Result |
+|---|---|
+| Note made, title from its first line | yes ("Questions for the call") |
+| Note → meeting on "Aufnahme starten" | yes, note record gone, 3 lines moved |
+| Times | the 3 earlier lines none, the line typed at 20 s 00:20 |
+| Lines with Sokki's additions | 2 of 4, 5 additions (lines the call talks about) |
+| Extra time for the additions | 3.5 s |
+| Note done after the stop | 21.1 s |
+
+Found and fixed on the way: lines from the note got the time of the first
+save during the recording (00:20); unchanged lines now keep no time
+(`merge_times`). German note lines on the English call got no additions,
+as expected.
+
 ## Designs not picked (removed from the canvas, 29 Nov 2026)
 
 - Round 1, A notepad, B at the pill, C beside the live text, D notes become headings (26 Nov): all dropped. Robin: "ich mag keins davon. Ich will auch das Live-Transkript sehen können."
@@ -120,3 +158,7 @@ Robin's picks on the canvas, after two rounds of four versions each:
 19. https://www.hedy.ai/post/granola-redesign-alternative-hedy/ (written by a competitor)
 20. https://medium.com/@trelvek/granola-review-2026-a-limitations-first-look-at-ai-meeting-notes-0bcd97d68bc4
 21. https://www.granola.ai/blog/ai-notetaker-myths-facts-sales
+22. https://docs.granola.ai/help-center/getting-started/granola-101
+23. https://docs.granola.ai/help-center/getting-started/syncing-your-calendars
+24. https://docs.granola.ai/help-center/taking-notes/transcription
+25. https://www.granola.ai/blog/two-dot-zero

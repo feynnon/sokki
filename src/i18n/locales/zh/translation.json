@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "缩写 …",
+    "wordSave": "保存",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 从现在起"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻止 1 个快捷键",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "缩写，输入时自动展开",
+      "abbreviationsFromMac": "从 macOS 导入 {{count}} 条",
+      "abbreviationsPlaceholder": "缩写 = 全称",
+      "abbreviationsAdd": "添加缩写",
+      "abbreviationsSuggested": "建议",
+      "abbreviationsNote": "在 Sokki 纠正错字的应用中，输入空格或标点后展开。紧接着按退格键可恢复缩写。",
+      "makeAbbreviation": "把 {{word}} 设为缩写"
     },
     "voice": {
       "title": "Your data",

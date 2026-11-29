@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Abreviatura …",
+    "wordSave": "Guardar",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, desde ahora"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Abreviaturas, escritas completas al teclear",
+      "abbreviationsFromMac": "Tomar {{count}} de macOS",
+      "abbreviationsPlaceholder": "Corto = largo, p. ej. xq = porque",
+      "abbreviationsAdd": "Añadir una abreviatura",
+      "abbreviationsSuggested": "Sugerencias",
+      "abbreviationsNote": "Se escribe completa tras un espacio o signo de puntuación, en las apps donde Sokki corrige erratas. Retroceso justo después recupera la forma corta.",
+      "makeAbbreviation": "Convertir {{word}} en abreviatura"
     },
     "voice": {
       "title": "Your data",

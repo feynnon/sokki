@@ -63,6 +63,7 @@ write_settings() {
     | .settings.autocorrect_enabled = true
     | .settings.autocorrect_add_words = $on
     | .settings.meetings.glossary = $g
+    | .settings.abbreviations = [{"short": "qrb", "long": "Quorbitanien"}]
     | .settings.meetings.detection_enabled = false
     | .settings.meetings.phone_link_enabled = false' "$3" > "$DATA/settings_store.json.new"
   mv "$DATA/settings_store.json.new" "$DATA/settings_store.json"
@@ -83,11 +84,11 @@ open -g --env SOKKI_TEST_MIC="$WORK/say.wav" -a "$TESTAPP"
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
-wait_log "(3 words to teach, 0 to take back)" || true
-check "the switch on: the Wörterbuch's three words are taught" \
-  'since | grep -qF "(3 words to teach, 0 to take back)"'
-check "only words of letters, each name word on its own" \
-  '[[ "$(tr "\n" " " < "$TAUGHT" 2>/dev/null)" == "Brannwick Kelvaro Mendtz " ]]'
+wait_log "(4 words to teach, 0 to take back)" || true
+check "the switch on: the Wörterbuch's three words and the abbreviation are taught" \
+  'since | grep -qF "(4 words to teach, 0 to take back)"'
+check "only words of letters, each name word on its own, the short form too" \
+  '[[ "$(tr "\n" " " < "$TAUGHT" 2>/dev/null)" == "Brannwick Kelvaro Mendtz qrb " ]]'
 
 # A word taken out of the Wörterbuch (the app applies an edit within a second).
 FROM=$(($(stat -f %z "$LOG") + 1))
@@ -99,11 +100,13 @@ check "a word taken out is taken back" \
 # The switch off: everything Sokki taught goes back.
 FROM=$(($(stat -f %z "$LOG") + 1))
 write_settings '["Kelvaro Mendtz", "R2D2"]' false "$DATA/settings_store.json"
-wait_log "(0 words to teach, 2 to take back)" || true
+wait_log "(0 words to teach, 3 to take back)" || true
 check "the switch off takes back everything Sokki taught" \
-  'since | grep -qF "(0 words to teach, 2 to take back)" && [[ ! -s "$TAUGHT" ]]'
+  'since | grep -qF "(0 words to teach, 3 to take back)" && [[ ! -s "$TAUGHT" ]]'
 
 check "test mode left the real Mac's dictionary alone" \
-  '[[ "$("$WORK/known" Brannwick)" == "not learned" && "$("$WORK/known" Mendtz)" == "not learned" ]]'
-check "the log never names the words" '! tail -c +"$START" "$LOG" | grep -qE "Brannwick|Kelvaro|Mendtz"'
+  '[[ "$("$WORK/known" Brannwick)" == "not learned" && "$("$WORK/known" Mendtz)" == "not learned" && "$("$WORK/known" qrb)" == "not learned" ]]'
+check "the log never names the words" '! tail -c +"$START" "$LOG" | grep -qE "Brannwick|Kelvaro|Mendtz|qrb|Quorbitanien"'
+check "the abbreviation is kept in the settings" \
+  '[[ "$(jq -r ".settings.abbreviations[0].long" "$DATA/settings_store.json")" == "Quorbitanien" ]]'
 exit $fail

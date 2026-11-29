@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "약어 …",
+    "wordSave": "저장",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 이제부터"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "약어, 입력할 때 풀어서 씀",
+      "abbreviationsFromMac": "macOS에서 {{count}}개 가져오기",
+      "abbreviationsPlaceholder": "짧게 = 길게",
+      "abbreviationsAdd": "약어 추가",
+      "abbreviationsSuggested": "제안",
+      "abbreviationsNote": "Sokki가 오타를 고치는 앱에서 공백이나 문장 부호 뒤에 풀어 씁니다. 바로 백스페이스를 누르면 약어로 돌아갑니다.",
+      "makeAbbreviation": "{{word}}을(를) 약어로 만들기"
     },
     "voice": {
       "title": "Your data",

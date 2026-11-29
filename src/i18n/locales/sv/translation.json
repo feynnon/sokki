@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Förkortning …",
+    "wordSave": "Spara",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, från och med nu"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} kanske blockerar 1 kortkommando",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Förkortningar, utskrivna medan du skriver",
+      "abbreviationsFromMac": "Hämta {{count}} från macOS",
+      "abbreviationsPlaceholder": "Kort = lång, t.ex. iaf = i alla fall",
+      "abbreviationsAdd": "Lägg till en förkortning",
+      "abbreviationsSuggested": "Förslag",
+      "abbreviationsNote": "Skrivs ut efter mellanslag eller skiljetecken, i appar där Sokki rättar stavfel. Backsteg direkt efteråt ger tillbaka kortformen.",
+      "makeAbbreviation": "Gör {{word}} till en förkortning"
     },
     "voice": {
       "title": "Your data",

@@ -14,6 +14,8 @@ export type Scenario = {
   recording?: boolean;
   firstRun?: boolean;
   section?: string;
+  /** the Wörterbuch's words, instead of the fixture's */
+  glossary?: string[];
   /** First start: setup instead of the main window, resuming from `saved`
    * (what setup keeps in localStorage across a relaunch). */
   setup?: { saved?: Record<string, unknown> };
@@ -232,7 +234,7 @@ function fixtures(s: Scenario) {
         notes_dir: null,
         user_name: "Du",
         diarization_enabled: true,
-        glossary: ["Sokki", "Parakeet", "Obsidian", "Tauri"],
+        glossary: s.glossary ?? ["Sokki", "Parakeet", "Obsidian", "Tauri"],
         detection_enabled: true,
         footer_enabled: true,
         phone_link_enabled: false,
@@ -453,6 +455,23 @@ export async function open(page: Page, s: Scenario) {
           a.german
             ? "Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-Notetaker: sokki.org"
             : "Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org",
+        // Abbreviations (dictionary.rs): the Wörterbuch page keeps the list.
+        dictionary_abbreviation_suggestions: () => [
+          { short: "vllt", long: "vielleicht" },
+          { short: "wsl", long: "wahrscheinlich" },
+        ],
+        macos_text_replacements: () => [],
+        dictionary_abbreviation_guess: (a) =>
+          ({ eig: "eigentlich", wsl: "wahrscheinlich" })[a.short as string] ??
+          null,
+        dictionary_set_abbreviations: (a) => {
+          const st = data.settings as any;
+          st.abbreviations = a.list;
+          st.meetings.glossary = st.meetings.glossary.filter(
+            (w: string) => !a.list.some((x: any) => x.short === w),
+          );
+          return null;
+        },
         "plugin:app|version": () => "0.0.0-test",
         "plugin:os|locale": () => s.lang,
         "plugin:event|listen": (a) => {

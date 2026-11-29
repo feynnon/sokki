@@ -12,7 +12,7 @@ import { open } from "./fake-app";
 const SHOTS = process.env.SHOT_DIR ?? "test-results/word-pill";
 
 /** The pill's window (OVERLAY_WORD_WIDTH x OVERLAY_HEIGHT in overlay.rs). */
-const WINDOW = { width: 400, height: 50 };
+const WINDOW = { width: 440, height: 50 };
 
 async function showPill(
   page: Page,
@@ -102,5 +102,57 @@ test("the pill stays while the mouse is over it", async ({ page }) => {
   expect(got).toEqual([
     ["word_pill_hover", { over: true }],
     ["word_pill_hover", { over: false }],
+  ]);
+});
+
+test("a short word can become an abbreviation from the pill", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    path: "/src/overlay/index.html",
+  });
+  await page.setViewportSize(WINDOW);
+  await page.evaluate(() => {
+    (window as any).__emit("overlay-word", {
+      kind: "offer",
+      word: "eig",
+      long: "eigentlich",
+    });
+    (window as any).__emit("show-overlay", "word");
+  });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("eig ins Wörterbuch?");
+  await page.screenshot({ path: `${SHOTS}/5-abbrev-offer.png` });
+  await page.getByRole("button", { name: "Abkürzung …" }).click();
+  await expect(pill).toContainText("eig → eigentlich");
+  await page.screenshot({ path: `${SHOTS}/6-abbrev-confirm.png` });
+  await page.getByRole("button", { name: "Sichern" }).click();
+  expect(await calls(page)).toContainEqual([
+    "dictionary_make_abbreviation",
+    { short: "eig", long: "eigentlich" },
+  ]);
+  const box = await pill.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(WINDOW.width);
+});
+
+test("an abbreviation just set shows with an Undo", async ({ page }) => {
+  await showPill(page, "abbrev" as any, "eig");
+  await page.evaluate(() => {
+    (window as any).__emit("overlay-word", {
+      kind: "abbrev",
+      word: "eig",
+      long: "eigentlich",
+    });
+  });
+  await expect(page.getByTestId("word-pill")).toContainText(
+    "eig → eigentlich, ab jetzt",
+  );
+  await page.screenshot({ path: `${SHOTS}/7-abbrev-set.png` });
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  expect(await calls(page)).toContainEqual([
+    "dictionary_remove_abbreviation",
+    { short: "eig" },
   ]);
 });

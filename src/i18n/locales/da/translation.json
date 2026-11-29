@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Forkortelse …",
+    "wordSave": "Gem",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, fra nu af"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokerer muligvis 1 genvej",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Forkortelser, skrevet helt ud mens du skriver",
+      "abbreviationsFromMac": "Hent {{count}} fra macOS",
+      "abbreviationsPlaceholder": "Kort = lang, fx mvh = med venlig hilsen",
+      "abbreviationsAdd": "Tilføj en forkortelse",
+      "abbreviationsSuggested": "Forslag",
+      "abbreviationsNote": "Skrives helt ud efter mellemrum eller tegnsætning, i apps hvor Sokki retter tastefejl. Tilbagetast lige efter giver den korte form tilbage.",
+      "makeAbbreviation": "Gør {{word}} til en forkortelse"
     },
     "voice": {
       "title": "Your data",

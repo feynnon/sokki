@@ -66,5 +66,14 @@ te=$(pgrep -x TextEdit | head -1)
 osascript -e 'tell application "TextEdit" to close every document saving no' >/dev/null 2>&1 || true
 [ "$lines_fails" -eq 0 ] || fails=$((fails + 1))
 
+# Abbreviations written out (Robin, 29 Nov 2026: eig -> eigentlich), in the Chrome textarea
+open -g -a "Google Chrome" "file://$root/crates/sokki-autocorrect/examples/lab/paste-edit.html"
+sleep 3
+f="$out/abbr.txt"
+zsh "$root/scripts/autocorrect-lab.sh" race "$pid" com.google.Chrome "$f" hold 12 10 abbr
+line=$(grep "^result:" "$f" || echo "result: none (see $f)")
+echo "abbreviations: $line"
+echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
+
 echo "details: $out"
 [ "$fails" -eq 0 ] && echo "PASS" || { echo "FAIL: runs ended wrong with the fix"; exit 1; }

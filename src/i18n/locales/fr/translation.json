@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Abréviation …",
+    "wordSave": "Enregistrer",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, désormais"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Abréviations, écrites en entier pendant la frappe",
+      "abbreviationsFromMac": "Reprendre {{count}} de macOS",
+      "abbreviationsPlaceholder": "Court = long, p. ex. stp = s'il te plaît",
+      "abbreviationsAdd": "Ajouter une abréviation",
+      "abbreviationsSuggested": "Suggestions",
+      "abbreviationsNote": "Écrite en entier après une espace ou une ponctuation, dans les apps où Sokki corrige les fautes. Retour arrière juste après rétablit la forme courte.",
+      "makeAbbreviation": "Faire de {{word}} une abréviation"
     },
     "voice": {
       "title": "Your data",

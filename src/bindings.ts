@@ -1573,6 +1573,57 @@ async dictionaryRemoveWord(word: string) : Promise<Result<null, string>> {
 /**
  * The pill's X: never offer this word again.
  */
+/**
+ * The pill's "Sichern": `short` is written out as `long` from now on.
+ */
+async dictionaryMakeAbbreviation(short: string, long: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_make_abbreviation", { short, long }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pill's Undo after "Sichern": no abbreviation.
+ */
+async dictionaryRemoveAbbreviation(short: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_remove_abbreviation", { short }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Wörterbuch page's list of abbreviations, saved whole. Short forms leave the word list.
+ */
+async dictionarySetAbbreviations(list: Abbreviation[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_set_abbreviations", { list }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sokki's guess for the long form of `short`.
+ */
+async dictionaryAbbreviationGuess(short: string) : Promise<string | null> {
+    return await TAURI_INVOKE("dictionary_abbreviation_guess", { short });
+},
+/**
+ * The common short forms the Wörterbuch page suggests.
+ */
+async dictionaryAbbreviationSuggestions() : Promise<Abbreviation[]> {
+    return await TAURI_INVOKE("dictionary_abbreviation_suggestions");
+},
+/**
+ * The text replacements set in macOS whose shortcut is one word.
+ */
+async macosTextReplacements() : Promise<Abbreviation[]> {
+    return await TAURI_INVOKE("macos_text_replacements");
+},
 async dictionaryDeclineWord(word: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("dictionary_decline_word", { word }) };
@@ -2185,7 +2236,11 @@ autocorrect_enabled?: boolean;
  * app underlines them. macOS only. Off by default: Robin tries it first
  * (27.11.2026), then it may go to everyone.
  */
-autocorrect_add_words?: boolean; custom_filler_words?: string[] | null; 
+autocorrect_add_words?: boolean; 
+/**
+ * The user's abbreviations, written out while typing.
+ */
+abbreviations?: Abbreviation[]; custom_filler_words?: string[] | null; 
 /**
  * Fresh installs default from the OS locale; existing stores are migrated
  * in `apply_settings_migrations`.
@@ -2266,6 +2321,15 @@ export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number 
 /**
  * One "heard as" form of a word.
  */
+export type Abbreviation = { 
+/**
+ * What the user types, e.g. "eig".
+ */
+short: string; 
+/**
+ * What Sokki writes instead, e.g. "eigentlich".
+ */
+long: string }
 export type HeardAs = { 
 /**
  * What the speech model writes, e.g. "Fassel".

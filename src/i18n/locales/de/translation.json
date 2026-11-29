@@ -1070,7 +1070,11 @@
     "wordKept": "<b>{{word}}</b> bleibt so, im Wörterbuch",
     "wordAdd": "Hinzufügen",
     "wordUndo": "Rückgängig",
-    "wordDecline": "Nicht hinzufügen"
+    "wordDecline": "Nicht hinzufügen",
+    "wordAbbrev": "Abkürzung …",
+    "wordSave": "Sichern",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, ab jetzt"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",
@@ -1425,7 +1429,14 @@
       "remove": "{{word}} entfernen",
       "learned": "Gelernt aus deinem Schreiben",
       "heardAs": "Gehört als",
-      "heardAsNote": "So schreibt die Spracherkennung diese Wörter. Sokki hat jedes sich selbst vorgesprochen oder gesehen, wie du es nach einem Diktat korrigiert hast. Diktate bekommen sie genau so korrigiert."
+      "heardAsNote": "So schreibt die Spracherkennung diese Wörter. Sokki hat jedes sich selbst vorgesprochen oder gesehen, wie du es nach einem Diktat korrigiert hast. Diktate bekommen sie genau so korrigiert.",
+      "abbreviations": "Abkürzungen, beim Tippen ausgeschrieben",
+      "abbreviationsFromMac": "{{count}} aus macOS übernehmen",
+      "abbreviationsPlaceholder": "Kurz = lang, z. B. vllt = vielleicht",
+      "abbreviationsAdd": "Abkürzung hinzufügen",
+      "abbreviationsSuggested": "Vorschläge",
+      "abbreviationsNote": "Nach Leertaste oder Satzzeichen ausgeschrieben, in Apps, in denen Sokki Tippfehler korrigiert. Rücktaste direkt danach holt die Kurzform zurück.",
+      "makeAbbreviation": "{{word}} zur Abkürzung machen"
     },
     "voice": {
       "title": "Deine Daten",

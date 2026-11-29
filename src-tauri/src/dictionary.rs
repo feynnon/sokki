@@ -28,7 +28,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Manager};
 
 use crate::overlay::{self, WordPill};
-use crate::settings::{self, AppSettings};
+use crate::settings::{self, Abbreviation, AppSettings};
 
 /// ⌃⌥W adds the offered word while its pill shows.
 const W_KEY: u16 = 13;
@@ -197,9 +197,11 @@ fn spelling_words(s: &AppSettings) -> BTreeSet<String> {
     if !s.autocorrect_add_words {
         return BTreeSet::new();
     }
+    // abbreviations' short forms too: never underlined
     s.meetings
         .glossary
         .iter()
+        .chain(s.abbreviations.iter().map(|a| &a.short))
         .flat_map(|e| e.split_whitespace())
         .map(|w| w.trim_matches(|c: char| !c.is_alphanumeric()))
         .filter(|w| plain_word(w, 2))
@@ -273,10 +275,13 @@ pub fn start(app: &AppHandle) {
 }
 
 fn in_dictionary(s: &AppSettings, word: &str) -> bool {
-    s.all_vocabulary()
+    s.abbreviations
         .iter()
-        .flat_map(|e| e.split_whitespace().map(str::to_string).collect::<Vec<_>>())
-        .any(|w| w.eq_ignore_ascii_case(word) || w.to_lowercase() == word.to_lowercase())
+        .any(|a| a.short.to_lowercase() == word.to_lowercase())
+        || s.all_vocabulary()
+            .iter()
+            .flat_map(|e| e.split_whitespace().map(str::to_string).collect::<Vec<_>>())
+            .any(|w| w.eq_ignore_ascii_case(word) || w.to_lowercase() == word.to_lowercase())
 }
 
 /// Adds `word` to the Wörterbuch (and takes it off the list of words never to learn).
@@ -358,6 +363,7 @@ pub fn offer(app: &AppHandle, word: &str) {
         WordPill {
             kind: "offer",
             word: word.to_string(),
+            long: abbreviation_guess(&s, word),
         },
     );
     if shown {
@@ -374,6 +380,193 @@ pub fn offer(app: &AppHandle, word: &str) {
     }
 }
 
+/// Common German short forms people type in chats and mail: the first guess for the long form,
+/// and the suggestions on the Wörterbuch page (Robin, 29.11.2026: "wsl -> wahrscheinlich, eig
+/// -> eigentlich").
+pub const STARTER_ABBREVIATIONS: &[(&str, &str)] = &[
+    ("eig", "eigentlich"),
+    ("wsl", "wahrscheinlich"),
+    ("vllt", "vielleicht"),
+    ("evtl", "eventuell"),
+    ("bzgl", "bezüglich"),
+    ("ggf", "gegebenenfalls"),
+    ("bspw", "beispielsweise"),
+    ("insb", "insbesondere"),
+    ("grds", "grundsätzlich"),
+    ("iwie", "irgendwie"),
+    ("iwann", "irgendwann"),
+    ("mMn", "meiner Meinung nach"),
+];
+
+/// The long form Sokki suggests for a short word of 2 to 5 small letters: a common German
+/// short form, else the Mac's spell checker's first completion of it that is a longer word.
+fn abbreviation_guess(s: &AppSettings, short: &str) -> Option<String> {
+    let n = short.chars().count();
+    if !(2..=5).contains(&n) || !short.chars().all(|c| c.is_lowercase()) {
+        return None;
+    }
+    if let Some((_, l)) = STARTER_ABBREVIATIONS.iter().find(|(k, _)| *k == short) {
+        return Some(l.to_string());
+    }
+    #[cfg(target_os = "macos")]
+    {
+        sokki_journal::mac::spell_completions(short, &s.spoken_languages)
+            .into_iter()
+            .find(|c| {
+                c.chars().count() >= n + 3
+                    && c.to_lowercase().starts_with(short)
+                    && c.chars().all(char::is_alphabetic)
+            })
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = s;
+        None
+    }
+}
+
+/// Sets `short` to be written out as `long`, and takes `short` out of the Wörterbuch (it is
+/// an abbreviation now, not a word).
+fn set_abbreviation(app: &AppHandle, short: &str, long: &str) {
+    let (short, long) = (short.trim(), long.trim());
+    if short.is_empty() || long.is_empty() {
+        return;
+    }
+    let mut s = settings::get_settings(app);
+    s.abbreviations.retain(|a| a.short != short);
+    s.abbreviations.push(Abbreviation {
+        short: short.to_string(),
+        long: long.to_string(),
+    });
+    s.abbreviations.sort_by_key(|a| a.short.to_lowercase());
+    s.meetings.glossary.retain(|w| w != short);
+    settings::write_settings(app, s);
+    log::info!("dictionary: an abbreviation set");
+    let app = app.clone();
+    std::thread::spawn(move || sync(&app));
+}
+
+/// The pill's "Sichern": `short` is written out as `long` from now on.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_make_abbreviation(
+    app: AppHandle,
+    short: String,
+    long: String,
+) -> Result<(), String> {
+    sokki_keys::stop_catching();
+    set_abbreviation(&app, &short, &long);
+    note_offer(&app, "abbreviation", Some(&short), Some(&long));
+    overlay::show_word_pill(
+        &app,
+        WordPill {
+            kind: "abbrev",
+            word: short,
+            long: Some(long),
+        },
+    );
+    Ok(())
+}
+
+/// The pill's Undo after "Sichern": no abbreviation.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_remove_abbreviation(app: AppHandle, short: String) -> Result<(), String> {
+    let mut s = settings::get_settings(&app);
+    s.abbreviations.retain(|a| a.short != short);
+    settings::write_settings(&app, s);
+    overlay::dismiss_overlay_notice(&app);
+    let app2 = app.clone();
+    std::thread::spawn(move || sync(&app2));
+    Ok(())
+}
+
+/// The Wörterbuch page's list of abbreviations, saved whole. Short forms leave the word list.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_set_abbreviations(app: AppHandle, list: Vec<Abbreviation>) -> Result<(), String> {
+    let mut s = settings::get_settings(&app);
+    let mut list: Vec<Abbreviation> = list
+        .into_iter()
+        .map(|a| Abbreviation {
+            short: a.short.trim().to_string(),
+            long: a.long.trim().to_string(),
+        })
+        .filter(|a| !a.short.is_empty() && !a.long.is_empty() && !a.short.contains(' '))
+        .collect();
+    list.dedup_by(|a, b| a.short == b.short);
+    list.sort_by_key(|a| a.short.to_lowercase());
+    s.meetings
+        .glossary
+        .retain(|w| !list.iter().any(|a| &a.short == w));
+    s.abbreviations = list;
+    settings::write_settings(&app, s);
+    let app2 = app.clone();
+    std::thread::spawn(move || sync(&app2));
+    Ok(())
+}
+
+/// Sokki's guess for the long form of `short` (the Wörterbuch page, a word made an
+/// abbreviation).
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_abbreviation_guess(app: AppHandle, short: String) -> Option<String> {
+    abbreviation_guess(&settings::get_settings(&app), &short)
+}
+
+/// The common short forms the Wörterbuch page suggests.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_abbreviation_suggestions() -> Vec<Abbreviation> {
+    STARTER_ABBREVIATIONS
+        .iter()
+        .map(|(s, l)| Abbreviation {
+            short: s.to_string(),
+            long: l.to_string(),
+        })
+        .collect()
+}
+
+/// The text replacements set in macOS (System Settings › Keyboard › Text Replacements) whose
+/// shortcut is one word: Sokki only reads them, never changes them.
+#[tauri::command]
+#[specta::specta]
+pub fn macos_text_replacements() -> Vec<Abbreviation> {
+    let Some(home) = std::env::var_os("HOME") else {
+        return Vec::new();
+    };
+    let db = std::path::Path::new(&home).join("Library/KeyboardServices/TextReplacements.db");
+    let Ok(c) = rusqlite::Connection::open_with_flags(
+        &db,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    ) else {
+        return Vec::new();
+    };
+    let Ok(mut q) = c.prepare(
+        "SELECT ZSHORTCUT, ZPHRASE FROM ZTEXTREPLACEMENTENTRY \
+         WHERE IFNULL(ZWASDELETED, 0) = 0 AND ZSHORTCUT IS NOT NULL AND ZPHRASE IS NOT NULL",
+    ) else {
+        return Vec::new();
+    };
+    let rows = q.query_map([], |r| {
+        Ok(Abbreviation {
+            short: r.get::<_, String>(0)?,
+            long: r.get::<_, String>(1)?,
+        })
+    });
+    rows.map(|r| {
+        r.flatten()
+            .filter(|a| {
+                !a.short.is_empty()
+                    && a.short.chars().all(char::is_alphanumeric)
+                    && !a.long.trim().is_empty()
+                    && !a.long.contains('\n')
+            })
+            .collect()
+    })
+    .unwrap_or_default()
+}
+
 /// The offered word was added (click or ⌃⌥W): show it as added, with Undo.
 fn added(app: &AppHandle, word: &str) {
     sokki_keys::stop_catching();
@@ -384,6 +577,7 @@ fn added(app: &AppHandle, word: &str) {
         WordPill {
             kind: "added",
             word: word.to_string(),
+            long: None,
         },
     );
 }
@@ -400,6 +594,7 @@ pub fn kept(app: &AppHandle, word: &str) {
             WordPill {
                 kind: "kept",
                 word: word.to_string(),
+                long: None,
             },
         );
     }
@@ -537,6 +732,28 @@ mod tests {
         assert!(!shift_slip("Lesbar"));
         assert!(!shift_slip("NASA"));
         assert!(!shift_slip("iPhone"));
+    }
+
+    #[test]
+    fn abbreviation_short_forms_are_in_the_dictionary_and_taught() {
+        let mut s = crate::settings::get_default_settings();
+        s.abbreviations = vec![Abbreviation {
+            short: "eig".into(),
+            long: "eigentlich".into(),
+        }];
+        assert!(in_dictionary(&s, "Eig"), "never offered as a new word");
+        s.autocorrect_add_words = true;
+        assert!(spelling_words(&s).contains("eig"), "never underlined");
+        assert_eq!(
+            abbreviation_guess(&s, "wsl").as_deref(),
+            Some("wahrscheinlich")
+        );
+        assert_eq!(abbreviation_guess(&s, "Wsl"), None, "only small letters");
+        assert_eq!(
+            abbreviation_guess(&s, "eigentlich"),
+            None,
+            "not a short word"
+        );
     }
 
     #[test]

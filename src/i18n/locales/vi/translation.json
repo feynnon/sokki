@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Viết tắt …",
+    "wordSave": "Lưu",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, từ giờ"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Viết tắt, được viết đầy đủ khi gõ",
+      "abbreviationsFromMac": "Lấy {{count}} từ macOS",
+      "abbreviationsPlaceholder": "Ngắn = dài, vd. ko = không",
+      "abbreviationsAdd": "Thêm viết tắt",
+      "abbreviationsSuggested": "Gợi ý",
+      "abbreviationsNote": "Viết đầy đủ sau dấu cách hoặc dấu câu, trong các ứng dụng Sokki sửa lỗi gõ. Nhấn xóa ngay sau đó để lấy lại dạng ngắn.",
+      "makeAbbreviation": "Biến {{word}} thành viết tắt"
     },
     "voice": {
       "title": "Your data",

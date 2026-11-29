@@ -88,12 +88,20 @@ pub fn start(app: &AppHandle) {
         let keyboard_app = app.clone();
         let words_app = app.clone();
         let dict_app = app.clone();
+        let abbr_app = app.clone();
         runner::start(runner::Options {
             keyboard: Box::new(move || keyboard_rows(&keyboard_app)),
             load: Box::new(move || sokki_typos::Typos::load(&tables, &lexicon)),
             kept_file,
             user_words: Box::new(move || {
                 crate::settings::get_settings(&words_app).all_vocabulary()
+            }),
+            abbreviations: Box::new(move || {
+                crate::settings::get_settings(&abbr_app)
+                    .abbreviations
+                    .iter()
+                    .map(|a| (a.short.clone(), a.long.clone()))
+                    .collect()
             }),
             keys: sokki_keys::key_downs,
             trusted: crate::accessibility::trusted,
@@ -122,6 +130,10 @@ pub fn start(app: &AppHandle) {
                         "fixed a word, but the field doesn't hold what was meant".to_string()
                     }
                     Outcome::Undone { .. } => "fix undone with Backspace; word kept".to_string(),
+                    Outcome::Expanded { .. } => "wrote out an abbreviation".to_string(),
+                    Outcome::Restored { .. } => {
+                        "abbreviation undone with Backspace, this once".to_string()
+                    }
                     Outcome::Skipped(why) | Outcome::Missed { why, .. } => {
                         format!("left a word: {why}")
                     }

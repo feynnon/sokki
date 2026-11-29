@@ -72,7 +72,7 @@ const NOTICE_STATE: &str = "notice";
 /// The dictionary pill after a typed word (`dictionary.rs`): a little wider than
 /// the compact pill, for the word and its button.
 const WORD_STATE: &str = "word";
-const OVERLAY_WORD_WIDTH: f64 = 400.0;
+const OVERLAY_WORD_WIDTH: f64 = 440.0;
 /// How long the dictionary pill holds before it fades, counted again from when the mouse
 /// leaves it (Robin, 29.11.2026: "Auf 5 Sekunden bitte, das reicht, und dann bei hover auf
 /// der Pille dalassen").
@@ -746,6 +746,9 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
 pub struct WordPill {
     pub kind: &'static str,
     pub word: String,
+    /// the long form: Sokki's guess on an offer for a short word ("Abkürzung …"),
+    /// or the long form of an abbreviation just set
+    pub long: Option<String>,
 }
 
 /// Shows the dictionary pill where the dictation pill sits, for [`WORD_HOLD`].

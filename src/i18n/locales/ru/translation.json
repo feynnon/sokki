@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Сокращение …",
+    "wordSave": "Сохранить",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, теперь всегда"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} может блокировать 1 сочетание клавиш",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Сокращения, раскрываемые при наборе",
+      "abbreviationsFromMac": "Взять {{count}} из macOS",
+      "abbreviationsPlaceholder": "Коротко = полностью, напр. спс = спасибо",
+      "abbreviationsAdd": "Добавить сокращение",
+      "abbreviationsSuggested": "Предложения",
+      "abbreviationsNote": "Раскрывается после пробела или знака препинания в приложениях, где Sokki исправляет опечатки. Backspace сразу после возвращает сокращение.",
+      "makeAbbreviation": "Сделать {{word}} сокращением"
     },
     "voice": {
       "title": "Your data",

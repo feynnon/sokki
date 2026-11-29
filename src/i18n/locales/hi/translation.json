@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "संक्षिप्त रूप …",
+    "wordSave": "सहेजें",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, अब से"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "संक्षिप्त रूप, टाइप करते समय पूरे लिखे जाते हैं",
+      "abbreviationsFromMac": "macOS से {{count}} लें",
+      "abbreviationsPlaceholder": "छोटा = पूरा",
+      "abbreviationsAdd": "संक्षिप्त रूप जोड़ें",
+      "abbreviationsSuggested": "सुझाव",
+      "abbreviationsNote": "स्पेस या विराम चिह्न के बाद पूरा लिखा जाता है, उन ऐप्स में जहाँ Sokki टाइपो ठीक करता है। तुरंत बाद बैकस्पेस छोटा रूप वापस लाता है।",
+      "makeAbbreviation": "{{word}} को संक्षिप्त रूप बनाएँ"
     },
     "voice": {
       "title": "Your data",

@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "اختصار …",
+    "wordSave": "حفظ",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, من الآن"
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "الاختصارات، تُكتب كاملة أثناء الكتابة",
+      "abbreviationsFromMac": "استيراد {{count}} من macOS",
+      "abbreviationsPlaceholder": "قصير = طويل",
+      "abbreviationsAdd": "إضافة اختصار",
+      "abbreviationsSuggested": "اقتراحات",
+      "abbreviationsNote": "تُكتب كاملة بعد مسافة أو علامة ترقيم، في التطبيقات التي يصحح فيها Sokki الأخطاء. زر الحذف مباشرة بعدها يعيد الاختصار.",
+      "makeAbbreviation": "اجعل {{word}} اختصارًا"
     },
     "voice": {
       "title": "Your data",

@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Singkatan …",
+    "wordSave": "Simpan",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, mulai sekarang"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Singkatan, ditulis lengkap saat mengetik",
+      "abbreviationsFromMac": "Ambil {{count}} dari macOS",
+      "abbreviationsPlaceholder": "Pendek = panjang, mis. yg = yang",
+      "abbreviationsAdd": "Tambah singkatan",
+      "abbreviationsSuggested": "Saran",
+      "abbreviationsNote": "Ditulis lengkap setelah spasi atau tanda baca, di aplikasi tempat Sokki memperbaiki salah ketik. Backspace tepat setelahnya mengembalikan bentuk pendek.",
+      "makeAbbreviation": "Jadikan {{word}} singkatan"
     },
     "voice": {
       "title": "Your data",

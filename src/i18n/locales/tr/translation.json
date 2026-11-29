@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Kısaltma …",
+    "wordSave": "Kaydet",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, bundan sonra"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Kısaltmalar, yazarken açılır",
+      "abbreviationsFromMac": "macOS'tan {{count}} tane al",
+      "abbreviationsPlaceholder": "Kısa = uzun, örn. tşk = teşekkürler",
+      "abbreviationsAdd": "Kısaltma ekle",
+      "abbreviationsSuggested": "Öneriler",
+      "abbreviationsNote": "Sokki'nin yazım hatalarını düzelttiği uygulamalarda boşluk veya noktalamadan sonra açılır. Hemen ardından geri silme kısa hali geri getirir.",
+      "makeAbbreviation": "{{word}} kısaltma yap"
     },
     "voice": {
       "title": "Your data",

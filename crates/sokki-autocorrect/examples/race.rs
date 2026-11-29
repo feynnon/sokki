@@ -34,6 +34,8 @@ extern "C" {
 }
 
 const TYPED: &str = "Das ist nihct gut und wroks nicht so ";
+const TYPED_ABBR: &str = "Das ist eig gut und wsl so ";
+const OK_ABBR: &str = "Das ist eigentlich gut und wahrscheinlich so ";
 const OK: [&str; 4] = [
     "Das ist nicht gut und works nicht so ",
     "Das ist nihct gut und works nicht so ",
@@ -117,6 +119,10 @@ fn main() {
     let per_s: f64 = a[5].parse().unwrap();
     let runs: usize = a[6].parse().unwrap();
     let lines = a.get(7).is_some_and(|x| x == "lines");
+    // `abbr`: two abbreviations typed, each must be written out (Robin, 29 Nov 2026)
+    let abbr = a.get(7).is_some_and(|x| x == "abbr");
+    let typed: &str = if abbr { TYPED_ABBR } else { TYPED };
+    let ok_texts: Vec<&str> = if abbr { vec![OK_ABBR] } else { OK.to_vec() };
     const BELOW: &str = "\n\nZweite Zeile";
     say!(out, "trusted: {}", mac::trusted());
     if !mac::trusted() {
@@ -136,6 +142,10 @@ fn main() {
     )
     .unwrap();
     let mut ac = Autocorrect::new(typos, None);
+    ac.set_abbreviations(&[
+        ("eig".into(), "eigentlich".into()),
+        ("wsl".into(), "wahrscheinlich".into()),
+    ]);
     mac::prepare(Some((pid, app.clone())), &[]);
     say!(out, "brought to front: {}", mac::bring_to_front(pid));
     // Chrome shows its fields to Accessibility about 2 s after it is asked
@@ -164,7 +174,7 @@ fn main() {
             std::thread::sleep(Duration::from_millis(300));
         }
         let typing = Arc::new(AtomicBool::new(true));
-        let gaps: Vec<f64> = TYPED
+        let gaps: Vec<f64> = typed
             .chars()
             .map(|_| {
                 seed ^= seed << 13;
@@ -175,7 +185,7 @@ fn main() {
             .collect();
         let t = typing.clone();
         let typist = std::thread::spawn(move || {
-            for (c, gap) in TYPED.chars().zip(gaps) {
+            for (c, gap) in typed.chars().zip(gaps) {
                 std::thread::sleep(Duration::from_micros((gap * 1000.0) as u64));
                 key(if c == ' ' { 49 } else { 0 }, Some(c), 0);
             }
@@ -223,9 +233,9 @@ fn main() {
             .unwrap_or_default()
             .replace('\u{a0}', " ");
         let ok = if lines {
-            OK.iter().any(|o| text == format!("{o}{BELOW}"))
+            ok_texts.iter().any(|o| text == format!("{o}{BELOW}"))
         } else {
-            OK.contains(&text.as_str())
+            ok_texts.contains(&text.as_str())
         };
         wrong += usize::from(!ok);
         say!(

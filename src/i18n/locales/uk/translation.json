@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Скорочення …",
+    "wordSave": "Зберегти",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, відтепер"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Скорочення, що розгортаються під час набору",
+      "abbreviationsFromMac": "Взяти {{count}} з macOS",
+      "abbreviationsPlaceholder": "Коротко = повністю, напр. дяк = дякую",
+      "abbreviationsAdd": "Додати скорочення",
+      "abbreviationsSuggested": "Пропозиції",
+      "abbreviationsNote": "Розгортається після пробілу чи розділового знака в застосунках, де Sokki виправляє помилки. Backspace одразу після повертає скорочення.",
+      "makeAbbreviation": "Зробити {{word}} скороченням"
     },
     "voice": {
       "title": "Your data",

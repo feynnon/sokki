@@ -28,8 +28,11 @@ type OverlayState =
 /** The dictionary pill (src-tauri/src/dictionary.rs): offer a typed word the
  * Mac underlines, or show it added. */
 interface WordPill {
-  kind: "offer" | "added" | "kept";
+  kind: "offer" | "added" | "kept" | "abbrev";
   word: string;
+  /** offer: Sokki's guess for the long form of a short word; abbrev: the
+   * long form just set */
+  long?: string | null;
 }
 
 /** Adds the offered word while its pill shows (caught by Sokki's keyboard
@@ -93,6 +96,8 @@ const RecordingOverlay: React.FC = () => {
   const [overflowing, setOverflowing] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [wordPill, setWordPill] = useState<WordPill | null>(null);
+  // "Abkürzung …" clicked on the offer: the pill shows short → long to save
+  const [choosingAbbrev, setChoosingAbbrev] = useState(false);
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -115,6 +120,7 @@ const RecordingOverlay: React.FC = () => {
       const unlistenWord = await listen<WordPill>("overlay-word", (event) => {
         clearTimeout(fadeTimerRef.current);
         setWordPill(event.payload);
+        setChoosingAbbrev(false);
       });
 
       const unlistenShow = await listen("show-overlay", async (event) => {
@@ -459,17 +465,26 @@ const RecordingOverlay: React.FC = () => {
   // Wörterbuch, or shown as added with an Undo. One click does it.
   if (state === "word" && wordPill) {
     const w = wordPill.word;
+    const long = wordPill.long ?? "";
+    const choosing = wordPill.kind === "offer" && choosingAbbrev && !!long;
     const label = (
       <Trans
         i18nKey={
-          wordPill.kind === "offer"
-            ? "overlay.wordOffer"
-            : wordPill.kind === "kept"
-              ? "overlay.wordKept"
-              : "overlay.wordAdded"
+          choosing
+            ? "overlay.wordAbbrevPair"
+            : wordPill.kind === "offer"
+              ? "overlay.wordOffer"
+              : wordPill.kind === "kept"
+                ? "overlay.wordKept"
+                : wordPill.kind === "abbrev"
+                  ? "overlay.wordAbbrevSet"
+                  : "overlay.wordAdded"
         }
-        values={{ word: w }}
-        components={{ b: <b className="wword" /> }}
+        values={{ word: w, long }}
+        components={{
+          b: <b className="wword" />,
+          s: <span className="wshort" />,
+        }}
       />
     );
     return (
@@ -497,15 +512,46 @@ const RecordingOverlay: React.FC = () => {
               </svg>
             )}
             <span className="wlabel">{label}</span>
-            {wordPill.kind === "offer" ? (
+            {choosing ? (
               <>
-                <kbd className="wkeys">{ADD_WORD_KEYS}</kbd>
+                <button
+                  className="wbtn go"
+                  onClick={() => commands.dictionaryMakeAbbreviation(w, long)}
+                >
+                  {t("overlay.wordSave")}
+                </button>
+                <button
+                  className="sx"
+                  aria-label={t("overlay.wordDecline")}
+                  onClick={() => setChoosingAbbrev(false)}
+                >
+                  <svg viewBox="0 0 16 16" aria-hidden="true">
+                    <path
+                      d="M4 4 L12 12 M12 4 L4 12"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </button>
+              </>
+            ) : wordPill.kind === "offer" ? (
+              <>
+                {!long && <kbd className="wkeys">{ADD_WORD_KEYS}</kbd>}
                 <button
                   className="wbtn go"
                   onClick={() => commands.dictionaryAddWord(w)}
                 >
                   {t("overlay.wordAdd")}
                 </button>
+                {long && (
+                  <button
+                    className="wbtn"
+                    onClick={() => setChoosingAbbrev(true)}
+                  >
+                    {t("overlay.wordAbbrev")}
+                  </button>
+                )}
                 <button
                   className="sx"
                   aria-label={t("overlay.wordDecline")}
@@ -524,7 +570,11 @@ const RecordingOverlay: React.FC = () => {
             ) : (
               <button
                 className="wbtn"
-                onClick={() => commands.dictionaryRemoveWord(w)}
+                onClick={() =>
+                  wordPill.kind === "abbrev"
+                    ? commands.dictionaryRemoveAbbreviation(w)
+                    : commands.dictionaryRemoveWord(w)
+                }
               >
                 {t("overlay.wordUndo")}
               </button>

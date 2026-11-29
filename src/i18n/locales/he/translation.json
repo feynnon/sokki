@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "קיצור …",
+    "wordSave": "שמירה",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, מעכשיו"
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "קיצורים, נכתבים במלואם בזמן ההקלדה",
+      "abbreviationsFromMac": "לקחת {{count}} מ-macOS",
+      "abbreviationsPlaceholder": "קצר = ארוך",
+      "abbreviationsAdd": "הוספת קיצור",
+      "abbreviationsSuggested": "הצעות",
+      "abbreviationsNote": "נכתב במלואו אחרי רווח או סימן פיסוק, באפליקציות שבהן Sokki מתקן שגיאות. מחיקה מיד אחר כך מחזירה את הקיצור.",
+      "makeAbbreviation": "להפוך את {{word}} לקיצור"
     },
     "voice": {
       "title": "Your data",

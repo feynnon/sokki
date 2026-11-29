@@ -1070,7 +1070,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Abbreviation …",
+    "wordSave": "Save",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, from now on"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",
@@ -1425,7 +1429,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Abbreviations, written out as you type",
+      "abbreviationsFromMac": "Take {{count}} from macOS",
+      "abbreviationsPlaceholder": "Short = long, e.g. btw = by the way",
+      "abbreviationsAdd": "Add an abbreviation",
+      "abbreviationsSuggested": "Suggestions",
+      "abbreviationsNote": "Written out after a space or punctuation, in apps where Sokki fixes typos. Backspace right after brings the short form back.",
+      "makeAbbreviation": "Make {{word}} an abbreviation"
     },
     "voice": {
       "title": "Your data",

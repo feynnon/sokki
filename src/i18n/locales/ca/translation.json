@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Abreviatura …",
+    "wordSave": "Desa",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, d'ara endavant"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Abreviatures, escrites senceres mentre escrius",
+      "abbreviationsFromMac": "Agafa'n {{count}} de macOS",
+      "abbreviationsPlaceholder": "Curt = llarg, p. ex. xq = perquè",
+      "abbreviationsAdd": "Afegeix una abreviatura",
+      "abbreviationsSuggested": "Suggeriments",
+      "abbreviationsNote": "S'escriu sencera després d'un espai o signe de puntuació, a les apps on Sokki corregeix errades. Retrocés just després recupera la forma curta.",
+      "makeAbbreviation": "Fes de {{word}} una abreviatura"
     },
     "voice": {
       "title": "Your data",

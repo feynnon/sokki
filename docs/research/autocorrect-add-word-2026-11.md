@@ -65,6 +65,18 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 - Tests: `a_word_one_slip_from_a_known_one_is_a_typo` (dictionary.rs), Playwright `the pill stays while the mouse is over it` (6/6).
 - Second-time rule checked in the installed 0.2.44 (29 Nov 08:47): a first sighting stored as one hash, no plain word, no pill.
 
+## Abbreviations (29 Nov 2026)
+
+**Task:** Robin: "Ich hab so Wörter die ich als Kurzform schreibe: wsl -> wahrscheinlich, eig -> eigentlich … cooler fände ich, wenn eig automatisch zu eigentlich geschrieben wird. Wie könnten wir sowas enablen, mit ner guten UX?" Four designs on the canvas (boards `Abk-1-An-der-Pille` … `Abk-4-Mit-Tab`); Robin picked the recommendation, 1 (pill) plus the list from 3 (29 Nov).
+
+**Built:**
+- Setting `abbreviations` (short, long). Autocorrect writes a short form out when it is typed key by key and ended by a space or punctuation, before any typo fix. A short form in small letters takes the typed capitals ("Eig" → "Eigentlich", "EIG" → "EIGENTLICH"); one with capitals of its own ("mMn") only matches as written. Backspace right after brings the short form back this once (`Outcome::Restored`; nothing is kept, unlike an undone fix). Pasted or dictated short forms stay.
+- The pill: for a new word of 2 to 5 small letters with a guess for the long form, a third button "Abkürzung …" shows "eig → eigentlich" with "Sichern"; then "eig → eigentlich, ab jetzt" with Undo. The guess: a common German short form (`STARTER_ABBREVIATIONS`), else the Mac spell checker's first completion that is at least 3 letters longer. The pill's window can't take typing (a non-activating panel), so a different long form is set on the Wörterbuch page.
+- Wörterbuch page: section "Abkürzungen" (add as "kurz = lang", also → or ->), suggestions (the starter list) with one click, "N aus macOS übernehmen" (System Settings › Keyboard › Text Replacements, read from `~/Library/KeyboardServices/TextReplacements.db`, read only; one-word shortcuts), and an arrow on every short word of the list ("eig") to make it an abbreviation with the guess. A short form leaves the word list.
+- Short forms are never offered as new words, and with `autocorrect_add_words` on they are taught to the Mac's spell checker (no underline).
+- Works where autocorrect works: not in Apple's own apps (`allowed`), where macOS's own text replacements do the same.
+- Tests: engine `tests/typing.rs` (4: written out after space and comma, capitals, Backspace only this once, a longer word starting the same stays); `dictionary.rs` `abbreviation_short_forms_are_in_the_dictionary_and_taught`; Playwright `tests/word-pill.spec.ts` (2 new) and `tests/abbreviations.spec.ts` (3); end to end in a test app `scripts/test-word-pill.sh` (short form taught and taken back with the switch, the real Mac dictionary untouched, the log names no word).
+
 ## Sources
 
 1. Apple, NSSpellChecker (`learnWord(_:)`, `unlearnWord(_:)`, `hasLearnedWord(_:)`): https://developer.apple.com/documentation/appkit/nsspellchecker

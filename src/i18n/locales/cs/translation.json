@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "Zkratka …",
+    "wordSave": "Uložit",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, od teď"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "Zkratky, rozepsané při psaní",
+      "abbreviationsFromMac": "Převzít {{count}} z macOS",
+      "abbreviationsPlaceholder": "Krátce = dlouze, např. tj = to jest",
+      "abbreviationsAdd": "Přidat zkratku",
+      "abbreviationsSuggested": "Návrhy",
+      "abbreviationsNote": "Rozepíše se po mezeře nebo interpunkci v aplikacích, kde Sokki opravuje překlepy. Backspace hned potom vrátí zkratku.",
+      "makeAbbreviation": "Udělat z {{word}} zkratku"
     },
     "voice": {
       "title": "Your data",

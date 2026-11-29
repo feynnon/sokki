@@ -135,6 +135,10 @@ pub enum Outcome {
     },
     /// Backspace right after a fix: the typed word is back and kept from now on.
     Undone { typed: String, fix: String },
+    /// A short form of the user's was written out ("eig" -> "eigentlich").
+    Expanded { short: String, long: String },
+    /// Backspace right after an expansion: the short form is back, this once.
+    Restored { short: String, long: String },
     /// A word typed key by key that Sokki leaves as it is (no fix for it). The host may offer
     /// to add it to the user's dictionary when the Mac's spell checker doesn't know it.
     Typed { word: String },
@@ -169,6 +173,8 @@ struct Done {
     text: String,
     /// the cursor right after the fix (after the word-ending character)
     cursor: usize,
+    /// an abbreviation written out, not a typo fixed: undoing it keeps nothing
+    expansion: bool,
 }
 
 /// Fixes typos as they are typed. One per reading thread.
@@ -181,6 +187,8 @@ pub struct Autocorrect {
     /// the user's own words (Sokki's Vocabulary): never changed, and a typo one slip from one
     /// is fixed to it
     user_words: Vec<String>,
+    /// the user's abbreviations, short form -> long form ([`Autocorrect::set_abbreviations`])
+    abbreviations: Vec<(String, String)>,
     kept_file: Option<PathBuf>,
     /// The last read showed the field as before although keys were pressed: the app hasn't
     /// updated what Accessibility sees yet (Chrome takes a few ms). Look again soon.
@@ -214,6 +222,7 @@ impl Autocorrect {
             done: None,
             kept,
             user_words: Vec::new(),
+            abbreviations: Vec::new(),
             kept_file,
             stale: false,
         }
@@ -241,6 +250,43 @@ impl Autocorrect {
             .set_targets(self.user_words.iter().cloned());
         self.refresh_personal();
         self.user_words.len()
+    }
+
+    /// The user's abbreviations (short form, long form): a short form typed key by key and
+    /// ended like a word is written out. A short form in small letters also matches typed with
+    /// a capital ("Eig" -> "Eigentlich") or in capitals ("EIG" -> "EIGENTLICH"); one with
+    /// capitals of its own ("mMn") only as written.
+    pub fn set_abbreviations(&mut self, list: &[(String, String)]) {
+        self.abbreviations = list
+            .iter()
+            .map(|(s, l)| (s.trim().to_string(), l.trim().to_string()))
+            .filter(|(s, l)| !s.is_empty() && !l.is_empty() && s != l)
+            .collect();
+    }
+
+    /// The long form for a typed word, if it is one of the user's short forms.
+    pub fn expansion(&self, word: &str) -> Option<String> {
+        if let Some((_, l)) = self.abbreviations.iter().find(|(s, _)| s == word) {
+            return Some(l.clone());
+        }
+        let lower = word.to_lowercase();
+        let (_, long) = self
+            .abbreviations
+            .iter()
+            .find(|(s, _)| *s == s.to_lowercase() && *s == lower)?;
+        let mut c = word.chars();
+        let first_up = c.next().is_some_and(char::is_uppercase);
+        let all_up = first_up && word.chars().count() > 1 && c.all(char::is_uppercase);
+        Some(if all_up {
+            long.to_uppercase()
+        } else if first_up {
+            let mut l = long.chars();
+            l.next()
+                .map(|f| f.to_uppercase().chain(l).collect())
+                .unwrap_or_default()
+        } else {
+            long.clone()
+        })
     }
 
     fn refresh_personal(&mut self) {
@@ -395,6 +441,37 @@ impl Autocorrect {
         let Some((start, word, prevs)) = text::word_before(&u, cursor - 1) else {
             return Outcome::Nothing;
         };
+        // the user's abbreviation: written out, before any typo fix
+        if let Some(long) = self.expansion(&word) {
+            if run < cursor - start {
+                // pasted or dictated: left as it is
+                return Outcome::Nothing;
+            }
+            if !field.replaceable() {
+                return Outcome::Skipped("field can't be replaced");
+            }
+            return match self.replace(
+                field,
+                &text,
+                start,
+                &word,
+                &long,
+                cursor,
+                keys,
+                keys_at_read,
+            ) {
+                Outcome::Fixed { typed, fix, .. } => {
+                    if let Some(d) = self.done.as_mut() {
+                        d.expansion = true;
+                    }
+                    Outcome::Expanded {
+                        short: typed,
+                        long: fix,
+                    }
+                }
+                o => o,
+            };
+        }
         if self.kept.contains(&sokki_typos::fold(&word)) {
             return Outcome::Nothing;
         }
@@ -546,6 +623,7 @@ impl Autocorrect {
             fix: fix.to_string(),
             text: expected,
             cursor: after,
+            expansion: false,
         });
         Outcome::Fixed {
             typed: typed.to_string(),
@@ -637,6 +715,7 @@ impl Autocorrect {
             fix: fix.to_string(),
             text: expected,
             cursor: after,
+            expansion: false,
         });
         Outcome::Fixed {
             typed: typed.to_string(),
@@ -679,6 +758,13 @@ impl Autocorrect {
             owed: 0,
             run: 0,
         });
+        if d.expansion {
+            // the short form this once; it is written out again next time
+            return Outcome::Restored {
+                short: d.typed,
+                long: d.fix,
+            };
+        }
         self.keep(&d.typed);
         Outcome::Undone {
             typed: d.typed,

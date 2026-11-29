@@ -111,6 +111,8 @@ fn line(at: SystemTime, app: &str, outcome: &Outcome, took: Duration) -> Option<
             exact: false,
         } => words("fixed_inexact", typed, fix),
         Outcome::Undone { typed, fix } => words("undone", typed, fix),
+        Outcome::Expanded { short, long } => words("expanded", short, long),
+        Outcome::Restored { short, long } => words("restored", short, long),
         Outcome::Skipped(why) => format!(r#""what":"skipped","why":{}"#, quote(why)),
         Outcome::Missed { typed, fix, why } => {
             format!(r#"{},"why":{}"#, words("missed", typed, fix), quote(why))

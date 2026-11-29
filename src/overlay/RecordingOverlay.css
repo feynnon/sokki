@@ -531,3 +531,10 @@
 .wbtn:active {
   transform: scale(0.97);
 }
+
+/* an abbreviation's short form on the dictionary pill ("eig → eigentlich") */
+.wshort {
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 11.5px;
+  opacity: 0.8;
+}

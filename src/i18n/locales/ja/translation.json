@@ -1008,7 +1008,11 @@
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
     "wordAdd": "Add",
     "wordUndo": "Undo",
-    "wordDecline": "Don't add"
+    "wordDecline": "Don't add",
+    "wordAbbrev": "略語 …",
+    "wordSave": "保存",
+    "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
+    "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 今後"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",
@@ -1261,7 +1265,14 @@
       "remove": "Remove {{word}}",
       "learned": "Learned from your writing",
       "heardAs": "Heard as",
-      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly."
+      "heardAsNote": "How the speech model writes these words. Sokki said each one to itself, or saw you fix it after a dictation. Dictations get them fixed exactly.",
+      "abbreviations": "略語(入力時に展開)",
+      "abbreviationsFromMac": "macOS から {{count}} 件を取り込む",
+      "abbreviationsPlaceholder": "短縮 = 正式",
+      "abbreviationsAdd": "略語を追加",
+      "abbreviationsSuggested": "候補",
+      "abbreviationsNote": "Sokki が入力ミスを直すアプリで、スペースや句読点のあとに展開します。直後のバックスペースで略語に戻ります。",
+      "makeAbbreviation": "{{word}} を略語にする"
     },
     "voice": {
       "title": "Your data",

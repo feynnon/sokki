@@ -1,7 +1,7 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { X } from "lucide-react";
-import { commands, type MeetingSettings } from "@/bindings";
+import { ArrowRight, Plus, X } from "lucide-react";
+import { commands, type Abbreviation, type MeetingSettings } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/Input";
 import { Page, PageHeader } from "./parts";
@@ -10,16 +10,66 @@ import { Page, PageHeader } from "./parts";
  * prompt lists them all. Dictation swaps in only words of 6+ letters
  * (`swap_words`): shorter ones turned "Lied" into "Lead" and "mit" into
  * "Meta" in tests. Below the list: what Sokki learned from the user's
- * writing ("Keep what I write") and how the speech model hears it. */
+ * writing ("Keep what I write") and how the speech model hears it.
+ * Abbreviations: short forms written out while typing ("eig" -> "eigentlich",
+ * Robin 29.11.2026); a short word in the list can become one. */
+
+/** A word that may be a short form: 2 to 5 small letters. */
+const looksShort = (w: string) => /^\p{Ll}{2,5}$/u.test(w);
+
+/** "vllt = vielleicht", also with → or ->. */
+const parseAbbreviation = (s: string): Abbreviation | null => {
+  const m = s.match(/^\s*(\S+)\s*(?:=|→|->)\s*(.+?)\s*$/);
+  return m ? { short: m[1], long: m[2] } : null;
+};
 export const SokkiVocabularyPage: React.FC = () => {
   const { t } = useTranslation();
   const { settings, refreshSettings } = useSettings();
   const [draft, setDraft] = useState("");
+  const [abbrDraft, setAbbrDraft] = useState("");
+  const [suggested, setSuggested] = useState<Abbreviation[]>([]);
+  const [fromMac, setFromMac] = useState<Abbreviation[]>([]);
+  useEffect(() => {
+    void commands
+      .dictionaryAbbreviationSuggestions()
+      .then((x) => setSuggested(x ?? []));
+    void commands.macosTextReplacements().then((x) => setFromMac(x ?? []));
+  }, []);
   const meetings = settings?.meetings as MeetingSettings | undefined;
   if (!meetings) return null;
   const words = meetings.glossary;
   const learned = settings?.vocabulary_learned ?? [];
   const heardAs = settings?.vocabulary_heard_as ?? [];
+  const abbreviations = settings?.abbreviations ?? [];
+  const has = (short: string) => abbreviations.some((a) => a.short === short);
+  const newFromMac = fromMac.filter((a) => !has(a.short));
+
+  const saveAbbreviations = async (next: Abbreviation[]) => {
+    await commands.dictionarySetAbbreviations(next);
+    await refreshSettings();
+  };
+  const addAbbreviation = (a: Abbreviation) =>
+    void saveAbbreviations([
+      ...abbreviations.filter((x) => x.short !== a.short),
+      a,
+    ]);
+  const addDraftAbbreviation = () => {
+    const a = parseAbbreviation(abbrDraft);
+    if (!a) return;
+    setAbbrDraft("");
+    addAbbreviation(a);
+  };
+  /** A short word of the list becomes an abbreviation, with Sokki's guess
+   * for the long form; without one, the field is filled to finish it. */
+  const makeAbbreviation = async (w: string) => {
+    const long = await commands.dictionaryAbbreviationGuess(w);
+    if (long) {
+      addAbbreviation({ short: w, long });
+    } else {
+      setAbbrDraft(`${w} = `);
+      document.getElementById("abbreviation-input")?.focus();
+    }
+  };
 
   const save = async (next: string[]) => {
     const unique = Array.from(
@@ -75,6 +125,19 @@ export const SokkiVocabularyPage: React.FC = () => {
                 className="inline-flex items-center gap-1 rounded-full bg-wash border border-line pl-3 pr-1.5 h-7 text-[13px]"
               >
                 {w}
+                {looksShort(w) && (
+                  <button
+                    type="button"
+                    aria-label={t("sokki.vocabulary.makeAbbreviation", {
+                      word: w,
+                    })}
+                    title={t("sokki.vocabulary.makeAbbreviation", { word: w })}
+                    onClick={() => void makeAbbreviation(w)}
+                    className="grid size-5 place-items-center rounded-full text-ink-3 hover:text-text hover:bg-line cursor-pointer"
+                  >
+                    <ArrowRight width={12} height={12} />
+                  </button>
+                )}
                 <button
                   type="button"
                   aria-label={t("sokki.vocabulary.remove", { word: w })}
@@ -88,6 +151,99 @@ export const SokkiVocabularyPage: React.FC = () => {
           </ul>
         )}
       </div>
+      <section
+        className="vb-card p-4 flex flex-col gap-3"
+        aria-label={t("sokki.vocabulary.abbreviations")}
+      >
+        <div className="flex items-center gap-3">
+          <h2 className="flex-1 text-[13px] text-ink-3">
+            {t("sokki.vocabulary.abbreviations")}
+          </h2>
+          {newFromMac.length > 0 && (
+            <button
+              type="button"
+              onClick={() =>
+                void saveAbbreviations([...abbreviations, ...newFromMac])
+              }
+              className="h-7 px-2.5 rounded-lg border border-line-strong text-[13px] cursor-pointer hover:bg-line"
+            >
+              {t("sokki.vocabulary.abbreviationsFromMac", {
+                count: newFromMac.length,
+              })}
+            </button>
+          )}
+        </div>
+        <Input
+          id="abbreviation-input"
+          value={abbrDraft}
+          placeholder={t("sokki.vocabulary.abbreviationsPlaceholder")}
+          onChange={(e) => setAbbrDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") addDraftAbbreviation();
+          }}
+          aria-label={t("sokki.vocabulary.abbreviationsAdd")}
+        />
+        {abbreviations.length > 0 && (
+          <ul className="flex flex-wrap gap-2">
+            {abbreviations.map((a) => (
+              <li
+                key={a.short}
+                className="inline-flex items-center gap-1 rounded-full bg-wash border border-line pl-3 pr-1.5 h-7 text-[13px]"
+              >
+                <span className="font-mono text-[12px] text-ink-2">
+                  {a.short}
+                </span>
+                <span className="text-ink-3">→</span>
+                {a.long}
+                <button
+                  type="button"
+                  aria-label={t("sokki.vocabulary.remove", { word: a.short })}
+                  onClick={() =>
+                    void saveAbbreviations(
+                      abbreviations.filter((x) => x.short !== a.short),
+                    )
+                  }
+                  className="grid size-5 place-items-center rounded-full text-ink-3 hover:text-text hover:bg-line cursor-pointer"
+                >
+                  <X width={12} height={12} />
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {suggested.some((a) => !has(a.short)) && (
+          <>
+            <h3 className="text-[12px] text-ink-3">
+              {t("sokki.vocabulary.abbreviationsSuggested")}
+            </h3>
+            <ul className="flex flex-wrap gap-2">
+              {suggested
+                .filter((a) => !has(a.short))
+                .map((a) => (
+                  <li key={a.short}>
+                    <button
+                      type="button"
+                      onClick={() => addAbbreviation(a)}
+                      className="inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong px-3 h-7 text-[13px] text-ink-2 cursor-pointer hover:bg-line"
+                    >
+                      <Plus
+                        width={12}
+                        height={12}
+                        className="text-logo-primary"
+                      />
+                      <span className="font-mono text-[12px]">{a.short}</span>
+                      <span className="text-ink-3">→</span>
+                      {a.long}
+                    </button>
+                  </li>
+                ))}
+            </ul>
+          </>
+        )}
+        <p className="text-[12px] text-ink-3">
+          {t("sokki.vocabulary.abbreviationsNote")}
+        </p>
+      </section>
       {learned.length > 0 && (
         <section className="vb-card p-4 flex flex-col gap-3">
           <h2 className="text-[13px] text-ink-3">

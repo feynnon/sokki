@@ -654,3 +654,66 @@ fn a_word_typed_key_by_key_with_no_fix_is_reported_for_the_dictionary_offer() {
     g.key(' ');
     assert_eq!(ac.on_key(&g, &|| g.keys.get()), Outcome::Nothing);
 }
+
+/// Robin, 29.11.2026: "eig automatisch zu eigentlich". Made-up sentences.
+fn with_abbreviations() -> Autocorrect {
+    let mut ac = Autocorrect::new(typos(), None);
+    ac.set_abbreviations(&[
+        ("eig".into(), "eigentlich".into()),
+        ("wsl".into(), "wahrscheinlich".into()),
+        ("mMn".into(), "meiner Meinung nach".into()),
+    ]);
+    ac
+}
+
+#[test]
+fn an_abbreviation_is_written_out_after_a_space_or_a_comma() {
+    let mut ac = with_abbreviations();
+    let f = Fake::new("com.google.Chrome");
+    let got = type_in(&mut ac, &f, "Ich hab das eig schon, wsl, gesehen");
+    assert_eq!(
+        f.text.borrow().as_str(),
+        "Ich hab das eigentlich schon, wahrscheinlich, gesehen"
+    );
+    assert_eq!(
+        got[0],
+        Outcome::Expanded {
+            short: "eig".into(),
+            long: "eigentlich".into()
+        }
+    );
+}
+
+#[test]
+fn an_abbreviation_takes_the_typed_capitals() {
+    let mut ac = with_abbreviations();
+    let f = Fake::new("com.google.Chrome");
+    type_in(&mut ac, &f, "Eig ja. EIG ja. mMn ja. MMN ja ");
+    assert_eq!(
+        f.text.borrow().as_str(),
+        "Eigentlich ja. EIGENTLICH ja. meiner Meinung nach ja. MMN ja "
+    );
+}
+
+#[test]
+fn backspace_after_an_abbreviation_brings_the_short_form_back_only_this_once() {
+    let mut ac = with_abbreviations();
+    let f = Fake::new("com.google.Chrome");
+    type_in(&mut ac, &f, "Das ist eig ");
+    let got = type_in(&mut ac, &f, "\u{8}");
+    assert_eq!(f.text.borrow().as_str(), "Das ist eig");
+    assert!(
+        matches!(got.last(), Some(Outcome::Restored { .. })),
+        "{got:?}"
+    );
+    type_in(&mut ac, &f, " gut und eig ");
+    assert_eq!(f.text.borrow().as_str(), "Das ist eig gut und eigentlich ");
+}
+
+#[test]
+fn a_word_that_only_starts_like_an_abbreviation_stays() {
+    let mut ac = with_abbreviations();
+    let f = Fake::new("com.google.Chrome");
+    type_in(&mut ac, &f, "Das eigene Haus ");
+    assert_eq!(f.text.borrow().as_str(), "Das eigene Haus ");
+}

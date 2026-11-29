@@ -596,6 +596,13 @@ pub struct AppSettings {
     /// (27.11.2026), then it may go to everyone.
     #[serde(default)]
     pub autocorrect_add_words: bool,
+    /// The user's abbreviations: typed key by key and ended like a word, a
+    /// short form is written out ("eig" -> "eigentlich"), wherever
+    /// autocorrect works. Backspace right after brings the short form back
+    /// once. Set on the Wörterbuch page or from the dictionary pill. macOS
+    /// only (Robin, 29.11.2026).
+    #[serde(default)]
+    pub abbreviations: Vec<Abbreviation>,
     #[serde(default)]
     pub custom_filler_words: Option<Vec<String>>,
     /// Fresh installs default from the OS locale; existing stores are migrated
@@ -900,6 +907,15 @@ fn journal_on_by_default(settings: &mut AppSettings) {
 /// after that stays as set.
 fn learning_on_by_default(settings: &mut AppSettings) {
     settings.learn_words = true;
+}
+
+/// One abbreviation: `short` is written out as `long` while typing.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+pub struct Abbreviation {
+    /// What the user types, e.g. "eig".
+    pub short: String,
+    /// What Sokki writes instead, e.g. "eigentlich".
+    pub long: String,
 }
 
 /// One "heard as" form of a word.
@@ -1447,6 +1463,7 @@ pub fn get_default_settings() -> AppSettings {
         dictation_cleanup_enabled: default_dictation_cleanup_enabled(),
         autocorrect_enabled: false,
         autocorrect_add_words: false,
+        abbreviations: Vec::new(),
         custom_filler_words: None,
         chinese_script: default_chinese_script(),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),

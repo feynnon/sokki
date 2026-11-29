@@ -1363,7 +1363,11 @@
       "joinLabel": "Deelnemen in {{service}} en opnemen met Sokki",
       "recordLabel": "Opnemen met Sokki",
       "running": "{{since}} min bezig · nog {{left}} min",
-      "settings": "Herinneringsinstellingen"
+      "settings": "Herinneringsinstellingen",
+      "joinScreen": "Deelnemen met scherm",
+      "recordScreen": "Opnemen met scherm",
+      "joinScreenLabel": "Deelnemen in {{service}} en geluid en scherm opnemen met Sokki",
+      "recordScreenLabel": "Geluid en scherm opnemen met Sokki"
     }
   },
   "sokki": {

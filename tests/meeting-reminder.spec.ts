@@ -33,10 +33,11 @@ const row = (
   service,
 });
 
-/** The window Rust opens for n rows (ROW_HEIGHT, ROW_GAP, MARGIN). */
+/** The window Rust opens for n rows (ROW_HEIGHT, ROW_GAP, MARGIN,
+ * HINT_ROOM). */
 const windowSize = (n: number) => ({
-  width: 400 + 28,
-  height: n * 56 + (n - 1) * 8 + 28,
+  width: 420 + 28,
+  height: n * 56 + (n - 1) * 8 + 28 + 24,
 });
 
 const openReminder = async (page: Page, rows: Row[], lang: "de" | "en") => {
@@ -227,4 +228,53 @@ test("Settings › Meetings: with calendar access, no extra line", async ({
   await expect(
     box.getByRole("button", { name: /calendar|Settings/ }),
   ).toHaveCount(0);
+});
+
+for (const lang of ["de", "en"] as const)
+  test(`the screen half: one click joins with the screen, its hint shows on hover (${lang})`, async ({
+    page,
+  }) => {
+    await openReminder(
+      page,
+      [row("Wochenplanung Herbstaktion", 55, 30, "Meet")],
+      lang,
+    );
+    const screen = page.locator(".reminder-screen");
+    await expect(screen).toHaveAttribute(
+      "aria-label",
+      lang === "de"
+        ? "In Meet beitreten und Ton und Bildschirm mit Sokki aufnehmen"
+        : "Join in Meet and record sound and screen with Sokki",
+    );
+    const hint = screen.locator(".reminder-hint");
+    await expect(hint).toBeHidden();
+    await screen.hover();
+    await expect(hint).toBeVisible();
+    await expect(hint).toHaveText(
+      lang === "de" ? "Mit Bildschirm beitreten" : "Join with screen",
+    );
+    // The hint stays inside the window Rust opens.
+    const box = await hint.boundingBox();
+    const size = windowSize(1);
+    expect(box!.x).toBeGreaterThanOrEqual(0);
+    expect(box!.x + box!.width).toBeLessThanOrEqual(size.width);
+    expect(box!.y + box!.height).toBeLessThanOrEqual(size.height);
+    await shot(page, `screen-hint-${lang}`);
+    await screen.click();
+    await expect
+      .poll(() => actions(page))
+      .toEqual(["join_screen:Wochenplanung Herbstaktion"]);
+  });
+
+test("in person, the screen half records the screen too", async ({ page }) => {
+  await openReminder(page, [row("Kaffee mit Lena", 50, 30, null)], "de");
+  const screen = page.locator(".reminder-screen");
+  await screen.hover();
+  await expect(screen.locator(".reminder-hint")).toHaveText(
+    "Mit Bildschirm aufnehmen",
+  );
+  await screen.click();
+  await expect
+    .poll(() => actions(page))
+    .toEqual(["record_screen:Kaffee mit Lena"]);
 });

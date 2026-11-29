@@ -327,6 +327,51 @@
   background: rgba(255, 255, 255, 0.1);
   color: #f5f5f7;
 }
+.reminder-split {
+  position: relative;
+  display: flex;
+  flex: none;
+}
+.reminder-screen {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 34px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.32);
+  border-radius: 0 8px 8px 0;
+  background: #3567cc;
+  color: #ffffff;
+  cursor: pointer;
+}
+.reminder-screen:hover {
+  background: #4a7de0;
+}
+/* The screen half's hint, below it: above would cover the menu bar. */
+.reminder-hint {
+  position: absolute;
+  top: calc(100% + 12px);
+  right: -10px;
+  z-index: 2;
+  display: none;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: #111214;
+  color: #ecedef;
+  font:
+    400 11.5px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.reminder-screen:hover .reminder-hint {
+  display: block;
+}
 .reminder-go {
   display: inline-flex;
   align-items: center;
@@ -337,7 +382,7 @@
   height: 30px;
   padding: 0 14px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 8px 0 0 8px;
   background: #3567cc;
   color: #ffffff;
   font:

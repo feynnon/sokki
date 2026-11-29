@@ -1363,7 +1363,11 @@
       "joinLabel": "{{service}} に参加して Sokki で録音",
       "recordLabel": "Sokki で録音",
       "running": "開始から {{since}} 分 · 残り {{left}} 分",
-      "settings": "リマインダーの設定"
+      "settings": "リマインダーの設定",
+      "joinScreen": "画面ありで参加",
+      "recordScreen": "画面ありで録画",
+      "joinScreenLabel": "{{service}} に参加して Sokki で音声と画面を録画",
+      "recordScreenLabel": "Sokki で音声と画面を録画"
     }
   },
   "sokki": {

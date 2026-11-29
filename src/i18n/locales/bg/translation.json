@@ -1363,7 +1363,11 @@
       "joinLabel": "Влез в {{service}} и записвай със Sokki",
       "recordLabel": "Записвай със Sokki",
       "running": "от {{since}} мин · остават {{left}} мин",
-      "settings": "Настройки на напомнянията"
+      "settings": "Настройки на напомнянията",
+      "joinScreen": "Влез с екрана",
+      "recordScreen": "Записвай с екрана",
+      "joinScreenLabel": "Влез в {{service}} и записвай звук и екран със Sokki",
+      "recordScreenLabel": "Записвай звук и екран със Sokki"
     }
   },
   "sokki": {

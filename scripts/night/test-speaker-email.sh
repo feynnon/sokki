@@ -36,6 +36,10 @@ fail() { echo "FAIL: $*"; exit 1; }
 if grep -q '"kind": *"\(recording\|processing\|queued\)"' "$REAL_INDEX" 2>/dev/null; then
   fail "Robin's Sokki records or processes a meeting; try later"
 fi
+root_state="$(ioreg -n Root -d1 -a 2>/dev/null || true)"
+if grep -A1 ScreenIsLocked <<<"$root_state" | grep -q true; then
+  fail "the screen is locked; clicks would not reach the window"
+fi
 idle_s=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
 if [ "$idle_s" -lt 900 ] && [ -z "${SOKKI_NIGHT_FORCE:-}" ]; then
   fail "the Mac was used ${idle_s} s ago; this test moves the mouse, run it at night"

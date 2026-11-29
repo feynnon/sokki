@@ -451,7 +451,9 @@ compact row shows top right (`meeting/reminder.rs`, page
 2026-11-29): the Sokki mark, the time and title, a gear, and one button.
 With a call link the button names the service ("Zoom", "Meet", "Teams") and
 joins it: the recording starts first, then the link opens. In person it says
-"Record". Once the meeting has begun, the time says "seit 3 Min. · noch 27
+"Record". The button's right half, a screen icon (canvas 1U), does the same
+and records the screen too ("Meeting with screen"); its hint "Mit Bildschirm
+beitreten" shows below it on hover. Once the meeting has begun, the time says "seit 3 Min. · noch 27
 Min." and a thin bar fills. The X (on hover) closes a row; ignoring or
 closing records nothing. The gear opens Meetings › Settings at the switch
 "Remind me before meetings" (`meetings.reminders_enabled`, on by default).

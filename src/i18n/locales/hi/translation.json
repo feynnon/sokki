@@ -1363,7 +1363,11 @@
       "joinLabel": "{{service}} में जुड़ें और Sokki से रिकॉर्ड करें",
       "recordLabel": "Sokki से रिकॉर्ड करें",
       "running": "{{since}} मिनट से · {{left}} मिनट बाकी",
-      "settings": "रिमाइंडर सेटिंग्स"
+      "settings": "रिमाइंडर सेटिंग्स",
+      "joinScreen": "स्क्रीन के साथ जुड़ें",
+      "recordScreen": "स्क्रीन के साथ रिकॉर्ड करें",
+      "joinScreenLabel": "{{service}} में जुड़ें और Sokki से आवाज़ और स्क्रीन रिकॉर्ड करें",
+      "recordScreenLabel": "Sokki से आवाज़ और स्क्रीन रिकॉर्ड करें"
     }
   },
   "sokki": {

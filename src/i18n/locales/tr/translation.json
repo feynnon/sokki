@@ -1363,7 +1363,11 @@
       "joinLabel": "{{service}} ile katıl ve Sokki ile kaydet",
       "recordLabel": "Sokki ile kaydet",
       "running": "{{since}} dk oldu · {{left}} dk kaldı",
-      "settings": "Hatırlatıcı ayarları"
+      "settings": "Hatırlatıcı ayarları",
+      "joinScreen": "Ekranla katıl",
+      "recordScreen": "Ekranla kaydet",
+      "joinScreenLabel": "{{service}} ile katıl, sesi ve ekranı Sokki ile kaydet",
+      "recordScreenLabel": "Sesi ve ekranı Sokki ile kaydet"
     }
   },
   "sokki": {

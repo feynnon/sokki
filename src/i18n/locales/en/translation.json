@@ -1379,7 +1379,11 @@
       "joinLabel": "Join in {{service}} and record with Sokki",
       "recordLabel": "Record with Sokki",
       "running": "{{since}} min in · {{left}} min left",
-      "settings": "Reminder settings"
+      "settings": "Reminder settings",
+      "joinScreen": "Join with screen",
+      "recordScreen": "Record with screen",
+      "joinScreenLabel": "Join in {{service}} and record sound and screen with Sokki",
+      "recordScreenLabel": "Record sound and screen with Sokki"
     }
   },
   "sokki": {

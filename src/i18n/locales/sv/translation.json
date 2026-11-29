@@ -1363,7 +1363,11 @@
       "joinLabel": "Gå med i {{service}} och spela in med Sokki",
       "recordLabel": "Spela in med Sokki",
       "running": "{{since}} min in · {{left}} min kvar",
-      "settings": "Påminnelseinställningar"
+      "settings": "Påminnelseinställningar",
+      "joinScreen": "Gå med med skärm",
+      "recordScreen": "Spela in med skärm",
+      "joinScreenLabel": "Gå med i {{service}} och spela in ljud och skärm med Sokki",
+      "recordScreenLabel": "Spela in ljud och skärm med Sokki"
     }
   },
   "sokki": {

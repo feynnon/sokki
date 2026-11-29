@@ -1363,7 +1363,11 @@
       "joinLabel": "{{service}}에 참가하고 Sokki로 녹음",
       "recordLabel": "Sokki로 녹음",
       "running": "{{since}}분 지남 · {{left}}분 남음",
-      "settings": "알림 설정"
+      "settings": "알림 설정",
+      "joinScreen": "화면과 함께 참가",
+      "recordScreen": "화면과 함께 녹화",
+      "joinScreenLabel": "{{service}}에 참가하고 Sokki로 소리와 화면 녹화",
+      "recordScreenLabel": "Sokki로 소리와 화면 녹화"
     }
   },
   "sokki": {

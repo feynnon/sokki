@@ -1363,7 +1363,11 @@
       "joinLabel": "انضم في {{service}} وسجّل مع Sokki",
       "recordLabel": "سجّل مع Sokki",
       "running": "منذ {{since}} د · متبقٍ {{left}} د",
-      "settings": "إعدادات التذكير"
+      "settings": "إعدادات التذكير",
+      "joinScreen": "انضم مع الشاشة",
+      "recordScreen": "سجّل مع الشاشة",
+      "joinScreenLabel": "انضم في {{service}} وسجّل الصوت والشاشة مع Sokki",
+      "recordScreenLabel": "سجّل الصوت والشاشة مع Sokki"
     }
   },
   "sokki": {

@@ -1,8 +1,11 @@
-# Showing shortcuts (proposed 29 Nov 2026, waiting for Robin's OK)
+# Showing shortcuts (decided 29 Nov 2026)
 
-Robin, 29 Nov 2026: "Ich selber kann mir shortcuts nie merken und finds nice
-die immer überall zu sehen, dann denk ich da öfter dran. Aber es soll auch
-gut aussehen und nicht nerven." The research behind this rule:
+Robin picked version A, the `Kbd` chip in the button, on 29 Nov 2026 (canvas
+"Tasten-Hinweise", card "Neuer Name" A–D). His words that day: "Ich selber
+kann mir shortcuts nie merken und finds nice die immer überall zu sehen,
+dann denk ich da öfter dran. Aber es soll auch gut aussehen und nicht
+nerven." And on the dictionary's "Hinzufügen ↩": "sonst checke ich das
+nicht, dass ich enter drücken muss." The research behind this rule:
 `docs/research/shortcut-hints-2026-11.md`.
 
 ## The rule
@@ -16,6 +19,8 @@ gut aussehen und nicht nerven." The research behind this rule:
    - on the right of a **menu row** ("Datei transkribieren … ⌘O");
    - in the **tooltip** of an icon button ("Kopieren (⌘C)").
    Secondary buttons and plain text get none; a card has at most one hint.
+   **Exception:** a floating pill with no menu may show the key on every
+   button (rule 7).
 3. **One look:** the `Kbd` chip (`src/components/ui/Kbd.tsx`): 18 px high,
    11 px text (`app-tag`), radius 4. Inside a filled button white at 20 %;
    elsewhere a `line-strong` hairline with `ink-2` text. No monospace font
@@ -30,6 +35,26 @@ gut aussehen und nicht nerven." The research behind this rule:
    that action in that place (GitHub Primer).
 6. **Few shortcuts.** A new shortcut only for an action people do often
    (Apple HIG); Esc closes, Return confirms, everywhere.
+7. **A floating pill with no menu may show the key on every button.** A
+   pill (the dictation overlay, the word pill) has no menu bar row and no
+   tooltip people can reach while they type in another app, so a key not
+   shown on its button can't be found at all. Each button there may carry
+   its key; still at most one key per button, and only keys that work while
+   the pill shows (rule 5). Source: shipped in 0.2.48, the word pill's
+   "Hinzufügen ⌃⌥W" and "Bearbeiten … ⌃⌥E" (`src/overlay/RecordingOverlay.tsx`).
+
+## Shipped UI against the rule (29 Nov 2026, `meetings` fbfa86bf)
+
+| Place | What it shows | Verdict |
+|---|---|---|
+| Footer, "Meeting starten ⌥M" (`src/components/RecordBar.tsx`) | `Kbd onFill` in the primary button | Follows the rule. Its tooltip repeats "Meeting starten ⌥M"; harmless, but rule 2 keeps tooltips for icon buttons, so it can go. |
+| Record menu, "Datei transkribieren … ⌘O" (`RecordBar.tsx`) | `Kbd` on the right of the menu row; ⌘O works anywhere in the window | Follows the rule. |
+| Word pill, "Hinzufügen ⌃⌥W", "Bearbeiten … ⌃⌥E" (`RecordingOverlay.tsx`) | Key on the primary and the secondary button | Allowed by rule 7. Breaks rule 3 and 4 in a small way: its own `<kbd class="wkb">` copies the chip's size instead of using `Kbd`, and the glyphs are written in by hand ("⌃⌥W"), so a Linux pill would show Mac glyphs. Today the pill is macOS-only (`learn_words.rs`), so nobody sees it yet. |
+| Calendar reminder row, "Zoom" / "Aufnehmen" (`src/meeting-prompt/main.tsx`, 0.2.51) | No key | Follows rule 5: no key does this today. The meeting-events norm proposes ⌥M (`meeting-events.md`, decision D4). |
+| Call prompt, "Aufnehmen" / "Beenden" (`main.tsx`) | No key | Same as the reminder. While the prompt shows, ⌥M starts a meeting but does not answer the prompt, so showing ⌥M there would break rule 5 until it does. |
+| Wörterbuch, "Hinzufügen ↩" (`src/components/settings/sokki/VocabularyPage.tsx`) | `Kbd onFill` in the button next to the field; Return adds | Follows the rule. |
+| Speaker card, "Anlegen ↩" (`src/components/settings/meetings/SpeakerChips.tsx`) | `Kbd onFill` in the primary button | Follows the rule. |
+| Onboarding (`Keycaps`), overview (`ShortcutKeys` in `Overview.tsx`) | Large keycaps that teach the dictation key | Not a hint on an action but the thing being taught; outside this rule. Robin hasn't been asked whether they should look like `Kbd`. |
 
 ## Not decided yet (ideas from the research)
 

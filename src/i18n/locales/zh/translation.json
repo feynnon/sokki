@@ -1363,7 +1363,11 @@
       "joinLabel": "在 {{service}} 中加入并用 Sokki 录音",
       "recordLabel": "用 Sokki 录音",
       "running": "已开始 {{since}} 分钟 · 还剩 {{left}} 分钟",
-      "settings": "提醒设置"
+      "settings": "提醒设置",
+      "joinScreen": "带屏幕加入",
+      "recordScreen": "带屏幕录制",
+      "joinScreenLabel": "在 {{service}} 中加入并用 Sokki 录制声音和屏幕",
+      "recordScreenLabel": "用 Sokki 录制声音和屏幕"
     }
   },
   "sokki": {

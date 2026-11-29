@@ -110,7 +110,7 @@ const clock = (s: number, locale: string) =>
  * pick 2026-11-29): a compact row per meeting with the Sokki mark, time and
  * title, a gear to its switch in Settings, and one button. With a call link
  * the button names the service and joins it, recording; in person it says
- * "Record". Once the meeting has begun, the time says how long it still
+ * "Record"; its screen half (canvas 1U) records the screen too. Once the meeting has begun, the time says how long it still
  * goes and a thin bar fills from start to end. The X shows with the mouse.
  */
 const Reminder: React.FC = () => {
@@ -142,6 +142,12 @@ const Reminder: React.FC = () => {
           const label = r.service
             ? t("meetings.reminder.joinLabel", { service: r.service })
             : t("meetings.reminder.recordLabel");
+          const screenHint = r.service
+            ? t("meetings.reminder.joinScreen")
+            : t("meetings.reminder.recordScreen");
+          const screenLabel = r.service
+            ? t("meetings.reminder.joinScreenLabel", { service: r.service })
+            : t("meetings.reminder.recordScreenLabel");
           return (
             <div
               key={r.key}
@@ -184,20 +190,37 @@ const Reminder: React.FC = () => {
               >
                 <Settings width={14} height={14} aria-hidden />
               </button>
-              <button
-                type="button"
-                className="reminder-go"
-                aria-label={label}
-                title={label}
-                onClick={() => click(r.key, r.service ? "join" : "record")}
-              >
-                {r.service ? (
-                  <Video width={15} height={15} aria-hidden />
-                ) : (
-                  <Mic width={14} height={14} aria-hidden />
-                )}
-                {r.service ?? t("meetings.reminder.record")}
-              </button>
+              {/* One button in two halves (canvas 1U, Robin 2026-11-29):
+                  the service joins and records the sound, the screen half
+                  joins and records the screen too. Each is one click. */}
+              <span className="reminder-split">
+                <button
+                  type="button"
+                  className="reminder-go"
+                  aria-label={label}
+                  onClick={() => click(r.key, r.service ? "join" : "record")}
+                >
+                  {r.service ? (
+                    <Video width={15} height={15} aria-hidden />
+                  ) : (
+                    <Mic width={14} height={14} aria-hidden />
+                  )}
+                  {r.service ?? t("meetings.reminder.record")}
+                </button>
+                <button
+                  type="button"
+                  className="reminder-screen"
+                  aria-label={screenLabel}
+                  onClick={() =>
+                    click(r.key, r.service ? "join_screen" : "record_screen")
+                  }
+                >
+                  <Monitor width={15} height={15} aria-hidden />
+                  <span className="reminder-hint" aria-hidden>
+                    {screenHint}
+                  </span>
+                </button>
+              </span>
               {begun && (
                 <span className="reminder-bar" aria-hidden>
                   <span style={{ width: `${share * 100}%` }} />

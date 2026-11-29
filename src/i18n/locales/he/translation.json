@@ -1363,7 +1363,11 @@
       "joinLabel": "הצטרפות ב-{{service}} והקלטה עם Sokki",
       "recordLabel": "הקלטה עם Sokki",
       "running": "לפני {{since}} דק׳ · נותרו {{left}} דק׳",
-      "settings": "הגדרות תזכורות"
+      "settings": "הגדרות תזכורות",
+      "joinScreen": "הצטרפות עם המסך",
+      "recordScreen": "הקלטה עם המסך",
+      "joinScreenLabel": "הצטרפות ב-{{service}} והקלטת קול ומסך עם Sokki",
+      "recordScreenLabel": "הקלטת קול ומסך עם Sokki"
     }
   },
   "sokki": {

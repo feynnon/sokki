@@ -71,6 +71,7 @@ Robin's pick: the button names the service ("Zoom", "Meet", "Teams"; he didn't r
 - Rule added: an event without a call link needs another person, otherwise a focus block or a lunch would bring a reminder. Events with a link count even alone.
 - While a meeting records, no reminders; after "join" the other rows of that minute go too.
 - Tests: 7 unit tests (`cargo test -p meeting-mail reminder`), 8 Playwright tests (`tests/meeting-reminder.spec.ts`), Sokki Test headless (`scripts/test-meeting-reminder.sh`, made-up events): join, record, close and gear each do what they should, and the row doesn't come back. Click to recording: 13–14 ms (join), 10 ms (record); one 665 ms on the first run right after a fresh build (opening the test microphone while the app was still starting; not seen again).
+- Screen (2026-11-29): Robin noticed the screen recording was missing. Four drafts 1Q–1T, then 1U, which he picked: the button's right half is a screen icon that joins (or records, in person) with the screen in one click, hint on hover. A toggle in the button (1S) was dropped: a split button's right half usually opens a menu, and a state in it is easy to miss. The hint shows below the row; above it would cover the menu bar.
 - Not tested by an agent: the window on a real screen (hidden in test mode), a real calendar, a real call opening, and the call's end after "join".
 
 ## Open questions for building

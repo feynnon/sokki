@@ -1363,7 +1363,11 @@
       "joinLabel": "Tham gia {{service}} và ghi âm với Sokki",
       "recordLabel": "Ghi âm với Sokki",
       "running": "đã {{since}} phút · còn {{left}} phút",
-      "settings": "Cài đặt nhắc nhở"
+      "settings": "Cài đặt nhắc nhở",
+      "joinScreen": "Tham gia kèm màn hình",
+      "recordScreen": "Ghi kèm màn hình",
+      "joinScreenLabel": "Tham gia {{service}} và ghi âm thanh cùng màn hình với Sokki",
+      "recordScreenLabel": "Ghi âm thanh và màn hình với Sokki"
     }
   },
   "sokki": {

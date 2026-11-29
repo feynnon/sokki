@@ -1363,7 +1363,11 @@
       "joinLabel": "Uneix-te a {{service}} i enregistra amb Sokki",
       "recordLabel": "Enregistra amb Sokki",
       "running": "fa {{since}} min · queden {{left}} min",
-      "settings": "Configuració dels recordatoris"
+      "settings": "Configuració dels recordatoris",
+      "joinScreen": "Uneix-te amb la pantalla",
+      "recordScreen": "Enregistra amb la pantalla",
+      "joinScreenLabel": "Uneix-te a {{service}} i enregistra so i pantalla amb Sokki",
+      "recordScreenLabel": "Enregistra so i pantalla amb Sokki"
     }
   },
   "sokki": {

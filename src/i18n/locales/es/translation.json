@@ -1363,7 +1363,11 @@
       "joinLabel": "Unirse en {{service}} y grabar con Sokki",
       "recordLabel": "Grabar con Sokki",
       "running": "hace {{since}} min · quedan {{left}} min",
-      "settings": "Ajustes de recordatorios"
+      "settings": "Ajustes de recordatorios",
+      "joinScreen": "Unirse con pantalla",
+      "recordScreen": "Grabar con pantalla",
+      "joinScreenLabel": "Unirse en {{service}} y grabar sonido y pantalla con Sokki",
+      "recordScreenLabel": "Grabar sonido y pantalla con Sokki"
     }
   },
   "sokki": {

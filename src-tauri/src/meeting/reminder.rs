@@ -16,7 +16,7 @@
 //! takes the microphone, the rows go ([`call_started`]); a recording started
 //! here means detection doesn't ask again (`detect.rs`).
 //!
-//! Test mode: `SOKKI_TEST_REMINDER=<join|record|close|settings>` with
+//! Test mode: `SOKKI_TEST_REMINDER=<join|record|join_screen|record_screen|close|settings>` with
 //! `SOKKI_TEST_CALENDAR` clicks that in the first row once it shows; the
 //! window is built hidden and the link is logged, not opened
 //! (`scripts/test-meeting-reminder.sh`).
@@ -35,10 +35,13 @@ use super::MeetingManager;
 const LABEL: &str = "meeting_reminder";
 /// The row's width; the window adds room for the X over the corner and the
 /// shadow.
-const ROW_WIDTH: f64 = 400.0;
+const ROW_WIDTH: f64 = 420.0;
 const ROW_HEIGHT: f64 = 56.0;
 const ROW_GAP: f64 = 8.0;
 const MARGIN: f64 = 14.0;
+/// Room below the last row for the screen half's hint ("Mit Bildschirm
+/// beitreten"); above it would cover the menu bar.
+const HINT_ROOM: f64 = 24.0;
 const TICK: Duration = Duration::from_secs(5);
 
 #[derive(Default)]
@@ -179,7 +182,11 @@ pub fn call_started(app: &AppHandle) {
     }
 }
 
-/// One row's click: "join", "record", "close" or "settings".
+/// One row's click: "join", "record", "join_screen", "record_screen",
+/// "close" or "settings". The `_screen` ones (the screen half of the
+/// button, canvas 1U) also record the screen ("Meeting with screen",
+/// `crate::video`); without Screen Recording permission the meeting is
+/// still recorded, without the screen, as from the call prompt.
 pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
     let begun = Instant::now();
     let row = with_state(|s| s.shown.iter().find(|r| r.key == key).cloned())
@@ -204,12 +211,21 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
             open_settings(app);
             log::info!("Meeting reminder: settings opened");
         }
-        "join" | "record" => {
+        "join" | "record" | "join_screen" | "record_screen" => {
             forget(vec![(row.key.clone(), row.end)]);
+            let screen = action.ends_with("_screen");
+            let join = action.starts_with("join");
             // Recording first (instant), then the call opens behind it.
             let source =
                 service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
-            let started = super::start_meeting(app, source);
+            let started = if screen {
+                crate::video::start(app, source.clone()).or_else(|e| {
+                    log::warn!("Meeting reminder: screen not recorded ({e}); recording the meeting without it");
+                    super::start_meeting(app, source)
+                })
+            } else {
+                super::start_meeting(app, source)
+            };
             match &started {
                 Ok(id) => {
                     log::info!(
@@ -217,14 +233,14 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
                         row.service.as_deref().unwrap_or("in person"),
                         begun.elapsed().as_millis()
                     );
-                    if action == "join" {
+                    if join {
                         *JOINED.lock().unwrap_or_else(|e| e.into_inner()) =
                             Some((id.clone(), Instant::now()));
                     }
                 }
                 Err(e) => log::warn!("Meeting reminder: recording didn't start: {e}"),
             }
-            if action == "join" {
+            if join {
                 if let Some(link) = &row.link {
                     open_link(app, link);
                 }
@@ -305,7 +321,7 @@ fn test_click(app: &AppHandle, row: &Reminder) {
         std::thread::sleep(Duration::from_secs(1));
         let result = act(&app, &key, &action);
         log::info!("Test mode: reminder {action}: {result:?}");
-        if matches!(action.as_str(), "join" | "record") {
+        if action.starts_with("join") || action.starts_with("record") {
             std::thread::sleep(Duration::from_secs(3));
             let recording = app.state::<Arc<MeetingManager>>().active_id();
             log::info!("Test mode: recording after the reminder: {recording:?}");
@@ -348,7 +364,7 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
     );
     let n = rows.len() as f64;
     let width = ROW_WIDTH + 2.0 * MARGIN;
-    let height = n * ROW_HEIGHT + (n - 1.0) * ROW_GAP + 2.0 * MARGIN;
+    let height = n * ROW_HEIGHT + (n - 1.0) * ROW_GAP + 2.0 * MARGIN + HINT_ROOM;
     let visible = !crate::test_mic::active();
     destroy(app);
     let gone_by = Instant::now() + Duration::from_secs(2);

@@ -1363,7 +1363,11 @@
       "joinLabel": "{{service}} मा जोडिनुहोस् र Sokki ले रेकर्ड गर्नुहोस्",
       "recordLabel": "Sokki ले रेकर्ड गर्नुहोस्",
       "running": "{{since}} मिनेटदेखि · {{left}} मिनेट बाँकी",
-      "settings": "रिमाइन्डर सेटिङ"
+      "settings": "रिमाइन्डर सेटिङ",
+      "joinScreen": "स्क्रिनसहित जोडिनुहोस्",
+      "recordScreen": "स्क्रिनसहित रेकर्ड गर्नुहोस्",
+      "joinScreenLabel": "{{service}} मा जोडिनुहोस् र Sokki ले आवाज र स्क्रिन रेकर्ड गर्नुहोस्",
+      "recordScreenLabel": "Sokki ले आवाज र स्क्रिन रेकर्ड गर्नुहोस्"
     }
   },
   "sokki": {

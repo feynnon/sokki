@@ -1363,7 +1363,11 @@
       "joinLabel": "Deltag i {{service}} og optag med Sokki",
       "recordLabel": "Optag med Sokki",
       "running": "{{since}} min inde · {{left}} min tilbage",
-      "settings": "Påmindelsesindstillinger"
+      "settings": "Påmindelsesindstillinger",
+      "joinScreen": "Deltag med skærm",
+      "recordScreen": "Optag med skærm",
+      "joinScreenLabel": "Deltag i {{service}} og optag lyd og skærm med Sokki",
+      "recordScreenLabel": "Optag lyd og skærm med Sokki"
     }
   },
   "sokki": {

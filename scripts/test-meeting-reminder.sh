@@ -8,8 +8,10 @@
 # from starting a meeting of its own). For each action the app clicks it in the first row a
 # second after it shows:
 #
-#   join      records (the Zoom row) and would open the call
-#   record    records (the in-person row: no link)
+#   join          records (the Zoom row) and would open the call
+#   join_screen   the same with the screen (the SOKKI_TEST_SCREEN file)
+#   record        records (the in-person row: no link)
+#   record_screen the same with the screen
 #   close     closes the row; nothing records
 #   settings  the gear: every row goes, Settings would open
 #
@@ -27,7 +29,7 @@ LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
 ACTIONS=("$@")
-[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join record close settings)
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings)
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -46,6 +48,9 @@ fi
 
 WORK="$(mktemp -d)"
 ffmpeg -loglevel error -y -f lavfi -i "sine=frequency=220:sample_rate=16000" -t 3 -c:a pcm_s16le "$WORK/mic.wav"
+# A made-up screen for "with screen": a test pattern, never the real screen.
+ffmpeg -loglevel error -y -f lavfi -i "testsrc=size=640x400:rate=10" -t 10 -pix_fmt yuv420p "$WORK/screen.mp4"
+mkdir -p "$WORK/videos"
 mkdir -p "$DATA"
 jq '.settings.onboarding_completed = true
   | .settings.start_hidden = true
@@ -85,7 +90,7 @@ trap 'quit_test_app; rm -rf "$WORK"' EXIT
 FAILED=0
 for action in "${ACTIONS[@]}"; do
   quit_test_app
-  first=calls; [[ "$action" == record ]] && first=in_person
+  first=calls; [[ "$action" == record* ]] && first=in_person
   events "$first" > "$WORK/events.json"
   : > "$WORK/log.txt"
   tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
@@ -94,6 +99,7 @@ for action in "${ACTIONS[@]}"; do
   open -g --env SOKKI_TEST_MIC="$WORK/mic.wav" --env SOKKI_TEST_CALENDAR="$WORK/events.json" \
     --env SOKKI_TEST_REMINDER="$action" --env SOKKI_TEST_MEETING=1 \
     --env SOKKI_TEST_SYSTEM="$WORK/mic.wav" --env SOKKI_TEST_NO_LIVE=1 \
+    --env SOKKI_TEST_SCREEN="$WORK/screen.mp4" --env SOKKI_VIDEOS_DIR="$WORK/videos" \
     --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
   END=$(( $(date +%s) + 60 ))
   while (( $(date +%s) < END )); do
@@ -102,19 +108,30 @@ for action in "${ACTIONS[@]}"; do
   done
   { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
   echo "== $action"
-  grep -E "Meeting reminder|Test mode: (reminder|recording after|would open)" "$WORK/log.txt" || true
+  grep -E "Meeting reminder|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
   ok=1
   grep -q "Meeting reminder shown: " "$WORK/log.txt" || ok=0
   grep -q "Test mode: reminder done, back on screen: false" "$WORK/log.txt" || ok=0
   case "$action" in
     join)
       grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
+      grep -q "Screen video" "$WORK/log.txt" && ok=0
       grep -q "Meeting reminder: join (Zoom) → recording" "$WORK/log.txt" || ok=0
       grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0
       grep -q "pwd=" "$WORK/log.txt" && ok=0 ;;
+    join_screen)
+      grep -q "Meeting reminder: join_screen (Zoom) → recording" "$WORK/log.txt" || ok=0
+      grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || ok=0
+      grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0
+      grep -q "screen not recorded" "$WORK/log.txt" && ok=0 ;;
     record)
       grep -q "Meeting reminder shown: 1 row(s): in person" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder: record (in person) → recording" "$WORK/log.txt" || ok=0
+      grep -q "Screen video" "$WORK/log.txt" && ok=0
+      grep -q "would open" "$WORK/log.txt" && ok=0 ;;
+    record_screen)
+      grep -q "Meeting reminder: record_screen (in person) → recording" "$WORK/log.txt" || ok=0
+      grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || ok=0
       grep -q "would open" "$WORK/log.txt" && ok=0 ;;
     close)
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0

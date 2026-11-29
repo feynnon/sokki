@@ -1363,7 +1363,11 @@
       "joinLabel": "Partecipa su {{service}} e registra con Sokki",
       "recordLabel": "Registra con Sokki",
       "running": "da {{since}} min · ancora {{left}} min",
-      "settings": "Impostazioni promemoria"
+      "settings": "Impostazioni promemoria",
+      "joinScreen": "Partecipa con lo schermo",
+      "recordScreen": "Registra con lo schermo",
+      "joinScreenLabel": "Partecipa su {{service}} e registra audio e schermo con Sokki",
+      "recordScreenLabel": "Registra audio e schermo con Sokki"
     }
   },
   "sokki": {

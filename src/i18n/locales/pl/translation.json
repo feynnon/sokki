@@ -1363,7 +1363,11 @@
       "joinLabel": "Dołącz w {{service}} i nagrywaj z Sokki",
       "recordLabel": "Nagrywaj z Sokki",
       "running": "od {{since}} min · zostało {{left}} min",
-      "settings": "Ustawienia przypomnień"
+      "settings": "Ustawienia przypomnień",
+      "joinScreen": "Dołącz z ekranem",
+      "recordScreen": "Nagrywaj z ekranem",
+      "joinScreenLabel": "Dołącz w {{service}} i nagrywaj dźwięk i ekran z Sokki",
+      "recordScreenLabel": "Nagrywaj dźwięk i ekran z Sokki"
     }
   },
   "sokki": {

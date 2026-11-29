@@ -1363,7 +1363,11 @@
       "joinLabel": "Gabung di {{service}} dan rekam dengan Sokki",
       "recordLabel": "Rekam dengan Sokki",
       "running": "sudah {{since}} mnt · sisa {{left}} mnt",
-      "settings": "Pengaturan pengingat"
+      "settings": "Pengaturan pengingat",
+      "joinScreen": "Gabung dengan layar",
+      "recordScreen": "Rekam dengan layar",
+      "joinScreenLabel": "Gabung di {{service}} dan rekam suara serta layar dengan Sokki",
+      "recordScreenLabel": "Rekam suara dan layar dengan Sokki"
     }
   },
   "sokki": {

@@ -1363,7 +1363,11 @@
       "joinLabel": "Připojit se v {{service}} a nahrávat se Sokki",
       "recordLabel": "Nahrávat se Sokki",
       "running": "{{since}} min běží · zbývá {{left}} min",
-      "settings": "Nastavení připomínek"
+      "settings": "Nastavení připomínek",
+      "joinScreen": "Připojit se s obrazovkou",
+      "recordScreen": "Nahrávat s obrazovkou",
+      "joinScreenLabel": "Připojit se v {{service}} a nahrávat zvuk i obrazovku se Sokki",
+      "recordScreenLabel": "Nahrávat zvuk i obrazovku se Sokki"
     }
   },
   "sokki": {

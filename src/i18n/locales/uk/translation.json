@@ -1363,7 +1363,11 @@
       "joinLabel": "Увійти в {{service}} і записати в Sokki",
       "recordLabel": "Записати в Sokki",
       "running": "триває {{since}} хв · лишилось {{left}} хв",
-      "settings": "Налаштування нагадувань"
+      "settings": "Налаштування нагадувань",
+      "joinScreen": "Увійти з екраном",
+      "recordScreen": "Записати з екраном",
+      "joinScreenLabel": "Увійти в {{service}} і записати звук та екран у Sokki",
+      "recordScreenLabel": "Записати звук та екран у Sokki"
     }
   },
   "sokki": {

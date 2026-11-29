@@ -263,6 +263,12 @@ Chrome (posted in 2.1 s; "stop" → same).
   `slack::recording_started` returned at once (no `Slack:` line in the
   log; the huddle at 10:08 on 27.11. was detected and recorded). Now the id
   is built in. Robin still has to connect once.
+- **Fixed 2026-11-29:** a huddle's channel was not found ("channel not
+  found (profile, Slack's log)" every 15 s, nothing posted). Slack had
+  started a new `webapp-console.log` two seconds after its `Created
+  huddle_…` line, so that line was only in `webapp-console1.log`. Sokki
+  now reads the end of both, and also takes the channel from `Marking
+  huddle as STARTING [<team>, <channel>]`.
 - The Slack app isn't publicly distributed: the "Connect Slack" row shows
   in every release, but only members of the app's own workspace can
   connect; anyone else presumably gets an error from Slack at sign-in (not

@@ -6,13 +6,15 @@
 //! - People: `voice-profiles.json` (`diarize::VoiceProfiles`): a name, the
 //!   person's email addresses, and their voice only after the user ticked
 //!   that they agree.
-//! - Who was invited: the calendar event of the meeting, cached as
-//!   `invitees.json` next to its audio (only while the calendar is
-//!   allowed; Sokki never asks for it here).
+//! - Who was invited: the calendar event of the meeting, kept as
+//!   `event.json` next to its audio, and its guests as `invitees.json`
+//!   (only while the calendar is allowed; Sokki never asks for it here).
 //!
 //! Naming a speaker renames it in the note (transcript, summary, tasks),
-//! `speakers.json` and the meeting list. When that leaves exactly one
-//! unnamed speaker and one invitee, Sokki names that one too.
+//! `speakers.json`, `segments.jsonl` and the meeting list. When that leaves
+//! exactly one unnamed speaker and one invitee, Sokki names that one too.
+//! [`enrich_meetings`] does the same for meetings processed before Sokki
+//! knew a voice or had the event.
 
 use std::collections::HashMap;
 use std::path::Path;
@@ -31,6 +33,17 @@ use super::{calendar, process};
 pub use super::voice_types::*;
 
 pub const INVITEES_FILE: &str = "invitees.json";
+/// The meeting's calendar event (`meeting_mail::calendar::CalendarEvent`).
+pub const EVENT_FILE: &str = "event.json";
+
+/// Held while Sokki names the speakers of a meeting by itself (after
+/// processing, the pass over old meetings, a naming from the card), so two
+/// of them never rewrite the same note at once.
+static NAMING: std::sync::Mutex<()> = std::sync::Mutex::new(());
+
+fn naming() -> std::sync::MutexGuard<'static, ()> {
+    NAMING.lock().unwrap_or_else(|e| e.into_inner())
+}
 
 /// Same voice, at least this cosine similarity (the voice-profile threshold).
 const SAME_VOICE: f32 = diarize::VoiceProfiles::DEFAULT_THRESHOLD;
@@ -289,17 +302,54 @@ pub fn people(app: &AppHandle) -> Vec<Person> {
         .unwrap_or_default()
 }
 
-/// Who was invited to the meeting: `invitees.json`, else the calendar
-/// (cached). `None` when unknown.
-pub fn invitees(store: &MeetingStore, r: &MeetingRecord) -> Option<Vec<Invitee>> {
-    let path = store.audio_dir(&r.id).join(INVITEES_FILE);
-    if let Ok(text) = std::fs::read_to_string(&path) {
-        return serde_json::from_str(&text).ok();
+/// The meeting's calendar event: `event.json` next to its audio, else the
+/// calendar (then kept there). `None` without one, or without access.
+pub fn calendar_event(
+    store: &MeetingStore,
+    r: &MeetingRecord,
+) -> Option<meeting_mail::calendar::CalendarEvent> {
+    let dir = store.audio_dir(&r.id);
+    let path = dir.join(EVENT_FILE);
+    if let Some(e) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+    {
+        return Some(e);
     }
     if calendar::access() != calendar::CalendarAccess::Allowed {
         return None;
     }
-    let event = super::mail::find_event(r);
+    let event = super::mail::find_event(r)?;
+    if dir.is_dir() {
+        let tmp = dir.join(format!("{EVENT_FILE}.tmp"));
+        let saved = serde_json::to_string_pretty(&event)
+            .map_err(anyhow::Error::from)
+            .and_then(|text| Ok(std::fs::write(&tmp, text)?))
+            .and_then(|_| Ok(std::fs::rename(&tmp, &path)?));
+        if let Err(e) = saved {
+            log::warn!("Meeting {}: keeping its calendar event failed: {e:#}", r.id);
+        }
+    }
+    Some(event)
+}
+
+/// Who was invited to the meeting: `invitees.json`, else its calendar
+/// event (cached). `None` when unknown.
+pub fn invitees(store: &MeetingStore, r: &MeetingRecord) -> Option<Vec<Invitee>> {
+    let path = store.audio_dir(&r.id).join(INVITEES_FILE);
+    // An empty list counts as unknown: Sokki wrote some before 29 Nov 2026
+    // (22 of 31 on Robin's Mac), and they hid the event for good.
+    if let Some(list) = std::fs::read_to_string(&path)
+        .ok()
+        .and_then(|text| serde_json::from_str::<Vec<Invitee>>(&text).ok())
+        .filter(|l| !l.is_empty())
+    {
+        return Some(list);
+    }
+    let event = calendar_event(store, r);
+    if event.is_none() && calendar::access() != calendar::CalendarAccess::Allowed {
+        return None;
+    }
     let list: Vec<Invitee> = event
         .map(|e| {
             // The organizer is invited too (often the one who runs it).
@@ -322,6 +372,8 @@ pub fn invitees(store: &MeetingStore, r: &MeetingRecord) -> Option<Vec<Invitee>>
     // afterwards, as on 2026-11-26).
     if !list.is_empty() {
         let _ = std::fs::write(&path, serde_json::to_string(&list).unwrap_or_default());
+    } else if path.exists() {
+        let _ = std::fs::remove_file(&path);
     }
     Some(list)
 }
@@ -611,6 +663,7 @@ pub fn name_voice(
     if to.trim().is_empty() {
         bail!("The name is empty.");
     }
+    let _naming = naming();
     // "mara lind" for a known "Mara Lind" is them, not someone new.
     let canonical = person_name(app, to);
     let to = canonical.as_str();
@@ -686,6 +739,10 @@ pub fn name_voice(
     for id in &ids {
         changed += name_the_rest(app, &store, id).len() as u32;
         crate::hooks::meeting_event(app, sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED, id);
+    }
+    // A voice Sokki may keep now can name it in older meetings too.
+    if consent {
+        spawn_enrich(app);
     }
     Ok(changed)
 }
@@ -826,6 +883,7 @@ pub fn learn_voice_sample(
         p.last_heard = Some(chrono::Utc::now().to_rfc3339())
     })?;
     log::info!("Meeting {id}: a speaker's voice was added to a known person");
+    spawn_enrich(app);
     Ok(VoiceSampleCheck {
         learned: true,
         closer_to: None,
@@ -920,6 +978,7 @@ pub fn set_emails(app: &AppHandle, name: &str, emails: Vec<String>) -> Result<()
 pub fn after_processing(app: &AppHandle, id: &str, recognised: &[String]) {
     let store = store(app);
     if let Some(r) = store.get(id).filter(processed) {
+        let _naming = naming();
         let _ = invitees(&store, &r);
         let named = name_from_call(app, &store, &r);
         if named > 0 {
@@ -989,6 +1048,158 @@ fn name_from_call(app: &AppHandle, store: &MeetingStore, r: &MeetingRecord) -> u
         }
     }
     n
+}
+
+// ------------------------------------------------------------ older meetings
+
+/// Set while [`enrich_meetings`] runs.
+static ENRICHING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// What one pass of [`enrich_meetings`] did.
+#[derive(Debug, Default)]
+pub struct Enriched {
+    pub meetings: usize,
+    pub events: usize,
+    pub by_voice: usize,
+    pub from_call: usize,
+    pub from_guests: usize,
+    pub changed: Vec<String>,
+}
+
+/// [`enrich_meetings`] in the background.
+pub fn spawn_enrich(app: &AppHandle) {
+    let app = app.clone();
+    std::thread::spawn(move || {
+        enrich_meetings(&app);
+    });
+}
+
+/// Brings every processed meeting up to what Sokki knows now, with the
+/// rules a new meeting gets: keeps its calendar event and guest list, then
+/// names each "Speaker N" a known voice matches (`voices::recognise`, the
+/// same threshold as processing), then the names from the call app, then
+/// the last unnamed speaker after the last invitee. A rename reaches the
+/// note, `speakers.json`, `segments.jsonl`, the meeting list and the
+/// index; every changed meeting's files are copied to
+/// `backups/speaker-names-<time>/<id>/` first. Nobody is mailed again.
+/// Runs at start and after a voice is learned; once at a time.
+pub fn enrich_meetings(app: &AppHandle) -> Enriched {
+    let mut out = Enriched::default();
+    if ENRICHING.swap(true, std::sync::atomic::Ordering::SeqCst) {
+        return out;
+    }
+    struct Done;
+    impl Drop for Done {
+        fn drop(&mut self) {
+            ENRICHING.store(false, std::sync::atomic::Ordering::SeqCst);
+        }
+    }
+    let _done = Done;
+    let started = std::time::Instant::now();
+    let store = store(app);
+    let backups = app.path().app_data_dir().ok().map(|d| {
+        d.join("backups").join(format!(
+            "speaker-names-{}",
+            chrono::Local::now().format("%Y%m%d-%H%M%S-%3f")
+        ))
+    });
+    for r in store.list().into_iter().filter(processed) {
+        // A recording outranks this; it waits until the meeting ends.
+        while super::priority::recording() {
+            std::thread::sleep(std::time::Duration::from_secs(5));
+        }
+        out.meetings += 1;
+        let dir = store.audio_dir(&r.id);
+        let had_event = dir.join(EVENT_FILE).exists();
+        if calendar_event(&store, &r).is_some() && !had_event {
+            out.events += 1;
+        }
+        let _ = invitees(&store, &r);
+        if !process::load_speakers(&dir).iter().any(|s| is_placeholder(&s.name)) {
+            continue;
+        }
+        let _naming = naming();
+        let backup = backups.as_ref().map(|b| b.join(&r.id));
+        if let Some(b) = &backup {
+            let mut files = vec![
+                dir.join(process::SPEAKERS_FILE),
+                dir.join(meeting_core::note::SEGMENTS_FILE),
+            ];
+            if let Some(meetings) = dir.parent() {
+                files.push(meetings.join("index.json"));
+            }
+            if let Some(note) = r.note_path.as_deref() {
+                files.push(std::path::PathBuf::from(note));
+            }
+            if let Err(e) = backup_files(b, &files) {
+                log::warn!("Meeting {}: no backup, speakers left as they are: {e:#}", r.id);
+                continue;
+            }
+        }
+        let by_voice = recognise_voices(app, &store, &r.id);
+        let from_call = store
+            .get(&r.id)
+            .map(|r| name_from_call(app, &store, &r))
+            .unwrap_or(0);
+        let from_guests = name_the_rest(app, &store, &r.id).len();
+        if by_voice.is_empty() && from_call == 0 && from_guests == 0 {
+            if let Some(b) = &backup {
+                let _ = std::fs::remove_dir_all(b);
+            }
+            continue;
+        }
+        log::info!(
+            "Meeting {}: {} speaker(s) named by a known voice, {from_call} from the call app, {from_guests} from the guest list",
+            r.id,
+            by_voice.len()
+        );
+        out.by_voice += by_voice.len();
+        out.from_call += from_call;
+        out.from_guests += from_guests;
+        out.changed.push(r.id.clone());
+    }
+    if let Some(b) = backups.as_ref().filter(|b| b.is_dir()) {
+        if std::fs::read_dir(b).map(|mut d| d.next().is_none()).unwrap_or(false) {
+            let _ = std::fs::remove_dir(b);
+        }
+    }
+    if !out.changed.is_empty() {
+        crate::local_index::refresh(app);
+        for id in &out.changed {
+            crate::hooks::meeting_event(app, sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED, id);
+        }
+    } else if out.events > 0 {
+        crate::local_index::refresh(app);
+    }
+    log::info!(
+        "Older meetings: {} checked, {} calendar event(s) kept, speakers named: {} by voice, {} from the call app, {} from the guest list, in {} meeting(s), {} ms",
+        out.meetings,
+        out.events,
+        out.by_voice,
+        out.from_call,
+        out.from_guests,
+        out.changed.len(),
+        started.elapsed().as_millis()
+    );
+    out
+}
+
+/// Names the placeholder speakers of meeting `id` that a known voice
+/// matches. Returns the names given.
+fn recognise_voices(app: &AppHandle, store: &MeetingStore, id: &str) -> Vec<String> {
+    let Some(profiles) = process::voice_profiles(app) else {
+        return Vec::new();
+    };
+    let speakers = process::load_speakers(&store.audio_dir(id));
+    let mut given = Vec::new();
+    for (speaker, name) in voices::recognise(&speakers, |e| profiles.identify(e).map(|(n, _)| n)) {
+        let name = person_name(app, &name);
+        match rename_in(app, store, id, &speaker, &name) {
+            Ok(_) => given.push(name),
+            Err(e) => log::warn!("Meeting {id}: naming a speaker by voice failed: {e:#}"),
+        }
+    }
+    given
 }
 
 // ------------------------------------------------------------ clips

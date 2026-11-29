@@ -62,3 +62,37 @@ Left out, as in the earlier research: sentiment, relation triples (F1
 The index and data files on Robin's Mac, read 29 Nov 2026 with
 `sokki sql` and keys-only Python (no text read out); `memory-layer-2026-11.md`;
 `second-brain-2026-11.md`; KNOWN_ISSUES IX11, IX15–IX17.
+
+## Built from it (29 Nov 2026)
+
+**Task (Robin, 29 Nov 2026):** "1-3 sound great! Please do! And clean up the
+speaker N in the transcripts as well … make sure that the cleanup is useful
+no matter how or where you use the data."
+
+- **Calendar event per meeting:** kept as `event.json` next to the audio,
+  for new meetings at processing and for older ones by the pass below; the
+  index has `events`, `meeting_invitees` and `person_emails` (schema 3).
+  Found on the way: 22 of 31 `invitees.json` were empty and blocked the
+  lookup for good (IX18, fixed).
+- **"Speaker N" in older meetings:** `voices::enrich_meetings` applies the
+  rules a new meeting gets (known voice at ≥ 0.6, the call app's names, the
+  last guest left) and renames through the app's own rename, so the note,
+  `speakers.json`, `segments.jsonl` (now renamed too), the meeting list, the
+  Sprecher page and the index all change. Dry run on Robin's Mac with
+  today's profiles (8 people, 7 with a voice): 57 placeholders, 30 matched
+  a voice in 23 meetings; scores 0.61–0.98, 7 of them below 0.67 (IX19). Of
+  the 30, 4 matched an invitee, 20 were not on that meeting's guest list
+  (22 lists were empty, IX18), 5 meetings had no list, 1 was the user; 8
+  matched a person already named in the same meeting (one voice split in
+  two). The guest-list step depends on the calendar lookup, so its count
+  is known only after the run in the app.
+- **Due dates:** from the task's words in code (`due.rs`), no model. On the
+  58 real tasks: 11 dated, 11 right by hand check, 0 wrong; the 47 others
+  hold no deadline ("14 Tage", "gestern", "last week", "monatlich" stay
+  undated). Phrases: "bis Freitag" 4, "Am Freitag" 1, "Am Montag" 1,
+  "heute"/"today" 2, "tomorrow" 2, "this week" 1.
+
+Sources: `voice-profiles.json`, `meetings/*/speakers.json` and
+`invitees.json` on Robin's Mac (read-only Python, cosine like
+`diarize::VoiceProfiles::identify`); `crates/sokki-index/examples/due_eval.rs`
+on `sokki sql` output. Numbers only.

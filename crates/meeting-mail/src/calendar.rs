@@ -29,6 +29,10 @@ pub struct CalendarEvent {
     /// The calendar's account, e.g. "mira@example.com", when known.
     #[serde(default)]
     pub account: Option<String>,
+    /// The same for every occurrence of a repeating event (EventKit's
+    /// external identifier); `None` for a one-off event.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub series_id: Option<String>,
 }
 
 /// Someone invited to an event.
@@ -232,6 +236,7 @@ pub(crate) mod tests {
             organizer: None,
             attendees: vec![person("Anna", "anna@example.com")],
             account: None,
+            series_id: None,
         }
     }
 

@@ -48,8 +48,9 @@ pub fn load(dir: &Path) -> Vec<SavedSpeaker> {
         .unwrap_or_default()
 }
 
-/// Renames a speaker in the note and in the speakers file. Returns the
-/// speaker's voice embedding, if any, so the host can remember the voice.
+/// Renames a speaker in the note, the speakers file and the transcript's
+/// sidecar (`segments.jsonl`). Returns the speaker's voice embedding, if
+/// any, so the host can remember the voice.
 pub fn rename(
     dir: &Path,
     note: Option<&Path>,
@@ -78,6 +79,7 @@ pub fn rename(
         }
     }
     std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers)?)?;
+    meeting_core::note::rename_in_segment_lines(dir, from, to)?;
     Ok(embedding)
 }
 

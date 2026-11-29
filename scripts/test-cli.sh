@@ -2,7 +2,9 @@
 # End-to-end test of the `sokki` command line against a test app, without a person: made-up
 # meetings and dictations (crates/sokki-index fixtures), the app in headless test mode
 # (src-tauri/src/test_mic.rs), then the CLI checks the socket API, the index the app keeps current,
-# a dictation from SOKKI_TEST_MIC, and a speaker rename through the socket.
+# the pass over older meetings at start (calendar event kept, "Speaker 2" named by a known voice and
+# by the guest list, everywhere: note, speakers.json, segments.jsonl, index), a dictation from
+# SOKKI_TEST_MIC, and a speaker rename through the socket.
 #
 #   TEST_ID=org.sokki.testcli "TEST_NAME=Sokki Test CLI" scripts/test-dictation.sh --build   # once
 #   scripts/test-cli.sh
@@ -64,7 +66,7 @@ afconvert -f WAVE -d LEI16@16000 -c 1 "$S/dict.aiff" "$S/dict.wav"
 
 echo "== start (open -g, test mode: dictates dict.wav 3 s after launch)"
 FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
-open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 -a "$TESTAPP"
+open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" -a "$TESTAPP"
 for _ in $(seq 1 60); do [[ -S "$DATA/sokki.sock" ]] && break; sleep 0.5; done
 check "the app listens on its socket" '[[ -S "$DATA/sokki.sock" ]]'
 check "socket only for this user (0600)" '[[ "$(stat -f %Lp "$DATA/sokki.sock")" == 600 ]]'
@@ -82,6 +84,30 @@ notes=$("$CLI" notes --json)
 check "notes over the socket: 3" '[[ "$(echo "$notes" | jq ".notes | length")" == 3 ]]'
 sp=$("$CLI" speakers meeting-20261103-100000-001 --json)
 check "speakers over the socket" 'echo "$sp" | jq -e ".speakers | map(.name) | index(\"Speaker 3\")" >/dev/null'
+
+echo "== older meetings: calendar event kept, speakers named by a known voice and the guest list"
+M1=meeting-20261110-140000-002
+M2=meeting-20261117-090000-003
+for _ in $(seq 1 60); do tail -c +"$FROM" "$LOG" 2>/dev/null | grep -q "Older meetings:" && break; sleep 0.5; done
+pass=$(tail -c +"$FROM" "$LOG" | grep "Older meetings:" | tail -1 | sed 's/.*Older meetings/Older meetings/')
+echo "  $pass"
+check "the pass ran: 1 event kept, 1 by voice, 1 from the guest list, 2 meetings" 'echo "$pass" | grep -q "1 calendar event(s) kept, speakers named: 1 by voice, 0 from the call app, 1 from the guest list, in 2 meeting(s)"'
+check "voice: the note says Lars Probe" 'grep -q "Lars Probe" "$DATA"/notes/*Herbstaktion*.md && ! grep -q "Speaker 2" "$DATA"/notes/*Herbstaktion*.md'
+check "voice: speakers.json says Lars Probe" 'jq -e "map(.name) | index(\"Lars Probe\")" "$DATA/meetings/$M1/speakers.json" >/dev/null'
+check "voice: segments.jsonl says Lars Probe, speaker id kept (s3)" 'grep "Lars Probe" "$DATA/meetings/$M1/segments.jsonl" | jq -e "select(.speaker_id == \"s3\")" >/dev/null'
+check "calendar: event.json kept for the third meeting" 'jq -e ".title == \"Onboarding review\"" "$DATA/meetings/$M2/event.json" >/dev/null'
+check "guest list: the note says Pia Probe" 'grep -q "Pia Probe" "$DATA"/notes/*Onboarding*.md'
+check "the first meeting's Speaker 3 stays unnamed (no voice, no guest left)" 'grep -q "Speaker 3" "$DATA"/notes/*Rahmenvertrag*.md'
+check "backups of the two changed meetings" '[[ "$(ls -d "$DATA"/backups/speaker-names-*/meeting-* 2>/dev/null | wc -l | tr -d " ")" == 2 ]]'
+for _ in $(seq 1 20); do
+  [[ "$("$CLI" sql "SELECT count(*) FROM meeting_people WHERE speaker IN ('Lars Probe','Pia Probe')" 2>/dev/null | tail -1)" == 2 ]] && break
+  sleep 0.5
+done
+check "index: both new names in meeting_people" '[[ "$("$CLI" sql "SELECT count(*) FROM meeting_people WHERE speaker IN ('"'"'Lars Probe'"'"','"'"'Pia Probe'"'"')" | tail -1)" == 2 ]]'
+pia=$("$CLI" sql "SELECT person_id, spoke FROM meeting_invitees WHERE meeting_id = '$M2' AND name = 'Pia Probe'" --json)
+check "index: Pia Probe was invited and spoke" 'echo "$pia" | jq -e ".rows[0].spoke == 1 and .rows[0].person_id == \"pia-probe\"" >/dev/null'
+check "index: the kept event's title on the meeting" '[[ "$("$CLI" sql "SELECT calendar_title FROM meetings WHERE id = '"'"'$M2'"'"'" | tail -1)" == "Onboarding review" ]]'
+check "index: a due date (bis Freitag, 6 Nov)" '"$CLI" tasks --due-by 2026-11-30 --status all --json | jq -e ".results[0].due == \"2026-11-06\"" >/dev/null'
 
 echo "== dictation"
 for _ in $(seq 1 120); do
@@ -117,9 +143,14 @@ g=$("$CLI" get m:meeting-20261103-100000-001@00:05 --window 30s --json)
 check "search and get work with the app closed" '[[ "$(echo "$g" | jq ".results | length")" -ge 1 ]]'
 echo "== start again over the left socket"
 # Test apps start only in test mode (SOKKI_TEST_MIC), so it dictates again.
-open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 -a "$TESTAPP"
+FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
+open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" -a "$TESTAPP"
 for _ in $(seq 1 60); do "$CLI" status >/dev/null 2>&1 && break; sleep 0.5; done
 check "a second start replaces the old socket" '"$CLI" status --json | jq -e .ok >/dev/null'
+for _ in $(seq 1 60); do tail -c +"$FROM" "$LOG" 2>/dev/null | grep -q "Older meetings:" && break; sleep 0.5; done
+again=$(tail -c +"$FROM" "$LOG" | grep "Older meetings:" | tail -1 | sed 's/.*Older meetings/Older meetings/')
+echo "  $again"
+check "the second pass changes nothing" 'echo "$again" | grep -q "0 calendar event(s) kept, speakers named: 0 by voice, 0 from the call app, 0 from the guest list, in 0 meeting(s)"'
 quit_app
 echo "  log of reads: $(wc -l < "$DATA/agent-access.log") lines"
 echo

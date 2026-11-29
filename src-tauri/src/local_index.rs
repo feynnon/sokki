@@ -25,6 +25,7 @@ fn paths(app: &AppHandle) -> Option<sokki_index::Paths> {
         } else {
             user_name
         },
+        voice_profiles: Some(data.join("voice-profiles.json")),
     })
 }
 

@@ -138,6 +138,7 @@ fn fixture(name: &str) -> Fixture {
         meetings_dir: root.join("data/meetings"),
         history_db: Some(root.join("data/history.db")),
         user_name: "Ich".into(),
+        voice_profiles: Some(root.join("voice-profiles.json")),
     };
     std::fs::create_dir_all(root.join("data")).unwrap();
     let f = Fixture { root, paths };
@@ -285,16 +286,16 @@ fn everything_end_to_end() {
     assert_eq!(whole["sections"]["summary"].as_array().unwrap().len(), 1);
 
     // Tasks with code-checked evidence.
-    let t = query::items(&ix, "task", Some("me"), Some("open"), None, &opts(10)).unwrap();
+    let t = query::items(&ix, "task", Some("me"), Some("open"), None, None, &opts(10)).unwrap();
     let task = &t["results"][0];
     assert_eq!(task["text"], "Angebot der Druckerei prüfen");
     assert_eq!(task["evidence"]["cite"], "m:meeting-20261103-100000-001@01:05");
     assert_eq!(task["evidence"]["verified"], true);
     assert_eq!(task["evidence"]["origin"], "match");
     assert!(task["evidence"]["quote"].as_str().unwrap().contains("Angebot der Druckerei"));
-    let other = query::items(&ix, "task", None, Some("open"), None, &opts(10)).unwrap();
+    let other = query::items(&ix, "task", None, Some("open"), None, None, &opts(10)).unwrap();
     assert_eq!(other["results"].as_array().unwrap().len(), 2);
-    let dec = query::items(&ix, "decision", None, None, None, &opts(10)).unwrap();
+    let dec = query::items(&ix, "decision", None, None, None, None, &opts(10)).unwrap();
     assert_eq!(dec["results"].as_array().unwrap().len(), 1);
 
     // Meetings and people.

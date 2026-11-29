@@ -37,6 +37,7 @@ fn recall_by_mode() {
         meetings_dir: root.join("meetings"),
         history_db: None,
         user_name: "Ich".into(),
+        voice_profiles: None,
     };
     std::fs::create_dir_all(root.join("notes")).unwrap();
     std::fs::create_dir_all(&paths.meetings_dir).unwrap();

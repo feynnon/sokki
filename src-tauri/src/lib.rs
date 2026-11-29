@@ -300,9 +300,14 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         meeting::auto::spawn(app_handle);
         meeting::reminder::spawn(app_handle);
         // One person, one name: joins first-name and full-name records of
-        // the same person (meeting/voices.rs), off the start path.
+        // the same person (meeting/voices.rs), then brings older meetings
+        // up to date (calendar event, speakers a known voice names), off
+        // the start path.
         let handle = app_handle.clone();
-        std::thread::spawn(move || meeting::voices::join_name_variants(&handle));
+        std::thread::spawn(move || {
+            meeting::voices::join_name_variants(&handle);
+            meeting::voices::enrich_meetings(&handle);
+        });
         // A click on one of Sokki's banners opens its window.
         let handle = app_handle.clone();
         meeting::notify_macos::on_click(move || {

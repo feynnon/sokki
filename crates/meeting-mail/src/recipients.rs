@@ -104,6 +104,7 @@ pub fn with_speakers(
         organizer: None,
         attendees: Vec::new(),
         account: None,
+        series_id: None,
     });
     for (name, email) in speakers {
         let known = event

@@ -520,7 +520,7 @@ fn people_of(ix: &Index, source: &str) -> Result<Vec<Value>> {
 fn items_of(ix: &Index, source: &str, kind_like: &str) -> Result<Vec<Value>> {
     let mut stmt = ix.conn.prepare(
         "SELECT i.kind, i.text, i.owner, i.owner_person_id, i.status, i.evidence_ms, i.evidence_quote,
-                i.quote_verified, i.evidence_origin, i.added_by, src.ref
+                i.quote_verified, i.evidence_origin, i.added_by, src.ref, i.due_date, i.due_text
            FROM items i JOIN sources src ON src.id = i.source_id
           WHERE i.source_id = ?1 AND i.kind LIKE ?2 ORDER BY i.ord",
     )?;
@@ -557,6 +557,8 @@ fn item_row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
         "status": r.get::<_, Option<String>>(4)?,
         "evidence": evidence,
         "added_by": r.get::<_, Option<String>>(9)?,
+        "due": r.get::<_, Option<String>>("due_date").ok().flatten(),
+        "due_text": r.get::<_, Option<String>>("due_text").ok().flatten(),
     }))
 }
 
@@ -730,16 +732,21 @@ pub fn meetings(ix: &Index, o: &ListOpts) -> Result<Value> {
 }
 
 /// `sokki tasks` / `sokki decisions` (and hook items by kind).
+/// `due_by`: only tasks due on or before that day (YYYY-MM-DD).
 pub fn items(
     ix: &Index,
     kind: &str,
     owner: Option<&str>,
     status: Option<&str>,
     text: Option<&str>,
+    due_by: Option<&str>,
     o: &ListOpts,
 ) -> Result<Value> {
     let mut w = list_where(o);
     w.add("i.kind = ?", vec![Sql::Text(kind.to_string())]);
+    if let Some(d) = due_by {
+        w.add("i.due_date <= ?", vec![Sql::Text(d.to_string())]);
+    }
     if let Some(s) = status {
         w.add("i.status = ?", vec![Sql::Text(s.to_string())]);
     }
@@ -755,10 +762,13 @@ pub fn items(
     }
     let sql = format!(
         "SELECT i.kind, i.text, i.owner, i.owner_person_id, i.status, i.evidence_ms, i.evidence_quote,
-                i.quote_verified, i.evidence_origin, i.added_by, src.ref, src.title, src.started_at
+                i.quote_verified, i.evidence_origin, i.added_by, src.ref, src.title, src.started_at,
+                i.due_date, i.due_text
            FROM items i JOIN sources src ON src.id = i.source_id
-          WHERE 1=1{} ORDER BY src.started_ms DESC, i.ord",
-        shift(&w.sql)
+          WHERE 1=1{} ORDER BY {}src.started_ms DESC, i.ord",
+        shift(&w.sql),
+        // Due first, soonest first, when asked by due date.
+        if due_by.is_some() { "i.due_date, " } else { "" }
     );
     let mut stmt = ix.conn.prepare(&sql)?;
     let rows: Vec<Value> = stmt
@@ -801,7 +811,7 @@ fn shift(sql: &str) -> String {
 /// `sokki people`.
 pub fn people(ix: &Index, o: &ListOpts) -> Result<Value> {
     let mut stmt = ix.conn.prepare(
-        "SELECT person_id, name, is_me, meetings, talk_ms, first_ms, last_ms FROM people ORDER BY is_me DESC, meetings DESC, name",
+        "SELECT person_id, name, is_me, meetings, talk_ms, first_ms, last_ms, email FROM people ORDER BY is_me DESC, meetings DESC, name",
     )?;
     let rows: Vec<Value> = stmt
         .query_map([], |r| {
@@ -813,6 +823,7 @@ pub fn people(ix: &Index, o: &ListOpts) -> Result<Value> {
                 "talk_min": (r.get::<_, i64>(4)? as f64 / 60_000.0 * 10.0).round() / 10.0,
                 "first_seen": r.get::<_, Option<i64>>(5)?.map(crate::time::local_rfc3339),
                 "last_seen": r.get::<_, Option<i64>>(6)?.map(crate::time::local_rfc3339),
+                "email": r.get::<_, Option<String>>(7)?,
             }))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -837,6 +848,9 @@ pub fn status(ix: &Index) -> Result<Value> {
         "decisions": count("SELECT count(*) FROM items WHERE kind='decision'")?,
         "hook_items": count("SELECT count(*) FROM items WHERE kind LIKE 'custom:%'")?,
         "people": count("SELECT count(*) FROM people")?,
+        "meetings_with_calendar_event": count("SELECT count(*) FROM events")?,
+        "invitees": count("SELECT count(*) FROM invitees")?,
+        "tasks_with_due_date": count("SELECT count(*) FROM items WHERE kind='task' AND due_date IS NOT NULL")?,
         "last_sync": ix.meta("last_sync_ms").and_then(|v| v.parse().ok()).map(crate::time::local_rfc3339),
         "search": "fts5 unicode61 (remove_diacritics 2) + trigram (remove_diacritics 1), fused by rank",
         "secure_delete": true,

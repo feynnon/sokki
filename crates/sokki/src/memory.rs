@@ -31,7 +31,7 @@ Searching what Sokki recorded (everything, transcripts and dictations included):
   sokki get ID[@mm:ss] [--window 2m] [--max-tokens 4000] [--cursor C] [--json]
                      ID: m:<meeting>, n:<meeting> (own notes), d:<dictation>
   sokki meetings [--person P] [--since …] [--until …] [--app APP] [-n 20] [--json]
-  sokki tasks [--owner me|NAME] [--status open|done|all] [--person P] [--since …] [--json]
+  sokki tasks [--owner me|NAME] [--status open|done|all] [--due-by DATE|today|7d] [--person P] [--since …] [--json]
   sokki decisions [--since …] [--query TEXT] [--person P] [--json]
   sokki people [--json]
   sokki index status|rebuild [--json]
@@ -297,7 +297,7 @@ fn meetings(env: &Env, words: &[&str]) -> Result<()> {
 fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
     let mut values: Vec<&str> = LIST_FLAGS.to_vec();
     if kind == "task" {
-        values.extend(["--owner", "--status"]);
+        values.extend(["--owner", "--status", "--due-by"]);
     } else {
         values.push("--query");
     }
@@ -312,6 +312,7 @@ fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
         Some("all") | None => None,
         Some(s) => bail!("--status is open, done or all, not {s:?}"),
     };
+    let due_by = a.get("--due-by").map(due_day).transpose()?;
     let ix = open(env)?;
     let out = query::items(
         &ix,
@@ -319,6 +320,7 @@ fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
         a.get("--owner"),
         status,
         a.get("--query"),
+        due_by.as_deref(),
         &list_opts(&a, 50)?,
     )?;
     audit(env, cmd, &out);
@@ -333,10 +335,28 @@ fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
         };
         let owner = i["owner"].as_str().map(|o| format!("{o}: ")).unwrap_or_default();
         let cite = i["evidence"]["cite"].as_str().unwrap_or(str_of(&i["cite"]));
-        println!("{mark}{owner}{}  ({cite}, {})", str_of(&i["text"]), str_of(&i["date"]).get(..10).unwrap_or(""));
+        let due = i["due"].as_str().map(|d| format!("due {d}, ")).unwrap_or_default();
+        println!("{mark}{owner}{}  ({due}{cite}, {})", str_of(&i["text"]), str_of(&i["date"]).get(..10).unwrap_or(""));
     }
     footer(&out);
     Ok(())
+}
+
+/// `--due-by`: YYYY-MM-DD, today, tomorrow, or a number of days ahead
+/// ("7d"), as the day it means.
+fn due_day(s: &str) -> Result<String> {
+    let today = chrono::Local::now().date_naive();
+    let day = match s {
+        "today" => today,
+        "tomorrow" => today + chrono::Duration::days(1),
+        d if d.ends_with('d') && d[..d.len() - 1].parse::<i64>().is_ok() => {
+            today + chrono::Duration::days(d[..d.len() - 1].parse::<i64>()?)
+        }
+        d => chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").map_err(|_| {
+            anyhow::anyhow!("--due-by is YYYY-MM-DD, today, tomorrow or a number of days (7d), not {d:?}")
+        })?,
+    };
+    Ok(day.to_string())
 }
 
 fn people(env: &Env, words: &[&str]) -> Result<()> {

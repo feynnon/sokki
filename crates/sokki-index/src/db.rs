@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Bump when a table changes; older indexes are rebuilt.
-pub const SCHEMA: i64 = 2;
+pub const SCHEMA: i64 = 3;
 
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
@@ -94,7 +94,46 @@ CREATE TABLE IF NOT EXISTS people (
     meetings      INTEGER NOT NULL,
     talk_ms       INTEGER NOT NULL,
     first_ms      INTEGER,
-    last_ms       INTEGER
+    last_ms       INTEGER,
+    email         TEXT                 -- the first address Sokki knows for them
+);
+
+-- Every address Sokki knows per person: the voice profiles' addresses
+-- (Sprecher page, guest lists), by the profile's name as a person id.
+CREATE TABLE IF NOT EXISTS person_emails (
+    person_id     TEXT NOT NULL,
+    email         TEXT NOT NULL,
+    PRIMARY KEY (person_id, email)
+);
+CREATE INDEX IF NOT EXISTS person_emails_email ON person_emails(email);
+
+-- The meeting's calendar event (`event.json` next to its audio).
+CREATE TABLE IF NOT EXISTS events (
+    source_id     TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    title         TEXT,
+    start_ms      INTEGER,
+    end_ms        INTEGER,
+    series_id     TEXT,                -- the same for every occurrence of a repeating event
+    url           TEXT,
+    location      TEXT,
+    agenda        TEXT,                -- the event's notes
+    organizer     TEXT,                -- the organizer's address
+    account       TEXT
+);
+CREATE INDEX IF NOT EXISTS events_series ON events(series_id);
+
+-- Who was invited to the meeting (the event's organizer and attendees,
+-- rooms left out).
+CREATE TABLE IF NOT EXISTS invitees (
+    source_id     TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    ord           INTEGER NOT NULL,
+    name          TEXT,
+    email         TEXT,
+    name_person_id TEXT,               -- the name as a person id; the view prefers the address's person
+    is_me         INTEGER NOT NULL,
+    is_organizer  INTEGER NOT NULL,
+    status        TEXT,                -- accepted | declined | tentative | pending | …
+    PRIMARY KEY (source_id, ord)
 );
 
 CREATE TABLE IF NOT EXISTS dictations (
@@ -124,7 +163,9 @@ CREATE TABLE IF NOT EXISTS items (
     evidence_quote  TEXT,
     quote_verified  INTEGER NOT NULL DEFAULT 0,
     evidence_origin TEXT,              -- comment (<!-- t= -->) | match (code found the turn) | hook
-    added_by        TEXT               -- summary | hook name | cli
+    added_by        TEXT,              -- summary | hook name | cli
+    due_date        TEXT,              -- YYYY-MM-DD, from the task's words and the meeting's day (due.rs)
+    due_text        TEXT               -- those words: 'bis Freitag', 'tomorrow'
 );
 CREATE INDEX IF NOT EXISTS items_kind ON items(kind, status);
 
@@ -132,9 +173,11 @@ CREATE INDEX IF NOT EXISTS items_kind ON items(kind, status);
 -- (`meta.schema`) tables and views keep their columns; a new version may
 -- add some. `cite` is what `sokki get` takes.
 CREATE VIEW IF NOT EXISTS meetings AS
-SELECT ref AS id, 'm:' || ref AS cite, title, started_at, started_ms, duration_s,
-       app, path AS note_path, has_audio, online
-  FROM sources WHERE kind = 'meeting';
+SELECT src.ref AS id, 'm:' || src.ref AS cite, src.title, src.started_at, src.started_ms, src.duration_s,
+       src.app, src.path AS note_path, src.has_audio, src.online,
+       e.title AS calendar_title, e.series_id, e.agenda
+  FROM sources src LEFT JOIN events e ON e.source_id = src.id
+ WHERE src.kind = 'meeting';
 
 CREATE VIEW IF NOT EXISTS turns AS
 SELECT s.id AS segment_id, src.ref AS meeting_id,
@@ -150,7 +193,8 @@ SELECT s.id AS segment_id, src.ref AS meeting_id,
 CREATE VIEW IF NOT EXISTS tasks AS
 SELECT i.id AS item_id, src.ref AS meeting_id, src.title AS meeting_title,
        src.started_at AS meeting_started_at, i.text, i.owner, i.owner_person_id, i.status,
-       i.evidence_ms, i.evidence_quote, i.quote_verified, i.evidence_origin
+       i.evidence_ms, i.evidence_quote, i.quote_verified, i.evidence_origin,
+       i.due_date, i.due_text
   FROM items i JOIN sources src ON src.id = i.source_id WHERE i.kind = 'task';
 
 CREATE VIEW IF NOT EXISTS decisions AS
@@ -170,13 +214,28 @@ SELECT s.id AS segment_id, src.ref AS meeting_id, s.ord AS line, s.start_ms,
   FROM segments s JOIN sources src ON src.id = s.source_id WHERE src.kind = 'notes';
 
 -- Who spoke in which meeting, keyed by meeting_id like the other views
--- (source_people is keyed by sources.id, 'm:<id>'). Added within schema 2,
--- so an existing index gets it the next time the app opens it.
+-- (source_people is keyed by sources.id, 'm:<id>').
 CREATE VIEW IF NOT EXISTS meeting_people AS
 SELECT src.ref AS meeting_id, src.title AS meeting_title, src.started_at AS meeting_started_at,
        sp.speaker, sp.speaker_id, sp.person_id, sp.person_id IS 'me' AS is_me,
        sp.channel, sp.name_confirmed, sp.talk_ms
   FROM source_people sp JOIN sources src ON src.id = sp.source_id
+ WHERE src.kind = 'meeting';
+
+-- Who was invited to which meeting, and whether they spoke. person_id is
+-- the person whose address it is, else the name's.
+CREATE VIEW IF NOT EXISTS meeting_invitees AS
+SELECT src.ref AS meeting_id, src.title AS meeting_title, src.started_at AS meeting_started_at,
+       i.name, i.email,
+       CASE WHEN i.is_me THEN 'me'
+            ELSE coalesce((SELECT pe.person_id FROM person_emails pe WHERE pe.email = i.email LIMIT 1),
+                          i.name_person_id) END AS person_id,
+       i.is_me, i.is_organizer, i.status,
+       EXISTS (SELECT 1 FROM source_people sp WHERE sp.source_id = i.source_id
+                  AND sp.person_id = CASE WHEN i.is_me THEN 'me'
+                      ELSE coalesce((SELECT pe.person_id FROM person_emails pe WHERE pe.email = i.email LIMIT 1),
+                                    i.name_person_id) END) AS spoke
+  FROM invitees i JOIN sources src ON src.id = i.source_id
  WHERE src.kind = 'meeting';
 "#;
 
@@ -285,6 +344,10 @@ impl Index {
              DROP VIEW IF EXISTS hook_items;
              DROP VIEW IF EXISTS own_notes;
              DROP VIEW IF EXISTS meeting_people;
+             DROP VIEW IF EXISTS meeting_invitees;
+             DROP TABLE IF EXISTS invitees;
+             DROP TABLE IF EXISTS events;
+             DROP TABLE IF EXISTS person_emails;
              DROP TRIGGER IF EXISTS segments_ai;
              DROP TRIGGER IF EXISTS segments_ad;
              DROP TABLE IF EXISTS segments_fts;

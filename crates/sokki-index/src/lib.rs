@@ -24,6 +24,7 @@
 //! the computer.
 
 pub mod db;
+pub mod due;
 #[cfg(feature = "fixtures")]
 pub mod fixtures;
 pub mod items;

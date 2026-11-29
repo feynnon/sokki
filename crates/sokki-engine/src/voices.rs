@@ -224,6 +224,24 @@ pub struct Invitee {
     pub is_me: bool,
 }
 
+/// The placeholder speakers ("Speaker 2") of a meeting that a known voice
+/// names, as (speaker, name): the rule processing applies to a new meeting
+/// (`identify`: the best known voice at or above the profile threshold),
+/// for a meeting processed before Sokki knew that voice.
+pub fn recognise(
+    speakers: &[crate::speakers::SavedSpeaker],
+    identify: impl Fn(&[f32]) -> Option<String>,
+) -> Vec<(String, String)> {
+    speakers
+        .iter()
+        .filter(|s| crate::speakers::is_placeholder(&s.name))
+        .filter_map(|s| {
+            let name = identify(s.embedding.as_deref()?)?;
+            (!name.trim().is_empty() && name != s.name).then(|| (s.name.clone(), name))
+        })
+        .collect()
+}
+
 /// A person Sokki knows: a name and the addresses they're invited with.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Person {
@@ -540,6 +558,29 @@ pub fn voice_offer(
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn recognise_names_only_placeholders_a_known_voice_matches() {
+        use crate::speakers::SavedSpeaker;
+        let sp = |name: &str, e: Option<Vec<f32>>| SavedSpeaker {
+            name: name.into(),
+            embedding: e,
+            track: None,
+            speech_s: None,
+        };
+        let speakers = vec![
+            sp("Ich", Some(vec![1.0, 0.0])),
+            sp("Speaker 2", Some(vec![0.0, 1.0])),
+            sp("Speaker 3", Some(vec![0.7, 0.7])),
+            sp("Speaker 4", None),
+        ];
+        // Only [0, 1] is a known voice (Lena Probe).
+        let known = |e: &[f32]| (e == [0.0, 1.0]).then(|| "Lena Probe".to_string());
+        assert_eq!(
+            recognise(&speakers, known),
+            vec![("Speaker 2".to_string(), "Lena Probe".to_string())]
+        );
+    }
     use super::*;
 
     fn sp(name: &str, e: &[f32]) -> SavedSpeaker {

@@ -117,21 +117,31 @@ the app writes (WAL; the index keeps its `-wal` and `-shm` files so
 read-only readers can always open it).
 
 The views are stable: within a schema version (`SELECT value FROM meta
-WHERE key = 'schema'`, now 2) tables and views keep their columns; a new
+WHERE key = 'schema'`, now 3) tables and views keep their columns; a new
 version may add some.
 
 | View or table | One row per | Columns |
 |---|---|---|
-| `meetings` | meeting | `id`, `cite`, `title`, `started_at`, `started_ms`, `duration_s`, `app`, `note_path`, `has_audio`, `online` |
+| `meetings` | meeting | `id`, `cite`, `title`, `started_at`, `started_ms`, `duration_s`, `app`, `note_path`, `has_audio`, `online`, `calendar_title`, `series_id` (the same for every meeting of a repeating event), `agenda` (the event's notes) |
 | `turns` | speaker turn | `segment_id`, `meeting_id`, `cite` (`m:<id>@mm:ss`), `start_ms`, `end_ms`, `at_ms` (unix ms), `speaker`, `speaker_id`, `person_id` (`me`, the name as a slug, or NULL for "Speaker 2"), `name_confirmed`, `channel` (`mic` = this Mac's person, `system` = the call), `text`, `meeting_title`, `meeting_started_at`, `app` |
-| `tasks` | task | `item_id`, `meeting_id`, `meeting_title`, `meeting_started_at`, `text`, `owner`, `owner_person_id`, `status` (`open`, `done`), `evidence_ms`, `evidence_quote`, `quote_verified`, `evidence_origin` |
+| `tasks` | task | `item_id`, `meeting_id`, `meeting_title`, `meeting_started_at`, `text`, `owner`, `owner_person_id`, `status` (`open`, `done`), `evidence_ms`, `evidence_quote`, `quote_verified`, `evidence_origin`, `due_date` (YYYY-MM-DD), `due_text` (the task's words it came from: "bis Freitag", "tomorrow") |
 | `decisions` | decision | as `tasks`, without owner and status |
 | `hook_items` | item a hook added | `item_id`, `meeting_id`, `kind`, `text`, `owner`, `evidence_ms`, `evidence_quote`, `quote_verified`, `added_by` |
 | `own_notes` | line of own notes | `segment_id`, `meeting_id`, `line`, `start_ms`, `typed` (1: the person's line, 0: Sokki's addition), `text` |
 | `meeting_people` | speaker in a meeting | `meeting_id`, `meeting_title`, `meeting_started_at`, `speaker`, `speaker_id`, `person_id`, `is_me`, `channel`, `name_confirmed`, `talk_ms` |
+| `meeting_invitees` | guest of a meeting's calendar event | `meeting_id`, `meeting_title`, `meeting_started_at`, `name`, `email`, `person_id` (the person with that address, else the name's), `is_me`, `is_organizer`, `status` (`accepted`, `declined`, …), `spoke` (1: the person is a speaker in it) |
 | `dictations` (table) | dictation | `source_id` (`d:<n>`), `history_id`, `at`, `at_ms`, `target_app`, `raw`, `cleaned`, `language` |
-| `people` (table) | person | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms` |
-| `sources`, `segments`, `items`, `source_people` (tables) | the rows behind the views | `sokki db schema` |
+| `people` (table) | person who spoke | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms`, `email` |
+| `events` (table) | a meeting's calendar event | `source_id` (`m:<id>`), `title`, `start_ms`, `end_ms`, `series_id`, `url`, `location`, `agenda`, `organizer`, `account` |
+| `person_emails` (table) | address of a person | `person_id`, `email` (from the voice profiles) |
+| `sources`, `segments`, `items`, `source_people`, `invitees` (tables) | the rows behind the views | `sokki db schema` |
+
+Due dates come from the task's own words and the meeting's day
+(`crates/sokki-index/src/due.rs`): a weekday after bis/am/by/on/until,
+heute/today, morgen/tomorrow, diese Woche/this week, and written dates.
+Other phrases ("nächste Woche", "Ende des Monats") get none rather than
+a guess. `sokki tasks --due-by DATE|today|tomorrow|7d` lists what is due
+by then, soonest first.
 
 Full text: `segments_fts` (whole words, accents folded; `vertrag*` for a
 prefix) and `segments_tri` (three-letter pieces: words inside compounds).
@@ -152,6 +162,21 @@ SELECT p.speaker, p.channel, p.talk_ms / 60000.0 AS minutes FROM meetings m
   JOIN meeting_people p ON p.meeting_id = m.id
  WHERE m.id = (SELECT id FROM meetings ORDER BY started_ms DESC LIMIT 1)
  ORDER BY p.talk_ms DESC;
+
+-- who was invited to my meetings this month but never spoke
+SELECT name, email, count(*) AS meetings FROM meeting_invitees
+ WHERE NOT spoke AND NOT is_me AND status != 'declined'
+   AND meeting_started_at >= strftime('%Y-%m-01', 'now')
+ GROUP BY coalesce(person_id, email) ORDER BY meetings DESC;
+
+-- open tasks due in the next 7 days
+SELECT due_date, due_text, owner, text FROM tasks
+ WHERE status = 'open' AND due_date <= date('now', '+7 days') ORDER BY due_date;
+
+-- every meeting of one repeating event, newest first
+SELECT started_at, title FROM meetings
+ WHERE series_id = (SELECT series_id FROM meetings WHERE id = 'MEETING_ID')
+ ORDER BY started_ms DESC;
 
 -- who talked how much in the last 30 days
 SELECT speaker, sum(end_ms - start_ms) / 60000.0 AS minutes FROM turns

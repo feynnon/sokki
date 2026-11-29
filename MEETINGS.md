@@ -417,8 +417,19 @@ Goal (Robin): every speaker named in transcripts and summaries.
   "Merken" ends the question for that meeting (`voice_offer_done` file in
   its folder). Robin chose this over a box next to the names (26 Nov 2026).
 - **Naming** changes the note (transcript, summary, tasks: generic
-  "Speaker N" is replaced everywhere), `speakers.json` and the list. Sent
-  mails and Slack posts stay as they were.
+  "Speaker N" is replaced everywhere), `speakers.json`, `segments.jsonl`
+  and the list. Sent mails and Slack posts stay as they were.
+- **Older meetings** (`voices::enrich_meetings`, at start and after a voice
+  is learned): every processed meeting gets what a new one gets today. Its
+  calendar event is kept (`event.json`, with the guests in
+  `invitees.json`); each "Speaker N" a known voice matches is named (the
+  processing rule: best voice at or above 0.6, `voices::recognise`); then
+  the call app's names; then the last unnamed speaker after the last
+  invitee. Each changed meeting's files are copied to
+  `backups/speaker-names-<time>/<id>/` first; nobody is mailed again. The
+  log line "Older meetings: …" counts what it did. An empty
+  `invitees.json` (some were written before 29.11.2026) counts as unknown,
+  so the event is looked up again.
 - **People** (`voice-profiles.json`): a name, several email addresses
   (invitees are named after the known person with that address), and a
   voice only with consent. Names from the guest list alone keep no voice.
@@ -572,7 +583,8 @@ scripts/test-meeting.sh mic.wav system.wav`.
 Data on disk:
 - meeting audio + index: `~/Library/Application Support/org.sokki.app/meetings/`
   (`index.json`, then one folder per meeting: the audio, `speakers.json`,
-  `timing.json`, `segments.jsonl`, and if any `items.jsonl` and `notes.md`)
+  `timing.json`, `segments.jsonl`, and if any `event.json` (the calendar
+  event), `invitees.json`, `items.jsonl` and `notes.md`)
 - voice profiles: `…/org.sokki.app/voice-profiles.json`
 - diarization models: `…/org.sokki.app/meeting-models/` (downloaded on first use)
 - notes: the folder set on the Meetings page (default `~/Documents/Sokki`)
@@ -594,7 +606,8 @@ behind an eval.
 - **One sidecar per meeting, `segments.jsonl`:** one line per paragraph of
   the note's transcript, in order: `start_ms`, `end_ms`, `track` (`mic` =
   the Mac's person, `system` = the call), `speaker_id` (`s1`, `s2`, …,
-  stays when the speaker is renamed) and the name at writing time. No text:
+  stays when the speaker is renamed) and the speaker's name (a rename
+  changes it too). No text:
   the note stays the truth, so edits in Obsidian count. Paragraph i of the
   note is line i of the file; after an edit the index pairs them by the
   shown time. Written by `sokki_engine::process::run` into the meeting

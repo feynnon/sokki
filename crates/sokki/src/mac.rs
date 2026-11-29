@@ -85,6 +85,7 @@ pub fn memory_env() -> Result<crate::memory::Env> {
             meetings_dir: data.join("meetings"),
             history_db: Some(data.join("history.db")),
             user_name: meeting_setting(&s, "user_name", "Ich"),
+            voice_profiles: Some(data.join("voice-profiles.json")),
         },
         audit_log: data.join("agent-access.log"),
     })

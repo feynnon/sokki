@@ -19,6 +19,7 @@ fn fixture(name: &str) -> (PathBuf, Paths) {
         meetings_dir: root.join("meetings"),
         history_db: Some(root.join("history.db")),
         user_name: "Ich".into(),
+        voice_profiles: Some(root.join("voice-profiles.json")),
     };
     (root, paths)
 }

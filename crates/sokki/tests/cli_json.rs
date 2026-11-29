@@ -145,6 +145,55 @@ fn the_index_commands_answer_in_json() {
         ],
         "{who}"
     );
+    // The calendar event: title, series, agenda on the meeting; its guests with who spoke.
+    let ev = json(&sokki(&root, &["sql", "SELECT calendar_title, series_id, agenda FROM meetings WHERE title = 'Rahmenvertrag Druckerei'", "--json"], None));
+    assert_eq!(ev["rows"][0]["calendar_title"], "Jour fixe Druckerei", "{ev}");
+    assert_eq!(ev["rows"][0]["series_id"], "fixture-series-druckerei");
+    assert!(ev["rows"][0]["agenda"].as_str().unwrap().contains("Kündigungsfrist"));
+    let inv = json(&sokki(
+        &root,
+        &["sql", "SELECT i.name, i.email, i.person_id, i.is_me, i.is_organizer, i.status, i.spoke FROM meetings m JOIN meeting_invitees i ON i.meeting_id = m.id WHERE m.title = 'Rahmenvertrag Druckerei' ORDER BY i.name", "--json"],
+        None,
+    ));
+    let guests: Vec<(String, String, Option<String>, i64, i64, String, i64)> = inv["rows"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["name"].as_str().unwrap().to_string(),
+                r["email"].as_str().unwrap().to_string(),
+                r["person_id"].as_str().map(str::to_string),
+                r["is_me"].as_i64().unwrap(),
+                r["is_organizer"].as_i64().unwrap(),
+                r["status"].as_str().unwrap().to_string(),
+                r["spoke"].as_i64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        guests,
+        vec![
+            ("Ich".into(), "ich@example.com".into(), Some("me".into()), 1, 1, "accepted".into(), 1),
+            ("Jana Beispiel".into(), "jana@example.com".into(), Some("jana-beispiel".into()), 0, 0, "accepted".into(), 1),
+            ("Uwe Absage".into(), "uwe@example.net".into(), Some("uwe-absage".into()), 0, 0, "declined".into(), 0),
+        ],
+        "the room is no guest; {inv}"
+    );
+    // An address from the voice profiles on the person.
+    let jana = json(&sokki(&root, &["sql", "SELECT email FROM people WHERE person_id = 'jana-beispiel'", "--json"], None));
+    assert_eq!(jana["rows"][0]["email"], "jana@example.com");
+    // A due date from the task's words, from the meeting's day (Tuesday 3 Nov 2026).
+    let due = json(&sokki(&root, &["sql", "SELECT text, due_date, due_text FROM tasks WHERE due_date IS NOT NULL", "--json"], None));
+    assert_eq!(due["rows"].as_array().unwrap().len(), 1, "{due}");
+    assert_eq!(due["rows"][0]["due_date"], "2026-11-06");
+    assert_eq!(due["rows"][0]["due_text"], "bis Freitag");
+    let by = json(&sokki(&root, &["tasks", "--due-by", "2026-11-30", "--status", "all", "--json"], None));
+    assert_eq!(by["results"].as_array().unwrap().len(), 1, "{by}");
+    assert_eq!(by["results"][0]["due"], "2026-11-06");
+    let bad = sokki(&root, &["tasks", "--due-by", "soon"], None);
+    assert_ne!(bad.code, 0);
+    assert!(bad.err.contains("--due-by"), "{}", bad.err);
     let write = sokki(&root, &["sql", "DELETE FROM sources"], None);
     assert_ne!(write.code, 0, "read-only");
     let limited = json(&sokki(&root, &["sql", "SELECT * FROM turns", "--max-rows", "2", "--json"], None));

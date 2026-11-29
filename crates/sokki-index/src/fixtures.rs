@@ -56,7 +56,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                     decisions: vec!["Wir verlängern den Rahmenvertrag nicht automatisch.".into()],
                     action_items: vec![
                         ActionItem { owner: Some("Ich".into()), text: "Angebot der Druckerei prüfen".into() },
-                        ActionItem { owner: Some("Speaker 3".into()), text: "Datenschutzerklärung an die Rechtsabteilung schicken".into() },
+                        ActionItem { owner: Some("Speaker 3".into()), text: "Datenschutzerklärung bis Freitag an die Rechtsabteilung schicken".into() },
                     ],
                 }),
             },
@@ -71,6 +71,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                         seg(0.0, 10.0, TrackKind::Mic, "Ich", "Das Budget für die Herbstaktion steht, viertausend Euro."),
                         seg(12.0, 30.0, TrackKind::System, "Tom Muster", "Die Landingpage bauen wir erst nach dem Launch."),
                         seg(31.0, 45.0, TrackKind::System, "Tom Muster", "Ich kümmere mich um die Anzeigenschaltung."),
+                        seg(46.0, 55.0, TrackKind::System, "Speaker 2", "Die Texte für die Anzeigen schreibe ich."),
                     ],
                 },
                 summary: Some(MeetingSummary {
@@ -91,6 +92,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                         seg(0.0, 8.0, TrackKind::Mic, "Ich", "Let's go through the onboarding numbers."),
                         seg(9.0, 25.0, TrackKind::System, "Sam Example", "About forty customers finished the new onboarding, most in under ten minutes."),
                         seg(26.0, 40.0, TrackKind::System, "Sam Example", "The main drop-off is at the payment step."),
+                        seg(41.0, 50.0, TrackKind::System, "Speaker 2", "I can share the funnel numbers after the call."),
                     ],
                 },
                 summary: Some(MeetingSummary {
@@ -104,9 +106,22 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
     ]
 }
 
+/// A made-up voice: a unit vector along axis `i` (8 dimensions).
+fn voice(i: usize, wobble: f32) -> Vec<f32> {
+    let mut v = vec![0.0f32; 8];
+    v[i] = 1.0;
+    v[(i + 1) % 8] = wobble;
+    v
+}
+
 /// Writes the made-up data dir: `settings_store.json`, `meetings/index.json` with each meeting's folder
-/// (`segments.jsonl`, own notes for the first), `notes/*.md` and
-/// `history.db` with two dictations.
+/// (`segments.jsonl`, `speakers.json`, own notes and `event.json` for the first), `notes/*.md`,
+/// `voice-profiles.json`, `test-calendar.json` (for `SOKKI_TEST_CALENDAR`: the third meeting's event)
+/// and `history.db` with two dictations.
+///
+/// Waiting for the app to name them: the second meeting's "Speaker 2" has the known voice of Lars Probe
+/// (who agreed to be recognised), the third meeting's "Speaker 2" is its one guest not yet placed (Pia
+/// Probe). The first meeting's "Speaker 3" stays unnamed.
 pub fn write(root: &Path) -> Result<()> {
     let meetings = root.join("meetings");
     let notes_dir = root.join("notes");
@@ -121,6 +136,30 @@ pub fn write(root: &Path) -> Result<()> {
         let path = notes_dir.join(format!("{} {}.md", &started[..10], title));
         std::fs::write(&path, md)?;
         write_segment_lines(&meetings.join(id), &note.transcript)?;
+        let axis = |name: &str| match name {
+            "Ich" => 0,
+            "Jana Beispiel" => 1,
+            "Speaker 3" => 2,
+            "Tom Muster" => 3,
+            "Speaker 2" if id == MEETINGS[1] => 4,
+            "Sam Example" => 5,
+            _ => 6,
+        };
+        let speakers: Vec<serde_json::Value> = note
+            .transcript
+            .speakers()
+            .iter()
+            .map(|name| {
+                let track = note
+                    .transcript
+                    .segments
+                    .iter()
+                    .find(|s| &s.speaker == name)
+                    .map(|s| if s.track == TrackKind::Mic { "mic" } else { "system" });
+                json!({ "name": name, "embedding": voice(axis(name), 0.0), "track": track, "speech_s": 12.0 })
+            })
+            .collect();
+        std::fs::write(meetings.join(id).join("speakers.json"), serde_json::to_string(&speakers)?)?;
         records.push(json!({
             "id": id, "started_at": started, "duration_s": note.meta.duration_s,
             "status": {"kind": "done"}, "tracks": ["mic.flac", "system.flac"],
@@ -133,6 +172,63 @@ pub fn write(root: &Path) -> Result<()> {
     std::fs::write(
         meetings.join(MEETINGS[0]).join("notes.md"),
         "---\nid: meeting-20261103-100000-001\nsource: own-notes\n---\nKündigung schriftlich? <!-- t=00:00:40 -->\n  - Ja, per Einschreiben\n",
+    )?;
+    let person = |name: &str, email: &str, me: bool, status: &str| {
+        json!({ "name": name, "email": format!("mailto:{email}"), "is_me": me, "status": status, "kind": "person" })
+    };
+    let me = person("Ich", "ich@example.com", true, "accepted");
+    let unix = |rfc: &str| chrono::DateTime::parse_from_rfc3339(rfc).map(|t| t.timestamp() as f64);
+    std::fs::write(
+        meetings.join(MEETINGS[0]).join("event.json"),
+        serde_json::to_string_pretty(&json!({
+            "title": "Jour fixe Druckerei",
+            "start": unix("2026-11-03T10:00:00+01:00")?,
+            "end": unix("2026-11-03T10:30:00+01:00")?,
+            "all_day": false,
+            "url": "https://zoom.us/j/100000001",
+            "notes": "Agenda: Rahmenvertrag, Kündigungsfrist",
+            "organizer": me,
+            "attendees": [
+                me,
+                person("Jana Beispiel", "Jana@Example.com", false, "accepted"),
+                person("Uwe Absage", "uwe@example.net", false, "declined"),
+                { "name": "Raum Elbe", "email": "mailto:raum@example.com", "is_me": false, "status": "accepted", "kind": "room" },
+            ],
+            "account": "ich@example.com",
+            "series_id": "fixture-series-druckerei",
+        }))?,
+    )?;
+    std::fs::write(
+        root.join("test-calendar.json"),
+        serde_json::to_string_pretty(&json!([{
+            "title": "Onboarding review",
+            "start": unix("2026-11-17T09:00:00+01:00")?,
+            "end": unix("2026-11-17T09:30:00+01:00")?,
+            "all_day": false,
+            "url": "https://teams.microsoft.com/l/meetup-join/fixture",
+            "organizer": me,
+            "attendees": [
+                me,
+                person("Sam Example", "sam@example.com", false, "accepted"),
+                person("Pia Probe", "pia@example.net", false, "accepted"),
+            ],
+        }]))?,
+    )?;
+    std::fs::write(
+        root.join("voice-profiles.json"),
+        serde_json::to_string_pretty(&json!({
+            "version": 1,
+            "profiles": [
+                { "name": "Jana Beispiel", "embeddings": [], "emails": ["jana@example.com"] },
+                {
+                    "name": "Lars Probe",
+                    "embeddings": [voice(4, 0.05)],
+                    "emails": ["lars@example.org"],
+                    "consent_at": "2026-11-20T10:00:00Z",
+                    "last_heard": "2026-11-20T10:00:00Z"
+                },
+            ]
+        }))?,
     )?;
     let settings = json!({
         "settings": {

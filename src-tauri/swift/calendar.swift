@@ -109,6 +109,9 @@ public func sokki_calendar_events(_ from: Double, _ to: Double) -> UnsafeMutable
         if let notes = e.notes { d["notes"] = notes }
         if let organizer = e.organizer { d["organizer"] = participant(organizer) }
         if let source = e.calendar?.source?.title { d["account"] = source }
+        // One id for every occurrence of a repeating event (the index's
+        // meeting series).
+        if e.hasRecurrenceRules, let id = e.calendarItemExternalIdentifier { d["series_id"] = id }
         list.append(d)
     }
     guard let data = try? JSONSerialization.data(withJSONObject: list),

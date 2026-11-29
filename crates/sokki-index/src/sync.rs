@@ -33,7 +33,13 @@ pub struct Paths {
     pub history_db: Option<PathBuf>,
     /// The name the person's own voice gets in notes ("Ich" by default).
     pub user_name: String,
+    /// The known people with their addresses (macOS
+    /// `voice-profiles.json`), if there are any.
+    pub voice_profiles: Option<PathBuf>,
 }
+
+/// The meeting's calendar event, next to its audio (the Mac app writes it).
+pub const EVENT_FILE: &str = "event.json";
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SyncReport {
@@ -148,6 +154,7 @@ fn meeting_fingerprint(p: &Paths, r: &Record, note: &Path) -> String {
         &stamp(note),
         &stamp(&dir.join(SEGMENTS_FILE)),
         &stamp(&dir.join(ITEMS_FILE)),
+        &stamp(&dir.join(EVENT_FILE)),
         &r.started_at,
         &format!("{:.1}", r.duration_s),
         r.source_app.as_deref().unwrap_or(""),
@@ -342,7 +349,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
     let dir = p.meetings_dir.join(&r.id);
     let turns = pair(&note.transcript(), &read_sidecar(&dir));
     let tx = ix.conn.unchecked_transaction()?;
-    for t in ["segments", "items", "source_people"] {
+    for t in ["segments", "items", "source_people", "events", "invitees"] {
         tx.execute(&format!("DELETE FROM {t} WHERE source_id=?1"), params![source])?;
     }
     let title = note.title.clone().or_else(|| r.title.clone());
@@ -368,6 +375,10 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
             now_ms()
         ],
     )?;
+    if let Some(event) = read_event(&dir) {
+        index_event(&tx, &source, &event, &p.user_name)?;
+    }
+    let said_on = meeting_day(&r.started_at);
     let mut ord = 0i64;
     // The transcript, one turn per row.
     let mut talk: HashMap<String, (Option<String>, Option<&'static str>, i64)> = HashMap::new();
@@ -457,6 +468,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                             status: Some(if task.done { "done" } else { "open" }),
                             evidence: ev,
                             added_by: "summary",
+                            due: said_on.and_then(|d| crate::due::parse(&task.text, d)),
                         },
                     )?;
                 }
@@ -492,6 +504,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                             status: None,
                             evidence: ev,
                             added_by: "summary",
+                            due: None,
                         },
                     )?;
                 }
@@ -563,6 +576,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                     origin: "hook",
                 }),
                 added_by: &item.by,
+                due: None,
             },
         )?;
     }
@@ -578,12 +592,13 @@ struct ItemRow<'a> {
     status: Option<&'a str>,
     evidence: Option<items::Evidence>,
     added_by: &'a str,
+    due: Option<crate::due::Due>,
 }
 
 fn insert_item(tx: &rusqlite::Transaction, source: &str, ord: &mut i64, i: ItemRow) -> Result<()> {
     tx.execute(
-        "INSERT INTO items(source_id, ord, kind, text, owner, owner_person_id, status, evidence_ms, evidence_quote, quote_verified, evidence_origin, added_by)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+        "INSERT INTO items(source_id, ord, kind, text, owner, owner_person_id, status, evidence_ms, evidence_quote, quote_verified, evidence_origin, added_by, due_date, due_text)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
         params![
             source,
             *ord,
@@ -597,6 +612,8 @@ fn insert_item(tx: &rusqlite::Transaction, source: &str, ord: &mut i64, i: ItemR
             i.evidence.as_ref().is_some_and(|e| e.verified),
             i.evidence.as_ref().map(|e| e.origin),
             i.added_by,
+            i.due.as_ref().map(|d| d.date.to_string()),
+            i.due.as_ref().map(|d| d.text.as_str()),
         ],
     )?;
     *ord += 1;
@@ -888,7 +905,8 @@ pub fn sync(ix: &Index, p: &Paths) -> Result<SyncReport> {
             report.removed += 1;
         }
     }
-    if report.added + report.updated + report.removed > 0 {
+    let emails_changed = refresh_person_emails(ix, p)?;
+    if report.added + report.updated + report.removed > 0 || emails_changed {
         refresh_people(ix)?;
     }
     if report.removed > 0 {
@@ -929,8 +947,145 @@ pub fn sync_meeting(ix: &Index, p: &Paths, meeting_id: &str) -> Result<()> {
             ix.vacuum();
         }
     }
+    refresh_person_emails(ix, p)?;
     refresh_people(ix)?;
     Ok(())
+}
+
+/// The day a meeting started, in its own time zone.
+fn meeting_day(started_at: &str) -> Option<chrono::NaiveDate> {
+    chrono::DateTime::parse_from_rfc3339(started_at)
+        .ok()
+        .map(|t| t.date_naive())
+}
+
+/// `event.json`, if the meeting has one.
+fn read_event(dir: &Path) -> Option<serde_json::Value> {
+    std::fs::read_to_string(dir.join(EVENT_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .filter(|v: &serde_json::Value| v.is_object())
+}
+
+/// "mailto:Mara@Example.com" → "mara@example.com".
+fn address(v: &serde_json::Value) -> Option<String> {
+    let raw = v.get("email")?.as_str()?.trim();
+    let a = raw.strip_prefix("mailto:").unwrap_or(raw).trim().to_lowercase();
+    a.contains('@').then_some(a)
+}
+
+/// The event's row and its guests. Rooms and resources are no guests.
+fn index_event(
+    tx: &rusqlite::Transaction,
+    source: &str,
+    e: &serde_json::Value,
+    user_name: &str,
+) -> Result<()> {
+    let text = |k: &str| e.get(k).and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty());
+    let ms = |k: &str| e.get(k).and_then(|v| v.as_f64()).map(|s| (s * 1000.0).round() as i64);
+    let organizer = e.get("organizer").filter(|o| o.is_object());
+    let organizer_email = organizer.and_then(address);
+    tx.execute(
+        "INSERT OR REPLACE INTO events(source_id, title, start_ms, end_ms, series_id, url, location, agenda, organizer, account)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+        params![
+            source,
+            text("title"),
+            ms("start"),
+            ms("end"),
+            text("series_id"),
+            text("url"),
+            text("location"),
+            text("notes"),
+            organizer_email,
+            text("account"),
+        ],
+    )?;
+    let mut guests: Vec<&serde_json::Value> = e
+        .get("attendees")
+        .and_then(|a| a.as_array())
+        .map(|a| a.iter().collect())
+        .unwrap_or_default();
+    // The organizer is a guest too, once.
+    if let Some(o) = organizer {
+        let a = address(o);
+        if a.is_none() || !guests.iter().any(|g| address(g) == a) {
+            guests.insert(0, o);
+        }
+    }
+    let mut ord = 0i64;
+    let mut seen: HashSet<String> = HashSet::new();
+    for g in guests {
+        let kind = g.get("kind").and_then(|k| k.as_str()).unwrap_or("");
+        if matches!(kind, "room" | "resource") {
+            continue;
+        }
+        let email = address(g);
+        let name = g
+            .get("name")
+            .and_then(|n| n.as_str())
+            .map(str::trim)
+            .filter(|n| !n.is_empty() && !n.contains('@'))
+            .map(str::to_string);
+        if let Some(a) = &email {
+            if !seen.insert(a.clone()) {
+                continue;
+            }
+        }
+        let is_me = g.get("is_me").and_then(|v| v.as_bool()).unwrap_or(false);
+        tx.execute(
+            "INSERT INTO invitees(source_id, ord, name, email, name_person_id, is_me, is_organizer, status)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+            params![
+                source,
+                ord,
+                name,
+                email,
+                name.as_deref().and_then(|n| person_id(n, user_name)),
+                is_me,
+                email.is_some() && email == organizer_email,
+                g.get("status").and_then(|v| v.as_str()),
+            ],
+        )?;
+        ord += 1;
+    }
+    Ok(())
+}
+
+/// Rebuilds `person_emails` from the voice profiles when they changed.
+/// Returns whether it did.
+fn refresh_person_emails(ix: &Index, p: &Paths) -> Result<bool> {
+    let path = p.voice_profiles.as_deref();
+    let now = format!("{}|{}", path.map(stamp).unwrap_or_default(), p.user_name);
+    if ix.meta("person_emails_stamp").as_deref() == Some(now.as_str()) {
+        return Ok(false);
+    }
+    let profiles: Vec<serde_json::Value> = path
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| v.get("profiles").and_then(|p| p.as_array()).cloned())
+        .unwrap_or_default();
+    let tx = ix.conn.unchecked_transaction()?;
+    tx.execute("DELETE FROM person_emails", [])?;
+    for prof in &profiles {
+        let Some(name) = prof.get("name").and_then(|n| n.as_str()) else {
+            continue;
+        };
+        let Some(pid) = person_id(name, &p.user_name) else {
+            continue;
+        };
+        for e in prof.get("emails").and_then(|e| e.as_array()).into_iter().flatten() {
+            if let Some(a) = e.as_str().map(|a| a.trim().to_lowercase()).filter(|a| a.contains('@')) {
+                tx.execute(
+                    "INSERT OR IGNORE INTO person_emails(person_id, email) VALUES (?1, ?2)",
+                    params![pid, a],
+                )?;
+            }
+        }
+    }
+    tx.commit()?;
+    ix.set_meta("person_emails_stamp", &now)?;
+    Ok(true)
 }
 
 /// Empties the index and builds it again from the files.
@@ -943,7 +1098,7 @@ pub fn rebuild(ix: &Index, p: &Paths) -> Result<SyncReport> {
 fn refresh_people(ix: &Index) -> Result<()> {
     ix.conn.execute_batch(
         "DELETE FROM people;
-         INSERT INTO people(person_id, name, is_me, meetings, talk_ms, first_ms, last_ms)
+         INSERT INTO people(person_id, name, is_me, meetings, talk_ms, first_ms, last_ms, email)
          SELECT sp.person_id,
                 (SELECT sp2.speaker FROM source_people sp2 JOIN sources s2 ON s2.id = sp2.source_id
                   WHERE sp2.person_id = sp.person_id ORDER BY s2.started_ms DESC LIMIT 1),
@@ -951,7 +1106,8 @@ fn refresh_people(ix: &Index) -> Result<()> {
                 count(DISTINCT sp.source_id),
                 sum(sp.talk_ms),
                 min(s.started_ms),
-                max(s.started_ms)
+                max(s.started_ms),
+                (SELECT pe.email FROM person_emails pe WHERE pe.person_id = sp.person_id ORDER BY pe.rowid LIMIT 1)
            FROM source_people sp JOIN sources s ON s.id = sp.source_id
           WHERE sp.person_id IS NOT NULL
           GROUP BY sp.person_id;",

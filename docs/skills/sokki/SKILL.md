@@ -41,19 +41,27 @@ sokki db schema                  # tables and views with their columns
 sokki sql "SELECT …" [--json]    # one read-only statement; or: sqlite3 -readonly "$(sokki db path)" "SELECT …"
 ```
 
-Views: `meetings` (id, cite, title, started_at, duration_s, app, note_path), `turns` (meeting_id, cite,
-start_ms, end_ms, at_ms, speaker, person_id, name_confirmed, channel, text), `tasks` (meeting_id, text,
-owner, owner_person_id, status, evidence_quote), `decisions`, `own_notes` (meeting_id, typed, text),
-`meeting_people` (meeting_id, speaker, person_id, is_me, channel, talk_ms), `hook_items`; tables `dictations` (at, target_app, raw, cleaned) and `people` (person_id, name, meetings,
-talk_ms). Full text: `segments_fts` (whole words, `vertrag*` for a prefix) and `segments_tri` (parts of
-compounds), joined on `turns.segment_id = <table>.rowid`.
+Views: `meetings` (id, cite, title, started_at, duration_s, app, note_path, calendar_title, series_id,
+agenda), `turns` (meeting_id, cite, start_ms, end_ms, at_ms, speaker, person_id, name_confirmed, channel,
+text), `tasks` (meeting_id, text, owner, owner_person_id, status, evidence_quote, due_date, due_text),
+`decisions`, `own_notes` (meeting_id, typed, text), `meeting_people` (meeting_id, speaker, person_id,
+is_me, channel, talk_ms), `meeting_invitees` (meeting_id, name, email, person_id, is_organizer, status,
+spoke), `hook_items`; tables `dictations` (at, target_app, raw, cleaned), `people` (person_id, name,
+meetings, talk_ms, email) and `events` (the calendar event). Full text: `segments_fts` (whole words,
+`vertrag*` for a prefix) and `segments_tri` (parts of compounds), joined on
+`turns.segment_id = <table>.rowid`.
 
 ```sql
 SELECT t.cite, t.speaker, t.text FROM segments_tri JOIN turns t ON t.segment_id = segments_tri.rowid
  WHERE segments_tri MATCH 'vertrag' ORDER BY bm25(segments_tri) LIMIT 10;
 SELECT meeting_started_at, text FROM tasks WHERE owner_person_id = 'me' AND status = 'open';
 SELECT at, coalesce(cleaned, raw) FROM dictations WHERE target_app = 'Mail' ORDER BY at_ms DESC LIMIT 20;
+SELECT due_date, owner, text FROM tasks WHERE status = 'open' AND due_date <= date('now', '+7 days') ORDER BY due_date;
+SELECT name, email, spoke FROM meeting_invitees WHERE meeting_id = '<id>';
 ```
+
+`sokki tasks --due-by 7d` lists open tasks due within a week. Speaker names in older meetings are filled
+in by Sokki itself (known voices, the guest list); "Speaker 2" left means nobody knows that voice yet.
 
 ## Write back (hooks)
 

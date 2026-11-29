@@ -92,6 +92,7 @@ fn memory_env() -> Result<memory::Env> {
             meetings_dir: paths::meetings_dir(),
             history_db: None,
             user_name: cfg.meetings.user_name.clone(),
+            voice_profiles: Some(paths::voice_profiles()),
         },
         audit_log: paths::data_dir().join("agent-access.log"),
     })

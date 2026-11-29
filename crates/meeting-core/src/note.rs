@@ -432,8 +432,8 @@ pub struct SegmentLine {
     pub track: TrackKind,
     /// "s1", "s2", … in order of first appearance of (track, speaker).
     pub speaker_id: String,
-    /// The speaker's name when the note was written; a rename changes the
-    /// note, not this.
+    /// The speaker's name; a rename changes it here too
+    /// ([`rename_in_segment_lines`]). `speaker_id` stays.
     pub speaker: String,
 }
 
@@ -475,6 +475,35 @@ pub fn write_segment_lines(dir: &Path, t: &Transcript) -> Result<PathBuf> {
     std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
     std::fs::rename(&tmp, &path)?;
     Ok(path)
+}
+
+/// Renames speaker `from` to `to` in `dir`'s [`SEGMENTS_FILE`], if there is
+/// one. Returns how many lines changed.
+pub fn rename_in_segment_lines(dir: &Path, from: &str, to: &str) -> Result<usize> {
+    let path = dir.join(SEGMENTS_FILE);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Ok(0);
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut changed = 0;
+    for raw in text.lines().filter(|l| !l.trim().is_empty()) {
+        match serde_json::from_str::<SegmentLine>(raw) {
+            Ok(mut line) if line.speaker == from => {
+                line.speaker = to.to_string();
+                changed += 1;
+                out.push_str(&serde_json::to_string(&line)?);
+            }
+            // Lines of others, and lines a newer Sokki wrote, as they are.
+            _ => out.push_str(raw),
+        }
+        out.push('\n');
+    }
+    if changed > 0 {
+        let tmp = dir.join(format!("{SEGMENTS_FILE}.tmp"));
+        std::fs::write(&tmp, out).with_context(|| format!("writing {}", tmp.display()))?;
+        std::fs::rename(&tmp, &path)?;
+    }
+    Ok(changed)
 }
 
 /// `**[mm:ss] Speaker:** text`, consecutive segments of one speaker joined
@@ -849,6 +878,18 @@ mod tests {
             .collect();
         assert_eq!(back, lines);
         assert!(!text.contains("Hallo"), "no transcript text in the sidecar");
+        // A rename reaches the sidecar; the speaker id stays.
+        let who = back[1].speaker.clone();
+        assert_eq!(rename_in_segment_lines(&dir, &who, "Lena Probe").unwrap(), 1);
+        let renamed: Vec<SegmentLine> = std::fs::read_to_string(dir.join(SEGMENTS_FILE))
+            .unwrap()
+            .lines()
+            .map(|l| serde_json::from_str(l).unwrap())
+            .collect();
+        assert_eq!(renamed[1].speaker, "Lena Probe");
+        assert_eq!(renamed[1].speaker_id, "s2");
+        assert_eq!(renamed[0], back[0]);
+        assert_eq!(rename_in_segment_lines(&dir, "Nobody", "X").unwrap(), 0);
         let _ = std::fs::remove_dir_all(dir);
     }
 

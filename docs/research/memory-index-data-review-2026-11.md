@@ -96,3 +96,12 @@ Sources: `voice-profiles.json`, `meetings/*/speakers.json` and
 `invitees.json` on Robin's Mac (read-only Python, cosine like
 `diarize::VoiceProfiles::identify`); `crates/sokki-index/examples/due_eval.rs`
 on `sokki sql` output. Numbers only.
+
+**Run on Robin's Mac (Sokki 0.2.57, 29 Nov 2026):** "Older meetings: 43
+checked, 1 calendar event(s) kept, speakers named: 30 by voice, 0 from the
+call app, 0 from the guest list, in 23 meeting(s), 3885 ms"; a second start
+named nobody. 27 "Speaker N" are left. The calendar returned no event for 8
+meetings that had a saved guest list (their events are no longer in it), so
+the index now reads `invitees.json` when there is no `event.json`: on a copy
+of the data, 11 meetings with guests instead of 3 (31 guests, 15 of whom
+spoke).

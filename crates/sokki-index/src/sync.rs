@@ -40,6 +40,10 @@ pub struct Paths {
 
 /// The meeting's calendar event, next to its audio (the Mac app writes it).
 pub const EVENT_FILE: &str = "event.json";
+/// The guest list the Mac app saved (`[{name, email, is_me}]`). Read when
+/// there is no `event.json`: some events are no longer in the calendar
+/// (8 of 11 lists on Robin's Mac, 29 Nov 2026) but their guests are known.
+pub const INVITEES_FILE: &str = "invitees.json";
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SyncReport {
@@ -155,6 +159,7 @@ fn meeting_fingerprint(p: &Paths, r: &Record, note: &Path) -> String {
         &stamp(&dir.join(SEGMENTS_FILE)),
         &stamp(&dir.join(ITEMS_FILE)),
         &stamp(&dir.join(EVENT_FILE)),
+        &stamp(&dir.join(INVITEES_FILE)),
         &r.started_at,
         &format!("{:.1}", r.duration_s),
         r.source_app.as_deref().unwrap_or(""),
@@ -377,6 +382,8 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
     )?;
     if let Some(event) = read_event(&dir) {
         index_event(&tx, &source, &event, &p.user_name)?;
+    } else if let Some(list) = read_invitees(&dir) {
+        index_guests(&tx, &source, &list, None, &p.user_name)?;
     }
     let said_on = meeting_day(&r.started_at);
     let mut ord = 0i64;
@@ -1013,6 +1020,26 @@ fn index_event(
             guests.insert(0, o);
         }
     }
+    let guests: Vec<serde_json::Value> = guests.into_iter().cloned().collect();
+    index_guests(tx, source, &guests, organizer_email.as_deref(), user_name)
+}
+
+/// `invitees.json`, if the meeting has a non-empty one.
+fn read_invitees(dir: &Path) -> Option<Vec<serde_json::Value>> {
+    std::fs::read_to_string(dir.join(INVITEES_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<serde_json::Value>>(&t).ok())
+        .filter(|l| !l.is_empty())
+}
+
+/// The guests' rows. Rooms and resources are no guests; one row per address.
+fn index_guests(
+    tx: &rusqlite::Transaction,
+    source: &str,
+    guests: &[serde_json::Value],
+    organizer_email: Option<&str>,
+    user_name: &str,
+) -> Result<()> {
     let mut ord = 0i64;
     let mut seen: HashSet<String> = HashSet::new();
     for g in guests {
@@ -1032,6 +1059,9 @@ fn index_event(
                 continue;
             }
         }
+        if name.is_none() && email.is_none() {
+            continue;
+        }
         let is_me = g.get("is_me").and_then(|v| v.as_bool()).unwrap_or(false);
         tx.execute(
             "INSERT INTO invitees(source_id, ord, name, email, name_person_id, is_me, is_organizer, status)
@@ -1043,7 +1073,7 @@ fn index_event(
                 email,
                 name.as_deref().and_then(|n| person_id(n, user_name)),
                 is_me,
-                email.is_some() && email == organizer_email,
+                email.is_some() && email.as_deref() == organizer_email,
                 g.get("status").and_then(|v| v.as_str()),
             ],
         )?;

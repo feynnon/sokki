@@ -198,6 +198,14 @@ pub fn write(root: &Path) -> Result<()> {
             "series_id": "fixture-series-druckerei",
         }))?,
     )?;
+    // A guest list whose event is no longer in the calendar.
+    std::fs::write(
+        meetings.join(MEETINGS[1]).join("invitees.json"),
+        serde_json::to_string(&json!([
+            { "name": "Ich", "email": "ich@example.com", "is_me": true },
+            { "name": "Tom Muster", "email": "tom@example.org", "is_me": false },
+        ]))?,
+    )?;
     std::fs::write(
         root.join("test-calendar.json"),
         serde_json::to_string_pretty(&json!([{

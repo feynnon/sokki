@@ -180,6 +180,13 @@ fn the_index_commands_answer_in_json() {
         ],
         "the room is no guest; {inv}"
     );
+    // A saved guest list without its event: guests, no calendar title.
+    let saved = json(&sokki(&root, &["sql", "SELECT m.calendar_title, i.name, i.email, i.spoke FROM meetings m JOIN meeting_invitees i ON i.meeting_id = m.id WHERE m.title = 'Herbstaktion' ORDER BY i.name", "--json"], None));
+    assert_eq!(saved["rows"].as_array().unwrap().len(), 2, "{saved}");
+    assert!(saved["rows"][0]["calendar_title"].is_null());
+    assert_eq!(saved["rows"][1]["name"], "Tom Muster");
+    assert_eq!(saved["rows"][1]["email"], "tom@example.org");
+    assert_eq!(saved["rows"][1]["spoke"], 1);
     // An address from the voice profiles on the person.
     let jana = json(&sokki(&root, &["sql", "SELECT email FROM people WHERE person_id = 'jana-beispiel'", "--json"], None));
     assert_eq!(jana["rows"][0]["email"], "jana@example.com");

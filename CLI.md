@@ -129,7 +129,7 @@ version may add some.
 | `hook_items` | item a hook added | `item_id`, `meeting_id`, `kind`, `text`, `owner`, `evidence_ms`, `evidence_quote`, `quote_verified`, `added_by` |
 | `own_notes` | line of own notes | `segment_id`, `meeting_id`, `line`, `start_ms`, `typed` (1: the person's line, 0: Sokki's addition), `text` |
 | `meeting_people` | speaker in a meeting | `meeting_id`, `meeting_title`, `meeting_started_at`, `speaker`, `speaker_id`, `person_id`, `is_me`, `channel`, `name_confirmed`, `talk_ms` |
-| `meeting_invitees` | guest of a meeting's calendar event | `meeting_id`, `meeting_title`, `meeting_started_at`, `name`, `email`, `person_id` (the person with that address, else the name's), `is_me`, `is_organizer`, `status` (`accepted`, `declined`, …), `spoke` (1: the person is a speaker in it) |
+| `meeting_invitees` | guest of a meeting's calendar event (or of its saved guest list, when the event is no longer in the calendar) | `meeting_id`, `meeting_title`, `meeting_started_at`, `name`, `email`, `person_id` (the person with that address, else the name's), `is_me`, `is_organizer`, `status` (`accepted`, `declined`, …), `spoke` (1: the person is a speaker in it) |
 | `dictations` (table) | dictation | `source_id` (`d:<n>`), `history_id`, `at`, `at_ms`, `target_app`, `raw`, `cleaned`, `language` |
 | `people` (table) | person who spoke | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms`, `email` |
 | `events` (table) | a meeting's calendar event | `source_id` (`m:<id>`), `title`, `start_ms`, `end_ms`, `series_id`, `url`, `location`, `agenda`, `organizer`, `account` |

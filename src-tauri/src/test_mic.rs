@@ -34,7 +34,7 @@
 //! second, and logs whether each window came up. The window is built hidden,
 //! so nothing shows on the developer's screen.
 //!
-//! `SOKKI_TEST_CALL_ENDS=<hand|prompt|keep>` (`scripts/test-call-end.sh`,
+//! `SOKKI_TEST_CALL_ENDS=<hand|prompt|keep|resume>` (`scripts/test-call-end.sh`,
 //! with `SOKKI_TEST_MEETING=1`) simulates a Zoom call that starts and, 8 s
 //! after the recording, ends: the recording is started by hand during the
 //! call ("hand"), from the prompt ("prompt"), or by hand and kept with "Keep
@@ -371,14 +371,27 @@ fn drive_call_end(app: &tauri::AppHandle, mode: &str) {
             prompt::answer("keep".to_string());
         });
     }
+    // As the watcher sends it: `Released` on the first poll without the
+    // mic, `Ended` 20 s later (`end_after`); "resume" takes the mic back
+    // 2 s after letting go, as a reconnect would.
     let ended = Instant::now();
-    crate::meeting::detect::simulate(
-        app,
-        MeetingEvent::Ended {
-            app: call,
-            after: Duration::from_secs(11),
-        },
-    );
+    crate::meeting::detect::simulate(app, MeetingEvent::Released { app: call.clone() });
+    let (handle, later, resume) = (app.clone(), call.clone(), mode == "resume");
+    std::thread::spawn(move || {
+        if resume {
+            std::thread::sleep(Duration::from_secs(2));
+            crate::meeting::detect::simulate(&handle, MeetingEvent::Resumed { app: later });
+            return;
+        }
+        std::thread::sleep(Duration::from_secs(20));
+        crate::meeting::detect::simulate(
+            &handle,
+            MeetingEvent::Ended {
+                app: later,
+                after: Duration::from_secs(11),
+            },
+        );
+    });
     while ended.elapsed() < Duration::from_secs(30) {
         if manager().active_id().as_deref() != Some(id.as_str()) {
             info!(

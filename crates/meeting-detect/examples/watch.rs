@@ -38,6 +38,8 @@ fn main() {
         MeetingEvent::Ended { app, after } => {
             println!(">>> ENDED    {} after {}s", app.label(), after.as_secs())
         }
+        MeetingEvent::Released { app } => println!(">>> RELEASED {}", app.label()),
+        MeetingEvent::Resumed { app } => println!(">>> RESUMED  {}", app.label()),
     })
     .expect("spawn watcher");
 

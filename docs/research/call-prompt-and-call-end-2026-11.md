@@ -45,3 +45,49 @@ why from the logs, fix both, test without a person.
 ## Designs not picked (removed from the canvas, 29 Nov 2026)
 
 Robin (27 Nov 2026): "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!" Built 1 (sender line with Sokki's mark and name, like a macOS notification; 0.2.35). Not picked: 2 (large app icon), 3 (header line with the name), 4 ("Sokki fragt …" as the title). A smaller call window (Popup-Klein, Popup-Familie) is still open on the canvas.
+
+## Recording still stops too late (2026-11-30)
+
+**Task** (Robin, 2026-11-30, 0.2.60): two calls that Sokki was meant to
+stop with the call were stopped by hand. Find out how long they ran on,
+whether Sokki keeps the call app's mic busy, and make the stop come within a
+few seconds.
+
+Sources: `~/Library/Logs/org.sokki.app/sokki.log` (UTC), the meetings'
+`system.flac` and `mic.flac` (RMS per second over the last 40 s, ffmpeg
+`astats`; numbers only).
+
+| Call | Call audio ended | App let go of the mic | Stopped by hand | Watcher `Ended` | Stop as designed |
+|---|---|---|---|---|---|
+| Google Meet in Chrome | 09:52:42 (exact zeros) | ≈09:52:43 | 09:52:57 (+14 s) | 09:53:04 | ≈09:53:24 (+41 s) |
+| Slack huddle | 09:58:38 (exact zeros) | ≈09:58:39 | 09:58:42 (+4 s) | 09:58:59 | ≈09:59:19 (+41 s) |
+
+- "Let go of the mic" = first sighting + `after` from the `Ended` line
+  (Chrome 6746.5 s, Slack 334.9 s), within one 2 s poll.
+- Audio: Meet's system track had speech until 14 s before the hand stop,
+  then 7 s of exact zeros, then only a low tail (−78 to −110 dB, one second
+  at −30 dB while the Slack huddle came in); the mic was quiet (−55 to
+  −65 dB) for those 14 s. Slack: speech until 3–4 s before the hand stop,
+  then exact zeros.
+- Sokki doesn't keep the call app's mic busy: detection is per process
+  (Sokki's own pid excluded), and both apps let go of the mic while Sokki
+  still recorded. The always-on auto-meeting mic is Sokki's process too.
+- Meet in Chrome lets go of the mic within about a second of leaving, with
+  the tab still open (its title changed at 09:52:44). Slack lets go when
+  the huddle is left.
+- So detection worked; the design was too slow. Nothing showed for the
+  first 20 s (`end_after`), then the "call ended" window waited 20 s more.
+  Robin stopped by hand long before.
+
+**Fix:** the watcher reports `Released` on the first poll without the mic
+and `Resumed` if the app takes it back within `end_after`
+(`crates/meeting-detect/src/watcher.rs`). On `Released` the "call ended"
+window comes at once and the recording stops 8 s later without an answer
+(`END_ASK`, `meeting/detect.rs`); `Resumed` withdraws it. Worst case
+≈10 s from leaving to stopped (2 s poll + 8 s). A call that takes the mic
+back after Sokki stopped is asked about again ("record this call?"). Every
+end that doesn't stop says why in the log (`no stop: nothing records`,
+`… belongs to no call …`, `… belongs to the … call`).
+
+Not tuned on real reconnects yet: the logs still hold none within a call.
+Test: `scripts/test-call-end.sh` (hand, prompt, keep, resume).

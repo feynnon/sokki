@@ -2,16 +2,18 @@
 # A recording ends with its call (src-tauri/src/meeting/detect.rs), tested
 # without a person or a real call in a test app, which never touches
 # Robin's Sokki. The app simulates a Zoom call that starts and, 8 s after
-# the recording, ends; the "call ended" window is built hidden.
+# the recording, lets go of the mic; the "call ended" window is built hidden.
 #
 #   TEST_ID=org.sokki.test.prompt TEST_NAME="Sokki Test Prompt" scripts/test-dictation.sh --build
 #   TEST_ID=org.sokki.test.prompt TEST_NAME="Sokki Test Prompt" scripts/test-call-end.sh [modes]
 #
-# Modes (default all three): "hand" (started in Sokki during the call),
+# Modes (default all four): "hand" (started in Sokki during the call),
 # "prompt" (started from the call prompt), "keep" (started by hand, "Keep
-# recording" clicked when the call ends). Expected: hand and prompt stop
-# about 20 s after the call ended, keep still records. Exit code 0 when all
-# match. Made-up silence only; nothing reaches a chat or a call app.
+# recording" clicked when the call ends), "resume" (the call app takes the
+# mic back 2 s after letting go, as a reconnect). Expected: hand and prompt
+# stop about 8 s after the call app let go of the mic (before 2026-11-30:
+# about 40 s), keep and resume still record. Exit code 0 when all match.
+# Made-up silence only; nothing reaches a chat or a call app.
 set -euo pipefail
 
 ID="${TEST_ID:-org.sokki.test}"
@@ -21,7 +23,7 @@ DATA="$HOME/Library/Application Support/$ID"
 LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
-MODES="${*:-hand prompt keep}"
+MODES="${*:-hand prompt keep resume}"
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -74,11 +76,11 @@ for MODE in $MODES; do
     grep -qE "Test mode: call end \($MODE\): (stopped|still recording|nothing)" "$WORK/log.txt" && break
   done
   sleep 1
-  grep -E "Test mode: call end|records the .* call|call ended|kept recording|Meeting stop via call" "$WORK/log.txt" || true
+  grep -E "Test mode: call end|records the .* call|call ended|let go of|took the microphone|no stop:|kept recording|Meeting stop via call" "$WORK/log.txt" || true
   { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
   TAILPID=""
   case "$MODE" in
-    keep) WANT="still recording" ;;
+    keep | resume) WANT="still recording" ;;
     *) WANT="stopped" ;;
   esac
   if grep -qE "Test mode: call end \($MODE\): $WANT" "$WORK/log.txt"; then

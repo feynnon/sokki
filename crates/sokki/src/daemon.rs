@@ -319,6 +319,13 @@ impl Daemon {
                     id: app.id.to_string(),
                 });
             }
+            // The end comes with `Ended`, after the grace period.
+            Msg::Detect(MeetingEvent::Released { app }) => {
+                log::info!("Call let go of the mic: {}", label(&app));
+            }
+            Msg::Detect(MeetingEvent::Resumed { app }) => {
+                log::info!("Call took the mic back: {}", label(&app));
+            }
             Msg::WorkerLine(id, v) => {
                 if let Some(stage) = v["stage"].as_str() {
                     self.processing = Some(Processing {

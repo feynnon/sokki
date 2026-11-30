@@ -29,6 +29,16 @@ pub enum MeetingEvent {
     /// from the first poll that saw it to the first poll that no longer
     /// did (the grace period is not included).
     Ended { app: MeetingApp, after: Duration },
+    /// The app from the matching `Started` let go of the mic, seen on this
+    /// observation. `Ended` follows after [`WatcherConfig::end_after`]
+    /// unless it takes the mic back first (then `Resumed`). Lets a host
+    /// react within a poll of the call ending instead of after the grace
+    /// period (2026-11-30: Meet and Slack let go of the mic within ~2 s of
+    /// leaving, `Ended` came 20 s later).
+    Released { app: MeetingApp },
+    /// The app took the mic back within the grace period after `Released`:
+    /// the same call goes on, no `Ended` follows for it.
+    Resumed { app: MeetingApp },
 }
 
 /// Timing knobs.
@@ -174,18 +184,24 @@ impl Detector {
                     app: cur.clone(),
                     since,
                 },
-                None => self.releasing(app, since, now, now, apps, &mut events),
+                None => {
+                    events.push(MeetingEvent::Released { app: app.clone() });
+                    self.releasing(app, since, now, now, apps, &mut events)
+                }
             },
             DetectorState::Releasing {
                 app,
                 since,
                 released_at,
             } => match find(apps, app.id) {
-                // Back within the grace window: same meeting, no event.
-                Some(cur) => DetectorState::Active {
-                    app: cur.clone(),
-                    since,
-                },
+                // Back within the grace window: same meeting, no `Ended`.
+                Some(cur) => {
+                    events.push(MeetingEvent::Resumed { app: cur.clone() });
+                    DetectorState::Active {
+                        app: cur.clone(),
+                        since,
+                    }
+                }
                 None => self.releasing(app, since, released_at, now, apps, &mut events),
             },
         };
@@ -715,9 +731,22 @@ mod tests {
         assert!(matches!(events.as_slice(), [MeetingEvent::Started { .. }]));
     }
 
+    /// Only `Started` and `Ended`: what the debounce tests are about.
+    fn is_start_or_end(e: &MeetingEvent) -> bool {
+        matches!(e, MeetingEvent::Started { .. } | MeetingEvent::Ended { .. })
+    }
+
+    /// [`run_all`], `Started` and `Ended` only.
+    fn run(script: &[(u64, &[&'static str])]) -> Vec<(u64, MeetingEvent)> {
+        run_all(script)
+            .into_iter()
+            .filter(|(_, e)| is_start_or_end(e))
+            .collect()
+    }
+
     /// Run a script of (seconds since start, apps holding the mic) through
     /// a default-config detector; return (time, event) pairs.
-    fn run(script: &[(u64, &[&'static str])]) -> Vec<(u64, MeetingEvent)> {
+    fn run_all(script: &[(u64, &[&'static str])]) -> Vec<(u64, MeetingEvent)> {
         let t0 = Instant::now();
         let mut d = Detector::new(WatcherConfig::default());
         let mut out = Vec::new();
@@ -780,6 +809,36 @@ mod tests {
         );
     }
 
+    /// 2026-11-30: Meet and Slack let go of the mic within ~2 s of leaving
+    /// the call, but `Ended` came only 20 s later and the recording ran on
+    /// (stopped by hand after 14 s and 4 s). `Released` comes on the first
+    /// poll without the mic, `Resumed` when it comes back in the grace
+    /// period.
+    #[test]
+    fn release_and_resume_are_reported_at_once() {
+        let mut script = every2(0, 100, &["zoom"]);
+        script.extend(every2(102, 114, &[])); // 12 s gap < 20 s
+        script.extend(every2(116, 200, &["zoom"]));
+        script.extend(every2(202, 260, &[]));
+        assert_eq!(
+            run_all(&script),
+            vec![
+                (4, started("zoom")),
+                (102, MeetingEvent::Released { app: app("zoom") }),
+                (116, MeetingEvent::Resumed { app: app("zoom") }),
+                (202, MeetingEvent::Released { app: app("zoom") }),
+                (222, ended("zoom", 202)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_blip_before_started_is_never_released() {
+        let mut script = every2(0, 2, &["zoom"]);
+        script.extend(every2(4, 60, &[]));
+        assert!(run_all(&script).is_empty());
+    }
+
     #[test]
     fn long_release_ends_exactly_once() {
         let mut script = every2(0, 60, &["zoom"]);
@@ -836,7 +895,13 @@ mod tests {
         });
         let t0 = Instant::now();
         assert_eq!(d.observe(t0, &[app("zoom")]), vec![started("zoom")]);
-        assert_eq!(d.observe(t0 + S, &[]), vec![ended("zoom", 1)]);
+        assert_eq!(
+            d.observe(t0 + S, &[]),
+            vec![
+                MeetingEvent::Released { app: app("zoom") },
+                ended("zoom", 1)
+            ]
+        );
         assert_eq!(d.state(), &DetectorState::Idle);
     }
 
@@ -923,7 +988,10 @@ mod tests {
             .map(|(t, e)| match e {
                 MeetingEvent::Started { app } => (*t, "started", app.id),
                 MeetingEvent::Ended { app, .. } => (*t, "ended", app.id),
+                MeetingEvent::Released { app } => (*t, "released", app.id),
+                MeetingEvent::Resumed { app } => (*t, "resumed", app.id),
             })
+            .filter(|(_, kind, _)| matches!(*kind, "started" | "ended"))
             .collect()
     }
 
@@ -941,7 +1009,7 @@ mod tests {
             ids(&events),
             vec![(4, "started", "zoom"), (62, "ended", "zoom")]
         );
-        match &events[1].1 {
+        match &events.last().unwrap().1 {
             MeetingEvent::Ended { after, .. } => assert_eq!(*after, Duration::from_secs(42)),
             e => panic!("{e:?}"),
         }
@@ -1037,7 +1105,7 @@ mod tests {
             ids(&events),
             vec![(3, "started", "zoom"), (120, "ended", "zoom")]
         );
-        match &events[1].1 {
+        match &events.last().unwrap().1 {
             MeetingEvent::Ended { after, .. } => assert_eq!(*after, S * 100),
             e => panic!("{e:?}"),
         }
@@ -1128,8 +1196,10 @@ mod tests {
         })
         .unwrap();
         let first = rx.recv_timeout(Duration::from_secs(5)).unwrap();
+        let released = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         let second = rx.recv_timeout(Duration::from_secs(5)).unwrap();
         assert!(matches!(first, MeetingEvent::Started { ref app } if app.id == "zoom"));
+        assert!(matches!(released, MeetingEvent::Released { ref app } if app.id == "zoom"));
         assert!(matches!(second, MeetingEvent::Ended { ref app, .. } if app.id == "zoom"));
         assert!(!*stopped.lock().unwrap());
         w.stop();

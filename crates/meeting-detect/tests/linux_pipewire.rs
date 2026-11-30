@@ -192,6 +192,10 @@ fn watcher_reports_a_call_and_sleeps_when_idle() {
     }
     stop(zoom);
     match rx.recv_timeout(Duration::from_secs(5)).unwrap() {
+        MeetingEvent::Released { app } => assert_eq!(app.id, "zoom"),
+        e => panic!("{e:?}"),
+    }
+    match rx.recv_timeout(Duration::from_secs(5)).unwrap() {
         MeetingEvent::Ended { app, after } => {
             assert_eq!(app.id, "zoom");
             assert!(after < Duration::from_secs(3), "{after:?}");

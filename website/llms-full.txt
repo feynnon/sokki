@@ -1,6 +1,6 @@
 # Sokki: full facts
 
-> Sokki is a free, open-source Mac app for dictation and meeting notes. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
+> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
 Facts as of release 0.2.39 (27 Nov 2026). Each fact names where it can be checked. Planned work is marked as planned.

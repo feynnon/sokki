@@ -3,10 +3,12 @@
      GitHub uploads it and inserts a https://github.com/user-attachments/assets/… URL.
      Put that URL on its own line here, in place of the <p> with hero.png below. -->
 <p align="center">
-  <img src="docs/assets/hero.png" alt="Sokki. Every word. Yours." width="100%">
+  <img src="docs/assets/hero.png" alt="Sokki. Everything you say and type, on your Mac." width="100%">
 </p>
 
-<h3 align="center">Dictation and meeting notes, on your Mac.<br>Local. Free forever. Open source.</h3>
+<h3 align="center">Everything you say and type, on your Mac.<br>Local, free, open source.</h3>
+
+<p align="center">Dictation, meeting notes and autocorrect.</p>
 
 <p align="center">
   <a href="https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip"><img src="docs/assets/download-mac.svg" alt="Download for Mac" width="280"></a>
@@ -18,7 +20,9 @@
 
 ---
 
-**Sokki at a glance.** Free, no paid tier. MIT. macOS 14.2+ on Apple silicon. No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
+**Why Sokki exists.** Superwhisper puts Parakeet, a free open model, behind its $8.49-a-month Pro plan, though it runs on your own Mac. Local models should cost nothing. So I built Sokki: dictation, meeting notes and autocorrect in one app, free and open source for good. – Robin
+
+**Sokki at a glance.** Free, no paid tier. MIT. macOS 14.2+ on Apple silicon. No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
 
 ## How it differs
 
@@ -28,7 +32,11 @@
 
 ## Speak anywhere.
 
-Hold a key, talk, let go. The text lands at your cursor, in any app. 25 languages.
+Hold a key, talk, let go. The text lands at your cursor, in any app. The built-in language model drops the ums and adds paragraphs and lists. 25 languages.
+
+## Typos, fixed.
+
+Sokki fixes typos as you type, in the apps macOS leaves alone: Chrome, Slack, Notion, Claude. Backspace undoes a fix. Off until you turn it on.
 
 ## Asks before it records.
 

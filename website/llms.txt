@@ -1,6 +1,6 @@
 # Sokki
 
-> Sokki is a free, open-source Mac app for dictation and meeting notes. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
+> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
 
 Facts as of release 0.2.39 (27 Nov 2026). Everything below describes the current release; planned work is marked as such.
 
@@ -9,6 +9,7 @@ Facts as of release 0.2.39 (27 Nov 2026). Everything below describes the current
 - Privacy: audio, transcripts, notes and named voices stay on the Mac. No account. Usage reports are off unless turned on. Cloud models (Claude, GPT, OpenRouter) are used only if the user picks one with their own API key.
 - Dictation: hold a shortcut, speak, release; the text is typed at the cursor in any app. 25 languages with NVIDIA Parakeet; Whisper and other models for more.
 - Meetings: when Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once, then records the microphone and the call as two tracks, removes echo, detects speakers, and writes a Markdown note with summary, decisions, tasks with owners and the full transcript. A 20-minute call is ready about 3 minutes after it ends on an M-series Mac.
+- Autocorrect: fixes typos as you type in apps where macOS doesn't, such as Chrome and Slack; Backspace undoes a fix. Off until turned on.
 - Speaker names: name a voice once; Sokki recognises it in later meetings.
 - Summaries: Gemma 4 E4B, built in and run on the Mac (5.1 GB download). Or Ollama, or a cloud model with the user's own key.
 - Command line: `sokki transcribe`, `sokki ask`, `sokki search`, `sokki sql`, `sokki config` and more, with JSON output for agents.

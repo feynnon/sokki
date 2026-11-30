@@ -1085,7 +1085,19 @@
     "wordSave": "保存",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 今後",
-    "wordEdit": "編集 …"
+    "wordEdit": "編集",
+    "wordTagNew": "新しい単語",
+    "wordTagTypo": "入力ミス？",
+    "wordTagEnglish": "英語のつづり",
+    "wordTypo": "どちらの意味？",
+    "wordKnown": "既知の単語",
+    "wordAsTyped": "入力どおり",
+    "wordEnglish": "英語の表記",
+    "wordAmerican": "アメリカ式",
+    "wordBritish": "イギリス式",
+    "wordTypoFixed": "今後 Sokki は <x>{{word}}</x> → <b>{{long}}</b> に直します",
+    "wordEnglishSetAmerican": "今後はアメリカ英語：<x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "今後はイギリス英語：<x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} が1個のショートカットをブロックしている可能性があります",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "候補",
       "abbreviationsNote": "Sokki が入力ミスを直すアプリで、スペースや句読点のあとに展開します。直後のバックスペースで略語に戻ります。",
       "makeAbbreviation": "{{word}} を略語にする",
-      "addButton": "追加"
+      "addButton": "追加",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "あなたのデータ",

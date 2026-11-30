@@ -1085,7 +1085,19 @@
     "wordSave": "Зберегти",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, відтепер",
-    "wordEdit": "Змінити …"
+    "wordEdit": "Змінити",
+    "wordTagNew": "Нове слово",
+    "wordTagTypo": "Друкарська помилка?",
+    "wordTagEnglish": "Англійське написання",
+    "wordTypo": "Що ти маєш на увазі?",
+    "wordKnown": "відоме слово",
+    "wordAsTyped": "як набрано",
+    "wordEnglish": "Писати англійською як",
+    "wordAmerican": "Американська",
+    "wordBritish": "Британська",
+    "wordTypoFixed": "Sokki тепер виправляє <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "Тепер американська англійська: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Тепер британська англійська: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може блокувати 1 комбінацію клавіш",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Пропозиції",
       "abbreviationsNote": "Розгортається після пробілу чи розділового знака в застосунках, де Sokki виправляє помилки. Backspace одразу після повертає скорочення.",
       "makeAbbreviation": "Зробити {{word}} скороченням",
-      "addButton": "Додати"
+      "addButton": "Додати",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Ваші дані",

@@ -28,7 +28,7 @@ use std::time::Duration;
 use tauri::{AppHandle, Emitter, Manager};
 
 use crate::overlay::{self, WordPill};
-use crate::settings::{self, Abbreviation, AppSettings};
+use crate::settings::{self, Abbreviation, AppSettings, EnglishSpelling, TypoFix};
 
 /// ⌃⌥W adds the offered word while its pill shows.
 const W_KEY: u16 = 13;
@@ -377,9 +377,29 @@ fn check_typed(app: &AppHandle, word: &str) {
         s.spoken_languages.clone()
     };
 
-    // a word written the British and the American way: counted, never offered
-    if let Some(other) = english_form(word, &spoken, &known, &guesses) {
-        note_two_ways(app, word, &other);
+    // a word written the British and the American way: counted, never offered. The first
+    // time both spellings were typed, the pill asks once which English to write (Robin,
+    // 30.11.2026: "it should ask whether to set US or british english, and keep that").
+    // only pairs Sokki can rewrite (no German word in them), so the answer always works
+    if let Some((us, gb)) = english_pair(word, &spoken, &known, &guesses)
+        .filter(|(us, gb)| english_pairs().contains(&(us.to_lowercase(), gb.to_lowercase())))
+    {
+        let other = if word.eq_ignore_ascii_case(&us) {
+            &gb
+        } else {
+            &us
+        };
+        if let Some((mine, theirs)) = note_two_ways(app, word, other) {
+            if s.english_spelling.is_none() {
+                let counts = if word.eq_ignore_ascii_case(&us) {
+                    (mine, theirs)
+                } else {
+                    (theirs, mine)
+                };
+                ask_english(app, &us, &gb, counts);
+                return;
+            }
+        }
     }
     match spelling(word, &spoken, &known) {
         Spelling::Known => return,
@@ -416,33 +436,331 @@ fn check_typed(app: &AppHandle, word: &str) {
         }
         o.insert(key);
     }
-    let shown = overlay::show_word_pill(
-        app,
-        WordPill {
-            kind: "offer",
-            word: word.to_string(),
-            long: abbreviation_guess(&s, word),
-        },
-    );
+    // A known word one letter away: maybe a typo, maybe a name. The pill asks, with the
+    // known word first (Robin, 30.11.2026: "known word: definitely … because I might be
+    // uncertain in some cases").
+    let shown = match &near {
+        Some(known_word) => overlay::show_word_pill(
+            app,
+            WordPill {
+                kind: "typo",
+                word: word.to_string(),
+                long: Some(known_word.clone()),
+                ..Default::default()
+            },
+        ),
+        None => overlay::show_word_pill(
+            app,
+            WordPill {
+                kind: "offer",
+                word: word.to_string(),
+                long: abbreviation_guess(&s, word),
+                ..Default::default()
+            },
+        ),
+    };
     if shown {
-        let (a, w) = (app.clone(), word.to_string());
-        sokki_keys::catch_key(
-            W_KEY,
-            sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
-            // the pill may stay longer under the mouse; it ends the catch when it fades
-            Duration::from_secs(600),
-            move || added(&a, &w),
-        );
-        let (a, w) = (app.clone(), word.to_string());
-        sokki_keys::catch_key(
-            E_KEY,
-            sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
-            Duration::from_secs(600),
-            move || edit(&a, &w),
-        );
+        let (a, w, n) = (app.clone(), word.to_string(), near.clone());
+        catch_w(move || match &n {
+            Some(fix) => fixed_typo(&a, &w, fix),
+            None => added(&a, &w),
+        });
+        let (a, w, typo) = (app.clone(), word.to_string(), near.is_some());
+        catch_e(move || if typo { added(&a, &w) } else { edit(&a, &w) });
         log::info!("dictionary: offered a word");
         note_offer(app, "offered", Some(word), near.as_deref());
     }
+}
+
+/// ⌃⌥W does `f` while the pill shows. The pill may stay longer under the mouse; it ends
+/// the catch when it fades.
+fn catch_w(f: impl Fn() + Send + Sync + 'static) {
+    sokki_keys::catch_key(
+        W_KEY,
+        sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
+        Duration::from_secs(600),
+        f,
+    );
+}
+
+/// ⌃⌥E does `f` while the pill shows.
+fn catch_e(f: impl Fn() + Send + Sync + 'static) {
+    sokki_keys::catch_key(
+        E_KEY,
+        sokki_keys::hold::CONTROL | sokki_keys::hold::OPTION,
+        Duration::from_secs(600),
+        f,
+    );
+}
+
+/// The pill asking which English to write: American first, the spelling typed more often
+/// blue (and on ⌃⌥W), the other on ⌃⌥E.
+fn ask_english(app: &AppHandle, us: &str, gb: &str, (us_n, gb_n): (u32, u32)) {
+    let prefer = if gb_n > us_n { "british" } else { "american" };
+    let shown = overlay::show_word_pill(
+        app,
+        WordPill {
+            kind: "english",
+            word: us.to_string(),
+            long: Some(gb.to_string()),
+            prefer: Some(prefer),
+        },
+    );
+    if shown {
+        let (blue, other) = if prefer == "british" {
+            (EnglishSpelling::British, EnglishSpelling::American)
+        } else {
+            (EnglishSpelling::American, EnglishSpelling::British)
+        };
+        let (a, u, g) = (app.clone(), us.to_string(), gb.to_string());
+        catch_w(move || set_english(&a, Some(blue), &u, &g));
+        let (a, u, g) = (app.clone(), us.to_string(), gb.to_string());
+        catch_e(move || set_english(&a, Some(other), &u, &g));
+        log::info!("dictionary: asked which English to write");
+        note_offer(app, "english_asked", Some(us), Some(gb));
+    }
+}
+
+/// Sets how Sokki writes English (None: ask again), and shows what that means with the
+/// pair the pill asked about ("organise → organize from now on"), with Undo.
+fn set_english(app: &AppHandle, to: Option<EnglishSpelling>, us: &str, gb: &str) {
+    sokki_keys::stop_catching();
+    let mut s = settings::get_settings(app);
+    s.english_spelling = to;
+    settings::write_settings(app, s);
+    log::info!("dictionary: English spelling set to {to:?}");
+    note_offer(
+        app,
+        "english",
+        None,
+        Some(match to {
+            Some(EnglishSpelling::American) => "american",
+            Some(EnglishSpelling::British) => "british",
+            Some(EnglishSpelling::Both) => "both",
+            None => "ask",
+        }),
+    );
+    match to {
+        Some(EnglishSpelling::American) | Some(EnglishSpelling::British) => {
+            let british = to == Some(EnglishSpelling::British);
+            overlay::show_word_pill(
+                app,
+                WordPill {
+                    kind: "english_set",
+                    word: if british { us } else { gb }.to_string(),
+                    long: Some(if british { gb } else { us }.to_string()),
+                    prefer: Some(if british { "british" } else { "american" }),
+                },
+            );
+        }
+        _ => overlay::dismiss_overlay_notice(app),
+    }
+}
+
+/// The pill's American / British button. `choice` "american", "british" or "both"; `us` and
+/// `gb` the pair it showed.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_set_english(
+    app: AppHandle,
+    choice: Option<EnglishSpelling>,
+    us: String,
+    gb: String,
+) -> Result<(), String> {
+    set_english(&app, choice, &us, &gb);
+    Ok(())
+}
+
+/// The Wörterbuch page's "English spelling" switch (no pill).
+#[tauri::command]
+#[specta::specta]
+pub fn change_english_spelling_setting(
+    app: AppHandle,
+    value: Option<EnglishSpelling>,
+) -> Result<(), String> {
+    let mut s = settings::get_settings(&app);
+    s.english_spelling = value;
+    settings::write_settings(&app, s);
+    Ok(())
+}
+
+/// The pill's known word: Sokki fixes `typed` to `fix` from now on, with Undo.
+fn fixed_typo(app: &AppHandle, typed: &str, fix: &str) {
+    sokki_keys::stop_catching();
+    note_offer(app, "fix", Some(typed), Some(fix));
+    add_typo_fix(app, typed, fix);
+    overlay::show_word_pill(
+        app,
+        WordPill {
+            kind: "typofix",
+            word: typed.to_string(),
+            long: Some(fix.to_string()),
+            ..Default::default()
+        },
+    );
+}
+
+/// Sokki writes `typed` as `fix` from now on (the pill, the Wörterbuch page).
+fn add_typo_fix(app: &AppHandle, typed: &str, fix: &str) {
+    let (typed, fix) = (typed.trim(), fix.trim());
+    if typed.is_empty() || fix.is_empty() || typed == fix {
+        return;
+    }
+    let mut s = settings::get_settings(app);
+    s.typo_fixes
+        .retain(|t| !t.typed.eq_ignore_ascii_case(typed));
+    s.typo_fixes.push(TypoFix {
+        typed: typed.to_lowercase(),
+        fix: fix.to_string(),
+    });
+    s.typo_fixes.sort_by_key(|t| t.typed.clone());
+    settings::write_settings(app, s);
+    log::info!("dictionary: a typo fixed from now on");
+}
+
+/// The pill's known word (click): fix this typo from now on.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_fix_typo(app: AppHandle, typed: String, fix: String) -> Result<(), String> {
+    fixed_typo(&app, &typed, &fix);
+    Ok(())
+}
+
+/// The Wörterbuch page's "Fix from now on" on a repeated typo.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_add_typo_fix(app: AppHandle, typed: String, fix: String) -> Result<(), String> {
+    add_typo_fix(&app, &typed, &fix);
+    Ok(())
+}
+
+/// Undo on the pill, or ✕ on the Wörterbuch page: `typed` is left as typed again.
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_remove_typo_fix(app: AppHandle, typed: String) -> Result<(), String> {
+    sokki_keys::stop_catching();
+    let mut s = settings::get_settings(&app);
+    s.typo_fixes
+        .retain(|t| !t.typed.eq_ignore_ascii_case(&typed));
+    settings::write_settings(&app, s);
+    overlay::dismiss_overlay_notice(&app);
+    Ok(())
+}
+
+/// The American -> British pairs Sokki rewrites with (`scripts/english-spellings/build.sh`:
+/// only pairs the Mac knows on exactly one side and German knows in neither form).
+fn english_pairs() -> &'static [(String, String)] {
+    static PAIRS: std::sync::OnceLock<Vec<(String, String)>> = std::sync::OnceLock::new();
+    PAIRS.get_or_init(|| {
+        include_str!("../data/english_spellings.tsv")
+            .lines()
+            .filter(|l| !l.starts_with('#'))
+            .filter_map(|l| l.split_once('\t'))
+            .map(|(a, b)| (a.to_string(), b.to_string()))
+            .collect()
+    })
+}
+
+/// What autocorrect writes out besides the abbreviations: the user's typo fixes, and the
+/// other English spelling ("organise" -> "organize" with American set). Same rules as an
+/// abbreviation: typed key by key, a capital kept, Backspace right after keeps the typed word.
+pub fn rewrites(s: &AppSettings) -> Vec<(String, String)> {
+    let mut out: Vec<(String, String)> = s
+        .typo_fixes
+        .iter()
+        .map(|t| (t.typed.clone(), t.fix.clone()))
+        .collect();
+    match s.english_spelling {
+        Some(EnglishSpelling::American) => out.extend(
+            english_pairs()
+                .iter()
+                .map(|(us, gb)| (gb.clone(), us.clone())),
+        ),
+        Some(EnglishSpelling::British) => out.extend(english_pairs().iter().cloned()),
+        _ => {}
+    }
+    // a word in the Wörterbuch stays as the user wrote it there
+    let mine: HashSet<String> = s
+        .all_vocabulary()
+        .iter()
+        .flat_map(|e| {
+            e.split_whitespace()
+                .map(str::to_lowercase)
+                .collect::<Vec<_>>()
+        })
+        .collect();
+    out.retain(|(from, _)| !mine.contains(&from.to_lowercase()));
+    out
+}
+
+/// A typo the user keeps typing, for the Wörterbuch page.
+#[derive(serde::Serialize, specta::Type, Debug, Clone, PartialEq)]
+pub struct RepeatedTypo {
+    pub typed: String,
+    pub fix: String,
+    /// how often it was typed (from the offers log)
+    pub count: u32,
+    /// Sokki fixes it already (`typo_fixes`)
+    pub fixed: bool,
+}
+
+/// Typos typed twice or more that Sokki noticed (two swapped letters; only the case doesn't
+/// count), and the user's typo fixes, most frequent first.
+fn repeated_typos(log: &str, fixes: &[TypoFix]) -> Vec<RepeatedTypo> {
+    let mut n: std::collections::BTreeMap<(String, String), u32> = Default::default();
+    for line in log.lines() {
+        let Ok(v) = serde_json::from_str::<serde_json::Value>(line) else {
+            continue;
+        };
+        if !matches!(v["event"].as_str(), Some("typo") | Some("fix")) {
+            continue;
+        }
+        let (Some(w), Some(near)) = (v["word"].as_str(), v["near"].as_str()) else {
+            continue;
+        };
+        if w.to_lowercase() == near.to_lowercase() {
+            continue;
+        }
+        *n.entry((w.to_lowercase(), near.to_string())).or_insert(0) += 1;
+    }
+    let mut out: Vec<RepeatedTypo> = fixes
+        .iter()
+        .map(|f| RepeatedTypo {
+            typed: f.typed.clone(),
+            fix: f.fix.clone(),
+            count: n
+                .iter()
+                .filter(|((t, _), _)| t.eq_ignore_ascii_case(&f.typed))
+                .map(|(_, c)| *c)
+                .sum(),
+            fixed: true,
+        })
+        .collect();
+    for ((typed, fix), count) in n {
+        if count >= 2 && !out.iter().any(|r| r.typed.eq_ignore_ascii_case(&typed)) {
+            out.push(RepeatedTypo {
+                typed,
+                fix,
+                count,
+                fixed: false,
+            });
+        }
+    }
+    out.sort_by(|a, b| b.count.cmp(&a.count).then(a.typed.cmp(&b.typed)));
+    out
+}
+
+/// The Wörterbuch page's "Typos you repeat".
+#[tauri::command]
+#[specta::specta]
+pub fn dictionary_repeated_typos(app: AppHandle) -> Vec<RepeatedTypo> {
+    let log = app
+        .path()
+        .app_data_dir()
+        .ok()
+        .and_then(|d| std::fs::read_to_string(d.join("dictionary_offers.jsonl")).ok())
+        .unwrap_or_default();
+    repeated_typos(&log, &settings::get_settings(&app).typo_fixes)
 }
 
 /// Other spellings of a language the user speaks, each a dictionary of its own on the Mac.
@@ -481,14 +799,15 @@ fn spelling(word: &str, spoken: &[String], known: &dyn Fn(&str, &str) -> bool) -
     Spelling::Unknown
 }
 
-/// For an English word that only one of American or British English knows: its spelling in
-/// the other ("organise" -> "organize"), the other's first guess at most two letters away.
-fn english_form(
+/// For an English word that only one of American or British English knows: the pair,
+/// American first ("organize", "organise"). The other spelling is the other dictionary's
+/// first guess at most two letters away.
+fn english_pair(
     word: &str,
     spoken: &[String],
     known: &dyn Fn(&str, &str) -> bool,
     guesses: &dyn Fn(&str, &str) -> Vec<String>,
-) -> Option<String> {
+) -> Option<(String, String)> {
     let (us, gb) = ("en", "en_GB");
     if !spoken.iter().any(|l| l == us) {
         return None;
@@ -502,13 +821,22 @@ fn english_form(
     if spoken.iter().any(|l| l != us && known(word, l)) {
         return None;
     }
-    guesses(word, other).into_iter().find(|g| {
-        !g.contains(' ')
-            && g.to_lowercase() != word.to_lowercase()
-            && edit_distance(&g.to_lowercase(), &word.to_lowercase()) <= 2
-            && known(g, other)
-            && !known(g, form)
-    })
+    guesses(word, other)
+        .into_iter()
+        .find(|g| {
+            !g.contains(' ')
+                && g.to_lowercase() != word.to_lowercase()
+                && edit_distance(&g.to_lowercase(), &word.to_lowercase()) <= 2
+                && known(g, other)
+                && !known(g, form)
+        })
+        .map(|g| {
+            if form == us {
+                (word.to_string(), g)
+            } else {
+                (g, word.to_string())
+            }
+        })
 }
 
 /// Letters to add, drop or change to turn `a` into `b` (Levenshtein).
@@ -569,7 +897,9 @@ fn count_two_ways(t: &mut TwoWays, word: &str, other: &str) -> bool {
     !had_both && e.get(&o).copied().unwrap_or(0) > 0
 }
 
-fn note_two_ways(app: &AppHandle, word: &str, other: &str) {
+/// Counts `word` against `other`; the first time both were typed, returns how often each
+/// was: (`word`'s count, `other`'s).
+fn note_two_ways(app: &AppHandle, word: &str, other: &str) -> Option<(u32, u32)> {
     let p = two_ways_file(app);
     let mut t: TwoWays = p
         .as_ref()
@@ -582,10 +912,22 @@ fn note_two_ways(app: &AppHandle, word: &str, other: &str) {
             let _ = std::fs::write(p, body);
         }
     }
-    if both {
-        log::info!("dictionary: a word typed in both British and American spelling");
-        note_offer(app, "two_ways", Some(word), Some(other));
+    if !both {
+        return None;
     }
+    log::info!("dictionary: a word typed in both British and American spelling");
+    note_offer(app, "two_ways", Some(word), Some(other));
+    let (w, o) = (word.to_lowercase(), other.to_lowercase());
+    let key = if w < o {
+        format!("{w}|{o}")
+    } else {
+        format!("{o}|{w}")
+    };
+    let e = t.get(&key)?;
+    Some((
+        e.get(&w).copied().unwrap_or(0),
+        e.get(&o).copied().unwrap_or(0),
+    ))
 }
 
 /// Common German short forms people type in chats and mail: the first guess for the long form,
@@ -671,6 +1013,7 @@ pub fn dictionary_make_abbreviation(
             kind: "abbrev",
             word: short,
             long: Some(long),
+            ..Default::default()
         },
     );
     Ok(())
@@ -786,6 +1129,7 @@ fn added(app: &AppHandle, word: &str) {
             kind: "added",
             word: word.to_string(),
             long: None,
+            ..Default::default()
         },
     );
 }
@@ -803,6 +1147,7 @@ pub fn kept(app: &AppHandle, word: &str) {
                 kind: "kept",
                 word: word.to_string(),
                 long: None,
+                ..Default::default()
             },
         );
     }
@@ -1030,24 +1375,25 @@ mod tests {
                 _ => vec![],
             }
         };
+        let pair = |a: &str, b: &str| Some((a.to_string(), b.to_string()));
         assert_eq!(
-            english_form("organise", &en_de, &mac, &guesses).as_deref(),
-            Some("organize")
+            english_pair("organise", &en_de, &mac, &guesses),
+            pair("organize", "organise")
         );
         assert_eq!(
-            english_form("organize", &en_de, &mac, &guesses).as_deref(),
-            Some("organise")
+            english_pair("organize", &en_de, &mac, &guesses),
+            pair("organize", "organise")
         );
         assert_eq!(
-            english_form("artefact", &en_de, &mac, &guesses).as_deref(),
-            Some("artifact")
+            english_pair("artefact", &en_de, &mac, &guesses),
+            pair("artifact", "artefact")
         );
         // "color" is also German: not counted as American
-        assert_eq!(english_form("color", &en_de, &mac, &guesses), None);
+        assert_eq!(english_pair("color", &en_de, &mac, &guesses), None);
         // in both: no variant
-        assert_eq!(english_form("definitely", &en_de, &mac, &guesses), None);
+        assert_eq!(english_pair("definitely", &en_de, &mac, &guesses), None);
         assert_eq!(
-            english_form("organise", &spoken(&["de"]), &mac, &guesses),
+            english_pair("organise", &spoken(&["de"]), &mac, &guesses),
             None
         );
     }
@@ -1077,6 +1423,93 @@ mod tests {
             Some("definitely")
         );
         assert_eq!(one_letter_from("Quorbit", &g(&["Orbit", "Quorum"])), None);
+    }
+
+    #[test]
+    fn english_pairs_are_one_spelling_each_way() {
+        let p = english_pairs();
+        assert!(p.len() > 1000, "the list loaded: {}", p.len());
+        let has = |us: &str, gb: &str| p.iter().any(|(a, b)| a == us && b == gb);
+        assert!(has("optimize", "optimise"));
+        assert!(has("optimizing", "optimising"));
+        assert!(has("artifact", "artefact"));
+        // German words are never rewritten, also with a capital: "Organisation", "Analyse",
+        // "Liter", "color"
+        for w in [
+            "organization",
+            "organisation",
+            "analyse",
+            "liter",
+            "color",
+            "humor",
+        ] {
+            assert!(!p.iter().any(|(a, b)| a == w || b == w), "{w}");
+        }
+        assert!(p
+            .iter()
+            .all(|(a, b)| a != b && !a.is_empty() && !b.is_empty()));
+    }
+
+    #[test]
+    fn rewrites_follow_the_english_setting_and_typo_fixes() {
+        let mut s = crate::settings::get_default_settings();
+        assert!(rewrites(&s).is_empty(), "nothing set: nothing rewritten");
+        s.english_spelling = Some(EnglishSpelling::American);
+        let r = rewrites(&s);
+        assert!(r.contains(&("optimise".into(), "optimize".into())));
+        assert!(!r.contains(&("optimize".into(), "optimise".into())));
+        s.english_spelling = Some(EnglishSpelling::British);
+        assert!(rewrites(&s).contains(&("optimize".into(), "optimise".into())));
+        s.english_spelling = Some(EnglishSpelling::Both);
+        s.typo_fixes = vec![TypoFix {
+            typed: "definately".into(),
+            fix: "definitely".into(),
+        }];
+        assert_eq!(
+            rewrites(&s),
+            vec![("definately".to_string(), "definitely".to_string())]
+        );
+        // a word in the Wörterbuch is never rewritten
+        s.english_spelling = Some(EnglishSpelling::American);
+        s.meetings.glossary = vec!["Optimise".into()];
+        assert!(!rewrites(&s).iter().any(|(from, _)| from == "optimise"));
+    }
+
+    #[test]
+    fn repeated_typos_count_two_or_more_and_skip_the_case() {
+        let line = |e: &str, w: &str, n: &str| {
+            format!(r#"{{"t":"x","event":"{e}","word":"{w}","near":"{n}"}}"#)
+        };
+        let log = [
+            line("typo", "wrod", "word"),
+            line("typo", "wrod", "word"),
+            line("typo", "Wrod", "word"),
+            line("typo", "nihct", "nicht"),
+            line("typo", "haus", "Haus"),
+            line("typo", "haus", "Haus"),
+            line("offered", "Quorbit", "Orbit"),
+            "not json".into(),
+        ]
+        .join("\n");
+        let fixes = vec![TypoFix {
+            typed: "definately".into(),
+            fix: "definitely".into(),
+        }];
+        let r = repeated_typos(&log, &fixes);
+        assert_eq!(r.len(), 2, "{r:?}");
+        assert_eq!(
+            (
+                r[0].typed.as_str(),
+                r[0].fix.as_str(),
+                r[0].count,
+                r[0].fixed
+            ),
+            ("wrod", "word", 3, false)
+        );
+        assert_eq!(
+            (r[1].typed.as_str(), r[1].count, r[1].fixed),
+            ("definately", 0, true)
+        );
     }
 
     #[test]

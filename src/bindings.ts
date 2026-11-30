@@ -1729,6 +1729,68 @@ async dictionaryAbbreviationGuess(short: string) : Promise<string | null> {
     return await TAURI_INVOKE("dictionary_abbreviation_guess", { short });
 },
 /**
+ * The pill's American / British button. `choice` "american", "british" or "both"; `us` and
+ * `gb` the pair it showed.
+ */
+async dictionarySetEnglish(choice: EnglishSpelling | null, us: string, gb: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_set_english", { choice, us, gb }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Wörterbuch page's "English spelling" switch (no pill).
+ */
+async changeEnglishSpellingSetting(value: EnglishSpelling | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_english_spelling_setting", { value }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pill's known word (click): fix this typo from now on.
+ */
+async dictionaryFixTypo(typed: string, fix: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_fix_typo", { typed, fix }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Wörterbuch page's "Fix from now on" on a repeated typo.
+ */
+async dictionaryAddTypoFix(typed: string, fix: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_add_typo_fix", { typed, fix }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Undo on the pill, or ✕ on the Wörterbuch page: `typed` is left as typed again.
+ */
+async dictionaryRemoveTypoFix(typed: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictionary_remove_typo_fix", { typed }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The Wörterbuch page's "Typos you repeat".
+ */
+async dictionaryRepeatedTypos() : Promise<RepeatedTypo[]> {
+    return await TAURI_INVOKE("dictionary_repeated_typos");
+},
+/**
  * The common short forms the Wörterbuch page suggests.
  */
 async dictionaryAbbreviationSuggestions() : Promise<Abbreviation[]> {
@@ -2479,7 +2541,21 @@ autocorrect_add_words?: boolean;
 /**
  * The user's abbreviations, written out while typing.
  */
-abbreviations?: Abbreviation[]; custom_filler_words?: string[] | null; 
+abbreviations?: Abbreviation[]; 
+/**
+ * How Sokki writes English words: American or British spelling, the other
+ * one rewritten while typing ("organise" -> "organize"), or both left as
+ * typed. None until the user picks, on the dictionary pill after typing a
+ * word both ways, or on the Wörterbuch page (Robin, 30.11.2026). macOS only.
+ */
+english_spelling?: EnglishSpelling | null; 
+/**
+ * Typos the user told Sokki to fix from now on ("definately" ->
+ * "definitely"), from the dictionary pill or the Wörterbuch page. Fixed
+ * like an abbreviation while typing; Backspace right after keeps the typed
+ * word once. macOS only.
+ */
+typo_fixes?: TypoFix[]; custom_filler_words?: string[] | null; 
 /**
  * Fresh installs default from the OS locale; existing stores are migrated
  * in `apply_settings_migrations`.
@@ -2569,6 +2645,46 @@ short: string;
  * What Sokki writes instead, e.g. "eigentlich".
  */
 long: string }
+/**
+ * How Sokki writes English words while typing.
+ */
+export type EnglishSpelling = 
+/**
+ * "organize", "artifact": British spellings are rewritten.
+ */
+"american" | 
+/**
+ * "organise", "artefact": American spellings are rewritten.
+ */
+"british" | 
+/**
+ * Both left as typed.
+ */
+"both"
+/**
+ * A typo Sokki fixes while typing: `typed` is written as `fix`.
+ */
+export type TypoFix = { 
+/**
+ * What the user types, e.g. "definately".
+ */
+typed: string; 
+/**
+ * What Sokki writes instead, e.g. "definitely".
+ */
+fix: string }
+/**
+ * A typo the user keeps typing, for the Wörterbuch page.
+ */
+export type RepeatedTypo = { typed: string; fix: string; 
+/**
+ * how often it was typed (from the offers log)
+ */
+count: number; 
+/**
+ * Sokki fixes it already (`typo_fixes`)
+ */
+fixed: boolean }
 export type FixWord = { id: string; from: string; to: string; 
 /**
  * Only this place; `None`: everywhere in this meeting.

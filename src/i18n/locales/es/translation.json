@@ -1085,7 +1085,19 @@
     "wordSave": "Guardar",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, desde ahora",
-    "wordEdit": "Editar …"
+    "wordEdit": "Editar",
+    "wordTagNew": "Palabra nueva",
+    "wordTagTypo": "¿Errata?",
+    "wordTagEnglish": "Ortografía inglesa",
+    "wordTypo": "¿Cuál quieres decir?",
+    "wordKnown": "palabra conocida",
+    "wordAsTyped": "como la escribiste",
+    "wordEnglish": "Escribir inglés en",
+    "wordAmerican": "Americano",
+    "wordBritish": "Británico",
+    "wordTypoFixed": "Sokki corrige <x>{{word}}</x> → <b>{{long}}</b> a partir de ahora",
+    "wordEnglishSetAmerican": "Inglés americano a partir de ahora: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Inglés británico a partir de ahora: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} puede estar bloqueando 1 atajo",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Sugerencias",
       "abbreviationsNote": "Se escribe completa tras un espacio o signo de puntuación, en las apps donde Sokki corrige erratas. Retroceso justo después recupera la forma corta.",
       "makeAbbreviation": "Convertir {{word}} en abreviatura",
-      "addButton": "Añadir"
+      "addButton": "Añadir",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Tus datos",

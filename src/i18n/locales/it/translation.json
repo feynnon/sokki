@@ -1085,7 +1085,19 @@
     "wordSave": "Salva",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, d'ora in poi",
-    "wordEdit": "Modifica …"
+    "wordEdit": "Modifica",
+    "wordTagNew": "Parola nuova",
+    "wordTagTypo": "Refuso?",
+    "wordTagEnglish": "Ortografia inglese",
+    "wordTypo": "Quale intendi?",
+    "wordKnown": "parola nota",
+    "wordAsTyped": "come l'hai scritta",
+    "wordEnglish": "Scrivi l'inglese in",
+    "wordAmerican": "Americano",
+    "wordBritish": "Britannico",
+    "wordTypoFixed": "Sokki corregge <x>{{word}}</x> → <b>{{long}}</b> d'ora in poi",
+    "wordEnglishSetAmerican": "Inglese americano d'ora in poi: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Inglese britannico d'ora in poi: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} potrebbe bloccare 1 scorciatoia",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Suggerimenti",
       "abbreviationsNote": "Scritta per intero dopo uno spazio o la punteggiatura, nelle app in cui Sokki corregge i refusi. Backspace subito dopo ripristina la forma breve.",
       "makeAbbreviation": "Rendi {{word}} un'abbreviazione",
-      "addButton": "Aggiungi"
+      "addButton": "Aggiungi",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "I tuoi dati",

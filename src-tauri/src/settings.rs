@@ -603,6 +603,18 @@ pub struct AppSettings {
     /// only (Robin, 29.11.2026).
     #[serde(default)]
     pub abbreviations: Vec<Abbreviation>,
+    /// How Sokki writes English words: American or British spelling, the other
+    /// one rewritten while typing ("organise" -> "organize"), or both left as
+    /// typed. None until the user picks, on the dictionary pill after typing a
+    /// word both ways, or on the Wörterbuch page (Robin, 30.11.2026). macOS only.
+    #[serde(default)]
+    pub english_spelling: Option<EnglishSpelling>,
+    /// Typos the user told Sokki to fix from now on ("definately" ->
+    /// "definitely"), from the dictionary pill or the Wörterbuch page. Fixed
+    /// like an abbreviation while typing; Backspace right after keeps the typed
+    /// word once. macOS only.
+    #[serde(default)]
+    pub typo_fixes: Vec<TypoFix>,
     #[serde(default)]
     pub custom_filler_words: Option<Vec<String>>,
     /// Fresh installs default from the OS locale; existing stores are migrated
@@ -951,6 +963,27 @@ pub struct Abbreviation {
     pub short: String,
     /// What Sokki writes instead, e.g. "eigentlich".
     pub long: String,
+}
+
+/// How Sokki writes English words while typing.
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type)]
+#[serde(rename_all = "lowercase")]
+pub enum EnglishSpelling {
+    /// "organize", "artifact": British spellings are rewritten.
+    American,
+    /// "organise", "artefact": American spellings are rewritten.
+    British,
+    /// Both left as typed.
+    Both,
+}
+
+/// A typo Sokki fixes while typing: `typed` is written as `fix`.
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Type)]
+pub struct TypoFix {
+    /// What the user types, e.g. "definately".
+    pub typed: String,
+    /// What Sokki writes instead, e.g. "definitely".
+    pub fix: String,
 }
 
 /// One "heard as" form of a word.
@@ -1499,6 +1532,8 @@ pub fn get_default_settings() -> AppSettings {
         autocorrect_enabled: false,
         autocorrect_add_words: false,
         abbreviations: Vec::new(),
+        english_spelling: None,
+        typo_fixes: Vec::new(),
         custom_filler_words: None,
         chinese_script: default_chinese_script(),
         transcribe_accelerator: TranscribeAcceleratorSetting::default(),

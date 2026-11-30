@@ -1085,7 +1085,19 @@
     "wordSave": "儲存",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 從現在起",
-    "wordEdit": "編輯 …"
+    "wordEdit": "編輯",
+    "wordTagNew": "新詞",
+    "wordTagTypo": "打錯了？",
+    "wordTagEnglish": "英文拼寫",
+    "wordTypo": "你指的是哪個？",
+    "wordKnown": "已知單字",
+    "wordAsTyped": "照你輸入的",
+    "wordEnglish": "英文寫成",
+    "wordAmerican": "美式",
+    "wordBritish": "英式",
+    "wordTypoFixed": "今後 Sokki 會把 <x>{{word}}</x> 改為 <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "今後使用美式英文：<x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "今後使用英式英文：<x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 可能正在阻擋 1 個快捷鍵",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "建議",
       "abbreviationsNote": "在 Sokki 修正錯字的 App 中，輸入空格或標點後展開。緊接著按退格鍵可恢復縮寫。",
       "makeAbbreviation": "把 {{word}} 設為縮寫",
-      "addButton": "加入"
+      "addButton": "加入",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "您的資料",

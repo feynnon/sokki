@@ -1085,7 +1085,19 @@
     "wordSave": "Bewaren",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, vanaf nu",
-    "wordEdit": "Bewerken …"
+    "wordEdit": "Bewerken",
+    "wordTagNew": "Nieuw woord",
+    "wordTagTypo": "Typfout?",
+    "wordTagEnglish": "Engelse spelling",
+    "wordTypo": "Welke bedoel je?",
+    "wordKnown": "bekend woord",
+    "wordAsTyped": "zoals getypt",
+    "wordEnglish": "Engels schrijven in",
+    "wordAmerican": "Amerikaans",
+    "wordBritish": "Brits",
+    "wordTypoFixed": "Sokki verbetert <x>{{word}}</x> → <b>{{long}}</b> voortaan",
+    "wordEnglishSetAmerican": "Voortaan Amerikaans Engels: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Voortaan Brits Engels: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blokkeert mogelijk 1 sneltoets",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Suggesties",
       "abbreviationsNote": "Voluit geschreven na een spatie of leesteken, in apps waar Sokki typfouten verbetert. Backspace direct erna zet de korte vorm terug.",
       "makeAbbreviation": "{{word}} een afkorting maken",
-      "addButton": "Toevoegen"
+      "addButton": "Toevoegen",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Je gegevens",

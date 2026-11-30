@@ -96,12 +96,17 @@ pub fn start(app: &AppHandle) {
             user_words: Box::new(move || {
                 crate::settings::get_settings(&words_app).all_vocabulary()
             }),
+            // the user's abbreviations, then their typo fixes and the other English spelling
+            // (dictionary.rs), all written out the same way
             abbreviations: Box::new(move || {
-                crate::settings::get_settings(&abbr_app)
+                let s = crate::settings::get_settings(&abbr_app);
+                let mut list: Vec<(String, String)> = s
                     .abbreviations
                     .iter()
                     .map(|a| (a.short.clone(), a.long.clone()))
-                    .collect()
+                    .collect();
+                list.extend(crate::dictionary::rewrites(&s));
+                list
             }),
             keys: sokki_keys::key_downs,
             trusted: crate::accessibility::trusted,

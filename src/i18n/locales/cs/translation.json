@@ -1085,7 +1085,19 @@
     "wordSave": "Uložit",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, od teď",
-    "wordEdit": "Upravit …"
+    "wordEdit": "Upravit",
+    "wordTagNew": "Nové slovo",
+    "wordTagTypo": "Překlep?",
+    "wordTagEnglish": "Anglický pravopis",
+    "wordTypo": "Které myslíš?",
+    "wordKnown": "známé slovo",
+    "wordAsTyped": "jak napsáno",
+    "wordEnglish": "Psát angličtinu jako",
+    "wordAmerican": "Americká",
+    "wordBritish": "Britská",
+    "wordTypoFixed": "Sokki od teď opravuje <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "Od teď americká angličtina: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Od teď britská angličtina: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} může blokovat 1 zkratku",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Návrhy",
       "abbreviationsNote": "Rozepíše se po mezeře nebo interpunkci v aplikacích, kde Sokki opravuje překlepy. Backspace hned potom vrátí zkratku.",
       "makeAbbreviation": "Udělat z {{word}} zkratku",
-      "addButton": "Přidat"
+      "addButton": "Přidat",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Tvoje data",

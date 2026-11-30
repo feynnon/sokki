@@ -1085,7 +1085,19 @@
     "wordSave": "Kaydet",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, bundan sonra",
-    "wordEdit": "Düzenle …"
+    "wordEdit": "Düzenle",
+    "wordTagNew": "Yeni kelime",
+    "wordTagTypo": "Yazım hatası mı?",
+    "wordTagEnglish": "İngilizce yazımı",
+    "wordTypo": "Hangisini kastediyorsun?",
+    "wordKnown": "bilinen kelime",
+    "wordAsTyped": "yazdığın gibi",
+    "wordEnglish": "İngilizceyi şöyle yaz",
+    "wordAmerican": "Amerikan",
+    "wordBritish": "İngiliz",
+    "wordTypoFixed": "Sokki artık <x>{{word}}</x> → <b>{{long}}</b> düzeltiyor",
+    "wordEnglishSetAmerican": "Artık Amerikan İngilizcesi: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Artık İngiliz İngilizcesi: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} 1 kısayolu engelliyor olabilir",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Öneriler",
       "abbreviationsNote": "Sokki'nin yazım hatalarını düzelttiği uygulamalarda boşluk veya noktalamadan sonra açılır. Hemen ardından geri silme kısa hali geri getirir.",
       "makeAbbreviation": "{{word}} kısaltma yap",
-      "addButton": "Ekle"
+      "addButton": "Ekle",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Verileriniz",

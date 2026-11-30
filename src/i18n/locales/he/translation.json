@@ -1085,7 +1085,19 @@
     "wordSave": "שמירה",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, מעכשיו",
-    "wordEdit": "עריכה …"
+    "wordEdit": "עריכה",
+    "wordTagNew": "מילה חדשה",
+    "wordTagTypo": "שגיאת הקלדה?",
+    "wordTagEnglish": "איות באנגלית",
+    "wordTypo": "למה התכוונת?",
+    "wordKnown": "מילה מוכרת",
+    "wordAsTyped": "כפי שהוקלד",
+    "wordEnglish": "לכתוב אנגלית ב",
+    "wordAmerican": "אמריקאית",
+    "wordBritish": "בריטית",
+    "wordTypoFixed": "מעכשיו Sokki מתקן <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "מעכשיו אנגלית אמריקאית: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "מעכשיו אנגלית בריטית: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "ייתכן ש-{{name}} חוסם קיצור דרך אחד",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "הצעות",
       "abbreviationsNote": "נכתב במלואו אחרי רווח או סימן פיסוק, באפליקציות שבהן Sokki מתקן שגיאות. מחיקה מיד אחר כך מחזירה את הקיצור.",
       "makeAbbreviation": "להפוך את {{word}} לקיצור",
-      "addButton": "הוספה"
+      "addButton": "הוספה",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "הנתונים שלך",

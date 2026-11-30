@@ -477,11 +477,81 @@
 }
 
 /* Dictionary pill (dictionary.rs): hugs its word and buttons. The window is
-   OVERLAY_WORD_WIDTH (560) wide in overlay.rs; a long word is cut off. */
+   OVERLAY_WORD_WIDTH (640) wide in overlay.rs; a long word is cut off. */
 .scard.compact.cword {
   width: max-content;
-  max-width: 556px;
+  max-width: 636px;
   border-radius: 24px;
+  position: relative;
+}
+
+/* which case the pill is about: "New word", "Typo?", "English spelling" */
+.wtag {
+  display: inline-block;
+  margin-inline-end: 7px;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+.wtag.typo {
+  background: rgba(255, 159, 10, 0.28);
+}
+.wtag.new {
+  background: rgba(79, 140, 255, 0.3);
+}
+/* the spelling Sokki writes differently from now on ("definately → …") */
+.wold {
+  text-decoration: line-through;
+  text-decoration-color: rgba(255, 90, 90, 0.75);
+  opacity: 0.85;
+}
+/* a button's small note: "known word", "as you typed", the spelling */
+.wnote {
+  margin-inline-start: 6px;
+  font-size: 10.5px;
+  opacity: 0.75;
+}
+
+/* how long the pill stays: a track inset from the round ends, the time left
+   running out over WORD_HOLD; held (grey, still) while the mouse is over it */
+.wtime {
+  position: absolute;
+  left: 20px;
+  right: 20px;
+  bottom: 3px;
+  height: 2px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+  pointer-events: none;
+}
+.wtime-left {
+  height: 100%;
+  width: 100%;
+  border-radius: 1px;
+  background: var(--s-accent);
+  transform-origin: left center;
+  animation-name: wtime-run;
+  animation-timing-function: linear;
+  animation-fill-mode: forwards;
+}
+[dir="rtl"] .wtime-left {
+  transform-origin: right center;
+}
+.wtime-left.held {
+  animation-play-state: paused;
+  background: rgba(255, 255, 255, 0.4);
+}
+@keyframes wtime-run {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }
 .sbase.swordrow {
   display: flex;

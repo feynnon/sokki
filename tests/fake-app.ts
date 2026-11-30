@@ -22,6 +22,10 @@ export type Scenario = {
   learned?: string[];
   /** What the speech model writes for a word (vocabulary_heard_as). */
   heardAs?: { heard: string; word: string }[];
+  /** Typos the user keeps typing (dictionary_repeated_typos). */
+  typos?: { typed: string; fix: string; count: number; fixed: boolean }[];
+  /** How Sokki writes English (english_spelling). */
+  english?: "american" | "british" | "both" | null;
   /** First start: setup instead of the main window, resuming from `saved`
    * (what setup keeps in localStorage across a relaunch). */
   setup?: { saved?: Record<string, unknown> };
@@ -233,6 +237,10 @@ function fixtures(s: Scenario) {
       theme: s.setup ? "dark" : s.theme,
       vocabulary_learned: s.learned ?? [],
       vocabulary_heard_as: s.heardAs ?? [],
+      english_spelling: s.english ?? null,
+      typo_fixes: (s.typos ?? [])
+        .filter((t) => t.fixed)
+        .map((t) => ({ typed: t.typed, fix: t.fix })),
       debug_mode: false,
       selected_model: "parakeet",
       shortcut_activation: "hold_or_toggle",
@@ -826,6 +834,22 @@ export async function open(page: Page, s: Scenario) {
           st.meetings.glossary = st.meetings.glossary.filter(
             (w: string) => !a.list.some((x: any) => x.short === w),
           );
+          return null;
+        },
+        // Spelling (dictionary.rs): English spelling and repeated typos.
+        dictionary_repeated_typos: () => s.typos ?? [],
+        change_english_spelling_setting: (a) => {
+          (data.settings as any).english_spelling = a.value;
+          return null;
+        },
+        dictionary_add_typo_fix: (a) => {
+          for (const t of s.typos ?? [])
+            if (t.typed === a.typed) t.fixed = true;
+          return null;
+        },
+        dictionary_remove_typo_fix: (a) => {
+          for (const t of s.typos ?? [])
+            if (t.typed === a.typed) t.fixed = false;
           return null;
         },
         "plugin:app|version": () => "0.0.0-test",

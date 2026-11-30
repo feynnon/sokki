@@ -1085,7 +1085,19 @@
     "wordSave": "Запази",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, отсега",
-    "wordEdit": "Редактирай …"
+    "wordEdit": "Редактирай",
+    "wordTagNew": "Нова дума",
+    "wordTagTypo": "Печатна грешка?",
+    "wordTagEnglish": "Английски правопис",
+    "wordTypo": "Коя имаш предвид?",
+    "wordKnown": "позната дума",
+    "wordAsTyped": "както е написана",
+    "wordEnglish": "Пиши английски като",
+    "wordAmerican": "Американски",
+    "wordBritish": "Британски",
+    "wordTypoFixed": "Sokki вече поправя <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "Вече американски английски: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Вече британски английски: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} може да блокира 1 бърз клавиш",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Предложения",
       "abbreviationsNote": "Изписва се изцяло след интервал или препинателен знак, в приложенията, където Sokki поправя грешки. Backspace веднага след това връща съкращението.",
       "makeAbbreviation": "Направи {{word}} съкращение",
-      "addButton": "Добави"
+      "addButton": "Добави",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Твоите данни",

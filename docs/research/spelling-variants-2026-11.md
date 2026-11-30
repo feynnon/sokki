@@ -65,7 +65,18 @@ Four versions, each with the pill for two spellings, a likely typo and a new wor
 - C "Eine Schreibweise": choose British, American or both once; Sokki rewrites the other spelling.
 - D "Wörter zur Wahl": the pill only shows the word and its alternative as buttons; a 7-day "Typing record".
 
-Robin's pick: open.
+Robin's pick (30 Nov): **A**, with changes: "the way it's phrased, I don't know what the button does. It's more clear if I can click the 2 spellings directly … with the likely good writing highlighted in the blue." Also: no "…" after "Edit", and every pill shows how long it stays (a bar at its foot).
+
+Second round of A (canvas board `Spelling-A2-Woerter-als-Knoepfe`):
+- Two spellings and likely typo: the two words are the buttons, the likely right one blue with ⌃⌥W, the other with ⌃⌥E. Typo: the right word = Sokki corrects that typo automatically from now on; the typed word = it is right, into the Wörterbuch. Two spellings: the picked word is the one Sokki writes from now on.
+- New word: as in the first round, "Edit" without dots (the shipped pill too).
+- A 2 px bar at the pill's foot runs out over the 5 s; with the mouse over the pill it stays and the bar stops.
+
+Third round of A (Robin, 30 Nov: a typo needs "something like 'known word: definitely' … because I might be uncertain"; for two spellings "it should ask whether to set US or british english, and keep that"), board `Spelling-A3-Bekanntes-Wort`, replacing the second round:
+- Likely typo: "definitely · known word" (blue, ⌃⌥W) or "definately · as you typed" (⌃⌥E, into the Wörterbuch). After the blue button: "Sokki fixes definately → definitely from now on", with Undo.
+- British or American: once Sokki sees both spellings, the pill asks once "Write English as British / American" (blue: the one typed more). Sokki then writes every English word that way (Backspace right after keeps the typed one); on the Vocabulary page it can be changed (British / American / Both). This replaces picking per word pair.
+
+Not picked (removed from the canvas, 30 Nov): B (no pill for variants and typos, only a weekly card), C (choose British or American once, Sokki rewrites the other), D (the pill shows only the words, no label; its "words as buttons" went into A's second round).
 
 ## Sources
 
@@ -73,3 +84,22 @@ Robin's pick: open.
 2. Own measurement, 30 Nov 2026: a Swift tool asking each Mac dictionary about Robin's logged offers and fixes (words not recorded here) and 20 common English typos.
 3. Logs: `dictionary_offers.jsonl`, `autocorrect_fixes.jsonl` in `~/Library/Application Support/org.sokki.app/` (counts only).
 4. Code: `src-tauri/src/dictionary.rs` (`spelling`, `english_form`, `one_letter_from`), `crates/sokki-journal/src/mac.rs` (`spell_known`, `spell_guesses`).
+
+## Built (30 Nov 2026): A, third round
+
+Robin: "Since there's many more americans, I'd put american first :D … ready to be implemented!"
+
+- **New word:** the pill as before, with a "New word" tag; "Edit" without dots (all languages).
+- **Likely typo:** when a known word is one letter away (`one_letter_from`), the pill shows "Typo? Which do you mean?" with "definitely · known word" (blue, ⌃⌥W: Sokki fixes this typo from now on, setting `typo_fixes`) and "definately · as you typed" (⌃⌥E: into the Wörterbuch). Afterwards "Sokki fixes definately → definitely from now on" with Undo.
+- **British or American:** the first time a word from the pair list has been typed both ways and `english_spelling` isn't set, the pill asks "English spelling: Write English as [American · optimize] [British · optimise]". American is always first; the spelling typed more often is blue with ⌃⌥W. ✕ means "Both" (never asked again). Afterwards "American English from now on: optimise → optimize" with Undo (back to asking).
+- **Rewriting:** the typo fixes and the other English spelling go to autocorrect as extra abbreviations (`dictionary::rewrites`): typed key by key, a capital kept, Backspace right after keeps the typed word once. A word in the Wörterbuch is never rewritten.
+- **The pair list** (`src-tauri/data/english_spellings.tsv`, `scripts/english-spellings/build.sh`): 1,800 American → British pairs from American-British-English-Translator (MIT). Kept are the 1,374 the Mac knows on exactly one side and German knows in neither form, also with a capital. Dropped: 282 the Mac's British dictionary also knows in the American form (Oxford "-ize"), 68 German words ("Analyse", "Liter", "Kilometer", "Organisation", and oddly "Organise"), 66 others. So "organise" is never rewritten; "optimise", "artefact" and "behaviour" are.
+- **Countdown:** a 2 px bar at the pill's foot runs out over the 5 s (`WORD_HOLD`). With the mouse over the pill it stops (grey); when the mouse leaves it starts from full again, as the pill's timer does. The pill window is 640 px wide (was 560).
+- **Wörterbuch page:** a card "English spelling" (American / British / Both) and "Typos you repeat": typo fixes ("Fixed automatically", ✕ to stop) and typos Sokki noticed twice or more (swapped letters; only the case doesn't count) with "Fix from now on".
+- **Translations:** the pill's new text is in all 26 languages; the Wörterbuch card is translated in English and German only, the other languages show the English text for now.
+- **Tests:**
+  - Rust `dictionary.rs` 14/14, including the pair list (no German word, also with a capital), rewrites per setting, and repeated typos.
+  - Autocorrect engine `a_typo_fix_and_the_other_english_spelling_are_rewritten_like_abbreviations`.
+  - Real Mac dictionaries `british_spellings_are_only_in_en_gb`.
+  - Playwright `word-pill.spec.ts` 14/14 (5 new) and `spelling.spec.ts` 3/3. The whole suite: 196 passed.
+- **Not tested without a person:** the pill after real typing, and autocorrect rewriting in a real app. Both need the keyboard; Robin's own typing is the first real test.

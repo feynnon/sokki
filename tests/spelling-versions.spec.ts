@@ -13,7 +13,15 @@ test.skip(!process.env.DESIGN, "design screenshots only with DESIGN=1");
 test.use({ viewport: { width: 1120, height: 720 } });
 
 type Btn = { text: string; kb?: string; go?: boolean };
-type Pill = { label: string; buttons: Btn[]; x?: boolean; check?: boolean };
+/** `bar`: how much of the time left the countdown at the pill's foot shows (0–1); `paused`: the mouse is over it. */
+type Pill = {
+  label: string;
+  buttons: Btn[];
+  x?: boolean;
+  check?: boolean;
+  bar?: number;
+  paused?: boolean;
+};
 
 const ADD = "⌃⌥W";
 const EDIT = "⌃⌥E";
@@ -50,6 +58,15 @@ async function pill(page: Page, p: Pill): Promise<Buffer> {
       ? `<button class="sx"><svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>`
       : "";
     row.innerHTML = `${check}<span class="wlabel">${p.label}</span>${btns}${x}`;
+    if (p.bar !== undefined) {
+      card.style.position = "relative";
+      card.style.overflow = "hidden";
+      const bar = document.createElement("div");
+      // a track inset from the round ends, the time left in it
+      bar.style.cssText = `position:absolute;left:20px;right:20px;bottom:3px;height:2px;border-radius:1px;background:rgba(255,255,255,.08)`;
+      bar.innerHTML = `<div style="height:100%;width:${p.bar * 100}%;border-radius:1px;background:${p.paused ? "rgba(255,255,255,.4)" : "var(--s-accent)"}"></div>`;
+      card.appendChild(bar);
+    }
   }, p);
   await page.waitForTimeout(250);
   return page.getByTestId("word-pill").screenshot({ omitBackground: true });
@@ -150,54 +167,120 @@ const TYPED_VARIANT = `Hi Mira, I'll organize the room and pick the colour for t
 const TYPED_TYPO = `Hi Mira, I'll ${squiggle("definately")} be there, `;
 const TYPED_NEW = `Hi Mira, the ${squiggle("Quorbit")} demo is ready, `;
 
-// ---------- A: every pill says why (recommended)
-test("A · Sagt warum", async ({ page }) => {
+// ---------- A, third round (Robin 30.11.): a typo's buttons say which spelling is the
+// known word; for British vs American the pill asks which English to write, once, and
+// Sokki keeps to it. "Edit" without dots; a bar at the foot runs out until the pill fades.
+const sub = (t: string) =>
+  `<span style="margin-left:6px;font-size:10.5px;opacity:.75">${t}</span>`;
+const pills = {
+  english: {
+    label: `${tag("English spelling")}You mix ${b("organise")} and ${b("organize")}. Write English as`,
+    buttons: [
+      { text: `British${sub("organise")}`, kb: ADD, go: true },
+      { text: `American${sub("organize")}`, kb: EDIT },
+    ],
+    x: true,
+    bar: 0.7,
+  },
+  typo: {
+    label: `${tag("Typo?", "rgba(255,159,10,.28)")}Which do you mean?`,
+    buttons: [
+      { text: `definitely${sub("known word")}`, kb: ADD, go: true },
+      { text: `definately${sub("as you typed")}`, kb: EDIT },
+    ],
+    x: true,
+    bar: 0.7,
+  },
+  newWord: {
+    label: `${tag("New word", "rgba(79,140,255,.30)")}Add ${b("Quorbit")} to Vocabulary?`,
+    buttons: [
+      { text: "Add", kb: ADD, go: true },
+      { text: "Edit", kb: EDIT },
+    ],
+    x: true,
+    bar: 0.7,
+  },
+} satisfies Record<string, Pill>;
+
+/** After a choice: what Sokki does from now on, with Undo. */
+const after = {
+  english: {
+    label: `British English from now on: ${arrow("organize", "organise")}`,
+    buttons: [{ text: "Undo" }],
+    check: true,
+    bar: 0.45,
+  },
+  typo: {
+    label: `Sokki fixes ${arrow("definately", "definitely")} from now on`,
+    buttons: [{ text: "Undo" }],
+    check: true,
+    bar: 0.45,
+  },
+} satisfies Record<string, Pill>;
+
+test("A3 · known word, English once, countdown", async ({ page }) => {
+  // real size: each pill just shown, half the time gone, mouse over (stopped), then after a click
+  const rows: [string, Buffer][] = [];
+  const moments: [string, Partial<Pill>][] = [
+    ["just shown", { bar: 1 }],
+    ["half the time gone", { bar: 0.45 }],
+    ["mouse over: stays, bar stops", { bar: 0.45, paused: true }],
+  ];
+  const groups: [string, Pill, Pill | null][] = [
+    ["British or American", pills.english, after.english],
+    ["Likely typo", pills.typo, after.typo],
+    ["New word", pills.newWord, null],
+  ];
+  const html: string[] = [];
+  const label = (t: string) =>
+    `<div style="color:#ddd;font:600 12px -apple-system,system-ui;margin:14px 0 6px">${t}</div>`;
+  const line = (png: Buffer, t: string) =>
+    `<div style="display:flex;align-items:center;gap:14px;margin:4px 0"><img src="data:image/png;base64,${png.toString("base64")}"><span style="color:#8f949c;font:11px -apple-system,system-ui">${t}</span></div>`;
+  for (const [name, p, a] of groups) {
+    html.push(label(name));
+    for (const [t, m] of moments)
+      html.push(line(await pill(page, { ...p, ...m }), t));
+    if (a) html.push(line(await pill(page, a), "after the blue button"));
+  }
+  void rows;
+  await page.setViewportSize({ width: 1060, height: 600 });
+  await page.setContent(
+    `<body style="margin:0;padding:8px 24px 20px;background:#2a2d3a">${html.join("")}</body>`,
+  );
+  await page.waitForTimeout(150);
+  await page.screenshot({ path: `${OUT}/A3-0-pills.png`, fullPage: true });
+
   await screen(
     page,
-    "A-1-variant",
+    "A3-1-english",
     TYPED_VARIANT,
-    await pill(page, {
-      label: `${tag("Two spellings")}You write ${b("organise")} and ${b("organize")}. Keep one?`,
-      buttons: [
-        { text: "organise", kb: ADD, go: true },
-        { text: "organize", kb: EDIT },
-      ],
-      x: true,
-    }),
+    await pill(page, pills.english),
   );
-  await screen(
-    page,
-    "A-2-typo",
-    TYPED_TYPO,
-    await pill(page, {
-      label: `${tag("Typo?", "rgba(255,159,10,.28)")}${b("definately")} – did you mean ${b("definitely")}?`,
-      buttons: [
-        { text: "Fix from now on", kb: ADD, go: true },
-        { text: "Add as typed", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await screen(
-    page,
-    "A-3-new",
-    TYPED_NEW,
-    await pill(page, {
-      label: `${tag("New word", "rgba(79,140,255,.30)")}Add ${b("Quorbit")} to Vocabulary?`,
-      buttons: [
-        { text: "Add", kb: ADD, go: true },
-        { text: "Edit …", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
+  await screen(page, "A3-2-typo", TYPED_TYPO, await pill(page, pills.typo));
+  await screen(page, "A3-3-new", TYPED_NEW, await pill(page, pills.newWord));
+  const seg = (o: string[], on: number) =>
+    `<div style="display:inline-flex;border-radius:8px;background:rgba(255,255,255,.06);padding:2px">${o
+      .map(
+        (t, i) =>
+          `<span style="padding:4px 12px;border-radius:6px;font-size:12px;${i === on ? "background:#3a6fd8;color:#fff" : "color:#ccc"}">${t}</span>`,
+      )
+      .join("")}</div>`;
   await vocab(
     page,
-    "A-4-list",
+    "A3-4-list",
     head(
-      "Typos you repeat",
-      "Sokki fixes these as you type, like any typo. Backspace right after keeps what you typed.",
+      "English spelling",
+      "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
     ) +
+      row(
+        `Set from the pill on 30 Nov`,
+        seg(["British", "American", "Both"], 0),
+      ) +
+      `<div style="height:14px"></div>` +
+      head(
+        "Typos you repeat",
+        "Sokki fixes these as you type, like any typo. Backspace right after keeps what you typed.",
+      ) +
       row(
         `${arrow("definately", "definitely")} ${muted("· 4× this week")}`,
         smallBtn("Fixed automatically"),
@@ -209,187 +292,6 @@ test("A · Sagt warum", async ({ page }) => {
       row(
         `${arrow("wierd", "weird")} ${muted("· 2×")}`,
         smallBtn("Fix from now on", true),
-      ) +
-      `<div style="height:14px"></div>` +
-      head("Words you write two ways") +
-      row(
-        `${b("organise")} ${muted("5×")} · ${b("organize")} ${muted("3×")}`,
-        smallBtn("organise", true) +
-          smallBtn("organize") +
-          smallBtn("Both are fine"),
-      ) +
-      `<div style="font-size:12px;color:#8f949c;margin-top:10px">British and American spellings are never offered as new words.</div>`,
-  );
-});
-
-// ---------- B: quiet, only new words get a pill; the rest waits on the page
-test("B · Nur neue Wörter", async ({ page }) => {
-  await screen(page, "B-1-variant", TYPED_VARIANT, null);
-  await screen(page, "B-2-typo", TYPED_TYPO, null);
-  await screen(
-    page,
-    "B-3-new",
-    TYPED_NEW,
-    await pill(page, {
-      label: `Add ${b("Quorbit")} to Vocabulary? ${muted("Not in any English or German dictionary")}`,
-      buttons: [
-        { text: "Add", kb: ADD, go: true },
-        { text: "Edit …", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await vocab(
-    page,
-    "B-4-list",
-    `<div style="display:flex;align-items:center;gap:8px;margin-bottom:6px"><span style="font-size:13px;color:#ddd;font-weight:600">Your spelling this week</span><span style="font-size:11px;padding:1px 7px;border-radius:8px;background:#3a6fd8;color:#fff">3 new</span></div>` +
-      `<div style="font-size:12px;color:#8f949c;margin-bottom:10px">Words you typed wrong more than once, and words you write in two spellings.</div>` +
-      row(
-        `${arrow("definately", "definitely")} ${muted("· 4×")}`,
-        smallBtn("Fix from now on", true) + smallBtn("It's right"),
-      ) +
-      row(
-        `${arrow("recieve", "receive")} ${muted("· 3×")}`,
-        smallBtn("Fix from now on", true) + smallBtn("It's right"),
-      ) +
-      row(
-        `${b("organise")} / ${b("organize")} ${muted("· both used")}`,
-        smallBtn("organise", true) + smallBtn("organize") + smallBtn("Both"),
       ),
-    "top",
-  );
-});
-
-// ---------- C: pick a spelling standard once; Sokki keeps you consistent
-test("C · Eine Schreibweise", async ({ page }) => {
-  await screen(
-    page,
-    "C-1-variant",
-    TYPED_VARIANT.replace("organize", "organise"),
-    await pill(page, {
-      label: `${arrow("organize", "organise")} ${muted("British, as you set")}`,
-      buttons: [
-        { text: "Undo", kb: "⌫" },
-        { text: "Keep both", kb: EDIT },
-      ],
-      check: true,
-    }),
-  );
-  await screen(
-    page,
-    "C-2-typo",
-    TYPED_TYPO,
-    await pill(page, {
-      label: `${b("definately")} → ${b("definitely")}? ${muted("3rd time")}`,
-      buttons: [
-        { text: "Fix from now on", kb: ADD, go: true },
-        { text: "Add as typed", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await screen(
-    page,
-    "C-3-new",
-    TYPED_NEW,
-    await pill(page, {
-      label: `Add ${b("Quorbit")} to Vocabulary? ${muted("New word")}`,
-      buttons: [
-        { text: "Add", kb: ADD, go: true },
-        { text: "Edit …", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  const seg = (o: string[], on: number) =>
-    `<div style="display:inline-flex;border-radius:8px;background:rgba(255,255,255,.06);padding:2px">${o
-      .map(
-        (t, i) =>
-          `<span style="padding:4px 12px;border-radius:6px;font-size:12px;${i === on ? "background:#3a6fd8;color:#fff" : "color:#ccc"}">${t}</span>`,
-      )
-      .join("")}</div>`;
-  await vocab(
-    page,
-    "C-4-list",
-    head("English spelling") +
-      row(
-        `Sokki writes English words the same way every time.`,
-        seg(["British", "American", "Both"], 0),
-      ) +
-      `<div style="height:14px"></div>` +
-      head("Typos you repeat") +
-      row(
-        `${arrow("definately", "definitely")} ${muted("· 4×")}`,
-        smallBtn("Fixed automatically"),
-      ) +
-      row(
-        `${arrow("recieve", "receive")} ${muted("· 3×")}`,
-        smallBtn("Fix from now on", true),
-      ),
-    "top",
-  );
-});
-
-// ---------- D: the pill shows the choices as words; a tally lives in Settings › Typing
-test("D · Wörter zur Wahl", async ({ page }) => {
-  await screen(
-    page,
-    "D-1-variant",
-    TYPED_VARIANT,
-    await pill(page, {
-      label: `${b("organize")} ${muted("or")}`,
-      buttons: [
-        { text: "organise", kb: ADD, go: true },
-        { text: "both fine", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await screen(
-    page,
-    "D-2-typo",
-    TYPED_TYPO,
-    await pill(page, {
-      label: `${b("definately")} ${muted("or")}`,
-      buttons: [
-        { text: "definitely", kb: ADD, go: true },
-        { text: "definately", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await screen(
-    page,
-    "D-3-new",
-    TYPED_NEW,
-    await pill(page, {
-      label: `${b("Quorbit")} ${muted("or")}`,
-      buttons: [
-        { text: "Add Quorbit", kb: ADD, go: true },
-        { text: "Edit …", kb: EDIT },
-      ],
-      x: true,
-    }),
-  );
-  await vocab(
-    page,
-    "D-4-list",
-    head("Typing record", "From your last 7 days. Nothing leaves this Mac.") +
-      `<div style="display:flex;gap:14px;margin:6px 0 12px">${[
-        ["212", "typos fixed"],
-        ["9", "typed wrong twice or more"],
-        ["2", "words in two spellings"],
-      ]
-        .map(
-          ([n, t]) =>
-            `<div style="flex:1;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05)"><div style="font-size:20px;font-weight:650">${n}</div><div style="font-size:12px;color:#8f949c">${t}</div></div>`,
-        )
-        .join("")}</div>` +
-      row(
-        `${arrow("definately", "definitely")} ${muted("· 4×")}`,
-        smallBtn("Fix from now on", true),
-      ) +
-      row(`${b("organise")} / ${b("organize")}`, smallBtn("Pick one")),
-    "top",
   );
 });

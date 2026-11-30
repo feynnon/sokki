@@ -12,22 +12,31 @@ import { open } from "./fake-app";
 const SHOTS = process.env.SHOT_DIR ?? "test-results/word-pill";
 
 /** The pill's window (OVERLAY_WORD_WIDTH x OVERLAY_HEIGHT in overlay.rs). */
-const WINDOW = { width: 560, height: 50 };
+const WINDOW = { width: 640, height: 50 };
 
 async function showPill(
   page: Page,
-  kind: "offer" | "added" | "kept",
+  kind:
+    | "offer"
+    | "added"
+    | "kept"
+    | "typo"
+    | "typofix"
+    | "english"
+    | "english_set",
   word: string,
   theme: "dark" | "light" = "dark",
+  more: { long?: string; prefer?: string; lang?: string } = {},
 ) {
-  await open(page, { lang: "de", theme, path: "/src/overlay/index.html" });
+  const { lang = "de", ...rest } = more;
+  await open(page, { lang, theme, path: "/src/overlay/index.html" });
   await page.setViewportSize(WINDOW);
   await page.evaluate(
     (p) => {
       (window as any).__emit("overlay-word", p);
       (window as any).__emit("show-overlay", "word");
     },
-    { kind, word },
+    { kind, word, ...rest },
   );
   await expect(page.getByTestId("word-pill")).toBeVisible();
   await page.waitForTimeout(300);
@@ -165,9 +174,143 @@ test("the word can be corrected in the Wörterbuch first", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/8-edit-offer.png` });
   const box = await pill.boundingBox();
   expect(box!.width).toBeLessThanOrEqual(WINDOW.width);
-  await page.getByRole("button", { name: /Bearbeiten/ }).click();
+  // no "…" after it (Robin, 30.11.2026: "no need for that")
+  await page.getByRole("button", { name: "Bearbeiten", exact: true }).click();
   expect(await calls(page)).toContainEqual([
     "dictionary_edit_word",
     { word: "omarchy" },
   ]);
+});
+
+// ---- Spelling variant, likely typo or new word (Robin's pick A, third round, 30.11.2026)
+
+test("a new word says so", async ({ page }) => {
+  await showPill(page, "offer", "Quorbit", "dark", { lang: "en" });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("New word");
+  await expect(pill).toContainText("Add Quorbit to Vocabulary?");
+  await expect(
+    page.getByRole("button", { name: "Edit", exact: true }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/10-new-word.png` });
+});
+
+test("a likely typo offers the known word first, and the word as typed", async ({
+  page,
+}) => {
+  await showPill(page, "typo", "definately", "dark", {
+    long: "definitely",
+    lang: "en",
+  });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("Typo?");
+  const known = page.getByRole("button", { name: /definitely\s*known word/ });
+  const typed = page.getByRole("button", { name: /definately\s*as you typed/ });
+  await expect(known).toHaveClass(/go/);
+  await expect(known).toContainText("⌃⌥W");
+  await expect(typed).toContainText("⌃⌥E");
+  const box = await pill.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(WINDOW.width);
+  await page.screenshot({ path: `${SHOTS}/11-typo.png` });
+  await known.click();
+  await typed.click();
+  const got = await calls(page);
+  expect(got).toContainEqual([
+    "dictionary_fix_typo",
+    { typed: "definately", fix: "definitely" },
+  ]);
+  expect(got).toContainEqual(["dictionary_add_word", { word: "definately" }]);
+});
+
+test("British or American: American first, the one typed more is blue", async ({
+  page,
+}) => {
+  await showPill(page, "english", "optimize", "dark", {
+    long: "optimise",
+    prefer: "british",
+    lang: "en",
+  });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("English spelling");
+  await expect(pill).toContainText("Write English as");
+  const buttons = pill.locator("button.wbtn");
+  await expect(buttons.nth(0)).toContainText("American");
+  await expect(buttons.nth(0)).toContainText("optimize");
+  await expect(buttons.nth(1)).toContainText("British");
+  await expect(buttons.nth(1)).toHaveClass(/go/);
+  await expect(buttons.nth(1)).toContainText("⌃⌥W");
+  await expect(buttons.nth(0)).toContainText("⌃⌥E");
+  const box = await pill.boundingBox();
+  expect(box!.width).toBeLessThanOrEqual(WINDOW.width);
+  await page.screenshot({ path: `${SHOTS}/12-english.png` });
+  await buttons.nth(0).click();
+  await page.getByRole("button", { name: "Don't add" }).click();
+  const got = await calls(page);
+  expect(got).toContainEqual([
+    "dictionary_set_english",
+    { choice: "american", us: "optimize", gb: "optimise" },
+  ]);
+  expect(got).toContainEqual([
+    "dictionary_set_english",
+    { choice: "both", us: "optimize", gb: "optimise" },
+  ]);
+});
+
+test("after a choice the pill says what happens from now on, with Undo", async ({
+  page,
+}) => {
+  await showPill(page, "english_set", "optimise", "dark", {
+    long: "optimize",
+    prefer: "american",
+    lang: "en",
+  });
+  await expect(page.getByTestId("word-pill")).toContainText(
+    "American English from now on: optimise → optimize",
+  );
+  await page.screenshot({ path: `${SHOTS}/13-english-set.png` });
+  await page.getByRole("button", { name: "Undo" }).click();
+  expect(await calls(page)).toContainEqual([
+    "dictionary_set_english",
+    { choice: null, us: "optimise", gb: "optimize" },
+  ]);
+
+  await showPill(page, "typofix", "definately", "dark", {
+    long: "definitely",
+    lang: "en",
+  });
+  await expect(page.getByTestId("word-pill")).toContainText(
+    "Sokki fixes definately → definitely from now on",
+  );
+  await page.screenshot({ path: `${SHOTS}/14-typo-fixed.png` });
+  await page.getByRole("button", { name: "Undo" }).click();
+  expect(await calls(page)).toContainEqual([
+    "dictionary_remove_typo_fix",
+    { typed: "definately" },
+  ]);
+});
+
+test("a bar shows how long the pill stays, and stops under the mouse", async ({
+  page,
+}) => {
+  await showPill(page, "offer", "Quorbit", "dark", { lang: "en" });
+  const bar = page.getByTestId("word-pill-time");
+  await expect(bar).toBeVisible();
+  const anim = () =>
+    bar.evaluate((el) => {
+      const cs = getComputedStyle(el);
+      return {
+        duration: cs.animationDuration,
+        state: cs.animationPlayState,
+      };
+    });
+  expect(await anim()).toEqual({ duration: "5s", state: "running" });
+  await page.getByTestId("word-pill").hover();
+  expect((await anim()).state).toBe("paused");
+  await page.mouse.move(0, 0);
+  expect(await anim()).toEqual({ duration: "5s", state: "running" });
+  // it starts again from full when the mouse leaves (as WORD_HOLD does)
+  const scale = await page
+    .getByTestId("word-pill-time")
+    .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  expect(scale).toBeGreaterThan(0.9);
 });

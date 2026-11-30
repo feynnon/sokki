@@ -1085,7 +1085,19 @@
     "wordSave": "حفظ",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, من الآن",
-    "wordEdit": "تعديل …"
+    "wordEdit": "تعديل",
+    "wordTagNew": "كلمة جديدة",
+    "wordTagTypo": "خطأ كتابي؟",
+    "wordTagEnglish": "تهجئة الإنجليزية",
+    "wordTypo": "ماذا تقصد؟",
+    "wordKnown": "كلمة معروفة",
+    "wordAsTyped": "كما كتبتها",
+    "wordEnglish": "اكتب الإنجليزية بـ",
+    "wordAmerican": "الأمريكية",
+    "wordBritish": "البريطانية",
+    "wordTypoFixed": "من الآن يصحح Sokki <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "من الآن الإنجليزية الأمريكية: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "من الآن الإنجليزية البريطانية: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "قد يحظر {{name}} اختصارًا واحدًا",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "اقتراحات",
       "abbreviationsNote": "تُكتب كاملة بعد مسافة أو علامة ترقيم، في التطبيقات التي يصحح فيها Sokki الأخطاء. زر الحذف مباشرة بعدها يعيد الاختصار.",
       "makeAbbreviation": "اجعل {{word}} اختصارًا",
-      "addButton": "إضافة"
+      "addButton": "إضافة",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "بياناتك",

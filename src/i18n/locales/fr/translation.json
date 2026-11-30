@@ -1085,7 +1085,19 @@
     "wordSave": "Enregistrer",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, désormais",
-    "wordEdit": "Modifier …"
+    "wordEdit": "Modifier",
+    "wordTagNew": "Nouveau mot",
+    "wordTagTypo": "Faute de frappe ?",
+    "wordTagEnglish": "Orthographe anglaise",
+    "wordTypo": "Lequel veux-tu dire ?",
+    "wordKnown": "mot connu",
+    "wordAsTyped": "tel que tapé",
+    "wordEnglish": "Écrire l'anglais en",
+    "wordAmerican": "Américain",
+    "wordBritish": "Britannique",
+    "wordTypoFixed": "Sokki corrige <x>{{word}}</x> → <b>{{long}}</b> désormais",
+    "wordEnglishSetAmerican": "Anglais américain désormais : <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Anglais britannique désormais : <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} bloque peut-être 1 raccourci",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Suggestions",
       "abbreviationsNote": "Écrite en entier après une espace ou une ponctuation, dans les apps où Sokki corrige les fautes. Retour arrière juste après rétablit la forme courte.",
       "makeAbbreviation": "Faire de {{word}} une abréviation",
-      "addButton": "Ajouter"
+      "addButton": "Ajouter",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Vos données",

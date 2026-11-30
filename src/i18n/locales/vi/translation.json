@@ -1085,7 +1085,19 @@
     "wordSave": "Lưu",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, từ giờ",
-    "wordEdit": "Sửa …"
+    "wordEdit": "Sửa",
+    "wordTagNew": "Từ mới",
+    "wordTagTypo": "Gõ sai?",
+    "wordTagEnglish": "Chính tả tiếng Anh",
+    "wordTypo": "Bạn muốn nói từ nào?",
+    "wordKnown": "từ đã biết",
+    "wordAsTyped": "như đã gõ",
+    "wordEnglish": "Viết tiếng Anh theo kiểu",
+    "wordAmerican": "Mỹ",
+    "wordBritish": "Anh",
+    "wordTypoFixed": "Từ giờ Sokki sửa <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "Từ giờ tiếng Anh Mỹ: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Từ giờ tiếng Anh Anh: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} có thể đang chặn 1 phím tắt",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Gợi ý",
       "abbreviationsNote": "Viết đầy đủ sau dấu cách hoặc dấu câu, trong các ứng dụng Sokki sửa lỗi gõ. Nhấn xóa ngay sau đó để lấy lại dạng ngắn.",
       "makeAbbreviation": "Biến {{word}} thành viết tắt",
-      "addButton": "Thêm"
+      "addButton": "Thêm",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Dữ liệu của bạn",

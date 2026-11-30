@@ -1085,7 +1085,19 @@
     "wordSave": "Sichern",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, ab jetzt",
-    "wordEdit": "Bearbeiten …"
+    "wordEdit": "Bearbeiten",
+    "wordTagNew": "Neues Wort",
+    "wordTagTypo": "Tippfehler?",
+    "wordTagEnglish": "Englische Schreibweise",
+    "wordTypo": "Was meinst du?",
+    "wordKnown": "bekanntes Wort",
+    "wordAsTyped": "wie getippt",
+    "wordEnglish": "Englisch schreiben als",
+    "wordAmerican": "Amerikanisch",
+    "wordBritish": "Britisch",
+    "wordTypoFixed": "Sokki korrigiert <x>{{word}}</x> → <b>{{long}}</b> ab jetzt",
+    "wordEnglishSetAmerican": "Ab jetzt amerikanisches Englisch: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Ab jetzt britisches Englisch: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} blockiert möglicherweise 1 Tastenkürzel",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Vorschläge",
       "abbreviationsNote": "Nach Leertaste oder Satzzeichen ausgeschrieben, in Apps, in denen Sokki Tippfehler korrigiert. Rücktaste direkt danach holt die Kurzform zurück.",
       "makeAbbreviation": "{{word}} zur Abkürzung machen",
-      "addButton": "Hinzufügen"
+      "addButton": "Hinzufügen",
+      "spelling": "Rechtschreibung",
+      "english": "Englische Schreibweise",
+      "englishNote": "Sokki schreibt englische Wörter so, auch wenn du die andere Schreibweise tippst. Backspace direkt danach behält, was du getippt hast.",
+      "englishAmerican": "Amerikanisch",
+      "englishBritish": "Britisch",
+      "englishBoth": "Beides",
+      "typos": "Tippfehler, die du wiederholst",
+      "typosNote": "Sokki korrigiert sie beim Tippen. Backspace direkt danach behält, was du getippt hast.",
+      "typosNone": "Noch keine. Ein Tippfehler, den du zweimal tippst, erscheint hier.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Ab jetzt korrigieren",
+      "typoFixed": "Wird automatisch korrigiert",
+      "typoStop": "{{word}} nicht mehr korrigieren"
     },
     "voice": {
       "title": "Deine Daten",

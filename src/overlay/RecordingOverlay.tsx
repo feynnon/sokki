@@ -28,12 +28,28 @@ type OverlayState =
 /** The dictionary pill (src-tauri/src/dictionary.rs): offer a typed word the
  * Mac underlines, or show it added. */
 interface WordPill {
-  kind: "offer" | "added" | "kept" | "abbrev";
+  kind:
+    | "offer"
+    | "added"
+    | "kept"
+    | "abbrev"
+    | "typo"
+    | "typofix"
+    | "english"
+    | "english_set";
   word: string;
   /** offer: Sokki's guess for the long form of a short word; abbrev: the
-   * long form just set */
+   * long form just set; typo: the known word one letter away; typofix and
+   * english_set: what `word` is written as from now on; english: the British
+   * spelling (`word` the American one) */
   long?: string | null;
+  /** english: the spelling typed more often ("american" | "british"), blue */
+  prefer?: string | null;
 }
+
+/** How long the dictionary pill stays (WORD_HOLD in overlay.rs); its bar runs
+ * out in this time and starts again when the mouse leaves. */
+const WORD_HOLD_MS = 5000;
 
 /** Adds the offered word while its pill shows (caught by Sokki's keyboard
  * hook only then). */
@@ -100,6 +116,9 @@ const RecordingOverlay: React.FC = () => {
   const [wordPill, setWordPill] = useState<WordPill | null>(null);
   // "Abkürzung …" clicked on the offer: the pill shows short → long to save
   const [choosingAbbrev, setChoosingAbbrev] = useState(false);
+  // the dictionary pill's time bar: held under the mouse, restarted when it leaves
+  const [wordHover, setWordHover] = useState(false);
+  const [wordRun, setWordRun] = useState(0);
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -123,6 +142,8 @@ const RecordingOverlay: React.FC = () => {
         clearTimeout(fadeTimerRef.current);
         setWordPill(event.payload);
         setChoosingAbbrev(false);
+        setWordHover(false);
+        setWordRun((n) => n + 1);
       });
 
       const unlistenShow = await listen("show-overlay", async (event) => {
@@ -500,27 +521,152 @@ const RecordingOverlay: React.FC = () => {
   if (state === "word" && wordPill) {
     const w = wordPill.word;
     const long = wordPill.long ?? "";
-    const choosing = wordPill.kind === "offer" && choosingAbbrev && !!long;
-    const label = (
-      <Trans
-        i18nKey={
-          choosing
-            ? "overlay.wordAbbrevPair"
-            : wordPill.kind === "offer"
-              ? "overlay.wordOffer"
-              : wordPill.kind === "kept"
-                ? "overlay.wordKept"
-                : wordPill.kind === "abbrev"
-                  ? "overlay.wordAbbrevSet"
-                  : "overlay.wordAdded"
-        }
-        values={{ word: w, long }}
-        components={{
-          b: <b className="wword" />,
-          s: <span className="wshort" />,
-        }}
-      />
+    const kind = wordPill.kind;
+    const choosing = kind === "offer" && choosingAbbrev && !!long;
+    const done = !["offer", "typo", "english"].includes(kind) && !choosing;
+    const comps = {
+      b: <b className="wword" />,
+      s: <span className="wshort" />,
+      x: <span className="wold" />,
+    };
+    const labelKey = choosing
+      ? "overlay.wordAbbrevPair"
+      : (
+          {
+            offer: "overlay.wordOffer",
+            kept: "overlay.wordKept",
+            abbrev: "overlay.wordAbbrevSet",
+            added: "overlay.wordAdded",
+            typo: "overlay.wordTypo",
+            typofix: "overlay.wordTypoFixed",
+            english: "overlay.wordEnglish",
+            english_set:
+              wordPill.prefer === "british"
+                ? "overlay.wordEnglishSetBritish"
+                : "overlay.wordEnglishSetAmerican",
+          } as const
+        )[kind];
+    // a small tag says which case it is (Robin, 30.11.2026)
+    const tag =
+      kind === "offer" && !choosing
+        ? { text: t("overlay.wordTagNew"), cls: "wtag new" }
+        : kind === "typo"
+          ? { text: t("overlay.wordTagTypo"), cls: "wtag typo" }
+          : kind === "english"
+            ? { text: t("overlay.wordTagEnglish"), cls: "wtag" }
+            : null;
+    const x = (onClick: () => void) => (
+      <button
+        className="sx"
+        aria-label={t("overlay.wordDecline")}
+        onClick={onClick}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M4 4 L12 12 M12 4 L4 12"
+            stroke="currentColor"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
+      </button>
     );
+    /** A button with its key chip and an optional small note ("known word"). */
+    const btn = (
+      text: string,
+      onClick: () => void,
+      opts: { go?: boolean; keys?: string; note?: string; aria?: string } = {},
+    ) => (
+      <button
+        className={`wbtn${opts.go ? " go" : ""}`}
+        onClick={onClick}
+        aria-keyshortcuts={opts.aria}
+      >
+        {text}
+        {opts.note && <span className="wnote">{opts.note}</span>}
+        {opts.keys && (
+          <kbd className="wkb" aria-hidden="true">
+            {opts.keys}
+          </kbd>
+        )}
+      </button>
+    );
+    const W = { keys: ADD_WORD_KEYS, aria: "Control+Alt+W" };
+    const E = { keys: EDIT_WORD_KEYS, aria: "Control+Alt+E" };
+    let buttons: React.ReactNode;
+    if (choosing) {
+      buttons = (
+        <>
+          {btn(
+            t("overlay.wordSave"),
+            () => commands.dictionaryMakeAbbreviation(w, long),
+            {
+              go: true,
+            },
+          )}
+          {x(() => setChoosingAbbrev(false))}
+        </>
+      );
+    } else if (kind === "offer") {
+      buttons = (
+        <>
+          {btn(t("overlay.wordAdd"), () => commands.dictionaryAddWord(w), {
+            go: true,
+            ...W,
+          })}
+          {btn(t("overlay.wordEdit"), () => commands.dictionaryEditWord(w), E)}
+          {long && btn(t("overlay.wordAbbrev"), () => setChoosingAbbrev(true))}
+          {x(() => commands.dictionaryDeclineWord(w))}
+        </>
+      );
+    } else if (kind === "typo") {
+      // the known word first and blue: Sokki fixes the typo from now on; the
+      // typed one: it is right, into the Wörterbuch
+      buttons = (
+        <>
+          {btn(long, () => commands.dictionaryFixTypo(w, long), {
+            go: true,
+            note: t("overlay.wordKnown"),
+            ...W,
+          })}
+          {btn(w, () => commands.dictionaryAddWord(w), {
+            note: t("overlay.wordAsTyped"),
+            ...E,
+          })}
+          {x(() => commands.dictionaryDeclineWord(w))}
+        </>
+      );
+    } else if (kind === "english") {
+      // American first (Robin: "many more americans"); blue the one typed more
+      const british = wordPill.prefer === "british";
+      const set = (c: "american" | "british" | "both") =>
+        commands.dictionarySetEnglish(c, w, long);
+      buttons = (
+        <>
+          {btn(t("overlay.wordAmerican"), () => set("american"), {
+            go: !british,
+            note: w,
+            ...(british ? E : W),
+          })}
+          {btn(t("overlay.wordBritish"), () => set("british"), {
+            go: british,
+            note: long,
+            ...(british ? W : E),
+          })}
+          {x(() => set("both"))}
+        </>
+      );
+    } else {
+      const undo =
+        kind === "abbrev"
+          ? () => commands.dictionaryRemoveAbbreviation(w)
+          : kind === "typofix"
+            ? () => commands.dictionaryRemoveTypoFix(w)
+            : kind === "english_set"
+              ? () => commands.dictionarySetEnglish(null, w, long)
+              : () => commands.dictionaryRemoveWord(w);
+      buttons = btn(t("overlay.wordUndo"), undo);
+    }
     return (
       <div
         dir={direction}
@@ -529,11 +675,18 @@ const RecordingOverlay: React.FC = () => {
         <div
           className="scard compact cword"
           data-testid="word-pill"
-          onMouseEnter={() => commands.wordPillHover(true)}
-          onMouseLeave={() => commands.wordPillHover(false)}
+          onMouseEnter={() => {
+            setWordHover(true);
+            commands.wordPillHover(true);
+          }}
+          onMouseLeave={() => {
+            setWordHover(false);
+            setWordRun((n) => n + 1);
+            commands.wordPillHover(false);
+          }}
         >
           <div className="sbase swordrow">
-            {wordPill.kind !== "offer" && (
+            {done && (
               <svg className="wcheck" viewBox="0 0 16 16" aria-hidden="true">
                 <path
                   d="M3.5 8.5 L6.5 11.5 L12.5 4.5"
@@ -545,87 +698,25 @@ const RecordingOverlay: React.FC = () => {
                 />
               </svg>
             )}
-            <span className="wlabel">{label}</span>
-            {choosing ? (
-              <>
-                <button
-                  className="wbtn go"
-                  onClick={() => commands.dictionaryMakeAbbreviation(w, long)}
-                >
-                  {t("overlay.wordSave")}
-                </button>
-                <button
-                  className="sx"
-                  aria-label={t("overlay.wordDecline")}
-                  onClick={() => setChoosingAbbrev(false)}
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path
-                      d="M4 4 L12 12 M12 4 L4 12"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              </>
-            ) : wordPill.kind === "offer" ? (
-              <>
-                <button
-                  className="wbtn go"
-                  onClick={() => commands.dictionaryAddWord(w)}
-                  aria-keyshortcuts="Control+Alt+W"
-                >
-                  {t("overlay.wordAdd")}
-                  <kbd className="wkb" aria-hidden="true">
-                    {ADD_WORD_KEYS}
-                  </kbd>
-                </button>
-                <button
-                  className="wbtn"
-                  onClick={() => commands.dictionaryEditWord(w)}
-                  aria-keyshortcuts="Control+Alt+E"
-                >
-                  {t("overlay.wordEdit")}
-                  <kbd className="wkb" aria-hidden="true">
-                    {EDIT_WORD_KEYS}
-                  </kbd>
-                </button>
-                {long && (
-                  <button
-                    className="wbtn"
-                    onClick={() => setChoosingAbbrev(true)}
-                  >
-                    {t("overlay.wordAbbrev")}
-                  </button>
-                )}
-                <button
-                  className="sx"
-                  aria-label={t("overlay.wordDecline")}
-                  onClick={() => commands.dictionaryDeclineWord(w)}
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path
-                      d="M4 4 L12 12 M12 4 L4 12"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              </>
-            ) : (
-              <button
-                className="wbtn"
-                onClick={() =>
-                  wordPill.kind === "abbrev"
-                    ? commands.dictionaryRemoveAbbreviation(w)
-                    : commands.dictionaryRemoveWord(w)
-                }
-              >
-                {t("overlay.wordUndo")}
-              </button>
-            )}
+            <span className="wlabel">
+              {tag && <span className={tag.cls}>{tag.text}</span>}
+              <Trans
+                i18nKey={labelKey}
+                values={{ word: w, long }}
+                components={comps}
+              />
+            </span>
+            {buttons}
+          </div>
+          {/* how long the pill stays: runs out in WORD_HOLD, stops under the
+              mouse, starts again when it leaves (Robin, 30.11.2026) */}
+          <div className="wtime" aria-hidden="true">
+            <div
+              key={wordRun}
+              data-testid="word-pill-time"
+              className={`wtime-left${wordHover ? " held" : ""}`}
+              style={{ animationDuration: `${WORD_HOLD_MS}ms` }}
+            />
           </div>
         </div>
       </div>

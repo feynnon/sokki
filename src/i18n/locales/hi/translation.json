@@ -1085,7 +1085,19 @@
     "wordSave": "सहेजें",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, अब से",
-    "wordEdit": "संपादित करें …"
+    "wordEdit": "संपादित करें",
+    "wordTagNew": "नया शब्द",
+    "wordTagTypo": "टाइपो?",
+    "wordTagEnglish": "अंग्रेज़ी वर्तनी",
+    "wordTypo": "आपका मतलब कौन सा है?",
+    "wordKnown": "जाना-पहचाना शब्द",
+    "wordAsTyped": "जैसा टाइप किया",
+    "wordEnglish": "अंग्रेज़ी ऐसे लिखें",
+    "wordAmerican": "अमेरिकी",
+    "wordBritish": "ब्रिटिश",
+    "wordTypoFixed": "अब से Sokki <x>{{word}}</x> → <b>{{long}}</b> ठीक करेगा",
+    "wordEnglishSetAmerican": "अब से अमेरिकी अंग्रेज़ी: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "अब से ब्रिटिश अंग्रेज़ी: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} शायद 1 शॉर्टकट को ब्लॉक कर रहा है",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "सुझाव",
       "abbreviationsNote": "स्पेस या विराम चिह्न के बाद पूरा लिखा जाता है, उन ऐप्स में जहाँ Sokki टाइपो ठीक करता है। तुरंत बाद बैकस्पेस छोटा रूप वापस लाता है।",
       "makeAbbreviation": "{{word}} को संक्षिप्त रूप बनाएँ",
-      "addButton": "जोड़ें"
+      "addButton": "जोड़ें",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "आपका डेटा",

@@ -113,6 +113,11 @@
       "caption": "Wörterbuch: „Gelernt aus deinem Schreiben“ und „Gehört als“ (erfundene Wörter)",
       "shots": ["canvas/S-Woerterbuch-Gelernt.png"]
     },
+    "S-Woerterbuch-Rechtschreibung.dc.html": {
+      "title": "Wörterbuch: englische Schreibweise und Tippfehler",
+      "caption": "Wörterbuch: Amerikanisch / Britisch / Beides und „Typos you repeat“ (erfundene Tippfehler)",
+      "shots": ["spelling/spelling-card.png"]
+    },
     "Schreibweise-4-Im-Woerterbuch.dc.html": {
       "title": "Wort korrigieren im Wörterbuch",
       "shots": ["abbreviations/3-edit-word.png"]
@@ -172,13 +177,16 @@
     },
     "Wort-2-Pille.dc.html": {
       "title": "Wort-Pille beim Tippen",
-      "intro": "Ein Wort, das Sokki zum zweiten Mal getippt sieht und das der Mac nicht kennt: Angebot, hinzugefügt, Abkürzung angeboten und gesichert, Bearbeiten. Echte Größe.",
+      "intro": "Nach einem Wort, das Sokki zum zweiten Mal getippt sieht und das der Mac nicht kennt: neues Wort (mit Bearbeiten), möglicher Tippfehler (bekanntes Wort zuerst), Amerikanisch oder Britisch (einmal, Amerikanisch zuerst), danach was ab jetzt gilt; hinzugefügt, Abkürzung. Unten läuft die Zeit ab. Echte Größe.",
       "shots": [
-        "word-pill/1-offer-dark.png",
+        "word-pill/10-new-word.png",
+        "word-pill/11-typo.png",
+        "word-pill/12-english.png",
+        "word-pill/14-typo-fixed.png",
+        "word-pill/13-english-set.png",
         "word-pill/2-added-light.png",
         "word-pill/5-abbrev-offer.png",
-        "word-pill/7-abbrev-set.png",
-        "word-pill/8-edit-offer.png"
+        "word-pill/7-abbrev-set.png"
       ]
     },
     "Live-Panel-Aufraeumen.dc.html": {

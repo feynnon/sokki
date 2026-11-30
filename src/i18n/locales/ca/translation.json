@@ -1085,7 +1085,19 @@
     "wordSave": "Desa",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, d'ara endavant",
-    "wordEdit": "Edita …"
+    "wordEdit": "Edita",
+    "wordTagNew": "Paraula nova",
+    "wordTagTypo": "Errada?",
+    "wordTagEnglish": "Ortografia anglesa",
+    "wordTypo": "Quina vols dir?",
+    "wordKnown": "paraula coneguda",
+    "wordAsTyped": "tal com l'has escrit",
+    "wordEnglish": "Escriure l'anglès en",
+    "wordAmerican": "Americà",
+    "wordBritish": "Britànic",
+    "wordTypoFixed": "Sokki corregeix <x>{{word}}</x> → <b>{{long}}</b> a partir d'ara",
+    "wordEnglishSetAmerican": "Anglès americà a partir d'ara: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Anglès britànic a partir d'ara: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} pot estar blocant 1 drecera",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Suggeriments",
       "abbreviationsNote": "S'escriu sencera després d'un espai o signe de puntuació, a les apps on Sokki corregeix errades. Retrocés just després recupera la forma curta.",
       "makeAbbreviation": "Fes de {{word}} una abreviatura",
-      "addButton": "Afegeix"
+      "addButton": "Afegeix",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Les teves dades",

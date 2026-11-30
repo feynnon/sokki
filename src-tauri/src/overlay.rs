@@ -72,7 +72,7 @@ const NOTICE_STATE: &str = "notice";
 /// The dictionary pill after a typed word (`dictionary.rs`): a little wider than
 /// the compact pill, for the word and its button.
 const WORD_STATE: &str = "word";
-const OVERLAY_WORD_WIDTH: f64 = 560.0;
+const OVERLAY_WORD_WIDTH: f64 = 640.0;
 /// How long the dictionary pill holds before it fades, counted again from when the mouse
 /// leaves it (Robin, 29.11.2026: "Auf 5 Sekunden bitte, das reicht, und dann bei hover auf
 /// der Pille dalassen").
@@ -742,14 +742,20 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
 }
 
 /// What the dictionary pill shows: `offer` ("add Quorbit?"), `added` or `kept`
-/// (a fix undone with Backspace, the word now in the Wörterbuch).
-#[derive(Clone, serde::Serialize)]
+/// (a fix undone with Backspace, the word now in the Wörterbuch), `typo` (`word`
+/// typed, `long` the known word one letter away), `typofix` (`word` is written
+/// `long` from now on), `english` (which English to write: `word` American,
+/// `long` British) and `english_set` (`word` is written `long` from now on).
+#[derive(Clone, Default, serde::Serialize)]
 pub struct WordPill {
     pub kind: &'static str,
     pub word: String,
     /// the long form: Sokki's guess on an offer for a short word ("Abkürzung …"),
     /// or the long form of an abbreviation just set
     pub long: Option<String>,
+    /// `english`: the spelling typed more often, "american" or "british" (blue,
+    /// ⌃⌥W); `english_set`: the one just set
+    pub prefer: Option<&'static str>,
 }
 
 /// Shows the dictionary pill where the dictation pill sits, for [`WORD_HOLD`].

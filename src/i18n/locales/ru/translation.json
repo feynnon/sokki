@@ -1085,7 +1085,19 @@
     "wordSave": "Сохранить",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, теперь всегда",
-    "wordEdit": "Изменить …"
+    "wordEdit": "Изменить",
+    "wordTagNew": "Новое слово",
+    "wordTagTypo": "Опечатка?",
+    "wordTagEnglish": "Английское написание",
+    "wordTypo": "Что ты имел в виду?",
+    "wordKnown": "известное слово",
+    "wordAsTyped": "как набрано",
+    "wordEnglish": "Писать по-английски как",
+    "wordAmerican": "Американский",
+    "wordBritish": "Британский",
+    "wordTypoFixed": "Sokki теперь исправляет <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetAmerican": "Теперь американский английский: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Теперь британский английский: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} может блокировать 1 сочетание клавиш",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Предложения",
       "abbreviationsNote": "Раскрывается после пробела или знака препинания в приложениях, где Sokki исправляет опечатки. Backspace сразу после возвращает сокращение.",
       "makeAbbreviation": "Сделать {{word}} сокращением",
-      "addButton": "Добавить"
+      "addButton": "Добавить",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Ваши данные",

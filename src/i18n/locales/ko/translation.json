@@ -1085,7 +1085,19 @@
     "wordSave": "저장",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, 이제부터",
-    "wordEdit": "편집 …"
+    "wordEdit": "편집",
+    "wordTagNew": "새 단어",
+    "wordTagTypo": "오타?",
+    "wordTagEnglish": "영어 철자",
+    "wordTypo": "어느 쪽을 뜻하나요?",
+    "wordKnown": "알려진 단어",
+    "wordAsTyped": "입력한 대로",
+    "wordEnglish": "영어 표기",
+    "wordAmerican": "미국식",
+    "wordBritish": "영국식",
+    "wordTypoFixed": "이제 Sokki가 <x>{{word}}</x> → <b>{{long}}</b>로 고칩니다",
+    "wordEnglishSetAmerican": "이제 미국 영어: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "이제 영국 영어: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}}이(가) 단축키 1개를 차단하고 있을 수 있습니다",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "제안",
       "abbreviationsNote": "Sokki가 오타를 고치는 앱에서 공백이나 문장 부호 뒤에 풀어 씁니다. 바로 백스페이스를 누르면 약어로 돌아갑니다.",
       "makeAbbreviation": "{{word}}을(를) 약어로 만들기",
-      "addButton": "추가"
+      "addButton": "추가",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "내 데이터",

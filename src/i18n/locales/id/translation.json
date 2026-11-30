@@ -1085,7 +1085,19 @@
     "wordSave": "Simpan",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, mulai sekarang",
-    "wordEdit": "Edit …"
+    "wordEdit": "Edit",
+    "wordTagNew": "Kata baru",
+    "wordTagTypo": "Salah ketik?",
+    "wordTagEnglish": "Ejaan Inggris",
+    "wordTypo": "Maksudmu yang mana?",
+    "wordKnown": "kata dikenal",
+    "wordAsTyped": "seperti diketik",
+    "wordEnglish": "Tulis bahasa Inggris sebagai",
+    "wordAmerican": "Amerika",
+    "wordBritish": "Inggris",
+    "wordTypoFixed": "Sokki memperbaiki <x>{{word}}</x> → <b>{{long}}</b> mulai sekarang",
+    "wordEnglishSetAmerican": "Inggris Amerika mulai sekarang: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Inggris Britania mulai sekarang: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} mungkin memblokir 1 pintasan",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Saran",
       "abbreviationsNote": "Ditulis lengkap setelah spasi atau tanda baca, di aplikasi tempat Sokki memperbaiki salah ketik. Backspace tepat setelahnya mengembalikan bentuk pendek.",
       "makeAbbreviation": "Jadikan {{word}} singkatan",
-      "addButton": "Tambah"
+      "addButton": "Tambah",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Data Anda",

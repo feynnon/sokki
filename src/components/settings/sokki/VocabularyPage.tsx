@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowRight, Plus, X } from "lucide-react";
-import { commands, type Abbreviation, type MeetingSettings } from "@/bindings";
+import {
+  commands,
+  type Abbreviation,
+  type EnglishSpelling,
+  type MeetingSettings,
+  type RepeatedTypo,
+} from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/Input";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
@@ -15,6 +21,137 @@ import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
  * writing ("Keep what I write") and how the speech model hears it.
  * Abbreviations: short forms written out while typing ("eig" -> "eigentlich",
  * Robin 29.11.2026); a short word in the list can become one. */
+
+/** How Sokki writes English, and the typos the user keeps typing (Robin,
+ * 30.11.2026: "ask whether to set US or british english, and keep that";
+ * "show when he keeps misspelling a word"). Both are rewritten while typing,
+ * like an abbreviation; Backspace right after keeps what was typed. */
+const SpellingCard: React.FC<{
+  english: EnglishSpelling | null | undefined;
+  onChanged: () => Promise<void> | void;
+}> = ({ english, onChanged }) => {
+  const { t } = useTranslation();
+  const [typos, setTypos] = useState<RepeatedTypo[]>([]);
+  const load = () =>
+    void commands.dictionaryRepeatedTypos().then((x) => setTypos(x ?? []));
+  useEffect(load, []);
+  const choices: [EnglishSpelling, string][] = [
+    ["american", t("sokki.vocabulary.englishAmerican")],
+    ["british", t("sokki.vocabulary.englishBritish")],
+    ["both", t("sokki.vocabulary.englishBoth")],
+  ];
+  const setEnglish = async (v: EnglishSpelling) => {
+    await commands.changeEnglishSpellingSetting(v);
+    await onChanged();
+  };
+  const fix = async (r: RepeatedTypo) => {
+    await (r.fixed
+      ? commands.dictionaryRemoveTypoFix(r.typed)
+      : commands.dictionaryAddTypoFix(r.typed, r.fix));
+    load();
+    await onChanged();
+  };
+  return (
+    <section
+      className="vb-card p-4 flex flex-col gap-3"
+      aria-label={t("sokki.vocabulary.spelling")}
+    >
+      <div className="flex items-center gap-3">
+        <div className="flex-1 flex flex-col gap-0.5">
+          <h2 className="text-[13px] text-ink-3">
+            {t("sokki.vocabulary.english")}
+          </h2>
+          <p className="text-[12px] text-ink-3">
+            {t("sokki.vocabulary.englishNote")}
+          </p>
+        </div>
+        <div
+          role="radiogroup"
+          aria-label={t("sokki.vocabulary.english")}
+          className="inline-flex flex-none rounded-lg bg-wash border border-line p-0.5"
+        >
+          {choices.map(([v, label]) => (
+            <button
+              key={v}
+              type="button"
+              role="radio"
+              aria-checked={(english ?? "both") === v}
+              onClick={() => void setEnglish(v)}
+              className={`h-7 px-3 rounded-md text-[12px] cursor-pointer ${
+                (english ?? "both") === v
+                  ? "bg-background-ui text-white"
+                  : "text-ink-2 hover:bg-line"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div className="flex flex-col gap-1 border-t border-line pt-3">
+        <h2 className="text-[13px] text-ink-3">
+          {t("sokki.vocabulary.typos")}
+        </h2>
+        <p className="text-[12px] text-ink-3">
+          {t("sokki.vocabulary.typosNote")}
+        </p>
+        {typos.length === 0 ? (
+          <p className="text-[12px] text-ink-3 py-1">
+            {t("sokki.vocabulary.typosNone")}
+          </p>
+        ) : (
+          <ul className="flex flex-col">
+            {typos.map((r) => (
+              <li
+                key={r.typed}
+                className="flex items-center gap-3 py-1.5 text-[13px]"
+              >
+                <span className="flex-1 min-w-0 truncate">
+                  <span className="line-through decoration-red-400/70 text-ink-2">
+                    {r.typed}
+                  </span>
+                  <span className="text-ink-3"> → </span>
+                  <b>{r.fix}</b>
+                  {r.count > 0 && (
+                    <span className="text-ink-3">
+                      {" · "}
+                      {t("sokki.vocabulary.typoCount", { count: r.count })}
+                    </span>
+                  )}
+                </span>
+                {r.fixed ? (
+                  <>
+                    <span className="text-[12px] text-ink-3">
+                      {t("sokki.vocabulary.typoFixed")}
+                    </span>
+                    <button
+                      type="button"
+                      aria-label={t("sokki.vocabulary.typoStop", {
+                        word: r.typed,
+                      })}
+                      onClick={() => void fix(r)}
+                      className="grid size-6 place-items-center rounded-full text-ink-3 hover:text-text hover:bg-line cursor-pointer"
+                    >
+                      <X width={12} height={12} />
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void fix(r)}
+                    className="h-7 px-2.5 rounded-lg text-[12px] cursor-pointer text-white bg-background-ui hover:bg-background-ui/90"
+                  >
+                    {t("sokki.vocabulary.typoFix")}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+};
 
 /** "Hinzufügen ↩" next to a field: the key as a chip in the button
  * (docs/design/shortcuts.md, Robin picked A on 29 Nov 2026; here: "sonst
@@ -300,6 +437,10 @@ export const SokkiVocabularyPage: React.FC = () => {
           {t("sokki.vocabulary.abbreviationsNote")}
         </p>
       </section>
+      <SpellingCard
+        english={settings?.english_spelling}
+        onChanged={refreshSettings}
+      />
       {learned.length > 0 && (
         <section className="vb-card p-4 flex flex-col gap-3">
           <h2 className="text-[13px] text-ink-3">

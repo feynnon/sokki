@@ -717,3 +717,27 @@ fn a_word_that_only_starts_like_an_abbreviation_stays() {
     type_in(&mut ac, &f, "Das eigene Haus ");
     assert_eq!(f.text.borrow().as_str(), "Das eigene Haus ");
 }
+
+/// Robin, 30.11.2026: a typo fixed from now on and one English spelling are written out
+/// like an abbreviation (the host adds them to the list, `dictionary::rewrites`).
+#[test]
+fn a_typo_fix_and_the_other_english_spelling_are_rewritten_like_abbreviations() {
+    let mut ac = Autocorrect::new(typos(), None);
+    ac.set_abbreviations(&[
+        ("definately".into(), "definitely".into()),
+        ("optimise".into(), "optimize".into()),
+    ]);
+    let f = Fake::new("com.google.Chrome");
+    type_in(&mut ac, &f, "I will definately optimise it. Optimise ");
+    assert_eq!(
+        f.text.borrow().as_str(),
+        "I will definitely optimize it. Optimize "
+    );
+    // Backspace right after keeps the typed spelling, this once
+    let got = type_in(&mut ac, &f, "optimise \u{8}");
+    assert!(
+        matches!(got.last(), Some(Outcome::Restored { .. })),
+        "{got:?}"
+    );
+    assert!(f.text.borrow().ends_with("Optimize optimise"));
+}

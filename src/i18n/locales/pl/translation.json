@@ -1085,7 +1085,19 @@
     "wordSave": "Zapisz",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, od teraz",
-    "wordEdit": "Edytuj …"
+    "wordEdit": "Edytuj",
+    "wordTagNew": "Nowe słowo",
+    "wordTagTypo": "Literówka?",
+    "wordTagEnglish": "Pisownia angielska",
+    "wordTypo": "Które masz na myśli?",
+    "wordKnown": "znane słowo",
+    "wordAsTyped": "jak wpisano",
+    "wordEnglish": "Pisz po angielsku w wersji",
+    "wordAmerican": "Amerykańska",
+    "wordBritish": "Brytyjska",
+    "wordTypoFixed": "Sokki poprawia <x>{{word}}</x> → <b>{{long}}</b> od teraz",
+    "wordEnglishSetAmerican": "Od teraz angielski amerykański: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "Od teraz angielski brytyjski: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} może blokować 1 skrót",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Propozycje",
       "abbreviationsNote": "Rozwijany po spacji lub znaku interpunkcyjnym, w aplikacjach, w których Sokki poprawia literówki. Backspace zaraz potem przywraca skrót.",
       "makeAbbreviation": "Zrób z {{word}} skrót",
-      "addButton": "Dodaj"
+      "addButton": "Dodaj",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Twoje dane",

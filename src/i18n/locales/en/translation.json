@@ -1085,7 +1085,19 @@
     "wordSave": "Save",
     "wordAbbrevPair": "<s>{{word}}</s> → <b>{{long}}</b>",
     "wordAbbrevSet": "<s>{{word}}</s> → <b>{{long}}</b>, from now on",
-    "wordEdit": "Edit …"
+    "wordEdit": "Edit",
+    "wordTagNew": "New word",
+    "wordTagTypo": "Typo?",
+    "wordTagEnglish": "English spelling",
+    "wordTypo": "Which do you mean?",
+    "wordKnown": "known word",
+    "wordAsTyped": "as you typed",
+    "wordEnglish": "Write English as",
+    "wordAmerican": "American",
+    "wordBritish": "British",
+    "wordTypoFixed": "Sokki fixes <x>{{word}}</x> → <b>{{long}}</b> from now on",
+    "wordEnglishSetAmerican": "American English from now on: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordEnglishSetBritish": "British English from now on: <x>{{word}}</x> → <b>{{long}}</b>"
   },
   "secureInput": {
     "blockedWithCulprit_one": "{{name}} may be blocking 1 shortcut",
@@ -1571,7 +1583,20 @@
       "abbreviationsSuggested": "Suggestions",
       "abbreviationsNote": "Written out after a space or punctuation, in apps where Sokki fixes typos. Backspace right after brings the short form back.",
       "makeAbbreviation": "Make {{word}} an abbreviation",
-      "addButton": "Add"
+      "addButton": "Add",
+      "spelling": "Spelling",
+      "english": "English spelling",
+      "englishNote": "Sokki writes English words this way, also when you type the other spelling. Backspace right after keeps what you typed.",
+      "englishAmerican": "American",
+      "englishBritish": "British",
+      "englishBoth": "Both",
+      "typos": "Typos you repeat",
+      "typosNote": "Sokki fixes these as you type. Backspace right after keeps what you typed.",
+      "typosNone": "None yet. A typo you type twice shows up here.",
+      "typoCount": "{{count}}×",
+      "typoFix": "Fix from now on",
+      "typoFixed": "Fixed automatically",
+      "typoStop": "Stop fixing {{word}}"
     },
     "voice": {
       "title": "Your data",

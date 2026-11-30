@@ -151,13 +151,18 @@ pub fn start(app: &AppHandle) {
                         "word brought back was changed (own typo); nothing kept".to_string()
                     }
                     Outcome::Expanded { .. } => "wrote out an abbreviation".to_string(),
+                    Outcome::Address { fix: Some(_), .. } => {
+                        "fix taken back: part of an address or file name".to_string()
+                    }
                     Outcome::Restored { .. } => {
                         "abbreviation undone with Backspace, this once".to_string()
                     }
                     Outcome::Skipped(why) | Outcome::Missed { why, .. } => {
                         format!("left a word: {why}")
                     }
-                    Outcome::Nothing | Outcome::Typed { .. } => return,
+                    Outcome::Nothing | Outcome::Typed { .. } | Outcome::Address { fix: None, .. } => {
+                        return
+                    }
                 };
                 log::info!("autocorrect: {app}: {what} ({} ms)", took.as_millis());
             }),

@@ -152,6 +152,10 @@ pub enum Outcome {
     /// A word typed key by key that Sokki leaves as it is (no fix for it). The host may offer
     /// to add it to the user's dictionary when the Mac's spell checker doesn't know it.
     Typed { word: String },
+    /// A word ended by "." or ":" went on with a letter, digit or "/" right after it: it is part
+    /// of an address, a file name or a URL (peec.ai, notes.md, https://), never a word to fix or
+    /// offer. `fix`: the fix made at the "." that was taken back, if any.
+    Address { typed: String, fix: Option<String> },
     /// The model has a fix, but Sokki didn't see every letter of the word typed (a paste,
     /// dictation, or a read it missed), so it left the word. Recorded to find such losses.
     Missed {
@@ -198,12 +202,32 @@ struct Reverted {
     cursor: usize,
 }
 
+/// A word ended by "." or ":", until the next character shows whether it was the word's end
+/// or part of an address (Robin, 30 Nov 2026: "peec" in "peec.ai" was offered for the
+/// dictionary).
+struct Dotted {
+    app: String,
+    /// where the word starts, UTF-16
+    start: usize,
+    typed: String,
+    /// the fix made at the ".", if any
+    fix: Option<String>,
+    /// the field's text right after the "." (after the fix, if one was made)
+    text: String,
+    /// the cursor right after the "."
+    cursor: usize,
+}
+
+/// Characters that end a word but may sit inside an address, a file name or a URL.
+const MAY_CONTINUE: &[char] = &['.', ':'];
+
 /// Fixes typos as they are typed. One per reading thread.
 pub struct Autocorrect {
     typos: sokki_typos::Typos,
     last: Option<Last>,
     done: Option<Done>,
     reverted: Option<Reverted>,
+    dotted: Option<Dotted>,
     /// words the user undid a fix of: never changed again
     kept: HashSet<String>,
     /// the user's own words (Sokki's Vocabulary): never changed, and a typo one slip from one
@@ -234,6 +258,7 @@ impl Autocorrect {
             last: None,
             done: None,
             reverted: None,
+            dotted: None,
             kept,
             user_words: Vec::new(),
             abbreviations: Vec::new(),
@@ -323,6 +348,7 @@ impl Autocorrect {
         self.last = None;
         self.done = None;
         self.reverted = None;
+        self.dotted = None;
         self.stale = false;
     }
 
@@ -468,6 +494,58 @@ impl Autocorrect {
                 };
             }
         }
+        if let Some(d) = self.dotted.take() {
+            if d.app == app && sel == 0 && same_text(&text, &d.text) && cursor == d.cursor {
+                self.dotted = Some(d); // nothing happened yet
+                return Outcome::Nothing;
+            }
+            let next = Utf16::new(&text).char_before(cursor);
+            let went_on = d.app == app
+                && sel == 0
+                && cursor == d.cursor + 1
+                && next.is_some_and(|c| c.is_alphanumeric() || c == '/')
+                && same_text(&text::remove_u16(&text, d.cursor, 1), &d.text);
+            if went_on {
+                let Some(fix) = d.fix else {
+                    return Outcome::Address {
+                        typed: d.typed,
+                        fix: None,
+                    };
+                };
+                // put the typed word back: the field holds the fix, the dot and one more
+                // character
+                if !field.replaceable() {
+                    return Outcome::Skipped("field can't be replaced");
+                }
+                let o = self.replace(
+                    field,
+                    &text,
+                    d.start,
+                    &fix,
+                    &d.typed,
+                    cursor,
+                    keys,
+                    keys_at_read,
+                );
+                self.done = None;
+                return match o {
+                    Outcome::Fixed { .. } => Outcome::Address {
+                        typed: d.typed,
+                        fix: Some(fix),
+                    },
+                    o => o,
+                };
+            }
+            // the dot deleted again: nothing decided yet (a fix stays undoable with Backspace)
+            let deleted = d.app == app
+                && d.cursor > 0
+                && cursor + 1 == d.cursor
+                && same_text(&text, &text::remove_u16(&d.text, d.cursor - 1, 1));
+            // anything else (a space, a line break, the message sent): it was the word's end
+            if d.fix.is_none() && !deleted {
+                return Outcome::Typed { word: d.typed };
+            }
+        }
         if sel != 0 {
             return Outcome::Nothing;
         }
@@ -535,7 +613,20 @@ impl Autocorrect {
         let fix = self.typos.correction(&word, &prev_refs, None);
         // the model also answers with the typed word itself (heißt -> heißt: about half of its
         // answers on edited German text); retyping it would only touch the field
+        let may_continue = MAY_CONTINUE.contains(&end);
         let Some(fix) = fix.filter(|f| *f != word) else {
+            if typed_whole && may_continue {
+                // offered only once the next character shows it isn't part of an address
+                self.dotted = Some(Dotted {
+                    app,
+                    start,
+                    typed: word,
+                    fix: None,
+                    text: text.clone(),
+                    cursor,
+                });
+                return Outcome::Nothing;
+            }
             return if typed_whole {
                 Outcome::Typed { word }
             } else {
@@ -562,7 +653,22 @@ impl Autocorrect {
         if !field.replaceable() {
             return Outcome::Skipped("field can't be replaced");
         }
-        self.replace(field, &text, start, &word, &fix, cursor, keys, keys_at_read)
+        // Fixed at once, also at a "." (a message often ends with one and is sent with Enter,
+        // so waiting would lose the fix), and taken back if an address goes on after it
+        let o = self.replace(field, &text, start, &word, &fix, cursor, keys, keys_at_read);
+        if may_continue {
+            if let (Outcome::Fixed { exact: true, .. }, Some(d)) = (&o, &self.done) {
+                self.dotted = Some(Dotted {
+                    app: d.app.clone(),
+                    start,
+                    typed: word,
+                    fix: Some(fix),
+                    text: d.text.clone(),
+                    cursor: d.cursor,
+                });
+            }
+        }
+        o
     }
 
     #[allow(clippy::too_many_arguments)]

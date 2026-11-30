@@ -830,3 +830,104 @@ fn a_typo_fix_and_the_other_english_spelling_are_rewritten_like_abbreviations() 
     );
     assert!(f.text.borrow().ends_with("Optimize optimise"));
 }
+
+/// Types `s` key by key and returns every outcome, the words left as typed included.
+fn type_all(ac: &mut Autocorrect, f: &Fake, s: &str) -> Vec<Outcome> {
+    let mut out = Vec::new();
+    for c in s.chars() {
+        f.key(c);
+        let o = ac.on_key(f, &|| f.keys.get());
+        if o != Outcome::Nothing {
+            out.push(o);
+        }
+    }
+    out
+}
+
+/// No fix and no dictionary offer for any of `words`; a fix taken back right away (at a dot an
+/// address went on after) counts as none.
+fn untouched(got: &[Outcome], words: &[&str]) {
+    let taken_back = |w: &str| {
+        got.iter()
+            .any(|o| matches!(o, Outcome::Address { typed, fix: Some(_) } if typed == w))
+    };
+    for o in got {
+        let w = match o {
+            Outcome::Fixed { typed, .. } if taken_back(typed) => continue,
+            Outcome::Typed { word } => word,
+            Outcome::Fixed { typed, .. } | Outcome::Missed { typed, .. } => typed,
+            _ => continue,
+        };
+        assert!(!words.contains(&w.as_str()), "{w} was acted on: {got:?}");
+    }
+}
+
+// Robin, 30 Nov 2026: "peec" in "peec.ai" was offered for the dictionary. "It's a company
+// though, and a URL I guess - this shouldn't happen, URLS are too common for that."
+#[test]
+fn a_domain_is_neither_fixed_nor_offered() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    let got = type_all(&mut ac, &f, "Kennst du peec.ai schon ");
+    untouched(&got, &["peec", "ai"]);
+    assert_eq!(f.text.borrow().as_str(), "Kennst du peec.ai schon ");
+    let got = type_all(&mut ac, &f, "Schau auf example.com.");
+    untouched(&got, &["example", "com"]);
+}
+
+#[test]
+fn an_email_address_is_neither_fixed_nor_offered() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    let got = type_all(&mut ac, &f, "mail an lea@beispiel.de ");
+    untouched(&got, &["lea", "beispiel", "de"]);
+    let got = type_all(&mut ac, &f, "und an lea.marx@beispiel.de ");
+    untouched(&got, &["lea", "marx", "beispiel", "de"]);
+    assert!(f.text.borrow().ends_with("und an lea.marx@beispiel.de "));
+}
+
+#[test]
+fn a_file_name_is_neither_fixed_nor_offered() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    let got = type_all(&mut ac, &f, "die Datei notes.md und https://beispiel.de ");
+    untouched(&got, &["notes", "md", "https", "beispiel"]);
+}
+
+#[test]
+fn a_fix_at_a_dot_is_taken_back_when_an_address_goes_on() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    let got = type_all(&mut ac, &f, "Schau auf wroks.com ");
+    assert_eq!(f.text.borrow().as_str(), "Schau auf wroks.com ");
+    assert!(
+        got.contains(&Outcome::Address {
+            typed: "wroks".into(),
+            fix: Some("works".into())
+        }),
+        "{got:?}"
+    );
+}
+
+#[test]
+fn a_typo_before_a_sentence_end_is_still_fixed_and_offers_wait_for_the_space() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    type_all(&mut ac, &f, "Das ist nihct. Dann ");
+    assert_eq!(f.text.borrow().as_str(), "Das ist nicht. Dann ");
+    // the message ends with the dot and is sent: still fixed at the dot
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    type_all(&mut ac, &f, "Das ist nihct.");
+    assert_eq!(f.text.borrow().as_str(), "Das ist nicht.");
+    // a word left as typed is offered once the space shows it ended
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    let got = type_all(&mut ac, &f, "Das ist Zentrix. Dann");
+    assert!(
+        got.contains(&Outcome::Typed {
+            word: "Zentrix".into()
+        }),
+        "{got:?}"
+    );
+}

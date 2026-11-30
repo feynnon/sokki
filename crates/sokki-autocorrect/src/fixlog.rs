@@ -113,6 +113,11 @@ fn line(at: SystemTime, app: &str, outcome: &Outcome, took: Duration) -> Option<
             exact: false,
         } => words("fixed_inexact", typed, fix),
         Outcome::Undone { typed, fix } => words("undone", typed, fix),
+        Outcome::Address {
+            typed,
+            fix: Some(fix),
+        } => words("address", typed, fix),
+        Outcome::Address { fix: None, .. } => return None,
         Outcome::Reverted { typed, fix } => words("reverted", typed, fix),
         Outcome::Retyped { typed, fix } => words("retyped", typed, fix),
         Outcome::Expanded { short, long } => words("expanded", short, long),

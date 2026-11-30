@@ -16,6 +16,8 @@
 //! with the word fixed and nothing kept.
 //! A 7th argument `web` types "nciht", a swap web text spells so often that the model once took
 //! it for a word (Robin, 30 Nov 2026: never fixed): the run must end with "nicht".
+//! A 7th argument `url` types a domain whose first part Sokki fixes at the dot ("wroks.com")
+//! and one it leaves ("peec.ai", Robin, 30 Nov 2026): both must end as typed.
 //! Posts keys into the front window: run ONLY when nobody uses the Mac.
 use std::ffi::c_void;
 use std::io::Write;
@@ -47,6 +49,8 @@ const OK_OWN: &str = "Das ist works gut ";
 /// `web`: a swap the frequency table counted as a word until 30 Nov 2026
 const TYPED_WEB: &str = "Das geht nciht so ";
 const OK_WEB: &str = "Das geht nicht so ";
+/// `url`: addresses, which must end as typed
+const TYPED_URL: &str = "Schau auf wroks.com und peec.ai an ";
 const OK: [&str; 4] = [
     "Das ist nicht gut und works nicht so ",
     "Das ist nihct gut und works nicht so ",
@@ -133,9 +137,12 @@ fn main() {
     // `abbr`: two abbreviations typed, each must be written out (Robin, 29 Nov 2026)
     let abbr = a.get(7).is_some_and(|x| x == "abbr");
     let own = a.get(7).is_some_and(|x| x == "own");
+    let url = a.get(7).is_some_and(|x| x == "url");
     let web = a.get(7).is_some_and(|x| x == "web");
     let typed: &str = if abbr {
         TYPED_ABBR
+    } else if url {
+        TYPED_URL
     } else if web {
         TYPED_WEB
     } else if own {
@@ -145,6 +152,8 @@ fn main() {
     };
     let ok_texts: Vec<&str> = if abbr {
         vec![OK_ABBR]
+    } else if url {
+        vec![TYPED_URL]
     } else if web {
         vec![OK_WEB]
     } else if own {

@@ -91,5 +91,13 @@ line=$(grep "^result:" "$f" || echo "result: none (see $f)")
 echo "web typo: $line"
 echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
 
+# Domains (Robin, 30 Nov 2026: "peec" in "peec.ai" offered for the dictionary): a fix made at
+# the dot is taken back when the address goes on; both must end as typed
+f="$out/url.txt"
+zsh "$root/scripts/autocorrect-lab.sh" race "$pid" com.google.Chrome "$f" hold 12 10 url
+line=$(grep "^result:" "$f" || echo "result: none (see $f)")
+echo "addresses: $line"
+echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
+
 echo "details: $out"
 [ "$fails" -eq 0 ] && echo "PASS" || { echo "FAIL: runs ended wrong with the fix"; exit 1; }

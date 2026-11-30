@@ -440,6 +440,7 @@ mod tests {
             }],
             subject: "Notizen: Sync".into(),
             body: "Hier.".into(),
+            html: None,
             attachments: vec![
                 Attachment {
                     file_name: "Sync 2026-11-29 Transkript.txt".into(),

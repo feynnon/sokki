@@ -306,8 +306,16 @@ pub fn add_word(app: &AppHandle, word: &str) -> bool {
     true
 }
 
-/// Takes `word` out of the Wörterbuch (the pill's Undo).
+/// Takes `word` out of the Wörterbuch (the pill's Undo), and off autocorrect's kept words,
+/// so a word kept by undoing a fix is fixed again.
 pub fn remove_word(app: &AppHandle, word: &str) {
+    if let Some(f) = crate::autocorrect::kept_file(app) {
+        match sokki_autocorrect::forget_kept(&f, word) {
+            Ok(true) => log::info!("dictionary: a kept word taken off autocorrect's list"),
+            Ok(false) => {}
+            Err(e) => log::warn!("dictionary: can't change autocorrect's kept words: {e}"),
+        }
+    }
     let mut s = settings::get_settings(app);
     let before = s.meetings.glossary.len();
     s.meetings.glossary.retain(|w| w != word);
@@ -322,24 +330,36 @@ pub fn remove_word(app: &AppHandle, word: &str) {
 /// Autocorrect left `word` as typed. Checked on the dictionary's own thread, so the spell
 /// checker's answers never hold up autocorrect's next key.
 pub fn offer(app: &AppHandle, word: &str) {
-    static WORKER: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<String>>> =
+    to_worker(app, Job::Typed(word.to_string()));
+}
+
+/// What the dictionary's thread looks at.
+enum Job {
+    /// a word autocorrect left as typed
+    Typed(String),
+    /// a word the user kept by undoing a fix
+    Kept(String),
+}
+
+fn to_worker(app: &AppHandle, job: Job) {
+    static WORKER: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<Job>>> =
         std::sync::OnceLock::new();
     let tx = WORKER.get_or_init(|| {
-        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let (tx, rx) = std::sync::mpsc::channel::<Job>();
         let app = app.clone();
         let _ = std::thread::Builder::new()
             .name("dictionary-offer".into())
             .spawn(move || {
-                for w in rx {
-                    check_typed(&app, &w);
+                for job in rx {
+                    match job {
+                        Job::Typed(w) => check_typed(&app, &w),
+                        Job::Kept(w) => check_kept(&app, &w),
+                    }
                 }
             });
         Mutex::new(tx)
     });
-    let _ = tx
-        .lock()
-        .unwrap_or_else(|e| e.into_inner())
-        .send(word.to_string());
+    let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).send(job);
 }
 
 /// Offers `word` on the pill if no dictionary of the user's languages knows it (British and
@@ -1134,22 +1154,121 @@ fn added(app: &AppHandle, word: &str) {
     );
 }
 
-/// A fix was undone with Backspace: the typed word goes to the Wörterbuch at once.
+/// A fix was undone with Backspace and the word ended as it is. Checked on the dictionary's
+/// own thread, as the spell checker may take a moment.
 pub fn kept(app: &AppHandle, word: &str) {
+    to_worker(app, Job::Kept(word.to_string()));
+}
+
+/// What to do with a word the user kept by undoing a fix, from the spell checker's answers:
+/// a known word needs no saving, one a letter from a known word may be a typo and is asked
+/// about, anything else is saved.
+#[derive(Debug, PartialEq)]
+enum KeptWord {
+    Known,
+    Ask,
+    Save,
+}
+
+fn kept_word(word: &str, spelling: Spelling, guesses: &[String]) -> KeptWord {
+    if spelling != Spelling::Unknown {
+        return KeptWord::Known;
+    }
+    // Robin, 30.11.2026: "… now saved" — a typo of his own went to the Wörterbuch. Of 22
+    // fixes undone with Backspace, 18 were no words, each a letter from the fix.
+    if near_known(word, guesses).is_some() || one_letter_from(word, guesses).is_some() {
+        return KeptWord::Ask;
+    }
+    KeptWord::Save
+}
+
+fn check_kept(app: &AppHandle, word: &str) {
     let s = settings::get_settings(app);
-    if !s.autocorrect_add_words || !plain_word(word, 2) {
+    if !s.autocorrect_add_words || !plain_word(word, 2) || in_dictionary(&s, word) {
         return;
     }
-    if add_word(app, word) {
-        overlay::show_word_pill(
-            app,
-            WordPill {
-                kind: "kept",
-                word: word.to_string(),
-                long: None,
-                ..Default::default()
-            },
-        );
+    let spoken: Vec<String> = if s.spoken_languages.is_empty() {
+        vec![String::new()]
+    } else {
+        s.spoken_languages.clone()
+    };
+    let what = kept_word(
+        word,
+        spelling(word, &spoken, &spell_known),
+        &spoken
+            .iter()
+            .flat_map(|l| spell_guesses(word, l))
+            .collect::<Vec<_>>(),
+    );
+    match what {
+        KeptWord::Known => note_offer(app, "kept_known", None, None),
+        KeptWord::Ask => {
+            note_offer(app, "kept_asked", Some(word), None);
+            let shown = overlay::show_word_pill(
+                app,
+                WordPill {
+                    kind: "offer",
+                    word: word.to_string(),
+                    long: None,
+                    ..Default::default()
+                },
+            );
+            if shown {
+                let (a, w) = (app.clone(), word.to_string());
+                catch_w(move || added(&a, &w));
+                let (a, w) = (app.clone(), word.to_string());
+                catch_e(move || edit(&a, &w));
+            }
+        }
+        KeptWord::Save => {
+            note_offer(app, "kept_saved", Some(word), None);
+            if add_word(app, word) {
+                overlay::show_word_pill(
+                    app,
+                    WordPill {
+                        kind: "kept",
+                        word: word.to_string(),
+                        long: None,
+                        ..Default::default()
+                    },
+                );
+            }
+        }
+    }
+}
+
+/// Whether the spell checker knows `w` in language `l` ("": the user's own languages).
+fn spell_known(w: &str, l: &str) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        sokki_journal::mac::spell_known(w, &spell_langs(l))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (w, l);
+        false
+    }
+}
+
+/// The spell checker's guesses for `w` in language `l`.
+fn spell_guesses(w: &str, l: &str) -> Vec<String> {
+    #[cfg(target_os = "macos")]
+    {
+        sokki_journal::mac::spell_guesses(w, &spell_langs(l))
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = (w, l);
+        Vec::new()
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn spell_langs(l: &str) -> Vec<String> {
+    if l.is_empty() {
+        Vec::new()
+    } else {
+        vec![l.to_string()]
     }
 }
 
@@ -1297,6 +1416,32 @@ mod tests {
         );
         assert_eq!(near_known("Onboarding", &g(&["onbOarding"])), None);
         assert_eq!(near_known("Kelvaro", &g(&[])), None, "no guess: a new word");
+    }
+
+    #[test]
+    fn a_kept_word_a_letter_from_a_known_one_is_asked_about_not_saved() {
+        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        // made-up words; the guesses stand in for the Mac's spell checker
+        assert_eq!(
+            kept_word("wrod", Spelling::Unknown, &g(&["word"])),
+            KeptWord::Ask,
+            "a letter short"
+        );
+        assert_eq!(
+            kept_word("wroks", Spelling::Unknown, &g(&["works"])),
+            KeptWord::Ask,
+            "two letters swapped"
+        );
+        assert_eq!(
+            kept_word("Quorbit", Spelling::Unknown, &g(&[])),
+            KeptWord::Save,
+            "a new word"
+        );
+        assert_eq!(
+            kept_word("hat", Spelling::Known, &g(&["hast"])),
+            KeptWord::Known,
+            "a word already: nothing to save"
+        );
     }
 
     #[test]

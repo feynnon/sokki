@@ -16,8 +16,11 @@
 //! 4. **Replace safely.** Read the field again; only if the word is still there, unchanged,
 //!    and no key was pressed since, select it and type the fix over it, then put the cursor
 //!    back. Read once more and log whether the field now holds exactly what was meant.
-//! 5. **Undo.** Backspace right after a fix (it deletes the space) brings the typed word back,
-//!    and Sokki never changes that word again, as on the phone.
+//! 5. **Undo.** Backspace right after a fix (it deletes the space) brings the typed word back.
+//!    Only when the user then ends that word as it is (a space, . , …) does Sokki keep it and
+//!    never change it again. A Backspace into the word means the user is fixing their own typo:
+//!    nothing is kept (Robin, 30 Nov 2026: "… now saved"; 22 of 22 undos came within a
+//!    second of the fix, and 18 of the 22 words were no words).
 //!
 //! Never: password or protected fields, secure input, terminals, password managers, code
 //! editors, Sokki itself, and Apple's own apps, where macOS autocorrect already works (two
@@ -133,8 +136,15 @@ pub enum Outcome {
         fix: String,
         exact: bool,
     },
-    /// Backspace right after a fix: the typed word is back and kept from now on.
+    /// Backspace right after a fix brought the typed word back, and the user ended it as it is
+    /// (a space, . , …): it is kept from now on.
     Undone { typed: String, fix: String },
+    /// Backspace right after a fix: the typed word is back, but not kept yet; that waits for
+    /// what the user does next ([`Outcome::Undone`] or [`Outcome::Retyped`]).
+    Reverted { typed: String, fix: String },
+    /// The user changed the word Backspace brought back (deleted into it, typed a letter): they
+    /// were fixing their own typo, not undoing Sokki's fix. Nothing is kept.
+    Retyped { typed: String, fix: String },
     /// A short form of the user's was written out ("eig" -> "eigentlich").
     Expanded { short: String, long: String },
     /// Backspace right after an expansion: the short form is back, this once.
@@ -177,11 +187,23 @@ struct Done {
     expansion: bool,
 }
 
+/// A fix undone with Backspace: the typed word is back and waits to be ended as it is.
+struct Reverted {
+    app: String,
+    typed: String,
+    fix: String,
+    /// the field's text with the word back
+    text: String,
+    /// the cursor right after the word
+    cursor: usize,
+}
+
 /// Fixes typos as they are typed. One per reading thread.
 pub struct Autocorrect {
     typos: sokki_typos::Typos,
     last: Option<Last>,
     done: Option<Done>,
+    reverted: Option<Reverted>,
     /// words the user undid a fix of: never changed again
     kept: HashSet<String>,
     /// the user's own words (Sokki's Vocabulary): never changed, and a typo one slip from one
@@ -205,21 +227,13 @@ const WORD_END: &[char] = &[' ', '\u{a0}', '.', ',', '!', '?', ';', ':'];
 impl Autocorrect {
     /// `kept_file`: one word per line, the words the user kept by undoing a fix.
     pub fn new(mut typos: sokki_typos::Typos, kept_file: Option<PathBuf>) -> Autocorrect {
-        let kept: HashSet<String> = kept_file
-            .as_ref()
-            .and_then(|p| std::fs::read_to_string(p).ok())
-            .map(|s| {
-                s.lines()
-                    .map(|l| l.trim().to_string())
-                    .filter(|l| !l.is_empty())
-                    .collect()
-            })
-            .unwrap_or_default();
+        let kept = read_kept(kept_file.as_deref());
         typos.lexicon.set_personal(kept.iter().cloned());
         Autocorrect {
             typos,
             last: None,
             done: None,
+            reverted: None,
             kept,
             user_words: Vec::new(),
             abbreviations: Vec::new(),
@@ -289,6 +303,16 @@ impl Autocorrect {
         })
     }
 
+    /// Reads the kept words again: the host may take one out ([`forget_kept`], the pill's
+    /// Undo). Cheap when nothing changed.
+    pub fn reload_kept(&mut self) {
+        let now = read_kept(self.kept_file.as_deref());
+        if now != self.kept {
+            self.kept = now;
+            self.refresh_personal();
+        }
+    }
+
     fn refresh_personal(&mut self) {
         let words = self.kept.iter().chain(&self.user_words).cloned();
         self.typos.lexicon.set_personal(words.collect::<Vec<_>>());
@@ -298,6 +322,7 @@ impl Autocorrect {
     pub fn reset(&mut self) {
         self.last = None;
         self.done = None;
+        self.reverted = None;
         self.stale = false;
     }
 
@@ -414,6 +439,35 @@ impl Autocorrect {
             owed,
             run,
         });
+        // after Backspace brought a typed word back: kept only once ended as it is
+        if let Some(r) = self.reverted.take() {
+            let same_field = r.app == app;
+            if same_field && sel == 0 && same_text(&text, &r.text) && cursor == r.cursor {
+                // nothing happened yet (a modifier key, a read before the app caught up)
+                self.reverted = Some(r);
+                return Outcome::Nothing;
+            }
+            let ended = same_field
+                && sel == 0
+                && cursor == r.cursor + 1
+                && Utf16::new(&text)
+                    .char_before(cursor)
+                    .is_some_and(|c| WORD_END.contains(&c))
+                && same_text(&text::remove_u16(&text, r.cursor, 1), &r.text);
+            if ended {
+                self.keep(&r.typed);
+                return Outcome::Undone {
+                    typed: r.typed,
+                    fix: r.fix,
+                };
+            }
+            if same_field && !same_text(&text, &r.text) {
+                return Outcome::Retyped {
+                    typed: r.typed,
+                    fix: r.fix,
+                };
+            }
+        }
         if sel != 0 {
             return Outcome::Nothing;
         }
@@ -765,8 +819,20 @@ impl Autocorrect {
                 long: d.fix,
             };
         }
-        self.keep(&d.typed);
-        Outcome::Undone {
+        // kept only once the user ends the word as it is: a Backspace often comes because the
+        // user saw their own typo while typing and goes on deleting into it
+        self.reverted = Some(Reverted {
+            app: d.app.clone(),
+            typed: d.typed.clone(),
+            fix: d.fix.clone(),
+            text: self
+                .last
+                .as_ref()
+                .map(|l| l.text.clone())
+                .unwrap_or_default(),
+            cursor: after,
+        });
+        Outcome::Reverted {
             typed: d.typed,
             fix: d.fix,
         }
@@ -790,6 +856,38 @@ impl Autocorrect {
             }
         }
     }
+}
+
+fn read_kept(file: Option<&std::path::Path>) -> HashSet<String> {
+    file.and_then(|p| std::fs::read_to_string(p).ok())
+        .map(|s| {
+            s.lines()
+                .map(|l| l.trim().to_string())
+                .filter(|l| !l.is_empty())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Takes `word` off the kept words in `file`, so Sokki fixes it again (the pill's Undo on a
+/// word kept by undoing a fix). The autocorrect thread picks it up within seconds
+/// ([`Autocorrect::reload_kept`]). Returns whether it was there.
+pub fn forget_kept(file: &std::path::Path, word: &str) -> std::io::Result<bool> {
+    let w = sokki_typos::fold(word);
+    let Ok(s) = std::fs::read_to_string(file) else {
+        return Ok(false);
+    };
+    let lines: Vec<&str> = s.lines().filter(|l| !l.trim().is_empty()).collect();
+    let rest: Vec<&str> = lines.iter().copied().filter(|l| l.trim() != w).collect();
+    if rest.len() == lines.len() {
+        return Ok(false);
+    }
+    let mut out = rest.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+    std::fs::write(file, out)?;
+    Ok(true)
 }
 
 /// After a key landed on the selected word: if the field shows the word replaced by what was

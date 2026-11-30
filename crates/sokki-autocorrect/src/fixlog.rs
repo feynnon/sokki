@@ -5,8 +5,10 @@
 //! {"at":"2026-11-26T06:39:50Z","app":"com.google.Chrome","what":"fixed","typed":"nihct","fix":"nicht","ms":37}
 //! ```
 //!
-//! `what`: `fixed`, `fixed_inexact` (the field doesn't hold exactly what was meant), `undone`
-//! (Backspace right after the fix: the word is kept from now on), `skipped` (with `why`, no
+//! `what`: `fixed`, `fixed_inexact` (the field doesn't hold exactly what was meant), `reverted`
+//! (Backspace right after the fix brought the typed word back), `undone` (then the word was
+//! ended as it is: kept from now on), `retyped` (then the user changed the word: their own
+//! typo, nothing kept), `skipped` (with `why`, no
 //! words) or `missed` (the model had a fix, but Sokki didn't see the whole word typed; with
 //! `why`). It holds only the typed word and its fix, never the text around them, and stays on
 //! this Mac. Sokki's general log keeps leaving the words out, since that log goes into bug
@@ -111,6 +113,8 @@ fn line(at: SystemTime, app: &str, outcome: &Outcome, took: Duration) -> Option<
             exact: false,
         } => words("fixed_inexact", typed, fix),
         Outcome::Undone { typed, fix } => words("undone", typed, fix),
+        Outcome::Reverted { typed, fix } => words("reverted", typed, fix),
+        Outcome::Retyped { typed, fix } => words("retyped", typed, fix),
         Outcome::Expanded { short, long } => words("expanded", short, long),
         Outcome::Restored { short, long } => words("restored", short, long),
         Outcome::Skipped(why) => format!(r#""what":"skipped","why":{}"#, quote(why)),

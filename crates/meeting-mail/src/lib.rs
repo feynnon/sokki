@@ -28,6 +28,7 @@ pub mod calendar;
 pub mod compose;
 pub mod gcal;
 pub mod gmail;
+pub mod html;
 pub mod objections;
 pub mod recipients;
 pub mod reminder;
@@ -55,6 +56,12 @@ pub struct Mail {
     pub subject: String,
     /// Plain text.
     pub body: String,
+    /// The same mail as HTML ([`html::notes_html`]), sent next to the text
+    /// as `multipart/alternative`. Gmail only: Apple Mail's scripting can't
+    /// set HTML (its `html content` "does nothing at all"), so Apple Mail
+    /// sends the text.
+    #[serde(default)]
+    pub html: Option<String>,
     /// Text files sent along, such as the meeting's transcript.
     #[serde(default)]
     pub attachments: Vec<Attachment>,

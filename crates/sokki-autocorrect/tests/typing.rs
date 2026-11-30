@@ -156,7 +156,7 @@ fn fixes_a_typo_when_the_space_is_typed_and_keeps_the_cursor() {
 }
 
 #[test]
-fn backspace_right_after_a_fix_brings_the_word_back_for_good() {
+fn backspace_right_after_a_fix_brings_the_word_back_kept_once_ended() {
     let dir = std::env::temp_dir().join(format!("sokki-ac-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();
     let kept = dir.join("kept.txt");
@@ -168,22 +168,102 @@ fn backspace_right_after_a_fix_brings_the_word_back_for_good() {
     let got = type_in(&mut ac, &f, "\u{8}");
     assert_eq!(
         got,
-        vec![Outcome::Undone {
+        vec![Outcome::Reverted {
             typed: "wroks".into(),
             fix: "works".into()
         }]
     );
     assert_eq!(f.text.borrow().as_str(), "I think the plan wroks");
-    // kept from now on, also after a restart
-    type_in(&mut ac, &f, " and wroks ");
+    assert!(!kept.exists(), "not kept before the word is ended");
+    // ended as it is: kept from now on, also after a restart
+    let got = type_in(&mut ac, &f, " ");
+    assert_eq!(
+        got,
+        vec![Outcome::Undone {
+            typed: "wroks".into(),
+            fix: "works".into()
+        }]
+    );
+    type_in(&mut ac, &f, "and wroks ");
     assert_eq!(
         f.text.borrow().as_str(),
         "I think the plan wroks and wroks "
     );
     assert_eq!(std::fs::read_to_string(&kept).unwrap().trim(), "wroks");
-    let mut again = Autocorrect::new(typos(), Some(kept));
+    let mut again = Autocorrect::new(typos(), Some(kept.clone()));
     let g = Fake::new("com.tinyspeck.slackmacgap");
     assert!(type_in(&mut again, &g, "it wroks ").is_empty());
+    // the pill's Undo takes it off again: fixed from then on
+    assert!(sokki_autocorrect::forget_kept(&kept, "wroks").unwrap());
+    again.reload_kept();
+    type_in(&mut again, &g, "and wroks ");
+    assert_eq!(g.text.borrow().as_str(), "it wroks and works ");
+}
+
+/// Robin, 30 Nov 2026: "when I go back, delete characters, because there was a typo I saw, I
+/// got a '… now saved'". He saw his own typo while typing and went back to fix it; the
+/// first Backspace undid Sokki's fix. Deleting on into the word keeps nothing.
+#[test]
+fn backspacing_into_the_word_to_fix_ones_own_typo_keeps_nothing() {
+    let dir = std::env::temp_dir().join(format!("sokki-ac-own-{}", std::process::id()));
+    std::fs::create_dir_all(&dir).unwrap();
+    let kept = dir.join("kept.txt");
+    let _ = std::fs::remove_file(&kept);
+    let mut ac = Autocorrect::new(typos(), Some(kept.clone()));
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    type_in(&mut ac, &f, "I think the plan wroks ");
+    assert_eq!(f.text.borrow().as_str(), "I think the plan works ");
+    // Backspace to the typo, retype the word, go on
+    let got = type_in(&mut ac, &f, "\u{8}\u{8}\u{8}\u{8}\u{8}orks ");
+    assert_eq!(
+        got.first(),
+        Some(&Outcome::Reverted {
+            typed: "wroks".into(),
+            fix: "works".into()
+        })
+    );
+    assert_eq!(
+        got.get(1),
+        Some(&Outcome::Retyped {
+            typed: "wroks".into(),
+            fix: "works".into()
+        }),
+        "{got:?}"
+    );
+    assert!(
+        !got.iter().any(|o| matches!(o, Outcome::Undone { .. })),
+        "{got:?}"
+    );
+    assert_eq!(f.text.borrow().as_str(), "I think the plan works ");
+    assert!(!kept.exists(), "nothing kept");
+    // and the typo is still fixed next time
+    type_in(&mut ac, &f, "and wroks ");
+    assert_eq!(
+        f.text.borrow().as_str(),
+        "I think the plan works and works "
+    );
+}
+
+/// A letter typed onto the word Backspace brought back changes it: not the word to keep.
+#[test]
+fn a_letter_typed_onto_the_word_brought_back_keeps_nothing() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.tinyspeck.slackmacgap");
+    type_in(&mut ac, &f, "I think the plan wroks ");
+    let got = type_in(&mut ac, &f, "\u{8}s");
+    assert_eq!(
+        got.last(),
+        Some(&Outcome::Retyped {
+            typed: "wroks".into(),
+            fix: "works".into()
+        })
+    );
+    type_in(&mut ac, &f, " and wroks ");
+    assert!(
+        f.text.borrow().ends_with("and works "),
+        "{:?}",
+        f.text.borrow()
+    );
 }
 
 #[test]

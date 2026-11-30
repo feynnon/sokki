@@ -125,6 +125,8 @@ struct Plan {
     composed: Option<compose::Composed>,
     /// The transcript file, when `meetings.mail_transcript` is on.
     attachment: Option<Attachment>,
+    /// The same mail as HTML (sent through Gmail; Apple Mail sends text).
+    html: Option<String>,
     problem: Option<MailProblem>,
 }
 
@@ -167,6 +169,22 @@ fn meeting_date(r: &MeetingRecord) -> String {
         .unwrap_or_else(|_| r.started_at.chars().take(10).collect())
 }
 
+/// When the meeting was, in local time, for the HTML mail's header.
+fn when(r: &MeetingRecord) -> Option<meeting_mail::html::When> {
+    use chrono::{Datelike, Timelike};
+    let t = chrono::DateTime::parse_from_rfc3339(&r.started_at)
+        .ok()?
+        .with_timezone(&chrono::Local);
+    Some(meeting_mail::html::When {
+        weekday: t.weekday().num_days_from_monday(),
+        day: t.day(),
+        month: t.month(),
+        hour: t.hour(),
+        minute: t.minute(),
+        minutes: (r.duration_s.max(0.0) / 60.0).round().max(1.0) as u32,
+    })
+}
+
 /// The meeting's calendar event, by time and meeting link. Needs access.
 pub(crate) fn find_event(r: &MeetingRecord) -> Option<CalendarEvent> {
     let (start, end) = span(r)?;
@@ -186,12 +204,20 @@ fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
         .as_deref()
         .and_then(|md| compose::summary_mail(md, title));
     let mut attachment = None;
+    let mut html = None;
     if let (Some(md), Some(c)) = (md.as_deref(), composed.take()) {
         attachment = crate::settings::get_settings(app)
             .meetings
             .mail_transcript
             .then(|| compose::transcript_file(md, title, &meeting_date(r), c.language))
             .flatten();
+        html = meeting_mail::html::notes_html(
+            md,
+            title,
+            c.language,
+            when(r).as_ref(),
+            attachment.is_some(),
+        );
         composed = Some(if attachment.is_some() {
             compose::with_transcript_line(c)
         } else {
@@ -202,6 +228,7 @@ fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
         event: None,
         composed,
         attachment,
+        html,
         problem: None,
     };
     if plan.composed.is_none() || r.status != MeetingStatus::Done {
@@ -533,6 +560,7 @@ fn send_inner(
         return Err(Fail::skip(problem_text(app, MailProblem::NoEvent)));
     };
     let attachments: Vec<Attachment> = p.attachment.into_iter().collect();
+    let html = p.html;
 
     // Test mode, dry: who would get the notes (made-up addresses), no mail
     // app touched.
@@ -610,6 +638,7 @@ fn send_inner(
         to,
         subject: composed.subject,
         body: composed.body,
+        html,
         attachments,
     };
     match &gmail {

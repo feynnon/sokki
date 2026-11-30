@@ -28,7 +28,7 @@ Sokki needs events (title, start, end, attendees with their answers, organizer, 
 - Sensitive scopes need Google's review before accounts outside the test list can grant them. Restricted scopes (Gmail read) also need a paid security assessment (CASA); sensitive ones don't.
 - What the review asks for: a verified domain (sokki.org), homepage and privacy policy on it, a justification per scope with why a narrower one isn't enough, and a demo video showing the consent screen and the feature. Google says about 3–5 business days for sensitive scopes.
 - Sokki's Google project (sokki-515722) is already in **Testing** for `gmail.send` (`gmail_account.rs`, `GOOGLE_VERIFIED = false`), with Robin as test user. The calendar scope joins the same review: one submission covers both.
-- **Before the review:** up to 100 test users. They see "Google hasn't verified this app" and can go on. In Testing, a refresh token expires after **7 days**, so a test user signs in again weekly. Sokki must show that plainly ("Google-Zugang abgelaufen, neu verbinden"), not fail silently.
+- **Before the review:** up to 100 test users. They see "Google hasn't verified this app" and can go on. In Testing, a refresh token expires after **7 days**, so a test user signs in again weekly (Sokki's project is "In Produktion", unverified: no 7-day limit, see Live test). Sokki must show that plainly ("Google-Zugang abgelaufen, neu verbinden"), not fail silently.
 - **Shipping to others before the review:** no. Without it, everyone but the test users gets "Access blocked". The option stays hidden behind the same switch as Gmail (`meetings.gmail_testing`) until `GOOGLE_VERIFIED` is true.
 
 ## Google Workspace accounts (Robin's work account)
@@ -61,6 +61,17 @@ The Gmail connection (`gmail.send`) belongs to whichever account sends the notes
 1. Google Cloud console, project sokki-515722: enable the **Google Calendar API**, and add `calendar.events.readonly` to the consent screen's data access. An agent can do this in the preview browser only if it has Robin's Google login there; otherwise Robin does it (two clicks each).
 2. Sign in once in Sokki with his work account ("Verbinden …"), and answer Google's screens. If his company blocks the app, press "request access".
 3. Later, for everyone: the review submission (demo video, justification). An agent drafts it; Robin submits, because it runs under his Google account.
+
+## Live test (2026-11-30, evening)
+
+Task (Robin): "Bitte teste alles für mich … wo auch immer möglich im Hintergrund." Done with `crates/meeting-mail/examples/gcal_live.rs`, the app's own sign-in (`gmail::sign_in_for` + `gcal::SCOPES`) and read (`gcal::fetch`) without its window, the consent clicked in Chrome.
+
+- **Robin's Workspace account is not blocked.** Google shows "Google hat diese App nicht überprüft" → "Erweitert" → "Sokki öffnen (unsicher)", then the consent.
+- **Google's consent shows the calendar as an unticked checkbox** ("Termine in allen Kalendern abrufen"). Whoever just clicks "Weiter" grants no calendar; Sokki then says so (`no_calendar_scope`, "Neu verbinden und den Kalender anhaken").
+- Result: sign-in OK, calendar scope granted, today and tomorrow read: 4 events, 3 with a call link, 3 with guests. Only counts were printed.
+- **Project state (Cloud Console, sokki-515722, Robin's second Google account):** the Calendar API was already on. The app is "In Produktion", external, not verified, and 1 of the 100 users counts toward the cap. In production, refresh tokens don't expire after 7 days; that limit only applies to apps in "Testing". The data-access review for `gmail.send` is in progress.
+- **Not done:** adding `calendar.events.readonly` on the Data access page. Saving it "updates your verification request", which would put the running Gmail review into a new state. Robin decides when. Requesting the scope works without it, with the unverified warning.
+- **Not tested here:** the "Verbinden" button in the installed app. Its window was closed, and opening it would bring it to the front. The app's path after the sign-in (Keychain, a read every 5 min, reminder) is covered headless (`scripts/test-meeting-reminder.sh google`).
 
 ## Designs (2026-11-30)
 

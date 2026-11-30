@@ -589,7 +589,7 @@ fn backspace_right_after_a_fix_still_brings_the_word_back_while_keys_are_held() 
     }
     assert_eq!(sim.text(), "it wroks");
     assert!(
-        matches!(got.last(), Some(Outcome::Undone { .. })),
+        matches!(got.last(), Some(Outcome::Reverted { .. })),
         "{got:?}"
     );
 }

@@ -138,6 +138,7 @@ fn run(h: Handle, o: Options) {
                 }
                 rows = now_rows;
             }
+            ac.reload_kept();
             let now_words = (o.user_words)();
             if user_words.as_ref() != Some(&now_words) {
                 let n = ac.set_user_words(&now_words);

@@ -11,6 +11,9 @@
 //! A 7th argument `lines` first puts two more lines into the field and types above them, at
 //! the end of the first line (Robin, 29 Nov 2026: a fix there deleted line breaks below); each
 //! run must then also keep the lines below exactly.
+//! A 7th argument `own` types a typo, then goes back with Backspace and fixes it by hand, as
+//! one does on seeing one's own typo (Robin, 30 Nov 2026: "… now saved"): the run must end
+//! with the word fixed and nothing kept.
 //! Posts keys into the front window: run ONLY when nobody uses the Mac.
 use std::ffi::c_void;
 use std::io::Write;
@@ -36,6 +39,9 @@ extern "C" {
 const TYPED: &str = "Das ist nihct gut und wroks nicht so ";
 const TYPED_ABBR: &str = "Das ist eig gut und wsl so ";
 const OK_ABBR: &str = "Das ist eigentlich gut und wahrscheinlich so ";
+/// `own`: the typo, a space (Sokki fixes it), then Backspace back to "w" and the rest by hand
+const TYPED_OWN: &str = "Das ist wroks \u{8}\u{8}\u{8}\u{8}\u{8}orks gut ";
+const OK_OWN: &str = "Das ist works gut ";
 const OK: [&str; 4] = [
     "Das ist nicht gut und works nicht so ",
     "Das ist nihct gut und works nicht so ",
@@ -121,8 +127,21 @@ fn main() {
     let lines = a.get(7).is_some_and(|x| x == "lines");
     // `abbr`: two abbreviations typed, each must be written out (Robin, 29 Nov 2026)
     let abbr = a.get(7).is_some_and(|x| x == "abbr");
-    let typed: &str = if abbr { TYPED_ABBR } else { TYPED };
-    let ok_texts: Vec<&str> = if abbr { vec![OK_ABBR] } else { OK.to_vec() };
+    let own = a.get(7).is_some_and(|x| x == "own");
+    let typed: &str = if abbr {
+        TYPED_ABBR
+    } else if own {
+        TYPED_OWN
+    } else {
+        TYPED
+    };
+    let ok_texts: Vec<&str> = if abbr {
+        vec![OK_ABBR]
+    } else if own {
+        vec![OK_OWN]
+    } else {
+        OK.to_vec()
+    };
     const BELOW: &str = "\n\nZweite Zeile";
     say!(out, "trusted: {}", mac::trusted());
     if !mac::trusted() {
@@ -187,7 +206,11 @@ fn main() {
         let typist = std::thread::spawn(move || {
             for (c, gap) in typed.chars().zip(gaps) {
                 std::thread::sleep(Duration::from_micros((gap * 1000.0) as u64));
-                key(if c == ' ' { 49 } else { 0 }, Some(c), 0);
+                match c {
+                    '\u{8}' => key(51, None, 0),
+                    ' ' => key(49, Some(c), 0),
+                    _ => key(0, Some(c), 0),
+                }
             }
             t.store(false, Ordering::SeqCst);
         });
@@ -196,6 +219,7 @@ fn main() {
         let mut key_at = Instant::now();
         let mut ms: Vec<u128> = Vec::new();
         let mut done_at: Option<Instant> = None;
+        let mut kept = false;
         loop {
             std::thread::sleep(Duration::from_millis(15));
             if !typing.load(Ordering::SeqCst) {
@@ -224,6 +248,10 @@ fn main() {
                     ms.push(started.elapsed().as_millis());
                 }
                 Outcome::Nothing => {}
+                Outcome::Undone { .. } => {
+                    kept = true;
+                    say!(out, "run {run}: {o:?}");
+                }
                 o => say!(out, "run {run}: {o:?}"),
             }
         }
@@ -237,6 +265,7 @@ fn main() {
         } else {
             ok_texts.contains(&text.as_str())
         };
+        let ok = ok && !(own && kept);
         wrong += usize::from(!ok);
         say!(
             out,

@@ -106,7 +106,17 @@ Icons are drawn as SVG in
      (Settings › Notes by mail › Connect Gmail: Google's consent page,
      only `gmail.send` + `openid email`, loopback + PKCE, refresh token in
      the Keychain, Disconnect revokes; client id/secret at build time as
-     `SOKKI_GOOGLE_CLIENT_ID`/`_SECRET`), else Apple Mail. The event is the one that
+     `SOKKI_GOOGLE_CLIENT_ID`/`_SECRET`), else Apple Mail. Through Gmail the
+     mail is HTML next to the text (`meeting_mail::html`, since 2026-11-30:
+     a card with the Sokki app icon (light bars on a dark square, also on light cards), title, who spoke, summary, decisions with a
+     check, tasks with the owner's initial, the Sokki logo under it when the
+     note has the Sokki line; every Sokki logo and "sokki.org" links to
+     sokki.org; tables and inline styles only, nothing loaded from the
+     network, light and dark; above about 82 KB text only). Apple Mail
+     sends the text: its scripting can't set HTML. Snapshot:
+     `crates/meeting-mail/tests/snapshots/notes_mail.html` (update with
+     `SOKKI_UPDATE_SNAPSHOTS=1`); look at it with `cargo run --example mail
+     -- preview-html <note.md> <title> <out.html>`. The event is the one that
      overlaps the recording most, among those with a link for the call app
      (Zoom app → zoom.us, a browser → any web call). Left out: the user
      (calendar "me" and Mail's own addresses), people who declined, rooms,

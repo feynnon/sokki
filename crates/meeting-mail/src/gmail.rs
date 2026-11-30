@@ -556,9 +556,7 @@ pub fn rfc2822(mail: &Mail) -> Vec<u8> {
     out.push_str(&format!("Subject: {}\r\n", encode_words(&mail.subject)));
     out.push_str("MIME-Version: 1.0\r\n");
     if mail.attachments.is_empty() {
-        out.push_str("Content-Type: text/plain; charset=UTF-8\r\n");
-        out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
-        push_base64(&mut out, &crlf(&mail.body));
+        push_content(&mut out, mail);
         return out.into_bytes();
     }
     let boundary = boundary();
@@ -566,9 +564,7 @@ pub fn rfc2822(mail: &Mail) -> Vec<u8> {
         "Content-Type: multipart/mixed; boundary=\"{boundary}\"\r\n\r\n"
     ));
     out.push_str(&format!("--{boundary}\r\n"));
-    out.push_str("Content-Type: text/plain; charset=UTF-8\r\n");
-    out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
-    push_base64(&mut out, &crlf(&mail.body));
+    push_content(&mut out, mail);
     for a in &mail.attachments {
         let name = file_name_param(&a.file_name);
         out.push_str(&format!("--{boundary}\r\n"));
@@ -583,6 +579,32 @@ pub fn rfc2822(mail: &Mail) -> Vec<u8> {
     }
     out.push_str(&format!("--{boundary}--\r\n"));
     out.into_bytes()
+}
+
+/// The mail's content part: the text, or with HTML the text and the HTML
+/// as `multipart/alternative` (text first: clients show the last part they
+/// can display, RFC 2046 §5.1.4).
+fn push_content(out: &mut String, mail: &Mail) {
+    let text = |out: &mut String| {
+        out.push_str("Content-Type: text/plain; charset=UTF-8\r\n");
+        out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
+        push_base64(out, &crlf(&mail.body));
+    };
+    let Some(html) = mail.html.as_deref() else {
+        text(out);
+        return;
+    };
+    let boundary = boundary();
+    out.push_str(&format!(
+        "Content-Type: multipart/alternative;\r\n boundary=\"{boundary}\"\r\n\r\n"
+    ));
+    out.push_str(&format!("--{boundary}\r\n"));
+    text(out);
+    out.push_str(&format!("--{boundary}\r\n"));
+    out.push_str("Content-Type: text/html; charset=UTF-8\r\n");
+    out.push_str("Content-Transfer-Encoding: base64\r\n\r\n");
+    push_base64(out, &crlf(html));
+    out.push_str(&format!("--{boundary}--\r\n"));
 }
 
 fn crlf(s: &str) -> String {
@@ -774,6 +796,7 @@ mod tests {
             subject: "Notizen: Übergabe „Launch“ mit einem sehr langen Titel, der umbricht".into(),
             body: "Hier sind die Notizen.\n\n• Größe prüfen\n".into(),
             attachments: Vec::new(),
+            html: None,
         };
         let raw = String::from_utf8(rfc2822(&mail)).unwrap();
         assert!(raw.is_ascii());
@@ -813,6 +836,7 @@ mod tests {
             }],
             subject: "Notizen: Sync".into(),
             body: "Hier sind die Notizen.\n".into(),
+            html: None,
             attachments: vec![crate::Attachment {
                 file_name: "Sync 2026-11-29 Transkript.txt".into(),
                 content: "[00:01] Anna: Hallo, Größe prüfen.\n".into(),
@@ -857,5 +881,62 @@ mod tests {
             )
         );
         assert_eq!(file_name_param("a\"b\r\n.txt"), "\"ab.txt\"");
+    }
+
+    #[test]
+    fn html_goes_next_to_the_text_as_an_alternative() {
+        let mail = Mail {
+            from: None,
+            to: vec![Recipient {
+                name: None,
+                email: "anna@example.com".into(),
+            }],
+            subject: "Notizen: Sync".into(),
+            body: "Hier sind die Notizen.\n".into(),
+            html: Some("<p>Hier sind die Notizen.</p>\n".into()),
+            attachments: vec![crate::Attachment {
+                file_name: "Sync Transkript.txt".into(),
+                content: "[00:01] Anna: Hallo.\n".into(),
+            }],
+        };
+        let raw = String::from_utf8(rfc2822(&mail)).unwrap();
+        assert!(raw.is_ascii());
+        for line in raw.lines() {
+            assert!(line.len() <= 78, "{line}");
+        }
+        let boundaries: Vec<String> = raw
+            .split("boundary=\"")
+            .skip(1)
+            .map(|s| s.split('"').next().unwrap().to_string())
+            .collect();
+        assert_eq!(boundaries.len(), 2);
+        assert_ne!(boundaries[0], boundaries[1]);
+        // mixed › (alternative › text, html), attachment
+        let mixed: Vec<&str> = raw.split(&format!("--{}", boundaries[0])).collect();
+        assert_eq!(mixed.len(), 4, "{raw}");
+        assert!(mixed[1].starts_with("\r\nContent-Type: multipart/alternative;"));
+        assert!(mixed[2].contains("Content-Disposition: attachment;"));
+        let alt: Vec<&str> = mixed[1].split(&format!("--{}", boundaries[1])).collect();
+        assert_eq!(alt.len(), 4, "{}", mixed[1]);
+        let decode = |part: &str| {
+            let b64 = part.split("\r\n\r\n").nth(1).unwrap().replace("\r\n", "");
+            String::from_utf8(STANDARD.decode(b64).unwrap()).unwrap()
+        };
+        assert!(alt[1].contains("Content-Type: text/plain; charset=UTF-8\r\n"));
+        assert_eq!(decode(alt[1]), "Hier sind die Notizen.\r\n");
+        assert!(alt[2].contains("Content-Type: text/html; charset=UTF-8\r\n"));
+        assert_eq!(decode(alt[2]), "<p>Hier sind die Notizen.</p>\r\n");
+        assert!(alt[3].starts_with("--\r\n"));
+
+        // Without attachments the alternative is the whole message.
+        let mail = Mail {
+            attachments: Vec::new(),
+            ..mail
+        };
+        let raw = String::from_utf8(rfc2822(&mail)).unwrap();
+        assert!(
+            raw.contains("MIME-Version: 1.0\r\nContent-Type: multipart/alternative;\r\n boundary=")
+        );
+        assert!(!raw.contains("multipart/mixed"));
     }
 }

@@ -54,6 +54,17 @@ fn keyboard_rows(app: &AppHandle) -> Option<[String; 3]> {
         .flatten()
 }
 
+/// The words the user kept by undoing a fix, one per line (`sokki_autocorrect`).
+pub fn kept_file(app: &AppHandle) -> Option<std::path::PathBuf> {
+    use tauri::Manager;
+    Some(
+        app.path()
+            .app_data_dir()
+            .ok()?
+            .join("autocorrect_kept_words.txt"),
+    )
+}
+
 /// Starts the autocorrect thread (idle while the switch is off).
 pub fn start(app: &AppHandle) {
     #[cfg(target_os = "macos")]
@@ -79,9 +90,7 @@ pub fn start(app: &AppHandle) {
             }
         };
         let data_dir = app.path().app_data_dir().ok();
-        let kept_file = data_dir
-            .as_ref()
-            .map(|d| d.join("autocorrect_kept_words.txt"));
+        let kept_file = kept_file(app);
         let fixes = data_dir
             .map(|d| sokki_autocorrect::fixlog::FixLog::new(d.join("autocorrect_fixes.jsonl")));
         let settings_app = app.clone();
@@ -134,7 +143,13 @@ pub fn start(app: &AppHandle) {
                     Outcome::Fixed { exact: false, .. } => {
                         "fixed a word, but the field doesn't hold what was meant".to_string()
                     }
-                    Outcome::Undone { .. } => "fix undone with Backspace; word kept".to_string(),
+                    Outcome::Reverted { .. } => {
+                        "fix undone with Backspace; word back, not kept yet".to_string()
+                    }
+                    Outcome::Undone { .. } => "word brought back ended as it is; kept".to_string(),
+                    Outcome::Retyped { .. } => {
+                        "word brought back was changed (own typo); nothing kept".to_string()
+                    }
                     Outcome::Expanded { .. } => "wrote out an abbreviation".to_string(),
                     Outcome::Restored { .. } => {
                         "abbreviation undone with Backspace, this once".to_string()

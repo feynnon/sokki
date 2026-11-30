@@ -88,6 +88,11 @@ pub enum Request {
     MeetingStop,
     /// Record if idle or asking, stop if recording.
     MeetingToggle,
+    /// Ask "record this call?" as if `app` had just started a call: the row
+    /// top right, answered by a click, the meeting key or `MeetingRecord` /
+    /// `MeetingDismiss`. For scripts and the night test of that row
+    /// (`scripts/night/test-meeting-row.sh`). macOS only.
+    MeetingAsk { app: String },
     /// Delete a meeting: its record and audio, as the app's Delete does. The
     /// note stays in the notes folder. Refused while it records or processes.
     MeetingDelete { meeting: String },
@@ -116,6 +121,15 @@ pub enum Request {
     InstallModels,
     /// Re-read the config file.
     Reload,
+    /// Let the coach read a meeting (or, without one, every meeting it has
+    /// not read yet) now, with the summary's language model. Answers when
+    /// done. `again`: read it even if it was read before.
+    CoachRun {
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        meeting: Option<String>,
+        #[serde(default)]
+        again: bool,
+    },
 }
 
 fn default_limit() -> usize {
@@ -138,6 +152,21 @@ pub struct Reply {
     pub notes: Option<Vec<NoteInfo>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speakers: Option<Vec<SpeakerInfo>>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub coach: Option<CoachReport>,
+}
+
+/// What a coach run did ([`Request::CoachRun`]).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct CoachReport {
+    /// Meetings read now.
+    pub meetings: usize,
+    /// Marks kept (their quote is in the transcript).
+    pub marks: usize,
+    /// Marks the model proposed and code dropped (quote not found, …).
+    pub dropped: usize,
+    /// Meetings skipped (read before, no transcript) or failed, one line each.
+    pub skipped: Vec<String>,
 }
 
 impl Reply {
@@ -148,6 +177,7 @@ impl Reply {
             state: None,
             notes: None,
             speakers: None,
+            coach: None,
         }
     }
 

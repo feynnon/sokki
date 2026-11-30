@@ -12,6 +12,7 @@ mod catalog;
 mod chinese_script;
 pub mod cli;
 mod clipboard;
+mod coach;
 mod commands;
 mod config_watch;
 mod dictation_cleanup;
@@ -1063,6 +1064,11 @@ pub fn run(cli_args: CliArgs) {
             commands::search::search_passages,
             commands::search::search_thread,
             commands::search::search_people,
+            commands::coach::coach_overview,
+            commands::coach::coach_person,
+            commands::coach::meeting_coach_marks,
+            commands::coach::coach_feedback,
+            commands::coach::coach_backfill,
             commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,
@@ -1108,6 +1114,7 @@ pub fn run(cli_args: CliArgs) {
             notices::NoticesChanged,
             commands::meeting::MeetingChanged,
             commands::video::VideoChanged,
+            coach::CoachChanged,
         ]);
 
     #[cfg(debug_assertions)] // <- Only export on non-release builds

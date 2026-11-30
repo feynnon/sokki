@@ -681,6 +681,12 @@ pub struct MeetingSettings {
     pub glossary: Vec<String>,
     /// Write a summary, decisions and action items with a language model.
     pub summary_enabled: bool,
+    /// The coach: after each note, the summary's language model marks
+    /// moments where someone showed a conversation pattern (takes a task,
+    /// steers, asks a good question …), each with a quote checked against
+    /// the transcript, for the Coach page. Text only, on this Mac's files;
+    /// needs `summary_enabled`.
+    pub coach_enabled: bool,
     /// End every summary (note, app, phone, copy) with the Sokki line
     /// ("Summarized by AI. Local, free, open source. Dictation app and
     /// meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
@@ -812,6 +818,7 @@ impl Default for MeetingSettings {
             diarization_enabled: true,
             glossary: Vec::new(),
             summary_enabled: true,
+            coach_enabled: true,
             footer_enabled: true,
             supporter_code: String::new(),
             llm_provider: sokki_engine::llm::DEFAULT_PROVIDER.to_string(),

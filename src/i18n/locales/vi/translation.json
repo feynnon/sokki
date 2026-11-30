@@ -1886,5 +1886,125 @@
     },
     "pointer": "tìm theo từ ngữ",
     "pointerTip": "Sokki tìm thấy đoạn này bằng cách khớp từ ngữ của quyết định. Hãy kiểm tra trước khi dựa vào nó."
+  },
+  "coach": {
+    "title": "Huấn luyện",
+    "range": "30 ngày",
+    "patterns": "Khuôn mẫu",
+    "strengths": "Điểm mạnh",
+    "tooFew": "Đến giờ còn quá ít lần",
+    "tooFewHint": "Một khuôn mẫu hiện ra khi Sokki đã thấy nó ít nhất 3 lần trong 2 cuộc họp.",
+    "people": "Bạn và một người",
+    "strength": "Điểm mạnh",
+    "moments_one": "{{count}} lần",
+    "moments_other": "{{count}} lần",
+    "inMeetings_one": "trong {{count}} cuộc họp",
+    "inMeetings_other": "trong {{count}} cuộc họp",
+    "nMeetings_one": "{{count}} cuộc họp",
+    "nMeetings_other": "{{count}} cuộc họp",
+    "shared_one": "{{count}} cuộc họp chung",
+    "shared_other": "{{count}} cuộc họp chung",
+    "read_one": "Đã đọc {{count}} cuộc họp trong 30 ngày qua",
+    "read_other": "Đã đọc {{count}} cuộc họp trong 30 ngày qua",
+    "empty": "Chưa có khuôn mẫu nào. Sokki đọc mỗi cuộc họp mới ngay khi ghi chú sẵn sàng.",
+    "pick": "Chọn một khuôn mẫu hoặc một người ở bên trái.",
+    "soundedLike": "Lúc đó nghe như thế này",
+    "otherWay": "Một lần theo cách khác",
+    "noOtherWay": "Chưa thấy lần nào diễn ra theo cách khác.",
+    "tryThis": "Thử cách này",
+    "fits": "Đúng",
+    "wrong": "Không đúng",
+    "feedbackHint": "“Không đúng” sẽ ẩn đoạn này.",
+    "privacy": "Chỉ trên Mac này. Không dùng để đánh giá bất kỳ ai.",
+    "backfill": "Đọc các cuộc họp cũ hơn",
+    "unread_one": "{{count}} cuộc họp chưa đọc",
+    "unread_other": "{{count}} cuộc họp chưa đọc",
+    "backfillRunning": "Đang đọc cuộc họp … {{done}} / {{total}}",
+    "off": "Huấn luyện đang tắt.",
+    "turnOn": "Bật",
+    "you": "Bạn",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "Mở trong cuộc họp",
+    "personTitle": "Bạn và {{name}}",
+    "personSub": "Khuôn mẫu của bạn trong các cuộc họp với {{name}}, so với tất cả các cuộc khác",
+    "personMine": "Khuôn mẫu của bạn với {{name}}",
+    "withName": "Với {{name}}",
+    "otherwise": "Còn lại",
+    "count": "{{count}}× trong {{meetings}}",
+    "notSeen": "chưa thấy",
+    "personTheirs": "Những gì Sokki thấy ở {{name}}",
+    "personTheirsSub": "Trong các cuộc họp chung của hai bạn",
+    "personNothing": "Chưa thấy gì trong các cuộc họp chung của hai bạn.",
+    "personHint": "Điều này nói về cách hai bạn nói chuyện với nhau, không bao giờ về việc ai đó là người thế nào.",
+    "marginNotes_one": "{{count}} ghi chú từ huấn luyện",
+    "marginNotes_other": "{{count}} ghi chú từ huấn luyện",
+    "showInCoach": "Xem trong Huấn luyện",
+    "codes": {
+      "takes_task": {
+        "you": "Bạn tự nhận việc về mình",
+        "short": "Đã nhận việc",
+        "tip": "Khi ai đó hỏi ai sẽ làm, hãy chờ một chút. Nếu không ai lên tiếng, hãy hỏi thẳng một người: “Bạn nhận việc này nhé?”"
+      },
+      "steers": {
+        "you": "Bạn dẫn dắt cuộc trò chuyện",
+        "short": "Đã dẫn dắt",
+        "tip": "Trước khi chốt hướng đi, hãy hỏi: “Bạn có muốn nói thêm gì không?”"
+      },
+      "hedged_point": {
+        "you": "Ý chính của bạn bị lạc",
+        "short": "Ý chính bị lạc",
+        "tip": "Nói câu quan trọng nhất trước, một lần và rõ ràng, không có “có lẽ” ở đầu."
+      },
+      "opinion_not_question": {
+        "you": "Ý kiến thay vì câu hỏi",
+        "short": "Ý kiến, không phải câu hỏi",
+        "tip": "Gặp ý tưởng mới, hãy hỏi trước: “Điều gì ở đây có thể hay?” Ý kiến của bạn để sau."
+      },
+      "defensiveness": {
+        "you": "Bạn tự bào chữa",
+        "short": "Đã bào chữa",
+        "tip": "Khi ai đó phản đối, hãy hỏi trước: “Bạn cần gì để việc này chạy được?”"
+      },
+      "criticism": {
+        "you": "Chỉ trích con người",
+        "short": "Chỉ trích con người",
+        "tip": "Hãy mô tả điều đã xảy ra, không phải con người: “Hôm qua báo cáo đến muộn”, chứ không phải “bạn lúc nào cũng trễ”."
+      },
+      "harsh_startup": {
+        "you": "Bạn mở đầu bằng lời trách",
+        "short": "Mở đầu bằng lời trách",
+        "tip": "Hãy bắt đầu bằng điều bạn cần: “Với mình, điều quan trọng là …”"
+      },
+      "contempt": {
+        "you": "Lời móc mỉa và châm biếm",
+        "short": "Một lời móc mỉa",
+        "tip": "Khi một lời móc mỉa đã ở đầu lưỡi, hãy nói điều đang làm bạn vướng bận thay vào đó."
+      },
+      "stonewalling": {
+        "you": "Bạn né tránh",
+        "short": "Đã né tránh",
+        "tip": "Nếu chưa thể trả lời ngay, hãy nói ra: “Để mình suy nghĩ đã, trong hôm nay mình sẽ trả lời.”"
+      },
+      "delegates": {
+        "you": "Bạn giao việc",
+        "short": "Đã giao việc",
+        "tip": "Cứ tiếp tục: gọi tên người đó và hỏi họ cần gì để làm."
+      },
+      "good_question": {
+        "you": "Bạn đặt câu hỏi hay",
+        "short": "Câu hỏi hay",
+        "tip": "Cứ tiếp tục: một câu hỏi mở, rồi lắng nghe."
+      },
+      "turning_toward": {
+        "you": "Bạn đáp lại người khác",
+        "short": "Đã đáp lại ai đó",
+        "tip": "Cứ tiếp tục: tiếp nhận ý tưởng trước khi thêm ý của bạn."
+      },
+      "repair": {
+        "you": "Bạn làm dịu không khí",
+        "short": "Đã làm dịu",
+        "tip": "Cứ tiếp tục: một câu “bạn nói đúng” hay một tiếng cười đúng lúc giúp cả cuộc trò chuyện."
+      }
+    }
   }
 }

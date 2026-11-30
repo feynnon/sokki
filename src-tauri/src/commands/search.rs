@@ -13,7 +13,7 @@ use tauri::AppHandle;
 /// `local_index` writes.
 static READER: Mutex<Option<sokki_index::Index>> = Mutex::new(None);
 
-fn with_index<T>(
+pub(crate) fn with_index<T>(
     app: &AppHandle,
     f: impl FnOnce(&sokki_index::Index) -> anyhow::Result<T>,
 ) -> Result<T, String> {

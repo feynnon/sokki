@@ -1886,5 +1886,125 @@
     },
     "pointer": "hittat via orden",
     "pointerTip": "Sokki hittade det här avsnittet genom att matcha orden i beslutet. Kontrollera det innan du litar på det."
+  },
+  "coach": {
+    "title": "Coach",
+    "range": "30 dagar",
+    "patterns": "Mönster",
+    "strengths": "Styrkor",
+    "tooFew": "Sett för sällan hittills",
+    "tooFewHint": "Ett mönster visas när Sokki har sett det minst 3 gånger i 2 möten.",
+    "people": "Du och en person",
+    "strength": "Styrka",
+    "moments_one": "{{count}} ställe",
+    "moments_other": "{{count}} ställen",
+    "inMeetings_one": "i {{count}} möte",
+    "inMeetings_other": "i {{count}} möten",
+    "nMeetings_one": "{{count}} möte",
+    "nMeetings_other": "{{count}} möten",
+    "shared_one": "{{count}} gemensamt möte",
+    "shared_other": "{{count}} gemensamma möten",
+    "read_one": "{{count}} möte från de senaste 30 dagarna läst",
+    "read_other": "{{count}} möten från de senaste 30 dagarna lästa",
+    "empty": "Inga mönster än. Sokki läser varje nytt möte så snart anteckningen är klar.",
+    "pick": "Välj ett mönster eller en person till vänster.",
+    "soundedLike": "Så lät det",
+    "otherWay": "En gång tvärtom",
+    "noOtherWay": "Inget ställe sett än där det gick tvärtom.",
+    "tryThis": "Prova det här",
+    "fits": "Stämmer",
+    "wrong": "Stämmer inte",
+    "feedbackHint": "”Stämmer inte” döljer stället.",
+    "privacy": "Bara på den här Macen. Inte tänkt för att bedöma någon.",
+    "backfill": "Läs äldre möten",
+    "unread_one": "{{count}} möte inte läst än",
+    "unread_other": "{{count}} möten inte lästa än",
+    "backfillRunning": "Läser möten … {{done}} av {{total}}",
+    "off": "Coachen är avstängd.",
+    "turnOn": "Slå på",
+    "you": "Du",
+    "quoted": "”{{quote}}”",
+    "openInMeeting": "Öppna i mötet",
+    "personTitle": "Du och {{name}}",
+    "personSub": "Dina mönster i möten med {{name}}, jämfört med alla andra",
+    "personMine": "Dina mönster med {{name}}",
+    "withName": "Med {{name}}",
+    "otherwise": "Annars",
+    "count": "{{count}}× i {{meetings}}",
+    "notSeen": "inte sett",
+    "personTheirs": "Vad Sokki såg hos {{name}}",
+    "personTheirsSub": "I era gemensamma möten",
+    "personNothing": "Inget sett i era gemensamma möten än.",
+    "personHint": "Det handlar om hur ni pratar med varandra, aldrig om hur någon är.",
+    "marginNotes_one": "{{count}} anteckning från coachen",
+    "marginNotes_other": "{{count}} anteckningar från coachen",
+    "showInCoach": "Visa i Coach",
+    "codes": {
+      "takes_task": {
+        "you": "Du tar på dig uppgifter",
+        "short": "Tog uppgiften",
+        "tip": "När någon frågar vem som gör det, vänta en stund. Säger ingen något, fråga en person direkt: ”Vill du ta det här?”"
+      },
+      "steers": {
+        "you": "Du styr samtalet",
+        "short": "Styrde samtalet",
+        "tip": "Innan du bestämmer riktningen, fråga: ”Ville du säga något mer?”"
+      },
+      "hedged_point": {
+        "you": "Din poäng försvinner",
+        "short": "Poängen försvann",
+        "tip": "Säg den viktigaste meningen först, en gång och tydligt, utan ett ”kanske” framför."
+      },
+      "opinion_not_question": {
+        "you": "Åsikt i stället för fråga",
+        "short": "Åsikt, inte fråga",
+        "tip": "Möt en ny idé med en fråga först: ”Vad skulle vara bra med den?” Din åsikt efteråt."
+      },
+      "defensiveness": {
+        "you": "Du försvarar dig",
+        "short": "Försvarade dig",
+        "tip": "Vid en invändning, fråga först: ”Vad skulle du behöva för att det ska fungera?”"
+      },
+      "criticism": {
+        "you": "Kritik mot personen",
+        "short": "Kritik mot personen",
+        "tip": "Beskriv vad som hände, inte personen: ”Rapporten kom sent i går”, inte ”du är alltid sen”."
+      },
+      "harsh_startup": {
+        "you": "Du börjar med en förebråelse",
+        "short": "Började med en förebråelse",
+        "tip": "Börja med det du behöver: ”Det är viktigt för mig att …”"
+      },
+      "contempt": {
+        "you": "Pikar och sarkasm",
+        "short": "En pik",
+        "tip": "När en pik ligger på tungan, säg i stället vad som stör dig."
+      },
+      "stonewalling": {
+        "you": "Du slingrar dig",
+        "short": "Slingrade dig",
+        "tip": "Om du inte kan svara just nu, säg det: ”Låt mig fundera, jag återkommer i dag.”"
+      },
+      "delegates": {
+        "you": "Du lämnar över uppgifter",
+        "short": "Lämnade över en uppgift",
+        "tip": "Fortsätt så: nämn personen och fråga vad hen behöver för det."
+      },
+      "good_question": {
+        "you": "Du ställer bra frågor",
+        "short": "Bra fråga",
+        "tip": "Fortsätt så: en öppen fråga, sedan lyssna."
+      },
+      "turning_toward": {
+        "you": "Du går in på andra",
+        "short": "Gick in på någon",
+        "tip": "Fortsätt så: ta upp idén innan du lägger till din egen."
+      },
+      "repair": {
+        "you": "Du lättar upp",
+        "short": "Lättade upp",
+        "tip": "Fortsätt så: ett ”du har rätt” eller ett skratt i rätt ögonblick hjälper hela samtalet."
+      }
+    }
   }
 }

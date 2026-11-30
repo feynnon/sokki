@@ -412,6 +412,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | IX21 | The search page's Verlauf (thread) shows first mention, mentions, decisions and tasks, but not who proposed or objected: that needs a model to read the turns | design C showed "Vorschlag" and "Einwand"; the built page has neither (30.11.) | a cited-only answer from the local model (the later "Fragen"), roles only where it quotes the turn |
 | IX22 | The search page lists the best 50 passages; the count says how many there are, with no way to see the rest | "120 Stellen, die besten 50 hier" | narrow with the filters; paging once a real search needs it |
 | IX23 | A search before the app's first index sync (a fresh install) finds nothing until the sync is done | – | the page could say "Sokki liest deine Meetings noch ein" while the index is empty |
+| IX24 | The test `sqlite_cli` (macOS `sqlite3` reading while another connection writes) fails about 1 run in 4 | 30.11.: 1 of 6 runs failed on the commit before the coach as well (line 88, a read during the writes) | make the reader retry on SQLITE_BUSY, or loosen the check |
 
 ## Hooks (2026-11-26, HOOKS.md)
 
@@ -464,4 +465,16 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | L3 | A signed-out `codex exec` retries five times before failing (~10 s) | 401 "Missing bearer" ×5 | Sokki checks `codex login status` first (the status check) but the job itself doesn't; add the check before each job if it shows up in real use |
 | L4 | Per-task choice (summaries vs. answers vs. analyses) isn't built: one provider writes everything that uses `llm::run_job` | design C was dropped for now | build when "ask" or analytics ship and someone wants them apart |
 | L5 | Dictation cleanup can't use a CLI | 3–6 s per short dictation (Haiku, Codex low) against < 1 s on the Mac | stays on the Mac by design |
+
+## Coach (2026-11-30, MEETINGS.md "Coach")
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| CO1 | The built-in Gemma 4 E4B was never tested as coach; only Claude models were (rounds 5–6). Its 16k context also means parts for meetings over ~40 min | – | run `gottman_real.py` style on made-up meetings with Gemma; show the model's name on the page if it misses much |
+| CO2 | The coach is not on Linux: `sokki daemon` refuses `coach run` | `sokki coach run` → "the coach is not on Linux yet" | run `sokki_engine::coach::run_meeting` after the note in `crates/sokki` |
+| CO3 | `sokki coach run --again` replaces the meeting's marks, the person's feedback included | a hidden mark comes back if the model finds it again | carry feedback over by code and quote |
+| CO4 | A mark is a moment in a turn of up to six merged segments; its margin note sits on the line where the quote starts, but a transcript edited by hand afterwards can move lines | – | match the quote's text, not only its time |
+| CO5 | Several design parts are not built: "Muster vorschlagen", the progress strip (A2), "one thing" above the summary (D2), the card before the next meeting with someone (B), the per-person off switch | – | build once Robin wants them (docs/research/coach-2026-11.md, "Built") |
+| CO6 | Speaker names come from the note: "Speaker 2" counts as nobody until named, so its marks are not in "Du und eine Person" | – | grows as speakers get names (voices, guest lists) |
+| CO7 | The pattern threshold (3 marks in 2 meetings) and the 30 days are the designs' numbers, not measured | – | check against real use once there is feedback |
 

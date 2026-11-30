@@ -13,6 +13,8 @@ asr = ["dep:transcribe-cpp"]
 
 [dependencies]
 meeting-core = { path = "../meeting-core" }
+# The coach (coach.rs): transcript turns, quote checks and coach.jsonl.
+sokki-index = { path = "../sokki-index" }
 anyhow = "1"
 log = "0.4"
 serde = { version = "1", features = ["derive"] }

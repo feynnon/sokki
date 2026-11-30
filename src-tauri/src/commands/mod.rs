@@ -1,4 +1,5 @@
 pub mod audio;
+pub mod coach;
 pub mod history;
 pub mod meeting;
 pub mod milestone;

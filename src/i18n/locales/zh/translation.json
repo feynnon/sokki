@@ -1886,5 +1886,125 @@
     },
     "pointer": "按词语找到",
     "pointerTip": "Sokki 通过匹配决定中的词语找到了这个片段。依赖它之前请先核对。"
+  },
+  "coach": {
+    "title": "教练",
+    "range": "30 天",
+    "patterns": "模式",
+    "strengths": "长处",
+    "tooFew": "目前出现次数太少",
+    "tooFewHint": "Sokki 在 2 次会议中至少看到 3 次后，才会显示一个模式。",
+    "people": "您和一个人",
+    "strength": "长处",
+    "moments_one": "{{count}} 处",
+    "moments_other": "{{count}} 处",
+    "inMeetings_one": "在 {{count}} 次会议中",
+    "inMeetings_other": "在 {{count}} 次会议中",
+    "nMeetings_one": "{{count}} 次会议",
+    "nMeetings_other": "{{count}} 次会议",
+    "shared_one": "{{count}} 次共同会议",
+    "shared_other": "{{count}} 次共同会议",
+    "read_one": "已读过去 30 天的 {{count}} 次会议",
+    "read_other": "已读过去 30 天的 {{count}} 次会议",
+    "empty": "还没有模式。每次新会议的笔记一准备好，Sokki 就会读取。",
+    "pick": "请在左侧选择一个模式或一个人。",
+    "soundedLike": "当时是这样说的",
+    "otherWay": "有一次相反",
+    "noOtherWay": "还没有看到相反的时刻。",
+    "tryThis": "试试这样",
+    "fits": "符合",
+    "wrong": "不符合",
+    "feedbackHint": "“不符合”会隐藏这一处。",
+    "privacy": "只在这台 Mac 上。不用于评判任何人。",
+    "backfill": "读取较早的会议",
+    "unread_one": "{{count}} 次会议尚未读取",
+    "unread_other": "{{count}} 次会议尚未读取",
+    "backfillRunning": "正在读取会议 … {{done}} / {{total}}",
+    "off": "教练已关闭。",
+    "turnOn": "开启",
+    "you": "您",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "在会议中打开",
+    "personTitle": "您和 {{name}}",
+    "personSub": "您在与 {{name}} 的会议中的模式，与其他所有会议相比",
+    "personMine": "您与 {{name}} 的模式",
+    "withName": "与 {{name}}",
+    "otherwise": "其他",
+    "count": "{{meetings}}中 {{count}}×",
+    "notSeen": "未出现",
+    "personTheirs": "Sokki 在与 {{name}} 的交流中看到的",
+    "personTheirsSub": "在你们的共同会议中",
+    "personNothing": "在你们的共同会议中还没有看到什么。",
+    "personHint": "这关乎你们之间如何交谈，而绝不是某人是什么样的人。",
+    "marginNotes_one": "{{count}} 条教练备注",
+    "marginNotes_other": "{{count}} 条教练备注",
+    "showInCoach": "在教练中查看",
+    "codes": {
+      "takes_task": {
+        "you": "您把任务揽到自己身上",
+        "short": "揽下了任务",
+        "tip": "有人问谁来做时，先等一下。如果没人说话，就直接问一个人：“这个你愿意接吗？”"
+      },
+      "steers": {
+        "you": "您主导对话方向",
+        "short": "主导了方向",
+        "tip": "在定方向之前，先问：“你还想补充什么吗？”"
+      },
+      "hedged_point": {
+        "you": "您的要点被淹没",
+        "short": "要点被淹没",
+        "tip": "先说最重要的那句话，说一次，说清楚，前面不加“也许”。"
+      },
+      "opinion_not_question": {
+        "you": "用意见代替提问",
+        "short": "意见而非提问",
+        "tip": "面对新想法，先提一个问题：“它好在哪里？”您的意见放在后面。"
+      },
+      "defensiveness": {
+        "you": "您为自己辩护",
+        "short": "为自己辩护",
+        "tip": "有人提出异议时，先问：“要让它可行，你需要什么？”"
+      },
+      "criticism": {
+        "you": "批评人本身",
+        "short": "批评了人",
+        "tip": "描述发生了什么，而不是描述这个人：“报告昨天来晚了”，而不是“你总是迟到”。"
+      },
+      "harsh_startup": {
+        "you": "您以指责开场",
+        "short": "以指责开场",
+        "tip": "从您需要的东西说起：“对我来说重要的是 …”"
+      },
+      "contempt": {
+        "you": "挖苦和讽刺",
+        "short": "一句挖苦",
+        "tip": "当挖苦的话到了嘴边，改为说出是什么让您在意。"
+      },
+      "stonewalling": {
+        "you": "您回避问题",
+        "short": "回避了",
+        "tip": "如果现在无法回答，就直说：“让我想一想，今天之内回复你。”"
+      },
+      "delegates": {
+        "you": "您把任务交给别人",
+        "short": "交出了任务",
+        "tip": "继续保持：点名具体的人，并问他需要什么。"
+      },
+      "good_question": {
+        "you": "您会提好问题",
+        "short": "好问题",
+        "tip": "继续保持：一个开放式问题，然后倾听。"
+      },
+      "turning_toward": {
+        "you": "您回应他人",
+        "short": "回应了他人",
+        "tip": "继续保持：先接住对方的想法，再补充您自己的。"
+      },
+      "repair": {
+        "you": "您缓和气氛",
+        "short": "缓和了气氛",
+        "tip": "继续保持：恰当时候的一句“你说得对”或一声笑，对整场对话都有帮助。"
+      }
+    }
   }
 }

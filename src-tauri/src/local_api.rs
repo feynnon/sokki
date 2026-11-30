@@ -168,6 +168,33 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
                 Reply::ok()
             }
         }
+        Request::MeetingAsk { app: call } => {
+            if meetings.is_recording() || crate::meeting::prompt::asking().is_some() {
+                return Reply::error("a meeting records or a question is up already");
+            }
+            log::info!("Meeting question via the local API ({call})");
+            let handle = app.clone();
+            std::thread::spawn(move || {
+                use crate::meeting::prompt::{self, Kind};
+                let answer = prompt::ask(
+                    &handle,
+                    Kind::Started { screen: false },
+                    &call,
+                    Duration::from_secs(45),
+                );
+                log::info!("Meeting question via the local API: answer {answer:?}");
+                match answer.as_deref() {
+                    Some("record") => {
+                        if let Err(e) = crate::meeting::start_meeting(&handle, Some(call)) {
+                            log::warn!("Meeting question via the local API: no start: {e}");
+                        }
+                    }
+                    Some("settings") => crate::meeting::reminder::open_call_settings(&handle),
+                    _ => {}
+                }
+            });
+            Reply::ok()
+        }
         Request::MeetingToggle => {
             if crate::meeting::prompt::asking().is_some() {
                 crate::meeting::prompt::answer("record".into());
@@ -259,6 +286,13 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
         // The app applies settings_store.json changes within a second
         // (config_watch.rs).
         Request::Reload => Reply::ok(),
+        Request::CoachRun { meeting, again } => match crate::coach::run_now(app, meeting, again) {
+            Ok(report) => Reply {
+                coach: Some(report),
+                ..Reply::ok()
+            },
+            Err(e) => Reply::error(format!("{e:#}")),
+        },
     }
 }
 

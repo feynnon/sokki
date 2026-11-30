@@ -1886,5 +1886,125 @@
     },
     "pointer": "über die Wörter gefunden",
     "pointerTip": "Sokki hat diese Stelle über die Wörter der Entscheidung gefunden. Prüf sie, bevor du dich darauf verlässt."
+  },
+  "coach": {
+    "title": "Coach",
+    "range": "30 Tage",
+    "patterns": "Muster",
+    "strengths": "Stärken",
+    "tooFew": "Noch zu wenig gesehen",
+    "tooFewHint": "Ein Muster erscheint, sobald Sokki es mindestens 3-mal in 2 Meetings gesehen hat.",
+    "people": "Du und eine Person",
+    "strength": "Stärke",
+    "moments_one": "{{count}} Stelle",
+    "moments_other": "{{count}} Stellen",
+    "inMeetings_one": "in {{count}} Meeting",
+    "inMeetings_other": "in {{count}} Meetings",
+    "nMeetings_one": "{{count}} Meeting",
+    "nMeetings_other": "{{count}} Meetings",
+    "shared_one": "{{count}} gemeinsames Meeting",
+    "shared_other": "{{count}} gemeinsame Meetings",
+    "read_one": "{{count}} Meeting der letzten 30 Tage gelesen",
+    "read_other": "{{count}} Meetings der letzten 30 Tage gelesen",
+    "empty": "Noch keine Muster. Sokki liest jedes neue Meeting, sobald die Notiz fertig ist.",
+    "pick": "Wähle links ein Muster oder eine Person.",
+    "soundedLike": "So klang das",
+    "otherWay": "Einmal anders",
+    "noOtherWay": "Noch keine Stelle gesehen, an der es anders lief.",
+    "tryThis": "Probier mal",
+    "fits": "Trifft zu",
+    "wrong": "Trifft nicht zu",
+    "feedbackHint": "„Trifft nicht zu“ blendet die Stelle aus.",
+    "privacy": "Nur auf diesem Mac. Nicht für Bewertungen gedacht.",
+    "backfill": "Ältere Meetings auswerten",
+    "unread_one": "{{count}} Meeting noch nicht gelesen",
+    "unread_other": "{{count}} Meetings noch nicht gelesen",
+    "backfillRunning": "Liest Meetings … {{done}} von {{total}}",
+    "off": "Der Coach ist aus.",
+    "turnOn": "Einschalten",
+    "you": "Du",
+    "quoted": "„{{quote}}“",
+    "openInMeeting": "Im Meeting öffnen",
+    "personTitle": "Du und {{name}}",
+    "personSub": "Deine Muster in Meetings mit {{name}}, verglichen mit allen anderen",
+    "personMine": "Deine Muster mit {{name}}",
+    "withName": "Mit {{name}}",
+    "otherwise": "Sonst",
+    "count": "{{count}}× in {{meetings}}",
+    "notSeen": "nicht gesehen",
+    "personTheirs": "Was Sokki bei {{name}} sah",
+    "personTheirsSub": "In euren gemeinsamen Meetings",
+    "personNothing": "In euren gemeinsamen Meetings noch nichts gesehen.",
+    "personHint": "Es geht darum, wie ihr miteinander sprecht, nie darum, wie jemand ist.",
+    "marginNotes_one": "{{count}} Notiz vom Coach",
+    "marginNotes_other": "{{count}} Notizen vom Coach",
+    "showInCoach": "Im Coach ansehen",
+    "codes": {
+      "takes_task": {
+        "you": "Du nimmst Aufgaben an dich",
+        "short": "Aufgabe genommen",
+        "tip": "Wenn jemand fragt, wer das macht: kurz warten. Sagt niemand etwas, frag eine Person direkt: „Magst du das nehmen?“"
+      },
+      "steers": {
+        "you": "Du lenkst das Gespräch",
+        "short": "Gespräch gelenkt",
+        "tip": "Bevor du die Richtung festlegst, frag: „Wolltest du noch etwas sagen?“"
+      },
+      "hedged_point": {
+        "you": "Dein Punkt geht unter",
+        "short": "Punkt geht unter",
+        "tip": "Sag den wichtigsten Satz zuerst, einmal und klar, ohne „vielleicht“ davor."
+      },
+      "opinion_not_question": {
+        "you": "Meinung statt Frage",
+        "short": "Meinung statt Frage",
+        "tip": "Auf eine neue Idee erst eine Frage: „Was wäre daran gut?“ Deine Meinung danach."
+      },
+      "defensiveness": {
+        "you": "Du verteidigst dich",
+        "short": "Verteidigt",
+        "tip": "Bei einem Einwand zuerst fragen: „Was bräuchtest du, damit es geht?“"
+      },
+      "criticism": {
+        "you": "Kritik an der Person",
+        "short": "Kritik an der Person",
+        "tip": "Beschreib, was passiert ist, nicht die Person: „Der Bericht kam gestern spät“ statt „du bist immer zu spät“."
+      },
+      "harsh_startup": {
+        "you": "Du steigst mit einem Vorwurf ein",
+        "short": "Einstieg mit Vorwurf",
+        "tip": "Fang mit dem an, was du brauchst: „Mir ist wichtig, dass …“"
+      },
+      "contempt": {
+        "you": "Spitzen und Sarkasmus",
+        "short": "Spitze",
+        "tip": "Wenn dir eine Spitze auf der Zunge liegt, sag stattdessen, was dich stört."
+      },
+      "stonewalling": {
+        "you": "Du weichst aus",
+        "short": "Ausgewichen",
+        "tip": "Wenn du gerade nicht antworten kannst, sag es: „Lass mich kurz nachdenken, ich melde mich heute noch.“"
+      },
+      "delegates": {
+        "you": "Du gibst Aufgaben ab",
+        "short": "Aufgabe abgegeben",
+        "tip": "Weiter so: nenn die Person und frag, was sie dafür braucht."
+      },
+      "good_question": {
+        "you": "Du stellst gute Fragen",
+        "short": "Gute Frage",
+        "tip": "Weiter so: eine offene Frage, dann zuhören."
+      },
+      "turning_toward": {
+        "you": "Du gehst auf andere ein",
+        "short": "Auf jemanden eingegangen",
+        "tip": "Weiter so: nimm die Idee auf, bevor du deine dazu sagst."
+      },
+      "repair": {
+        "you": "Du entschärfst",
+        "short": "Entschärft",
+        "tip": "Weiter so: ein „du hast recht“ oder ein Lacher zur rechten Zeit hilft dem ganzen Gespräch."
+      }
+    }
   }
 }

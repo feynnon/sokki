@@ -198,6 +198,42 @@ pub fn write(root: &Path) -> Result<()> {
             "series_id": "fixture-series-druckerei",
         }))?,
     )?;
+    // The coach read the first two meetings (coach.jsonl); the third not yet.
+    let mark = |code: &str, at_ms: i64, speaker: &str, sid: &str, quote: &str| crate::coach::CoachMark {
+        code: code.into(),
+        at_ms,
+        speaker: speaker.into(),
+        speaker_id: Some(sid.into()),
+        person_id: crate::sync::person_id(speaker, "Ich"),
+        quote: quote.into(),
+        model: "fixture".into(),
+        created_at: "2026-11-20T10:00:00+01:00".into(),
+        feedback: None,
+    };
+    let sid = |id: &str, name: &str| -> String {
+        std::fs::read_to_string(meetings.join(id).join(meeting_core::note::SEGMENTS_FILE))
+            .unwrap_or_default()
+            .lines()
+            .filter_map(|l| serde_json::from_str::<meeting_core::note::SegmentLine>(l).ok())
+            .find(|l| l.speaker == name)
+            .map(|l| l.speaker_id)
+            .unwrap_or_default()
+    };
+    crate::coach::write_marks(
+        &meetings.join(MEETINGS[0]),
+        &[
+            mark("steers", 0, "Ich", &sid(MEETINGS[0], "Ich"), "heute geht es um die Druckerei"),
+            mark("takes_task", 65_000, "Ich", &sid(MEETINGS[0], "Ich"), "Dann prüfe ich bis Freitag das neue Angebot"),
+            mark("takes_task", 81_000, "Speaker 3", &sid(MEETINGS[0], "Speaker 3"), "Und ich schicke die Datenschutzerklärung"),
+        ],
+    )?;
+    crate::coach::write_marks(
+        &meetings.join(MEETINGS[1]),
+        &[
+            mark("takes_task", 0, "Ich", &sid(MEETINGS[1], "Ich"), "Das Budget für die Herbstaktion steht"),
+            mark("takes_task", 31_000, "Tom Muster", &sid(MEETINGS[1], "Tom Muster"), "Ich kümmere mich um die Anzeigenschaltung."),
+        ],
+    )?;
     // A guest list whose event is no longer in the calendar.
     std::fs::write(
         meetings.join(MEETINGS[1]).join("invitees.json"),

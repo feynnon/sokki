@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Bump when a table changes; older indexes are rebuilt.
-pub const SCHEMA: i64 = 3;
+pub const SCHEMA: i64 = 4;
 
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
@@ -168,6 +168,33 @@ CREATE TABLE IF NOT EXISTS items (
     due_text        TEXT               -- those words: 'bis Freitag', 'tomorrow'
 );
 CREATE INDEX IF NOT EXISTS items_kind ON items(kind, status);
+
+-- The coach's marks (`coach.jsonl` next to the meeting's audio, coach.rs):
+-- a moment someone showed a conversation pattern, with a quote checked
+-- against the transcript. person_id is the speaker's now (renames follow).
+CREATE TABLE IF NOT EXISTS coach_marks (
+    id          INTEGER PRIMARY KEY,
+    source_id   TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    ord         INTEGER NOT NULL,
+    code        TEXT NOT NULL,         -- takes_task | delegates | steers | … (coach::CODES)
+    at_ms       INTEGER NOT NULL,      -- from the meeting's start
+    speaker     TEXT,
+    speaker_id  TEXT,
+    person_id   TEXT,                  -- 'me', a name slug, NULL for 'Speaker 2'
+    quote       TEXT NOT NULL,
+    model       TEXT,
+    created_at  TEXT,
+    feedback    TEXT                   -- fits | wrong (hidden) | NULL
+);
+CREATE INDEX IF NOT EXISTS coach_marks_person ON coach_marks(person_id, code);
+CREATE INDEX IF NOT EXISTS coach_marks_source ON coach_marks(source_id, at_ms);
+
+-- Meetings the coach has read (a `coach.jsonl`, maybe empty).
+CREATE TABLE IF NOT EXISTS coach_runs (
+    source_id   TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    marks       INTEGER NOT NULL,
+    model       TEXT
+);
 
 -- Views for reading with SQL (CLI.md, "SQL"). Within a schema version
 -- (`meta.schema`) tables and views keep their columns; a new version may
@@ -352,6 +379,8 @@ impl Index {
              DROP TRIGGER IF EXISTS segments_ad;
              DROP TABLE IF EXISTS segments_fts;
              DROP TABLE IF EXISTS segments_tri;
+             DROP TABLE IF EXISTS coach_marks;
+             DROP TABLE IF EXISTS coach_runs;
              DROP TABLE IF EXISTS items;
              DROP TABLE IF EXISTS dictations;
              DROP TABLE IF EXISTS people;
@@ -402,6 +431,8 @@ impl Index {
         let tx = self.conn.unchecked_transaction()?;
         tx.execute("DELETE FROM segments WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM items WHERE source_id=?1", params![id])?;
+        tx.execute("DELETE FROM coach_marks WHERE source_id=?1", params![id])?;
+        tx.execute("DELETE FROM coach_runs WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM source_people WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM dictations WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM sources WHERE id=?1", params![id])?;

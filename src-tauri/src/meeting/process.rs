@@ -34,6 +34,13 @@ pub fn busy() -> bool {
     )
 }
 
+/// Waits for any meeting (or summary) being processed, then holds the turn
+/// until the guard drops: for background work that comes after them (the
+/// coach).
+pub fn take_turn() -> std::sync::MutexGuard<'static, ()> {
+    PROCESSING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// Starts processing on a background thread. `live`: what was transcribed
 /// during the recording, if it just ended. The thread yields to any meeting
 /// that records meanwhile ([`super::priority`]).
@@ -335,6 +342,9 @@ fn process(
     super::slack::note_ready(app, id);
     #[cfg(target_os = "macos")]
     crate::hooks::note_ready(app, id);
+    if !record.sample {
+        crate::coach::after_note(app, id);
+    }
     Ok(())
 }
 
@@ -525,6 +535,8 @@ fn summarize(app: &AppHandle, store: &MeetingStore, id: &str, by_hand: bool) {
             super::slack::note_ready(app, id);
             #[cfg(target_os = "macos")]
             crate::hooks::note_ready(app, id);
+            // The coach may have waited for the language model too.
+            crate::coach::after_note(app, id);
         }
         Err(e) => {
             log::warn!("Meeting {id}: adding the summary failed: {e:#}");

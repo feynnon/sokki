@@ -10,6 +10,9 @@
 #   limit       what it says when the usage limit is reached
 #   hang        never answers (tests the timeout)
 #   garbage     output that is not the CLI's format
+# The coach's prompt (sokki_engine::coach, "Kommunikationscoach") gets marks
+# instead (claude only): a real quote, the first words of turns [1] and [2],
+# and one made-up quote on turn [0] that the app must drop.
 # Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it.
 name=$(basename "$0")
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +29,7 @@ case "$*" in
     echo "Logged in using ChatGPT"; exit 0 ;;
 esac
 
-cat > /dev/null   # the prompt
+prompt=$(cat)   # the prompt
 schema=no
 case "$*" in *--json-schema*|*--output-schema*) schema=yes ;; esac
 summary='{"title":"Fake meeting about the test","summary":[{"text":"The team tested the fake CLI.","cites":[1]}],"decisions":[{"text":"Keep the fake CLI for tests.","cites":[1]}],"action_items":[{"owner":null,"text":"Write more tests.","cites":[1]}]}'
@@ -55,6 +58,23 @@ if [ "$name" = codex ]; then
 fi
 
 # claude
+case "$*" in
+  *Kommunikationscoach*)
+    if [ "$mode" = ok ]; then
+      printf '%s' "$prompt" | python3 -I -c '
+import json, re, sys
+turns = re.findall(r"^\[(\d+)\] [\d:]+ [^:]+: (.*)$", sys.stdin.read(), re.M)
+marks = []
+for code, (i, text) in zip(["good_question", "takes_task"], turns[1:3]):
+    marks.append({"i": int(i), "code": code, "quote": " ".join(text.split()[:4])})
+if turns:
+    marks.append({"i": int(turns[0][0]), "code": "criticism", "quote": "Das hat hier niemand gesagt"})
+answer = "Hier die Stellen:\n```json\n" + json.dumps({"marks": marks}, ensure_ascii=False) + "\n```"
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer, "modelUsage": {"claude-fake-1": {}}}, ensure_ascii=False))
+'
+      exit 0
+    fi ;;
+esac
 case "$mode" in
   logged_out)
     echo '{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","terminal_reason":"api_error"}'

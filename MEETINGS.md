@@ -625,6 +625,59 @@ checker knows ("Kosten") starts with "only this place" and no Wörterbuch.
   Measured: `docs/research/fix-word-in-meeting-2026-11.md`.
 - Tests: `cargo test -p meeting-core fix_word`, `tests/fix-word.spec.ts`.
 
+## Coach (designs A, B and D, Robin 2026-11-30)
+
+A sidebar page "Coach": patterns in how people talk in the person's
+meetings, each with the quotes that show it. Research and measurements:
+`docs/research/coach-2026-11.md`.
+
+- **What it reads.** After a meeting's note is ready (and again after a
+  summary added later), the language model set for summaries reads the
+  transcript once: one request with the tested prompt
+  (`sokki_engine::coach::PROMPT`), turns as `[i] mm:ss Speaker: text`, up to
+  six segments of one speaker merged. Every speaker is read, not only the
+  person. Text and turn times only: no voice, no emotion, no score. A
+  meeting too long for the model's context is read in parts.
+- **What it keeps.** The model answers `{"marks":[{"i","code","quote"}]}`;
+  code keeps a mark only when its quote is in that turn word for word
+  (`sokki_index::items::verify_quote`) and logs how many it dropped. Codes:
+  `takes_task`, `delegates`, `steers`, `hedged_point`,
+  `opinion_not_question`, `good_question`, `defensiveness`, `criticism`,
+  `contempt`, `stonewalling`, `harsh_startup`, and as strengths `repair`,
+  `turning_toward`, `delegates`, `good_question`.
+- **Where.** `coach.jsonl` next to the meeting's audio is the truth (an
+  empty file: read, nothing found; a meeting is read once). The index copies
+  it into `coach_marks` and `coach_runs`, so a rebuild keeps it. A speaker
+  named later takes their marks along (matched by `speaker_id`).
+- **When.** In the background at the lowest priority: it waits while a
+  meeting records and takes its turn after any meeting or summary being
+  processed (`meeting::process::take_turn`). Off with
+  `meetings.coach_enabled`; it needs summaries on and the model ready.
+  "Ältere Meetings auswerten" on the page, and `sokki coach run [ID|--all]`
+  (CLI.md), read the meetings not read yet.
+- **The page.** Left: your patterns over 30 days (patterns, strengths, and
+  "Noch zu wenig gesehen"), and the people you share read meetings with.
+  A pattern shows only after 3 marks in 2 meetings. Right: the pattern with
+  up to three quotes ("So klang das", each opens the meeting at that time),
+  one moment the other way ("Einmal anders"), one "Probier mal" line per
+  code, and "Trifft zu / Trifft nicht zu" per quote ("Trifft nicht zu"
+  hides it, kept in `coach.jsonl`). "Du und eine Person": each of your
+  patterns with them vs otherwise (counts and quotes, no score), and their
+  own marks in your shared meetings.
+- **Margin notes.** In a meeting's transcript, a marked line gets a short
+  note in the margin (amber: a pattern, green: a strength). A click shows
+  the quote, the tip, feedback and "Im Coach ansehen".
+- **Privacy.** "Nur auf diesem Mac. Nicht für Bewertungen gedacht." The
+  transcript goes only where the summary already goes (the summary's model).
+- Code: `crates/sokki-engine/src/coach.rs` (prompt, turns, parsing, checks),
+  `crates/sokki-index/src/coach.rs` (file, index, queries),
+  `src-tauri/src/coach.rs` (when it runs), `src-tauri/src/commands/coach.rs`
+  (`coach_overview`, `coach_person`, `meeting_coach_marks`,
+  `coach_feedback`, `coach_backfill`), `src/components/settings/coach/`.
+- Tests: `cargo test -p sokki-engine coach`, `cargo test -p sokki-index
+  --features fixtures --test coach`, `tests/coach.spec.ts`,
+  `scripts/test-coach.sh` (the test app, a made-up call, a fake CLI).
+
 ## Layout
 
 | Path | What |
@@ -651,7 +704,7 @@ Data on disk:
 - meeting audio + index: `~/Library/Application Support/org.sokki.app/meetings/`
   (`index.json`, then one folder per meeting: the audio, `speakers.json`,
   `timing.json`, `segments.jsonl`, and if any `event.json` (the calendar
-  event), `invitees.json`, `items.jsonl` and `notes.md`)
+  event), `invitees.json`, `items.jsonl`, `coach.jsonl` and `notes.md`)
 - voice profiles: `…/org.sokki.app/voice-profiles.json`
 - diarization models: `…/org.sokki.app/meeting-models/` (downloaded on first use)
 - notes: the folder set on the Meetings page (default `~/Documents/Sokki`)

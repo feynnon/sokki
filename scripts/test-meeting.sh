@@ -94,6 +94,8 @@
 #                                                     # (claude_cli or codex_cli; CLI_MODEL=sonnet);
 #                                                     # spends a few tokens of that subscription.
 #                                                     # Gemma is linked in for the fallback.
+#   COACH=1 LLM_PROVIDER=claude_cli CLI_PATH=... ...  # also wait for the coach to read the meeting
+#                                                     # (scripts/test-coach.sh does the whole check)
 #   LLM_PROVIDER=claude_cli CLI_PATH=/tmp/x/claude ... # a fake CLI instead (scripts/fake-llm-cli,
 #                                                     # copied as claude, with its fake-cli-mode
 #                                                     # file: ok, logged_out, limit, hang): no tokens
@@ -233,7 +235,7 @@ sleep 1
 [[ -n "${KEEP_MEETINGS:-}" ]] || rm -rf "$DATA/meetings"
 # Follow the log across rotation (a long meeting fills it several times).
 EVENTS="$WORK/events.txt"
-PATTERN="became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |ERROR|WARN"
+PATTERN="became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |Coach|ERROR|WARN"
 # One process, so the trap ends it and nothing outlives the script.
 tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
 TAILPID=$!
@@ -271,6 +273,9 @@ for _ in $(seq 1 "$LIMIT"); do
       || (( $(date +%s) - ${MAILWAIT:=$(date +%s)} > 120 )) || continue
     # The screen video is finished after the note.
     [[ -z "${WITH_SCREEN:-}" ]] || grep -qE "Test mode: (screen video ready|the screen video|the meeting failed)" "$EVENTS" || continue
+    # The coach reads the meeting after the note (COACH=1); 2 min at most.
+    [[ -z "${COACH:-}" ]] || grep -qE "Coach: meeting .* (read in|not read)|Coach: not reading|the meeting failed" "$EVENTS" \
+      || (( $(date +%s) - ${COACHWAIT:=$(date +%s)} > 120 )) || continue
     # Hooks run after the note; wait for their runs (2 min at most).
     [[ -z "${HOOKS:-}" ]] || grep -qE "Hooks: .* on meeting.note_ready .*: |Hooks: .* skipped|the meeting failed" "$EVENTS" \
       || (( $(date +%s) - ${HOOKWAIT:=$(date +%s)} > 120 )) || continue

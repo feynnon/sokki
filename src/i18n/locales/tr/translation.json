@@ -1886,5 +1886,125 @@
     },
     "pointer": "kelimelerinden bulundu",
     "pointerTip": "Sokki bu pasajı kararın kelimelerini eşleştirerek buldu. Güvenmeden önce kontrol edin."
+  },
+  "coach": {
+    "title": "Koç",
+    "range": "30 gün",
+    "patterns": "Kalıplar",
+    "strengths": "Güçlü yönler",
+    "tooFew": "Şimdiye kadar çok az görüldü",
+    "tooFewHint": "Sokki bir kalıbı 2 toplantıda en az 3 kez gördüğünde kalıp görünür.",
+    "people": "Siz ve bir kişi",
+    "strength": "Güçlü yön",
+    "moments_one": "{{count}} an",
+    "moments_other": "{{count}} an",
+    "inMeetings_one": "{{count}} toplantıda",
+    "inMeetings_other": "{{count}} toplantıda",
+    "nMeetings_one": "{{count}} toplantı",
+    "nMeetings_other": "{{count}} toplantı",
+    "shared_one": "{{count}} ortak toplantı",
+    "shared_other": "{{count}} ortak toplantı",
+    "read_one": "Son 30 günden {{count}} toplantı okundu",
+    "read_other": "Son 30 günden {{count}} toplantı okundu",
+    "empty": "Henüz kalıp yok. Sokki her yeni toplantıyı notu hazır olur olmaz okur.",
+    "pick": "Soldan bir kalıp veya bir kişi seçin.",
+    "soundedLike": "Kulağa nasıl geldi",
+    "otherWay": "Bir kez tersi",
+    "noOtherWay": "Henüz tersinin olduğu bir an görülmedi.",
+    "tryThis": "Bunu deneyin",
+    "fits": "Doğru",
+    "wrong": "Doğru değil",
+    "feedbackHint": "“Doğru değil” anı gizler.",
+    "privacy": "Yalnızca bu Mac'te. Kimseyi değerlendirmek için değildir.",
+    "backfill": "Eski toplantıları oku",
+    "unread_one": "{{count}} toplantı henüz okunmadı",
+    "unread_other": "{{count}} toplantı henüz okunmadı",
+    "backfillRunning": "Toplantılar okunuyor … {{done}} / {{total}}",
+    "off": "Koç kapalı.",
+    "turnOn": "Aç",
+    "you": "Siz",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "Toplantıda aç",
+    "personTitle": "Siz ve {{name}}",
+    "personSub": "{{name}} ile toplantılardaki kalıplarınız, diğer tüm toplantılarla karşılaştırmalı",
+    "personMine": "{{name}} ile kalıplarınız",
+    "withName": "{{name}} ile",
+    "otherwise": "Diğerlerinde",
+    "count": "{{meetings}} içinde {{count}}×",
+    "notSeen": "görülmedi",
+    "personTheirs": "Sokki'nin {{name}} ile gördükleri",
+    "personTheirsSub": "Ortak toplantılarınızda",
+    "personNothing": "Ortak toplantılarınızda henüz bir şey görülmedi.",
+    "personHint": "Konu ikinizin nasıl konuştuğu, asla birinin nasıl biri olduğu değil.",
+    "marginNotes_one": "Koçtan {{count}} not",
+    "marginNotes_other": "Koçtan {{count}} not",
+    "showInCoach": "Koç'ta göster",
+    "codes": {
+      "takes_task": {
+        "you": "Görevleri üstlenirsiniz",
+        "short": "Görevi üstlendi",
+        "tip": "Biri bunu kimin yapacağını sorduğunda biraz bekleyin. Kimse konuşmazsa bir kişiye doğrudan sorun: “Bunu sen alır mısın?”"
+      },
+      "steers": {
+        "you": "Konuşmayı yönlendirirsiniz",
+        "short": "Konuşmayı yönlendirdi",
+        "tip": "Yönü belirlemeden önce sorun: “Eklemek istediğin bir şey var mıydı?”"
+      },
+      "hedged_point": {
+        "you": "Asıl söylediğiniz kayboluyor",
+        "short": "Asıl nokta kayboldu",
+        "tip": "En önemli cümleyi önce söyleyin, bir kez ve açıkça, başına “belki” koymadan."
+      },
+      "opinion_not_question": {
+        "you": "Soru yerine görüş",
+        "short": "Soru değil, görüş",
+        "tip": "Yeni bir fikre önce bir soruyla karşılık verin: “Bunun iyi yanı ne olurdu?” Görüşünüz sonra."
+      },
+      "defensiveness": {
+        "you": "Kendinizi savunursunuz",
+        "short": "Kendini savundu",
+        "tip": "Biri itiraz ettiğinde önce sorun: “İşe yaraması için neye ihtiyacın var?”"
+      },
+      "criticism": {
+        "you": "Kişiye yönelik eleştiri",
+        "short": "Kişiyi eleştirdi",
+        "tip": "Kişiyi değil, olanı anlatın: “Rapor dün geç geldi”, “hep geç kalıyorsun” değil."
+      },
+      "harsh_startup": {
+        "you": "Bir sitemle başlarsınız",
+        "short": "Sitemle başladı",
+        "tip": "İhtiyacınız olanla başlayın: “Benim için önemli olan …”"
+      },
+      "contempt": {
+        "you": "İğneleme ve alay",
+        "short": "İğneleme",
+        "tip": "Dilinizin ucunda bir iğneleme olduğunda, bunun yerine sizi neyin rahatsız ettiğini söyleyin."
+      },
+      "stonewalling": {
+        "you": "Konudan kaçarsınız",
+        "short": "Konudan kaçtı",
+        "tip": "Şu an cevap veremiyorsanız bunu söyleyin: “Biraz düşüneyim, bugün içinde dönerim.”"
+      },
+      "delegates": {
+        "you": "Görevleri devredersiniz",
+        "short": "Görevi devretti",
+        "tip": "Böyle devam: kişinin adını verin ve bunun için neye ihtiyacı olduğunu sorun."
+      },
+      "good_question": {
+        "you": "İyi sorular sorarsınız",
+        "short": "İyi soru",
+        "tip": "Böyle devam: bir açık soru, sonra dinleyin."
+      },
+      "turning_toward": {
+        "you": "Başkalarının söylediğini dikkate alırsınız",
+        "short": "Birini dikkate aldı",
+        "tip": "Böyle devam: kendi fikrinizi eklemeden önce fikri sahiplenin."
+      },
+      "repair": {
+        "you": "Gerginliği alırsınız",
+        "short": "Gerginliği aldı",
+        "tip": "Böyle devam: doğru anda bir “haklısın” ya da bir gülüş tüm konuşmaya yardımcı olur."
+      }
+    }
   }
 }

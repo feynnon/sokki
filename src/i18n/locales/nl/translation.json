@@ -1886,5 +1886,125 @@
     },
     "pointer": "gevonden via de woorden",
     "pointerTip": "Sokki vond deze passage via de woorden van het besluit. Controleer haar voordat je erop vertrouwt."
+  },
+  "coach": {
+    "title": "Coach",
+    "range": "30 dagen",
+    "patterns": "Patronen",
+    "strengths": "Sterke punten",
+    "tooFew": "Nog te weinig gezien",
+    "tooFewHint": "Een patroon verschijnt zodra Sokki het minstens 3 keer in 2 meetings heeft gezien.",
+    "people": "Jij en één persoon",
+    "strength": "Sterk punt",
+    "moments_one": "{{count}} moment",
+    "moments_other": "{{count}} momenten",
+    "inMeetings_one": "in {{count}} meeting",
+    "inMeetings_other": "in {{count}} meetings",
+    "nMeetings_one": "{{count}} meeting",
+    "nMeetings_other": "{{count}} meetings",
+    "shared_one": "{{count}} gezamenlijke meeting",
+    "shared_other": "{{count}} gezamenlijke meetings",
+    "read_one": "{{count}} meeting van de laatste 30 dagen gelezen",
+    "read_other": "{{count}} meetings van de laatste 30 dagen gelezen",
+    "empty": "Nog geen patronen. Sokki leest elke nieuwe meeting zodra de notitie klaar is.",
+    "pick": "Kies links een patroon of een persoon.",
+    "soundedLike": "Zo klonk het",
+    "otherWay": "Een keer anders",
+    "noOtherWay": "Nog geen moment gezien waarop het anders ging.",
+    "tryThis": "Probeer eens",
+    "fits": "Klopt",
+    "wrong": "Klopt niet",
+    "feedbackHint": "‘Klopt niet’ verbergt het moment.",
+    "privacy": "Alleen op deze Mac. Niet bedoeld om iemand te beoordelen.",
+    "backfill": "Oudere meetings lezen",
+    "unread_one": "{{count}} meeting nog niet gelezen",
+    "unread_other": "{{count}} meetings nog niet gelezen",
+    "backfillRunning": "Meetings lezen … {{done}} van {{total}}",
+    "off": "De coach staat uit.",
+    "turnOn": "Aanzetten",
+    "you": "Jij",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "Openen in de meeting",
+    "personTitle": "Jij en {{name}}",
+    "personSub": "Jouw patronen in meetings met {{name}}, vergeleken met alle andere",
+    "personMine": "Jouw patronen met {{name}}",
+    "withName": "Met {{name}}",
+    "otherwise": "Anders",
+    "count": "{{count}}× in {{meetings}}",
+    "notSeen": "niet gezien",
+    "personTheirs": "Wat Sokki bij {{name}} zag",
+    "personTheirsSub": "In jullie gezamenlijke meetings",
+    "personNothing": "Nog niets gezien in jullie gezamenlijke meetings.",
+    "personHint": "Het gaat erom hoe jullie met elkaar praten, nooit om hoe iemand is.",
+    "marginNotes_one": "{{count}} notitie van de coach",
+    "marginNotes_other": "{{count}} notities van de coach",
+    "showInCoach": "Bekijken in Coach",
+    "codes": {
+      "takes_task": {
+        "you": "Je neemt taken op je",
+        "short": "Taak genomen",
+        "tip": "Als iemand vraagt wie het doet, wacht even. Zegt niemand iets, vraag dan één persoon direct: ‘Wil jij dit oppakken?’"
+      },
+      "steers": {
+        "you": "Je stuurt het gesprek",
+        "short": "Gesprek gestuurd",
+        "tip": "Voordat je de richting bepaalt, vraag: ‘Wilde je nog iets zeggen?’"
+      },
+      "hedged_point": {
+        "you": "Je punt raakt ondergesneeuwd",
+        "short": "Punt ondergesneeuwd",
+        "tip": "Zeg de belangrijkste zin eerst, één keer en duidelijk, zonder ‘misschien’ ervoor."
+      },
+      "opinion_not_question": {
+        "you": "Mening in plaats van vraag",
+        "short": "Mening, geen vraag",
+        "tip": "Reageer op een nieuw idee eerst met een vraag: ‘Wat zou er goed aan zijn?’ Je mening daarna."
+      },
+      "defensiveness": {
+        "you": "Je verdedigt jezelf",
+        "short": "Verdedigd",
+        "tip": "Bij een bezwaar eerst vragen: ‘Wat heb je nodig om het te laten werken?’"
+      },
+      "criticism": {
+        "you": "Kritiek op de persoon",
+        "short": "Kritiek op de persoon",
+        "tip": "Beschrijf wat er gebeurde, niet de persoon: ‘Het rapport kwam gisteren laat’, niet ‘je bent altijd te laat’."
+      },
+      "harsh_startup": {
+        "you": "Je begint met een verwijt",
+        "short": "Begonnen met een verwijt",
+        "tip": "Begin met wat je nodig hebt: ‘Voor mij is het belangrijk dat …’"
+      },
+      "contempt": {
+        "you": "Steken onder water en sarcasme",
+        "short": "Steek onder water",
+        "tip": "Als je een steek onder water op je tong hebt, zeg dan wat je dwarszit."
+      },
+      "stonewalling": {
+        "you": "Je ontwijkt",
+        "short": "Ontweken",
+        "tip": "Kun je nu niet antwoorden, zeg dat dan: ‘Laat me even nadenken, ik kom er vandaag nog op terug.’"
+      },
+      "delegates": {
+        "you": "Je geeft taken uit handen",
+        "short": "Taak overgedragen",
+        "tip": "Ga zo door: noem de persoon en vraag wat die ervoor nodig heeft."
+      },
+      "good_question": {
+        "you": "Je stelt goede vragen",
+        "short": "Goede vraag",
+        "tip": "Ga zo door: één open vraag, dan luisteren."
+      },
+      "turning_toward": {
+        "you": "Je gaat in op anderen",
+        "short": "Ingegaan op iemand",
+        "tip": "Ga zo door: pak het idee op voordat je het jouwe toevoegt."
+      },
+      "repair": {
+        "you": "Je haalt de angel eruit",
+        "short": "Angel eruit gehaald",
+        "tip": "Ga zo door: een ‘je hebt gelijk’ of een lach op het juiste moment helpt het hele gesprek."
+      }
+    }
   }
 }

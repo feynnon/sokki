@@ -12,6 +12,7 @@ import {
   Heart,
   Users,
   Search,
+  Compass,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
@@ -30,6 +31,7 @@ import {
   SokkiVoicePage,
   SpeakersPage,
   SearchPage,
+  CoachPage,
 } from "./settings";
 
 /** Sokki's "Sponsor" entry: sokki.org/sponsor/ shows Ko-fi and GitHub Sponsors. */
@@ -43,7 +45,8 @@ const SOKKI_ORDER: SidebarSection[][] = [
   // Search over all of it on top (design C, Robin 2026-11-30). Diktate
   // left the sidebar (Robin 2026-11-30: never used, Search finds them);
   // its page stays for transcribed files and dictation search results.
-  ["search", "voice", "meetings", "speakers", "vocabulary"],
+  // Coach after Wörterbuch (designs A and B, Robin 2026-11-30).
+  ["search", "voice", "meetings", "speakers", "vocabulary", "coach"],
   // Sound lives on the Settings page; Models keeps its own place.
   ["settings", "models"],
   ["debug"],
@@ -96,6 +99,13 @@ export const SECTIONS_CONFIG = {
     icon: Users,
     component: SpeakersPage,
     // Voices come from meetings, which are macOS only.
+    enabled: () => platform() === "macos",
+  },
+  // Patterns from the meetings (crate::coach); meetings are macOS only.
+  coach: {
+    labelKey: "coach.title",
+    icon: Compass,
+    component: CoachPage,
     enabled: () => platform() === "macos",
   },
   models: {

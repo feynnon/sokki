@@ -419,9 +419,11 @@ function App() {
             className="flex-1 min-w-0 flex flex-col overflow-hidden"
             data-section={currentSection}
           >
-            {currentSection === "meetings" || currentSection === "speakers" ? (
-              // Meetings and Speakers are split views: list and reader
-              // scroll apart.
+            {currentSection === "meetings" ||
+            currentSection === "speakers" ||
+            currentSection === "coach" ? (
+              // Meetings, Speakers and Coach are split views: list and
+              // reader scroll apart.
               <div className="flex-1 min-h-0 flex flex-col">
                 <SecureInputWarning />
                 {renderSettingsContent(

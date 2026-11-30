@@ -8,7 +8,7 @@
 //! - each meeting's folder: its record (`meetings/index.json` on the Mac,
 //!   `meetings/<id>/meeting.json` on Linux), `segments.jsonl` (times,
 //!   track and speaker id per transcript paragraph), `items.jsonl` (items
-//!   hooks added), `notes.md` (the person's own notes),
+//!   hooks added), `coach.jsonl` (the coach's marks), `notes.md` (the person's own notes),
 //! - the dictation history (`history.db`, macOS).
 //!
 //! [`sync`] brings the index up to date incrementally (a fingerprint per
@@ -23,6 +23,7 @@
 //! SQL ([`sql`], the views in [`db`]); whatever a cloud agent reads leaves
 //! the computer.
 
+pub mod coach;
 pub mod db;
 pub mod due;
 #[cfg(feature = "fixtures")]

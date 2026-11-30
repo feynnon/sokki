@@ -318,6 +318,25 @@
       "intro": "Falsch erkanntes Wort in Zusammenfassung oder Transkript markieren (oder Rechtsklick): „Korrigieren ⌘E“. Die Karte ändert es in diesem Meeting (Titel, Zusammenfassung, Transkript), auf Wunsch in anderen Meetings, und nimmt es mit der gehörten Form ins Wörterbuch. Danach „Rückgängig ⌘Z“.",
       "scale": 0.75,
       "shots": ["fix-word/bar-de.png", "fix-word/card-de.png", "fix-word/done-de.png"]
+    },
+    "Coach-Muster.dc.html": {
+      "title": "Coach › Muster",
+      "caption": "Coach: deine Muster der letzten 30 Tage (Muster, Stärken, noch zu wenig gesehen), rechts ein Muster mit „So klang das“, „Einmal anders“, „Probier mal“ und „Trifft zu / Trifft nicht zu“",
+      "shots": ["coach/coach-muster.png"]
+    },
+    "Coach-Leer.dc.html": {
+      "title": "Coach, noch zu wenig gesehen",
+      "shots": ["coach/coach-leer.png"]
+    },
+    "Coach-Person.dc.html": {
+      "title": "Coach › Du und eine Person",
+      "caption": "Du und Jonas: deine Muster mit ihm gegen sonst (Zahlen und Zitate, keine Note), dazu, was Sokki bei ihm sah",
+      "shots": ["coach/coach-person.png"]
+    },
+    "Coach-Randnotizen.dc.html": {
+      "title": "Randnotizen im Transkript",
+      "caption": "Notizen vom Coach am Rand des Transkripts; ein Klick zeigt Zitat, Probier mal, Trifft zu / Trifft nicht zu und „Im Coach ansehen“",
+      "shots": ["coach/coach-randnotizen.png", "coach/coach-randnotiz-offen.png"]
     }
   }
 }

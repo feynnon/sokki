@@ -1886,5 +1886,125 @@
     },
     "pointer": "encontrado pelas palavras",
     "pointerTip": "O Sokki encontrou este trecho comparando as palavras da decisão. Confira antes de confiar nele."
+  },
+  "coach": {
+    "title": "Coach",
+    "range": "30 dias",
+    "patterns": "Padrões",
+    "strengths": "Pontos fortes",
+    "tooFew": "Visto poucas vezes até agora",
+    "tooFewHint": "Um padrão aparece quando o Sokki o viu pelo menos 3 vezes em 2 reuniões.",
+    "people": "Você e uma pessoa",
+    "strength": "Ponto forte",
+    "moments_one": "{{count}} momento",
+    "moments_other": "{{count}} momentos",
+    "inMeetings_one": "em {{count}} reunião",
+    "inMeetings_other": "em {{count}} reuniões",
+    "nMeetings_one": "{{count}} reunião",
+    "nMeetings_other": "{{count}} reuniões",
+    "shared_one": "{{count}} reunião em comum",
+    "shared_other": "{{count}} reuniões em comum",
+    "read_one": "{{count}} reunião dos últimos 30 dias lida",
+    "read_other": "{{count}} reuniões dos últimos 30 dias lidas",
+    "empty": "Ainda não há padrões. O Sokki lê cada reunião nova assim que a nota fica pronta.",
+    "pick": "Escolha um padrão ou uma pessoa à esquerda.",
+    "soundedLike": "Como soou",
+    "otherWay": "Uma vez diferente",
+    "noOtherWay": "Ainda não houve um momento em que foi diferente.",
+    "tryThis": "Experimente",
+    "fits": "Faz sentido",
+    "wrong": "Não faz sentido",
+    "feedbackHint": "“Não faz sentido” oculta o momento.",
+    "privacy": "Só neste Mac. Não serve para avaliar ninguém.",
+    "backfill": "Ler reuniões mais antigas",
+    "unread_one": "{{count}} reunião ainda não lida",
+    "unread_other": "{{count}} reuniões ainda não lidas",
+    "backfillRunning": "Lendo reuniões … {{done}} de {{total}}",
+    "off": "O coach está desligado.",
+    "turnOn": "Ligar",
+    "you": "Você",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "Abrir na reunião",
+    "personTitle": "Você e {{name}}",
+    "personSub": "Seus padrões em reuniões com {{name}}, comparados com todas as outras",
+    "personMine": "Seus padrões com {{name}}",
+    "withName": "Com {{name}}",
+    "otherwise": "Nas outras",
+    "count": "{{count}}× em {{meetings}}",
+    "notSeen": "não visto",
+    "personTheirs": "O que o Sokki viu com {{name}}",
+    "personTheirsSub": "Nas reuniões em comum",
+    "personNothing": "Nada visto nas reuniões em comum ainda.",
+    "personHint": "É sobre como vocês conversam, nunca sobre como alguém é.",
+    "marginNotes_one": "{{count}} nota do coach",
+    "marginNotes_other": "{{count}} notas do coach",
+    "showInCoach": "Ver no Coach",
+    "codes": {
+      "takes_task": {
+        "you": "Você assume as tarefas",
+        "short": "Assumiu a tarefa",
+        "tip": "Quando alguém perguntar quem vai fazer, espere um instante. Se ninguém falar, pergunte direto a uma pessoa: “Você quer ficar com isso?”"
+      },
+      "steers": {
+        "you": "Você conduz a conversa",
+        "short": "Conduziu a conversa",
+        "tip": "Antes de definir o rumo, pergunte: “Você queria acrescentar algo?”"
+      },
+      "hedged_point": {
+        "you": "Seu ponto se perde",
+        "short": "Ponto se perdeu",
+        "tip": "Diga a frase mais importante primeiro, uma vez e com clareza, sem um “talvez” na frente."
+      },
+      "opinion_not_question": {
+        "you": "Opinião em vez de pergunta",
+        "short": "Opinião, não pergunta",
+        "tip": "Diante de uma ideia nova, primeiro uma pergunta: “O que ela teria de bom?” Sua opinião depois."
+      },
+      "defensiveness": {
+        "you": "Você se defende",
+        "short": "Se defendeu",
+        "tip": "Quando alguém objetar, pergunte primeiro: “Do que você precisaria para funcionar?”"
+      },
+      "criticism": {
+        "you": "Crítica à pessoa",
+        "short": "Criticou a pessoa",
+        "tip": "Descreva o que aconteceu, não a pessoa: “O relatório chegou tarde ontem”, e não “você está sempre atrasado”."
+      },
+      "harsh_startup": {
+        "you": "Você começa com uma cobrança",
+        "short": "Começou com uma cobrança",
+        "tip": "Comece pelo que você precisa: “Para mim é importante que …”"
+      },
+      "contempt": {
+        "you": "Alfinetadas e sarcasmo",
+        "short": "Uma alfinetada",
+        "tip": "Quando uma alfinetada estiver na ponta da língua, diga o que está incomodando você."
+      },
+      "stonewalling": {
+        "you": "Você se esquiva",
+        "short": "Se esquivou",
+        "tip": "Se não puder responder agora, diga isso: “Deixe-me pensar, eu retorno ainda hoje.”"
+      },
+      "delegates": {
+        "you": "Você delega tarefas",
+        "short": "Delegou uma tarefa",
+        "tip": "Continue assim: diga o nome da pessoa e pergunte do que ela precisa."
+      },
+      "good_question": {
+        "you": "Você faz boas perguntas",
+        "short": "Boa pergunta",
+        "tip": "Continue assim: uma pergunta aberta, depois escute."
+      },
+      "turning_toward": {
+        "you": "Você dá atenção aos outros",
+        "short": "Deu atenção a alguém",
+        "tip": "Continue assim: retome a ideia antes de acrescentar a sua."
+      },
+      "repair": {
+        "you": "Você desarma a situação",
+        "short": "Desarmou",
+        "tip": "Continue assim: um “você tem razão” ou uma risada na hora certa ajuda a conversa toda."
+      }
+    }
   }
 }

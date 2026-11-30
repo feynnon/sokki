@@ -1886,5 +1886,125 @@
     },
     "pointer": "found by its words",
     "pointerTip": "Sokki found this passage by matching the words of the decision. Check it before you rely on it."
+  },
+  "coach": {
+    "title": "Coach",
+    "range": "30 days",
+    "patterns": "Patterns",
+    "strengths": "Strengths",
+    "tooFew": "Seen too rarely so far",
+    "tooFewHint": "A pattern shows once Sokki has seen it at least 3 times in 2 meetings.",
+    "people": "You and one person",
+    "strength": "Strength",
+    "moments_one": "{{count}} moment",
+    "moments_other": "{{count}} moments",
+    "inMeetings_one": "in {{count}} meeting",
+    "inMeetings_other": "in {{count}} meetings",
+    "nMeetings_one": "{{count}} meeting",
+    "nMeetings_other": "{{count}} meetings",
+    "shared_one": "{{count}} shared meeting",
+    "shared_other": "{{count}} shared meetings",
+    "read_one": "{{count}} meeting read in the last 30 days",
+    "read_other": "{{count}} meetings read in the last 30 days",
+    "empty": "No patterns yet. Sokki reads each new meeting once its note is ready.",
+    "pick": "Pick a pattern or a person on the left.",
+    "soundedLike": "What it sounded like",
+    "otherWay": "Once the other way",
+    "noOtherWay": "No moment the other way seen yet.",
+    "tryThis": "Try this",
+    "fits": "Fits",
+    "wrong": "Doesn't fit",
+    "feedbackHint": "“Doesn't fit” hides the moment.",
+    "privacy": "Only on this Mac. Not meant for judging anyone.",
+    "backfill": "Read older meetings",
+    "unread_one": "{{count}} meeting not read yet",
+    "unread_other": "{{count}} meetings not read yet",
+    "backfillRunning": "Reading meetings … {{done}} of {{total}}",
+    "off": "The coach is off.",
+    "turnOn": "Turn on",
+    "you": "You",
+    "quoted": "“{{quote}}”",
+    "openInMeeting": "Open in the meeting",
+    "personTitle": "You and {{name}}",
+    "personSub": "Your patterns in meetings with {{name}}, compared with all others",
+    "personMine": "Your patterns with {{name}}",
+    "withName": "With {{name}}",
+    "otherwise": "Otherwise",
+    "count": "{{count}}× in {{meetings}}",
+    "notSeen": "not seen",
+    "personTheirs": "What Sokki saw with {{name}}",
+    "personTheirsSub": "In your shared meetings",
+    "personNothing": "Nothing seen in your shared meetings yet.",
+    "personHint": "This is about how the two of you talk, never about what someone is like.",
+    "marginNotes_one": "{{count}} note from the coach",
+    "marginNotes_other": "{{count}} notes from the coach",
+    "showInCoach": "Show in Coach",
+    "codes": {
+      "takes_task": {
+        "you": "You take tasks on yourself",
+        "short": "Took the task",
+        "tip": "When someone asks who will do it, wait a moment. If nobody speaks, ask one person directly: “Would you like to take this?”"
+      },
+      "steers": {
+        "you": "You steer the conversation",
+        "short": "Steered",
+        "tip": "Before you set the direction, ask: “Did you want to add something?”"
+      },
+      "hedged_point": {
+        "you": "Your point gets lost",
+        "short": "Point got lost",
+        "tip": "Say the most important sentence first, once and plainly, without a “maybe” in front."
+      },
+      "opinion_not_question": {
+        "you": "Opinion instead of a question",
+        "short": "Opinion, not a question",
+        "tip": "Meet a new idea with a question first: “What would be good about it?” Your opinion after."
+      },
+      "defensiveness": {
+        "you": "You defend yourself",
+        "short": "Defended",
+        "tip": "When someone objects, ask first: “What would you need for it to work?”"
+      },
+      "criticism": {
+        "you": "Criticism of the person",
+        "short": "Criticised the person",
+        "tip": "Describe what happened, not the person: “The report came late yesterday”, not “you're always late”."
+      },
+      "harsh_startup": {
+        "you": "You open with a reproach",
+        "short": "Opened with a reproach",
+        "tip": "Start with what you need: “It matters to me that …”"
+      },
+      "contempt": {
+        "you": "Digs and sarcasm",
+        "short": "A dig",
+        "tip": "When a dig is on the tip of your tongue, say what bothers you instead."
+      },
+      "stonewalling": {
+        "you": "You sidestep",
+        "short": "Sidestepped",
+        "tip": "If you can't answer right now, say so: “Let me think about it, I'll get back to you today.”"
+      },
+      "delegates": {
+        "you": "You hand tasks over",
+        "short": "Handed over a task",
+        "tip": "Keep it up: name the person and ask what they need for it."
+      },
+      "good_question": {
+        "you": "You ask good questions",
+        "short": "Good question",
+        "tip": "Keep it up: one open question, then listen."
+      },
+      "turning_toward": {
+        "you": "You respond to others",
+        "short": "Responded to someone",
+        "tip": "Keep it up: pick up the idea before you add your own."
+      },
+      "repair": {
+        "you": "You defuse",
+        "short": "Defused",
+        "tip": "Keep it up: a “you're right” or a laugh at the right moment helps the whole conversation."
+      }
+    }
   }
 }

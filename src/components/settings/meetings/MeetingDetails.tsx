@@ -1,5 +1,6 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { NOTE_CHANGED } from "./FixWord";
+import { MarginNote } from "../coach/MarginNotes";
 import { useTranslation } from "react-i18next";
 import {
   AlignLeft,
@@ -22,6 +23,7 @@ import { revealItemInDir } from "@tauri-apps/plugin-opener";
 import {
   commands,
   events,
+  type CoachMarkRow,
   type MailPreview,
   type MeetingNoteParts,
   type MeetingRecord,
@@ -345,24 +347,40 @@ export const SummaryView: React.FC<{
 };
 
 /** "[00:03] Speaker 2: Hi." lines, time and name set apart. `focus`
- * (indexes into `text`'s lines) is highlighted and scrolled into view. */
+ * (indexes into `text`'s lines) is highlighted and scrolled into view.
+ * With `coach` marks, each marked line gets its margin note (design D). */
 export const TranscriptView: React.FC<{
   text: string;
   focus?: number[] | null;
-}> = ({ text, focus }) => {
+  coach?: { meetingId: string; marks: CoachMarkRow[] };
+}> = ({ text, focus, coach }) => {
   const first = useRef<HTMLDivElement>(null);
   const hit = new Set(focus ?? []);
   const top = focus?.length ? Math.min(...focus) : -1;
+  // Hidden at once on "Trifft nicht zu"; the index follows.
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
   useLayoutEffect(() => {
     first.current?.scrollIntoView({ block: "center" });
   }, [focus]);
+  const markKey = (m: CoachMarkRow) => `${m.at_ms}|${m.code}`;
+  const byLine = new Map<number, CoachMarkRow[]>();
+  for (const m of coach?.marks ?? []) {
+    if (hidden.has(markKey(m))) continue;
+    const i = lineAt(text, m.at_ms / 1000);
+    if (i === null) continue;
+    byLine.set(i, [...(byLine.get(i) ?? []), m]);
+  }
+  const margin = byLine.size > 0;
   return (
-    <div className="flex flex-col gap-1.5 font-mono text-[13px] leading-[1.7] text-ink-2 select-text">
+    <div
+      className="flex flex-col gap-1.5 font-mono text-[13px] leading-[1.7] text-ink-2 select-text"
+      data-coach-margin={margin || undefined}
+    >
       {text.split("\n").map((line, i) => {
         if (!line.trim()) return null;
         const m = parseTranscriptLine(line);
         const on = hit.has(i);
-        return (
+        const body = (
           <div
             key={i}
             ref={i === top ? first : undefined}
@@ -381,6 +399,26 @@ export const TranscriptView: React.FC<{
             ) : (
               line
             )}
+          </div>
+        );
+        if (!margin || !coach) return body;
+        const notes = byLine.get(i) ?? [];
+        return (
+          <div
+            key={i}
+            className="grid grid-cols-[minmax(0,1fr)_176px] gap-x-5 items-start"
+          >
+            {body}
+            <div className="flex flex-col gap-1 select-none">
+              {notes.map((n) => (
+                <MarginNote
+                  key={markKey(n)}
+                  meetingId={coach.meetingId}
+                  mark={n}
+                  onHide={() => setHidden((h) => new Set(h).add(markKey(n)))}
+                />
+              ))}
+            </div>
           </div>
         );
       })}

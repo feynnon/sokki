@@ -158,6 +158,7 @@ fn meeting_fingerprint(p: &Paths, r: &Record, note: &Path) -> String {
         &stamp(note),
         &stamp(&dir.join(SEGMENTS_FILE)),
         &stamp(&dir.join(ITEMS_FILE)),
+        &stamp(&dir.join(crate::coach::COACH_FILE)),
         &stamp(&dir.join(EVENT_FILE)),
         &stamp(&dir.join(INVITEES_FILE)),
         &r.started_at,
@@ -354,7 +355,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
     let dir = p.meetings_dir.join(&r.id);
     let turns = pair(&note.transcript(), &read_sidecar(&dir));
     let tx = ix.conn.unchecked_transaction()?;
-    for t in ["segments", "items", "source_people", "events", "invitees"] {
+    for t in ["segments", "items", "source_people", "events", "invitees", "coach_marks", "coach_runs"] {
         tx.execute(&format!("DELETE FROM {t} WHERE source_id=?1"), params![source])?;
     }
     let title = note.title.clone().or_else(|| r.title.clone());
@@ -587,6 +588,21 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
             },
         )?;
     }
+    // The coach's marks, with each speaker as the note names them now.
+    let now_named: HashMap<&str, &str> = turns
+        .iter()
+        .filter_map(|t| Some((t.speaker_id.as_deref()?, t.speaker.as_str())))
+        .collect();
+    crate::coach::index_marks(&tx, &source, &dir, &|m| {
+        let speaker = m
+            .speaker_id
+            .as_deref()
+            .and_then(|sid| now_named.get(sid))
+            .map(|s| s.to_string())
+            .unwrap_or_else(|| m.speaker.clone());
+        let person = person_id(&speaker, &p.user_name);
+        (speaker, person)
+    })?;
     tx.commit()?;
     Ok(true)
 }

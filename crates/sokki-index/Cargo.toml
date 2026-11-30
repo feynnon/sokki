@@ -32,3 +32,8 @@ serde_json = "1"
 rusqlite = { version = "0.37", features = ["bundled"] }
 specta = { version = "=2.0.0-rc.22", features = ["derive"], optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+# The coach's marks from coach.jsonl, indexed and read (made-up data).
+[[test]]
+name = "coach"
+required-features = ["fixtures"]

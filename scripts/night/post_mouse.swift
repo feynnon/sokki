@@ -6,6 +6,8 @@
 //   post_mouse click X Y       a left click at X Y
 //   post_mouse drag X Y DX     press at X Y, drag DX px right, let go
 //   post_mouse space left|right  Control+Arrow: switch Space
+//   post_mouse row             the call row's window frame: "x y w h" (exit 1: none)
+//   post_mouse move X Y        moves the mouse to X Y
 // Front-window test: run only when nobody uses the Mac (night run).
 import CoreGraphics
 import Foundation
@@ -28,6 +30,11 @@ func sokkiWindows() -> [CGRect] {
 /// The pill: 40 px high (72 with its tooltip), narrower than 400 px.
 func pill() -> CGRect? {
     sokkiWindows().first { $0.height >= 38 && $0.height <= 80 && $0.width < 400 }
+}
+
+/// The call row's clear window (meeting/prompt.rs): 488 × 108.
+func row() -> CGRect? {
+    sokkiWindows().first { $0.width >= 480 && $0.width <= 500 && $0.height >= 100 && $0.height <= 116 }
 }
 
 func mouse(_ type: CGEventType, _ p: CGPoint) {
@@ -57,6 +64,11 @@ switch args.first {
 case "pill":
     guard let p = pill() else { exit(1) }
     print("\(Int(p.minX)) \(Int(p.minY)) \(Int(p.width)) \(Int(p.height))")
+case "row":
+    guard let r = row() else { exit(1) }
+    print("\(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))")
+case "move":
+    mouse(.mouseMoved, CGPoint(x: num(1), y: num(2)))
 case "main":
     print(sokkiWindows().contains { $0.height > 300 } ? "1" : "0")
 case "click":
@@ -80,6 +92,6 @@ case "space":
     let code: CGKeyCode = args.count > 1 && args[1] == "left" ? 123 : 124
     key(code, down: true); usleep(40_000); key(code, down: false)
 default:
-    print("usage: post_mouse pill|main|click X Y|drag X Y DX|space left|right")
+    print("usage: post_mouse pill|row|main|click X Y|drag X Y DX|move X Y|space left|right")
     exit(2)
 }

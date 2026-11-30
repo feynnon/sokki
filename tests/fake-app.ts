@@ -43,6 +43,9 @@ export type Scenario = {
   extra?: Record<string, unknown>;
   /** Overrides for the meeting settings, e.g. the language model. */
   meetingSettings?: Record<string, unknown>;
+  /** What the coach has seen: patterns and people ("full", the default),
+   * only single moments ("few"), or nothing read yet ("none"). */
+  coach?: "full" | "few" | "none";
 };
 
 function fixtures(s: Scenario) {
@@ -299,6 +302,8 @@ function fixtures(s: Scenario) {
     // What Search finds (search_passages, search_thread): invented turns,
     // own notes and the dictations below, one unit each.
     corpus: s.empty ? [] : searchCorpus(meetings, at),
+    // The coach's marks (crate::coach): invented moments.
+    coach: coachData(meetings, s.empty ? "none" : (s.coach ?? "full")),
     people: [
       { person_id: "p-me", name: "Du", is_me: true, meetings: 5 },
       { person_id: "p-jonas", name: "Jonas", is_me: false, meetings: 3 },
@@ -369,6 +374,300 @@ function fixtures(s: Scenario) {
             meeting_track: null,
           },
         ],
+  };
+}
+
+/** What the coach saw (`sokki_index::coach`), invented: Du, Jonas, Lea,
+ * Mara. "few": every pattern seen too rarely to show. */
+function coachData(
+  meetings: { id: string; title: string | null; started_at: string }[],
+  mode: "full" | "few" | "none",
+) {
+  // An empty Mac has no meetings; nothing below is shown then.
+  const m = (id: string) =>
+    meetings.find((x) => x.id === id) ?? { title: null, started_at: "" };
+  const moment = (
+    id: string,
+    code: string,
+    atS: number,
+    speaker: string,
+    person: string | null,
+    quote: string,
+    before?: [string, string],
+  ) => ({
+    meeting_id: id,
+    meeting_title: m(id).title,
+    meeting_started_ms: Date.parse(m(id).started_at),
+    code,
+    at_ms: atS * 1000,
+    speaker,
+    person_id: person,
+    quote,
+    before_speaker: before?.[0] ?? null,
+    before_text: before?.[1] ?? null,
+    feedback: null,
+  });
+  const pattern = (
+    code: string,
+    count: number,
+    meetingsN: number,
+    examples: ReturnType<typeof moment>[],
+    counter: ReturnType<typeof moment> | null = null,
+  ) => ({
+    code,
+    positive: [
+      "repair",
+      "turning_toward",
+      "delegates",
+      "good_question",
+    ].includes(code),
+    count,
+    meetings: meetingsN,
+    shown: mode === "full" && count >= 3 && meetingsN >= 2,
+    examples,
+    counter,
+  });
+  const takes = [
+    moment(
+      "m3",
+      "takes_task",
+      748,
+      "Ich",
+      "me",
+      "Mach ich, ich hab ja eh die Druckerei.",
+      ["Jonas", "Und wer schickt die Dateien?"],
+    ),
+    moment(
+      "m2",
+      "takes_task",
+      1450,
+      "Ich",
+      "me",
+      "Ach, das hab ich schnell, ich mach das heute Abend.",
+      ["Mara", "Das könnte ich mir anschauen …"],
+    ),
+    moment(
+      "m4",
+      "takes_task",
+      302,
+      "Ich",
+      "me",
+      "Das übernehme ich gleich mit.",
+    ),
+  ];
+  const delegate = moment(
+    "m3",
+    "delegates",
+    524,
+    "Ich",
+    "me",
+    "Willst du das übernehmen? Du kennst die Agentur besser.",
+  );
+  const opinions = [
+    moment(
+      "m2",
+      "opinion_not_question",
+      1022,
+      "Ich",
+      "me",
+      "Nee, das wird zu teuer, wir sollten einfach den Termin schieben.",
+      ["Mara", "Wir könnten die Lieferung splitten."],
+    ),
+    moment(
+      "m1",
+      "opinion_not_question",
+      1900,
+      "Ich",
+      "me",
+      "Ich finde, die Liste ist das Wichtigste.",
+    ),
+    moment(
+      "m2",
+      "opinion_not_question",
+      2210,
+      "Ich",
+      "me",
+      "Das bringt nichts, ehrlich gesagt.",
+    ),
+  ];
+  const questions = [
+    moment(
+      "m4",
+      "good_question",
+      375,
+      "Ich",
+      "me",
+      "Was meinst du mit zu kompliziert, an welcher Stelle?",
+    ),
+    moment(
+      "m3",
+      "good_question",
+      905,
+      "Ich",
+      "me",
+      "Was bräuchtest du, damit es bis Freitag geht?",
+    ),
+    moment(
+      "m2",
+      "good_question",
+      2400,
+      "Ich",
+      "me",
+      "Wie würdest du es machen?",
+    ),
+  ];
+  const steer = moment(
+    "m1",
+    "steers",
+    12,
+    "Ich",
+    "me",
+    "Dann geht 1.4 am Donnerstag raus.",
+  );
+  const patterns =
+    mode === "none"
+      ? []
+      : mode === "few"
+        ? [
+            pattern("takes_task", 2, 2, takes.slice(0, 2)),
+            pattern("steers", 1, 1, [steer]),
+          ]
+        : [
+            pattern("takes_task", 4, 3, takes, delegate),
+            pattern("steers", 1, 1, [steer]),
+            pattern("opinion_not_question", 3, 2, opinions, questions[0]),
+            pattern("good_question", 3, 3, questions),
+          ];
+  const people =
+    mode === "full"
+      ? [
+          { person_id: "jonas", name: "Jonas", shared: 3 },
+          { person_id: "lea", name: "Lea", shared: 2 },
+        ]
+      : [];
+  const jonasDefends = [
+    moment(
+      "m3",
+      "defensiveness",
+      1325,
+      "Jonas",
+      "jonas",
+      "Ja, aber ich hatte ja gesagt, dass das knapp wird.",
+      ["Ich", "Das hätte bis gestern fertig sein sollen."],
+    ),
+    moment(
+      "m1",
+      "defensiveness",
+      6,
+      "Jonas",
+      "jonas",
+      "Ich würde den Export lieber auf 1.5 schieben.",
+    ),
+    moment(
+      "m3",
+      "defensiveness",
+      1610,
+      "Jonas",
+      "jonas",
+      "Das lag nicht an mir.",
+    ),
+  ];
+  return {
+    page: {
+      overview: {
+        patterns,
+        meetings_read: mode === "none" ? 0 : 4,
+        unread: 2,
+        people,
+      },
+      backfill: { running: false, done: 0, total: 0 },
+      enabled: true,
+    },
+    people: {
+      jonas: {
+        person_id: "jonas",
+        name: "Jonas",
+        shared_meetings: 3,
+        other_meetings: 1,
+        mine: [
+          {
+            code: "takes_task",
+            positive: false,
+            with_count: 2,
+            with_meetings: 2,
+            else_count: 2,
+            else_meetings: 1,
+            examples: takes.slice(0, 1),
+          },
+          {
+            code: "opinion_not_question",
+            positive: false,
+            with_count: 1,
+            with_meetings: 1,
+            else_count: 2,
+            else_meetings: 1,
+            examples: opinions.slice(1, 2),
+          },
+          {
+            code: "good_question",
+            positive: true,
+            with_count: 1,
+            with_meetings: 1,
+            else_count: 2,
+            else_meetings: 2,
+            examples: questions.slice(1, 2),
+          },
+        ],
+        theirs: [
+          { ...pattern("defensiveness", 3, 2, jonasDefends), shown: true },
+        ],
+      },
+      lea: {
+        person_id: "lea",
+        name: "Lea",
+        shared_meetings: 2,
+        other_meetings: 2,
+        mine: [],
+        theirs: [],
+      },
+    },
+    marks:
+      mode === "none"
+        ? {}
+        : {
+            m1: [
+              {
+                code: "defensiveness",
+                positive: false,
+                at_ms: 6000,
+                speaker: "Jonas",
+                person_id: "jonas",
+                is_me: false,
+                quote: "Ich würde den Export lieber auf 1.5 schieben.",
+                feedback: null,
+              },
+              {
+                code: "steers",
+                positive: false,
+                at_ms: 12000,
+                speaker: "Du",
+                person_id: "me",
+                is_me: true,
+                quote: "Dann geht 1.4 am Donnerstag raus.",
+                feedback: null,
+              },
+              {
+                code: "takes_task",
+                positive: false,
+                at_ms: 19000,
+                speaker: "Lea",
+                person_id: "lea",
+                is_me: false,
+                quote: "Und die Preise kläre ich bis Mittwoch",
+                feedback: null,
+              },
+            ],
+          },
   };
 }
 
@@ -673,6 +972,33 @@ export async function open(page: Page, s: Scenario) {
           };
         },
         search_people: () => data.people,
+        // The coach: "Trifft nicht zu" hides a moment from then on.
+        coach_overview: () => {
+          const hidden = (w.__coachHidden ??= {});
+          const ok = (m: any) =>
+            !hidden[`${m.meeting_id}|${m.at_ms}|${m.code}`];
+          const c = JSON.parse(JSON.stringify(data.coach.page));
+          for (const p of c.overview.patterns) {
+            p.examples = p.examples.filter(ok);
+            if (p.counter && !ok(p.counter)) p.counter = null;
+          }
+          return c;
+        },
+        coach_person: (a: any) =>
+          JSON.parse(JSON.stringify(data.coach.people[a.personId] ?? null)),
+        meeting_coach_marks: (a: any) =>
+          (data.coach.marks[a.meetingId] ?? []).filter(
+            (m: any) =>
+              !(w.__coachHidden ?? {})[`${a.meetingId}|${m.at_ms}|${m.code}`],
+          ),
+        coach_feedback: (a: any) => {
+          const hidden = (w.__coachHidden ??= {});
+          const key = `${a.meetingId}|${a.atMs}|${a.code}`;
+          if (a.feedback === "wrong") hidden[key] = true;
+          else delete hidden[key];
+          return null;
+        },
+        coach_backfill: () => ({ running: true, done: 0, total: 2 }),
         // Own notes: what was typed, per meeting.
         get_meeting_notes: (a) => (w.__notes ??= {})[a.id] ?? "",
         set_meeting_notes: (a) => {

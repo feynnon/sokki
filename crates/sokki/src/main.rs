@@ -67,6 +67,7 @@ Usage:
   sokki name ID SPEAKER NAME [--forget]      Name a speaker (remembers the voice)
   sokki events                               Stream state and hook events as JSON lines
   sokki hooks list|allow|run|test|log        Your own commands on events (HOOKS.md)
+  sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
 ";
 
 /// The commands that read or write the index.
@@ -145,6 +146,9 @@ fn run(words: &[&str]) -> Result<()> {
         ["meeting", "stop"] => simple(Request::MeetingStop),
         ["meeting", "toggle"] => simple(Request::MeetingToggle),
         ["meeting", "dismiss"] => simple(Request::MeetingDismiss),
+        ["meeting", "ask", app] => simple(Request::MeetingAsk {
+            app: app.to_string(),
+        }),
         ["meeting", "delete", id] => simple(Request::MeetingDelete {
             meeting: id.to_string(),
         }),
@@ -153,6 +157,8 @@ fn run(words: &[&str]) -> Result<()> {
         ["dictation", "toggle"] => simple(Request::DictationToggle),
         ["dictation", "cancel"] => simple(Request::DictationCancel),
         ["reload"] => simple(Request::Reload),
+        ["coach", "run"] if flag(words, "--all") => coach_run(None, flag(words, "--again"), json),
+        ["coach", "run", id] => coach_run(Some(id), flag(words, "--again"), json),
         ["status"] => status(json),
         ["notes"] | ["notes", "-n", _] => {
             let limit = match plain.as_slice() {
@@ -204,6 +210,30 @@ fn run(words: &[&str]) -> Result<()> {
             bail!("unknown command. Try: sokki help")
         }
     }
+}
+
+/// `sokki coach run`: the app reads the meeting(s) and answers when done.
+fn coach_run(meeting: Option<&str>, again: bool, json: bool) -> Result<()> {
+    let reply = client::request(&Request::CoachRun {
+        meeting: meeting.map(str::to_string),
+        again,
+    })?;
+    let report = reply.coach.unwrap_or_default();
+    if json {
+        println!("{}", serde_json::to_string(&report)?);
+        return Ok(());
+    }
+    println!(
+        "Coach: {} meeting{} read, {} marks kept, {} dropped (quote not in the transcript or unknown code)",
+        report.meetings,
+        if report.meetings == 1 { "" } else { "s" },
+        report.marks,
+        report.dropped
+    );
+    for s in &report.skipped {
+        println!("  skipped {s}");
+    }
+    Ok(())
 }
 
 fn status(json: bool) -> Result<()> {

@@ -402,6 +402,7 @@ impl Daemon {
             Request::MeetingDismiss => self.lifecycle_reply(Input::No),
             Request::MeetingStop => self.lifecycle_reply(Input::Stop),
             Request::MeetingToggle => self.lifecycle_reply(Input::Toggle),
+            Request::MeetingAsk { .. } => Reply::error("meeting ask is macOS only"),
             Request::DictationStart => self.dictation_start(),
             Request::DictationStop => self.dictation_stop(false),
             Request::DictationCancel => self.dictation_stop(true),
@@ -471,6 +472,8 @@ impl Daemon {
                 }
                 Err(e) => Reply::error(format!("{e:#}")),
             },
+            // The coach runs in the Mac app only so far (KNOWN_ISSUES.md).
+            Request::CoachRun { .. } => Reply::error("the coach is not on Linux yet"),
         }
     }
 

@@ -1886,5 +1886,125 @@
     },
     "pointer": "nalezeno podle slov",
     "pointerTip": "Sokki našel tento úryvek podle slov rozhodnutí. Než se na něj spolehnete, zkontrolujte ho."
+  },
+  "coach": {
+    "title": "Kouč",
+    "range": "30 dní",
+    "patterns": "Vzorce",
+    "strengths": "Silné stránky",
+    "tooFew": "Zatím viděno příliš zřídka",
+    "tooFewHint": "Vzorec se objeví, jakmile ho Sokki uvidí aspoň 3krát ve 2 schůzkách.",
+    "people": "Ty a jedna osoba",
+    "strength": "Silná stránka",
+    "moments_one": "{{count}}×",
+    "moments_other": "{{count}}×",
+    "inMeetings_one": "v {{count}} schůzce",
+    "inMeetings_other": "ve {{count}} schůzkách",
+    "nMeetings_one": "{{count}} schůzka",
+    "nMeetings_other": "Schůzky: {{count}}",
+    "shared_one": "{{count}} společná schůzka",
+    "shared_other": "Společné schůzky: {{count}}",
+    "read_one": "Přečtena {{count}} schůzka z posledních 30 dní",
+    "read_other": "Přečtené schůzky z posledních 30 dní: {{count}}",
+    "empty": "Zatím žádné vzorce. Sokki přečte každou novou schůzku, jakmile je hotová poznámka.",
+    "pick": "Vyber vlevo vzorec nebo osobu.",
+    "soundedLike": "Takhle to znělo",
+    "otherWay": "Jednou jinak",
+    "noOtherWay": "Zatím žádné místo, kde to šlo jinak.",
+    "tryThis": "Zkus tohle",
+    "fits": "Sedí",
+    "wrong": "Nesedí",
+    "feedbackHint": "„Nesedí“ místo skryje.",
+    "privacy": "Jen na tomto Macu. Není určeno k hodnocení kohokoli.",
+    "backfill": "Přečíst starší schůzky",
+    "unread_one": "{{count}} schůzka zatím nepřečtená",
+    "unread_other": "Nepřečtené schůzky: {{count}}",
+    "backfillRunning": "Čtu schůzky … {{done}} z {{total}}",
+    "off": "Kouč je vypnutý.",
+    "turnOn": "Zapnout",
+    "you": "Ty",
+    "quoted": "„{{quote}}“",
+    "openInMeeting": "Otevřít ve schůzce",
+    "personTitle": "Ty a {{name}}",
+    "personSub": "Tvoje vzorce ve schůzkách s {{name}} ve srovnání se všemi ostatními",
+    "personMine": "Tvoje vzorce s {{name}}",
+    "withName": "S {{name}}",
+    "otherwise": "Jinak",
+    "count": "{{count}}× · {{meetings}}",
+    "notSeen": "neviděno",
+    "personTheirs": "Co Sokki viděl u {{name}}",
+    "personTheirsSub": "Ve vašich společných schůzkách",
+    "personNothing": "Ve vašich společných schůzkách zatím nic neviděno.",
+    "personHint": "Jde o to, jak spolu mluvíte, nikdy o to, jaký kdo je.",
+    "marginNotes_one": "{{count}} poznámka od kouče",
+    "marginNotes_other": "Poznámky od kouče: {{count}}",
+    "showInCoach": "Zobrazit v Kouči",
+    "codes": {
+      "takes_task": {
+        "you": "Bereš úkoly na sebe",
+        "short": "Vzatý úkol",
+        "tip": "Když se někdo zeptá, kdo to udělá, chvíli počkej. Když nikdo nic neřekne, zeptej se přímo jednoho člověka: „Vezmeš si to?“"
+      },
+      "steers": {
+        "you": "Řídíš rozhovor",
+        "short": "Řízený rozhovor",
+        "tip": "Než určíš směr, zeptej se: „Chceš ještě něco dodat?“"
+      },
+      "hedged_point": {
+        "you": "Tvoje pointa zapadne",
+        "short": "Pointa zapadla",
+        "tip": "Řekni nejdůležitější větu jako první, jednou a jasně, bez „možná“ na začátku."
+      },
+      "opinion_not_question": {
+        "you": "Názor místo otázky",
+        "short": "Názor, ne otázka",
+        "tip": "Na nový nápad nejdřív otázkou: „Co by na tom bylo dobré?“ Tvůj názor až potom."
+      },
+      "defensiveness": {
+        "you": "Bráníš se",
+        "short": "Obrana",
+        "tip": "Při námitce se nejdřív zeptej: „Co potřebuješ, aby to fungovalo?“"
+      },
+      "criticism": {
+        "you": "Kritika osoby",
+        "short": "Kritika osoby",
+        "tip": "Popiš, co se stalo, ne osobu: „Zpráva včera přišla pozdě“, ne „pořád chodíš pozdě“."
+      },
+      "harsh_startup": {
+        "you": "Začínáš výčitkou",
+        "short": "Začátek výčitkou",
+        "tip": "Začni tím, co potřebuješ: „Záleží mi na tom, aby …“"
+      },
+      "contempt": {
+        "you": "Rýpnutí a sarkasmus",
+        "short": "Rýpnutí",
+        "tip": "Když máš rýpnutí na jazyku, řekni místo toho, co tě trápí."
+      },
+      "stonewalling": {
+        "you": "Vyhýbáš se",
+        "short": "Vyhnutí",
+        "tip": "Když teď nemůžeš odpovědět, řekni to: „Nech mě to promyslet, ozvu se ještě dnes.“"
+      },
+      "delegates": {
+        "you": "Předáváš úkoly",
+        "short": "Předaný úkol",
+        "tip": "Jen tak dál: jmenuj člověka a zeptej se, co k tomu potřebuje."
+      },
+      "good_question": {
+        "you": "Kladeš dobré otázky",
+        "short": "Dobrá otázka",
+        "tip": "Jen tak dál: jedna otevřená otázka, pak poslouchej."
+      },
+      "turning_toward": {
+        "you": "Navazuješ na ostatní",
+        "short": "Navázání na někoho",
+        "tip": "Jen tak dál: chyť se nápadu, než přidáš svůj."
+      },
+      "repair": {
+        "you": "Uklidňuješ situaci",
+        "short": "Uklidnění situace",
+        "tip": "Jen tak dál: „máš pravdu“ nebo smích ve správnou chvíli pomůže celému rozhovoru."
+      }
+    }
   }
 }

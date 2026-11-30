@@ -45,6 +45,7 @@ import { useFormatLocale } from "./useFormatLocale";
 import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
 import { SpeakerChips } from "./SpeakerChips";
+import { useCoachMarks } from "../coach/MarginNotes";
 import { LiveTranscript, SampleCard, SampleTag } from "./SampleMeeting";
 import {
   CombinedView,
@@ -836,6 +837,7 @@ const NoteViews: React.FC<{
     return hasNotes ? "combined" : "summary";
   };
   const [view, setView] = useState<NoteView>(pick);
+  const coachMarks = useCoachMarks(record.id);
   /** Transcript lines a summary point jumped to, highlighted there. */
   const [focus, setFocus] = useState<number[] | null>(null);
   useEffect(() => {
@@ -903,7 +905,11 @@ const NoteViews: React.FC<{
         )}
         {view === "transcript" && (
           <div data-fix-part="transcript">
-            <TranscriptView text={parts.transcript} focus={focus} />
+            <TranscriptView
+              text={parts.transcript}
+              focus={focus}
+              coach={{ meetingId: record.id, marks: coachMarks }}
+            />
           </div>
         )}
       </FixWordLayer>

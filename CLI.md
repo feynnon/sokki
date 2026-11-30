@@ -29,6 +29,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
+| `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |
 | `sokki meeting delete ID` | Delete a meeting, as the app's Delete does: record and audio go, the note stays in the notes folder. Refused while it records or processes. IDs from `sokki notes --json`. |
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
@@ -36,6 +37,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `index` | Search what Sokki recorded (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
+| `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -117,7 +119,7 @@ the app writes (WAL; the index keeps its `-wal` and `-shm` files so
 read-only readers can always open it).
 
 The views are stable: within a schema version (`SELECT value FROM meta
-WHERE key = 'schema'`, now 3) tables and views keep their columns; a new
+WHERE key = 'schema'`, now 4) tables and views keep their columns; a new
 version may add some.
 
 | View or table | One row per | Columns |
@@ -132,6 +134,8 @@ version may add some.
 | `meeting_invitees` | guest of a meeting's calendar event (or of its saved guest list, when the event is no longer in the calendar) | `meeting_id`, `meeting_title`, `meeting_started_at`, `name`, `email`, `person_id` (the person with that address, else the name's), `is_me`, `is_organizer`, `status` (`accepted`, `declined`, …), `spoke` (1: the person is a speaker in it) |
 | `dictations` (table) | dictation | `source_id` (`d:<n>`), `history_id`, `at`, `at_ms`, `target_app`, `raw`, `cleaned`, `language` |
 | `people` (table) | person who spoke | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms`, `email` |
+| `coach_marks` (table) | moment the coach marked | `source_id` (`m:<id>`), `ord`, `code` (`takes_task`, `delegates`, `steers`, `hedged_point`, `opinion_not_question`, `good_question`, `defensiveness`, `criticism`, `contempt`, `stonewalling`, `harsh_startup`, `repair`, `turning_toward`), `at_ms` (from the meeting's start), `speaker`, `speaker_id`, `person_id` (the speaker's now), `quote` (checked against the transcript), `model`, `created_at`, `feedback` (`fits`, `wrong` = hidden, NULL) |
+| `coach_runs` (table) | meeting the coach read | `source_id`, `marks`, `model` |
 | `events` (table) | a meeting's calendar event | `source_id` (`m:<id>`), `title`, `start_ms`, `end_ms`, `series_id`, `url`, `location`, `agenda`, `organizer`, `account` |
 | `person_emails` (table) | address of a person | `person_id`, `email` (from the voice profiles) |
 | `sources`, `segments`, `items`, `source_people`, `invitees` (tables) | the rows behind the views | `sokki db schema` |
@@ -205,6 +209,23 @@ sokki item add m:ID --kind custom:crm --text "Vertrag läuft aus" --quote "läuf
   the item in the hook's own words; the quote is its evidence. Items are
   kept in `items.jsonl` in the meeting's folder, so a rebuild keeps them.
   `SOKKI_HOOK` names the hook in `added_by`.
+
+### The coach: `sokki coach run`
+
+```bash
+sokki coach run meeting-20261130-140000-123      # read one meeting now (once)
+sokki coach run meeting-20261130-140000-123 --again
+sokki coach run --all                            # every meeting not read yet, newest first
+```
+
+The app reads the meeting with the language model set for summaries and
+answers when done: meetings read, marks kept, marks dropped (their quote is
+not in that turn of the transcript, or the code is unknown), and what was
+skipped. A meeting is read once (`coach.jsonl` next to its audio, the truth
+for `coach_marks`); `--again` reads it anew and replaces its marks, the
+person's feedback included. It waits while a meeting records and after any
+meeting being processed, like the app's own run after each note. Off with
+`sokki config meetings.coach_enabled false`; it needs summaries on.
 
 ### Settings: `sokki config`
 

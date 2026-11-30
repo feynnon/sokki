@@ -1916,6 +1916,7 @@
     "wrong": "Ce n’est pas juste",
     "feedbackHint": "« Ce n’est pas juste » masque le moment.",
     "privacy": "Uniquement sur ce Mac. Pas fait pour évaluer qui que ce soit.",
+    "privacyCloud": "{{provider}} lit les transcriptions, comme pour tes résumés, y compris les anciennes réunions. Pas fait pour juger qui que ce soit.",
     "backfill": "Lire les réunions plus anciennes",
     "unread_one": "{{count}} réunion pas encore lue",
     "unread_other": "{{count}} réunions pas encore lues",

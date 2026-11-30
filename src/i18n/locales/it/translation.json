@@ -1916,6 +1916,7 @@
     "wrong": "Non corrisponde",
     "feedbackHint": "«Non corrisponde» nasconde il momento.",
     "privacy": "Solo su questo Mac. Non è pensato per giudicare nessuno.",
+    "privacyCloud": "{{provider}} legge le trascrizioni, come per i tuoi riepiloghi, anche delle riunioni meno recenti. Non serve a giudicare nessuno.",
     "backfill": "Leggi le riunioni precedenti",
     "unread_one": "{{count}} riunione non ancora letta",
     "unread_other": "{{count}} riunioni non ancora lette",

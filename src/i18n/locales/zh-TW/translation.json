@@ -1916,6 +1916,7 @@
     "wrong": "不符合",
     "feedbackHint": "「不符合」會隱藏這一處。",
     "privacy": "只在這台 Mac 上。不用於評斷任何人。",
+    "privacyCloud": "{{provider}} 會讀取逐字稿，與產生摘要時相同，也包括較早的會議。不用於評斷任何人。",
     "backfill": "讀取較早的會議",
     "unread_one": "{{count}} 場會議尚未讀取",
     "unread_other": "{{count}} 場會議尚未讀取",

@@ -294,7 +294,7 @@ pub(super) fn meeting_key(app: &AppHandle) -> String {
 fn show(app: &AppHandle, url: String, width: f64, height: f64) -> bool {
     let handle = app.clone();
     let (tx, rx) = std::sync::mpsc::channel::<bool>();
-    let visible = !crate::test_mic::active();
+    let visible = !crate::test_mic::active() || crate::test_mic::show_windows();
     // A window left from the last question goes first; a new one with the
     // same label can't be built until it is gone.
     destroy(app);

@@ -1916,6 +1916,7 @@
     "wrong": "Doğru değil",
     "feedbackHint": "“Doğru değil” anı gizler.",
     "privacy": "Yalnızca bu Mac'te. Kimseyi değerlendirmek için değildir.",
+    "privacyCloud": "{{provider}}, özetlerinde olduğu gibi eski toplantılar dahil dökümleri okur. Kimseyi değerlendirmek için değildir.",
     "backfill": "Eski toplantıları oku",
     "unread_one": "{{count}} toplantı henüz okunmadı",
     "unread_other": "{{count}} toplantı henüz okunmadı",

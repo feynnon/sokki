@@ -1916,6 +1916,7 @@
     "wrong": "Tidak sesuai",
     "feedbackHint": "“Tidak sesuai” menyembunyikan momen itu.",
     "privacy": "Hanya di Mac ini. Tidak dimaksudkan untuk menilai siapa pun.",
+    "privacyCloud": "{{provider}} membaca transkrip, seperti untuk ringkasanmu, termasuk rapat lama. Bukan untuk menilai siapa pun.",
     "backfill": "Baca rapat lama",
     "unread_one": "{{count}} rapat belum dibaca",
     "unread_other": "{{count}} rapat belum dibaca",

@@ -1916,6 +1916,7 @@
     "wrong": "맞지 않음",
     "feedbackHint": "‘맞지 않음’을 누르면 그 부분이 숨겨집니다.",
     "privacy": "이 Mac에만 있습니다. 누구를 평가하려는 용도가 아닙니다.",
+    "privacyCloud": "{{provider}}가 요약과 마찬가지로 이전 회의를 포함해 대화록을 읽습니다. 누군가를 평가하기 위한 것이 아닙니다.",
     "backfill": "이전 회의 읽기",
     "unread_one": "아직 읽지 않은 회의 {{count}}개",
     "unread_other": "아직 읽지 않은 회의 {{count}}개",

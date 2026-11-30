@@ -1916,6 +1916,7 @@
     "wrong": "Nie pasuje",
     "feedbackHint": "„Nie pasuje” ukrywa ten moment.",
     "privacy": "Tylko na tym Macu. Nie służy do oceniania kogokolwiek.",
+    "privacyCloud": "{{provider}} czyta transkrypcje, tak jak przy podsumowaniach, także starszych spotkań. Nie służy do oceniania ludzi.",
     "backfill": "Przeczytaj starsze spotkania",
     "unread_one": "{{count}} spotkanie jeszcze nieprzeczytane",
     "unread_other": "Nieprzeczytane spotkania: {{count}}",

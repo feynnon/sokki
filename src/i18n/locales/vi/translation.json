@@ -1916,6 +1916,7 @@
     "wrong": "Không đúng",
     "feedbackHint": "“Không đúng” sẽ ẩn đoạn này.",
     "privacy": "Chỉ trên Mac này. Không dùng để đánh giá bất kỳ ai.",
+    "privacyCloud": "{{provider}} đọc bản ghi, như với các bản tóm tắt của bạn, kể cả các cuộc họp cũ hơn. Không nhằm đánh giá bất kỳ ai.",
     "backfill": "Đọc các cuộc họp cũ hơn",
     "unread_one": "{{count}} cuộc họp chưa đọc",
     "unread_other": "{{count}} cuộc họp chưa đọc",

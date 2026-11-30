@@ -59,3 +59,27 @@ line only inside the window.
 Material 3 snackbar guidance (the page renders only with JavaScript; not
 read). How long a macOS banner stays (macOS decides; not measured).
 Whether people notice the bar on the reminder (no test with people).
+
+## Decision (30 Nov 2026) and what was dropped
+
+Robin picked the recommended version of each open point; the canvas page
+"Normen" was removed afterwards (CLAUDE.md, "Design canvas: only what is
+current"). The versions that weren't picked, and why:
+
+- D1 Form: B (the 360 × 192 card with two buttons and the switch), C (a row
+  with a second "Nicht jetzt" button, 460 wide, no X), D (a 40 px pill like
+  Popup-Klein 1, no room for a line). Picked A: one row for every question.
+  Built with the reminder's screen half instead of the screen switch behind
+  the gear, since Robin had picked that half for the reminder (canvas 1U).
+- D2 Mark: A (bare mark), C (the app icon tile, no word), D (a sender line
+  "Sokki · jetzt", 76 px high). Picked B: "Sokki" small over the title.
+- D3 Time: A (nothing shown), B (a text countdown), C (a bar without the
+  hover stop). Picked D: the bar, and the mouse stops it.
+- D4 Key: B (no key), C (key only on hover), D (key only in a tooltip;
+  against `shortcuts.md` rule 2). Picked A: ⌥M answers, chip in the button.
+- D5 "Nothing saved": A (footer only), B (a macOS banner), C (a row top
+  right). Picked D: the recording pill says it for 4 s.
+
+A night test with the real mouse (`scripts/night/test-meeting-row.sh`, in
+its own test app "Sokki Test Night") exists but hasn't run: Robin,
+30.11.: "not important enough, I'll see over time."

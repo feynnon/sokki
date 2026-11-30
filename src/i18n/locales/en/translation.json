@@ -1916,6 +1916,7 @@
     "wrong": "Doesn't fit",
     "feedbackHint": "“Doesn't fit” hides the moment.",
     "privacy": "Only on this Mac. Not meant for judging anyone.",
+    "privacyCloud": "{{provider}} reads the transcripts, as for your summaries, older meetings too. Not meant for judging anyone.",
     "backfill": "Read older meetings",
     "unread_one": "{{count}} meeting not read yet",
     "unread_other": "{{count}} meetings not read yet",

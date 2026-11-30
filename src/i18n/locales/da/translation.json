@@ -1916,6 +1916,7 @@
     "wrong": "Passer ikke",
     "feedbackHint": "»Passer ikke« skjuler stedet.",
     "privacy": "Kun på denne Mac. Ikke beregnet til at bedømme nogen.",
+    "privacyCloud": "{{provider}} læser udskrifterne, ligesom til dine resuméer, også ældre møder. Ikke tænkt til at bedømme nogen.",
     "backfill": "Læs ældre møder",
     "unread_one": "{{count}} møde endnu ikke læst",
     "unread_other": "{{count}} møder endnu ikke læst",

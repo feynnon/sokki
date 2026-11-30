@@ -13,6 +13,8 @@ import CoreGraphics
 import Foundation
 
 let src = CGEventSource(stateID: .hidSystemState)
+/// Whose windows: Sokki, or a test app ("Sokki Test Night") via SOKKI_OWNER.
+let owner = ProcessInfo.processInfo.environment["SOKKI_OWNER"] ?? "Sokki"
 
 /// Sokki's windows on screen right now: (frame, layer).
 func sokkiWindows() -> [CGRect] {
@@ -21,7 +23,7 @@ func sokkiWindows() -> [CGRect] {
         return []
     }
     return list.compactMap { w in
-        guard (w[kCGWindowOwnerName as String] as? String) == "Sokki",
+        guard (w[kCGWindowOwnerName as String] as? String) == owner,
               let b = w[kCGWindowBounds as String] as? [String: CGFloat] else { return nil }
         return CGRect(x: b["X"] ?? 0, y: b["Y"] ?? 0, width: b["Width"] ?? 0, height: b["Height"] ?? 0)
     }

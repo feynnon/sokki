@@ -1916,6 +1916,7 @@
     "wrong": "Nesedí",
     "feedbackHint": "„Nesedí“ místo skryje.",
     "privacy": "Jen na tomto Macu. Není určeno k hodnocení kohokoli.",
+    "privacyCloud": "{{provider}} čte přepisy, stejně jako u tvých shrnutí, i starších schůzek. Není to určeno k hodnocení lidí.",
     "backfill": "Přečíst starší schůzky",
     "unread_one": "{{count}} schůzka zatím nepřečtená",
     "unread_other": "Nepřečtené schůzky: {{count}}",

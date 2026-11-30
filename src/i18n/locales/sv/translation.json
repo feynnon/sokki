@@ -1916,6 +1916,7 @@
     "wrong": "Stämmer inte",
     "feedbackHint": "”Stämmer inte” döljer stället.",
     "privacy": "Bara på den här Macen. Inte tänkt för att bedöma någon.",
+    "privacyCloud": "{{provider}} läser utskrifterna, som för dina sammanfattningar, även äldre möten. Inte tänkt för att bedöma någon.",
     "backfill": "Läs äldre möten",
     "unread_one": "{{count}} möte inte läst än",
     "unread_other": "{{count}} möten inte lästa än",

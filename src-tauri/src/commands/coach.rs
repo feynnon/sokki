@@ -17,6 +17,20 @@ pub struct CoachPage {
     pub overview: CoachOverview,
     pub backfill: CoachProgress,
     pub enabled: bool,
+    /// Who reads the transcripts when the model is a cloud API or a CLI
+    /// ("Anthropic", "OpenAI", "OpenRouter"); null when it runs on this Mac.
+    pub sends_to: Option<String>,
+}
+
+/// The company a provider sends transcripts to, if it leaves the Mac.
+fn sends_to(provider: &str) -> Option<String> {
+    let name = match provider.trim() {
+        "anthropic" | "claude_cli" => "Anthropic",
+        "openai" | "codex_cli" => "OpenAI",
+        "openrouter" => "OpenRouter",
+        _ => return None,
+    };
+    Some(name.to_string())
 }
 
 fn since(days: u32) -> Option<i64> {
@@ -35,10 +49,12 @@ pub async fn coach_overview(app: AppHandle, days: u32) -> Result<CoachPage, Stri
             "Coach: page read in {:.1} ms",
             t.elapsed().as_secs_f64() * 1000.0
         );
+        let settings = crate::settings::get_settings(&app);
         Ok(CoachPage {
             overview,
             backfill: crate::coach::progress(),
-            enabled: crate::settings::get_settings(&app).meetings.coach_enabled,
+            enabled: settings.meetings.coach_enabled,
+            sends_to: sends_to(&settings.meetings.llm_provider),
         })
     })
     .await
@@ -105,4 +121,19 @@ pub async fn coach_feedback(
 #[specta::specta]
 pub fn coach_backfill(app: AppHandle) -> CoachProgress {
     crate::coach::backfill(&app)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sends_to;
+
+    #[test]
+    fn sends_to_names_the_company_only_off_the_mac() {
+        assert_eq!(sends_to("claude_cli").as_deref(), Some("Anthropic"));
+        assert_eq!(sends_to("anthropic").as_deref(), Some("Anthropic"));
+        assert_eq!(sends_to("codex_cli").as_deref(), Some("OpenAI"));
+        assert_eq!(sends_to("openrouter").as_deref(), Some("OpenRouter"));
+        assert_eq!(sends_to("builtin"), None);
+        assert_eq!(sends_to("local"), None);
+    }
 }

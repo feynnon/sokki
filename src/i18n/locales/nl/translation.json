@@ -1916,6 +1916,7 @@
     "wrong": "Klopt niet",
     "feedbackHint": "‘Klopt niet’ verbergt het moment.",
     "privacy": "Alleen op deze Mac. Niet bedoeld om iemand te beoordelen.",
+    "privacyCloud": "{{provider}} leest de transcripten, net als voor je samenvattingen, ook van oudere vergaderingen. Niet bedoeld om iemand te beoordelen.",
     "backfill": "Oudere meetings lezen",
     "unread_one": "{{count}} meeting nog niet gelezen",
     "unread_other": "{{count}} meetings nog niet gelezen",

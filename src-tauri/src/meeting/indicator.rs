@@ -23,7 +23,7 @@ const STOP: f64 = 28.0;
 const STOP_INSET: f64 = 6.0;
 
 pub fn show(app: &AppHandle) {
-    if crate::test_mic::active() {
+    if crate::test_mic::active() && !crate::test_mic::show_windows() {
         return; // no window on the developer's screen
     }
     let handle = app.clone();
@@ -89,7 +89,9 @@ const NOTE_HOLD: std::time::Duration = std::time::Duration::from_secs(4);
 /// footer says it too.
 pub fn flash_no_speech(app: &AppHandle) {
     use tauri::Emitter;
-    if crate::test_mic::active() || app.get_webview_window(LABEL).is_none() {
+    if (crate::test_mic::active() && !crate::test_mic::show_windows())
+        || app.get_webview_window(LABEL).is_none()
+    {
         return;
     }
     let recording = |app: &AppHandle| {

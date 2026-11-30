@@ -73,6 +73,14 @@ pub fn window() -> bool {
     active() && std::env::var_os("SOKKI_TEST_WINDOW").is_some_and(|v| !v.is_empty())
 }
 
+/// The meeting windows (the call row, the recording pill) show on screen
+/// in test mode, for the night test with a real mouse
+/// (`scripts/night/test-meeting-row.sh`, `SOKKI_TEST_SHOW_WINDOWS=1`).
+/// Otherwise they're built hidden, so nothing shows on the developer's screen.
+pub fn show_windows() -> bool {
+    active() && std::env::var_os("SOKKI_TEST_SHOW_WINDOWS").is_some_and(|v| !v.is_empty())
+}
+
 /// A meeting is tested instead of a dictation.
 pub fn meeting() -> bool {
     active() && std::env::var_os("SOKKI_TEST_MEETING").is_some_and(|v| !v.is_empty())

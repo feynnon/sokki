@@ -1916,6 +1916,7 @@
     "wrong": "No encaixa",
     "feedbackHint": "«No encaixa» amaga el moment.",
     "privacy": "Només en aquest Mac. No està pensat per jutjar ningú.",
+    "privacyCloud": "{{provider}} llegeix les transcripcions, com en els teus resums, també les reunions més antigues. No està pensat per jutjar ningú.",
     "backfill": "Llegeix reunions anteriors",
     "unread_one": "{{count}} reunió encara sense llegir",
     "unread_other": "{{count}} reunions encara sense llegir",

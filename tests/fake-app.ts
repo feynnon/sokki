@@ -46,6 +46,8 @@ export type Scenario = {
   /** What the coach has seen: patterns and people ("full", the default),
    * only single moments ("few"), or nothing read yet ("none"). */
   coach?: "full" | "few" | "none";
+  /** Who reads the transcripts (a cloud or CLI model); this Mac by default. */
+  coachSendsTo?: string;
 };
 
 function fixtures(s: Scenario) {
@@ -582,6 +584,7 @@ function coachData(
       },
       backfill: { running: false, done: 0, total: 0 },
       enabled: true,
+      sends_to: null as string | null,
     },
     people: {
       jonas: {
@@ -978,6 +981,7 @@ export async function open(page: Page, s: Scenario) {
           const ok = (m: any) =>
             !hidden[`${m.meeting_id}|${m.at_ms}|${m.code}`];
           const c = JSON.parse(JSON.stringify(data.coach.page));
+          if (s.coachSendsTo) c.sends_to = s.coachSendsTo;
           for (const p of c.overview.patterns) {
             p.examples = p.examples.filter(ok);
             if (p.counter && !ok(p.counter)) p.counter = null;

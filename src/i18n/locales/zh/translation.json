@@ -1916,6 +1916,7 @@
     "wrong": "不符合",
     "feedbackHint": "“不符合”会隐藏这一处。",
     "privacy": "只在这台 Mac 上。不用于评判任何人。",
+    "privacyCloud": "{{provider}} 会读取转写内容，与生成摘要时相同，也包括较早的会议。不用于评判任何人。",
     "backfill": "读取较早的会议",
     "unread_one": "{{count}} 次会议尚未读取",
     "unread_other": "{{count}} 次会议尚未读取",

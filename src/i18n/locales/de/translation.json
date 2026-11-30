@@ -1916,6 +1916,7 @@
     "wrong": "Trifft nicht zu",
     "feedbackHint": "„Trifft nicht zu“ blendet die Stelle aus.",
     "privacy": "Nur auf diesem Mac. Nicht für Bewertungen gedacht.",
+    "privacyCloud": "{{provider}} liest die Transkripte, wie bei deinen Zusammenfassungen, auch ältere Meetings. Nicht für Bewertungen gedacht.",
     "backfill": "Ältere Meetings auswerten",
     "unread_one": "{{count}} Meeting noch nicht gelesen",
     "unread_other": "{{count}} Meetings noch nicht gelesen",

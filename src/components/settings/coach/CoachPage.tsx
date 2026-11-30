@@ -262,7 +262,9 @@ export const CoachPage: React.FC = () => {
             data-coach-privacy
           >
             <Lock width={12} height={12} className="shrink-0 mt-0.5" />
-            {t("coach.privacy")}
+            {data?.sends_to
+              ? t("coach.privacyCloud", { provider: data.sends_to })
+              : t("coach.privacy")}
           </p>
         </div>
       </div>

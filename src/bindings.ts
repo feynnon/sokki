@@ -2503,7 +2503,12 @@ unread: number; people: CoachPersonOption[] }
 /**
  * What the Coach page shows.
  */
-export type CoachPage = { overview: CoachOverview; backfill: CoachProgress; enabled: boolean }
+export type CoachPage = { overview: CoachOverview; backfill: CoachProgress; enabled: boolean; 
+/**
+ * Who reads the transcripts when the model is a cloud API or a CLI
+ * ("Anthropic", "OpenAI", "OpenRouter"); null when it runs on this Mac.
+ */
+sends_to: string | null }
 /**
  * One pattern of the person, with someone vs everyone else.
  */

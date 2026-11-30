@@ -1916,6 +1916,7 @@
     "wrong": "Não faz sentido",
     "feedbackHint": "“Não faz sentido” oculta o momento.",
     "privacy": "Só neste Mac. Não serve para avaliar ninguém.",
+    "privacyCloud": "{{provider}} lê as transcrições, como nos teus resumos, também das reuniões mais antigas. Não serve para julgar ninguém.",
     "backfill": "Ler reuniões mais antigas",
     "unread_one": "{{count}} reunião ainda não lida",
     "unread_other": "{{count}} reuniões ainda não lidas",

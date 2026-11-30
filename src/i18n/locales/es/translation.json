@@ -1916,6 +1916,7 @@
     "wrong": "No encaja",
     "feedbackHint": "«No encaja» oculta el momento.",
     "privacy": "Solo en este Mac. No está pensado para juzgar a nadie.",
+    "privacyCloud": "{{provider}} lee las transcripciones, como en tus resúmenes, también las reuniones anteriores. No está pensado para juzgar a nadie.",
     "backfill": "Leer reuniones anteriores",
     "unread_one": "{{count}} reunión aún sin leer",
     "unread_other": "{{count}} reuniones aún sin leer",

@@ -127,6 +127,15 @@ test("too little seen: an honest empty state, and older meetings to read", async
   );
 });
 
+test("a cloud or CLI model: the privacy line names who reads", async ({
+  page,
+}) => {
+  await open(page, { ...de, coachSendsTo: "Anthropic" });
+  await expect(page.locator("[data-coach-privacy]")).toHaveText(
+    "Anthropic liest die Transkripte, wie bei deinen Zusammenfassungen, auch ältere Meetings. Nicht für Bewertungen gedacht.",
+  );
+});
+
 test("nothing read yet says what will happen", async ({ page }) => {
   await open(page, { ...de, coach: "none" });
   await expect(page.locator("[data-coach-empty]")).toContainText(

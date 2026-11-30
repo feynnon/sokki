@@ -20,7 +20,8 @@ bool sokki_calendar_request(void);
 
 // The events from `from` to `to` (unix seconds) in every calendar, as a
 // JSON array in meeting_mail::calendar::CalendarEvent's shape. "[]" when
-// access is not allowed.
+// access is not allowed; {"error": "..."} when EventKit fails with access
+// (it only says why in the system log).
 char *sokki_calendar_events(double from, double to);
 
 void sokki_calendar_free(char *s);

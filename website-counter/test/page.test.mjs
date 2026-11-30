@@ -1,0 +1,122 @@
+// The Worker never turns a GitHub Pages hiccup or a counting failure into a
+// server error: node --test website-counter/test/page.test.mjs
+import { test, afterEach } from "node:test";
+import assert from "node:assert/strict";
+import worker from "../src/index.js";
+
+const realFetch = globalThis.fetch;
+afterEach(() => (globalThis.fetch = realFetch));
+
+const BROWSER =
+  "Mozilla/5.0 (Macintosh; Intel Mac OS X 14_0) AppleWebKit/605.1.15 Safari/605.1.15";
+const GOOGLEBOT =
+  "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)";
+const html = () =>
+  new Response("<h1>Sokki</h1>", {
+    headers: { "content-type": "text/html; charset=utf-8" },
+  });
+
+/** fetch answers from a script: an Error is thrown, anything else returned. Calls to PostHog always work. */
+function upstream(...script) {
+  const calls = [];
+  globalThis.fetch = async (req) => {
+    const u = typeof req === "string" ? req : req.url;
+    if (u.includes("posthog")) return new Response("{}");
+    calls.push(u);
+    const next = script.shift();
+    if (next instanceof Error) throw next;
+    return next();
+  };
+  return calls;
+}
+
+function ctx() {
+  const c = { passThrough: false, waits: [] };
+  c.passThroughOnException = () => (c.passThrough = true);
+  c.waitUntil = (p) => c.waits.push(p);
+  return c;
+}
+
+const env = (salts = new Map()) => ({
+  POSTHOG_HOST: "https://posthog.test",
+  POSTHOG_KEY: "phc_test",
+  SALTS: {
+    get: async (k) => salts.get(k) ?? null,
+    put: async (k, v) => salts.set(k, v),
+  },
+});
+const get = (path, ua = GOOGLEBOT, method = "GET") =>
+  new Request(`https://sokki.org${path}`, {
+    method,
+    headers: { "user-agent": ua },
+  });
+
+test("a failed GitHub Pages fetch is tried again and the page is served", async () => {
+  const calls = upstream(new TypeError("Network connection lost."), html);
+  const c = ctx();
+  const res = await worker.fetch(get("/privacy/"), env(), c);
+  assert.equal(res.status, 200);
+  assert.equal(calls.length, 2);
+  assert.ok(c.passThrough, "passThroughOnException is on");
+});
+
+test("a 503 from GitHub Pages is tried again, also for HEAD", async () => {
+  for (const method of ["GET", "HEAD"]) {
+    upstream(() => new Response("busy", { status: 503 }), html);
+    const res = await worker.fetch(
+      get("/get/", GOOGLEBOT, method),
+      env(),
+      ctx(),
+    );
+    assert.equal(res.status, 200, method);
+  }
+});
+
+test("when GitHub Pages fails twice, the request passes through to it instead of error 1101", async () => {
+  upstream(new TypeError("boom"), new TypeError("boom"));
+  const c = ctx();
+  await assert.rejects(worker.fetch(get("/"), env(), c));
+  assert.ok(c.passThrough, "Cloudflare sends the request on to the origin");
+});
+
+test("a 404 is not retried", async () => {
+  const calls = upstream(() => new Response("nope", { status: 404 }));
+  const res = await worker.fetch(get("/nope"), env(), ctx());
+  assert.equal(res.status, 404);
+  assert.equal(calls.length, 1);
+});
+
+test("counting that fails never breaks a page or a link", async () => {
+  upstream(html);
+  const broken = {
+    ...env(),
+    SALTS: {
+      get: async () => {
+        throw new Error("KV down");
+      },
+      put: async () => {},
+    },
+  };
+  const c = ctx();
+  const res = await worker.fetch(get("/", BROWSER), broken, c);
+  assert.equal(res.status, 200);
+  await Promise.all(c.waits); // must not reject
+  assert.equal(c.waits.length, 1, "a browser's page view is counted");
+
+  const d = ctx();
+  const link = await worker.fetch(
+    get("/download", BROWSER),
+    { ...broken, SALTS: null },
+    d,
+  );
+  assert.equal(link.status, 302);
+  await Promise.all(d.waits);
+});
+
+test("Googlebot is served and not counted", async () => {
+  upstream(html);
+  const c = ctx();
+  const res = await worker.fetch(get("/"), env(), c);
+  assert.equal(res.status, 200);
+  assert.equal(c.waits.length, 0);
+});

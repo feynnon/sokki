@@ -278,3 +278,139 @@ test("in person, the screen half records the screen too", async ({ page }) => {
     .poll(() => actions(page))
     .toEqual(["record_screen:Kaffee mit Lena"]);
 });
+
+// Settings › Meetings › Calendar (canvas "Kalender A", Robin's pick
+// 2026-11-30): Google Calendar read directly, next to the Mac's calendar.
+test("Calendar: Google not connected, the Mac calendar asks", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: { available: true, accounts: [] },
+      google_calendar_connect: "mara@example.com",
+    },
+  });
+  await expect(
+    page.getByRole("heading", { name: "Kalender des Mac" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/Termine direkt von Google, ohne den Kalender des Mac/),
+  ).toBeVisible();
+  await page
+    .getByRole("heading", { name: "Kalender des Mac" })
+    .scrollIntoViewIfNeeded();
+  await shot(page, "calendar-off-de");
+  await page.getByRole("button", { name: "Verbinden …" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__args as [string, any][]).some(
+          ([c]) => c === "google_calendar_connect",
+        ),
+      ),
+    )
+    .toBe(true);
+});
+
+test("Calendar: a connected Google account, the Mac calendar allowed", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: {
+      meeting_calendar_access: "allowed",
+      google_calendar_status: {
+        available: true,
+        accounts: [
+          {
+            email: "mara@example.com",
+            read_at: Date.now() / 1000 - 120,
+            events: 3,
+            error: null,
+            sign_in_again: false,
+          },
+        ],
+      },
+    },
+  });
+  const account = page.getByTestId("google-calendar-account");
+  await expect(account).toContainText(
+    "mara@example.com · gelesen vor 2 Min. · heute und morgen: 3",
+  );
+  await expect(account.getByRole("button", { name: "Trennen" })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Konto hinzufügen …" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("Termine aus der Kalender-App. Verbunden."),
+  ).toBeVisible();
+  await account.scrollIntoViewIfNeeded();
+  await shot(page, "calendar-on-de");
+  await account.getByRole("button", { name: "Trennen" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__args as [string, any][])
+          .filter(([c]) => c === "google_calendar_disconnect")
+          .map(([, a]) => a.email),
+      ),
+    )
+    .toEqual(["mara@example.com"]);
+});
+
+test("Calendar: Google wants a new sign-in", async ({ page }) => {
+  await open(page, {
+    lang: "en",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: {
+      meeting_calendar_access: "allowed",
+      google_calendar_status: {
+        available: true,
+        accounts: [
+          {
+            email: "mara@example.com",
+            read_at: null,
+            events: 0,
+            error: "Google needs you to connect again",
+            sign_in_again: true,
+          },
+        ],
+      },
+    },
+  });
+  await expect(
+    page.getByText("mara@example.com: Google wants you to sign in again."),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Connect again" }),
+  ).toBeVisible();
+});
+
+test("Calendar: before Google's review, only the Mac row", async ({ page }) => {
+  await open(page, {
+    lang: "en",
+    theme: "dark",
+    section: "meetings",
+    path: "/#meeting-reminders-setting",
+    extra: {
+      meeting_calendar_access: "allowed",
+      google_calendar_status: { available: false, accounts: [] },
+    },
+  });
+  await expect(
+    page.getByRole("heading", { name: "Mac calendar" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Google Calendar" }),
+  ).toHaveCount(0);
+});

@@ -26,6 +26,7 @@
 
 pub mod calendar;
 pub mod compose;
+pub mod gcal;
 pub mod gmail;
 pub mod objections;
 pub mod recipients;

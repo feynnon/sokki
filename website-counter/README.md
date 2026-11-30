@@ -32,10 +32,17 @@ records.
 ## Deploy
 
 ```bash
-cd website-counter
-npx wrangler deploy
-./scripts/routes.sh   # asset files bypass the Worker; fail open on every route
+website-counter/scripts/deploy.sh
 ```
+
+It runs the tests, `wrangler deploy`, then `scripts/routes.sh` (asset files
+bypass the Worker; fail open on every route). Never run `wrangler deploy` on
+its own: it turns fail open off on the `sokki.org/*` route.
+
+The Worker never answers with a server error of its own: a failed or 5xx
+fetch from GitHub Pages is tried once more, counting runs after the answer and
+can't break it, and `passThroughOnException` sends the request on to GitHub
+Pages if the code throws anyway. Tests: `node --test website-counter/test/*.test.mjs`.
 
 Past the free plan's 100,000 Worker runs a day, the site keeps working and
 only counting pauses until midnight UTC.

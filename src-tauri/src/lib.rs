@@ -298,6 +298,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     {
         meeting::detect::sync_with_settings(app_handle);
         meeting::auto::spawn(app_handle);
+        meeting::gcal_account::spawn(app_handle);
         meeting::reminder::spawn(app_handle);
         // One person, one name: joins first-name and full-name records of
         // the same person (meeting/voices.rs), then brings older meetings
@@ -935,6 +936,9 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::gmail_status,
             commands::meeting::gmail_connect,
             commands::meeting::gmail_disconnect,
+            commands::meeting::google_calendar_status,
+            commands::meeting::google_calendar_connect,
+            commands::meeting::google_calendar_disconnect,
             commands::meeting::mail_objection_add,
             commands::meeting::mail_objection_remove,
             commands::meeting::reprocess_meeting,

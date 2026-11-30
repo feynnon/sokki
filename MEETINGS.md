@@ -473,6 +473,13 @@ says "seit 3 Min. · noch 27 Min." and a thin bar fills. The X (on hover) closes
 closing records nothing. The gear opens Meetings › Settings at the switch
 "Remind me before meetings" (`meetings.reminders_enabled`, on by default).
 
+Where events come from: the Mac's calendar (EventKit, `meeting/calendar.rs`,
+one shared store) and Google accounts connected directly
+(`meeting/gcal_account.rs`, `meeting_mail::gcal`: scope
+`calendar.events.readonly`, a poll every 5 min, tokens in the Keychain;
+research in `docs/research/google-calendar-2026-11.md`). An event in both
+counts once. `SOKKI_TEST_GCAL=<events.json>` stands in for Google in tests.
+
 Which events: `meeting_mail::reminder::due` (all-day, declined and solo
 events without a link are left out). It needs calendar access and never
 asks by itself; the switch asks once. Without the calendar nothing changes:

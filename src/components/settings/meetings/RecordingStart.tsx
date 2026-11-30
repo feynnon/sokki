@@ -97,7 +97,8 @@ const Reminders: React.FC<{
     return () => window.clearTimeout(id);
   }, [flash]);
   const on = meetingSettings.reminders_enabled;
-  const missing = on && access !== null && access !== "allowed";
+  const google = (meetingSettings.google_calendars ?? []).length > 0;
+  const missing = on && !google && access !== null && access !== "allowed";
   return (
     <div
       ref={ref}

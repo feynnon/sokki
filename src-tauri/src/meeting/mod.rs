@@ -22,6 +22,8 @@ pub mod detect;
 pub mod diarize_worker;
 pub mod flac;
 #[cfg(target_os = "macos")]
+pub mod gcal_account;
+#[cfg(target_os = "macos")]
 pub mod gmail_account;
 pub mod indicator;
 pub mod keep_awake;

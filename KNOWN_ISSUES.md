@@ -217,9 +217,11 @@ Chrome (posted in 2.1 s; "stop" → same).
 - With Gmail, "stop" replies land in the person's inbox, but Sokki can't
   read them (`gmail.send` only; reading needs a restricted scope with a
   paid security audit): the person adds the sender under "No mail to".
-- Attendees come from the Mac calendar. A calendar that lives only in a
-  browser (Google Calendar not added to the Mac's Calendar app) has no
-  attendees for Sokki, and the button says "No calendar event".
+- Attendees come from the Mac calendar, or from a Google account connected
+  directly (2026-11-30, `meeting/gcal_account.rs`; only with
+  `meetings.gmail_testing` until Google's review). A calendar that is in
+  neither has no attendees for Sokki, and the button says "No calendar
+  event".
 - Everyone invited gets the mail, also people who never joined; only a
   "declined" answer keeps someone out.
 - Two events at the same time with links for the same app (two Meet
@@ -421,3 +423,20 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
 | SC1 | GitHub Actions are referenced by version tag, not commit SHA | 8 `uses:` lines in `website.yml` and `linux-release.yml` (`actions/checkout@v4`, …); a hijacked tag runs new code (tj-actions, CVE-2025-30066) | pin each to a full commit SHA, let Dependabot bump them (`docs/research/supporter-tiers-2026-11.md`) |
+
+## Calendar (2026-11-30)
+
+- Until 0.2.60 Sokki opened a new EventKit connection on every calendar
+  read. Two seconds after launch macOS refused more ("too many connections
+  to calaccessd"), and from then on every read was empty: no meeting
+  reminder, no guests, until Sokki quit. It was seen only in the system
+  log. Fixed with one shared store; sokki.log now says "Calendar
+  unreadable: …" and the reminder logs why it is idle.
+- Google Calendar read directly: Google's test mode lets a test user's
+  sign-in run out after 7 days ("Google needs you to connect again").
+  A Workspace admin can block Sokki. Google then shows its own "Access
+  blocked" page and never answers Sokki, so the sign-in ends after 5
+  minutes as "cancelled".
+- Google Calendar reads only the primary calendar of each account, every
+  5 minutes. An event added less than 5 minutes before its start can miss
+  its reminder.

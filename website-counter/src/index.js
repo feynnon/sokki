@@ -36,22 +36,21 @@ const TAGS = ["s", "utm_source", "utm_medium", "utm_campaign", "utm_content", "u
 
 export default {
   async fetch(req, env, ctx) {
+    // If this code throws anyway, Cloudflare sends the request on to GitHub
+    // Pages instead of answering with error 1101 (a 5xx for search engines).
+    ctx.passThroughOnException();
     const url = new URL(req.url);
     const link = LINKS[url.pathname.replace(/\/$/, "")];
     if (link) {
       const [to, event] = link;
-      if (isPerson(req)) ctx.waitUntil(count(req, env, url, event));
+      countLater(ctx, req, env, url, event);
       return Response.redirect(to, 302);
     }
     // In production the request goes on to GitHub Pages; ORIGIN is for `wrangler dev`.
     const upstream = env.ORIGIN ? new Request(env.ORIGIN + url.pathname + url.search, req) : req;
-    const res = await fetch(upstream);
-    if (
-      res.status === 200 &&
-      (res.headers.get("content-type") || "").startsWith("text/html") &&
-      isPerson(req)
-    ) {
-      ctx.waitUntil(count(req, env, url, "$pageview"));
+    const res = await page(upstream);
+    if (res.status === 200 && (res.headers.get("content-type") || "").startsWith("text/html")) {
+      countLater(ctx, req, env, url, "$pageview");
     }
     return res;
   },
@@ -60,6 +59,33 @@ export default {
     ctx.waitUntil(countDownloads(env));
   },
 };
+
+/**
+ * The page from GitHub Pages. A failed fetch or a 5xx is tried once more, so
+ * a short hiccup there doesn't reach visitors or Google as a server error.
+ */
+export async function page(req) {
+  const again = req.method === "GET" || req.method === "HEAD";
+  try {
+    const res = await fetch(req.clone());
+    if (res.status < 500 || !again) return res;
+    res.body?.cancel();
+    console.log("upstream", res.status, new URL(req.url).pathname);
+  } catch (e) {
+    if (!again) throw e;
+    console.log("upstream failed", String(e), new URL(req.url).pathname);
+  }
+  return fetch(req);
+}
+
+/** Counting runs after the answer and can never break the page. */
+function countLater(ctx, req, env, url, event) {
+  try {
+    if (isPerson(req)) ctx.waitUntil(count(req, env, url, event).catch(() => {}));
+  } catch (e) {
+    console.log("count failed", String(e));
+  }
+}
 
 /** A real page load by a browser: GET, not a prefetch, not a bot. */
 function isPerson(req) {

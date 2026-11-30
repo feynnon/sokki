@@ -52,6 +52,7 @@ import {
 } from "./OwnNotes";
 import { SlackHuddles } from "./SlackHuddles";
 import { RecordingStart, REMINDERS_ANCHOR } from "./RecordingStart";
+import { CalendarSources } from "./CalendarSources";
 import {
   commands,
   events,
@@ -357,6 +358,8 @@ const MeetingSettingsView: React.FC<{
         </Button>
 
         <RecordingStart meetingSettings={meetingSettings} save={save} />
+
+        <CalendarSources />
 
         <SettingsGroup title={t("meetings.settings.notesTitle")}>
           <SettingContainer

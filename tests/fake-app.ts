@@ -273,6 +273,7 @@ function fixtures(s: Scenario) {
         auto_start_min_talk_s: 120,
         // On by default; works with calendar access (meeting/reminder.rs).
         reminders_enabled: true,
+        google_calendars: [],
       },
       videos: { enabled: true, display: null },
       custom_words: ["Sokki", "Parakeet", "Obsidian", "Tauri"],

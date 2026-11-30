@@ -118,7 +118,7 @@ pub async fn meeting_calendar_access(ask: bool) -> Result<String, String> {
     #[cfg(target_os = "macos")]
     {
         use meeting::calendar::{self, CalendarAccess};
-        let access = tokio::task::spawn_blocking(move || match calendar::access() {
+        let access = tokio::task::spawn_blocking(move || match calendar::eventkit_access() {
             CalendarAccess::NotDetermined if ask => calendar::request(),
             other => other,
         })
@@ -472,6 +472,48 @@ pub async fn gmail_connect(app: AppHandle) -> Result<String, String> {
     tokio::task::spawn_blocking(move || crate::meeting::gmail_account::connect(&app))
         .await
         .map_err(|e| e.to_string())?
+}
+
+/// Google Calendar for Settings › Meetings: offered at all, and the
+/// connected accounts with their last read.
+#[cfg(target_os = "macos")]
+#[derive(serde::Serialize, specta::Type)]
+pub struct GoogleCalendarStatus {
+    pub available: bool,
+    pub accounts: Vec<crate::meeting::gcal_account::AccountState>,
+}
+
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn google_calendar_status(app: AppHandle) -> GoogleCalendarStatus {
+    GoogleCalendarStatus {
+        available: crate::meeting::gcal_account::offered(&app),
+        accounts: crate::meeting::gcal_account::states(&app),
+    }
+}
+
+/// Opens Google's consent page (calendar, read only) and waits for the
+/// answer, up to 5 minutes. Returns the connected address.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn google_calendar_connect(app: AppHandle) -> Result<String, String> {
+    tokio::task::spawn_blocking(move || crate::meeting::gcal_account::connect(&app))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Revokes the account's calendar access at Google and forgets it.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn google_calendar_disconnect(app: AppHandle, email: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || {
+        crate::meeting::gcal_account::disconnect(&app, &email)
+    })
+    .await
+    .map_err(|e| e.to_string())?
 }
 
 /// Revokes Sokki's access at Google and forgets the token.

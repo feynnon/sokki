@@ -773,6 +773,9 @@ pub struct MeetingSettings {
     /// calendar access the person gave (for mail, or with this switch); it
     /// never asks by itself.
     pub reminders_enabled: bool,
+    /// Google accounts whose calendar Sokki reads directly
+    /// (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
+    pub google_calendars: Vec<String>,
 }
 
 impl Default for MeetingSettings {
@@ -806,6 +809,7 @@ impl Default for MeetingSettings {
             auto_start_show_after_s: 60,
             auto_start_min_talk_s: 120,
             reminders_enabled: true,
+            google_calendars: Vec::new(),
         }
     }
 }

@@ -88,6 +88,7 @@ fn now_s() -> f64 {
 /// Starts the watcher. It checks the setting and the calendar access on
 /// every tick, so turning the switch on or off needs no restart.
 pub fn spawn(app: &AppHandle) {
+    log::info!("Meeting reminder: watcher started");
     let app = app.clone();
     std::thread::Builder::new()
         .name("meeting-reminder".into())
@@ -98,24 +99,46 @@ pub fn spawn(app: &AppHandle) {
         .ok();
 }
 
+/// Why the watcher shows nothing, or "watching": logged when it changes,
+/// so a reminder that never came can be traced in the log (2026-11-30: none
+/// came for a day and the log said nothing).
+static WHY: Mutex<String> = Mutex::new(String::new());
+
+fn note(why: &str) {
+    let mut last = WHY.lock().unwrap_or_else(|e| e.into_inner());
+    if *last != why {
+        log::info!("Meeting reminder: {why}");
+        *last = why.to_string();
+    }
+}
+
 /// Rows that should be on screen now.
 fn wanted(app: &AppHandle) -> Vec<Reminder> {
     if !crate::settings::get_settings(app)
         .meetings
         .reminders_enabled
     {
+        note("off (switched off in the settings)");
         return Vec::new();
     }
-    if calendar::access() != CalendarAccess::Allowed {
+    let access = calendar::access();
+    if access != CalendarAccess::Allowed {
+        note(&format!("idle, no calendar access ({access:?})"));
         return Vec::new();
     }
     let now = now_s();
-    let rows = due(
-        &calendar::events(now - 6.0 * 3600.0, now + LEAD_S + 10.0),
-        now,
-    );
+    let events = match calendar::fetch(now - 6.0 * 3600.0, now + LEAD_S + 10.0) {
+        Ok(events) => events,
+        Err(_) => {
+            // `calendar::fetch` logged the error itself.
+            note("idle, the calendar can't be read");
+            return Vec::new();
+        }
+    };
+    let rows = due(&events, now);
     // While a meeting records, nothing to remind of: the person is in one.
     if app.state::<Arc<MeetingManager>>().is_recording() {
+        note("quiet while a meeting records");
         with_state(|s| {
             for r in &rows {
                 s.done.insert(r.key.clone(), r.end);
@@ -123,6 +146,7 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
         });
         return Vec::new();
     }
+    note("watching the calendar");
     with_state(|s| {
         s.done.retain(|_, end| *end > now);
         rows.into_iter()
@@ -163,6 +187,9 @@ fn tick(app: &AppHandle) {
         if crate::test_mic::active() {
             test_click(app, &rows[0]);
         }
+    } else {
+        // Not drawn: try again on the next tick instead of never.
+        with_state(|s| s.shown.clear());
     }
 }
 
@@ -395,7 +422,13 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
         }
         let _ = tx.send(built.is_ok());
     });
-    sent.is_ok() && rx.recv_timeout(Duration::from_secs(5)).unwrap_or(false)
+    let shown = sent.is_ok() && rx.recv_timeout(Duration::from_secs(5)).unwrap_or(false);
+    if !shown && sent.is_ok() {
+        log::warn!("Meeting reminder: the window took over 5 s to build");
+    } else if let Err(e) = sent {
+        log::warn!("Meeting reminder could not reach the main thread: {e}");
+    }
+    shown
 }
 
 /// Removes the window for good (not `close()`, which the app turns into a

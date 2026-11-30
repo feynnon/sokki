@@ -196,11 +196,23 @@ pub fn auth_url_with(
             scope.push_str(extra);
         }
     }
+    auth_url_for(client, redirect_uri, pkce, state, &scope)
+}
+
+/// Google's consent page asking for exactly `scope` (space-separated), for
+/// other Google connections than Gmail (the calendar, `crate::gcal`).
+pub fn auth_url_for(
+    client: &Client,
+    redirect_uri: &str,
+    pkce: &Pkce,
+    state: &str,
+    scope: &str,
+) -> String {
     let params = [
         ("client_id", client.id.as_str()),
         ("redirect_uri", redirect_uri),
         ("response_type", "code"),
-        ("scope", scope.as_str()),
+        ("scope", scope),
         ("code_challenge", pkce.challenge.as_str()),
         ("code_challenge_method", "S256"),
         ("state", state),
@@ -276,9 +288,9 @@ fn handle_redirect(mut stream: TcpStream, state: &str) -> Option<Result<String, 
         ))
     };
     let body = if result.is_ok() {
-        "<!doctype html><meta charset=utf-8><title>Sokki</title><body style=\"font:16px -apple-system,sans-serif;margin:64px auto;max-width:420px;text-align:center\"><h1 style=\"font-size:22px\">Gmail is connected to Sokki.</h1><p>You can close this tab.</p>"
+        "<!doctype html><meta charset=utf-8><title>Sokki</title><body style=\"font:16px -apple-system,sans-serif;margin:64px auto;max-width:420px;text-align:center\"><h1 style=\"font-size:22px\">Your Google account is connected to Sokki.</h1><p>You can close this tab.</p>"
     } else {
-        "<!doctype html><meta charset=utf-8><title>Sokki</title><body style=\"font:16px -apple-system,sans-serif;margin:64px auto;max-width:420px;text-align:center\"><h1 style=\"font-size:22px\">Gmail was not connected.</h1><p>You can close this tab and try again in Sokki.</p>"
+        "<!doctype html><meta charset=utf-8><title>Sokki</title><body style=\"font:16px -apple-system,sans-serif;margin:64px auto;max-width:420px;text-align:center\"><h1 style=\"font-size:22px\">Your Google account was not connected.</h1><p>You can close this tab and try again in Sokki.</p>"
     };
     let _ = stream.write_all(
         format!(
@@ -337,6 +349,23 @@ pub fn sign_in_with(
     extra_scopes: &[&str],
     open_browser: impl FnOnce(&str),
 ) -> Result<SignedIn, GmailError> {
+    let mut scope = SCOPES.to_string();
+    for extra in extra_scopes {
+        if !scope.split(' ').any(|s| s == *extra) {
+            scope.push(' ');
+            scope.push_str(extra);
+        }
+    }
+    sign_in_for(client, &scope, open_browser)
+}
+
+/// The whole sign-in for exactly `scope` (space-separated): another Google
+/// connection than Gmail, such as the calendar (`crate::gcal`).
+pub fn sign_in_for(
+    client: &Client,
+    scope: &str,
+    open_browser: impl FnOnce(&str),
+) -> Result<SignedIn, GmailError> {
     let listener =
         TcpListener::bind("127.0.0.1:0").map_err(|e| GmailError::Failed(e.to_string()))?;
     let port = listener
@@ -346,13 +375,7 @@ pub fn sign_in_with(
     let redirect = format!("http://127.0.0.1:{port}");
     let pkce = Pkce::new();
     let state = random_token(16);
-    open_browser(&auth_url_with(
-        client,
-        &redirect,
-        &pkce,
-        &state,
-        extra_scopes,
-    ));
+    open_browser(&auth_url_for(client, &redirect, &pkce, &state, scope));
     let code = wait_for_code(&listener, &state, SIGN_IN_TIMEOUT)?;
     let reply = token_call(&[
         ("code", &code),
@@ -689,7 +712,7 @@ mod tests {
         assert_eq!(code, "4/0Ab_c");
         let (favicon, page) = browser.join().unwrap();
         assert!(favicon.starts_with("HTTP/1.1 404"));
-        assert!(page.contains("Gmail is connected to Sokki."));
+        assert!(page.contains("Your Google account is connected to Sokki."));
 
         let listener = TcpListener::bind("127.0.0.1:0").unwrap();
         let port = listener.local_addr().unwrap().port();

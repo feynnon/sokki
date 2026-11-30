@@ -90,6 +90,7 @@ Most useful keys:
 | `meetings.auto_start_show_after_s` | `u32` | `60` | Seconds Sokki listens in on a conversation, in memory only, before it shows it as a meeting. A conversation that ends sooner is dropped and nothing is kept. At most 240. |
 | `meetings.auto_start_min_talk_s` | `u32` | `120` | A meeting that started by itself is deleted when its conversation lasted less than this many seconds, counted from when Sokki began listening in. |
 | `meetings.reminders_enabled` | `bool` | `true` | One minute before a calendar event with a call link or other people: a row with "join" (records and opens the call) or "record" (`meeting/reminder.rs`). On by default, but it only works with the calendar access the person gave (for mail, or with this switch); it never asks by itself. |
+| `meetings.google_calendars` | `Vec<String>` | `[]` | Google accounts whose calendar Sokki reads directly (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none. |
 
 ## All other settings
 

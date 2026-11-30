@@ -1435,6 +1435,36 @@ async gmailDisconnect() : Promise<Result<null, string>> {
 }
 },
 /**
+ * Google Calendar for Settings › Meetings: offered at all, and the
+ * connected accounts with their last read.
+ */
+async googleCalendarStatus() : Promise<GoogleCalendarStatus> {
+    return await TAURI_INVOKE("google_calendar_status");
+},
+/**
+ * Opens Google's consent page (calendar, read only) and waits for the
+ * answer, up to 5 minutes. Returns the connected address.
+ */
+async googleCalendarConnect() : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("google_calendar_connect") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Revokes the account's calendar access at Google and forgets it.
+ */
+async googleCalendarDisconnect(email: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("google_calendar_disconnect", { email }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The people who asked for no more mail, lower case.
  */
 async mailObjections() : Promise<string[]> {
@@ -2559,6 +2589,27 @@ export type LogLevel = "trace" | "debug" | "info" | "warn" | "error"
  * Whether this build can send through Gmail, and the connected address.
  */
 export type GmailStatus = { available: boolean; connected: string | null }
+export type GoogleCalendarStatus = { available: boolean; accounts: AccountState[] }
+/**
+ * One account for Settings.
+ */
+export type AccountState = { email: string; 
+/**
+ * Unix seconds of the last good read.
+ */
+read_at: number | null; 
+/**
+ * Events today and tomorrow, from the last read.
+ */
+events: number; 
+/**
+ * The last error, if the last read failed.
+ */
+error: string | null; 
+/**
+ * Google wants a new sign-in (in its test mode after 7 days).
+ */
+sign_in_again: boolean }
 /**
  * Whether Sokki may read the calendar.
  */
@@ -2930,7 +2981,12 @@ auto_start_min_talk_s: number;
  * calendar access the person gave (for mail, or with this switch); it
  * never asks by itself.
  */
-reminders_enabled: boolean }
+reminders_enabled: boolean; 
+/**
+ * Google accounts whose calendar Sokki reads directly
+ * (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
+ */
+google_calendars: string[] }
 /**
  * Where a meeting is in its life.
  */

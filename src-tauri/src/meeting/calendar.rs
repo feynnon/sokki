@@ -47,8 +47,18 @@ fn test_file() -> Option<std::path::PathBuf> {
         .map(Into::into)
 }
 
-/// Whether Sokki may read the calendar. Never asks.
+/// Whether Sokki may read a calendar: the Mac's, or a connected Google
+/// account (`gcal_account.rs`). Never asks.
 pub fn access() -> CalendarAccess {
+    match eventkit_access() {
+        CalendarAccess::Allowed => CalendarAccess::Allowed,
+        _ if super::gcal_account::any_connected() => CalendarAccess::Allowed,
+        other => other,
+    }
+}
+
+/// Whether Sokki may read the Mac's calendar (EventKit). Never asks.
+pub fn eventkit_access() -> CalendarAccess {
     if test_file().is_some() {
         return CalendarAccess::Allowed;
     }
@@ -68,11 +78,71 @@ pub fn request() -> CalendarAccess {
         return CalendarAccess::Allowed;
     }
     unsafe { sokki_calendar_request() };
-    access()
+    eventkit_access()
 }
 
-/// The events from `from` to `to` (unix seconds). Empty without access.
+/// The events from `from` to `to` (unix seconds). Empty without access or
+/// when EventKit fails (logged, see [`fetch`]).
 pub fn events(from: f64, to: f64) -> Vec<CalendarEvent> {
+    fetch(from, to).unwrap_or_default()
+}
+
+/// The last calendar failure, so a failure that repeats on every tick is
+/// logged once, and its end too.
+static LAST_ERROR: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+fn note_result(error: Option<&str>) {
+    let mut last = LAST_ERROR.lock().unwrap_or_else(|e| e.into_inner());
+    match (error, last.as_deref()) {
+        (Some(e), Some(l)) if e == l => {}
+        (Some(e), _) => {
+            log::warn!("Calendar unreadable: {e}");
+            *last = Some(e.to_string());
+        }
+        (None, Some(_)) => {
+            log::info!("Calendar readable again");
+            *last = None;
+        }
+        (None, None) => {}
+    }
+}
+
+/// [`events`], telling "no events" from "every calendar failed": the
+/// Mac's calendar (when allowed) and the connected Google accounts
+/// (`gcal_account.rs`), an event in both counted once. On 2026-11-30
+/// EventKit refused every fetch for a day ("too many connections to
+/// calaccessd") and Sokki's log said nothing; now that is a warning.
+pub fn fetch(from: f64, to: f64) -> Result<Vec<CalendarEvent>, String> {
+    let mac = (eventkit_access() == CalendarAccess::Allowed).then(|| fetch_eventkit(from, to));
+    let google = super::gcal_account::events_global(from, to);
+    let mut errors = Vec::new();
+    let mut out: Vec<CalendarEvent> = Vec::new();
+    for source in [google, mac].into_iter().flatten() {
+        match source {
+            Ok(list) => {
+                for e in list {
+                    if !out.iter().any(|o| same_event(o, &e)) {
+                        out.push(e);
+                    }
+                }
+            }
+            Err(e) => errors.push(e),
+        }
+    }
+    if out.is_empty() && !errors.is_empty() {
+        return Err(errors.join("; "));
+    }
+    Ok(out)
+}
+
+/// One event seen through two sources (Google directly and Google through
+/// the Mac's accounts): same start and title.
+fn same_event(a: &CalendarEvent, b: &CalendarEvent) -> bool {
+    a.start as i64 == b.start as i64 && a.title.trim() == b.title.trim()
+}
+
+/// The Mac's calendar alone. Its errors are logged once per change.
+fn fetch_eventkit(from: f64, to: f64) -> Result<Vec<CalendarEvent>, String> {
     let text = match test_file() {
         Some(path) => std::fs::read_to_string(&path).unwrap_or_else(|e| {
             log::warn!("SOKKI_TEST_CALENDAR {}: {e}", path.display());
@@ -80,23 +150,47 @@ pub fn events(from: f64, to: f64) -> Vec<CalendarEvent> {
         }),
         None => take(unsafe { sokki_calendar_events(from, to) }),
     };
-    match serde_json::from_str::<Vec<CalendarEvent>>(&text) {
-        Ok(list) => list
-            .into_iter()
+    let result = parse(&text).map(|list| {
+        list.into_iter()
             .filter(|e| e.end > from && e.start < to)
-            .collect(),
-        Err(e) => {
-            log::warn!("Calendar events unreadable: {e}");
-            Vec::new()
-        }
+            .collect()
+    });
+    note_result(result.as_ref().err().map(String::as_str));
+    result
+}
+
+/// The Swift side's answer: the events, or `{"error": "..."}`.
+fn parse(text: &str) -> Result<Vec<CalendarEvent>, String> {
+    #[derive(serde::Deserialize)]
+    struct Failed {
+        error: String,
     }
+    if let Ok(f) = serde_json::from_str::<Failed>(text) {
+        return Err(f.error);
+    }
+    serde_json::from_str(text).map_err(|e| format!("events unreadable: {e}"))
 }
 
 /// [`events`] for callers that need to tell "no access" from "no events".
 /// Never asks for access.
 pub fn events_between(from: f64, to: f64) -> Result<Vec<CalendarEvent>, String> {
     match access() {
-        CalendarAccess::Allowed => Ok(events(from, to)),
+        CalendarAccess::Allowed => fetch(from, to),
         other => Err(format!("calendar access: {other:?}")),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::parse;
+
+    #[test]
+    fn an_eventkit_failure_is_not_an_empty_calendar() {
+        assert_eq!(parse("[]").unwrap().len(), 0);
+        assert_eq!(
+            parse(r#"{"error":"EventKit returned no calendars"}"#).unwrap_err(),
+            "EventKit returned no calendars"
+        );
+        assert!(parse("nonsense").is_err());
     }
 }

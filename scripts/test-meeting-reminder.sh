@@ -14,6 +14,12 @@
 #   record_screen the same with the screen
 #   close     closes the row; nothing records
 #   settings  the gear: every row goes, Settings would open
+#   google    no Mac calendar; the events come as Google Calendar's
+#             events.list answer (SOKKI_TEST_GCAL, made up): the Meet row
+#             shows (then closed)
+#   calendar_error  the calendar fails first ({"error": …}, as when
+#             EventKit refuses, 2026-11-30): the log says so; once it reads
+#             again the row shows (then closed)
 #
 #   TEST_ID=org.sokki.test.reminder TEST_NAME="Sokki Test Reminder" scripts/test-dictation.sh --build
 #   TEST_ID=org.sokki.test.reminder TEST_NAME="Sokki Test Reminder" scripts/test-meeting-reminder.sh [action …]
@@ -29,7 +35,7 @@ LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
 ACTIONS=("$@")
-[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings)
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings calendar_error google)
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -66,6 +72,21 @@ jq '.settings.onboarding_completed = true
   | .settings.meetings.summary_enabled = false
   | .settings.meetings.reminders_enabled = true' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
+# The same kind of made-up event as Google Calendar's events.list gives it.
+google_events() {
+  local now; now=$(date +%s)
+  jq -n --argjson now "$now" '
+    def t(s): ($now + s | todate);
+    {items: [
+      {summary: "Wochenplanung Herbstaktion", status: "confirmed",
+       start: {dateTime: t(40)}, end: {dateTime: t(1840)},
+       hangoutLink: "https://meet.google.com/abc-defg-hij",
+       attendees: [{email: "mara@example.com", self: true, responseStatus: "accepted"},
+                   {email: "anna@example.com", displayName: "Anna", responseStatus: "accepted"}]},
+      {summary: "Urlaub", start: {date: ($now | strftime("%Y-%m-%d"))}, end: {date: ($now + 86400 | strftime("%Y-%m-%d"))}}
+    ]}'
+}
+
 # Made-up events, relative to now: a Zoom call starting in 40 s with a
 # person, a Meet call at the same time, and an in-person coffee. The row
 # order is by start, then title.
@@ -91,16 +112,32 @@ FAILED=0
 for action in "${ACTIONS[@]}"; do
   quit_test_app
   first=calls; [[ "$action" == record* ]] && first=in_person
-  events "$first" > "$WORK/events.json"
+  click="$action"
+  calendar_env=(--env SOKKI_TEST_CALENDAR="$WORK/events.json")
+  if [[ "$action" == calendar_error ]]; then
+    click=close
+    echo '{"error":"made-up EventKit failure"}' > "$WORK/events.json"
+  elif [[ "$action" == google ]]; then
+    click=close
+    google_events > "$WORK/google.json"
+    calendar_env=(--env SOKKI_TEST_GCAL="$WORK/google.json")
+  else
+    events "$first" > "$WORK/events.json"
+  fi
   : > "$WORK/log.txt"
   tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
   TAILPID=$!
   sleep 1
-  open -g --env SOKKI_TEST_MIC="$WORK/mic.wav" --env SOKKI_TEST_CALENDAR="$WORK/events.json" \
-    --env SOKKI_TEST_REMINDER="$action" --env SOKKI_TEST_MEETING=1 \
+  open -g --env SOKKI_TEST_MIC="$WORK/mic.wav" "${calendar_env[@]}" \
+    --env SOKKI_TEST_REMINDER="$click" --env SOKKI_TEST_MEETING=1 \
     --env SOKKI_TEST_SYSTEM="$WORK/mic.wav" --env SOKKI_TEST_NO_LIVE=1 \
     --env SOKKI_TEST_SCREEN="$WORK/screen.mp4" --env SOKKI_VIDEOS_DIR="$WORK/videos" \
     --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
+  if [[ "$action" == calendar_error ]]; then
+    END=$(( $(date +%s) + 60 ))
+    until grep -q "Meeting reminder: idle, the calendar can't be read" "$WORK/log.txt" || (( $(date +%s) > END )); do sleep 1; done
+    events "$first" > "$WORK/events.json"
+  fi
   END=$(( $(date +%s) + 60 ))
   while (( $(date +%s) < END )); do
     sleep 1
@@ -108,8 +145,9 @@ for action in "${ACTIONS[@]}"; do
   done
   { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
   echo "== $action"
-  grep -E "Meeting reminder|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
+  grep -E "Meeting reminder|Calendar (unreadable|readable)|Google Calendar|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
   ok=1
+  grep -q "Meeting reminder: watcher started" "$WORK/log.txt" || ok=0
   grep -q "Meeting reminder shown: " "$WORK/log.txt" || ok=0
   grep -q "Test mode: reminder done, back on screen: false" "$WORK/log.txt" || ok=0
   case "$action" in
@@ -136,6 +174,16 @@ for action in "${ACTIONS[@]}"; do
     close)
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0
       grep -q "→ recording" "$WORK/log.txt" && ok=0 ;;
+    google)
+      grep -q "Google Calendar: 2 event(s) read" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder shown: 1 row(s): Meet" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0 ;;
+    calendar_error)
+      grep -q "Calendar unreadable: made-up EventKit failure" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: idle, the calendar can't be read" "$WORK/log.txt" || ok=0
+      grep -q "Calendar readable again" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: watching the calendar" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0 ;;
     settings)
       grep -q "Meeting reminder: settings opened" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder: gone" "$WORK/log.txt" || ok=0

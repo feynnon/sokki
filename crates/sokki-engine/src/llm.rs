@@ -447,15 +447,39 @@ pub fn default_cli_model(kind: CliKind) -> &'static str {
     }
 }
 
-/// Where the CLI is: `explicit` if it is a file, else the first match on
-/// Sokki's PATH and in the folders CLIs are usually installed to (an app
-/// started from Finder has none of the shell's PATH).
+/// Where the CLI is: `explicit` if it is a file, else, in this order, the
+/// first match on Sokki's PATH, in the folders CLIs are usually installed
+/// to (an app started from Finder has none of the shell's PATH), what the
+/// person's login shell finds (`$SHELL -lic 'command -v claude'`: nvm,
+/// asdf, custom PATHs), and the CLI the Claude or ChatGPT desktop app ships
+/// with. A found path is remembered until it disappears.
 pub fn find_cli(kind: CliKind, explicit: &str) -> Option<PathBuf> {
     let explicit = explicit.trim();
     if !explicit.is_empty() {
         let p = PathBuf::from(explicit);
         return p.is_file().then_some(p);
     }
+    let mut cache = FOUND.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = cache.get(&kind).filter(|p| is_executable(p)) {
+        return Some(p.clone());
+    }
+    let found = search_cli(kind);
+    match &found {
+        Some(p) => {
+            log::info!("{} found: {}", kind.label(), p.display());
+            cache.insert(kind, p.clone());
+        }
+        None => {
+            cache.remove(&kind);
+        }
+    }
+    found
+}
+
+static FOUND: std::sync::LazyLock<std::sync::Mutex<HashMap<CliKind, PathBuf>>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn search_cli(kind: CliKind) -> Option<PathBuf> {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -466,6 +490,86 @@ pub fn find_cli(kind: CliKind, explicit: &str) -> Option<PathBuf> {
     dirs.into_iter()
         .map(|d| d.join(kind.binary()))
         .find(|p| is_executable(p))
+        .or_else(|| login_shell_finds(kind.binary()))
+        .or_else(|| app_bundled_cli(kind, &home))
+}
+
+/// What the person's login shell finds for `name`, asked with a 5-second
+/// limit (a slow shell profile must not hang Sokki).
+fn login_shell_finds(name: &str) -> Option<PathBuf> {
+    let shell = std::env::var("SHELL")
+        .ok()
+        .filter(|s| !s.is_empty())
+        .unwrap_or_else(|| "/bin/zsh".into());
+    let mut child = std::process::Command::new(shell)
+        .args(["-lic", &format!("command -v {name}")])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::null())
+        .spawn()
+        .ok()?;
+    let started = std::time::Instant::now();
+    loop {
+        match child.try_wait() {
+            Ok(Some(_)) => break,
+            Ok(None) if started.elapsed() < Duration::from_secs(5) => {
+                std::thread::sleep(Duration::from_millis(30))
+            }
+            _ => {
+                let _ = child.kill();
+                let _ = child.wait();
+                return None;
+            }
+        }
+    }
+    let mut out = String::new();
+    use std::io::Read;
+    child.stdout.take()?.read_to_string(&mut out).ok()?;
+    out.lines()
+        .map(str::trim)
+        .filter(|l| l.starts_with('/'))
+        .map(PathBuf::from)
+        .find(|p| is_executable(p))
+}
+
+/// The CLI a desktop app brings along: the Claude app keeps Claude Code
+/// under Application Support (one folder per version, the newest wins), the
+/// ChatGPT app ships `codex` in its bundle.
+fn app_bundled_cli(kind: CliKind, home: &std::path::Path) -> Option<PathBuf> {
+    match kind {
+        CliKind::Claude => {
+            let root = home.join("Library/Application Support/Claude/claude-code");
+            let mut versions: Vec<PathBuf> = std::fs::read_dir(root)
+                .ok()?
+                .flatten()
+                .map(|e| e.path())
+                .collect();
+            // "2.1.10" after "2.1.9": compare the numbers, not the text.
+            let key = |p: &PathBuf| -> Vec<u64> {
+                p.file_name()
+                    .and_then(|n| n.to_str())
+                    .unwrap_or("")
+                    .split('.')
+                    .map(|x| x.parse().unwrap_or(0))
+                    .collect()
+            };
+            versions.sort_by_key(key);
+            versions.into_iter().rev().find_map(|v| {
+                std::fs::read_dir(v)
+                    .ok()?
+                    .flatten()
+                    .map(|e| e.path().join("claude.app/Contents/MacOS/claude"))
+                    .find(|p| is_executable(p))
+            })
+        }
+        CliKind::Codex => [
+            "/Applications/ChatGPT.app/Contents/Resources/codex-cli/bin/codex",
+            "/Applications/Codex.app/Contents/Resources/codex",
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .find(|p| is_executable(p)),
+    }
 }
 
 fn is_executable(p: &std::path::Path) -> bool {
@@ -488,6 +592,29 @@ pub struct FoundCli {
     pub path: String,
     /// Signed in, asked without spending tokens; `None`: couldn't ask.
     pub logged_in: Option<bool>,
+}
+
+/// Looks for the CLIs once in the background at startup, so the first job
+/// and the settings page find them at once; logs what it found.
+pub fn find_clis_in_background() {
+    std::thread::spawn(|| {
+        let found = found_clis();
+        if found.is_empty() {
+            log::info!("No Claude Code or Codex CLI found");
+        }
+        for c in found {
+            log::info!(
+                "CLI {} at {} ({})",
+                c.provider,
+                c.path,
+                match c.logged_in {
+                    Some(true) => "signed in",
+                    Some(false) => "signed out",
+                    None => "login state unknown",
+                }
+            );
+        }
+    });
 }
 
 /// The CLIs installed here, each with its login state. Takes about a
@@ -1749,5 +1876,23 @@ mod tests {
         assert_eq!(title, "Fake meeting about the test");
         assert!(!fell_back);
         assert_eq!(SUCCEEDED.load(std::sync::atomic::Ordering::SeqCst), 1);
+    }
+    #[test]
+    fn the_claude_apps_own_cli_is_found_newest_version_first() {
+        use std::os::unix::fs::PermissionsExt;
+        let home = std::env::temp_dir().join(format!("sokki-bundle-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&home);
+        let root = home.join("Library/Application Support/Claude/claude-code");
+        for v in ["2.1.9", "2.1.10"] {
+            let bin = root.join(v).join("abc123").join("claude.app/Contents/MacOS/claude");
+            std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
+            std::fs::write(&bin, "#!/bin/sh\n").unwrap();
+            std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        let found = app_bundled_cli(CliKind::Claude, &home).unwrap();
+        assert!(found.ends_with("claude.app/Contents/MacOS/claude"), "{found:?}");
+        assert!(found.to_string_lossy().contains("/2.1.10/"), "{found:?}");
+        assert!(app_bundled_cli(CliKind::Claude, &home.join("nothing")).is_none());
+        let _ = std::fs::remove_dir_all(home);
     }
 }

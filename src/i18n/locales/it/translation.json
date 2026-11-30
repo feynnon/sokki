@@ -280,7 +280,10 @@
       "where": "Scegline uno più tardi in Modelli → Modello linguistico.",
       "notNow": "Non ora",
       "downloadAnyway": "Scarica comunque",
-      "retry": "Riprova"
+      "retry": "Riprova",
+      "cliFound": "Trovato su questo Mac",
+      "cliLine": "Il tuo abbonamento {{account}}. Circa due volte più veloce; la trascrizione va a {{vendor}}.",
+      "noDownload": "Nessun download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Avvia Ollama",
       "modelMissing": "Non ancora scaricato ({{size}}).",
       "download": "Scarica",
-      "downloading": "Download… {{pct}}%"
+      "downloading": "Download… {{pct}}%",
+      "cli": {
+        "section": "Con il tuo abbonamento · trovato su questo Mac",
+        "claudeLine": "Il tuo abbonamento Claude. Invia la trascrizione ad Anthropic.",
+        "codexLine": "Il tuo abbonamento ChatGPT. Invia la trascrizione a OpenAI.",
+        "signedIn": "Connesso",
+        "signedOut": "Disconnesso",
+        "consentTitle": "Le trascrizioni andranno a {{vendor}}",
+        "consentAccount": "Con il tuo account {{account}}. Se {{vendor}} le conserva o le usa per l’addestramento dipende dalle tue impostazioni {{account}}.",
+        "consentLocal": "Sokki non legge mai il tuo accesso. Le registrazioni restano su questo Mac; esce solo il testo.",
+        "consentFallback": "Se {{account}} non risponde o raggiunge il limite, continua Gemma su questo Mac.",
+        "use": "Usa {{account}}",
+        "model": "Modello",
+        "opus": "Opus · più preciso",
+        "sonnet": "Sonnet · più veloce",
+        "default": "Predefinito di Codex",
+        "uses": "Scrive riassunti e titoli, poi anche risposte e analisi. Le dettature restano su questo Mac.",
+        "ready": "Pronto. Le trascrizioni vanno a {{vendor}}.",
+        "signedOutLine": "{{name}} è disconnesso. Finché non accedi, scrive Gemma su questo Mac.",
+        "signIn": "Accedi nel Terminale",
+        "missing": "{{name}} non è più su questo Mac. Scrive Gemma su questo Mac."
+      }
     },
     "renameSpeaker": "Rinomina interlocutore",
     "newName": "Nome",

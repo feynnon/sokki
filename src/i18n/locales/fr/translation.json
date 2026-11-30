@@ -280,7 +280,10 @@
       "where": "Choisissez-en un plus tard dans Modèles → Modèle de langage.",
       "notNow": "Pas maintenant",
       "downloadAnyway": "Télécharger quand même",
-      "retry": "Réessayer"
+      "retry": "Réessayer",
+      "cliFound": "Trouvé sur ce Mac",
+      "cliLine": "Votre abonnement {{account}}. Environ deux fois plus rapide ; la transcription va à {{vendor}}.",
+      "noDownload": "Aucun téléchargement"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Lancer Ollama",
       "modelMissing": "Pas encore téléchargé ({{size}}).",
       "download": "Télécharger",
-      "downloading": "Téléchargement… {{pct}} %"
+      "downloading": "Téléchargement… {{pct}} %",
+      "cli": {
+        "section": "Avec votre abonnement · trouvé sur ce Mac",
+        "claudeLine": "Votre abonnement Claude. Envoie la transcription à Anthropic.",
+        "codexLine": "Votre abonnement ChatGPT. Envoie la transcription à OpenAI.",
+        "signedIn": "Connecté",
+        "signedOut": "Déconnecté",
+        "consentTitle": "Vos transcriptions iront alors à {{vendor}}",
+        "consentAccount": "Sous votre compte {{account}}. Leur conservation et leur usage pour l’entraînement dépendent de vos réglages {{account}}.",
+        "consentLocal": "Sokki ne lit jamais votre connexion. Les enregistrements restent sur ce Mac ; seul le texte part.",
+        "consentFallback": "Si {{account}} échoue ou atteint sa limite, Gemma prend le relais sur ce Mac.",
+        "use": "Utiliser {{account}}",
+        "model": "Modèle",
+        "opus": "Opus · plus précis",
+        "sonnet": "Sonnet · plus rapide",
+        "default": "Codex par défaut",
+        "uses": "Écrit résumés et titres, puis vos réponses et analyses. Les dictées restent sur ce Mac.",
+        "ready": "Prêt. Les transcriptions vont à {{vendor}}.",
+        "signedOutLine": "{{name}} est déconnecté. Tant que vous ne vous reconnectez pas, Gemma écrit sur ce Mac.",
+        "signIn": "Se connecter dans le Terminal",
+        "missing": "{{name}} n’est plus sur ce Mac. Gemma écrit sur ce Mac."
+      }
     },
     "renameSpeaker": "Renommer l’intervenant",
     "newName": "Nom",

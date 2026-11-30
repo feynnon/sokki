@@ -1,6 +1,13 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { AlertTriangle, Check, KeyRound, Server, Sparkles } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  Cloud,
+  KeyRound,
+  Server,
+  Sparkles,
+} from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Button } from "../../ui/Button";
 import { ProgressLine } from "../../shared/ProgressLine";
@@ -10,6 +17,13 @@ import {
   BUILTIN_MODEL,
   LANGUAGE_MODELS,
 } from "../../settings/models/LanguageModels";
+import {
+  CLI_INFO,
+  CliConsentList,
+  useFoundClis,
+} from "../../settings/models/CliModels";
+import { commands } from "@/bindings";
+import { useSettings } from "@/hooks/useSettings";
 import {
   SUMMARY_DOWNLOAD_BYTES,
   SUMMARY_NEEDS_BYTES,
@@ -46,6 +60,29 @@ export const Summary: React.FC<SummaryProps> = ({
   const none = state === "unavailable";
   const size = gigabytes(SUMMARY_DOWNLOAD_BYTES, lang);
   const needs = gigabytes(SUMMARY_NEEDS_BYTES, lang);
+  const { settings, refreshSettings } = useSettings();
+  // A signed-in Claude Code or Codex on this Mac is offered next to Gemma
+  // (Robin, 30.11.: "beim Onboarding schon gewählt"). Gemma stays picked
+  // until the person picks the CLI.
+  const { found } = useFoundClis();
+  const cli = preview
+    ? null
+    : (found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
+      found?.find((c) => c.logged_in));
+  const [pickCli, setPickCli] = React.useState(false);
+  const useCliAndGo = async () => {
+    const m = settings?.meetings;
+    if (m && cli) {
+      await commands.setMeetingSettings({
+        ...m,
+        summary_enabled: true,
+        llm_provider: cli.provider,
+        cli_model: "",
+      });
+      await refreshSettings();
+    }
+    onContinue();
+  };
 
   const downloadAndGo = () => {
     void model.start();
@@ -110,9 +147,10 @@ export const Summary: React.FC<SummaryProps> = ({
 
   const card = (
     <div
+      onClick={() => setPickCli(false)}
       className={`flex w-full flex-col rounded-panel border-[1.5px] bg-background px-5 py-4 text-start text-small ${
-        small || none ? "border-line" : "border-plum-pick"
-      }`}
+        small || none || pickCli ? "border-line" : "border-plum-pick"
+      } ${cli ? "cursor-pointer" : ""}`}
     >
       <span className="flex items-center gap-[12px]">
         <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-logo-primary/20 text-logo-primary">
@@ -130,7 +168,9 @@ export const Summary: React.FC<SummaryProps> = ({
           </span>
         )}
       </span>
-      <span className="mt-[14px] grid grid-cols-[minmax(84px,max-content)_1fr] items-baseline gap-x-[12px] gap-y-[8px] border-t border-line pt-[12px]">
+      <span
+        className={`mt-[14px] grid grid-cols-[minmax(84px,max-content)_1fr] items-baseline gap-x-[12px] gap-y-[8px] border-t border-line pt-[12px] ${pickCli ? "hidden" : ""}`}
+      >
         <span className="text-ink-2">
           {t("onboarding.summary.memoryLabel")}
         </span>
@@ -154,7 +194,56 @@ export const Summary: React.FC<SummaryProps> = ({
         <span className="text-ink-2">{t("onboarding.summary.notesLabel")}</span>
         <span>{t("onboarding.summary.notesWhen")}</span>
       </span>
-      {line}
+      {!pickCli && line}
+    </div>
+  );
+
+  /* ---------------- the person's own CLI ---------------- */
+
+  const info = cli ? CLI_INFO[cli.provider] : null;
+  const cliCard = cli && info && (
+    <div
+      role="button"
+      tabIndex={0}
+      aria-pressed={pickCli}
+      onClick={() => setPickCli(true)}
+      onKeyDown={(e) => {
+        if (e.key === " ") {
+          e.preventDefault();
+          setPickCli(true);
+        }
+      }}
+      className={`mt-[10px] flex w-full cursor-pointer flex-col rounded-panel border-[1.5px] bg-background px-5 py-4 text-start text-small focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
+        pickCli ? "border-plum-pick" : "border-line"
+      }`}
+    >
+      <span className="flex items-center gap-[12px]">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-wash text-logo-primary">
+          <Cloud size={20} aria-hidden="true" />
+        </span>
+        <span className="flex min-w-0 flex-col">
+          <span className="flex flex-wrap items-center gap-[8px] font-display text-name font-[650] leading-[1.2] tracking-[-0.01em]">
+            {info.name}
+            <span className="rounded-full border border-logo-primary/50 px-[7px] font-sans text-[11px] font-medium text-logo-primary">
+              {t("onboarding.summary.cliFound")}
+            </span>
+          </span>
+          <span className="text-ink-2">
+            {t("onboarding.summary.cliLine", {
+              account: info.account,
+              vendor: info.vendor,
+            })}
+          </span>
+        </span>
+        <span className="ms-auto self-start whitespace-nowrap text-label text-ink-3">
+          {t("onboarding.summary.noDownload")}
+        </span>
+      </span>
+      {pickCli && (
+        <span className="mt-[12px] block border-t border-line pt-[12px]">
+          <CliConsentList provider={cli.provider} />
+        </span>
+      )}
     </div>
   );
 
@@ -233,7 +322,22 @@ export const Summary: React.FC<SummaryProps> = ({
       {t("onboarding.summary.notNow")}
     </Button>
   );
-  if (state === "ready" || state === "downloading") {
+  if (pickCli && info) {
+    hint = "";
+    primary = (
+      <span className="flex items-center gap-[8px]">
+        {notNow}
+        <Button
+          variant="primary"
+          size="lg"
+          onClick={() => void useCliAndGo()}
+          className="whitespace-nowrap"
+        >
+          {t("meetings.lm.cli.use", { account: info.account })}
+        </Button>
+      </span>
+    );
+  } else if (state === "ready" || state === "downloading") {
     primary = go(t("onboarding.shell.continue"));
   } else if (small || none) {
     primary = (
@@ -283,6 +387,7 @@ export const Summary: React.FC<SummaryProps> = ({
       >
         <div className="mx-auto flex w-full max-w-[520px] flex-col">
           {card}
+          {cliCard}
           {others}
         </div>
       </ScreenMain>

@@ -25,8 +25,8 @@ learns the option exists, the opt-in, model and task choice, the failed or signe
   user" from running "the unmodified Claude Code binary with their own Claude subscription". Sokki
   stays on the end-user side (below). Gemini CLI is out: its free Google login ended 18 Jun 2026.
 - **Built:** provider kinds `claude_cli` and `codex_cli` next to `builtin`, `local` and the API-key
-  providers; fallback to Gemma with a notice; a fake CLI for the tests. No settings UI yet: four
-  designs wait for Robin on the canvas.
+  providers; fallback to Gemma with a notice; a fake CLI for the tests. UI (Robin picked A and D):
+  a group "Mit deinem Abo" in Models › Language model, and the CLI next to Gemma in setup.
 
 ## How T3 Code drives the CLIs
 
@@ -94,8 +94,15 @@ meeting records runs the CLI under `taskpolicy -b` (macOS background band).
 A Mac app started from Finder has `PATH=/usr/bin:/bin:/usr/sbin:/sbin`. Sokki looks on its PATH and
 then in `~/.local/bin` (Claude Code's installer), `~/.claude/local`, `/opt/homebrew/bin`,
 `/usr/local/bin`, `~/.npm-global/bin`, `~/.bun/bin`, `~/.volta/bin`, mise and asdf shims,
-`~/Library/pnpm`, `~/.cargo/bin` and every `~/.nvm/versions/node/*/bin` (`find_cli`). A path can be
-set by hand (`meetings.cli_path`).
+`~/Library/pnpm`, `~/.cargo/bin` and every `~/.nvm/versions/node/*/bin`; then it asks the person's
+login shell (`$SHELL -lic 'command -v claude'`, 5 s limit; 0.2 s here), which covers nvm, asdf and
+any PATH set in a shell profile; last the CLI a desktop app ships: the Claude app keeps Claude Code
+under `~/Library/Application Support/Claude/claude-code/<version>/` (newest version by number), the
+ChatGPT app has `codex` in its bundle (`Contents/Resources/codex-cli/bin/codex`). Found paths are
+remembered while they exist; the search runs once at startup in the background and logs what it
+found. Checked with a Finder-like environment (`env -i PATH=/usr/bin:/bin`,
+`crates/sokki-engine/examples/find_clis.rs`): both CLIs and their login state in 0.6 s. A path can
+be set by hand (`meetings.cli_path`).
 
 ### Signed in? Without spending tokens
 
@@ -213,13 +220,34 @@ meeting against 19).
   garbage) without tokens; `crates/meeting-core/tests/cli_fake.rs` (flags, stdin only, each
   failure, timeout) and the `llm.rs` tests (status, events, background band).
 
-## Designs (canvas, page "Offen", 30 Nov)
+## Designs (30 Nov)
 
-A: a group "Mit deinem Abo" in Modelle › Sprachmodell, consent inline under the row. B: a one-time
-card on "Deine Daten", then a dialog with a four-line comparison. C: a line under every summary
-("Von Gemma · 31 s", "Mit deinem Claude-Abo: etwa 16 s") and a per-task table. D: a choice in the
-setup step "Notizen für deine Meetings", the failed state in the footer. Each in four states:
-discover, consent, model and tasks, signed out. Recommendation: A. Waiting for Robin's pick.
+Four versions on the canvas, each in four states (discover, consent, model and tasks, signed out):
+A, a group "Mit deinem Abo" in Modelle › Sprachmodell with the consent under the row; B, a one-time
+card on "Deine Daten", then a dialog with a four-line comparison; C, a line under every summary
+("Von Gemma · 31 s", "Mit deinem Claude-Abo: etwa 16 s") and a per-task table; D, a choice in the
+setup step "Notizen für deine Meetings", the failed state in the footer.
+
+**Picked (Robin, 30 Nov):** "A, generell, zum managen. Und D, damit das beim onboarding schon
+gewählt werden kann." Built: A's group, consent, model choice (Opus / Sonnet; Codex: its default)
+and signed-out state with "Im Terminal anmelden" (opens Terminal with `claude auth login` or
+`codex login`; the person signs in through the vendor's flow). D's setup card, offered only for a
+signed-in CLI, Gemma stays preselected; picking the CLI skips the 5.1 GB download.
+
+**Dropped, and why:**
+- B (hint card + dialog): advertises another vendor on the start page and adds a dialog; A and D
+  already reach people where they choose a model.
+- C (offer under every summary, per-task table): the most control, but the page becomes a table;
+  per-task choice has no consumer yet (ask and analytics aren't built), so one provider for all
+  jobs stays. The task list shows as one line ("Schreibt Zusammenfassungen und Titel, später auch
+  Antworten und Auswertungen. Diktate bleiben auf diesem Mac.").
+- D's footer state: the footer is full; the notice and the row in Models carry the failure instead.
+- A's dot on "Modelle" until the page was opened once: not built, D covers discovery for new users.
+
+**Tested end to end** in Sokki Test (`LLM_PROVIDER=claude_cli scripts/test-meeting.sh`, a made-up
+46-second call spoken by `say`): Claude Code (Opus) wrote the summary in 7.9 s, the meeting was
+done 13.8 s after the stop. With the fake CLI signed out: the built-in model took over (15.4 s);
+with the fake at its limit: the same, and the notice `CliLimitReached` was raised.
 
 ## Sources
 

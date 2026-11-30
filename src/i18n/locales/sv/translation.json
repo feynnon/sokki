@@ -280,7 +280,10 @@
       "where": "Välj en senare under Modeller → Språkmodell.",
       "notNow": "Inte nu",
       "downloadAnyway": "Ladda ner ändå",
-      "retry": "Försök igen"
+      "retry": "Försök igen",
+      "cliFound": "Hittat på den här Macen",
+      "cliLine": "Ditt {{account}}-abonnemang. Ungefär dubbelt så snabbt; transkriptet går till {{vendor}}.",
+      "noDownload": "Ingen nedladdning"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Starta Ollama",
       "modelMissing": "Inte nedladdad än ({{size}}).",
       "download": "Ladda ner",
-      "downloading": "Laddar ner… {{pct}} %"
+      "downloading": "Laddar ner… {{pct}} %",
+      "cli": {
+        "section": "Med ditt abonnemang · hittat på den här Macen",
+        "claudeLine": "Ditt Claude-abonnemang. Skickar transkriptet till Anthropic.",
+        "codexLine": "Ditt ChatGPT-abonnemang. Skickar transkriptet till OpenAI.",
+        "signedIn": "Inloggad",
+        "signedOut": "Utloggad",
+        "consentTitle": "Dina transkript går då till {{vendor}}",
+        "consentAccount": "Under ditt {{account}}-konto. Om {{vendor}} sparar dem eller tränar på dem styr du i dina {{account}}-inställningar.",
+        "consentLocal": "Sokki läser aldrig din inloggning. Inspelningar stannar på den här Macen; bara text skickas.",
+        "consentFallback": "Om {{account}} fallerar eller når sin gräns tar Gemma över på den här Macen.",
+        "use": "Använd {{account}}",
+        "model": "Modell",
+        "opus": "Opus · noggrannare",
+        "sonnet": "Sonnet · snabbare",
+        "default": "Codex standard",
+        "uses": "Skriver sammanfattningar och titlar, senare även svar och analyser. Dikteringar stannar på den här Macen.",
+        "ready": "Klart. Transkript går till {{vendor}}.",
+        "signedOutLine": "{{name}} är utloggad. Tills du loggar in skriver Gemma på den här Macen.",
+        "signIn": "Logga in i Terminal",
+        "missing": "{{name}} finns inte längre på den här Macen. Gemma skriver på den här Macen."
+      }
     },
     "renameSpeaker": "Byt namn på talare",
     "newName": "Namn",

@@ -280,7 +280,10 @@
       "where": "あとで「モデル → 言語モデル」で選べます。",
       "notNow": "今はしない",
       "downloadAnyway": "それでもダウンロード",
-      "retry": "再試行"
+      "retry": "再試行",
+      "cliFound": "この Mac で見つかりました",
+      "cliLine": "あなたの {{account}} サブスクリプション。約 2 倍速く、文字起こしは {{vendor}} に送られます。",
+      "noDownload": "ダウンロード不要"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama を起動",
       "modelMissing": "まだダウンロードされていません（{{size}}）。",
       "download": "ダウンロード",
-      "downloading": "ダウンロード中… {{pct}}%"
+      "downloading": "ダウンロード中… {{pct}}%",
+      "cli": {
+        "section": "あなたのサブスクリプション · この Mac で見つかりました",
+        "claudeLine": "あなたの Claude サブスクリプション。文字起こしを Anthropic に送ります。",
+        "codexLine": "あなたの ChatGPT サブスクリプション。文字起こしを OpenAI に送ります。",
+        "signedIn": "サインイン済み",
+        "signedOut": "サインアウト",
+        "consentTitle": "文字起こしは {{vendor}} に送られます",
+        "consentAccount": "あなたの {{account}} アカウントで送られます。{{vendor}} が保存や学習に使うかは {{account}} の設定で決まります。",
+        "consentLocal": "Sokki はサインイン情報を読みません。録音はこの Mac に残り、送られるのはテキストだけです。",
+        "consentFallback": "{{account}} が失敗したり上限に達したりしたら、この Mac の Gemma が引き継ぎます。",
+        "use": "{{account}} を使う",
+        "model": "モデル",
+        "opus": "Opus · より正確",
+        "sonnet": "Sonnet · より速い",
+        "default": "Codex の標準",
+        "uses": "要約とタイトルを書き、のちに回答と分析も行います。音声入力はこの Mac に残ります。",
+        "ready": "準備完了。文字起こしは {{vendor}} に送られます。",
+        "signedOutLine": "{{name}} はサインアウトしています。サインインするまで、この Mac の Gemma が書きます。",
+        "signIn": "ターミナルでサインイン",
+        "missing": "{{name}} はもうこの Mac にありません。この Mac の Gemma が書きます。"
+      }
     },
     "renameSpeaker": "話者の名前を変更",
     "newName": "名前",

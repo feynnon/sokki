@@ -1588,6 +1588,19 @@ async findLlmClis() : Promise<Result<FoundLlmCli[], string>> {
 }
 },
 /**
+ * Opens Terminal with the CLI's own sign-in (`claude auth login`,
+ * `codex login`): the person signs in through the vendor's flow; Sokki
+ * never sees the login. The one window this opens is the click's result.
+ */
+async openCliLogin(provider: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("open_cli_login", { provider }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts Ollama when it is installed but not running.
  */
 async startOllama() : Promise<Result<null, string>> {

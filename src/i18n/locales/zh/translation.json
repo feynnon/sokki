@@ -280,7 +280,10 @@
       "where": "稍后可在“模型 → 语言模型”中选择。",
       "notNow": "以后再说",
       "downloadAnyway": "仍然下载",
-      "retry": "重试"
+      "retry": "重试",
+      "cliFound": "在这台 Mac 上找到",
+      "cliLine": "你的 {{account}} 订阅。约快一倍；转写发送给 {{vendor}}。",
+      "noDownload": "无需下载"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "启动 Ollama",
       "modelMissing": "尚未下载（{{size}}）。",
       "download": "下载",
-      "downloading": "正在下载… {{pct}}%"
+      "downloading": "正在下载… {{pct}}%",
+      "cli": {
+        "section": "使用你的订阅 · 在这台 Mac 上找到",
+        "claudeLine": "你的 Claude 订阅。会把转写发送给 Anthropic。",
+        "codexLine": "你的 ChatGPT 订阅。会把转写发送给 OpenAI。",
+        "signedIn": "已登录",
+        "signedOut": "已退出",
+        "consentTitle": "你的转写将发送给 {{vendor}}",
+        "consentAccount": "使用你的 {{account}} 账号。{{vendor}} 是否保留或用于训练，由你的 {{account}} 设置决定。",
+        "consentLocal": "Sokki 从不读取你的登录信息。录音留在这台 Mac 上，只有文字会发出。",
+        "consentFallback": "如果 {{account}} 出错或达到上限，这台 Mac 上的 Gemma 会接手。",
+        "use": "使用 {{account}}",
+        "model": "模型",
+        "opus": "Opus · 更准确",
+        "sonnet": "Sonnet · 更快",
+        "default": "Codex 默认",
+        "uses": "撰写摘要和标题，之后还有回答和分析。听写留在这台 Mac 上。",
+        "ready": "就绪。转写发送给 {{vendor}}。",
+        "signedOutLine": "{{name}} 已退出登录。在你登录前，由这台 Mac 上的 Gemma 撰写。",
+        "signIn": "在终端中登录",
+        "missing": "{{name}} 已不在这台 Mac 上。由这台 Mac 上的 Gemma 撰写。"
+      }
     },
     "renameSpeaker": "重命名发言者",
     "newName": "姓名",

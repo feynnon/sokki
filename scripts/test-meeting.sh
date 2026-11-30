@@ -84,6 +84,13 @@
 #                                                      # mail to MAIL_TO only. Your own address only;
 #                                                      # needs an account in Apple Mail and asks once
 #                                                      # whether Sokki Test may control Mail.
+#   LLM_PROVIDER=claude_cli scripts/test-meeting.sh ... # the summary by the person's own CLI
+#                                                     # (claude_cli or codex_cli; CLI_MODEL=sonnet);
+#                                                     # spends a few tokens of that subscription.
+#                                                     # Gemma is linked in for the fallback.
+#   LLM_PROVIDER=claude_cli CLI_PATH=/tmp/x/claude ... # a fake CLI instead (scripts/fake-llm-cli,
+#                                                     # copied as claude, with its fake-cli-mode
+#                                                     # file: ok, logged_out, limit, hang): no tokens
 #
 # Real recordings stay outside the repository: convert them to WAV in a
 # temporary folder (ffmpeg -i mic.flac -ar 16000 -ac 1 mic.wav).
@@ -137,7 +144,8 @@ if [[ -n "${SLACK_FAKE:-}" ]]; then
 fi
 mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
-jq --arg notes "$WORK/notes" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" '.settings.onboarding_completed = true
+jq --arg notes "$WORK/notes" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" \
+  --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
   | .settings.update_checks_enabled = false
@@ -145,7 +153,8 @@ jq --arg notes "$WORK/notes" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --
   | .settings.meetings.detection_enabled = false
   | .settings.meetings.phone_link_enabled = false
   | .settings.meetings.correction_enabled = false
-  | .settings.meetings.summary_enabled = ($title != "" or $mail != "" or $dry != "")
+  | .settings.meetings.summary_enabled = ($title != "" or $mail != "" or $dry != "" or $llm != "")
+  | (if $llm != "" then .settings.meetings.llm_provider = $llm | .settings.meetings.cli_model = $climodel | .settings.meetings.cli_path = $clipath else . end)
   | .settings.meetings.mail_notes_auto = ($mail != "")
   | .settings.meetings.chat_notice_enabled = ($chat != "")
   | .settings.meetings.slack_post_huddles = ($slack != "")
@@ -157,7 +166,7 @@ if [[ -n "${SLACK:-}" ]]; then
   # older test builds working.
   SLACK_ID="$(sed -n 's/^Client ID: `\(.*\)`$/\1/p' "$(dirname "$0")/../crates/sokki-slack/SLACK_APP.md")"
 fi
-if [[ -n "${TITLE_AFTER:-}" || -n "${MAIL_TO:-}" || -n "${MAIL_DRY:-}" ]]; then
+if [[ -n "${TITLE_AFTER:-}" || -n "${MAIL_TO:-}" || -n "${MAIL_DRY:-}" || -n "${LLM_PROVIDER:-}" ]]; then
   # Sokki's downloaded language model (Gemma 4 E4B and its draft model),
   # linked, not copied.
   REAL_LLM="$HOME/Library/Application Support/$REAL_ID/meeting-models/llm"
@@ -218,7 +227,7 @@ sleep 1
 [[ -n "${KEEP_MEETINGS:-}" ]] || rm -rf "$DATA/meetings"
 # Follow the log across rotation (a long meeting fills it several times).
 EVENTS="$WORK/events.txt"
-PATTERN="became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|ERROR|WARN"
+PATTERN="became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |ERROR|WARN"
 # One process, so the trap ends it and nothing outlives the script.
 tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
 TAILPID=$!

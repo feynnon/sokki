@@ -280,7 +280,10 @@
       "where": "Kies er later een via Modellen → Taalmodel.",
       "notNow": "Niet nu",
       "downloadAnyway": "Toch downloaden",
-      "retry": "Opnieuw proberen"
+      "retry": "Opnieuw proberen",
+      "cliFound": "Gevonden op deze Mac",
+      "cliLine": "Je {{account}}-abonnement. Ongeveer twee keer zo snel; het transcript gaat naar {{vendor}}.",
+      "noDownload": "Geen download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama starten",
       "modelMissing": "Nog niet gedownload ({{size}}).",
       "download": "Downloaden",
-      "downloading": "Downloaden… {{pct}}%"
+      "downloading": "Downloaden… {{pct}}%",
+      "cli": {
+        "section": "Met je abonnement · gevonden op deze Mac",
+        "claudeLine": "Je Claude-abonnement. Stuurt het transcript naar Anthropic.",
+        "codexLine": "Je ChatGPT-abonnement. Stuurt het transcript naar OpenAI.",
+        "signedIn": "Ingelogd",
+        "signedOut": "Afgemeld",
+        "consentTitle": "Je transcripten gaan dan naar {{vendor}}",
+        "consentAccount": "Onder je {{account}}-account. Of {{vendor}} ze bewaart of ermee traint, regel je in je {{account}}-instellingen.",
+        "consentLocal": "Sokki leest je login nooit. Opnames blijven op deze Mac; alleen tekst gaat eruit.",
+        "consentFallback": "Als {{account}} faalt of de limiet bereikt, neemt Gemma op deze Mac het over.",
+        "use": "{{account}} gebruiken",
+        "model": "Model",
+        "opus": "Opus · nauwkeuriger",
+        "sonnet": "Sonnet · sneller",
+        "default": "Codex-standaard",
+        "uses": "Schrijft samenvattingen en titels, later ook antwoorden en analyses. Dictaten blijven op deze Mac.",
+        "ready": "Klaar. Transcripten gaan naar {{vendor}}.",
+        "signedOutLine": "{{name}} is afgemeld. Tot je inlogt, schrijft Gemma op deze Mac.",
+        "signIn": "Inloggen in Terminal",
+        "missing": "{{name}} staat niet meer op deze Mac. Gemma schrijft op deze Mac."
+      }
     },
     "renameSpeaker": "Spreker hernoemen",
     "newName": "Naam",

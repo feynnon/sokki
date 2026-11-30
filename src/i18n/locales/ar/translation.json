@@ -280,7 +280,10 @@
       "where": "اختر واحدًا لاحقًا من النماذج → النموذج اللغوي.",
       "notNow": "ليس الآن",
       "downloadAnyway": "التنزيل على أي حال",
-      "retry": "إعادة المحاولة"
+      "retry": "إعادة المحاولة",
+      "cliFound": "موجود على هذا الـMac",
+      "cliLine": "اشتراكك في {{account}}. أسرع بنحو الضعف؛ يذهب النص إلى {{vendor}}.",
+      "noDownload": "لا تنزيل"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "تشغيل Ollama",
       "modelMissing": "لم يُنزَّل بعد ({{size}}).",
       "download": "تنزيل",
-      "downloading": "جارٍ التنزيل… {{pct}}%"
+      "downloading": "جارٍ التنزيل… {{pct}}%",
+      "cli": {
+        "section": "باشتراكك · موجود على هذا الـMac",
+        "claudeLine": "اشتراكك في Claude. يرسل النص إلى Anthropic.",
+        "codexLine": "اشتراكك في ChatGPT. يرسل النص إلى OpenAI.",
+        "signedIn": "مسجّل الدخول",
+        "signedOut": "مسجّل الخروج",
+        "consentTitle": "ستذهب نصوصك حينها إلى {{vendor}}",
+        "consentAccount": "تحت حسابك في {{account}}. احتفاظ {{vendor}} بها أو التدريب عليها تحدده إعدادات {{account}}.",
+        "consentLocal": "لا يقرأ Sokki تسجيل دخولك أبدًا. تبقى التسجيلات على هذا الـMac؛ يخرج النص فقط.",
+        "consentFallback": "إذا تعطل {{account}} أو بلغ حده، يتابع Gemma على هذا الـMac.",
+        "use": "استخدم {{account}}",
+        "model": "النموذج",
+        "opus": "Opus · أدق",
+        "sonnet": "Sonnet · أسرع",
+        "default": "الافتراضي في Codex",
+        "uses": "يكتب الملخصات والعناوين، ولاحقًا الإجابات والتحليلات. تبقى الإملاءات على هذا الـMac.",
+        "ready": "جاهز. تذهب النصوص إلى {{vendor}}.",
+        "signedOutLine": "{{name}} مسجّل الخروج. حتى تسجّل الدخول، يكتب Gemma على هذا الـMac.",
+        "signIn": "سجّل الدخول في Terminal",
+        "missing": "{{name}} لم يعد على هذا الـMac. يكتب Gemma على هذا الـMac."
+      }
     },
     "renameSpeaker": "إعادة تسمية المتحدث",
     "newName": "الاسم",

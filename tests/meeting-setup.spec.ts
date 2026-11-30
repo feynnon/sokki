@@ -33,6 +33,8 @@ type Scenario = {
   gmail?: { available: boolean; connected: string | null };
   /** The Mac's region locale, e.g. "en-DE". */
   locale?: string;
+  /** Claude Code / Codex found on this Mac (`find_llm_clis`). */
+  clis?: { provider: string; path: string; logged_in: boolean | null }[];
 };
 
 const SAMPLE_LINES = [
@@ -150,6 +152,7 @@ async function open(page: Page, s: Scenario) {
       const answers: Record<string, (a: any) => unknown> = {
         get_app_settings: () => settings,
         get_retired_models: () => [],
+        find_llm_clis: () => s.clis ?? [],
         set_meeting_settings: (a) => {
           Object.assign(meetingSettings, a.settings);
           return null;
@@ -388,6 +391,57 @@ test.describe("setup: the summary model", () => {
       page.getByText("Etwa 3 Minuten nach dem Auflegen"),
     ).toBeVisible();
     await shot(page, "setup-summary-de-light");
+  });
+});
+
+test.describe("setup: the person's own CLI", () => {
+  const claude = {
+    provider: "claude_cli",
+    path: "/opt/homebrew/bin/claude",
+    logged_in: true,
+  };
+
+  test("a signed-in Claude Code is offered next to Gemma; Gemma stays picked", async ({
+    page,
+  }) => {
+    await open(page, {
+      onboarding: { step: "summary" },
+      memory: 16 * GiB,
+      clis: [claude],
+      lang: "de",
+    });
+    const cli = page.getByRole("button", { name: /^Claude Code/ });
+    await expect(cli).toBeVisible();
+    await expect(page.getByText("Auf diesem Mac gefunden")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "5,1 GB herunterladen" }),
+    ).toBeVisible();
+    await shot(page, "setup-summary-cli");
+    await cli.click();
+    await expect(
+      page.getByText(/Ob Anthropic sie behält oder damit trainiert/),
+    ).toBeVisible();
+    await shot(page, "setup-summary-cli-picked");
+    await page.getByRole("button", { name: "Claude nutzen" }).click();
+    const saved = await called(page, "set_meeting_settings");
+    expect(saved.at(-1).args.settings).toMatchObject({
+      llm_provider: "claude_cli",
+      summary_enabled: true,
+    });
+    // No download for the CLI.
+    expect(await called(page, "pull_meeting_llm")).toHaveLength(0);
+  });
+
+  test("a signed-out CLI isn't offered", async ({ page }) => {
+    await open(page, {
+      onboarding: { step: "summary" },
+      memory: 16 * GiB,
+      clis: [{ ...claude, logged_in: false }],
+    });
+    await expect(page.getByText("Gemma 4 E4B")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /^Claude Code/ }),
+    ).toBeHidden();
   });
 });
 

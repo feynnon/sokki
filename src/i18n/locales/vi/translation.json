@@ -280,7 +280,10 @@
       "where": "Chọn sau trong Mô hình → Mô hình ngôn ngữ.",
       "notNow": "Để sau",
       "downloadAnyway": "Vẫn tải xuống",
-      "retry": "Thử lại"
+      "retry": "Thử lại",
+      "cliFound": "Tìm thấy trên máy Mac này",
+      "cliLine": "Gói {{account}} của bạn. Nhanh khoảng gấp đôi; bản ghi được gửi đến {{vendor}}.",
+      "noDownload": "Không cần tải"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Mở Ollama",
       "modelMissing": "Chưa tải xuống ({{size}}).",
       "download": "Tải xuống",
-      "downloading": "Đang tải xuống… {{pct}}%"
+      "downloading": "Đang tải xuống… {{pct}}%",
+      "cli": {
+        "section": "Với gói của bạn · tìm thấy trên máy Mac này",
+        "claudeLine": "Gói Claude của bạn. Gửi bản ghi đến Anthropic.",
+        "codexLine": "Gói ChatGPT của bạn. Gửi bản ghi đến OpenAI.",
+        "signedIn": "Đã đăng nhập",
+        "signedOut": "Đã đăng xuất",
+        "consentTitle": "Bản ghi của bạn khi đó sẽ đến {{vendor}}",
+        "consentAccount": "Dưới tài khoản {{account}} của bạn. {{vendor}} có lưu hay dùng để huấn luyện hay không tùy cài đặt {{account}}.",
+        "consentLocal": "Sokki không bao giờ đọc thông tin đăng nhập. Bản ghi âm ở lại máy Mac này; chỉ văn bản được gửi đi.",
+        "consentFallback": "Nếu {{account}} lỗi hoặc chạm giới hạn, Gemma trên máy Mac này sẽ tiếp tục.",
+        "use": "Dùng {{account}}",
+        "model": "Mô hình",
+        "opus": "Opus · chính xác hơn",
+        "sonnet": "Sonnet · nhanh hơn",
+        "default": "Mặc định của Codex",
+        "uses": "Viết tóm tắt và tiêu đề, sau này cả câu trả lời và phân tích. Đọc chính tả ở lại máy Mac này.",
+        "ready": "Sẵn sàng. Bản ghi được gửi đến {{vendor}}.",
+        "signedOutLine": "{{name}} đã đăng xuất. Cho đến khi bạn đăng nhập, Gemma trên máy Mac này sẽ viết.",
+        "signIn": "Đăng nhập trong Terminal",
+        "missing": "{{name}} không còn trên máy Mac này. Gemma trên máy Mac này sẽ viết."
+      }
     },
     "renameSpeaker": "Đổi tên người nói",
     "newName": "Tên",

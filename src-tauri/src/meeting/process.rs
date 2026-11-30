@@ -788,6 +788,7 @@ pub fn set_builtin_llm_paths(app: &AppHandle) {
         failed: cli_failed,
         succeeded: cli_succeeded,
     });
+    sokki_engine::llm::find_clis_in_background();
     sokki_engine::llm::set_builtin_paths(sokki_engine::llm::BuiltinPaths {
         server,
         models_dir: Some(models_dir(app)),
@@ -820,6 +821,7 @@ fn cli_failed(e: &meeting_core::cli_llm::CliError, fell_back: bool) {
             " (no on-device model to take over)"
         }
     );
+    log::info!("Notice {code:?} raised: {detail}");
     crate::notices::raise(
         app,
         Notice::new(code, NoticeSource::Model).with_detail(detail),

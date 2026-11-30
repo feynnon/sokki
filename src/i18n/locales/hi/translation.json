@@ -280,7 +280,10 @@
       "where": "बाद में मॉडल → लैंग्वेज मॉडल में एक चुनें.",
       "notNow": "अभी नहीं",
       "downloadAnyway": "फिर भी डाउनलोड करें",
-      "retry": "फिर से कोशिश करें"
+      "retry": "फिर से कोशिश करें",
+      "cliFound": "इस Mac पर मिला",
+      "cliLine": "आपकी {{account}} सदस्यता. लगभग दोगुना तेज़; ट्रांसक्रिप्ट {{vendor}} को जाता है.",
+      "noDownload": "कोई डाउनलोड नहीं"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama शुरू करें",
       "modelMissing": "अभी डाउनलोड नहीं हुआ ({{size}}).",
       "download": "डाउनलोड करें",
-      "downloading": "डाउनलोड हो रहा है… {{pct}}%"
+      "downloading": "डाउनलोड हो रहा है… {{pct}}%",
+      "cli": {
+        "section": "आपकी सदस्यता के साथ · इस Mac पर मिला",
+        "claudeLine": "आपकी Claude सदस्यता. ट्रांसक्रिप्ट Anthropic को भेजती है.",
+        "codexLine": "आपकी ChatGPT सदस्यता. ट्रांसक्रिप्ट OpenAI को भेजती है.",
+        "signedIn": "साइन इन",
+        "signedOut": "साइन आउट",
+        "consentTitle": "तब आपके ट्रांसक्रिप्ट {{vendor}} को जाएंगे",
+        "consentAccount": "आपके {{account}} खाते के तहत. {{vendor}} उन्हें रखे या उन पर प्रशिक्षण करे, यह आपकी {{account}} सेटिंग्स तय करती हैं.",
+        "consentLocal": "Sokki आपका साइन-इन कभी नहीं पढ़ता. रिकॉर्डिंग इस Mac पर रहती हैं; सिर्फ टेक्स्ट जाता है.",
+        "consentFallback": "अगर {{account}} विफल हो या सीमा तक पहुंचे, तो इस Mac पर Gemma संभाल लेता है.",
+        "use": "{{account}} इस्तेमाल करें",
+        "model": "मॉडल",
+        "opus": "Opus · अधिक सटीक",
+        "sonnet": "Sonnet · तेज़",
+        "default": "Codex डिफ़ॉल्ट",
+        "uses": "सारांश और शीर्षक लिखता है, बाद में जवाब और विश्लेषण भी. डिक्टेशन इस Mac पर रहते हैं.",
+        "ready": "तैयार. ट्रांसक्रिप्ट {{vendor}} को जाते हैं.",
+        "signedOutLine": "{{name}} साइन आउट है. साइन इन करने तक इस Mac पर Gemma लिखता है.",
+        "signIn": "Terminal में साइन इन करें",
+        "missing": "{{name}} अब इस Mac पर नहीं है. इस Mac पर Gemma लिखता है."
+      }
     },
     "renameSpeaker": "स्पीकर का नाम बदलें",
     "newName": "नाम",

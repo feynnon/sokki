@@ -280,7 +280,10 @@
       "where": "Vælg en senere under Modeller → Sprogmodel.",
       "notNow": "Ikke nu",
       "downloadAnyway": "Download alligevel",
-      "retry": "Prøv igen"
+      "retry": "Prøv igen",
+      "cliFound": "Fundet på denne Mac",
+      "cliLine": "Dit {{account}}-abonnement. Cirka dobbelt så hurtigt; transskriptionen går til {{vendor}}.",
+      "noDownload": "Ingen download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Start Ollama",
       "modelMissing": "Ikke downloadet endnu ({{size}}).",
       "download": "Download",
-      "downloading": "Downloader… {{pct}} %"
+      "downloading": "Downloader… {{pct}} %",
+      "cli": {
+        "section": "Med dit abonnement · fundet på denne Mac",
+        "claudeLine": "Dit Claude-abonnement. Sender transskriptionen til Anthropic.",
+        "codexLine": "Dit ChatGPT-abonnement. Sender transskriptionen til OpenAI.",
+        "signedIn": "Logget ind",
+        "signedOut": "Logget ud",
+        "consentTitle": "Dine transskriptioner går så til {{vendor}}",
+        "consentAccount": "Under din {{account}}-konto. Om {{vendor}} gemmer dem eller træner på dem, styrer du i dine {{account}}-indstillinger.",
+        "consentLocal": "Sokki læser aldrig dit login. Optagelser bliver på denne Mac; kun tekst sendes.",
+        "consentFallback": "Hvis {{account}} fejler eller når sin grænse, tager Gemma over på denne Mac.",
+        "use": "Brug {{account}}",
+        "model": "Model",
+        "opus": "Opus · mere præcis",
+        "sonnet": "Sonnet · hurtigere",
+        "default": "Codex-standard",
+        "uses": "Skriver resuméer og titler, senere også svar og analyser. Dikteringer bliver på denne Mac.",
+        "ready": "Klar. Transskriptioner går til {{vendor}}.",
+        "signedOutLine": "{{name}} er logget ud. Indtil du logger ind, skriver Gemma på denne Mac.",
+        "signIn": "Log ind i Terminal",
+        "missing": "{{name}} er ikke længere på denne Mac. Gemma skriver på denne Mac."
+      }
     },
     "renameSpeaker": "Omdøb taler",
     "newName": "Navn",

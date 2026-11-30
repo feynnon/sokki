@@ -258,6 +258,28 @@
     "Setup-YourData.dc.html": {
       "title": "4 Your data",
       "shots": ["canvas/Setup-YourData.png"]
+    },
+    "S-Sprachmodell.dc.html": {
+      "title": "Modelle › Sprachmodell",
+      "shots": ["canvas/S-Sprachmodell.png"]
+    },
+    "KI-Abo-Einstellungen.dc.html": {
+      "title": "Dein Claude-/ChatGPT-Abo in Modelle › Sprachmodell",
+      "intro": "Sokki findet Claude Code und Codex auf dem Mac (PATH, übliche Ordner, Login-Shell, Claude- und ChatGPT-App). Gruppe „Mit deinem Abo“; ein Klick öffnet die Zustimmung, erst „Claude nutzen“ schaltet um. Gewählt: Modell und was es schreibt. Abgemeldet: Hinweis und „Im Terminal anmelden“; Gemma springt ein.",
+      "shots": [
+        "cli-llm/a-gefunden.png",
+        "cli-llm/a-zustimmung.png",
+        "cli-llm/a-gewaehlt.png",
+        "cli-llm/a-abgemeldet.png"
+      ]
+    },
+    "KI-Abo-Einrichtung.dc.html": {
+      "title": "Einrichtung: Claude Code neben Gemma",
+      "intro": "Ist ein angemeldetes Claude Code (oder Codex) da, bietet „Notizen für deine Meetings“ es neben Gemma an. Gemma bleibt vorgewählt; wer Claude wählt, liest dort, wohin die Transkripte gehen, und spart den Download.",
+      "shots": [
+        "meeting-setup/setup-summary-cli.png",
+        "meeting-setup/setup-summary-cli-picked.png"
+      ]
     }
   }
 }

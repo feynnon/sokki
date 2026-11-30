@@ -280,7 +280,10 @@
       "where": "Elige uno más tarde en Modelos → Modelo de lenguaje.",
       "notNow": "Ahora no",
       "downloadAnyway": "Descargar igualmente",
-      "retry": "Reintentar"
+      "retry": "Reintentar",
+      "cliFound": "Encontrado en este Mac",
+      "cliLine": "Tu suscripción de {{account}}. Unas dos veces más rápido; la transcripción va a {{vendor}}.",
+      "noDownload": "Sin descarga"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Abrir Ollama",
       "modelMissing": "Aún no descargado ({{size}}).",
       "download": "Descargar",
-      "downloading": "Descargando… {{pct}} %"
+      "downloading": "Descargando… {{pct}} %",
+      "cli": {
+        "section": "Con tu suscripción · encontrado en este Mac",
+        "claudeLine": "Tu suscripción de Claude. Envía la transcripción a Anthropic.",
+        "codexLine": "Tu suscripción de ChatGPT. Envía la transcripción a OpenAI.",
+        "signedIn": "Sesión iniciada",
+        "signedOut": "Sesión cerrada",
+        "consentTitle": "Tus transcripciones irán a {{vendor}}",
+        "consentAccount": "Con tu cuenta de {{account}}. Si {{vendor}} las guarda o entrena con ellas depende de tus ajustes de {{account}}.",
+        "consentLocal": "Sokki nunca lee tu inicio de sesión. Las grabaciones se quedan en este Mac; solo sale texto.",
+        "consentFallback": "Si {{account}} falla o llega a su límite, Gemma sigue en este Mac.",
+        "use": "Usar {{account}}",
+        "model": "Modelo",
+        "opus": "Opus · más preciso",
+        "sonnet": "Sonnet · más rápido",
+        "default": "Predeterminado de Codex",
+        "uses": "Escribe resúmenes y títulos, y después tus respuestas y análisis. Los dictados se quedan en este Mac.",
+        "ready": "Listo. Las transcripciones van a {{vendor}}.",
+        "signedOutLine": "{{name}} no tiene la sesión iniciada. Hasta que inicies sesión, escribe Gemma en este Mac.",
+        "signIn": "Iniciar sesión en Terminal",
+        "missing": "{{name}} ya no está en este Mac. Escribe Gemma en este Mac."
+      }
     },
     "renameSpeaker": "Renombrar hablante",
     "newName": "Nombre",

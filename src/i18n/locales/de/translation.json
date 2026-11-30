@@ -280,7 +280,10 @@
       "where": "Wähle später unter Modelle → Sprachmodell.",
       "notNow": "Nicht jetzt",
       "downloadAnyway": "Trotzdem laden",
-      "retry": "Erneut versuchen"
+      "retry": "Erneut versuchen",
+      "cliFound": "Auf diesem Mac gefunden",
+      "cliLine": "Dein {{account}}-Abo. Etwa doppelt so schnell; das Transkript geht an {{vendor}}.",
+      "noDownload": "Kein Download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama starten",
       "modelMissing": "Noch nicht heruntergeladen ({{size}}).",
       "download": "Herunterladen",
-      "downloading": "Lädt… {{pct}} %"
+      "downloading": "Lädt… {{pct}} %",
+      "cli": {
+        "section": "Mit deinem Abo · auf diesem Mac gefunden",
+        "claudeLine": "Dein Claude-Abo. Schickt das Transkript an Anthropic.",
+        "codexLine": "Dein ChatGPT-Abo. Schickt das Transkript an OpenAI.",
+        "signedIn": "Angemeldet",
+        "signedOut": "Abgemeldet",
+        "consentTitle": "Deine Transkripte gehen dann an {{vendor}}",
+        "consentAccount": "Unter deinem {{account}}-Konto. Ob {{vendor}} sie behält oder damit trainiert, regelst du in deinen {{account}}-Einstellungen.",
+        "consentLocal": "Sokki liest deine Anmeldung nicht. Aufnahmen bleiben auf diesem Mac, nur Text geht raus.",
+        "consentFallback": "Fällt {{account}} aus oder ist das Limit erreicht, schreibt Gemma auf diesem Mac weiter.",
+        "use": "{{account}} nutzen",
+        "model": "Modell",
+        "opus": "Opus · genauer",
+        "sonnet": "Sonnet · schneller",
+        "default": "Codex-Standard",
+        "uses": "Schreibt Zusammenfassungen und Titel, später auch Antworten und Auswertungen. Diktate bleiben auf diesem Mac.",
+        "ready": "Bereit. Transkripte gehen an {{vendor}}.",
+        "signedOutLine": "{{name}} ist abgemeldet. Bis du dich anmeldest, schreibt Gemma auf diesem Mac.",
+        "signIn": "Im Terminal anmelden",
+        "missing": "{{name}} ist nicht mehr auf diesem Mac. Gemma auf diesem Mac schreibt."
+      }
     },
     "renameSpeaker": "Sprecher umbenennen",
     "newName": "Name",

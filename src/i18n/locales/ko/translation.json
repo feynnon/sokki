@@ -280,7 +280,10 @@
       "where": "나중에 모델 → 언어 모델에서 선택하세요.",
       "notNow": "나중에",
       "downloadAnyway": "그래도 다운로드",
-      "retry": "다시 시도"
+      "retry": "다시 시도",
+      "cliFound": "이 Mac에서 찾음",
+      "cliLine": "내 {{account}} 구독. 약 두 배 빠르며 대화록은 {{vendor}}로 전송됩니다.",
+      "noDownload": "다운로드 없음"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama 시작",
       "modelMissing": "아직 다운로드하지 않음 ({{size}}).",
       "download": "다운로드",
-      "downloading": "다운로드 중… {{pct}}%"
+      "downloading": "다운로드 중… {{pct}}%",
+      "cli": {
+        "section": "내 구독으로 · 이 Mac에서 찾음",
+        "claudeLine": "내 Claude 구독. 대화록을 Anthropic에 보냅니다.",
+        "codexLine": "내 ChatGPT 구독. 대화록을 OpenAI에 보냅니다.",
+        "signedIn": "로그인됨",
+        "signedOut": "로그아웃됨",
+        "consentTitle": "대화록이 {{vendor}}로 전송됩니다",
+        "consentAccount": "내 {{account}} 계정으로 보냅니다. {{vendor}}가 보관하거나 학습에 쓰는지는 {{account}} 설정에 따릅니다.",
+        "consentLocal": "Sokki는 로그인 정보를 읽지 않습니다. 녹음은 이 Mac에 남고 텍스트만 나갑니다.",
+        "consentFallback": "{{account}}가 실패하거나 한도에 도달하면 이 Mac의 Gemma가 이어받습니다.",
+        "use": "{{account}} 사용",
+        "model": "모델",
+        "opus": "Opus · 더 정확",
+        "sonnet": "Sonnet · 더 빠름",
+        "default": "Codex 기본값",
+        "uses": "요약과 제목을 쓰고, 나중에는 답변과 분석도 합니다. 받아쓰기는 이 Mac에 남습니다.",
+        "ready": "준비됨. 대화록은 {{vendor}}로 전송됩니다.",
+        "signedOutLine": "{{name}}가 로그아웃되었습니다. 로그인할 때까지 이 Mac의 Gemma가 씁니다.",
+        "signIn": "터미널에서 로그인",
+        "missing": "{{name}}가 더 이상 이 Mac에 없습니다. 이 Mac의 Gemma가 씁니다."
+      }
     },
     "renameSpeaker": "화자 이름 변경",
     "newName": "이름",

@@ -280,7 +280,10 @@
       "where": "Tria’n un més tard a Models → Model de llenguatge.",
       "notNow": "Ara no",
       "downloadAnyway": "Baixa igualment",
-      "retry": "Torna-ho a provar"
+      "retry": "Torna-ho a provar",
+      "cliFound": "Trobat en aquest Mac",
+      "cliLine": "La teva subscripció de {{account}}. Unes dues vegades més ràpid; la transcripció va a {{vendor}}.",
+      "noDownload": "Sense baixada"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Inicia Ollama",
       "modelMissing": "Encara no s’ha baixat ({{size}}).",
       "download": "Baixa",
-      "downloading": "Baixant… {{pct}}%"
+      "downloading": "Baixant… {{pct}}%",
+      "cli": {
+        "section": "Amb la teva subscripció · trobat en aquest Mac",
+        "claudeLine": "La teva subscripció de Claude. Envia la transcripció a Anthropic.",
+        "codexLine": "La teva subscripció de ChatGPT. Envia la transcripció a OpenAI.",
+        "signedIn": "Sessió iniciada",
+        "signedOut": "Sessió tancada",
+        "consentTitle": "Les teves transcripcions aniran a {{vendor}}",
+        "consentAccount": "Amb el teu compte de {{account}}. Si {{vendor}} les guarda o hi entrena depèn de la configuració de {{account}}.",
+        "consentLocal": "Sokki mai no llegeix el teu inici de sessió. Les gravacions es queden en aquest Mac; només surt text.",
+        "consentFallback": "Si {{account}} falla o arriba al límit, Gemma continua en aquest Mac.",
+        "use": "Fes servir {{account}}",
+        "model": "Model",
+        "opus": "Opus · més precís",
+        "sonnet": "Sonnet · més ràpid",
+        "default": "Per defecte de Codex",
+        "uses": "Escriu resums i títols, i després respostes i anàlisis. Els dictats es queden en aquest Mac.",
+        "ready": "A punt. Les transcripcions van a {{vendor}}.",
+        "signedOutLine": "{{name}} no té la sessió iniciada. Fins que no l’iniciïs, escriu Gemma en aquest Mac.",
+        "signIn": "Inicia sessió al Terminal",
+        "missing": "{{name}} ja no és en aquest Mac. Escriu Gemma en aquest Mac."
+      }
     },
     "renameSpeaker": "Canvia el nom del parlant",
     "newName": "Nom",

@@ -819,6 +819,50 @@ pub async fn find_llm_clis() -> Result<Vec<FoundLlmCli>, String> {
     .map_err(|e| e.to_string())
 }
 
+/// Opens Terminal with the CLI's own sign-in (`claude auth login`,
+/// `codex login`): the person signs in through the vendor's flow; Sokki
+/// never sees the login. The one window this opens is the click's result.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), String> {
+    let m = crate::settings::get_settings(&app).meetings;
+    let kind = sokki_engine::llm::cli_kind(&provider).ok_or("not a CLI provider")?;
+    let path = tauri::async_runtime::spawn_blocking(move || {
+        sokki_engine::llm::find_cli(kind, &m.cli_path)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .ok_or_else(|| format!("{} not found", kind.label()))?;
+    let login = match kind {
+        meeting_core::cli_llm::CliKind::Claude => "auth login",
+        meeting_core::cli_llm::CliKind::Codex => "login",
+    };
+    // Quoted for the shell inside Terminal, then for AppleScript.
+    let cmd = format!(
+        "'{}' {login}",
+        path.to_string_lossy().replace('\'', "'\\''")
+    );
+    let script = format!(
+        "tell application \"Terminal\"\n activate\n do script \"{}\"\nend tell",
+        cmd.replace('\\', "\\\\").replace('"', "\\\"")
+    );
+    log::info!("Opening Terminal for the {} sign-in", kind.label());
+    std::process::Command::new("/usr/bin/osascript")
+        .args(["-e", &script])
+        .status()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn open_cli_login(provider: String) -> Result<(), String> {
+    let _ = provider;
+    Err(UNAVAILABLE.to_string())
+}
+
 /// Starts Ollama when it is installed but not running.
 #[cfg(target_os = "macos")]
 #[tauri::command]

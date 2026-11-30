@@ -280,7 +280,10 @@
       "where": "Daha sonra Modeller → Dil modeli bölümünden seçin.",
       "notNow": "Şimdi değil",
       "downloadAnyway": "Yine de indir",
-      "retry": "Tekrar dene"
+      "retry": "Tekrar dene",
+      "cliFound": "Bu Mac'te bulundu",
+      "cliLine": "{{account}} aboneliğin. Yaklaşık iki kat hızlı; döküm {{vendor}}'a gider.",
+      "noDownload": "İndirme yok"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Ollama'yı başlat",
       "modelMissing": "Henüz indirilmedi ({{size}}).",
       "download": "İndir",
-      "downloading": "İndiriliyor… %{{pct}}"
+      "downloading": "İndiriliyor… %{{pct}}",
+      "cli": {
+        "section": "Aboneliğinle · bu Mac'te bulundu",
+        "claudeLine": "Claude aboneliğin. Dökümü Anthropic'e gönderir.",
+        "codexLine": "ChatGPT aboneliğin. Dökümü OpenAI'ye gönderir.",
+        "signedIn": "Oturum açık",
+        "signedOut": "Oturum kapalı",
+        "consentTitle": "Dökümlerin o zaman {{vendor}}'a gider",
+        "consentAccount": "{{account}} hesabınla. {{vendor}}'ın onları saklayıp saklamadığı ya da eğitimde kullanıp kullanmadığı {{account}} ayarlarına bağlı.",
+        "consentLocal": "Sokki oturum bilgini asla okumaz. Kayıtlar bu Mac'te kalır; yalnızca metin gider.",
+        "consentFallback": "{{account}} yanıt vermezse ya da sınıra ulaşırsa Gemma bu Mac'te devam eder.",
+        "use": "{{account}} kullan",
+        "model": "Model",
+        "opus": "Opus · daha doğru",
+        "sonnet": "Sonnet · daha hızlı",
+        "default": "Codex varsayılanı",
+        "uses": "Özetleri ve başlıkları, ileride yanıtları ve analizleri yazar. Dikteler bu Mac'te kalır.",
+        "ready": "Hazır. Dökümler {{vendor}}'a gider.",
+        "signedOutLine": "{{name}} oturumu kapalı. Giriş yapana kadar Gemma bu Mac'te yazar.",
+        "signIn": "Terminal'de giriş yap",
+        "missing": "{{name}} artık bu Mac'te değil. Gemma bu Mac'te yazar."
+      }
     },
     "renameSpeaker": "Konuşmacıyı yeniden adlandır",
     "newName": "Ad",

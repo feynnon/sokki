@@ -280,7 +280,10 @@
       "where": "Изберете по-късно в Модели → Езиков модел.",
       "notNow": "Не сега",
       "downloadAnyway": "Изтегли въпреки това",
-      "retry": "Опитай отново"
+      "retry": "Опитай отново",
+      "cliFound": "Намерено на този Mac",
+      "cliLine": "Твоят {{account}} абонамент. Около два пъти по-бързо; транскрипцията отива при {{vendor}}.",
+      "noDownload": "Без изтегляне"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Стартирай Ollama",
       "modelMissing": "Още не е изтеглен ({{size}}).",
       "download": "Изтегли",
-      "downloading": "Изтегля се… {{pct}}%"
+      "downloading": "Изтегля се… {{pct}}%",
+      "cli": {
+        "section": "С твоя абонамент · намерено на този Mac",
+        "claudeLine": "Твоят Claude абонамент. Изпраща транскрипцията на Anthropic.",
+        "codexLine": "Твоят ChatGPT абонамент. Изпраща транскрипцията на OpenAI.",
+        "signedIn": "Влязъл",
+        "signedOut": "Излязъл",
+        "consentTitle": "Тогава транскрипциите ти отиват при {{vendor}}",
+        "consentAccount": "С твоя {{account}} профил. Дали {{vendor}} ги пази или обучава с тях, решаваш в настройките на {{account}}.",
+        "consentLocal": "Sokki никога не чете входа ти. Записите остават на този Mac; излиза само текст.",
+        "consentFallback": "Ако {{account}} откаже или стигне лимита, Gemma продължава на този Mac.",
+        "use": "Използвай {{account}}",
+        "model": "Модел",
+        "opus": "Opus · по-точен",
+        "sonnet": "Sonnet · по-бърз",
+        "default": "Codex по подразбиране",
+        "uses": "Пише обобщения и заглавия, после и отговори и анализи. Диктовките остават на този Mac.",
+        "ready": "Готово. Транскрипциите отиват при {{vendor}}.",
+        "signedOutLine": "{{name}} е излязъл. Докато не влезеш, пише Gemma на този Mac.",
+        "signIn": "Вход в Terminal",
+        "missing": "{{name}} вече не е на този Mac. Пише Gemma на този Mac."
+      }
     },
     "renameSpeaker": "Преименувай говорещия",
     "newName": "Име",

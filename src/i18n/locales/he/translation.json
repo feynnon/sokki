@@ -280,7 +280,10 @@
       "where": "בחרו אחד מאוחר יותר תחת מודלים → מודל שפה.",
       "notNow": "לא עכשיו",
       "downloadAnyway": "להוריד בכל זאת",
-      "retry": "נסו שוב"
+      "retry": "נסו שוב",
+      "cliFound": "נמצא ב-Mac הזה",
+      "cliLine": "מינוי {{account}} שלך. מהיר בערך פי שניים; התמליל עובר ל-{{vendor}}.",
+      "noDownload": "בלי הורדה"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "הפעלת Ollama",
       "modelMissing": "עדיין לא הורד ({{size}}).",
       "download": "הורדה",
-      "downloading": "מוריד… {{pct}}%"
+      "downloading": "מוריד… {{pct}}%",
+      "cli": {
+        "section": "עם המינוי שלך · נמצא ב-Mac הזה",
+        "claudeLine": "מינוי Claude שלך. שולח את התמליל ל-Anthropic.",
+        "codexLine": "מינוי ChatGPT שלך. שולח את התמליל ל-OpenAI.",
+        "signedIn": "מחובר",
+        "signedOut": "מנותק",
+        "consentTitle": "התמלילים שלך יעברו אז ל-{{vendor}}",
+        "consentAccount": "תחת חשבון {{account}} שלך. אם {{vendor}} שומרת אותם או מתאמנת עליהם נקבע בהגדרות {{account}}.",
+        "consentLocal": "Sokki אף פעם לא קורא את ההתחברות שלך. ההקלטות נשארות ב-Mac הזה; רק טקסט יוצא.",
+        "consentFallback": "אם {{account}} נכשל או מגיע למגבלה, Gemma ממשיך ב-Mac הזה.",
+        "use": "השתמש ב-{{account}}",
+        "model": "מודל",
+        "opus": "Opus · מדויק יותר",
+        "sonnet": "Sonnet · מהיר יותר",
+        "default": "ברירת המחדל של Codex",
+        "uses": "כותב סיכומים וכותרות, ובהמשך גם תשובות וניתוחים. הכתבות נשארות ב-Mac הזה.",
+        "ready": "מוכן. התמלילים עוברים ל-{{vendor}}.",
+        "signedOutLine": "{{name}} מנותק. עד שתתחבר, Gemma כותב ב-Mac הזה.",
+        "signIn": "התחבר ב-Terminal",
+        "missing": "{{name}} כבר לא ב-Mac הזה. Gemma כותב ב-Mac הזה."
+      }
     },
     "renameSpeaker": "שינוי שם הדובר",
     "newName": "שם",

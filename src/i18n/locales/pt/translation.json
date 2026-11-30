@@ -280,7 +280,10 @@
       "where": "Escolha um depois em Modelos → Modelo de linguagem.",
       "notNow": "Agora não",
       "downloadAnyway": "Baixar mesmo assim",
-      "retry": "Tentar de novo"
+      "retry": "Tentar de novo",
+      "cliFound": "Encontrado neste Mac",
+      "cliLine": "Sua assinatura do {{account}}. Cerca de duas vezes mais rápido; a transcrição vai para a {{vendor}}.",
+      "noDownload": "Sem download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Abrir o Ollama",
       "modelMissing": "Ainda não baixado ({{size}}).",
       "download": "Baixar",
-      "downloading": "Baixando… {{pct}}%"
+      "downloading": "Baixando… {{pct}}%",
+      "cli": {
+        "section": "Com a sua assinatura · encontrado neste Mac",
+        "claudeLine": "Sua assinatura do Claude. Envia a transcrição para a Anthropic.",
+        "codexLine": "Sua assinatura do ChatGPT. Envia a transcrição para a OpenAI.",
+        "signedIn": "Conectado",
+        "signedOut": "Desconectado",
+        "consentTitle": "Suas transcrições vão para a {{vendor}}",
+        "consentAccount": "Na sua conta {{account}}. Se a {{vendor}} as guarda ou treina com elas depende das suas configurações do {{account}}.",
+        "consentLocal": "O Sokki nunca lê seu login. As gravações ficam neste Mac; só o texto sai.",
+        "consentFallback": "Se o {{account}} falhar ou atingir o limite, o Gemma continua neste Mac.",
+        "use": "Usar {{account}}",
+        "model": "Modelo",
+        "opus": "Opus · mais preciso",
+        "sonnet": "Sonnet · mais rápido",
+        "default": "Padrão do Codex",
+        "uses": "Escreve resumos e títulos e, depois, respostas e análises. Os ditados ficam neste Mac.",
+        "ready": "Pronto. As transcrições vão para a {{vendor}}.",
+        "signedOutLine": "{{name}} está desconectado. Até você entrar, o Gemma escreve neste Mac.",
+        "signIn": "Entrar no Terminal",
+        "missing": "{{name}} não está mais neste Mac. O Gemma escreve neste Mac."
+      }
     },
     "renameSpeaker": "Renomear falante",
     "newName": "Nome",

@@ -33,6 +33,8 @@ export type Scenario = {
   emails?: Record<string, string[]>;
   /** More fake answers, by command name; `{ __throw: x }` fails with x. */
   extra?: Record<string, unknown>;
+  /** Overrides for the meeting settings, e.g. the language model. */
+  meetingSettings?: Record<string, unknown>;
 };
 
 function fixtures(s: Scenario) {
@@ -274,6 +276,7 @@ function fixtures(s: Scenario) {
         // On by default; works with calendar access (meeting/reminder.rs).
         reminders_enabled: true,
         google_calendars: [],
+        ...s.meetingSettings,
       },
       videos: { enabled: true, display: null },
       custom_words: ["Sokki", "Parakeet", "Obsidian", "Tauri"],
@@ -586,6 +589,10 @@ export async function open(page: Page, s: Scenario) {
       };
       const answers: Record<string, (a: any) => unknown> = {
         get_app_settings: () => data.settings,
+        set_meeting_settings: (a: any) => {
+          data.settings.meetings = a.settings;
+          return null;
+        },
         get_retired_models: () => [],
         // A copy, like a real reply: the page sees what changed.
         list_meetings: () => JSON.parse(JSON.stringify(data.meetings)),

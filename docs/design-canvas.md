@@ -58,6 +58,7 @@ invented data, nothing opens on screen).
 | 30.11 | 0.2.66 (0ad9a8b7) | 50                      | 12      |
 | 30.11 | 0.2.67 (48c87c71) | 51                      | 12      |
 | 30.11 | 32d1e22b          | 50                      | 12      |
+| 30.11 | 0.2.71 (26cda093) | 51                      | 12      |
 
 On 30.11. six boards left the canvas: "Stille-Mikro" (the same bar is on
 "Stille-Wechseln"), "S-Was-geteilt" and "S-Entwicklermodus-aus/-an" (on the

@@ -14,6 +14,14 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Tag } from "@/components/shared/Tag";
 import { CODE_CLASS } from "@/components/shared/modelTable/columns";
+import {
+  CLI_DEFAULT_MODEL,
+  CLI_INFO,
+  CliConsent,
+  CliSelected,
+  isCli,
+  useFoundClis,
+} from "./CliModels";
 
 /** The built-in model's value ("builtin|…"): one model, set by Sokki
  * (`BUILTIN_MODEL` in crates/sokki-engine/src/llm.rs). */
@@ -89,6 +97,8 @@ export function selectedLanguageModel(m: MeetingSettingsType): string {
   const provider = m.llm_provider || "local";
   if (provider === "builtin") return BUILTIN_MODEL;
   if (provider === "local") return `local|${m.llm_model}`;
+  if (isCli(provider))
+    return `${provider}|${m.cli_model || CLI_DEFAULT_MODEL[provider]}`;
   return `${provider}|${m.cloud_model || CLOUD_DEFAULT_MODEL[provider] || ""}`;
 }
 
@@ -97,6 +107,8 @@ export function languageModelName(value: string, offLabel: string): string {
   if (value === "off") return offLabel;
   const known = LANGUAGE_MODELS.find((o) => o.value === value);
   if (known) return `${known.name} · ${known.right}`;
+  const [p, model] = value.split("|");
+  if (isCli(p)) return [CLI_INFO[p].name, model].filter(Boolean).join(" · ");
   return value.split("|").slice(1).join("|");
 }
 
@@ -329,9 +341,13 @@ const Row: React.FC<{
 export const LanguageModels: React.FC = () => {
   const { t } = useTranslation();
   const { settings, refreshSettings } = useSettings();
+  const { found, refresh: refreshClis } = useFoundClis();
+  // The CLI whose consent card is open.
+  const [asking, setAsking] = useState<string | null>(null);
   const m = settings?.meetings as MeetingSettingsType | undefined;
   if (!m) return null;
   const selected = selectedLanguageModel(m);
+  const selectedProvider = selected.split("|")[0];
 
   const choose = async (value: string) => {
     if (value === selected) return;
@@ -353,11 +369,17 @@ export const LanguageModels: React.FC = () => {
                 llm_provider: "local",
                 llm_model: model,
               }
-            : {
-                summary_enabled: true,
-                llm_provider: p,
-                cloud_model: model,
-              };
+            : isCli(p)
+              ? {
+                  summary_enabled: true,
+                  llm_provider: p,
+                  cli_model: model === CLI_DEFAULT_MODEL[p] ? "" : model,
+                }
+              : {
+                  summary_enabled: true,
+                  llm_provider: p,
+                  cloud_model: model,
+                };
     }
     await commands.setMeetingSettings({ ...m, ...patch });
     await refreshSettings();
@@ -373,13 +395,62 @@ export const LanguageModels: React.FC = () => {
         selected={selected === value}
         onPick={() => void choose(value)}
       />
-      {selected === value && value !== "off" && (
+      {selected === value && value !== "off" && !isCli(value.split("|")[0]) && (
         <SelectedStatus provider={value.split("|")[0]} />
       )}
     </React.Fragment>
   );
 
-  const known = LANGUAGE_MODELS.some((o) => o.value === selected);
+  const known =
+    LANGUAGE_MODELS.some((o) => o.value === selected) ||
+    isCli(selectedProvider);
+
+  // CLIs found on this Mac, plus the selected one even if it is gone.
+  const clis = Object.keys(CLI_INFO).filter(
+    (p) => p === selectedProvider || found?.some((c) => c.provider === p),
+  );
+  const cliRow = (provider: string) => {
+    const info = CLI_INFO[provider];
+    const on = selectedProvider === provider;
+    const c = found?.find((x) => x.provider === provider);
+    const state =
+      c?.logged_in === false
+        ? t("meetings.lm.cli.signedOut")
+        : c
+          ? t("meetings.lm.cli.signedIn")
+          : "";
+    return (
+      <React.Fragment key={provider}>
+        <Row
+          name={info.name}
+          line={t(info.lineKey)}
+          right={state}
+          selected={on}
+          onPick={() => {
+            if (!on) setAsking(provider);
+          }}
+        />
+        {!on && asking === provider && (
+          <CliConsent
+            provider={provider}
+            onCancel={() => setAsking(null)}
+            onUse={() => {
+              setAsking(null);
+              void choose(`${provider}|${CLI_DEFAULT_MODEL[provider]}`);
+            }}
+          />
+        )}
+        {on && (
+          <CliSelected
+            provider={provider}
+            model={m.cli_model}
+            onModel={(model) => void choose(`${provider}|${model}`)}
+            onSignedIn={() => void refreshClis()}
+          />
+        )}
+      </React.Fragment>
+    );
+  };
   const section = (label: string, rows: React.ReactNode) => (
     <div className="space-y-[2px]">
       <div className={`h-[32px] flex items-center px-[14px] ${CODE_CLASS}`}>
@@ -407,6 +478,8 @@ export const LanguageModels: React.FC = () => {
           }),
         ),
       )}
+      {clis.length > 0 &&
+        section(t("meetings.lm.cli.section"), clis.map(cliRow))}
       {section(
         t("meetings.lm.cloud"),
         LANGUAGE_MODELS.filter(

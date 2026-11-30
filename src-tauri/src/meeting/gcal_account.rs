@@ -290,8 +290,7 @@ pub fn states(app: &AppHandle) -> Vec<AccountState> {
             with_cache(|c| {
                 let r = c.get(&email).cloned().unwrap_or_default();
                 AccountState {
-                    sign_in_again: r.error.as_deref()
-                        == Some(&FetchError::SignInAgain.to_string()),
+                    sign_in_again: r.error.as_deref() == Some(&FetchError::SignInAgain.to_string()),
                     email: email.clone(),
                     read_at: r.at_unix,
                     events: r.events.iter().filter(|e| !e.all_day).count() as u32,
@@ -335,7 +334,9 @@ pub fn connect(app: &AppHandle) -> Result<String, String> {
         let _ = gmail::revoke(&signed.refresh_token);
         return Err("no_calendar_scope".into());
     }
-    let email = signed.email.ok_or("Google didn't say which account this is.")?;
+    let email = signed
+        .email
+        .ok_or("Google didn't say which account this is.")?;
     Keychain(email.clone()).set(&signed.refresh_token)?;
     APIS.lock()
         .unwrap_or_else(|e| e.into_inner())

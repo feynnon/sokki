@@ -280,7 +280,10 @@
       "where": "Vyberte později v Modely → Jazykový model.",
       "notNow": "Teď ne",
       "downloadAnyway": "Přesto stáhnout",
-      "retry": "Zkusit znovu"
+      "retry": "Zkusit znovu",
+      "cliFound": "Nalezeno na tomto Macu",
+      "cliLine": "Tvoje předplatné {{account}}. Asi dvakrát rychlejší; přepis jde do {{vendor}}.",
+      "noDownload": "Bez stahování"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Spustit Ollamu",
       "modelMissing": "Zatím nestaženo ({{size}}).",
       "download": "Stáhnout",
-      "downloading": "Stahuje se… {{pct}} %"
+      "downloading": "Stahuje se… {{pct}} %",
+      "cli": {
+        "section": "S tvým předplatným · nalezeno na tomto Macu",
+        "claudeLine": "Tvoje předplatné Claude. Posílá přepis společnosti Anthropic.",
+        "codexLine": "Tvoje předplatné ChatGPT. Posílá přepis společnosti OpenAI.",
+        "signedIn": "Přihlášeno",
+        "signedOut": "Odhlášeno",
+        "consentTitle": "Tvoje přepisy pak půjdou do {{vendor}}",
+        "consentAccount": "Pod tvým účtem {{account}}. Zda je {{vendor}} uchovává nebo na nich trénuje, nastavíš v nastavení {{account}}.",
+        "consentLocal": "Sokki nikdy nečte tvé přihlášení. Nahrávky zůstávají na tomto Macu; odchází jen text.",
+        "consentFallback": "Když {{account}} selže nebo dosáhne limitu, pokračuje Gemma na tomto Macu.",
+        "use": "Použít {{account}}",
+        "model": "Model",
+        "opus": "Opus · přesnější",
+        "sonnet": "Sonnet · rychlejší",
+        "default": "Výchozí Codex",
+        "uses": "Píše shrnutí a názvy, později i odpovědi a analýzy. Diktáty zůstávají na tomto Macu.",
+        "ready": "Připraveno. Přepisy jdou do {{vendor}}.",
+        "signedOutLine": "{{name}} je odhlášené. Dokud se nepřihlásíš, píše Gemma na tomto Macu.",
+        "signIn": "Přihlásit se v Terminálu",
+        "missing": "{{name}} už na tomto Macu není. Píše Gemma na tomto Macu."
+      }
     },
     "renameSpeaker": "Přejmenovat mluvčího",
     "newName": "Jméno",

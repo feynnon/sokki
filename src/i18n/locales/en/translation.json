@@ -280,7 +280,10 @@
       "where": "Choose one later under Models → Language model.",
       "notNow": "Not now",
       "downloadAnyway": "Download anyway",
-      "retry": "Try again"
+      "retry": "Try again",
+      "cliFound": "Found on this Mac",
+      "cliLine": "Your {{account}} subscription. About twice as fast; the transcript goes to {{vendor}}.",
+      "noDownload": "No download"
     }
   },
   "modelTable": {
@@ -1229,7 +1232,28 @@
       "startOllama": "Start Ollama",
       "modelMissing": "Not downloaded yet ({{size}}).",
       "download": "Download",
-      "downloading": "Downloading… {{pct}}%"
+      "downloading": "Downloading… {{pct}}%",
+      "cli": {
+        "section": "With your subscription · found on this Mac",
+        "claudeLine": "Your Claude subscription. Sends the transcript to Anthropic.",
+        "codexLine": "Your ChatGPT subscription. Sends the transcript to OpenAI.",
+        "signedIn": "Signed in",
+        "signedOut": "Signed out",
+        "consentTitle": "Your transcripts then go to {{vendor}}",
+        "consentAccount": "Under your {{account}} account. Whether {{vendor}} keeps them or trains on them is up to your {{account}} settings.",
+        "consentLocal": "Sokki never reads your sign-in. Recordings stay on this Mac; only text goes out.",
+        "consentFallback": "If {{account}} fails or hits its limit, Gemma on this Mac takes over.",
+        "use": "Use {{account}}",
+        "model": "Model",
+        "opus": "Opus · more accurate",
+        "sonnet": "Sonnet · faster",
+        "default": "Codex default",
+        "uses": "Writes summaries and titles, and later your answers and analyses. Dictations stay on this Mac.",
+        "ready": "Ready. Transcripts go to {{vendor}}.",
+        "signedOutLine": "{{name}} is signed out. Until you sign in, Gemma on this Mac writes.",
+        "signIn": "Sign in in Terminal",
+        "missing": "{{name}} isn't on this Mac anymore. Gemma on this Mac writes."
+      }
     },
     "renameSpeaker": "Rename speaker",
     "newName": "Name",

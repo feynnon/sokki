@@ -1,122 +1,4 @@
-/* The call window (meeting/prompt.rs): over macOS's frosted glass, a dark
-   veil and the glass edge, like the recording pill. */
-.prompt {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  height: 100%;
-  padding: 16px;
-  border-radius: 16px;
-  background: rgba(28, 29, 33, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: #ecedef;
-  font:
-    400 13px/1.35 -apple-system,
-    BlinkMacSystemFont,
-    "SF Pro Text",
-    sans-serif;
-  user-select: none;
-  -webkit-user-select: none;
-  cursor: default;
-}
-.sender {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: #c9cbd0;
-}
-.sender img {
-  display: block;
-  flex: none;
-}
-.sender .when {
-  margin-left: auto;
-  font-weight: 400;
-  color: #8e9096;
-}
-.title {
-  font-size: 15px;
-  font-weight: 600;
-  line-height: 1.3;
-}
-.hint {
-  color: #a5a6a9;
-}
-.option {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 12px;
-  padding: 10px 0 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.12);
-}
-.option-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-}
-.option-label svg {
-  color: #a5a6a9;
-}
-.switch {
-  position: relative;
-  flex: none;
-  width: 38px;
-  height: 22px;
-  border: 0;
-  border-radius: 11px;
-  padding: 0;
-  background: rgba(128, 128, 128, 0.45);
-}
-.switch[aria-checked="true"] {
-  background: #3567cc;
-}
-.knob {
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 18px;
-  height: 18px;
-  border-radius: 9px;
-  background: #ffffff;
-  transition: left 0.12s;
-}
-.switch[aria-checked="true"] .knob {
-  left: 18px;
-}
-.actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: auto;
-}
-.button {
-  height: 30px;
-  padding: 0 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: transparent;
-  color: #ecedef;
-  font:
-    600 13px -apple-system,
-    BlinkMacSystemFont,
-    sans-serif;
-}
-.button.primary {
-  background: #3567cc;
-  border-color: #3567cc;
-  color: #ffffff;
-}
-
 /* Buttons show the hand: Robin, 2026-11-26, "with cursor showing". */
-.button,
-.switch,
 .auto-switch,
 .auto-close {
   cursor: pointer;
@@ -239,7 +121,8 @@
   color: #e6e7ea;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }
-.auto-card:hover .auto-close {
+.auto-card:hover .auto-close,
+.auto-card.is-hover .auto-close {
   display: grid;
 }
 .auto-close:hover {
@@ -283,7 +166,8 @@
     "SF Pro Text",
     sans-serif;
 }
-.reminder-row:hover .auto-close {
+.reminder-row:hover .auto-close,
+.reminder-row.is-hover .auto-close {
   display: grid;
 }
 .reminder-text {
@@ -396,9 +280,9 @@
 }
 .reminder-bar {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 5px;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
   height: 3px;
   overflow: hidden;
   border-radius: 2px;
@@ -438,9 +322,9 @@
 }
 .countdown {
   position: absolute;
-  left: 12px;
-  right: 12px;
-  bottom: 4px;
+  left: 14px;
+  right: 14px;
+  bottom: 2px;
   height: 3px;
   border-radius: 2px;
   background: rgba(255, 255, 255, 0.1);
@@ -450,14 +334,48 @@
   display: block;
   height: 100%;
   background: #8ab4ff;
-  transform-origin: left;
-  animation: countdown-drain linear forwards;
+  transition: width 0.1s linear;
 }
-@keyframes countdown-drain {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
+
+/* Every row (meeting-events.md, D2): the Sokki mark on the left and the
+   name, small, above the first line, as macOS shows an app's name. */
+.row-by {
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  color: #a5a6a9;
+}
+.reminder-row .reminder-text,
+.auto-card .reminder-text {
+  gap: 0;
+  line-height: 1.2;
+}
+.reminder-row .reminder-time {
+  font-size: 14px;
+}
+
+/* The meeting key in the primary button (meeting-events.md, D4), like the
+   app's Kbd chip on a filled button (src/components/ui/Kbd.tsx; this page
+   has no Tailwind). */
+.row-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 18px;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  font:
+    500 11px/1 -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  white-space: nowrap;
+}
+
+/* A button alone, not the left half of a split. */
+.reminder-go.solo {
+  border-radius: 8px;
 }

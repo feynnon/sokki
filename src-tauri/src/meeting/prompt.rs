@@ -1,29 +1,44 @@
-//! The small Sokki window that asks when a call starts ("Zoom meeting
-//! started": Not now / Record, and "Record screen too" on macOS) or
-//! ends ("Zoom meeting ended": Keep recording / Stop). Top right, above
-//! other windows, without taking focus. Replaces macOS's own dialog, which
-//! could not hold a switch and was German only. Page: src/meeting-prompt/.
+//! The small Sokki row that asks when a call starts ("Call in Zoom":
+//! Record, with a screen half on macOS; the X is "Not now") or ends ("Call
+//! ended": Keep recording / Stop). Top right, above other windows, without
+//! taking focus. One form with the calendar reminder (docs/design/
+//! meeting-events.md, Robin's picks D1–D5 on 2026-11-30): the Sokki mark and
+//! name, a bar that drains to the default answer and stands still under the
+//! mouse, and the meeting key (⌥M) answers it. Page: src/meeting-prompt/.
 
 use std::sync::{Condvar, Mutex};
 use std::time::{Duration, Instant};
 
-use tauri::window::{Effect, EffectState, EffectsBuilder};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 const LABEL: &str = "meeting_prompt";
-const WIDTH: f64 = 360.0;
 const AUTO_WIDTH: f64 = 380.0;
-const ENDED_WIDTH: f64 = 448.0;
+/// A 460 px row like the reminder's, with 14 px around it for the X over
+/// the corner and the shadow.
+const ROW_WIDTH: f64 = 488.0;
+const ROW_HEIGHT: f64 = 84.0;
+/// Room below the row for the screen half's hint, as in the reminder.
+const HINT_ROOM: f64 = 24.0;
 
 struct Pending {
     /// Bumped for every question, so a late click can't answer the next one.
     round: u64,
     answer: Option<String>,
+    /// The question on screen, for the meeting key ([`answer_by_key`]).
+    kind: Option<Kind>,
+    /// Since when the mouse rests on the row: the time stands still
+    /// (WCAG 2.2.1, "extend time limits"; norm D3).
+    held_since: Option<Instant>,
+    /// Time spent under the mouse so far; added to the deadline.
+    held: Duration,
 }
 
 static PENDING: Mutex<Pending> = Mutex::new(Pending {
     round: 0,
     answer: None,
+    kind: None,
+    held_since: None,
+    held: Duration::ZERO,
 });
 static ANSWERED: Condvar = Condvar::new();
 
@@ -82,38 +97,45 @@ pub fn ask_checked(
         let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
         p.round += 1;
         p.answer = None;
+        p.kind = None;
+        p.held_since = None;
+        p.held = Duration::ZERO;
         p.round
     };
+    // `secs`: the page drains a bar to the default answer (norm D3).
+    let secs = timeout.as_secs();
     let (query, width, height) = match kind {
+        // One row like the reminder (norm D1, Robin 2026-11-30), with the
+        // meeting key in its button (D4).
         Kind::Started { screen } => (
-            format!("kind=started&screen={}", screen as u8),
-            WIDTH,
-            if screen { 192.0 } else { 148.0 },
+            format!(
+                "kind=started&screen={}&secs={secs}&key={}",
+                screen as u8,
+                encode(&meeting_key(app))
+            ),
+            ROW_WIDTH,
+            ROW_HEIGHT + HINT_ROOM,
         ),
-        // One row like the reminder (canvas Call-Ende-1): a 420 x 56 card
-        // in a clear window with room for its shadow. `secs`: the page
-        // counts down to the stop and drains a bar.
-        Kind::Ended => (
-            format!("kind=ended&secs={}", timeout.as_secs()),
-            ENDED_WIDTH,
-            84.0,
-        ),
+        // One row like the reminder (canvas Call-Ende-1).
+        Kind::Ended => (format!("kind=ended&secs={secs}"), ROW_WIDTH, ROW_HEIGHT),
         // A 345 x 52 card with room for the X over its corner and its shadow.
-        Kind::AutoStarted => ("kind=auto".to_string(), AUTO_WIDTH, 92.0),
+        Kind::AutoStarted => (format!("kind=auto&secs={secs}"), AUTO_WIDTH, 92.0),
     };
     let url = format!(
         "src/meeting-prompt/index.html?{query}&app={}",
         encode(meeting_app)
     );
-    if !show(
-        app,
-        url,
-        width,
-        height,
-        matches!(kind, Kind::Started { .. }),
-    ) {
+    if !show(app, url, width, height) {
         return (false, None);
     }
+    {
+        let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+        if p.round == round {
+            p.kind = Some(kind);
+        }
+    }
+    #[cfg(target_os = "macos")]
+    track_hover(app, round);
     if matches!(kind, Kind::Started { .. }) {
         let now = unix_ms();
         *ASKING.lock().unwrap_or_else(|e| e.into_inner()) = Some(Asking {
@@ -123,10 +145,15 @@ pub fn ask_checked(
         });
     }
 
-    let deadline = Instant::now() + timeout;
+    let shown_at = Instant::now();
     let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
     while p.round == round && p.answer.is_none() {
-        let left = deadline.saturating_duration_since(Instant::now());
+        // Under the mouse the time stands still; check again in a second.
+        let left = if p.held_since.is_some() {
+            Duration::from_secs(1)
+        } else {
+            (shown_at + timeout + p.held).saturating_duration_since(Instant::now())
+        };
         if left.is_zero() {
             break;
         }
@@ -136,6 +163,13 @@ pub fn ask_checked(
             .0;
     }
     let answer = if p.round == round {
+        p.kind = None;
+        if p.held > Duration::ZERO {
+            log::info!(
+                "Meeting prompt: the mouse held it {:.1} s",
+                p.held.as_secs_f64()
+            );
+        }
         p.answer.take()
     } else {
         None
@@ -152,18 +186,112 @@ pub fn ask_checked(
     (true, answer)
 }
 
-/// The page's answer.
+/// The page's answer. "hold" and "release" aren't answers: the mouse came
+/// onto the row or left it, and the time to the default answer stands
+/// still in between (norm D3).
 pub fn answer(value: String) {
     let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
-    p.answer = Some(value);
+    match value.as_str() {
+        "hold" => {
+            if p.held_since.is_none() {
+                p.held_since = Some(Instant::now());
+            }
+        }
+        "release" => {
+            if let Some(since) = p.held_since.take() {
+                p.held += since.elapsed();
+            }
+        }
+        _ => p.answer = Some(value),
+    }
     ANSWERED.notify_all();
 }
 
-/// `glass`: macOS's frosted glass behind the whole window. Off for a page
-/// that draws its own card inside a clear window. True once the window is
-/// up. Called off the main thread (it waits for it). In test mode the
-/// window is built hidden.
-fn show(app: &AppHandle, url: String, width: f64, height: f64, glass: bool) -> bool {
+/// Whether the mouse is on the window, ten times a second while this
+/// question is up. The page can't tell by itself: WKWebView gets no mouse
+/// moves in a window that isn't key, and this one never is
+/// (docs/research/pill-pointer-2026-11.md). On the row the time to the
+/// default answer stands still and the X shows (norm D3).
+#[cfg(target_os = "macos")]
+fn track_hover(app: &AppHandle, round: u64) {
+    use tauri::Emitter;
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        let mut over = false;
+        loop {
+            std::thread::sleep(Duration::from_millis(100));
+            if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
+                break;
+            }
+            let (tx, rx) = std::sync::mpsc::channel();
+            let h = handle.clone();
+            let _ = handle.run_on_main_thread(move || {
+                let inside = h.get_webview_window(LABEL).and_then(|w| {
+                    let (x, y) = crate::pointer::mouse_in_page(&w)?;
+                    let scale = w.scale_factor().ok()?;
+                    let size = w.inner_size().ok()?.to_logical::<f64>(scale);
+                    // The row (14 px in, 56 high; the Auto-Start card 9 px
+                    // in, 52 high), not the clear margin for the shadow and
+                    // the hint below.
+                    Some(x >= 8.0 && y >= 8.0 && x < size.width - 8.0 && y < 72.0)
+                });
+                let _ = tx.send(inside);
+            });
+            let Ok(Some(now)) = rx.recv_timeout(Duration::from_secs(1)) else {
+                if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
+                    break;
+                }
+                continue;
+            };
+            if now != over {
+                over = now;
+                {
+                    let p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+                    if p.round != round {
+                        break;
+                    }
+                }
+                answer(if over { "hold" } else { "release" }.into());
+                let _ = handle.emit_to(LABEL, "meeting-prompt-hover", over);
+            }
+        }
+    });
+}
+
+/// The meeting key (⌥M) while a question is on screen: it answers the
+/// question instead of starting or stopping a meeting by itself (norm D4,
+/// Robin 2026-11-30). "Call in Zoom" → "record", "Call ended" → "stop"
+/// (what the key does during a recording anyway). False: no such question,
+/// the key does what it always does.
+pub fn answer_by_key() -> bool {
+    let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    if p.answer.is_some() {
+        return false;
+    }
+    let value = match p.kind {
+        Some(Kind::Started { .. }) => "record",
+        Some(Kind::Ended) => "stop",
+        _ => return false,
+    };
+    log::info!("Meeting prompt answered with the meeting key: {value}");
+    p.answer = Some(value.to_string());
+    ANSWERED.notify_all();
+    true
+}
+
+/// The meeting key as the user set it ("option+m"); the page prints it.
+pub(super) fn meeting_key(app: &AppHandle) -> String {
+    crate::settings::get_settings(app)
+        .bindings
+        .get("meeting")
+        .map(|b| b.current_binding.clone())
+        .unwrap_or_default()
+}
+
+/// Builds the clear window; the page draws its own row or card. True once
+/// the window is up. Called off the main thread (it waits for it). In test
+/// mode the window is built hidden.
+fn show(app: &AppHandle, url: String, width: f64, height: f64) -> bool {
     let handle = app.clone();
     let (tx, rx) = std::sync::mpsc::channel::<bool>();
     let visible = !crate::test_mic::active();
@@ -176,23 +304,13 @@ fn show(app: &AppHandle, url: String, width: f64, height: f64, glass: bool) -> b
     }
     let sent = app.run_on_main_thread(move || {
         let (x, y) = position(&handle, width);
-        let mut builder = WebviewWindowBuilder::new(&handle, LABEL, WebviewUrl::App(url.into()))
+        let built = WebviewWindowBuilder::new(&handle, LABEL, WebviewUrl::App(url.into()))
             .title(crate::brand::app_name())
             .inner_size(width, height)
             .position(x, y)
             .decorations(false)
             .transparent(true)
-            .shadow(glass);
-        if glass {
-            builder = builder.effects(
-                EffectsBuilder::new()
-                    .effect(Effect::HudWindow)
-                    .state(EffectState::Active)
-                    .radius(16.0)
-                    .build(),
-            );
-        }
-        let built = builder
+            .shadow(false)
             .resizable(false)
             .always_on_top(true)
             .visible_on_all_workspaces(true)
@@ -265,7 +383,46 @@ fn encode(s: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::encode;
+    use super::*;
+
+    /// One test for the shared question state, so parallel tests don't race.
+    #[test]
+    fn the_key_answers_the_question_and_the_mouse_holds_the_time() {
+        let reset = |kind: Option<Kind>| {
+            let mut p = PENDING.lock().unwrap();
+            p.round += 1;
+            p.answer = None;
+            p.kind = kind;
+            p.held_since = None;
+            p.held = Duration::ZERO;
+        };
+        // No question: the key starts or stops a meeting as always.
+        reset(None);
+        assert!(!answer_by_key());
+        // The Auto-Start card isn't a question the key answers.
+        reset(Some(Kind::AutoStarted));
+        assert!(!answer_by_key());
+        // "Call in Zoom": record. "Call ended": stop.
+        reset(Some(Kind::Started { screen: true }));
+        assert!(answer_by_key());
+        assert_eq!(PENDING.lock().unwrap().answer.as_deref(), Some("record"));
+        // A second press doesn't answer again.
+        assert!(!answer_by_key());
+        reset(Some(Kind::Ended));
+        assert!(answer_by_key());
+        assert_eq!(PENDING.lock().unwrap().answer.as_deref(), Some("stop"));
+        // Hold and release aren't answers; the time between them adds up.
+        reset(Some(Kind::Ended));
+        answer("hold".into());
+        std::thread::sleep(Duration::from_millis(30));
+        answer("release".into());
+        let p = PENDING.lock().unwrap();
+        assert!(p.answer.is_none());
+        assert!(p.held_since.is_none());
+        assert!(p.held >= Duration::from_millis(30));
+        drop(p);
+        reset(None);
+    }
 
     #[test]
     fn encodes_app_names() {

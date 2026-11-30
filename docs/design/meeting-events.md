@@ -1,4 +1,4 @@
-# Announcing meeting events (norm, 29 Nov 2026: part decided, part open)
+# Announcing meeting events (norm, decided 30 Nov 2026)
 
 How Sokki tells the person that something happened with a meeting: a call
 was found, a calendar meeting is about to start, a call ended, a recording
@@ -6,10 +6,13 @@ runs, a meeting held nothing, something failed. Robin, 29 Nov 2026: "ich
 glaube hier konvergiert gerade ein Design, was gut ist, das sollte aber auch
 entsprechend dokumentiert sein."
 
-What's **decided** below comes from a shipped version or a pick of Robin's.
-What's **open** (D1–D5) differs between shipped surfaces; each has four
-versions on the design canvas, page "Normen", and a recommendation. Code
-changes to align the surfaces come after Robin picks.
+Everything below is decided: from a shipped version or a pick of Robin's.
+The five points where the shipped surfaces differed (D1–D5) had four
+versions each on the design canvas, page "Normen"; Robin picked the
+recommended one for all five on 30 Nov 2026: "D1 fide ich gut! A darin.
+D2, B. D3 D. D4 A. D5 D. Super vorschläge! Ja bitte so umsetzen! Und
+sicherstellen, dass das alle zukünftigen agents wissen, dass das unser
+design ist." The code follows since the same day.
 
 Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 
@@ -17,13 +20,13 @@ Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 
 | Event | Surface | Stays | Source |
 |---|---|---|---|
-| A call app takes the microphone ("Call in Zoom") | **Meeting card** top right (`meeting/prompt.rs`, `Kind::Started`) | 45 s, then counts as "Nicht jetzt" | Shipped 0.2.30; Sokki icon and name since 0.2.35 (Robin 27.11.: "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!") |
+| A call app takes the microphone ("Call in Zoom") | **Meeting row** top right (`meeting/prompt.rs`, `Kind::Started`) | 45 s (bar), then counts as "Nicht jetzt" | Shipped 0.2.30 as a card; a row since D1 (30.11.). Sokki's mark and name since 0.2.35 (Robin 27.11.: "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!") |
 | A calendar meeting starts in a minute | **Meeting row** top right (`meeting/reminder.rs`) | From 60 s before the start until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
-| The call ended while Sokki records ("Aufnahme beenden?") | **Meeting card** top right (`Kind::Ended`) | 20 s, then stops | Shipped 0.2.30 (`docs/research/call-prompt-and-call-end-2026-11.md`) |
-| A meeting started by itself (Auto-Start) | **Meeting row** top right (`Kind::AutoStarted`) | 20 s (`auto::CARD_S`) | Canvas M2.2, shipped |
+| The call ended while Sokki records ("Call beendet") | **Meeting row** top right (`Kind::Ended`), "Beenden" and "Weiter aufnehmen" | 4 s (bar), then stops | Robin's pick 30.11., canvas Call-Ende-1 (`docs/research/call-prompt-and-call-end-2026-11.md`) |
+| A meeting started by itself (Auto-Start) | **Meeting row** top right (`Kind::AutoStarted`) | 20 s (`auto::CARD_S`, bar) | Canvas M2.2, shipped |
 | A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass |
 | Live transcript while recording | In the window's reader, newest line at the bottom, follows like a chat | While recording | Robin 27.11., "1 · Nebeneinander" (MEETINGS.md, Own notes) |
-| A meeting held no speech and was dropped | Footer status "Keine Sprache, nichts gespeichert." | 20 s (`NO_SPEECH_SHOWN_MS`) | Shipped 0.2.45 (`736d1221`); open: D5 |
+| A meeting held no speech and was dropped | The **recording pill** comes back and says "Keine Sprache, nichts gespeichert." (`indicator.rs` `flash_no_speech`); the window's footer too | Pill 4 s, footer 20 s (`NO_SPEECH_SHOWN_MS`) | Footer shipped 0.2.45 (`736d1221`); pill D5 (30.11.) |
 | The note is ready, notes were mailed, a chat post failed | macOS banner under Sokki's name (`meeting/notify_macos.rs`) | macOS decides | Shipped; Apple's notification centre so people can turn it off per app |
 | Start or stop failed | Error notice: toast in the window, tray, footer (`notices::raise`) | Toast times out; the notice stays until cleared or dismissed | AGENTS.md "Error notices" |
 
@@ -51,41 +54,73 @@ popup (AGENTS.md).
 - **Test mode** builds the window hidden (`SOKKI_TEST_MIC`); no test puts a
   window on Robin's screen (CLAUDE.md).
 
-## Anatomy (converging; D1 and D2 are open)
+## Anatomy (decided; D1, D2, D4)
 
-The calendar row (1N) and the Auto-Start row (M2.2) already share one form.
-It's the recommended form for every question top right:
+Every question top right is one **row** (D1): the calendar reminder (1N),
+the call, the call's end and the Auto-Start card share one form.
 
-1. **The Sokki mark** on the left (`SokkiMark`, 18 px), never an invented
-   icon (Robin 27.11.: the real logo only).
-2. **A title line**, at most two short lines: what happened, in the
-   person's words. "Call in Zoom", "10:00 – 10:30 · Wochenplanung".
-3. **One primary button** (filled, `#3567CC`, 30 px high, radius 8,
-   at least 104 px wide) that does the likely thing. Its key in a `Kbd`
-   chip once the key works there (`shortcuts.md`; D4).
-4. **A gear** (24 px, ghost) to the switch that turns this kind of event
-   off, in Settings (reminder since 0.2.51). The person stops an annoyance
-   where it shows up.
+1. **The Sokki mark** on the left (`SokkiMark`, 18 px, in its dark 28 px
+   tile), never an invented icon (Robin 27.11.: the real logo only).
+2. **"Sokki", small, over the first line** (D2): 10.5 px, semibold,
+   `#A5A6A9`, as macOS shows an app's name. Then at most two short lines:
+   what happened, in the person's words ("Call in Zoom"; "10:00 – 10:30"
+   over "Wochenplanung"; "Call beendet" over "Endet in 4 s").
+3. **One primary button** (filled, `#3567CC`, 30 px high, radius 8, at
+   least 104 px wide) that does the likely thing, with the **meeting key
+   (⌥M) in a chip** (D4, `shortcuts.md`): the key answers the question. A
+   meeting that can be joined or recorded with the screen gets the screen
+   half on the right of that button (canvas 1U). "Call beendet" keeps two
+   buttons, "Beenden" and "Weiter aufnehmen" (Robin's pick Call-Ende-1).
+4. **A gear** (26 px, ghost) to the switch that turns this kind of event
+   off, in Settings › Meetings: the reminder's switch, or "Bei Calls
+   fragen" for the call. The person stops an annoyance where it shows up.
 5. **An X on hover** over the top left corner, 20 px, like a macOS
-   banner. Closing is "no" and records nothing.
+   banner. Closing is "no" (for the call: "Nicht jetzt") and records
+   nothing.
+6. **A thin bar** along the bottom (3 px, 14 px in, 2 px up) when the
+   question answers itself (D3): blue, draining to the default answer. The
+   reminder's bar is amber and fills with the meeting's time.
 
-Row: 400 × 56 (reminder) or 345 × 52 (Auto-Start), radius 14, background
-`rgba(58,59,64,.96)` with a 14 % white hairline. The call card (360 × 148,
-two buttons, sender line with the app icon and "Sokki · jetzt") is the
-older form; whether it joins the row is D1.
+Row: 460 × 56, radius 14, background `rgba(58,59,64,.96)` with a 14 %
+white hairline, in a clear window with 14 px around it for the X and the
+shadow (Auto-Start: 345 × 52). 460 is the narrowest width at which "seit
+10 Min. · noch 31 Min." still fits next to "Zoom ⌥M" and the screen half.
 
-## Timing (partly decided; D3 is open)
+## The meeting key (decided; D4)
+
+While a question is top right, ⌥M (the meeting key as set) answers it
+instead of starting or stopping a meeting by itself
+(`actions.rs` `MeetingAction`): "Call in Zoom" → record, a calendar
+reminder → its first row's button (join or record), "Call beendet" →
+"Beenden" (what the key does during a recording anyway). Only the button
+the key presses shows the chip: the first reminder row, the call's
+"Aufnehmen", none on "Call beendet" (its key goes to the secondary
+"Beenden", and rule 2 of `shortcuts.md` keeps chips off secondary buttons).
+
+## Timing (decided; D3)
 
 - **Appears at once** when the event happens; the window is built off the
   main thread, so nothing waits for it (CLAUDE.md "Every action feels instant").
-- **A question that has a default answers itself**: no answer to "Call in
-  Zoom" is "Nicht jetzt" after 45 s; no answer to "Aufnahme beenden?" is
-  "Beenden" after 20 s. A stop is the dangerous default, so it waits
-  the longest a person needs to see and reach it (WCAG 2.2.1 asks for at
-  least 20 s to extend a time limit).
+- **A question that has a default answers itself**, and a bar shows when:
+  no answer to "Call in Zoom" is "Nicht jetzt" after 45 s; no answer to
+  "Call beendet" is "Beenden" after 4 s; the Auto-Start card goes after
+  20 s.
+- **The mouse on the row stops the time** (D3; WCAG 2.2.1: "Let users turn
+  off, adjust, or extend time limits"): the bar and the countdown stand
+  still, and the deadline in Rust moves by as long as the mouse stayed.
+  The page can't see the mouse itself (a window that isn't key gets no
+  mouse moves, `docs/research/pill-pointer-2026-11.md`), so `prompt.rs`
+  `track_hover` checks it ten times a second and tells the page.
 - **A reminder stays as long as it's true**: until the meeting ends.
-- **Hover keeps it** (open, D3): no surface does this yet. WCAG 2.2.1:
-  "Let users turn off, adjust, or extend time limits."
+
+## A meeting that held nothing (decided; D5)
+
+After a stop, when the meeting had no speech and was dropped, the recording
+pill comes back for 4 s with the Sokki mark and "Keine Sprache, nichts
+gespeichert." (4 s like a notice on the dictation pill, `overlay.rs`
+`NOTICE_HOLD`), then goes. The eye is on the pill after "Beenden". Only when
+the pill was up in this run and nothing records; a new recording takes the
+pill back at once. The window's footer still says it for 20 s.
 
 ## Staying out of the way (decided)
 
@@ -111,23 +146,21 @@ Brand voice: every word counts (memory `sokki-brand-voice`).
   "Weiter aufnehmen", "Zoom" (the button joins Zoom). No "OK", no app name
   in a button (Apple HIG Notifications: "Don't include your app name … in
   the button label").
-- One hint line only when it changes what the person does: "Sag allen, dass
-  du aufnimmst."
+- A second line only when it changes what the person does ("Endet in
+  4 s"). The call row dropped "Sag allen, dass du aufnimmst." for "Sokki"
+  (D2 B, D4 A had no hint line); the chat notice
+  (`meeting/chat_notice.rs`) tells the others.
 - Du, present tense, no exclamation marks.
-- Same verb for the same act everywhere: "Beenden" (card, footer) and
-  "Aufnahme beenden" (the pill's stop tooltip) are shipped; the older
-  canvas designs still say "Stoppen" and "Aufnahme stoppen?". New designs
-  use "Beenden".
+- Same verb for the same act everywhere: "Beenden" (call row, footer),
+  "Aufnahme beenden" (the pill's stop tooltip), "Endet in 4 s". The older
+  canvas designs still say "Stoppen"; new designs use "Beenden".
 
-## Open decisions (canvas page "Normen")
+## Decisions (canvas page "Normen", Robin 30 Nov 2026)
 
-Each has four full-screen versions with the real logo and the Sokki window
-behind; the recommendation is marked.
-
-| | Where the shipped surfaces differ | Recommended |
+| | Where the shipped surfaces differed | Picked |
 |---|---|---|
-| D1 | **Form.** Call card 360 × 148, two buttons, no X, no gear vs. reminder and Auto-Start rows 400 × 56, one button, X, gear. Popup-Klein 1–4 (still waiting) are older tries at this. | **A:** every question is a row: call row "Call in Zoom · Aufnehmen", X = Nicht jetzt, screen switch behind the gear's menu. |
-| D2 | **Mark.** Call card: app icon picture + "Sokki" + "jetzt" (Robin 27.11. wanted icon and name). Rows: bare `SokkiMark`, no name. | **B:** the mark plus a small "Sokki" before the title on every row. Keeps Robin's 27.11. ask and the 1N form. |
-| D3 | **Timing shown or not.** The call card stops after 20 s and doesn't say so; the reminder shows a bar for the meeting's time; nothing pauses on hover. | **D:** a thin bar runs down for every self-answering question, and hover stops it. |
-| D4 | **Key on the primary.** No meeting surface shows a key; ⌥M starts a meeting but doesn't answer a card. | **A:** ⌥M answers the top-right question ("Aufnehmen ⌥M", "Zoom ⌥M"); the chip shows only once the code does it. |
-| D5 | **Where "nothing saved" shows.** Footer text, seen only with the window open. | **D:** the recording pill says it for 4 s after Stop, where the eye is. |
+| D1 | **Form.** Call card 360 × 148 with two buttons vs. reminder and Auto-Start rows. | **A:** every question is a row. (The screen option is the button's screen half as in the reminder, canvas 1U, not a gear menu.) |
+| D2 | **Mark.** App icon picture + "Sokki" + "jetzt" on the card vs. the bare mark on rows. | **B:** the mark plus a small "Sokki" over the first line of every row. |
+| D3 | **Timing shown or not.** Only the reminder showed its time; nothing paused on hover. | **D:** a bar drains for every self-answering question, and the mouse stops it. |
+| D4 | **Key on the primary.** ⌥M started a meeting but didn't answer a question. | **A:** ⌥M answers the question top right; the chip is in the button it presses. |
+| D5 | **Where "nothing saved" shows.** Footer text only. | **D:** the recording pill says it for 4 s. |

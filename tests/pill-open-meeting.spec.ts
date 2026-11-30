@@ -162,3 +162,22 @@ test.describe("the pill itself", () => {
     await expect(page.locator(".tip-open")).toHaveCount(0);
   });
 });
+
+// docs/design/meeting-events.md, D5 (Robin's pick 2026-11-30): after a stop
+// without speech the pill says so for 4 s (indicator.rs `flash_no_speech`).
+test("no speech: the pill says nothing was saved, then goes back", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    path: "/src/meeting-indicator/index.html",
+  });
+  await page.evaluate(() =>
+    (window as any).__emit("meeting-indicator-note", "noSpeech"),
+  );
+  const note = page.getByRole("status");
+  await expect(note).toHaveText("Keine Sprache, nichts gespeichert.");
+  await page.screenshot({ path: `${SHOTS}/no-speech.png` });
+  await expect(note).toBeHidden({ timeout: 6000 });
+});

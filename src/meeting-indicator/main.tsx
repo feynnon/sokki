@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { commands, events } from "@/bindings";
 import "@/i18n";
 import { syncLanguageFromSettings } from "@/i18n";
+import { SokkiMark } from "@/components/icons/SokkiLogo";
 import { Wave } from "./Wave";
 import { pressOutcome, type Point } from "./press";
 import "./indicator.css";
@@ -19,6 +20,8 @@ const PILL_HEIGHT = 40;
 const TIP_SPACE = 32;
 /** Hover this long before the tooltip shows. */
 const TIP_DELAY_MS = 500;
+/** How long the pill says "No speech, nothing saved" (indicator.rs NOTE_HOLD). */
+const NOTE_MS = 4000;
 
 /** "1:05" or "1:02:03". */
 function elapsed(ms: number): string {
@@ -82,6 +85,9 @@ const Indicator: React.FC = () => {
   const level = useRef(0);
   const pill = useRef<HTMLDivElement>(null);
   const [width, setWidth] = useState(0);
+  // After a stop: the meeting had no speech and was dropped; the pill says
+  // so for 4 s (docs/design/meeting-events.md, D5).
+  const [note, setNote] = useState(false);
 
   useEffect(() => {
     // The window is hidden after a stop and shown again for the next
@@ -92,6 +98,7 @@ const Indicator: React.FC = () => {
       if (r.status !== "ok") return;
       const rec = r.data.find((m) => m.status.kind === "recording");
       if (rec) {
+        setNote(false);
         setStartedAt(Date.parse(rec.started_at));
       } else {
         setStartedAt(null);
@@ -117,7 +124,15 @@ const Indicator: React.FC = () => {
     const offHoverBody = listen<boolean>("meeting-indicator-hover-pill", (e) =>
       setHoverBody(e.payload),
     );
+    let noteTimer: number | undefined;
+    const offNote = listen<string>("meeting-indicator-note", () => {
+      setNote(true);
+      window.clearTimeout(noteTimer);
+      noteTimer = window.setTimeout(() => setNote(false), NOTE_MS);
+    });
     return () => {
+      window.clearTimeout(noteTimer);
+      offNote.then((fn) => fn());
       offChanged.then((fn) => fn());
       offLevel.then((fn) => fn());
       offHover.then((fn) => fn());
@@ -162,7 +177,8 @@ const Indicator: React.FC = () => {
     );
     observer.observe(el);
     return () => observer.disconnect();
-  }, []);
+    // The note is its own pill element: observe that one while it shows.
+  }, [note]);
 
   useEffect(() => {
     if (width > 0)
@@ -223,6 +239,18 @@ const Indicator: React.FC = () => {
   ]
     .filter(Boolean)
     .join(" ");
+
+  if (note)
+    return (
+      <div className="frame">
+        <div ref={pill} className="pill is-note" role="status">
+          <span className="note-mark" aria-hidden>
+            <SokkiMark size={18} />
+          </span>
+          <span className="note">{t("sokki.bar.noSpeech")}</span>
+        </div>
+      </div>
+    );
 
   return (
     <div className="frame">

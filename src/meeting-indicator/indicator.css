@@ -201,3 +201,24 @@
     animation: none;
   }
 }
+
+/* After a stop without speech (meeting-events.md, D5): the Sokki mark and
+   one line, 4 s, then the pill goes. */
+.pill.is-note {
+  gap: 10px;
+  padding: 0 16px 0 12px;
+}
+.note-mark {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: #8ab4ff;
+  --color-logo-primary: #ffffff;
+}
+.note {
+  font:
+    600 13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  white-space: nowrap;
+}

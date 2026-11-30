@@ -69,10 +69,12 @@ Icons are drawn as SVG in
      muted microphone and only the flat level bars showed it.
    - Recording code from [Mandy](https://github.com/yuri-research-ai/Mandy) (MIT).
 3. **Meeting detection** – when Zoom, Teams, Meet in a browser, FaceTime,
-   Slack, … start using the mic, a dialog asks whether to record. When the
+   Slack, … start using the mic, a row top right asks "Call in Zoom ·
+   Record ⌥M" (the screen half records the screen too, the X is "Not now",
+   45 s; `docs/design/meeting-events.md`). When the
    call ends (the app lets go of the mic; polled every 0.5 s during a
-   call), a row like the reminder says "Call ended · Sokki stops in 4 s",
-   counts down over a draining bar, and stops; "Keep recording" keeps it
+   call), a row like the reminder says "Call ended · Ends in 4 s",
+   counts down over a draining bar that stops under the mouse, and stops; "Keep recording" keeps it
    running, "Stop" stops at once. If the app takes the mic back first (a
    reconnect), the window goes and the recording goes on. This holds for a recording started from the dialog and for
    one started by hand while the call ran, not for one started before it.
@@ -514,7 +516,7 @@ made-up events in `SOKKI_TEST_CALENDAR`; `SOKKI_TEST_REMINDER` clicks).
 ## Meeting with screen
 
 A meeting can also record its screen: "Meeting with screen" under the arrow
-next to Start meeting, or "Record screen too" in the call window
+next to Start meeting, or the screen half of the call row's button
 (`meeting/prompt.rs`, `src/meeting-prompt/`; it replaced macOS's own dialog,
 which could not hold a switch and was German only). The screen is recorded
 in full with ScreenCaptureKit (`src-tauri/swift/video_capture.swift`, Rust

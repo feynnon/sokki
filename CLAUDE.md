@@ -54,6 +54,16 @@ full-app board still showed the sidebar from before 0.2.60. How:
   the release commit, publishes all boards and updates the "Stand" note.
   The boards the script lists as "BY HAND, CHECK" get checked by eye.
 
+## Design norms
+
+UI work follows `docs/design/` (index: `docs/design/README.md`): how
+shortcuts show (`shortcuts.md`) and how meeting events show
+(`meeting-events.md`). That is Sokki's design (Robin, 2026-11-30:
+"sicherstellen, dass das alle zukünftigen agents wissen, dass das unser
+design ist"). Read the file before designing or changing a surface it
+covers. To depart from it, show Robin four versions; once he picks, update
+the file in the same commit.
+
 ## Test it yourself
 
 Test every change yourself, end to end in the installed app, before asking

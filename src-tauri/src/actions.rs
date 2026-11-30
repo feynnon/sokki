@@ -1246,8 +1246,14 @@ struct MeetingAction;
 
 impl ShortcutAction for MeetingAction {
     fn start(&self, app: &AppHandle, _binding_id: &str, _shortcut_str: &str) {
+        // A question top right ("Call in Zoom", a calendar reminder, "Call
+        // ended") takes the key as its answer (docs/design/meeting-events.md,
+        // D4); its button shows the key.
         #[cfg(target_os = "macos")]
-        crate::meeting::toggle_meeting(app, "the meeting shortcut");
+        if !crate::meeting::prompt::answer_by_key() && !crate::meeting::reminder::answer_by_key(app)
+        {
+            crate::meeting::toggle_meeting(app, "the meeting shortcut");
+        }
         #[cfg(not(target_os = "macos"))]
         log::info!(
             "Meeting recording is only available on macOS ({})",

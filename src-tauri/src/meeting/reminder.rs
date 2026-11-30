@@ -35,7 +35,7 @@ use super::MeetingManager;
 const LABEL: &str = "meeting_reminder";
 /// The row's width; the window adds room for the X over the corner and the
 /// shadow.
-const ROW_WIDTH: f64 = 420.0;
+const ROW_WIDTH: f64 = 460.0;
 const ROW_HEIGHT: f64 = 56.0;
 const ROW_GAP: f64 = 8.0;
 const MARGIN: f64 = 14.0;
@@ -280,6 +280,35 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// The meeting key (⌥M) while a reminder is on screen: the first row's
+/// button, as if clicked (norm D4, Robin 2026-11-30). False without a row;
+/// the key then does what it always does. The click runs on its own thread,
+/// as the window is rebuilt on the main thread.
+pub fn answer_by_key(app: &AppHandle) -> bool {
+    let Some(row) = with_state(|s| s.shown.first().cloned()) else {
+        return false;
+    };
+    let action = if row.service.is_some() {
+        "join"
+    } else {
+        "record"
+    };
+    log::info!("Meeting reminder answered with the meeting key: {action}");
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        if let Err(e) = act(&handle, &row.key, action) {
+            log::warn!("Meeting reminder: the meeting key's {action} failed: {e}");
+        }
+    });
+    true
+}
+
+/// Brings Sokki forward on Meetings › Settings at the call question's
+/// switch ("Offer to record calls"), from that row's gear.
+pub fn open_call_settings(app: &AppHandle) {
+    open_settings_at(app, "calls");
+}
+
 fn service_of(row: &Reminder) -> Option<meeting_mail::calendar::Service> {
     row.link
         .as_deref()
@@ -325,10 +354,15 @@ struct OpenMeetingSettings {
 
 /// Brings Sokki forward on Meetings › Settings at the reminder switch.
 fn open_settings(app: &AppHandle) {
+    open_settings_at(app, "reminders");
+}
+
+/// `focus`: "reminders" or "calls", the switch the page marks.
+fn open_settings_at(app: &AppHandle, focus: &'static str) {
     let _ = app.emit_to(
         "main",
         "open-meeting-settings",
-        OpenMeetingSettings { focus: "reminders" },
+        OpenMeetingSettings { focus },
     );
     if crate::test_mic::active() {
         return;
@@ -386,8 +420,9 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
         .collect();
     let json = serde_json::to_string(&data).unwrap_or_else(|_| "[]".into());
     let url = format!(
-        "src/meeting-prompt/index.html?kind=reminder&rows={}",
-        encode(&json)
+        "src/meeting-prompt/index.html?kind=reminder&rows={}&key={}",
+        encode(&json),
+        encode(&super::prompt::meeting_key(app))
     );
     let n = rows.len() as f64;
     let width = ROW_WIDTH + 2.0 * MARGIN;

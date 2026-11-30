@@ -36,15 +36,22 @@ const row = (
 /** The window Rust opens for n rows (ROW_HEIGHT, ROW_GAP, MARGIN,
  * HINT_ROOM). */
 const windowSize = (n: number) => ({
-  width: 420 + 28,
+  width: 460 + 28,
   height: n * 56 + (n - 1) * 8 + 28 + 24,
 });
 
-const openReminder = async (page: Page, rows: Row[], lang: "de" | "en") => {
+/** `key`: the meeting key Rust passes for the chip (the other tests check
+ * the buttons' text without it). */
+const openReminder = async (
+  page: Page,
+  rows: Row[],
+  lang: "de" | "en",
+  key = "",
+) => {
   await open(page, {
     lang,
     theme: "dark",
-    path: `/src/meeting-prompt/index.html?kind=reminder&rows=${encodeURIComponent(JSON.stringify(rows))}`,
+    path: `/src/meeting-prompt/index.html?kind=reminder&key=${encodeURIComponent(key)}&rows=${encodeURIComponent(JSON.stringify(rows))}`,
   });
   await page.setViewportSize(windowSize(rows.length));
 };
@@ -559,4 +566,21 @@ test("Setup › Calendar: not shown without Meetings", async ({ page }) => {
   await expect(
     page.getByRole("heading", { name: "Never a meeting without notes again" }),
   ).toHaveCount(0);
+});
+
+// docs/design/meeting-events.md, D2 and D4 (Robin's picks 2026-11-30):
+// "Sokki" over every row, and the meeting key in the first row's button
+// only (the key clicks that one, reminder.rs `answer_by_key`).
+test("Sokki on every row, the meeting key on the first", async ({ page }) => {
+  const rows = [
+    row("Wochenplanung", 50, 30, "Zoom"),
+    row("Kundencall", 50, 30, null),
+  ];
+  await openReminder(page, rows, "de", "option+m");
+  await expect(page.locator(".row-by")).toHaveText(["Sokki", "Sokki"]);
+  await expect(page.locator(".reminder-go kbd")).toHaveCount(1);
+  await expect(page.locator(".reminder-go").first().locator("kbd")).toHaveText(
+    "⌥M",
+  );
+  await fits(page, 2);
 });

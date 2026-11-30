@@ -375,6 +375,7 @@ pub(super) fn no_speech(
         record.source_app.as_deref().unwrap_or("no app")
     );
     let _ = tauri::Emitter::emit(app, NO_SPEECH_EVENT, id);
+    super::indicator::flash_no_speech(app);
     emit_changed(app, id);
     // An earlier note of this meeting leaves the index.
     crate::local_index::refresh(app);

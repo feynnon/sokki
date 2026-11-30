@@ -78,6 +78,39 @@ pub fn hide(app: &AppHandle) {
     });
 }
 
+/// How long the pill says "No speech, nothing saved" (as long as a notice on
+/// the dictation overlay, `overlay.rs` `NOTICE_HOLD`).
+const NOTE_HOLD: std::time::Duration = std::time::Duration::from_secs(4);
+
+/// A meeting just ended without speech and was dropped: the pill comes back
+/// for 4 s and says so, where the eye is after a stop (norm D5,
+/// docs/design/meeting-events.md, Robin 2026-11-30). Only when the pill was
+/// up this run (its page is there) and nothing records now; the window's
+/// footer says it too.
+pub fn flash_no_speech(app: &AppHandle) {
+    use tauri::Emitter;
+    if crate::test_mic::active() || app.get_webview_window(LABEL).is_none() {
+        return;
+    }
+    let recording = |app: &AppHandle| {
+        app.state::<std::sync::Arc<super::MeetingManager>>()
+            .is_recording()
+    };
+    if recording(app) {
+        return;
+    }
+    let _ = app.emit_to(LABEL, "meeting-indicator-note", "noSpeech");
+    show(app);
+    log::info!("Recording pill: no speech, nothing saved (4 s)");
+    let handle = app.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(NOTE_HOLD);
+        if !recording(&handle) {
+            hide(&handle);
+        }
+    });
+}
+
 /// What the main window gets when it is asked to show a meeting's page
 /// (`open-meeting`).
 #[derive(Clone, Debug, serde::Serialize)]

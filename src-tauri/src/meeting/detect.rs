@@ -166,6 +166,12 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                             }),
                         )
                     }
+                    // The row's gear: no recording, Settings at the switch.
+                    #[cfg(target_os = "macos")]
+                    Some("settings") => {
+                        super::reminder::open_call_settings(&handle);
+                        None
+                    }
                     _ => None,
                 };
                 if started.is_some() {

@@ -133,6 +133,14 @@ Settings are stored using Tauri's store plugin with reactive updates:
 
 The app enforces single instance behavior — launching when already running brings the settings window to front rather than creating a new process. Remote control flags (`--toggle-transcription`, etc.) work by launching a second instance that sends args to the running instance via `tauri_plugin_single_instance`, then exits.
 
+## Design norms
+
+UI work follows `docs/design/` (index: `docs/design/README.md`): showing
+shortcuts (`shortcuts.md`) and announcing meeting events
+(`meeting-events.md`). Read the file before designing or changing a surface
+it covers; a change that departs from it updates the file in the same
+commit, with the decision and its date.
+
 ## Error notices
 
 `notices::raise` is the one way to report a failure that happens while the user isn't looking at the settings window. Don't add a new event, toast or overlay state for one. A new error should take a few lines and need no new UI.

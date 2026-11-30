@@ -621,52 +621,97 @@ test.describe("call window", () => {
         .map(([, a]) => a.answer),
     );
 
+  // One row like the reminder (docs/design/meeting-events.md, D1–D4,
+  // Robin's picks 2026-11-30), in the clear window Rust opens (488 × 108).
+  const CALL =
+    "/src/meeting-prompt/index.html?kind=started&screen=1&secs=45&key=option%2Bm&app=Zoom";
   for (const lang of ["en", "de"] as const)
-    test(`call started, with "Record screen too" (${lang})`, async ({
+    test(`call started: one row with Sokki, the key and the screen half (${lang})`, async ({
       page,
     }) => {
-      await open(page, {
-        lang,
-        theme: "dark",
-        path: "/src/meeting-prompt/index.html?kind=started&screen=1&app=Zoom",
-      });
-      await page.setViewportSize({ width: 360, height: 192 });
-      await expect(page.getByRole("dialog")).toBeVisible();
-      // Who asks: Sokki's app icon and name (Robin, 2026-11-27).
-      await expect(page.locator(".sender img")).toBeVisible();
-      await expect(page.locator(".sender")).toContainText("Sokki");
+      await open(page, { lang, theme: "dark", path: CALL });
+      await page.setViewportSize({ width: 488, height: 108 });
+      const row = page.getByRole("dialog");
+      await expect(row).toBeVisible();
+      // Who asks: the mark and "Sokki" over the title (D2).
+      await expect(page.locator(".row-by")).toHaveText("Sokki");
       await expect(page.locator("#prompt-title")).toHaveText("Call in Zoom");
-      await expect(
-        page.getByText("Zoom", { exact: false }).first(),
-      ).toBeVisible();
-      // Everything fits in the window Rust opens (360 × 192).
-      const size = await page.evaluate(() => ({
-        w: document.documentElement.scrollWidth,
-        h: document.documentElement.scrollHeight,
-      }));
-      expect(size.w).toBeLessThanOrEqual(360);
-      expect(size.h).toBeLessThanOrEqual(192);
+      // The meeting key in the primary button (D4).
+      const record = page.getByRole("button", {
+        name: lang === "en" ? "Record ⌥M" : "Aufnehmen ⌥M",
+      });
+      await expect(record).toBeVisible();
+      await expect(record.locator("kbd")).toHaveText("⌥M");
+      const size = await page.evaluate(() => {
+        const t = document.querySelector<HTMLElement>("#prompt-title")!;
+        return {
+          w: document.documentElement.scrollWidth,
+          h: document.documentElement.scrollHeight,
+          cut: t.scrollWidth > t.clientWidth,
+        };
+      });
+      expect(size.w).toBeLessThanOrEqual(488);
+      expect(size.h).toBeLessThanOrEqual(108);
+      expect(size.cut).toBe(false);
+      // The X ("Not now") only with the mouse on the row.
+      const notNow = page.getByRole("button", {
+        name: lang === "en" ? "Not now" : "Nicht jetzt",
+      });
+      await expect(notNow).toBeHidden();
       await shot(page, `prompt-started-${lang}`);
-      await page.getByRole("switch").click();
-      await expect(page.getByRole("switch")).toHaveAttribute(
-        "aria-checked",
-        "true",
-      );
+      await row.hover();
+      await expect(notNow).toBeVisible();
+      await shot(page, `prompt-started-hover-${lang}`);
       await page
-        .getByRole("button", { name: lang === "en" ? "Record" : "Aufnehmen" })
+        .getByRole("button", {
+          name:
+            lang === "en"
+              ? "Record sound and screen with Sokki"
+              : "Ton und Bildschirm mit Sokki aufnehmen",
+        })
         .click();
       await expect.poll(() => answers(page)).toEqual(["record_screen"]);
     });
 
-  test("call started, switch off: Record and Not now", async ({ page }) => {
+  test("call started: Record, Not now (the X) and the gear", async ({
+    page,
+  }) => {
+    await open(page, { lang: "en", theme: "dark", path: CALL });
+    await page.getByRole("button", { name: "Record ⌥M" }).click();
+    await page.getByRole("dialog").hover();
+    await page.getByRole("button", { name: "Not now" }).click();
+    await page.locator(".reminder-gear").click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual(["record", "not_now", "settings"]);
+  });
+
+  test("call started: the bar drains and stands still under the mouse", async ({
+    page,
+  }) => {
     await open(page, {
       lang: "en",
       theme: "dark",
-      path: "/src/meeting-prompt/index.html?kind=started&screen=1&app=Zoom",
+      path: CALL.replace("secs=45", "secs=3"),
     });
-    await page.getByRole("button", { name: "Record" }).click();
-    await page.getByRole("button", { name: "Not now" }).click();
-    await expect.poll(() => answers(page)).toEqual(["record", "not_now"]);
+    const bar = page.locator(".countdown-bar");
+    const width = () => bar.evaluate((e) => e.getBoundingClientRect().width);
+    const full = await width();
+    // The app reports the mouse (a window that isn't key gets no hover).
+    await page.evaluate(() =>
+      (window as any).__emit?.("meeting-prompt-hover", true),
+    );
+    await page.getByRole("dialog").hover();
+    const held = await width();
+    await page.waitForTimeout(800);
+    expect(Math.abs((await width()) - held)).toBeLessThan(2);
+    await page.mouse.move(0, 100);
+    await page.evaluate(() =>
+      (window as any).__emit?.("meeting-prompt-hover", false),
+    );
+    await page.waitForTimeout(800);
+    expect(await width()).toBeLessThan(held - 20);
+    expect(held).toBeLessThanOrEqual(full);
   });
 
   // The call-ended card has its own spec: tests/call-ended.spec.ts.

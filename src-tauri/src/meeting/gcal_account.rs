@@ -323,6 +323,15 @@ fn save_accounts(app: &AppHandle, f: impl FnOnce(&mut Vec<String>)) {
 /// 5 min. Returns the connected address. Connecting an account again
 /// replaces its token.
 pub fn connect(app: &AppHandle) -> Result<String, String> {
+    log::info!("Google Calendar: connecting, Google's page opens in the browser");
+    let r = connect_inner(app);
+    if let Err(e) = &r {
+        log::warn!("Google Calendar: not connected ({e})");
+    }
+    r
+}
+
+fn connect_inner(app: &AppHandle) -> Result<String, String> {
     if !offered(app) {
         return Err("Google Calendar isn't available yet: Google is still reviewing Sokki.".into());
     }

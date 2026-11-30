@@ -3,9 +3,10 @@ import ReactDOM from "react-dom/client";
 import { useTranslation } from "react-i18next";
 import { Mic, Monitor, Settings, Video } from "lucide-react";
 import "@/i18n";
+import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
 import { SokkiMark } from "@/components/icons/SokkiLogo";
-import appIcon from "@/assets/sokki-app-icon.png";
+import { keycapLabels } from "@/lib/utils/keyboard";
 import "./prompt.css";
 
 const params = new URLSearchParams(window.location.search);
@@ -16,10 +17,102 @@ const kind =
     : "started";
 const app = params.get("app") ?? "";
 const offerScreen = params.get("screen") === "1";
-/** "Call ended": seconds until Sokki stops by itself (meeting/detect.rs). */
-const stopSecs = Number(params.get("secs") ?? "0");
+/** Seconds until the question answers itself (meeting/prompt.rs): "Call in
+ * Zoom" counts as "Not now", "Call ended" stops, the Auto-Start card goes. */
+const secs = Number(params.get("secs") ?? "0");
+/** The meeting key as set ("option+m"), printed "⌥M" (meetings are macOS
+ * only). It answers the question (docs/design/meeting-events.md, D4). */
+const meetingKey = keycapLabels(params.get("key") ?? "", "macos").join("");
 
 const answer = (value: string) => void commands.meetingPromptAnswer(value);
+
+/** Sokki, small, above the first line of every row (meeting-events.md, D2;
+ * Robin 2026-11-27: "Da muss unbedingt unser Icon rein, und sokki mit
+ * Namen, sonst checkt man das nicht!"). */
+const By: React.FC = () => <span className="row-by">{"Sokki"}</span>;
+
+/** The meeting key in a primary button. */
+const Key: React.FC = () =>
+  meetingKey ? <kbd className="row-kbd">{meetingKey}</kbd> : null;
+
+/**
+ * Whether the mouse is on the row. The app tells the page (meeting/prompt.rs
+ * `track_hover`): a window that isn't key gets no mouse moves of its own.
+ * The page's own hover counts too, for when Sokki is in front.
+ */
+function useHover(): [
+  boolean,
+  { onMouseEnter: () => void; onMouseLeave: () => void },
+] {
+  const [fromApp, setFromApp] = useState(false);
+  const [own, setOwn] = useState(false);
+  useEffect(() => {
+    const off = listen<boolean>("meeting-prompt-hover", (e) =>
+      setFromApp(e.payload),
+    );
+    return () => void off.then((fn) => fn());
+  }, []);
+  return [
+    fromApp || own,
+    { onMouseEnter: () => setOwn(true), onMouseLeave: () => setOwn(false) },
+  ];
+}
+
+/**
+ * Seconds left until the question answers itself; stands still while
+ * `held` (the mouse is on the row), as the app's clock does (norm D3,
+ * WCAG 2.2.1).
+ */
+function useRemaining(total: number, held: boolean): number {
+  const [left, setLeft] = useState(total);
+  useEffect(() => {
+    if (held || total <= 0) return;
+    let last = Date.now();
+    const id = window.setInterval(() => {
+      const now = Date.now();
+      const step = (now - last) / 1000;
+      last = now;
+      setLeft((l) => Math.max(0, l - step));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [held, total]);
+  return left;
+}
+
+/** The thin bar along the bottom that drains to the default answer. */
+const Countdown: React.FC<{ left: number; total: number }> = ({
+  left,
+  total,
+}) =>
+  total > 0 ? (
+    <span className="countdown" aria-hidden>
+      <span
+        className="countdown-bar"
+        style={{ width: `${(left / total) * 100}%` }}
+      />
+    </span>
+  ) : null;
+
+const CloseX: React.FC<{ onClick: () => void; label: string }> = ({
+  onClick,
+  label,
+}) => (
+  <button
+    type="button"
+    className="auto-close"
+    aria-label={label}
+    onClick={onClick}
+  >
+    <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden>
+      <path
+        d="M6 6l12 12M18 6 6 18"
+        stroke="currentColor"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  </button>
+);
 
 /**
  * A meeting started by itself (canvas M2.2): one line like a macOS
@@ -31,6 +124,8 @@ const answer = (value: string) => void commands.meetingPromptAnswer(value);
 const AutoCard: React.FC = () => {
   const { t } = useTranslation();
   const [on, setOn] = useState(true);
+  const [hover, hoverProps] = useHover();
+  const left = useRemaining(secs, hover);
   const turnOff = () => {
     if (!on) return;
     setOn(false);
@@ -38,27 +133,24 @@ const AutoCard: React.FC = () => {
   };
   return (
     <div className="auto-stage">
-      <div className="auto-card" role="dialog" aria-labelledby="prompt-title">
-        <button
-          type="button"
-          className="auto-close"
-          aria-label={t("meetings.prompt.close")}
+      <div
+        className={`auto-card${hover ? " is-hover" : ""}`}
+        role="dialog"
+        aria-labelledby="prompt-title"
+        {...hoverProps}
+      >
+        <CloseX
+          label={t("meetings.prompt.close")}
           onClick={() => answer("close")}
-        >
-          <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden>
-            <path
-              d="M6 6l12 12M18 6 6 18"
-              stroke="currentColor"
-              strokeWidth="3.2"
-              strokeLinecap="round"
-            />
-          </svg>
-        </button>
+        />
         <span className="auto-icon" aria-hidden>
           <SokkiMark size={18} />
         </span>
-        <span className="auto-title" id="prompt-title">
-          {t("meetings.prompt.autoTitle")}
+        <span className="reminder-text">
+          <By />
+          <span className="auto-title" id="prompt-title">
+            {t("meetings.prompt.autoTitle")}
+          </span>
         </span>
         <button
           type="button"
@@ -72,6 +164,7 @@ const AutoCard: React.FC = () => {
             <span className="knob" />
           </span>
         </button>
+        <Countdown left={left} total={secs} />
       </div>
     </div>
   );
@@ -133,7 +226,7 @@ const Reminder: React.FC = () => {
     <div className="reminder-stage">
       {rows
         .filter((r) => !gone.includes(r.key))
-        .map((r) => {
+        .map((r, i) => {
           const begun = now >= r.start;
           const since = Math.max(1, Math.floor((now - r.start) / 60));
           const left = Math.max(1, Math.ceil((r.end - now) / 60));
@@ -157,25 +250,15 @@ const Reminder: React.FC = () => {
               role="dialog"
               aria-label={r.title}
             >
-              <button
-                type="button"
-                className="auto-close"
-                aria-label={t("meetings.prompt.close")}
+              <CloseX
+                label={t("meetings.prompt.close")}
                 onClick={() => click(r.key, "close")}
-              >
-                <svg width="9" height="9" viewBox="0 0 24 24" aria-hidden>
-                  <path
-                    d="M6 6l12 12M18 6 6 18"
-                    stroke="currentColor"
-                    strokeWidth="3.2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
+              />
               <span className="auto-icon" aria-hidden>
                 <SokkiMark size={18} />
               </span>
               <span className="reminder-text">
+                <By />
                 <span className="reminder-time">
                   {begun
                     ? t("meetings.reminder.running", { since, left })
@@ -208,6 +291,8 @@ const Reminder: React.FC = () => {
                     <Mic width={14} height={14} aria-hidden />
                   )}
                   {r.service ?? t("meetings.reminder.record")}
+                  {/* The meeting key clicks the first row (reminder.rs). */}
+                  {i === 0 && <Key />}
                 </button>
                 <button
                   type="button"
@@ -237,21 +322,16 @@ const Reminder: React.FC = () => {
 
 /**
  * The call ended (canvas Call-Ende-1, Robin's pick 2026-11-30): one row like
- * the reminder, "Sokki stops in 4 s" counting down over a draining bar.
- * Without a click Sokki stops; "Keep recording" keeps it and the row says
- * so until Rust closes it, "Stop" stops at once.
+ * the reminder, "Sokki stops in 4 s" counting down over a draining bar that
+ * stands still under the mouse. Without a click Sokki stops; "Keep
+ * recording" keeps it and the row says so until Rust closes it, "Stop" (or
+ * the meeting key) stops at once.
  */
 const EndedCard: React.FC = () => {
   const { t } = useTranslation();
-  const [left, setLeft] = useState(stopSecs);
   const [kept, setKept] = useState(false);
-  useEffect(() => {
-    const since = Date.now();
-    const id = window.setInterval(() => {
-      setLeft(Math.max(0, Math.ceil(stopSecs - (Date.now() - since) / 1000)));
-    }, 100);
-    return () => window.clearInterval(id);
-  }, []);
+  const [hover, hoverProps] = useHover();
+  const left = useRemaining(secs, hover || kept);
   const keep = () => {
     setKept(true);
     answer("keep");
@@ -259,14 +339,16 @@ const EndedCard: React.FC = () => {
   return (
     <div className="reminder-stage">
       <div
-        className="reminder-row ended-row"
+        className={`reminder-row ended-row${hover ? " is-hover" : ""}`}
         role="dialog"
         aria-labelledby="prompt-title"
+        {...hoverProps}
       >
         <span className="auto-icon" aria-hidden>
           <SokkiMark size={18} />
         </span>
         <span className="reminder-text">
+          <By />
           <span className="reminder-time" id="prompt-title">
             {kept
               ? t("meetings.prompt.keptTitle")
@@ -275,7 +357,9 @@ const EndedCard: React.FC = () => {
           <span className="reminder-title">
             {kept
               ? t("meetings.prompt.keptHint")
-              : t("meetings.prompt.endedCountdown", { count: left })}
+              : t("meetings.prompt.endedCountdown", {
+                  count: Math.ceil(left),
+                })}
           </span>
         </span>
         {!kept && (
@@ -294,12 +378,7 @@ const EndedCard: React.FC = () => {
             >
               {t("meetings.prompt.keep")}
             </button>
-            <span className="countdown" aria-hidden>
-              <span
-                className="countdown-bar"
-                style={{ animationDuration: `${stopSecs}s` }}
-              />
-            </span>
+            <Countdown left={left} total={secs} />
           </>
         )}
       </div>
@@ -308,91 +387,72 @@ const EndedCard: React.FC = () => {
 };
 
 /**
- * Asks when a call starts (Not now / Record, optionally with the screen) or
- * ends (Keep recording / Stop). The answer goes back to meeting/prompt.rs.
+ * A call app took the microphone (meeting-events.md, D1–D4, Robin's picks
+ * 2026-11-30): one row like the calendar reminder, "Sokki" over "Call in
+ * Zoom" (canvas D2 B, D4 A); one button that records, with the meeting key in
+ * it, and its screen half (canvas 1U) that records the screen too; the gear
+ * goes to the switch in Settings; the X (with the mouse) is "Not now".
+ * Without an answer the bar drains and it counts as "Not now".
  */
-const Prompt: React.FC = () => {
+const CallRow: React.FC = () => {
   const { t } = useTranslation();
-  const [screen, setScreen] = useState(false);
-
-  const started = kind === "started";
-  const title = t(
-    started ? "meetings.prompt.startedTitle" : "meetings.prompt.endedTitle",
-    { app },
-  );
-  const hint = t(
-    started ? "meetings.prompt.startedHint" : "meetings.prompt.endedHint",
-  );
+  const [hover, hoverProps] = useHover();
+  const left = useRemaining(secs, hover);
   return (
-    <div className="prompt" role="dialog" aria-labelledby="prompt-title">
-      {/* Who asks, like a macOS notification: app icon and name first
-          (Robin, 2026-11-27: "Da muss unbedingt unser Icon rein, und sokki
-          mit Namen, sonst checkt man das nicht!"; canvas Prompt-Sokki-1). */}
-      <div className="sender">
-        <img src={appIcon} width={16} height={16} alt="" />
-        <span>{"Sokki"}</span>
-        <span className="when">{t("meetings.prompt.now")}</span>
-      </div>
-      <div className="head">
-        <div className="title" id="prompt-title">
-          {title}
-        </div>
-        <div className="hint">{hint}</div>
-      </div>
-      {started && offerScreen && (
-        <div className="option">
-          <span className="option-label">
-            <Monitor width={16} height={16} aria-hidden />
-            {t("meetings.prompt.screen")}
+    <div className="reminder-stage">
+      <div
+        className={`reminder-row${hover ? " is-hover" : ""}`}
+        role="dialog"
+        aria-labelledby="prompt-title"
+        {...hoverProps}
+      >
+        <CloseX
+          label={t("meetings.prompt.notNow")}
+          onClick={() => answer("not_now")}
+        />
+        <span className="auto-icon" aria-hidden>
+          <SokkiMark size={18} />
+        </span>
+        <span className="reminder-text">
+          <By />
+          <span className="reminder-time" id="prompt-title">
+            {t("meetings.prompt.startedTitle", { app })}
           </span>
+        </span>
+        <button
+          type="button"
+          className="reminder-gear"
+          aria-label={t("meetings.settings.detection")}
+          title={t("meetings.settings.detection")}
+          onClick={() => answer("settings")}
+        >
+          <Settings width={14} height={14} aria-hidden />
+        </button>
+        <span className="reminder-split">
           <button
             type="button"
-            className="switch"
-            role="switch"
-            aria-checked={screen}
-            aria-label={t("meetings.prompt.screen")}
-            onClick={() => setScreen((on) => !on)}
+            className={`reminder-go${offerScreen ? "" : " solo"}`}
+            onClick={() => answer("record")}
           >
-            <span className="knob" />
+            <Mic width={14} height={14} aria-hidden />
+            {t("meetings.prompt.record")}
+            <Key />
           </button>
-        </div>
-      )}
-      <div className="actions">
-        {started ? (
-          <>
+          {offerScreen && (
             <button
               type="button"
-              className="button"
-              onClick={() => answer("not_now")}
+              className="reminder-screen"
+              aria-label={t("meetings.reminder.recordScreenLabel")}
+              onClick={() => answer("record_screen")}
             >
-              {t("meetings.prompt.notNow")}
+              <Monitor width={15} height={15} aria-hidden />
+              <span className="reminder-hint" aria-hidden>
+                {t("meetings.reminder.recordScreen")}
+              </span>
             </button>
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => answer(screen ? "record_screen" : "record")}
-            >
-              {t("meetings.prompt.record")}
-            </button>
-          </>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="button"
-              onClick={() => answer("keep")}
-            >
-              {t("meetings.prompt.keep")}
-            </button>
-            <button
-              type="button"
-              className="button primary"
-              onClick={() => answer("stop")}
-            >
-              {t("meetings.prompt.stop")}
-            </button>
-          </>
-        )}
+          )}
+        </span>
+        <Countdown left={left} total={secs} />
       </div>
     </div>
   );
@@ -404,12 +464,12 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {kind === "auto" ? (
       <AutoCard />
-    ) : kind === "ended" && stopSecs > 0 ? (
+    ) : kind === "ended" ? (
       <EndedCard />
     ) : kind === "reminder" ? (
       <Reminder />
     ) : (
-      <Prompt />
+      <CallRow />
     )}
   </React.StrictMode>,
 );

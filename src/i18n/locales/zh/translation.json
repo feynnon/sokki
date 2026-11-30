@@ -1305,6 +1305,7 @@
       "copied": "已复制",
       "transcript": "转录",
       "noSummary": "这次会议没有摘要。",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "收听",
       "citeStop": "停止",
       "citeShow": "在转录中显示",

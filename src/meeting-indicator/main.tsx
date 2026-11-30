@@ -20,8 +20,6 @@ const PILL_HEIGHT = 40;
 const TIP_SPACE = 32;
 /** Hover this long before the tooltip shows. */
 const TIP_DELAY_MS = 500;
-/** How long the pill says "No speech, nothing saved" (indicator.rs NOTE_HOLD). */
-const NOTE_MS = 4000;
 
 /** "1:05" or "1:02:03". */
 function elapsed(ms: number): string {
@@ -124,14 +122,12 @@ const Indicator: React.FC = () => {
     const offHoverBody = listen<boolean>("meeting-indicator-hover-pill", (e) =>
       setHoverBody(e.payload),
     );
-    let noteTimer: number | undefined;
-    const offNote = listen<string>("meeting-indicator-note", () => {
-      setNote(true);
-      window.clearTimeout(noteTimer);
-      noteTimer = window.setTimeout(() => setNote(false), NOTE_MS);
-    });
+    // The app ends the note ("" ): its clock stands still while the mouse
+    // is on the pill (meeting/indicator.rs `flash_no_speech`).
+    const offNote = listen<string>("meeting-indicator-note", (e) =>
+      setNote(e.payload !== ""),
+    );
     return () => {
-      window.clearTimeout(noteTimer);
       offNote.then((fn) => fn());
       offChanged.then((fn) => fn());
       offLevel.then((fn) => fn());

@@ -20,6 +20,7 @@ mod dictionary;
 pub mod engine_supervisor;
 mod helpers;
 mod hooks;
+mod hover_timer;
 mod input;
 mod instant_paste;
 mod journal;

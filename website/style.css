@@ -150,3 +150,8 @@ img, svg { display: block; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }
 }
+
+/* The demo video in the hero (docs/demo-video.md). Served from this site, no player, no tracking. */
+.demo-wrap { position: relative; max-width: 1040px; margin: 96px auto 0; }
+.demo { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); background: var(--surface); }
+.demo-sound { position: absolute; right: 16px; bottom: 16px; background: rgba(14, 15, 17, 0.72); backdrop-filter: blur(8px); }

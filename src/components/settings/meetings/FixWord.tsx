@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Check, Pencil } from "lucide-react";
 import { commands, type WordPlaces } from "@/bindings";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
+import { useHovered, useHoverTimer } from "@/lib/hoverTimer";
 import { keycapLabels } from "@/lib/utils/keyboard";
 import { useOsType } from "@/hooks/useOsType";
 import { notify } from "@/stores/noticeStore";
@@ -180,11 +181,10 @@ export const FixWordLayer: React.FC<{
     return () => window.removeEventListener("keydown", onKey);
   });
 
-  useEffect(() => {
-    if (!done) return;
-    const h = window.setTimeout(() => setDone(null), 8000);
-    return () => window.clearTimeout(h);
-  }, [done]);
+  // The "fixed" bar with its Undo goes after 8 s, standing still while the
+  // mouse is on it (`@/lib/hoverTimer`).
+  const [doneHovered, doneHover] = useHovered();
+  useHoverTimer(done, 8000, doneHovered, () => setDone(null));
 
   const changed = () =>
     window.dispatchEvent(new CustomEvent(NOTE_CHANGED, { detail: meetingId }));
@@ -264,6 +264,7 @@ export const FixWordLayer: React.FC<{
         <div
           role="status"
           data-fix-done
+          {...doneHover}
           className="fixed z-40 bottom-[64px] flex items-center gap-3 rounded-xl border border-line bg-background py-2 pl-3.5 pr-2 text-[13px] text-text shadow-[0_8px_24px_rgba(0,0,0,0.28)]"
           style={{ left: root.current?.getBoundingClientRect().left ?? 0 }}
         >

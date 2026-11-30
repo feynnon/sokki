@@ -116,7 +116,7 @@ The designs are on the Sokki app canvas, page "Offen", row "Stufen" (1–4). I r
   - the supporters' space (a private GitHub repo, invites by Polar)
   - one vote on the roadmap
   - early builds
-- **€99, Patron:** everything in Community, plus your name or logo in the credits.
+- **€39, Patron:** everything in Community, plus your name in the credits, and Sokki never asks you for support again (Robin, 30 Nov 2026; was €99).
 - **No paid voting:** one supporter, one vote.
 - **Code contributions:** open to everyone, without a fee. Protection comes from review, the trust ladder and pinned Actions.
 
@@ -200,3 +200,12 @@ Robin suggested that €99 should bring three things: a name in the credits, Sok
 - **Never asked again:** taken as proposed. It costs nothing: the milestone card is simply not shown to a supporter. Open: whether every paid tier gets it, since asking someone who paid €25 again could annoy them too.
 - **Bug reports looked at first:** taken as proposed. It is a promise of attention, not of a fix. The closest precedent is elementary OS, where a sponsor buys at least an hour of investigation [29].
 - **Feature priority:** not taken. It would bring back paying for votes (section 2). A solo developer also can't promise a fix by a date. Features stay at one supporter, one vote.
+
+## Robin's decision (30 Nov 2026)
+
+Robin: the top tier is **€39, not €99**, for "lifetime never being asked for another contribution" and a name in the credits. **No priority for bug reports** (and no feature priority). Stufen 2 on the canvas shows this.
+
+- Robin wrote $39. The ladder is priced in euros everywhere else, so it is drawn as €39.
+- Polar keeps about €3.20 of a €39 sale (5% + $0.50 + 1.5%, see `supporter-licence-2026-11.md`).
+- This settles the earlier question: only the €39 tier stops donation requests; €10 and €25 supporters may still see the milestone card.
+- Still open: whether turning off the Sokki line costs €10 or €20, and GitHub or Discord for the community.

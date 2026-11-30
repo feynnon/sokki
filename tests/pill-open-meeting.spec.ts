@@ -155,7 +155,11 @@ test.describe("the pill itself", () => {
     );
     await expect(page.locator(".body.is-hover")).toHaveCount(1);
     await expect(page.locator(".tip-open")).toHaveText("Meeting öffnen");
-    await page.screenshot({ path: `${SHOTS}/pill-hover.png` });
+    await page.screenshot({
+      path: `${SHOTS}/pill-hover.png`,
+      // Transitions done, so every run takes the same picture (scripts/ui-check.sh).
+      animations: "disabled",
+    });
     await page.evaluate(() =>
       (window as any).__emit("meeting-indicator-hover-pill", false),
     );
@@ -164,7 +168,8 @@ test.describe("the pill itself", () => {
 });
 
 // docs/design/meeting-events.md, D5 (Robin's pick 2026-11-30): after a stop
-// without speech the pill says so for 4 s (indicator.rs `flash_no_speech`).
+// without speech the pill says so for 4 s (indicator.rs `flash_no_speech`),
+// longer while the mouse is on it.
 test("no speech: the pill says nothing was saved, then goes back", async ({
   page,
 }) => {
@@ -179,5 +184,9 @@ test("no speech: the pill says nothing was saved, then goes back", async ({
   const note = page.getByRole("status");
   await expect(note).toHaveText("Keine Sprache, nichts gespeichert.");
   await page.screenshot({ path: `${SHOTS}/no-speech.png` });
-  await expect(note).toBeHidden({ timeout: 6000 });
+  // The app ends it after 4 s, held while the mouse is on the pill.
+  await page.evaluate(() =>
+    (window as any).__emit("meeting-indicator-note", ""),
+  );
+  await expect(note).toBeHidden();
 });

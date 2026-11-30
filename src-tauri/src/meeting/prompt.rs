@@ -11,6 +11,8 @@ use std::time::{Duration, Instant};
 
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
+use crate::hover_timer::HoverTimer;
+
 const LABEL: &str = "meeting_prompt";
 const AUTO_WIDTH: f64 = 380.0;
 /// A 460 px row like the reminder's, with 14 px around it for the X over
@@ -26,10 +28,13 @@ struct Pending {
     answer: Option<String>,
     /// The question on screen, for the meeting key ([`answer_by_key`]).
     kind: Option<Kind>,
-    /// Since when the mouse rests on the row: the time stands still
-    /// (WCAG 2.2.1, "extend time limits"; norm D3).
+    /// Time to the default answer; stands still while the mouse rests on
+    /// the row (WCAG 2.2.1, "extend time limits"; norm D3) and goes on with
+    /// at least a second when it leaves (`crate::hover_timer`).
+    timer: Option<HoverTimer>,
+    /// Since when the mouse rests on the row, for the log.
     held_since: Option<Instant>,
-    /// Time spent under the mouse so far; added to the deadline.
+    /// Time spent under the mouse so far, for the log.
     held: Duration,
 }
 
@@ -37,6 +42,7 @@ static PENDING: Mutex<Pending> = Mutex::new(Pending {
     round: 0,
     answer: None,
     kind: None,
+    timer: None,
     held_since: None,
     held: Duration::ZERO,
 });
@@ -98,6 +104,7 @@ pub fn ask_checked(
         p.round += 1;
         p.answer = None;
         p.kind = None;
+        p.timer = None;
         p.held_since = None;
         p.held = Duration::ZERO;
         p.round
@@ -132,6 +139,7 @@ pub fn ask_checked(
         let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
         if p.round == round {
             p.kind = Some(kind);
+            p.timer = Some(HoverTimer::start(timeout, Instant::now()));
         }
     }
     #[cfg(target_os = "macos")]
@@ -145,14 +153,13 @@ pub fn ask_checked(
         });
     }
 
-    let shown_at = Instant::now();
     let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
     while p.round == round && p.answer.is_none() {
         // Under the mouse the time stands still; check again in a second.
-        let left = if p.held_since.is_some() {
-            Duration::from_secs(1)
-        } else {
-            (shown_at + timeout + p.held).saturating_duration_since(Instant::now())
+        let left = match p.timer {
+            Some(t) if t.held() => Duration::from_secs(1),
+            Some(t) => t.left(Instant::now()),
+            None => Duration::ZERO,
         };
         if left.is_zero() {
             break;
@@ -196,10 +203,16 @@ pub fn answer(value: String) {
             if p.held_since.is_none() {
                 p.held_since = Some(Instant::now());
             }
+            if let Some(t) = p.timer.as_mut() {
+                t.hold(Instant::now());
+            }
         }
         "release" => {
             if let Some(since) = p.held_since.take() {
                 p.held += since.elapsed();
+            }
+            if let Some(t) = p.timer.as_mut() {
+                t.release(Instant::now());
             }
         }
         _ => p.answer = Some(value),

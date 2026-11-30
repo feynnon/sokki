@@ -1305,6 +1305,7 @@
       "copied": "Đã sao chép",
       "transcript": "Bản chép lời",
       "noSummary": "Cuộc họp này không có bản tóm tắt.",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "Nghe",
       "citeStop": "Dừng",
       "citeShow": "Hiện trong bản ghi",

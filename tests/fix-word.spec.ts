@@ -198,6 +198,32 @@ test("the card fixes the word here and puts it in the Wörterbuch", async ({
   expect(undo).toEqual([["undo_fix_meeting_word", { undo: 7 }]]);
 });
 
+test("the done bar stands still under the mouse", async ({ page }) => {
+  await page.clock.install();
+  await meeting(page);
+  await select(page, "summary", "Colibrie", 1);
+  await page.keyboard.press("Meta+e");
+  const card = page.locator("[data-fix-card]");
+  await card.getByRole("textbox").fill("Kolibri");
+  await page.evaluate(
+    (n) => ((window as any).__override = { get_meeting_note: n }),
+    note("Kolibri"),
+  );
+  await page.keyboard.press("Enter");
+  const done = page.locator("[data-fix-done]");
+  await expect(done).toBeVisible();
+  await page.clock.runFor(2000);
+  await done.hover();
+  await page.clock.runFor(60_000);
+  await expect(done).toBeVisible();
+  await page.mouse.move(5, 5);
+  // 6 s were left
+  await page.clock.runFor(5500);
+  await expect(done).toBeVisible();
+  await page.clock.runFor(600);
+  await expect(done).toHaveCount(0);
+});
+
 test("other meetings stay as they are when unticked", async ({ page }) => {
   await meeting(page);
   await select(page, "summary", "Colibrie");

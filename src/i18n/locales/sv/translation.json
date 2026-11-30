@@ -1305,6 +1305,7 @@
       "copied": "Kopierat",
       "transcript": "Transkript",
       "noSummary": "Det här mötet har ingen sammanfattning.",
+      "citeQuoted": "”{{text}}”",
       "citeListen": "Lyssna",
       "citeStop": "Stoppa",
       "citeShow": "Visa i transkriptionen",

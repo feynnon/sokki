@@ -1,61 +1,47 @@
-# Demo video (30–45 s)
+# Demo video (45 s)
 
-For the README and sokki.org. Made-up content only: no real meeting, name,
-mail or account may appear in a frame. No sound needed (it autoplays muted),
-no tracking: the file is served from sokki.org itself.
+On sokki.org (hero, `website/demo.*`) and at the top of the README. Made-up
+content only: no real meeting, name, mail or account in any frame. Built
+with Remotion in `video/` from screenshots of the fake app; Robin picked this
+over a screen recording on 30.11.2026 ("I like Video B").
 
-## Shots
+## Scenes (Robin's order, 30.11.2026)
 
-| # | Time | What you see | Text on screen |
+| # | Frames (30 fps) | Scene | Source |
 |---|---|---|---|
-| 1 | 0–3 s | Black, the Sokki mark | Everything you say and type, on your Mac. |
-| 2 | 3–14 s | TextEdit, empty page. Hold Right Option; the pill records; let go. The dictation lands formatted. | Speak anywhere. |
-| 3 | 14–20 s | Chrome, a text field. Type `I'll definately send it today` and a space; `definately` turns into `definitely`. | Typos, fixed. |
-| 4 | 20–36 s | Sokki, the sample meeting: speakers as circles, summary, decisions, tasks; one click on a cite jumps into the transcript. | Meeting notes. No bot. |
-| 5 | 36–40 s | Black, the mark | Local, free, open source. sokki.org |
+| 0 | 0–75 | "Everything you say and type, on your Mac." | drawn |
+| 1 | 75–330 | Dictation: spoken with "um" and a self-correction, pasted formatted with a list | drawn (pill as in the app) |
+| 2 | 330–630 | Meeting notes: summary, a cite's quote, the jump into the transcript | `tests/demo-video.spec.ts` |
+| 3 | 630–900 | Autocorrect ("definately" → "definitely"), the word pill, Vocabulary's "Learned from your writing" and "Heard as" | drawn + word pill + Vocabulary page |
+| 4 | 900–1110 | Your data, and a terminal: `sokki search`, `sokki tasks`, `hooks.toml` | Your data page + drawn |
+| 5 | 1110–1260 | Community skills, "Checked by Sokki", marked **Coming soon** (no skill store exists yet; Robin: keep it as coming soon) | drawn, made-up skills |
+| 6 | 1260–1350 | "Local, free, open source." sokki.org | drawn |
 
-### What to say in shot 2 (made-up, read as written)
+## Music
 
-> Note for Anna, um, the launch moves to Monday. Two things: Ben sends the final
-> copy by Friday, and I'll do the ad variants. No wait, two ad variants.
+"Slow Rain" by Alejandro Magaña (A. M.), Mixkit, Mixkit Stock Music Free
+License (web videos and ads, no attribution). The licence allows it inside
+the video, not as a file of its own, so the mp3 is not in the repo:
+`curl -L -o slow-rain.mp3 https://assets.mixkit.co/music/122/122.mp3`.
+How it was chosen: `docs/research/demo-video-music-2026-11.md`.
 
-Sokki pastes it cleaned up, roughly:
+On sokki.org the video autoplays muted (browsers allow sound only after a
+click); "Sound on" turns it on. With reduced motion it waits for a click.
 
-> Note for Anna: the launch moves to Monday.
->
-> - Ben sends the final copy by Friday.
-> - I'll do two ad variants.
+## Rebuild after a UI change
 
-### Shot 4: the meeting
+```bash
+# 1. Frames from the fake app (a free port: another checkout's dev server may hold 1420)
+SHOT_DIR=$PWD/video/public/shots PW_PORT=1491 bunx playwright test tests/demo-video.spec.ts
+# 2. Render
+(cd video && npm i && npx remotion render SokkiDemo out/demo-master.mp4 --crf=16)
+# 3. Music under it, files for the site
+scripts/demo/cut.sh video/out/demo-master.mp4 -m slow-rain.mp3   # → website/demo.{mp4,webm,jpg}
+```
 
-The sample meeting from setup (`Beispiel-Meeting`, made up: Anna, Ben, you,
-"Launch plan for the spring campaign"). The list must show nothing else: record
-it in a Sokki with an empty library (the test app, `SOKKI_TEST_*`), never in the
-everyday Sokki, whose sidebar holds real meetings.
+Then upload `website/demo.mp4` on github.com (drag it into any comment box,
+copy the `user-attachments` URL, don't post) and put the URL at the top of
+the README.
 
-## Option A: screen recording (needs Robin, ~10 min, one take per shot)
-
-Before: Do Not Disturb on, Dock hidden, desktop empty, Chrome in a guest
-profile with no bookmarks bar, menu bar clock hidden, Display at 1440×900
-(“More space” off). Record each shot with ⌘⇧5 → “Record Selected Portion”
-around the window, then hand over the `.mov` files.
-
-Cut: `scripts/demo/cut.sh shot1.mov shot2.mov … ` (titles, 1440 px wide, H.264
-plus WebM plus poster).
-
-## Option B: built from screenshots (no Robin time)
-
-Remotion composition from the Playwright screenshots the tests already take
-with made-up data (`docs/canvas-boards.json`: the sample meeting, the cites,
-the pill, the word pill), with the typing and the pill animated on top. Fully
-reproducible after every UI change; looks like a polished product film, not a
-real take.
-
-## Where it goes
-
-- sokki.org: `website/demo.mp4` (+ `demo.webm`, `demo.jpg` poster) in the
-  hero, `<video autoplay muted loop playsinline>`. Served by GitHub Pages, no
-  third-party player, no tracking.
-- README: GitHub renders a video only from a `user-attachments` URL. Upload
-  the mp4 in the github.com editor (drag onto the README), put the URL in place
-  of the hero `<p>`.
+Remotion is free for individuals and companies of up to 3 people
+(remotion.dev/license).

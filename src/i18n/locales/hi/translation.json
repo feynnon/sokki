@@ -1305,6 +1305,7 @@
       "copied": "कॉपी हो गया",
       "transcript": "ट्रांसक्रिप्ट",
       "noSummary": "इस मीटिंग का कोई सारांश नहीं है.",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "सुनें",
       "citeStop": "रोकें",
       "citeShow": "ट्रांसक्रिप्ट में दिखाएँ",

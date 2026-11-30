@@ -1305,6 +1305,7 @@
       "copied": "복사됨",
       "transcript": "녹취록",
       "noSummary": "이 회의에는 요약이 없습니다.",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "듣기",
       "citeStop": "중지",
       "citeShow": "녹취록에서 보기",

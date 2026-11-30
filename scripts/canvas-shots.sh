@@ -27,4 +27,6 @@ bunx playwright test --reporter=line --workers=2 || echo "some tests failed; boa
 args=(--results test-results --out "$out")
 [ -n "$canvas" ] && args+=(--canvas "$canvas")
 [ -n "$stand" ] && args+=(--stand "$stand")
-python3 scripts/canvas_boards.py "${args[@]}"
+python3 scripts/canvas_boards.py "${args[@]}" || status=$?
+echo "After publishing these boards: scripts/ui-check.sh --accept $out (the baseline ui-check compares with)."
+exit ${status:-0}

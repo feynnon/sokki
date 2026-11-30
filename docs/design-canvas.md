@@ -39,6 +39,13 @@ invented data, nothing opens on screen).
    publish is refused because someone changed `canvas.json`, read it again,
    run `canvas_boards.py --canvas` on the new copy and publish again.
 
+**Check before handover:** every session that touches UI runs
+`scripts/ui-check.sh` (headless, ~3 min): it lists each board as unchanged,
+CHANGED (pixel share + diff PNG) or MISSING against the canvas, and runs
+`bun run check:design` (the rules of `docs/design/` that code can check,
+warnings only); republish the CHANGED boards. After publishing,
+`scripts/ui-check.sh --accept <out>` (numbers: `docs/research/ui-self-check-2026-12.md`).
+
 ## Adding a board
 
 - Take the screenshot in a spec. Whole pages that no other spec shows go

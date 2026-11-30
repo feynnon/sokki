@@ -702,6 +702,8 @@ test.describe("call window", () => {
       (window as any).__emit?.("meeting-prompt-hover", true),
     );
     await page.getByRole("dialog").hover();
+    // the bar settles on the exact time left within a frame of the hold
+    await page.waitForTimeout(150);
     const held = await width();
     await page.waitForTimeout(800);
     expect(Math.abs((await width()) - held)).toBeLessThan(2);

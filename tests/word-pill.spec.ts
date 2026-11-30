@@ -289,9 +289,7 @@ test("after a choice the pill says what happens from now on, with Undo", async (
   ]);
 });
 
-test("a bar shows how long the pill stays, and stops under the mouse", async ({
-  page,
-}) => {
+test("a bar shows how long the pill stays", async ({ page }) => {
   await showPill(page, "offer", "Quorbit", "dark", { lang: "en" });
   const bar = page.getByTestId("word-pill-time");
   await expect(bar).toBeVisible();
@@ -304,13 +302,5 @@ test("a bar shows how long the pill stays, and stops under the mouse", async ({
       };
     });
   expect(await anim()).toEqual({ duration: "5s", state: "running" });
-  await page.getByTestId("word-pill").hover();
-  expect((await anim()).state).toBe("paused");
-  await page.mouse.move(0, 0);
-  expect(await anim()).toEqual({ duration: "5s", state: "running" });
-  // it starts again from full when the mouse leaves (as WORD_HOLD does)
-  const scale = await page
-    .getByTestId("word-pill-time")
-    .evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
-  expect(scale).toBeGreaterThan(0.9);
+  // standing still under the mouse: tests/hover-freezes.spec.ts
 });

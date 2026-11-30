@@ -1,10 +1,7 @@
-<!-- DEMO VIDEO (30–45 s). Until it is recorded, the hero image stands in.
-     To add it: on github.com, edit this file and drag the .mp4 onto the editor.
-     GitHub uploads it and inserts a https://github.com/user-attachments/assets/… URL.
-     Put that URL on its own line here, in place of the <p> with hero.png below. -->
-<p align="center">
-  <img src="docs/assets/hero.png" alt="Sokki. Everything you say and type, on your Mac." width="100%">
-</p>
+<!-- Demo video (45 s): built in video/, see docs/demo-video.md. GitHub plays a
+     video only from a user-attachments URL: upload the new mp4 in the github.com
+     editor and put its URL on the line below. -->
+https://github.com/user-attachments/assets/7ab03cab-f63f-4181-ad7b-2a326d45f1af
 
 <h3 align="center">Everything you say and type, on your Mac.<br>Local, free, open source.</h3>
 

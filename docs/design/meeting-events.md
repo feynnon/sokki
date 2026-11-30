@@ -111,6 +111,9 @@ the key presses shows the chip: the first reminder row, the call's
   The page can't see the mouse itself (a window that isn't key gets no
   mouse moves, `docs/research/pill-pointer-2026-11.md`), so `prompt.rs`
   `track_hover` checks it ten times a second and tells the page.
+  Since 30 Nov 2026 this holds for every surface that goes away by itself,
+  and the time goes on with at least 1 s when the mouse leaves:
+  `disappearing.md`.
 - **A reminder stays as long as it's true**: until the meeting ends.
 
 ## A meeting that held nothing (decided; D5)

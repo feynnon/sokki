@@ -1305,6 +1305,7 @@
       "copied": "コピーしました",
       "transcript": "文字起こし",
       "noSummary": "このミーティングには要約がありません。",
+      "citeQuoted": "「{{text}}」",
       "citeListen": "聞く",
       "citeStop": "停止",
       "citeShow": "文字起こしで表示",

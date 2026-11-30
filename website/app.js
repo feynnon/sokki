@@ -1,4 +1,4 @@
-// sokki.org: the copy button and the dictation line in the hero. Page views are counted by website-counter/ (no script here).
+// sokki.org: the copy button and the demo video in the hero. Page views are counted by website-counter/ (no script here).
 document.querySelectorAll("[data-copy]").forEach((btn) => {
   btn.addEventListener("click", async () => {
     const text = document.getElementById(btn.dataset.copy).textContent.trim();
@@ -12,34 +12,23 @@ document.querySelectorAll("[data-copy]").forEach((btn) => {
   });
 });
 
-const typed = document.querySelector("[data-typed]");
-const timer = document.querySelector("[data-timer]");
 const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-if (typed && !still) {
-  const lines = [
-    "Can we move the review to Thursday?",
-    "Send Anna the slides before lunch.",
-    "Kannst du mir die Zahlen bis Freitag schicken?",
-  ];
-  let line = 0;
-  let seconds = 4;
-  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-  (async () => {
-    for (;;) {
-      const text = lines[line];
-      typed.textContent = "";
-      for (const word of text.split(" ")) {
-        typed.textContent += (typed.textContent ? " " : "") + word;
-        await wait(170);
-      }
-      await wait(2600);
-      line = (line + 1) % lines.length;
-    }
-  })();
-  if (timer) {
-    setInterval(() => {
-      seconds = seconds >= 59 ? 0 : seconds + 1;
-      timer.textContent = `0:${String(seconds).padStart(2, "0")}`;
-    }, 1000);
-  }
+
+// With reduced motion, the demo video waits for a click instead of playing.
+const demo = document.querySelector("video.demo");
+if (demo && still) {
+  demo.removeAttribute("autoplay");
+  demo.pause();
+  demo.controls = true;
+}
+
+// The video starts muted (browsers allow sound only after a click).
+const sound = document.querySelector("[data-sound]");
+if (demo && sound) {
+  sound.addEventListener("click", () => {
+    demo.muted = !demo.muted;
+    if (!demo.muted) demo.play();
+    sound.textContent = demo.muted ? "Sound on" : "Sound off";
+    sound.setAttribute("aria-pressed", String(!demo.muted));
+  });
 }

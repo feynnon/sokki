@@ -1305,6 +1305,7 @@
       "copied": "已複製",
       "transcript": "逐字稿",
       "noSummary": "這場會議沒有摘要。",
+      "citeQuoted": "「{{text}}」",
       "citeListen": "收聽",
       "citeStop": "停止",
       "citeShow": "在逐字稿中顯示",

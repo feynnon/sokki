@@ -1305,6 +1305,7 @@
       "copied": "Скопировано",
       "transcript": "Расшифровка",
       "noSummary": "У этой встречи нет сводки.",
+      "citeQuoted": "«{{text}}»",
       "citeListen": "Прослушать",
       "citeStop": "Стоп",
       "citeShow": "Показать в расшифровке",

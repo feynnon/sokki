@@ -1305,6 +1305,7 @@
       "copied": "Kopieret",
       "transcript": "Transskription",
       "noSummary": "Dette møde har intet resumé.",
+      "citeQuoted": "»{{text}}«",
       "citeListen": "Lyt",
       "citeStop": "Stop",
       "citeShow": "Vis i transskriptionen",

@@ -90,6 +90,7 @@
     },
     "Notizen-Aufnahme.dc.html": {
       "title": "Eigene Notizen neben dem Live-Text",
+      "volatile": "the recording starts at the real clock, so its title and times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "shots": ["own-notes/recording-de.png"]
     },
     "Notizen-Kombiniert.dc.html": {
@@ -156,6 +157,7 @@
     },
     "Erinnerung-vor-dem-Meeting.dc.html": {
       "title": "Erinnerung vor dem Meeting",
+      "volatile": "the spec sets the meeting times from the real clock (tests/meeting-reminder.spec.ts), so the times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "intro": "Zeile oben rechts, 1 Minute vor dem Termin. Echte Größe ×1,5.",
       "scale": 1.5,
       "shots": [
@@ -167,6 +169,7 @@
       ]
     },
     "Kalender-A-Eigene-Gruppe.dc.html": {
+      "volatile": "the reminder row's highlight is still fading when the picture is taken; scripts/ui-check.sh flags it only above 5 %",
       "title": "Kalender",
       "caption": "Meeting-Einstellungen › Kalender: Google Kalender direkt (je Konto eine Zeile) und der Kalender des Mac",
       "intro": "Links noch nichts verbunden, rechts ein Google-Konto und der Mac-Kalender.",
@@ -211,6 +214,7 @@
     },
     "Live-Panel-Aufraeumen.dc.html": {
       "title": "Live-Panel: fertige Stücke aufgeräumt",
+      "volatile": "the level bars move with the test's audio; scripts/ui-check.sh flags it only above 5 %",
       "intro": "Fertige Stücke erscheinen aufgeräumt, das Neueste gedimmt roh. Echte Größe ×1,5.",
       "scale": 1.5,
       "shots": [
@@ -265,6 +269,7 @@
       "shots": ["main-window/setup-5-try.png"]
     },
     "Setup-AllSet.dc.html": {
+      "volatile": "the drawn demo animates; scripts/ui-check.sh flags it only above 5 %",
       "title": "6 You're all set",
       "shots": ["main-window/setup-6-all-set.png"]
     },
@@ -278,6 +283,7 @@
       "shots": ["canvas/Meeting-mit-Bildschirm.png"]
     },
     "S-Sprecher-merken.dc.html": {
+      "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "title": "Künftig von selbst erkennen?",
       "shots": ["canvas/S-Sprecher-merken.png"]
     },
@@ -315,6 +321,7 @@
       ]
     },
     "Wort-korrigieren.dc.html": {
+      "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "title": "Wort im Meeting korrigieren",
       "intro": "Falsch erkanntes Wort in Zusammenfassung oder Transkript markieren (oder Rechtsklick): „Korrigieren ⌘E“. Die Karte ändert es in diesem Meeting (Titel, Zusammenfassung, Transkript), auf Wunsch in anderen Meetings, und nimmt es mit der gehörten Form ins Wörterbuch. Danach „Rückgängig ⌘Z“.",
       "scale": 0.75,

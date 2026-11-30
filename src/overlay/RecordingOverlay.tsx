@@ -13,6 +13,7 @@ import type {
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
 import i18n, { syncLanguageFromSettings } from "@/i18n";
 import { noticeDisplay } from "@/lib/notices";
+import type { HoldState, HoldStatus } from "@/lib/hoverTimer";
 import type { ModelStateEvent } from "@/lib/types/events";
 import { getLanguageDirection } from "@/lib/utils/rtl";
 
@@ -48,7 +49,7 @@ interface WordPill {
 }
 
 /** How long the dictionary pill stays (WORD_HOLD in overlay.rs); its bar runs
- * out in this time and starts again when the mouse leaves. */
+ * out in this time, stands still under the mouse and goes on from there. */
 const WORD_HOLD_MS = 5000;
 
 /** Adds the offered word while its pill shows (caught by Sokki's keyboard
@@ -116,9 +117,14 @@ const RecordingOverlay: React.FC = () => {
   const [wordPill, setWordPill] = useState<WordPill | null>(null);
   // "Abkürzung …" clicked on the offer: the pill shows short → long to save
   const [choosingAbbrev, setChoosingAbbrev] = useState(false);
-  // the dictionary pill's time bar: held under the mouse, restarted when it leaves
-  const [wordHover, setWordHover] = useState(false);
-  const [wordRun, setWordRun] = useState(0);
+  // the dictionary pill's time bar, as the app's clock says (overlay.rs
+  // `hold_then_hide`): stands still under the mouse, goes on when it leaves
+  const [wordTime, setWordTime] = useState<HoldState>({
+    held: false,
+    left_ms: WORD_HOLD_MS,
+    total_ms: WORD_HOLD_MS,
+    seq: 0,
+  });
   const [noticeWidth, setNoticeWidth] = useState<number>();
   const noticeProbeRef = useRef<HTMLSpanElement>(null);
   const fadeTimerRef = useRef<ReturnType<typeof setTimeout>>();
@@ -142,9 +148,17 @@ const RecordingOverlay: React.FC = () => {
         clearTimeout(fadeTimerRef.current);
         setWordPill(event.payload);
         setChoosingAbbrev(false);
-        setWordHover(false);
-        setWordRun((n) => n + 1);
+        setWordTime((w) => ({
+          held: false,
+          left_ms: WORD_HOLD_MS,
+          total_ms: WORD_HOLD_MS,
+          seq: w.seq + 1,
+        }));
       });
+
+      const unlistenHold = await listen<HoldStatus>("overlay-hold", (event) =>
+        setWordTime((w) => ({ ...event.payload, seq: w.seq + 1 })),
+      );
 
       const unlistenShow = await listen("show-overlay", async (event) => {
         const overlayState = event.payload as OverlayState;
@@ -253,6 +267,7 @@ const RecordingOverlay: React.FC = () => {
       return () => {
         unlistenNotice();
         unlistenWord();
+        unlistenHold();
         unlistenShow();
         unlistenHide();
         unlistenReady();
@@ -298,6 +313,12 @@ const RecordingOverlay: React.FC = () => {
   }, [session]);
 
   const shownNotice = notice && isNoticeState(state) ? notice : null;
+  // The card that holds (dictionary pill, notice) tells the app the mouse is
+  // on it while Sokki is in front; otherwise the app's own tracker does.
+  const holdHover = {
+    onMouseEnter: () => void commands.wordPillHover(true),
+    onMouseLeave: () => void commands.wordPillHover(false),
+  };
   const noticeTitle = shownNotice
     ? t(noticeDisplay(shownNotice.code).title)
     : "";
@@ -313,8 +334,8 @@ const RecordingOverlay: React.FC = () => {
 
   // The page gets no mouse moves while another app is in front, so the
   // app shows the pointing hand (src-tauri/src/pointer.rs). Tell it where
-  // the clickable parts are, and the dictionary pill's card, which holds
-  // the pill while the mouse is on it. Polled, since the pill animates.
+  // the clickable parts are, and the card that holds while the mouse is on
+  // it (the dictionary pill or a notice, `data-hold`). Polled, since the pill animates.
   useEffect(() => {
     let last = "";
     const send = () => {
@@ -327,9 +348,7 @@ const RecordingOverlay: React.FC = () => {
             document.querySelectorAll("button:not(:disabled), [data-pointer]"),
           ).map(rect)
         : [];
-      const card = isVisible
-        ? document.querySelector("[data-testid=word-pill]")
-        : null;
+      const card = isVisible ? document.querySelector("[data-hold]") : null;
       const hold = card ? rect(card) : null;
       const next = JSON.stringify({ click, hold });
       if (next === last) return;
@@ -468,6 +487,8 @@ const RecordingOverlay: React.FC = () => {
           } ${noticeClass}`}
           style={liveNotice && !open ? { width: noticeWidth } : undefined}
           data-pointer={liveNotice ? "" : undefined}
+          data-hold={liveNotice ? "" : undefined}
+          {...(liveNotice ? holdHover : {})}
           onClick={dismissNotice}
         >
           <div className="stext">
@@ -675,15 +696,8 @@ const RecordingOverlay: React.FC = () => {
         <div
           className="scard compact cword"
           data-testid="word-pill"
-          onMouseEnter={() => {
-            setWordHover(true);
-            commands.wordPillHover(true);
-          }}
-          onMouseLeave={() => {
-            setWordHover(false);
-            setWordRun((n) => n + 1);
-            commands.wordPillHover(false);
-          }}
+          data-hold=""
+          {...holdHover}
         >
           <div className="sbase swordrow">
             {done && (
@@ -708,14 +722,22 @@ const RecordingOverlay: React.FC = () => {
             </span>
             {buttons}
           </div>
-          {/* how long the pill stays: runs out in WORD_HOLD, stops under the
-              mouse, starts again when it leaves (Robin, 30.11.2026) */}
+          {/* how long the pill stays: runs out in WORD_HOLD, stands still
+              under the mouse, goes on from there when it leaves (Robin,
+              30.11.2026: "Hovering on disappearing boxes should always
+              freeze the timer") */}
           <div className="wtime" aria-hidden="true">
             <div
-              key={wordRun}
+              key={wordTime.seq}
               data-testid="word-pill-time"
-              className={`wtime-left${wordHover ? " held" : ""}`}
-              style={{ animationDuration: `${WORD_HOLD_MS}ms` }}
+              data-held={wordTime.held ? "" : undefined}
+              className={`wtime-left${wordTime.held ? " held" : ""}`}
+              style={
+                {
+                  "--wtime-from": wordTime.left_ms / wordTime.total_ms,
+                  animationDuration: `${wordTime.left_ms}ms`,
+                } as React.CSSProperties
+              }
             />
           </div>
         </div>
@@ -740,6 +762,8 @@ const RecordingOverlay: React.FC = () => {
         className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
         style={shownNotice ? { width: noticeWidth } : undefined}
         data-pointer={shownNotice ? "" : undefined}
+        data-hold={shownNotice ? "" : undefined}
+        {...(shownNotice ? holdHover : {})}
         onClick={dismissNotice}
       >
         {shownNotice

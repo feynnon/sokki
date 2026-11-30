@@ -14,6 +14,7 @@ import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { usePressAway } from "@/hooks/usePressAway";
+import { useHovered, useHoverTimer } from "@/lib/hoverTimer";
 import { keycapLabels } from "@/lib/utils/keyboard";
 import { Kbd } from "@/components/ui/Kbd";
 import { notify } from "@/stores/noticeStore";
@@ -276,22 +277,19 @@ export async function transcribeFileIntoDictations(failed: string) {
 const NO_SPEECH_SHOWN_MS = 20_000;
 
 /** A meeting without speech was just removed (`no_speech` in
- * src-tauri/src/meeting/process.rs): true for a moment. */
-function useNoSpeech(): boolean {
-  const [shown, setShown] = useState(false);
+ * src-tauri/src/meeting/process.rs): true for a moment, longer while the
+ * mouse is on the bar (`@/lib/hoverTimer`). */
+function useNoSpeech(hovered: boolean): boolean {
+  // bumped with every such meeting, which starts the time again; 0: none
+  const [run, setRun] = useState(0);
   useEffect(() => {
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const off = listen("meeting-no-speech", () => {
-      setShown(true);
-      clearTimeout(timer);
-      timer = setTimeout(() => setShown(false), NO_SPEECH_SHOWN_MS);
-    });
-    return () => {
-      clearTimeout(timer);
-      void off.then((fn) => fn());
-    };
+    const off = listen("meeting-no-speech", () => setRun((n) => n + 1));
+    return () => void off.then((fn) => fn());
   }, []);
-  return shown;
+  const timer = useHoverTimer(run || null, NO_SPEECH_SHOWN_MS, hovered, () =>
+    setRun(0),
+  );
+  return timer !== null;
 }
 
 const Idle: React.FC = () => {
@@ -300,7 +298,8 @@ const Idle: React.FC = () => {
   const start = useMeetingStore((s) => s.start);
   const startWithScreen = useMeetingStore((s) => s.startWithScreen);
   const screenHint = useMeetingStore((s) => s.screenHint);
-  const noSpeech = useNoSpeech();
+  const [barHovered, barHover] = useHovered();
+  const noSpeech = useNoSpeech(barHovered);
   const keys = useMeetingKeys();
   const osType = useOsType();
   // ⌘O on a Mac, Ctrl+O elsewhere (handled below).
@@ -316,7 +315,11 @@ const Idle: React.FC = () => {
     "flex w-full items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] text-start hover:bg-wash cursor-pointer focus:outline-none focus-visible:bg-wash";
 
   return (
-    <div className="h-14 shrink-0 flex items-center gap-3 ps-5 pe-4 border-t border-line bg-background">
+    <div
+      className="h-14 shrink-0 flex items-center gap-3 ps-5 pe-4 border-t border-line bg-background"
+      data-testid="record-bar-idle"
+      {...barHover}
+    >
       <div className="shrink-0 whitespace-nowrap flex items-center gap-2 text-[13px] font-medium text-ink-2">
         <span className="size-2.5 rounded-full border-2 border-ink-3" />
         <span role="status">

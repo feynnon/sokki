@@ -1305,6 +1305,7 @@
       "copied": "Скопійовано",
       "transcript": "Транскрипт",
       "noSummary": "Ця зустріч не має підсумку.",
+      "citeQuoted": "«{{text}}»",
       "citeListen": "Прослухати",
       "citeStop": "Стоп",
       "citeShow": "Показати в розшифровці",

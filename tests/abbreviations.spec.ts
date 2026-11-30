@@ -74,7 +74,11 @@ test("a word from the pill's Bearbeiten waits in the field, selected", async ({
     return el.value.slice(el.selectionStart ?? 0, el.selectionEnd ?? 0);
   });
   expect(selected).toBe("omarchy");
-  await page.screenshot({ path: `${SHOTS}/3-edit-word.png` });
+  await page.screenshot({
+    path: `${SHOTS}/3-edit-word.png`,
+    // Transitions done, so every run takes the same picture (scripts/ui-check.sh).
+    animations: "disabled",
+  });
   await page.locator("#vocabulary-input").fill("Omarchy");
   await page.locator("#vocabulary-input").press("Enter");
   const args = await page.evaluate(() => (window as any).__args);

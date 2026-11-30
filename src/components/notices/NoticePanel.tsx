@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import type { NoticeLevel } from "@/bindings";
 import { NoticeBadgeIcon } from "@/components/icons/NoticeBadgeIcon";
+import { useHoverTimer } from "@/lib/hoverTimer";
 import { noticeDisplay } from "@/lib/notices";
 import { type LocalNotice, useNoticeStore } from "@/stores/noticeStore";
 
@@ -65,12 +66,10 @@ const NoticeCard: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const hide = useNoticeStore((s) => s.hide);
   const [hovered, setHovered] = useState(false);
 
-  // `toasts` changes with every new notice, which restarts the time.
-  useEffect(() => {
-    if (panelOpen || hovered) return;
-    const timer = setTimeout(hide, TOAST_MS);
-    return () => clearTimeout(timer);
-  }, [panelOpen, hovered, toasts, hide]);
+  // `toasts` changes with every new notice, which restarts the time. Under
+  // the mouse it stands still and goes on from there (Robin 2026-11-30:
+  // "Hovering on disappearing boxes should always freeze the timer").
+  useHoverTimer(panelOpen ? null : toasts, TOAST_MS, hovered, hide);
 
   // Only the open list closes this way. A toast ends by itself, and dialogs
   // and shortcut capture have their own use for Escape.

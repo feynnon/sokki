@@ -1305,6 +1305,7 @@
       "copied": "Zkopírováno",
       "transcript": "Přepis",
       "noSummary": "Tato schůzka nemá shrnutí.",
+      "citeQuoted": "„{{text}}“",
       "citeListen": "Poslechnout",
       "citeStop": "Zastavit",
       "citeShow": "Zobrazit v přepisu",

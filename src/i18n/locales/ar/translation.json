@@ -1305,6 +1305,7 @@
       "copied": "تم النسخ",
       "transcript": "النص المفرغ",
       "noSummary": "لا ملخص لهذا الاجتماع.",
+      "citeQuoted": "«{{text}}»",
       "citeListen": "استمع",
       "citeStop": "إيقاف",
       "citeShow": "اعرض في النص",

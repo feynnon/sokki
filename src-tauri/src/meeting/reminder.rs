@@ -155,13 +155,23 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
     })
 }
 
-/// Draws what's due, when it changed.
+/// Draws what's due, when it changed. A row that is no longer due stays
+/// while the mouse is on the rows, and goes on the next tick after it left
+/// (Robin 2026-11-30: "Hovering on disappearing boxes should always freeze
+/// the timer").
 fn tick(app: &AppHandle) {
     let rows = wanted(app);
+    // Asked outside the lock: the answer comes from the main thread.
+    let drops = with_state(|s| s.shown.iter().any(|a| !rows.iter().any(|b| b.key == a.key)));
+    let held = drops && mouse_on_rows(app) == Some(true);
     let changed = with_state(|s| {
         let same =
             s.shown.len() == rows.len() && s.shown.iter().zip(&rows).all(|(a, b)| a.key == b.key);
         if same {
+            return false;
+        }
+        if held {
+            log::info!("Meeting reminder: held under the mouse");
             return false;
         }
         s.shown = rows.clone();
@@ -190,6 +200,36 @@ fn tick(app: &AppHandle) {
     } else {
         // Not drawn: try again on the next tick instead of never.
         with_state(|s| s.shown.clear());
+    }
+}
+
+/// Whether the mouse is on the reminder window, asked on the main thread
+/// (the window is never key, so its page gets no mouse moves;
+/// `crate::pointer`). `None`: can't tell.
+fn mouse_on_rows(app: &AppHandle) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let h = app.clone();
+        app.run_on_main_thread(move || {
+            let on = h
+                .get_webview_window(LABEL)
+                .filter(|w| w.is_visible().unwrap_or(false))
+                .and_then(|w| {
+                    let (x, y) = crate::pointer::mouse_in_page(&w)?;
+                    let scale = w.scale_factor().ok()?;
+                    let size = w.inner_size().ok()?.to_logical::<f64>(scale);
+                    Some((0.0..size.width).contains(&x) && (0.0..size.height).contains(&y))
+                });
+            let _ = tx.send(on);
+        })
+        .ok()?;
+        rx.recv_timeout(Duration::from_secs(1)).ok().flatten()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        None
     }
 }
 

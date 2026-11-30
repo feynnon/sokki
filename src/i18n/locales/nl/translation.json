@@ -1305,6 +1305,7 @@
       "copied": "Gekopieerd",
       "transcript": "Transcript",
       "noSummary": "Deze meeting heeft geen samenvatting.",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "Beluisteren",
       "citeStop": "Stoppen",
       "citeShow": "Toon in transcript",

@@ -1305,6 +1305,7 @@
       "copied": "Copiado",
       "transcript": "Transcrição",
       "noSummary": "Esta reunião não tem resumo.",
+      "citeQuoted": "“{{text}}”",
       "citeListen": "Ouvir",
       "citeStop": "Parar",
       "citeShow": "Mostrar na transcrição",

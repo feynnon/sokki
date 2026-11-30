@@ -205,7 +205,7 @@ const CitedItem: React.FC<{
                 {q.stamp} · {q.speaker}
               </span>
               <span className="text-[14px] leading-[21px] text-text select-text">
-                „{q.text}“
+                {t("meetings.details.citeQuoted", { text: q.text })}
               </span>
             </div>
           ))}

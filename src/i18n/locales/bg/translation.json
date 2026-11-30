@@ -1305,6 +1305,7 @@
       "copied": "Копирано",
       "transcript": "Транскрипция",
       "noSummary": "Тази среща няма резюме.",
+      "citeQuoted": "„{{text}}“",
       "citeListen": "Чуй",
       "citeStop": "Спри",
       "citeShow": "Покажи в стенограмата",

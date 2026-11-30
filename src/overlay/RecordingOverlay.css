@@ -516,7 +516,8 @@
 }
 
 /* how long the pill stays: a track inset from the round ends, the time left
-   running out over WORD_HOLD; held (grey, still) while the mouse is over it */
+   running out over WORD_HOLD; held (grey, still) while the mouse is over it,
+   then running on from where it stood (--wtime-from: the share left) */
 .wtime {
   position: absolute;
   left: 20px;
@@ -542,12 +543,13 @@
   transform-origin: right center;
 }
 .wtime-left.held {
-  animation-play-state: paused;
+  animation: none;
+  transform: scaleX(var(--wtime-from, 1));
   background: rgba(255, 255, 255, 0.4);
 }
 @keyframes wtime-run {
   from {
-    transform: scaleX(1);
+    transform: scaleX(var(--wtime-from, 1));
   }
   to {
     transform: scaleX(0);

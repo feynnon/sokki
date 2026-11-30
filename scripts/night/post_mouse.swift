@@ -8,6 +8,7 @@
 //   post_mouse space left|right  Control+Arrow: switch Space
 //   post_mouse row             the call row's window frame: "x y w h" (exit 1: none)
 //   post_mouse move X Y        moves the mouse to X Y
+//   post_mouse overlay         the dictation pill's window (50 high): "x y w h" (exit 1: none)
 // Front-window test: run only when nobody uses the Mac (night run).
 import CoreGraphics
 import Foundation
@@ -37,6 +38,11 @@ func pill() -> CGRect? {
 /// The call row's clear window (meeting/prompt.rs): 488 × 108.
 func row() -> CGRect? {
     sokkiWindows().first { $0.width >= 480 && $0.width <= 500 && $0.height >= 100 && $0.height <= 116 }
+}
+
+/// The dictation pill's window (overlay.rs): 50 high, 266 or 640 wide.
+func overlay() -> CGRect? {
+    sokkiWindows().first { $0.height >= 48 && $0.height <= 52 && $0.width >= 260 }
 }
 
 func mouse(_ type: CGEventType, _ p: CGPoint) {
@@ -69,6 +75,9 @@ case "pill":
 case "row":
     guard let r = row() else { exit(1) }
     print("\(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))")
+case "overlay":
+    guard let r = overlay() else { exit(1) }
+    print("\(Int(r.minX)) \(Int(r.minY)) \(Int(r.width)) \(Int(r.height))")
 case "move":
     mouse(.mouseMoved, CGPoint(x: num(1), y: num(2)))
 case "main":
@@ -94,6 +103,6 @@ case "space":
     let code: CGKeyCode = args.count > 1 && args[1] == "left" ? 123 : 124
     key(code, down: true); usleep(40_000); key(code, down: false)
 default:
-    print("usage: post_mouse pill|row|main|click X Y|drag X Y DX|move X Y|space left|right")
+    print("usage: post_mouse pill|row|overlay|main|click X Y|drag X Y DX|move X Y|space left|right")
     exit(2)
 }

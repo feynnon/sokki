@@ -79,14 +79,16 @@ pub fn hide(app: &AppHandle) {
 }
 
 /// How long the pill says "No speech, nothing saved" (as long as a notice on
-/// the dictation overlay, `overlay.rs` `NOTICE_HOLD`).
+/// the dictation overlay, `overlay.rs` `NOTICE_HOLD`). The time stands still
+/// while the mouse is on the pill (`crate::hover_timer`).
 const NOTE_HOLD: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// A meeting just ended without speech and was dropped: the pill comes back
 /// for 4 s and says so, where the eye is after a stop (norm D5,
 /// docs/design/meeting-events.md, Robin 2026-11-30). Only when the pill was
 /// up this run (its page is there) and nothing records now; the window's
-/// footer says it too.
+/// footer says it too. Under the mouse it stays (Robin 2026-11-30:
+/// "Hovering on disappearing boxes should always freeze the timer").
 pub fn flash_no_speech(app: &AppHandle) {
     use tauri::Emitter;
     if (crate::test_mic::active() && !crate::test_mic::show_windows())
@@ -106,11 +108,48 @@ pub fn flash_no_speech(app: &AppHandle) {
     log::info!("Recording pill: no speech, nothing saved (4 s)");
     let handle = app.clone();
     std::thread::spawn(move || {
-        std::thread::sleep(NOTE_HOLD);
-        if !recording(&handle) {
+        let end = crate::hover_timer::run(
+            NOTE_HOLD,
+            || mouse_on_pill(&handle),
+            || !recording(&handle),
+            |_| {},
+        );
+        if end == crate::hover_timer::End::Expired {
+            let _ = handle.emit_to(LABEL, "meeting-indicator-note", "");
             hide(&handle);
         }
     });
+}
+
+/// Whether the mouse is on the pill (the window's top [`HEIGHT`] px), asked
+/// on the main thread. `None`: can't tell.
+fn mouse_on_pill(app: &AppHandle) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let h = app.clone();
+        app.run_on_main_thread(move || {
+            let on = h
+                .get_webview_window(LABEL)
+                .filter(|w| w.is_visible().unwrap_or(false))
+                .and_then(|w| {
+                    let (x, y) = crate::pointer::mouse_in_page(&w)?;
+                    let scale = w.scale_factor().ok()?;
+                    let width = w.inner_size().ok()?.to_logical::<f64>(scale).width;
+                    Some((0.0..width).contains(&x) && (0.0..HEIGHT).contains(&y))
+                });
+            let _ = tx.send(on);
+        })
+        .ok()?;
+        rx.recv_timeout(std::time::Duration::from_secs(1))
+            .ok()
+            .flatten()
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        None
+    }
 }
 
 /// What the main window gets when it is asked to show a meeting's page

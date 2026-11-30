@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { useTranslation } from "react-i18next";
 import { Mic, Monitor, Settings, Video } from "lucide-react";
@@ -6,6 +6,7 @@ import "@/i18n";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
 import { SokkiMark } from "@/components/icons/SokkiLogo";
+import { HoverTimer } from "@/lib/hoverTimer";
 import { keycapLabels } from "@/lib/utils/keyboard";
 import "./prompt.css";
 
@@ -60,22 +61,27 @@ function useHover(): [
 
 /**
  * Seconds left until the question answers itself; stands still while
- * `held` (the mouse is on the row), as the app's clock does (norm D3,
- * WCAG 2.2.1).
+ * `held` (the mouse is on the row) and goes on with at least a second when
+ * it leaves, as the app's clock does (norm D3, WCAG 2.2.1; the shared clock
+ * in `@/lib/hoverTimer`).
  */
 function useRemaining(total: number, held: boolean): number {
+  const timer = useRef<HoverTimer | null>(null);
+  if (!timer.current && total > 0)
+    timer.current = new HoverTimer(total * 1000, Date.now());
   const [left, setLeft] = useState(total);
   useEffect(() => {
-    if (held || total <= 0) return;
-    let last = Date.now();
-    const id = window.setInterval(() => {
-      const now = Date.now();
-      const step = (now - last) / 1000;
-      last = now;
-      setLeft((l) => Math.max(0, l - step));
-    }, 100);
+    const t = timer.current;
+    if (!t) return;
+    t.setHeld(held, Date.now());
+    setLeft(t.left(Date.now()) / 1000);
+    if (held) return;
+    const id = window.setInterval(
+      () => setLeft(t.left(Date.now()) / 1000),
+      100,
+    );
     return () => window.clearInterval(id);
-  }, [held, total]);
+  }, [held]);
   return left;
 }
 

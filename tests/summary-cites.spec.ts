@@ -83,7 +83,7 @@ test("hover shows the quote; Listen plays from there", async ({ page }) => {
   const quote = page.locator("[data-quote]");
   await expect(quote).toBeVisible();
   await expect(quote).toContainText("12:41 · Lena");
-  await expect(quote).toContainText("sonst liefern sie erst im November");
+  await expect(quote).toContainText("sonst liefern sie erst im November.“");
   await page.screenshot({ path: `${SHOTS}/quote-de.png` });
   await quote.getByRole("button", { name: "Anhören" }).click();
   const args = await page.evaluate(() =>

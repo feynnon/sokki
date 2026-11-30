@@ -165,6 +165,25 @@
         "meeting-reminder/in-person-de.png"
       ]
     },
+    "Kalender-A-Eigene-Gruppe.dc.html": {
+      "title": "Kalender",
+      "caption": "Meeting-Einstellungen › Kalender: Google Kalender direkt (je Konto eine Zeile) und der Kalender des Mac",
+      "intro": "Links noch nichts verbunden, rechts ein Google-Konto und der Mac-Kalender.",
+      "shots": [
+        "meeting-reminder/calendar-off-de.png",
+        "meeting-reminder/calendar-on-de.png"
+      ]
+    },
+    "Einrichtung-4-Erst-zeigen.dc.html": {
+      "title": "Einrichtung: Kalender",
+      "caption": "Einrichtung, Schritt Kalender (nur mit Meetings auf dem Mac): erst die Erinnerung zeigen, dann Google Kalender oder Mac-Kalender",
+      "intro": "Noch nichts verbunden · verbunden mit dem nächsten Termin · Google-Anmeldung ging nicht, der Mac-Kalender wird der Hauptknopf.",
+      "shots": [
+        "meeting-reminder/setup-calendar-off-de.png",
+        "meeting-reminder/setup-calendar-on-de.png",
+        "meeting-reminder/setup-calendar-blocked-de.png"
+      ]
+    },
     "Von-selbst-aufgenommen.dc.html": {
       "title": "Von selbst aufgenommen",
       "intro": "Karte oben rechts, 20 s, wenn Sokki ein Gespräch ohne Call von selbst aufnimmt: Karte, Maus darüber, Auto-Start aus. Echte Größe ×1,5.",

@@ -62,6 +62,16 @@ The Gmail connection (`gmail.send`) belongs to whichever account sends the notes
 2. Sign in once in Sokki with his work account ("Verbinden …"), and answer Google's screens. If his company blocks the app, press "request access".
 3. Later, for everyone: the review submission (demo video, justification). An agent drafts it; Robin submits, because it runs under his Google account.
 
+## Designs (2026-11-30)
+
+Four versions each on the canvas, Robin picked:
+
+- **Settings: "Kalender A"**, its own group "Kalender" under Settings › Meetings, a row per Google account and one for the Mac. Dropped: B (inside the reminder's group: mixes the source with the reminder switch), C (pick one source: Robin may want both), D (accounts and single calendars: needs the broader `calendar.calendarlist.readonly` scope).
+- **Setup: "Einrichtung 4"**, its own step after Permissions that shows the reminder first, then asks (Robin: "dann weiß man was einen erwartet"). Dropped: 1 (a row in Permissions: the screen already holds five rows), 2 (one Google row for Gmail and calendar: breaks when the calendar is a work account and Gmail private), 3 (own step with two source cards: says less about what you get).
+- A Workspace block can't be told apart from a cancelled sign-in (Google's page never redirects back), so after any failed Google sign-in setup makes the Mac calendar the main button.
+
+Screenshots: `docs/assets/meeting-reminder/setup-calendar-*.png`.
+
 ## Sources
 
 - Sensitive scope verification: https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification

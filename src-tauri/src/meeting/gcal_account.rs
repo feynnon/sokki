@@ -281,9 +281,15 @@ pub struct AccountState {
     pub error: Option<String>,
     /// Google wants a new sign-in (in its test mode after 7 days).
     pub sign_in_again: bool,
+    /// Unix seconds when the next timed event starts (setup's "next
+    /// meeting 10:00"), from the last read.
+    pub next_start: Option<f64>,
 }
 
 pub fn states(app: &AppHandle) -> Vec<AccountState> {
+    let now = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0.0, |d| d.as_secs_f64());
     accounts(app)
         .into_iter()
         .map(|email| {
@@ -294,6 +300,12 @@ pub fn states(app: &AppHandle) -> Vec<AccountState> {
                     email: email.clone(),
                     read_at: r.at_unix,
                     events: r.events.iter().filter(|e| !e.all_day).count() as u32,
+                    next_start: r
+                        .events
+                        .iter()
+                        .filter(|e| !e.all_day && e.start > now)
+                        .map(|e| e.start)
+                        .reduce(f64::min),
                     error: r.error,
                 }
             })

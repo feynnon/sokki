@@ -284,6 +284,21 @@
       "cliFound": "Znalezione na tym Macu",
       "cliLine": "Twoja subskrypcja {{account}}. Mniej więcej dwa razy szybciej; transkrypcja trafia do {{vendor}}.",
       "noDownload": "Bez pobierania"
+    },
+    "calendar": {
+      "title": "Nigdy więcej spotkania bez notatek",
+      "sub": "Minutę przed każdym spotkaniem w prawym górnym rogu pojawia się ten wiersz. Jedno kliknięcie: dołącz i nagrywaj.",
+      "sampleTitle": "Planowanie tygodnia",
+      "connectGoogle": "Połącz Kalendarz Google",
+      "mac": "Kalendarz Maca",
+      "connectMac": "Połącz kalendarz Maca",
+      "macInstead": "Zamiast tego kalendarz Maca",
+      "waiting": "Czekam na Google w przeglądarce…",
+      "connected": "Połączono: {{email}}",
+      "connectedNext": "Połączono: {{email}} · następne spotkanie {{time}}",
+      "macConnected": "Kalendarz Maca połączony",
+      "note": "Tylko odczyt: Sokki widzi Twoje wydarzenia i niczego nie zmienia. Zostają na tym Macu.",
+      "later": "Później"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Wypróbuj",
           "done": "Gotowe",
-          "voice": "Twoje dane"
+          "voice": "Twoje dane",
+          "calendar": "Kalendarz"
         }
       },
       "onboardingRun": {

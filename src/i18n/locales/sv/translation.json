@@ -284,6 +284,21 @@
       "cliFound": "Hittat på den här Macen",
       "cliLine": "Ditt {{account}}-abonnemang. Ungefär dubbelt så snabbt; transkriptet går till {{vendor}}.",
       "noDownload": "Ingen nedladdning"
+    },
+    "calendar": {
+      "title": "Aldrig mer ett möte utan anteckningar",
+      "sub": "En minut före varje möte visas den här raden uppe till höger. Ett klick: gå med och spela in.",
+      "sampleTitle": "Veckoplanering",
+      "connectGoogle": "Anslut Google Kalender",
+      "mac": "Macens kalender",
+      "connectMac": "Anslut Macens kalender",
+      "macInstead": "Macens kalender i stället",
+      "waiting": "Väntar på Google i webbläsaren …",
+      "connected": "Ansluten: {{email}}",
+      "connectedNext": "Ansluten: {{email}} · nästa möte {{time}}",
+      "macConnected": "Macens kalender ansluten",
+      "note": "Endast läsning: Sokki ser dina händelser och ändrar inget. De stannar på den här Macen.",
+      "later": "Senare"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Testa",
           "done": "Klart",
-          "voice": "Dina data"
+          "voice": "Dina data",
+          "calendar": "Kalender"
         }
       },
       "onboardingRun": {

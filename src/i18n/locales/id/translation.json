@@ -284,6 +284,21 @@
       "cliFound": "Ditemukan di Mac ini",
       "cliLine": "Langganan {{account}}-mu. Sekitar dua kali lebih cepat; transkrip dikirim ke {{vendor}}.",
       "noDownload": "Tanpa unduhan"
+    },
+    "calendar": {
+      "title": "Tak ada lagi rapat tanpa catatan",
+      "sub": "Semenit sebelum tiap rapat, baris ini muncul di kanan atas. Sekali klik: gabung dan rekam.",
+      "sampleTitle": "Perencanaan mingguan",
+      "connectGoogle": "Hubungkan Google Kalender",
+      "mac": "Kalender Mac",
+      "connectMac": "Hubungkan kalender Mac",
+      "macInstead": "Pakai kalender Mac saja",
+      "waiting": "Menunggu Google di browser…",
+      "connected": "Terhubung: {{email}}",
+      "connectedNext": "Terhubung: {{email}} · rapat berikutnya {{time}}",
+      "macConnected": "Kalender Mac terhubung",
+      "note": "Hanya baca: Sokki melihat acaramu dan tidak mengubah apa pun. Semua tetap di Mac ini.",
+      "later": "Nanti"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Coba",
           "done": "Selesai",
-          "voice": "Data Anda"
+          "voice": "Data Anda",
+          "calendar": "Kalender"
         }
       },
       "onboardingRun": {

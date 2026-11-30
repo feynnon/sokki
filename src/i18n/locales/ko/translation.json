@@ -284,6 +284,21 @@
       "cliFound": "이 Mac에서 찾음",
       "cliLine": "내 {{account}} 구독. 약 두 배 빠르며 대화록은 {{vendor}}로 전송됩니다.",
       "noDownload": "다운로드 없음"
+    },
+    "calendar": {
+      "title": "이제 메모 없는 회의는 없습니다",
+      "sub": "회의 1분 전마다 오른쪽 위에 이 줄이 나타납니다. 한 번 클릭: 참여하고 녹음.",
+      "sampleTitle": "주간 계획",
+      "connectGoogle": "Google 캘린더 연결",
+      "mac": "Mac 캘린더",
+      "connectMac": "Mac 캘린더 연결",
+      "macInstead": "대신 Mac 캘린더",
+      "waiting": "브라우저에서 Google 기다리는 중…",
+      "connected": "연결됨: {{email}}",
+      "connectedNext": "연결됨: {{email}} · 다음 회의 {{time}}",
+      "macConnected": "Mac 캘린더 연결됨",
+      "note": "읽기 전용: Sokki는 일정을 보기만 하고 아무것도 바꾸지 않습니다. 일정은 이 Mac에 남습니다.",
+      "later": "나중에"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "데모",
           "try": "체험",
           "done": "준비 완료",
-          "voice": "내 데이터"
+          "voice": "내 데이터",
+          "calendar": "캘린더"
         }
       },
       "onboardingRun": {

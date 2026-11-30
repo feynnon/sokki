@@ -284,6 +284,21 @@
       "cliFound": "Nalezeno na tomto Macu",
       "cliLine": "Tvoje předplatné {{account}}. Asi dvakrát rychlejší; přepis jde do {{vendor}}.",
       "noDownload": "Bez stahování"
+    },
+    "calendar": {
+      "title": "Už nikdy schůzka bez poznámek",
+      "sub": "Minutu před každou schůzkou se vpravo nahoře ukáže tento řádek. Jedno kliknutí: připojit se a nahrávat.",
+      "sampleTitle": "Týdenní plánování",
+      "connectGoogle": "Připojit Kalendář Google",
+      "mac": "Kalendář Macu",
+      "connectMac": "Připojit kalendář Macu",
+      "macInstead": "Raději kalendář Macu",
+      "waiting": "Čekám na Google v prohlížeči…",
+      "connected": "Připojeno: {{email}}",
+      "connectedNext": "Připojeno: {{email}} · další schůzka {{time}}",
+      "macConnected": "Kalendář Macu připojen",
+      "note": "Jen čtení: Sokki vidí vaše události a nic nemění. Zůstávají na tomto Macu.",
+      "later": "Později"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Ukázka",
           "try": "Vyzkoušet",
           "done": "Hotovo",
-          "voice": "Tvoje data"
+          "voice": "Tvoje data",
+          "calendar": "Kalendář"
         }
       },
       "onboardingRun": {

@@ -284,6 +284,21 @@
       "cliFound": "Encontrado neste Mac",
       "cliLine": "Sua assinatura do {{account}}. Cerca de duas vezes mais rápido; a transcrição vai para a {{vendor}}.",
       "noDownload": "Sem download"
+    },
+    "calendar": {
+      "title": "Nunca mais uma reunião sem notas",
+      "sub": "Um minuto antes de cada reunião, esta linha aparece no canto superior direito. Um clique: entrar e gravar.",
+      "sampleTitle": "Planejamento semanal",
+      "connectGoogle": "Conectar Google Agenda",
+      "mac": "Calendário do Mac",
+      "connectMac": "Conectar calendário do Mac",
+      "macInstead": "Usar o calendário do Mac",
+      "waiting": "Aguardando o Google no navegador…",
+      "connected": "Conectado: {{email}}",
+      "connectedNext": "Conectado: {{email}} · próxima reunião {{time}}",
+      "macConnected": "Calendário do Mac conectado",
+      "note": "Só leitura: o Sokki vê seus eventos e não muda nada. Eles ficam neste Mac.",
+      "later": "Depois"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demonstração",
           "try": "Experimente",
           "done": "Tudo pronto",
-          "voice": "Seus dados"
+          "voice": "Seus dados",
+          "calendar": "Calendário"
         }
       },
       "onboardingRun": {

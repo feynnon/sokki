@@ -284,6 +284,21 @@
       "cliFound": "Gevonden op deze Mac",
       "cliLine": "Je {{account}}-abonnement. Ongeveer twee keer zo snel; het transcript gaat naar {{vendor}}.",
       "noDownload": "Geen download"
+    },
+    "calendar": {
+      "title": "Nooit meer een meeting zonder notities",
+      "sub": "Een minuut voor elke meeting verschijnt deze regel rechtsboven. Eén klik: deelnemen en opnemen.",
+      "sampleTitle": "Weekplanning",
+      "connectGoogle": "Google Agenda verbinden",
+      "mac": "Agenda van de Mac",
+      "connectMac": "Agenda van de Mac verbinden",
+      "macInstead": "Liever de agenda van de Mac",
+      "waiting": "Wacht op Google in je browser…",
+      "connected": "Verbonden: {{email}}",
+      "connectedNext": "Verbonden: {{email}} · volgende meeting {{time}}",
+      "macConnected": "Agenda van de Mac verbonden",
+      "note": "Alleen lezen: Sokki ziet je afspraken en verandert niets. Ze blijven op deze Mac.",
+      "later": "Later"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Proberen",
           "done": "Klaar",
-          "voice": "Je gegevens"
+          "voice": "Je gegevens",
+          "calendar": "Agenda"
         }
       },
       "onboardingRun": {

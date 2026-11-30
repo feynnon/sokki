@@ -19,6 +19,7 @@ import { Permissions } from "./screens/Permissions";
 import { Purpose } from "./screens/Purpose";
 import { Model } from "./screens/Model";
 import { Summary } from "./screens/Summary";
+import { Calendar } from "./screens/Calendar";
 import { Demo } from "./screens/Demo";
 import { TryIt } from "./screens/TryIt";
 import { useOsType } from "@/hooks/useOsType";
@@ -139,7 +140,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
 
   if (!permissions.checked || !gmail.loaded) return null;
 
-  // Sokki keeps first start short: what for, its permissions, the model,
+  // Sokki keeps first start short: what for, its permissions, the calendar
+  // (Meetings), the model,
   // your data, then a practice round with the shortcut. The spoken
   // languages come from the system (changeable under Models).
   const uses: Uses = store.uses;
@@ -152,6 +154,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       (s === "purpose" ||
         s === "permissions" ||
         s === "model" ||
+        // The reminder before a meeting reads the calendar (macOS only).
+        (s === "calendar" && uses.meetings && osType === "macos") ||
         // The summary model is for meetings, which only macOS records.
         (s === "summary" && uses.meetings && osType === "macos") ||
         s === "voice" ||
@@ -266,6 +270,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           onContinue={next}
         />
       );
+    case "calendar":
+      return <Calendar progress={progress} onBack={back} onContinue={onward} />;
     case "model":
       return (
         <Model

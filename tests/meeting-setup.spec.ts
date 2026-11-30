@@ -579,7 +579,8 @@ test.describe("setup: Gmail with Meetings", () => {
     await shot(page, "setup-permissions-gmail-de");
     await page.getByRole("button", { name: "Weiter" }).click();
     await expect(page.getByText(/§ 201/)).toHaveCount(0);
-    await expect.poll(() => step(page)).toBe("model");
+    // Meetings on a Mac: the calendar step comes next (canvas "Einrichtung 4").
+    await expect.poll(() => step(page)).toBe("calendar");
   });
 
   test("Gmail connected in the row, then on", async ({ page }) => {
@@ -591,7 +592,7 @@ test.describe("setup: Gmail with Meetings", () => {
     await page.getByRole("button", { name: "Connect" }).click();
     await expect(page.getByText("Connected", { exact: true })).toBeVisible();
     await page.getByRole("button", { name: "Continue" }).click();
-    await expect.poll(() => step(page)).toBe("model");
+    await expect.poll(() => step(page)).toBe("calendar");
   });
 
   test("a build without Gmail has no Gmail row", async ({ page }) => {

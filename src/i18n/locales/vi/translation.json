@@ -284,6 +284,21 @@
       "cliFound": "Tìm thấy trên máy Mac này",
       "cliLine": "Gói {{account}} của bạn. Nhanh khoảng gấp đôi; bản ghi được gửi đến {{vendor}}.",
       "noDownload": "Không cần tải"
+    },
+    "calendar": {
+      "title": "Không còn cuộc họp nào thiếu ghi chú",
+      "sub": "Một phút trước mỗi cuộc họp, dòng này hiện ở góc trên bên phải. Một cú nhấp: tham gia và ghi âm.",
+      "sampleTitle": "Lên kế hoạch tuần",
+      "connectGoogle": "Kết nối Google Lịch",
+      "mac": "Lịch của Mac",
+      "connectMac": "Kết nối lịch của Mac",
+      "macInstead": "Dùng lịch của Mac thay thế",
+      "waiting": "Đang chờ Google trong trình duyệt…",
+      "connected": "Đã kết nối: {{email}}",
+      "connectedNext": "Đã kết nối: {{email}} · cuộc họp tiếp theo {{time}}",
+      "macConnected": "Đã kết nối lịch của Mac",
+      "note": "Chỉ đọc: Sokki xem sự kiện của bạn và không thay đổi gì. Chúng ở lại trên Mac này.",
+      "later": "Để sau"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Thử xem",
           "done": "Hoàn tất",
-          "voice": "Dữ liệu của bạn"
+          "voice": "Dữ liệu của bạn",
+          "calendar": "Lịch"
         }
       },
       "onboardingRun": {

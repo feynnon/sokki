@@ -284,6 +284,21 @@
       "cliFound": "在这台 Mac 上找到",
       "cliLine": "你的 {{account}} 订阅。约快一倍；转写发送给 {{vendor}}。",
       "noDownload": "无需下载"
+    },
+    "calendar": {
+      "title": "从此每场会议都有笔记",
+      "sub": "每场会议前一分钟,右上角会出现这一行。点一下:加入并录音。",
+      "sampleTitle": "每周计划",
+      "connectGoogle": "连接 Google 日历",
+      "mac": "Mac 日历",
+      "connectMac": "连接 Mac 日历",
+      "macInstead": "改用 Mac 日历",
+      "waiting": "正在浏览器中等待 Google…",
+      "connected": "已连接:{{email}}",
+      "connectedNext": "已连接:{{email}} · 下一场会议 {{time}}",
+      "macConnected": "Mac 日历已连接",
+      "note": "只读:Sokki 只查看你的日程,不做任何更改。日程留在这台 Mac 上。",
+      "later": "以后再说"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "演示",
           "try": "试一试",
           "done": "完成",
-          "voice": "您的数据"
+          "voice": "您的数据",
+          "calendar": "日历"
         }
       },
       "onboardingRun": {

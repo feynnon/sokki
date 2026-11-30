@@ -284,6 +284,21 @@
       "cliFound": "موجود على هذا الـMac",
       "cliLine": "اشتراكك في {{account}}. أسرع بنحو الضعف؛ يذهب النص إلى {{vendor}}.",
       "noDownload": "لا تنزيل"
+    },
+    "calendar": {
+      "title": "لا اجتماع بلا ملاحظات بعد الآن",
+      "sub": "قبل كل اجتماع بدقيقة يظهر هذا السطر أعلى اليمين. نقرة واحدة: انضم وسجّل.",
+      "sampleTitle": "تخطيط الأسبوع",
+      "connectGoogle": "ربط تقويم Google",
+      "mac": "تقويم Mac",
+      "connectMac": "ربط تقويم Mac",
+      "macInstead": "تقويم Mac بدلًا من ذلك",
+      "waiting": "بانتظار Google في المتصفح…",
+      "connected": "مربوط: {{email}}",
+      "connectedNext": "مربوط: {{email}} · الاجتماع التالي {{time}}",
+      "macConnected": "تقويم Mac مربوط",
+      "note": "قراءة فقط: يرى Sokki مواعيدك ولا يغيّر شيئًا. تبقى على هذا الـ Mac.",
+      "later": "لاحقًا"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "عرض توضيحي",
           "try": "جرّبه",
           "done": "اكتمل الإعداد",
-          "voice": "بياناتك"
+          "voice": "بياناتك",
+          "calendar": "التقويم"
         }
       },
       "onboardingRun": {

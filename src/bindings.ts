@@ -2863,7 +2863,12 @@ error: string | null;
 /**
  * Google wants a new sign-in (in its test mode after 7 days).
  */
-sign_in_again: boolean }
+sign_in_again: boolean; 
+/**
+ * Unix seconds when the next timed event starts (setup's "next
+ * meeting 10:00"), from the last read.
+ */
+next_start: number | null }
 /**
  * Whether Sokki may read the calendar.
  */

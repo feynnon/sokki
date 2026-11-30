@@ -284,6 +284,21 @@
       "cliFound": "Fundet på denne Mac",
       "cliLine": "Dit {{account}}-abonnement. Cirka dobbelt så hurtigt; transskriptionen går til {{vendor}}.",
       "noDownload": "Ingen download"
+    },
+    "calendar": {
+      "title": "Aldrig mere et møde uden noter",
+      "sub": "Et minut før hvert møde vises denne linje øverst til højre. Ét klik: deltag og optag.",
+      "sampleTitle": "Ugeplanlægning",
+      "connectGoogle": "Forbind Google Kalender",
+      "mac": "Mac'ens kalender",
+      "connectMac": "Forbind Mac'ens kalender",
+      "macInstead": "Mac'ens kalender i stedet",
+      "waiting": "Venter på Google i browseren …",
+      "connected": "Forbundet: {{email}}",
+      "connectedNext": "Forbundet: {{email}} · næste møde {{time}}",
+      "macConnected": "Mac'ens kalender forbundet",
+      "note": "Kun læsning: Sokki ser dine begivenheder og ændrer intet. De bliver på denne Mac.",
+      "later": "Senere"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Prøv det",
           "done": "Klar",
-          "voice": "Dine data"
+          "voice": "Dine data",
+          "calendar": "Kalender"
         }
       },
       "onboardingRun": {

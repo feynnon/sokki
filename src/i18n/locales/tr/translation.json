@@ -284,6 +284,21 @@
       "cliFound": "Bu Mac'te bulundu",
       "cliLine": "{{account}} aboneliğin. Yaklaşık iki kat hızlı; döküm {{vendor}}'a gider.",
       "noDownload": "İndirme yok"
+    },
+    "calendar": {
+      "title": "Artık notsuz toplantı yok",
+      "sub": "Her toplantıdan bir dakika önce sağ üstte bu satır çıkar. Tek tık: katıl ve kaydet.",
+      "sampleTitle": "Haftalık planlama",
+      "connectGoogle": "Google Takvim'i bağla",
+      "mac": "Mac takvimi",
+      "connectMac": "Mac takvimini bağla",
+      "macInstead": "Bunun yerine Mac takvimi",
+      "waiting": "Tarayıcıda Google bekleniyor…",
+      "connected": "Bağlı: {{email}}",
+      "connectedNext": "Bağlı: {{email}} · sonraki toplantı {{time}}",
+      "macConnected": "Mac takvimi bağlı",
+      "note": "Yalnızca okuma: Sokki etkinliklerini görür, hiçbir şeyi değiştirmez. Bu Mac'te kalırlar.",
+      "later": "Sonra"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Deneyin",
           "done": "Hazır",
-          "voice": "Verileriniz"
+          "voice": "Verileriniz",
+          "calendar": "Takvim"
         }
       },
       "onboardingRun": {

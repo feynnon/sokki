@@ -10,6 +10,7 @@ export type OnboardingStep =
   | "welcome"
   | "purpose"
   | "permissions"
+  | "calendar"
   | "model"
   | "summary"
   | "voice"
@@ -21,6 +22,7 @@ export const STEP_ORDER: OnboardingStep[] = [
   "welcome",
   "purpose",
   "permissions",
+  "calendar",
   "model",
   "summary",
   "voice",

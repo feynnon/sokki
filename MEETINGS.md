@@ -315,6 +315,14 @@ Language model:
   `gmail.metadata` sign-in and the § 201 notice on going on without Gmail
   were dropped (Robin, 2026-11-25: "too spammy"). A build without
   `gmail_status` has no Gmail row.
+- **Calendar in setup** (`screens/Calendar.tsx`; canvas "Einrichtung 4",
+  Robin's pick 2026-11-30): with Meetings on a Mac, a step after
+  Permissions first draws the reminder a person gets a minute before each
+  meeting, then offers Google Calendar (read only, `google_calendar_connect`)
+  or the Mac's calendar. Connected, it names the account and the next
+  meeting; after a failed Google sign-in the Mac calendar becomes the main
+  button. "Later" skips; both are under Settings › Meetings › Calendar too.
+  Before Google's review only the Mac calendar shows.
 - **Sample meeting** (`meeting/sample.rs`, `meetings/SampleMeeting.tsx`):
   on an empty Meetings page, a two-minute call between three invented
   people (`resources/sample-meeting/call.flac`, from

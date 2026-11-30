@@ -284,6 +284,21 @@
       "cliFound": "Auf diesem Mac gefunden",
       "cliLine": "Dein {{account}}-Abo. Etwa doppelt so schnell; das Transkript geht an {{vendor}}.",
       "noDownload": "Kein Download"
+    },
+    "calendar": {
+      "title": "Nie wieder ein Meeting ohne Notizen",
+      "sub": "Eine Minute vor jedem Meeting erscheint oben rechts diese Zeile. Ein Klick: beitreten und aufnehmen.",
+      "sampleTitle": "Wochenplanung",
+      "connectGoogle": "Google Kalender verbinden",
+      "mac": "Mac-Kalender",
+      "connectMac": "Mac-Kalender verbinden",
+      "macInstead": "Mac-Kalender stattdessen",
+      "waiting": "Wartet auf Google im Browser …",
+      "connected": "Verbunden: {{email}}",
+      "connectedNext": "Verbunden: {{email}} · nächster Termin {{time}}",
+      "macConnected": "Mac-Kalender verbunden",
+      "note": "Nur lesen: Sokki sieht deine Termine und ändert nichts. Sie bleiben auf diesem Mac.",
+      "later": "Später"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demo",
           "try": "Ausprobieren",
           "done": "Alles bereit",
-          "voice": "Deine Daten"
+          "voice": "Deine Daten",
+          "calendar": "Kalender"
         }
       },
       "onboardingRun": {

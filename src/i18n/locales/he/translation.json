@@ -284,6 +284,21 @@
       "cliFound": "נמצא ב-Mac הזה",
       "cliLine": "מינוי {{account}} שלך. מהיר בערך פי שניים; התמליל עובר ל-{{vendor}}.",
       "noDownload": "בלי הורדה"
+    },
+    "calendar": {
+      "title": "אף פגישה כבר לא בלי סיכום",
+      "sub": "דקה לפני כל פגישה מופיעה השורה הזו למעלה מימין. לחיצה אחת: להצטרף ולהקליט.",
+      "sampleTitle": "תכנון שבועי",
+      "connectGoogle": "חיבור יומן Google",
+      "mac": "היומן של ה-Mac",
+      "connectMac": "חיבור היומן של ה-Mac",
+      "macInstead": "במקום זה, היומן של ה-Mac",
+      "waiting": "ממתין ל-Google בדפדפן…",
+      "connected": "מחובר: {{email}}",
+      "connectedNext": "מחובר: {{email}} · הפגישה הבאה {{time}}",
+      "macConnected": "היומן של ה-Mac מחובר",
+      "note": "קריאה בלבד: Sokki רואה את האירועים שלך ולא משנה דבר. הם נשארים ב-Mac הזה.",
+      "later": "אחר כך"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "הדגמה",
           "try": "נסה",
           "done": "הכול מוכן",
-          "voice": "הנתונים שלך"
+          "voice": "הנתונים שלך",
+          "calendar": "יומן"
         }
       },
       "onboardingRun": {

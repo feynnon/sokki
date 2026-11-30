@@ -336,6 +336,7 @@ test("Calendar: a connected Google account, the Mac calendar allowed", async ({
             events: 3,
             error: null,
             sign_in_again: false,
+            next_start: null,
           },
         ],
       },
@@ -383,6 +384,7 @@ test("Calendar: Google wants a new sign-in", async ({ page }) => {
             events: 0,
             error: "Google needs you to connect again",
             sign_in_again: true,
+            next_start: null,
           },
         ],
       },
@@ -412,5 +414,149 @@ test("Calendar: before Google's review, only the Mac row", async ({ page }) => {
   ).toBeVisible();
   await expect(
     page.getByRole("heading", { name: "Google Calendar" }),
+  ).toHaveCount(0);
+});
+
+// Setup's calendar step (canvas "Einrichtung 4", Robin's pick 2026-11-30):
+// the reminder first, then Google Calendar or the Mac's calendar.
+const setupAt = (meetings = true) => ({
+  saved: { step: "calendar", uses: { dictation: true, meetings } },
+});
+const savedStep = (page: Page) =>
+  page.evaluate(
+    () => JSON.parse(localStorage.getItem("sokki.onboarding") ?? "{}").step,
+  );
+
+test("Setup › Calendar: the reminder first, then Google or the Mac", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    setup: setupAt(),
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: { available: true, accounts: [] },
+      google_calendar_connect: "mara@example.com",
+    },
+  });
+  await expect(
+    page.getByRole("heading", { name: "Nie wieder ein Meeting ohne Notizen" }),
+  ).toBeVisible();
+  await expect(page.getByText("Wochenplanung")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Später" })).toBeVisible();
+  await shot(page, "setup-calendar-off-de");
+  await page.getByRole("button", { name: "Google Kalender verbinden" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__calls as string[]).includes(
+          "google_calendar_connect",
+        ),
+      ),
+    )
+    .toBe(true);
+  await page.getByRole("button", { name: "Mac-Kalender" }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__args as [string, any][]).some(
+          ([c, a]) => c === "meeting_calendar_access" && a?.ask === true,
+        ),
+      ),
+    )
+    .toBe(true);
+});
+
+test("Setup › Calendar: connected, with the next meeting; Continue goes on", async ({
+  page,
+}) => {
+  const next = new Date();
+  next.setHours(10, 0, 0, 0);
+  next.setDate(next.getDate() + 1);
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    setup: setupAt(),
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: {
+        available: true,
+        accounts: [
+          {
+            email: "mara@example.com",
+            read_at: Date.now() / 1000,
+            events: 3,
+            error: null,
+            sign_in_again: false,
+            next_start: next.getTime() / 1000,
+          },
+        ],
+      },
+    },
+  });
+  await expect(
+    page.getByText("Verbunden: mara@example.com · nächster Termin 10:00"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Google Kalender verbinden" }),
+  ).toHaveCount(0);
+  // Later turns into Continue with a colour transition.
+  await page.waitForTimeout(300);
+  await shot(page, "setup-calendar-on-de");
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await expect.poll(() => savedStep(page)).toBe("model");
+});
+
+test("Setup › Calendar: Google failed, the Mac calendar is the way out", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    setup: setupAt(),
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: { available: true, accounts: [] },
+      google_calendar_connect: { __throw: "cancelled: timed out" },
+    },
+  });
+  await page.getByRole("button", { name: "Google Kalender verbinden" }).click();
+  await expect(
+    page.getByRole("button", { name: "Mac-Kalender stattdessen" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText(/lässt deine Firma Sokki noch nicht zu/),
+  ).toBeVisible();
+  await shot(page, "setup-calendar-blocked-de");
+});
+
+test("Setup › Calendar: before Google's review, only the Mac", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "en",
+    theme: "dark",
+    setup: setupAt(),
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: { available: false, accounts: [] },
+    },
+  });
+  await expect(
+    page.getByRole("button", { name: "Connect Mac calendar" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Connect Google Calendar" }),
+  ).toHaveCount(0);
+  await page.getByRole("button", { name: "Later" }).click();
+  await expect.poll(() => savedStep(page)).toBe("model");
+});
+
+test("Setup › Calendar: not shown without Meetings", async ({ page }) => {
+  await open(page, { lang: "en", theme: "dark", setup: setupAt(false) });
+  await expect(page.locator("[data-onboarding]")).toBeVisible();
+  await expect(
+    page.getByRole("heading", { name: "Never a meeting without notes again" }),
   ).toHaveCount(0);
 });

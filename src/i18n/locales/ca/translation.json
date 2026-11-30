@@ -284,6 +284,21 @@
       "cliFound": "Trobat en aquest Mac",
       "cliLine": "La teva subscripció de {{account}}. Unes dues vegades més ràpid; la transcripció va a {{vendor}}.",
       "noDownload": "Sense baixada"
+    },
+    "calendar": {
+      "title": "Mai més una reunió sense notes",
+      "sub": "Un minut abans de cada reunió apareix aquesta fila a dalt a la dreta. Un clic: entrar i gravar.",
+      "sampleTitle": "Planificació setmanal",
+      "connectGoogle": "Connecta Google Calendar",
+      "mac": "Calendari del Mac",
+      "connectMac": "Connecta el calendari del Mac",
+      "macInstead": "Millor el calendari del Mac",
+      "waiting": "Esperant Google al navegador…",
+      "connected": "Connectat: {{email}}",
+      "connectedNext": "Connectat: {{email}} · propera reunió {{time}}",
+      "macConnected": "Calendari del Mac connectat",
+      "note": "Només lectura: Sokki veu els teus esdeveniments i no canvia res. Es queden en aquest Mac.",
+      "later": "Més tard"
     }
   },
   "modelTable": {
@@ -832,7 +847,8 @@
           "demo": "Demostració",
           "try": "Prova-ho",
           "done": "Tot a punt",
-          "voice": "Les teves dades"
+          "voice": "Les teves dades",
+          "calendar": "Calendari"
         }
       },
       "onboardingRun": {

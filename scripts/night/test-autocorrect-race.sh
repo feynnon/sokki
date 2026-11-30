@@ -83,5 +83,13 @@ line=$(grep "^result:" "$f" || echo "result: none (see $f)")
 echo "own typo: $line"
 echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
 
+# A swap web text spells so often the model took it for a word (Robin, 30 Nov 2026: "nciht"
+# was never fixed): must end "nicht"
+f="$out/web.txt"
+zsh "$root/scripts/autocorrect-lab.sh" race "$pid" com.google.Chrome "$f" hold 12 10 web
+line=$(grep "^result:" "$f" || echo "result: none (see $f)")
+echo "web typo: $line"
+echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
+
 echo "details: $out"
 [ "$fails" -eq 0 ] && echo "PASS" || { echo "FAIL: runs ended wrong with the fix"; exit 1; }

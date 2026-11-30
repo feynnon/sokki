@@ -151,3 +151,23 @@ fn a_typo_of_a_hand_added_german_word_becomes_that_word() {
     let got = fixed(&t, "Ich arbeite mit den Transkripetn von gestern.");
     assert_eq!(got, vec![("Transkripetn".into(), "Transkripten".into())]);
 }
+
+#[test]
+fn a_common_web_typo_no_dictionary_has_is_fixed() {
+    // The frequency table comes from web text, where "nciht" and "teh" are common enough
+    // (zipf 3.25) to pass as words. Neither dictionary has them. 30 Nov 2026.
+    let mut t = typos();
+    t.set_keyboard(&["qwertyuiop", "asdfghjkl", "zxcvbnm"]);
+    for (text, typed, fix) in [
+        ("Das geht nciht so.", "nciht", "nicht"),
+        ("Nciht heute.", "Nciht", "Nicht"),
+        ("Ich bin nciht sicher.", "nciht", "nicht"),
+        ("I think teh plan works.", "teh", "the"),
+    ] {
+        assert_eq!(fixed(&t, text), vec![(typed.into(), fix.into())], "{text}");
+    }
+    // a word the table knows and no dictionary has, without a much more common twin, stays
+    for text in ["Das ist öffentlich.", "Er kauft Bitcoin."] {
+        assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
+    }
+}

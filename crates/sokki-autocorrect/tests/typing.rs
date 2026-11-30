@@ -156,6 +156,15 @@ fn fixes_a_typo_when_the_space_is_typed_and_keeps_the_cursor() {
 }
 
 #[test]
+fn a_swap_the_web_spells_often_is_still_fixed() {
+    // "nciht" is common in web text, so the frequency table took it for a word. 30 Nov 2026.
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.t3tools.t3code");
+    type_in(&mut ac, &f, "Das geht nciht so");
+    assert_eq!(f.text.borrow().as_str(), "Das geht nicht so");
+}
+
+#[test]
 fn backspace_right_after_a_fix_brings_the_word_back_kept_once_ended() {
     let dir = std::env::temp_dir().join(format!("sokki-ac-{}", std::process::id()));
     std::fs::create_dir_all(&dir).unwrap();

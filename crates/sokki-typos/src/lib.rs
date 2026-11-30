@@ -38,6 +38,11 @@ const FIRST: f64 = -0.3; // slips on the first letter are 2-3 times rarer
 const UMLAUT: f64 = -0.2; // log10 P of the plain vowel for an umlaut (a missed long-press)
 const SWITCH: f64 = -1.0; // log10 P(an English-only word in a German sentence)
 const EN_IN_GERMAN_GAP: f64 = 1.0;
+/// How much more common (zipf; 1.0 = 10x) a swap's dictionary word must be than a word only the
+/// frequency table knows, for that word to count as a web typo (`web_typo`). The umlaut twin's
+/// gap. Measured on Robin's Mac journal (58,840 words, 30.11.2026): 1.0 changed no correct word,
+/// 0 changed one; 2.0 fixed the same.
+const WEB_TYPO_GAP: f64 = 1.0;
 const COMPOUND_MIN: usize = 9;
 const OOV_PER_LETTER: f64 = 0.25;
 const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzäöü";
@@ -788,11 +793,11 @@ impl Typos {
             }
             return None;
         }
-        if cap.is_none() && self.known(typed) {
+        let zt = table.zipf(&t);
+        if cap.is_none() && self.known(typed) && !self.web_typo(&t, zt) {
             return truecase();
         }
         let p: Option<String> = last.map(|l| if l == BOS { BOS.to_string() } else { fold(l) });
-        let zt = table.zipf(&t);
         let tn = t.chars().count();
         let oov = OOV - OOV_PER_LETTER * (tn.saturating_sub(4)) as f64;
         let lit = if zt == 0.0 || cap.is_none() {
@@ -827,6 +832,8 @@ impl Typos {
             // the user's own words and the hand-added German ones compete as a word of TARGET_ZIPF
             if self.lexicon.target(&c) {
                 zc = zc.max(TARGET_ZIPF);
+            } else if zc >= COMMON && self.web_typo(&c, zc) {
+                continue; // ncith is nicht, not the web's nciht
             }
             if zc >= CAND_ZIPF {
                 let s = self.lm(&c, zc, p.as_deref()) + self.channel(&t, &c);
@@ -1063,6 +1070,26 @@ impl Typos {
             }
         }
         best
+    }
+
+    /// A typo web text makes so often that the frequency table counts it as common (nciht,
+    /// teh: zipf 3.25), so `known` took it for a word: no dictionary has it, and swapping two
+    /// neighbouring letters gives a dictionary word at least `WEB_TYPO_GAP` more common.
+    /// Robin's Mac, 30.11.2026: "nciht" was never fixed. `t`: folded, `z`: its zipf.
+    fn web_typo(&self, t: &str, z: f64) -> bool {
+        if z < COMMON || !self.lexicon.forms(t).is_empty() || self.lexicon.target(t) {
+            return false;
+        }
+        let c = chars(t);
+        (1..c.len()).any(|i| {
+            if c[i - 1] == c[i] {
+                return false;
+            }
+            let mut s = c.clone();
+            s.swap(i - 1, i);
+            let s: String = s.into_iter().collect();
+            !self.lexicon.forms(&s).is_empty() && self.table.zipf(&s) >= z + WEB_TYPO_GAP
+        })
     }
 
     /// Common, or a word German builds from common ones.

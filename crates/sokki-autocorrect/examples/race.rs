@@ -14,6 +14,8 @@
 //! A 7th argument `own` types a typo, then goes back with Backspace and fixes it by hand, as
 //! one does on seeing one's own typo (Robin, 30 Nov 2026: "… now saved"): the run must end
 //! with the word fixed and nothing kept.
+//! A 7th argument `web` types "nciht", a swap web text spells so often that the model once took
+//! it for a word (Robin, 30 Nov 2026: never fixed): the run must end with "nicht".
 //! Posts keys into the front window: run ONLY when nobody uses the Mac.
 use std::ffi::c_void;
 use std::io::Write;
@@ -42,6 +44,9 @@ const OK_ABBR: &str = "Das ist eigentlich gut und wahrscheinlich so ";
 /// `own`: the typo, a space (Sokki fixes it), then Backspace back to "w" and the rest by hand
 const TYPED_OWN: &str = "Das ist wroks \u{8}\u{8}\u{8}\u{8}\u{8}orks gut ";
 const OK_OWN: &str = "Das ist works gut ";
+/// `web`: a swap the frequency table counted as a word until 30 Nov 2026
+const TYPED_WEB: &str = "Das geht nciht so ";
+const OK_WEB: &str = "Das geht nicht so ";
 const OK: [&str; 4] = [
     "Das ist nicht gut und works nicht so ",
     "Das ist nihct gut und works nicht so ",
@@ -128,8 +133,11 @@ fn main() {
     // `abbr`: two abbreviations typed, each must be written out (Robin, 29 Nov 2026)
     let abbr = a.get(7).is_some_and(|x| x == "abbr");
     let own = a.get(7).is_some_and(|x| x == "own");
+    let web = a.get(7).is_some_and(|x| x == "web");
     let typed: &str = if abbr {
         TYPED_ABBR
+    } else if web {
+        TYPED_WEB
     } else if own {
         TYPED_OWN
     } else {
@@ -137,6 +145,8 @@ fn main() {
     };
     let ok_texts: Vec<&str> = if abbr {
         vec![OK_ABBR]
+    } else if web {
+        vec![OK_WEB]
     } else if own {
         vec![OK_OWN]
     } else {

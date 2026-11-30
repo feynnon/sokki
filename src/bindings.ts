@@ -1742,6 +1742,13 @@ async wordPillHover(over: boolean) : Promise<void> {
     await TAURI_INVOKE("word_pill_hover", { over });
 },
 /**
+ * The overlay page sends where its buttons (and a notice to dismiss) and
+ * the dictionary pill's card are, whenever that changes; empty once hidden.
+ */
+async overlayPointerRegions(click: Rect[], hold: Rect | null) : Promise<void> {
+    await TAURI_INVOKE("overlay_pointer_regions", { click, hold });
+},
+/**
  * Memory, the built-in summary model's state, and its download, for
  * setup's summary screen. Cheap: no model is loaded.
  */
@@ -3360,6 +3367,11 @@ export type RecordingPhase =
 "cancelled"
 export type RecordingRetentionPeriod = "never" | "preserve_limit" | "days_3" | "weeks_2" | "months_3"
 export type RecordingStateEvent = { phase: RecordingPhase }
+/**
+ * A rectangle in a pill window's page, in CSS pixels from its top left,
+ * as `getBoundingClientRect` gives it.
+ */
+export type Rect = { x: number; y: number; w: number; h: number }
 /**
  * A retired ONNX model found on disk.
  */

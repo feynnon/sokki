@@ -290,6 +290,37 @@ const RecordingOverlay: React.FC = () => {
     );
   }, [noticeTitle, isVisible]);
 
+  // The page gets no mouse moves while another app is in front, so the
+  // app shows the pointing hand (src-tauri/src/pointer.rs). Tell it where
+  // the clickable parts are, and the dictionary pill's card, which holds
+  // the pill while the mouse is on it. Polled, since the pill animates.
+  useEffect(() => {
+    let last = "";
+    const send = () => {
+      const rect = (el: Element) => {
+        const r = el.getBoundingClientRect();
+        return { x: r.x, y: r.y, w: r.width, h: r.height };
+      };
+      const click = isVisible
+        ? Array.from(
+            document.querySelectorAll("button:not(:disabled), [data-pointer]"),
+          ).map(rect)
+        : [];
+      const card = isVisible
+        ? document.querySelector("[data-testid=word-pill]")
+        : null;
+      const hold = card ? rect(card) : null;
+      const next = JSON.stringify({ click, hold });
+      if (next === last) return;
+      last = next;
+      void commands.overlayPointerRegions(click, hold);
+    };
+    send();
+    if (!isVisible) return;
+    const timer = window.setInterval(send, 100);
+    return () => window.clearInterval(timer);
+  }, [isVisible]);
+
   if (!isVisible && !shownNotice) return null;
 
   // Re-pin when the user is within ~a line of the bottom; unpin otherwise.
@@ -415,6 +446,7 @@ const RecordingOverlay: React.FC = () => {
             isVisible ? "" : "leaving"
           } ${noticeClass}`}
           style={liveNotice && !open ? { width: noticeWidth } : undefined}
+          data-pointer={liveNotice ? "" : undefined}
           onClick={dismissNotice}
         >
           <div className="stext">
@@ -616,6 +648,7 @@ const RecordingOverlay: React.FC = () => {
       <div
         className={`scard compact ${working && isVisible ? "cworking" : ""} ${noticeClass}`}
         style={shownNotice ? { width: noticeWidth } : undefined}
+        data-pointer={shownNotice ? "" : undefined}
         onClick={dismissNotice}
       >
         {shownNotice

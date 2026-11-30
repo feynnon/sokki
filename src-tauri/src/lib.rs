@@ -37,6 +37,7 @@ mod milestones;
 mod notices;
 mod overlay;
 mod paste_tx;
+mod pointer;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
@@ -1004,6 +1005,7 @@ pub fn run(cli_args: CliArgs) {
             dictionary::dictionary_abbreviation_suggestions,
             dictionary::macos_text_replacements,
             overlay::word_pill_hover,
+            overlay::overlay_pointer_regions,
             commands::meeting::summary_model_setup,
             commands::meeting::start_sample_meeting,
             commands::meeting::stop_sample_meeting,
@@ -1233,6 +1235,8 @@ pub fn run(cli_args: CliArgs) {
             if let Some(outcome) = legacy_data::outcome() {
                 log::info!("Data folder: {outcome}");
             }
+            #[cfg(target_os = "macos")]
+            pointer::allow_in_background();
             #[cfg(target_os = "windows")]
             log::info!(
                 "Vulkan layer policy: VK_LOADER_LAYERS_DISABLE={:?}, SOKKI_KEEP_VULKAN_IMPLICIT_LAYERS={}",

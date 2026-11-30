@@ -555,6 +555,7 @@ pub fn create_recording_overlay(app_handle: &AppHandle) {
         {
             Ok(panel) => {
                 panel.hide();
+                start_pointer_tracking(app_handle);
             }
             Err(e) => {
                 log::error!("Failed to create recording overlay panel: {}", e);
@@ -802,6 +803,77 @@ pub fn word_pill_hover(over: bool) {
     WORD_HOVER.store(over, Ordering::SeqCst);
 }
 
+/// What the overlay page can be clicked on, and the dictionary pill's card
+/// (the mouse over it holds the pill), in page pixels; see `crate::pointer`.
+#[derive(Default)]
+struct PointerRegions {
+    click: Vec<crate::pointer::Rect>,
+    hold: Option<crate::pointer::Rect>,
+}
+
+static POINTER_REGIONS: std::sync::Mutex<PointerRegions> = std::sync::Mutex::new(PointerRegions {
+    click: Vec::new(),
+    hold: None,
+});
+
+/// The overlay page sends where its buttons (and a notice to dismiss) and
+/// the dictionary pill's card are, whenever that changes; empty once hidden.
+#[tauri::command]
+#[specta::specta]
+pub fn overlay_pointer_regions(
+    click: Vec<crate::pointer::Rect>,
+    hold: Option<crate::pointer::Rect>,
+) {
+    if let Ok(mut regions) = POINTER_REGIONS.lock() {
+        *regions = PointerRegions { click, hold };
+    }
+}
+
+/// While the overlay page has clickable parts: the pointing hand over them,
+/// and the dictionary pill held while the mouse is on it. The page gets no
+/// mouse moves of its own (`crate::pointer`), so its CSS cursor and
+/// `onMouseEnter` don't fire while another app is in front.
+#[cfg(target_os = "macos")]
+fn start_pointer_tracking(app_handle: &AppHandle) {
+    static OVER_HOLD: AtomicBool = AtomicBool::new(false);
+    static ACTIVE: AtomicBool = AtomicBool::new(false);
+    static POINTER: std::sync::Mutex<crate::pointer::Tracker> =
+        std::sync::Mutex::new(crate::pointer::Tracker::new());
+    let handle = app_handle.clone();
+    std::thread::spawn(move || loop {
+        std::thread::sleep(Duration::from_millis(33));
+        let any = POINTER_REGIONS
+            .lock()
+            .map(|r| !r.click.is_empty() || r.hold.is_some())
+            .unwrap_or(false);
+        // One more pass after the regions went away, to drop the hand.
+        if !any && !ACTIVE.swap(false, Ordering::Relaxed) {
+            continue;
+        }
+        ACTIVE.store(any, Ordering::Relaxed);
+        let app = handle.clone();
+        let _ = handle.run_on_main_thread(move || {
+            let mouse = app
+                .get_webview_window("recording_overlay")
+                .filter(|w| w.is_visible().unwrap_or(false))
+                .and_then(|w| crate::pointer::mouse_in_page(&w));
+            let (over, hold) = match (mouse, POINTER_REGIONS.lock()) {
+                (Some(p), Ok(r)) => (
+                    r.click.iter().any(|c| c.contains(p)),
+                    r.hold.is_some_and(|h| h.contains(p)),
+                ),
+                _ => (false, false),
+            };
+            if let Ok(mut pointer) = POINTER.lock() {
+                pointer.update("dictation", over);
+            }
+            if OVER_HOLD.swap(hold, Ordering::Relaxed) != hold {
+                word_pill_hover(hold);
+            }
+        });
+    });
+}
+
 /// Hides the notice early, unless a new session has replaced it.
 pub fn dismiss_overlay_notice(app_handle: &AppHandle) {
     let shown = OVERLAY_SHOW_GENERATION.load(Ordering::SeqCst);
@@ -882,6 +954,7 @@ static OVERLAY_SESSION_LIVE: AtomicBool = AtomicBool::new(false);
 
 /// Hides the recording overlay window with fade-out animation
 pub fn hide_recording_overlay(app_handle: &AppHandle) {
+    overlay_pointer_regions(Vec::new(), None);
     OVERLAY_SESSION_SHOWING.store(false, Ordering::SeqCst);
     OVERLAY_SESSION_LIVE.store(false, Ordering::SeqCst);
     // Always hide the overlay regardless of settings - if setting was changed while recording,

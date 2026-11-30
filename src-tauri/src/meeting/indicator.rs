@@ -514,51 +514,41 @@ fn add_glass(window: &tauri::WebviewWindow) {
 /// Whether the mouse is over the stop button or the rest of the pill: tells
 /// the page (it shows the hover look and the tooltip, "Aufnahme beenden"
 /// or "Meeting öffnen") and shows the pointing hand over both, since a
-/// click on either does something. Called by the ticker while the meeting
-/// records.
+/// click on either does something (see `crate::pointer`). Called by the
+/// ticker while the meeting records.
 #[cfg(target_os = "macos")]
 fn track_hover(app: &AppHandle) {
-    use objc2_app_kit::{NSCursor, NSEvent, NSWindow};
     use std::sync::atomic::{AtomicBool, Ordering};
+    use std::sync::Mutex;
     use tauri::Emitter;
     static OVER: AtomicBool = AtomicBool::new(false);
     static OVER_PILL: AtomicBool = AtomicBool::new(false);
+    static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());
 
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
-        let Some(window) = handle.get_webview_window(LABEL) else {
-            OVER.store(false, Ordering::Relaxed);
-            OVER_PILL.store(false, Ordering::Relaxed);
-            return;
+        let mouse = handle
+            .get_webview_window(LABEL)
+            .filter(|w| w.is_visible().unwrap_or(false))
+            .and_then(|w| {
+                Some((
+                    crate::pointer::mouse_in_page(&w)?,
+                    w.inner_size().ok()?,
+                    w.scale_factor().ok()?,
+                ))
+            });
+        let (over, over_pill) = match mouse {
+            Some(((x, y), size, scale)) => {
+                let width = size.width as f64 / scale;
+                pill_parts(width, (x, y))
+            }
+            None => (false, false),
         };
-        let Ok(ptr) = window.ns_window() else {
-            return;
-        };
-        // SAFETY: as in `add_glass`; this closure runs on the main thread.
-        let ns_window = unsafe { &*(ptr as *const NSWindow) };
-        let frame = ns_window.frame();
-        let mouse = NSEvent::mouseLocation();
-        // Screen coordinates grow upwards; the pill is the window's top 40 px.
-        let top = frame.origin.y + frame.size.height;
-        let right = frame.origin.x + frame.size.width;
-        let over = mouse.x >= right - STOP_INSET - STOP
-            && mouse.x <= right - STOP_INSET
-            && mouse.y <= top - (HEIGHT - STOP) / 2.0
-            && mouse.y >= top - (HEIGHT + STOP) / 2.0;
-        // The pill: the window's top 40 px, minus the stop button.
-        let in_pill = mouse.x >= frame.origin.x
-            && mouse.x <= right
-            && mouse.y <= top
-            && mouse.y >= top - HEIGHT;
-        let over_pill = in_pill && !over;
-        if over || over_pill {
-            NSCursor::pointingHandCursor().set();
+        if let Ok(mut pointer) = POINTER.lock() {
+            pointer.update("meeting", over || over_pill);
         }
         let was_over = OVER.swap(over, Ordering::Relaxed);
         let was_pill = OVER_PILL.swap(over_pill, Ordering::Relaxed);
-        if (was_over || was_pill) && !over && !over_pill {
-            NSCursor::arrowCursor().set();
-        }
         if was_over != over {
             let _ = handle.emit_to(LABEL, "meeting-indicator-hover", over);
         }
@@ -566,6 +556,26 @@ fn track_hover(app: &AppHandle) {
             let _ = handle.emit_to(LABEL, "meeting-indicator-hover-pill", over_pill);
         }
     });
+}
+
+/// Whether a point in the pill window's page (CSS px from its top left) is
+/// on the stop button, or on the rest of the pill (which opens the meeting).
+/// The pill is the window's top 40 px; the tooltip below it is neither.
+fn pill_parts(width: f64, (x, y): (f64, f64)) -> (bool, bool) {
+    let stop = crate::pointer::Rect {
+        x: width - STOP_INSET - STOP,
+        y: (HEIGHT - STOP) / 2.0,
+        w: STOP,
+        h: STOP,
+    };
+    let pill = crate::pointer::Rect {
+        x: 0.0,
+        y: 0.0,
+        w: width,
+        h: HEIGHT,
+    };
+    let over = stop.contains((x, y));
+    (over, pill.contains((x, y)) && !over)
 }
 
 #[cfg(test)]
@@ -586,6 +596,18 @@ mod tests {
             "audio_deleted": false,
         }))
         .expect("a minimal meeting record")
+    }
+
+    #[test]
+    fn the_hand_shows_over_the_stop_button_and_the_rest_of_the_pill_only() {
+        // A 120 px wide pill: stop button from x 86 to 114, y 6 to 34.
+        assert_eq!(pill_parts(120.0, (100.0, 20.0)), (true, false));
+        assert_eq!(pill_parts(120.0, (20.0, 20.0)), (false, true));
+        // the gap right of the stop button is still the pill
+        assert_eq!(pill_parts(120.0, (117.0, 20.0)), (false, true));
+        // the tooltip under the pill, and outside the window
+        assert_eq!(pill_parts(120.0, (20.0, 50.0)), (false, false));
+        assert_eq!(pill_parts(120.0, (-1.0, 20.0)), (false, false));
     }
 
     #[test]

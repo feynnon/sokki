@@ -192,3 +192,43 @@ test("the meeting shortcut sits in its button, the file shortcut in the menu", a
   await page.getByRole("button", { name: "Weitere Aufnahmen" }).click();
   await expect(page.getByRole("menu").locator("kbd")).toHaveText("⌘O");
 });
+
+test('"Kein Sprecher": the echo leaves the transcript, Rückgängig brings it back', async ({
+  page,
+}) => {
+  await meeting(page, ["Du", "Lea Brandt", "Jonas Weber", "Speaker 3"], {
+    not_a_speaker: 6,
+  });
+  await page.getByRole("button", { name: "Lea?" }).click();
+  const card = page.getByRole("dialog", { name: "Speaker 3 ist …" });
+  await expect(
+    card.getByRole("button", { name: /Kein Sprecher/ }),
+  ).toBeVisible();
+  await shot(page, "kein-sprecher-karte");
+  // ⌫ in the empty name field does the same as the click.
+  await card.getByRole("textbox", { name: "Name" }).press("Backspace");
+  expect((await args(page, "not_a_speaker"))[0]).toEqual({
+    id: "m1",
+    speaker: "Speaker 3",
+  });
+  await expect(page.getByRole("button", { name: "Lea?" })).toHaveCount(0);
+  await expect(
+    page.getByText(
+      "Speaker 3 ist kein Sprecher: 6 Zeilen aus dem Transkript genommen.",
+    ),
+  ).toBeVisible();
+  await shot(page, "kein-sprecher-danach");
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  expect((await args(page, "undo_naming"))[0]).toEqual({
+    id: "m1",
+    speaker: "Speaker 3",
+    name: "",
+  });
+});
+
+test('the user\'s own chip has no "Kein Sprecher"', async ({ page }) => {
+  await meeting(page, ["Du", "Lea Brandt", "Speaker 3"]);
+  await page.getByRole("button", { name: "Du", exact: true }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expect(page.getByText("Kein Sprecher")).toHaveCount(0);
+});

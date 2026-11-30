@@ -21,5 +21,9 @@ export const Kbd: React.FC<{ children: React.ReactNode; onFill?: boolean }> = ({
  * "Enter" and "Esc" on Linux (GNOME HIG, Omarchy's Super+K list). */
 export const useKeyNames = () => {
   const mac = useOsType() === "macos";
-  return { enter: mac ? "↩\uFE0E" : "Enter", esc: mac ? "esc" : "Esc" };
+  return {
+    enter: mac ? "↩\uFE0E" : "Enter",
+    esc: mac ? "esc" : "Esc",
+    backspace: mac ? "⌫" : "Backspace",
+  };
 };

@@ -1140,11 +1140,12 @@ pub async fn undo_naming(
 }
 
 /// Speaker `speaker` of meeting `id` is no person (the call's echo, noise):
-/// their lines leave the transcript. `undo_naming` puts them back.
+/// their lines leave the transcript. Returns how many went; `undo_naming`
+/// puts them back.
 #[cfg(target_os = "macos")]
 #[tauri::command]
 #[specta::specta]
-pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Result<(), String> {
+pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Result<u32, String> {
     tokio::task::spawn_blocking(move || meeting::voices::not_a_speaker(&app, &id, &speaker))
         .await
         .map_err(|e| e.to_string())?
@@ -1521,7 +1522,7 @@ pub async fn undo_naming(_id: String, _speaker: String, _name: String) -> Result
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
 #[specta::specta]
-pub async fn not_a_speaker(_id: String, _speaker: String) -> Result<(), String> {
+pub async fn not_a_speaker(_id: String, _speaker: String) -> Result<u32, String> {
     Err(UNAVAILABLE.to_string())
 }
 

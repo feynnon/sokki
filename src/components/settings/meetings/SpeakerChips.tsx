@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pause, Play } from "lucide-react";
+import { Pause, Play, VolumeX } from "lucide-react";
 import {
   commands,
   type MeetingRecord,
@@ -56,6 +56,12 @@ export const SpeakerChips: React.FC<{
   const [people, setPeople] = useState<Person[]>([]);
   const [editing, setEditing] = useState<string | null>(null);
   const [last, setLast] = useState<Given | null>(null);
+  // "Kein Sprecher": the chip goes at once, the lines in the background.
+  const [gone, setGone] = useState<Record<string, true>>({});
+  const [removed, setRemoved] = useState<{
+    speaker: string;
+    count: number;
+  } | null>(null);
   // Where the card hangs: under the clicked chip (also when the chips wrap
   // to a second row), kept inside the column.
   const [at, setAt] = useState({ top: 30, left: 0, arrow: 16 });
@@ -126,56 +132,108 @@ export const SpeakerChips: React.FC<{
   const unnamed = record.speakers.some((s) => PLACEHOLDER.test(s));
   const isMe = (s: string) => s === user;
 
+  const noSpeaker = async (sp: string) => {
+    setEditing(null);
+    setLast(null);
+    setGone((g) => ({ ...g, [sp]: true }));
+    const r = await commands.notASpeaker(record.id, sp);
+    if (r.status === "ok") {
+      setRemoved({ speaker: sp, count: r.data });
+      onDone();
+    } else {
+      setGone((g) => {
+        const { [sp]: _, ...rest } = g;
+        return rest;
+      });
+      notify({
+        title: t("speakers.saveFailed"),
+        detail: r.error,
+        level: "error",
+      });
+    }
+  };
+
   return (
     <div ref={box} className="flex flex-col gap-2 relative">
       <div className="flex flex-wrap gap-1.5">
         {/* A name given twice in a meeting before 0.2.68 is one chip. */}
-        {[...new Set(record.speakers)].map((sp) => {
-          const shown = given[sp] ?? sp;
-          const p = proposals.find((x) => x.speaker === sp);
-          const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;
-          const me = isMe(shown);
-          const title = me
-            ? t("meetings.renameSpeaker")
-            : mail[sp]
-              ? t("speakers.mailsTo", { email: mail[sp] })
-              : PLACEHOLDER.test(shown)
-                ? t("speakers.noMailNoName")
-                : t("speakers.noMailNoAddress");
-          return (
-            <button
-              key={sp}
-              type="button"
-              aria-expanded={editing === sp}
-              title={title}
-              onClick={(e) => {
-                const chip = e.currentTarget;
-                const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
-                const left = Math.max(0, Math.min(chip.offsetLeft, room));
-                const middle = chip.offsetLeft + chip.offsetWidth / 2 - left;
-                setAt({
-                  top: chip.offsetTop + chip.offsetHeight + 8,
-                  left,
-                  arrow: Math.max(12, middle - 5),
-                });
-                setLast(null);
-                setEditing(editing === sp ? null : sp);
-              }}
-              className={`h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${suggest ? "text-text bg-wash border border-logo-primary" : editing === sp ? "bg-wash text-text ring-1 ring-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
-            >
-              {!suggest && !me && (
-                <span
-                  aria-hidden="true"
-                  className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] ? "bg-emerald-400" : "border border-ink-3"}`}
-                />
-              )}
-              {suggest ? guess(p.candidates, or) : shown}
-            </button>
-          );
-        })}
+        {[...new Set(record.speakers)]
+          .filter((sp) => !gone[sp])
+          .map((sp) => {
+            const shown = given[sp] ?? sp;
+            const p = proposals.find((x) => x.speaker === sp);
+            const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;
+            const me = isMe(shown);
+            const title = me
+              ? t("meetings.renameSpeaker")
+              : mail[sp]
+                ? t("speakers.mailsTo", { email: mail[sp] })
+                : PLACEHOLDER.test(shown)
+                  ? t("speakers.noMailNoName")
+                  : t("speakers.noMailNoAddress");
+            return (
+              <button
+                key={sp}
+                type="button"
+                aria-expanded={editing === sp}
+                title={title}
+                onClick={(e) => {
+                  const chip = e.currentTarget;
+                  const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
+                  const left = Math.max(0, Math.min(chip.offsetLeft, room));
+                  const middle = chip.offsetLeft + chip.offsetWidth / 2 - left;
+                  setAt({
+                    top: chip.offsetTop + chip.offsetHeight + 8,
+                    left,
+                    arrow: Math.max(12, middle - 5),
+                  });
+                  setLast(null);
+                  setEditing(editing === sp ? null : sp);
+                }}
+                className={`h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${suggest ? "text-text bg-wash border border-logo-primary" : editing === sp ? "bg-wash text-text ring-1 ring-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
+              >
+                {!suggest && !me && (
+                  <span
+                    aria-hidden="true"
+                    className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] ? "bg-emerald-400" : "border border-ink-3"}`}
+                  />
+                )}
+                {suggest ? guess(p.candidates, or) : shown}
+              </button>
+            );
+          })}
       </div>
-      {unnamed && !editing && !last && (
+      {unnamed && !editing && !last && !removed && (
         <p className="text-[12px] text-ink-3">{t("speakers.hint")}</p>
+      )}
+      {removed && !editing && (
+        <p className="text-[12px] text-ink-2 flex flex-wrap items-center gap-x-1.5">
+          <span>
+            {t("speakers.noSpeakerDone", {
+              speaker: removed.speaker,
+              count: removed.count,
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={async () => {
+              const sp = removed.speaker;
+              setRemoved(null);
+              const r = await commands.undoNaming(record.id, sp, "");
+              setGone({});
+              if (r.status === "ok") onDone();
+              else
+                notify({
+                  title: t("speakers.saveFailed"),
+                  detail: r.error,
+                  level: "error",
+                });
+            }}
+            className="text-ink-2 underline underline-offset-2 hover:text-text cursor-pointer"
+          >
+            {t("speakers.undo")}
+          </button>
+        </p>
       )}
       {last && !editing && (
         <GivenNote
@@ -206,7 +264,15 @@ export const SpeakerChips: React.FC<{
             setGiven((g) => ({ ...g, [editing]: name }));
             setEditing(null);
           }}
-          onGiven={setLast}
+          onGiven={(g) => {
+            setRemoved(null);
+            setLast(g);
+          }}
+          onNoSpeaker={
+            record.speakers.length > 1 && !isMe(editing)
+              ? () => void noSpeaker(editing)
+              : undefined
+          }
           onDone={onDone}
           onClose={() => setEditing(null)}
           at={at}
@@ -265,6 +331,8 @@ const NamePanel: React.FC<{
   onGiven: (g: Given) => void;
   onDone: () => void;
   onClose: () => void;
+  /** "Kein Sprecher" (echo, noise); missing for the user and a lone speaker. */
+  onNoSpeaker?: () => void;
   at: { top: number; left: number; arrow: number };
 }> = ({
   record,
@@ -275,6 +343,7 @@ const NamePanel: React.FC<{
   onGiven,
   onDone,
   onClose,
+  onNoSpeaker,
   at,
 }) => {
   const { t } = useTranslation();
@@ -409,6 +478,17 @@ const NamePanel: React.FC<{
   const onEnter = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") close();
   };
+  // ⌫ in an empty name field: "Kein Sprecher" (not a held key's repeats).
+  const onNameKey = (e: React.KeyboardEvent) => {
+    if (e.key === "Backspace" && !e.repeat && name === "" && onNoSpeaker) {
+      e.preventDefault();
+      done.current = true;
+      onNoSpeaker();
+      return;
+    }
+    onEnter(e);
+  };
+  const keys = useKeyNames();
 
   // Who it may be: Sokki's proposals first, then everyone known whose name
   // starts with what's typed (any word), the speakers of this meeting too.
@@ -476,7 +556,7 @@ const NamePanel: React.FC<{
       placeholder={t("speakers.namePlaceholder")}
       aria-label={t("speakers.name")}
       onChange={(e) => setName(e.target.value)}
-      onKeyDown={onEnter}
+      onKeyDown={onNameKey}
       className={field}
     />
   );
@@ -555,6 +635,34 @@ const NamePanel: React.FC<{
         </div>
       )}
       {showMail && mailField}
+      {onNoSpeaker && !changed && (
+        <div className="flex flex-col pt-2 -mx-1 border-t border-line">
+          <button
+            type="button"
+            onClick={() => {
+              done.current = true;
+              onNoSpeaker();
+            }}
+            className="flex items-center gap-2 px-1 py-1 rounded-md text-start hover:bg-wash cursor-pointer"
+          >
+            <span
+              aria-hidden="true"
+              className="size-6 rounded-full grid place-items-center bg-wash text-ink-2 shrink-0"
+            >
+              <VolumeX width={13} height={13} />
+            </span>
+            <span className="flex flex-col min-w-0 flex-1">
+              <span className="text-[13px] font-medium">
+                {t("speakers.noSpeaker")}
+              </span>
+              <span className="text-[11px] text-ink-3">
+                {t("speakers.noSpeakerHint")}
+              </span>
+            </span>
+            <Kbd>{keys.backspace}</Kbd>
+          </button>
+        </div>
+      )}
       {creating ? (
         <CreateRow onCreate={() => close()} />
       ) : (

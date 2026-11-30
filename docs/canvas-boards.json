@@ -64,6 +64,16 @@
       "title": "Sprecher im Meeting: Vorschlag aus der Einladung",
       "shots": ["speakers/huddle-vorschlag.png"]
     },
+    "S-Kein-Sprecher.dc.html": {
+      "title": "Kein Sprecher",
+      "caption": "Sprecher-Karte: „Kein Sprecher ⌫“ für Echo oder Rauschen; danach eine Zeile mit Rückgängig",
+      "intro": "In der Karte eines Sprechers, unter den Personen; ⌫ im leeren Namensfeld macht dasselbe. Die Zeilen gehen aus dem Transkript, die Zusammenfassung bleibt.",
+      "shots": [
+        "speaker-flow/kein-sprecher-karte.png",
+        "speaker-flow/kein-sprecher-danach.png"
+      ],
+      "scale": 0.5
+    },
     "S-Sprecher-jemand-anderes.dc.html": {
       "title": "Sprecher: jemand anderes",
       "shots": ["speakers/jemand-anderes.png"]

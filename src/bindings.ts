@@ -1919,9 +1919,10 @@ async undoNaming(id: string, speaker: string, name: string) : Promise<Result<nul
 },
 /**
  * Speaker `speaker` of meeting `id` is no person (the call's echo, noise):
- * their lines leave the transcript. `undo_naming` puts them back.
+ * their lines leave the transcript. Returns how many went; `undo_naming`
+ * puts them back.
  */
-async notASpeaker(id: string, speaker: string) : Promise<Result<null, string>> {
+async notASpeaker(id: string, speaker: string) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("not_a_speaker", { id, speaker }) };
 } catch (e) {

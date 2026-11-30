@@ -57,6 +57,18 @@ On the call track: 6 lines, 26 words, 16.4 s, 0.4 % of the call track's speech, 
 - **"Kein Sprecher" (backend, `not_a_speaker`):** the speaker's lines leave the note's transcript and `segments.jsonl`, the speaker leaves `speakers.json` and the meeting, and a voice sample learned from them leaves the profile it went into (`VoiceProfiles::remove_sample`, cosine ≥ 0.999). "Rückgängig" (`undo_naming`) puts it all back; `keep_for_undo` now also keeps `segments.jsonl`, which a naming's undo didn't restore before. The summary stays as written: rewriting it would post the notes again (Slack, hooks).
 - **Merge line:** "Speaker 2 mit Lea Brandt zusammengeführt." (Robin's wording) instead of "gehört jetzt zu".
 
+## "Kein Sprecher": the four designs (30 Nov)
+
+Robin picked 1 on 30 Nov: a row "Kein Sprecher ⌫" at the bottom of the speaker card, ⌫ in the empty name field does the same, and afterwards one line under the chips with the number of lines taken out and "Rückgängig". Built; not shown for the user's own chip or a meeting's only speaker.
+
+Dropped:
+
+- 2, Sokki proposes it (chip "Echo?", first row in the card): needs an automatic echo signal, which section 3 doesn't build yet.
+- 3, × on the chip: removes a speaker with one stray click, and it doesn't fit a named speaker (Robin's echo had a name by then).
+- 4, a switch "Ist eine Person" that hides the lines instead of removing them: a second state to keep everywhere (search, mail, index), while "Rückgängig" already covers a mistake.
+
+At the same time the card's footer went from "Enter, Esc oder Klick daneben sichert." to "… speichert." (Robin: "speichert" is what people say).
+
 ## 3. Not built, and why
 
 - **No automatic "echo speaker" filter.** A mic speaker with ≥ 50 % of its time during call speech would catch this case (87 % against at most 12 % for real mic speakers in 7 meetings). But the lead fixes this recording at the source, so by the project's rule ("as few rules as possible") it isn't built until an echo speaker shows up again with the lead in place.

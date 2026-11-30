@@ -815,8 +815,8 @@ fn test_voices(app: &tauri::AppHandle, id: &str) {
         };
         let before = lines();
         match voices::not_a_speaker(app, id, &junk) {
-            Ok(()) => info!(
-                "Test mode: {junk} is no speaker; speakers {:?}, transcript lines {before} -> {}",
+            Ok(n) => info!(
+                "Test mode: {junk} is no speaker ({n} line(s)); speakers {:?}, transcript lines {before} -> {}",
                 speakers(),
                 lines()
             ),

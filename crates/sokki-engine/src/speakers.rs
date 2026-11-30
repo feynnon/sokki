@@ -86,12 +86,23 @@ pub fn rename(
 
 /// Takes speaker `who` out of a meeting: the note's transcript lines, the
 /// speakers file and the sidecar. Returns the speaker's voice, so the host
-/// can forget it where it was learned.
-pub fn drop(dir: &Path, note: Option<&Path>, who: &str) -> anyhow::Result<Option<Vec<f32>>> {
+/// can forget it where it was learned, and how many transcript lines went.
+pub fn drop(
+    dir: &Path,
+    note: Option<&Path>,
+    who: &str,
+) -> anyhow::Result<(Option<Vec<f32>>, usize)> {
     use anyhow::Context;
+    let header = |l: &str| {
+        l.starts_with("**[")
+            && l.split_once("] ")
+                .is_some_and(|(_, r)| r.starts_with(&format!("{who}:**")))
+    };
+    let mut lines = 0;
     if let Some(path) = note {
         let md =
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        lines = md.lines().filter(|l| header(l)).count();
         let out = meeting_core::note::drop_speaker_in_markdown(&md, who);
         std::fs::write(path, out).with_context(|| format!("saving {}", path.display()))?;
     }
@@ -102,8 +113,8 @@ pub fn drop(dir: &Path, note: Option<&Path>, who: &str) -> anyhow::Result<Option
         .and_then(|s| s.embedding.clone());
     speakers.retain(|s| s.name != who);
     std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers)?)?;
-    meeting_core::note::drop_in_segment_lines(dir, who)?;
-    Ok(embedding)
+    let segments = meeting_core::note::drop_in_segment_lines(dir, who)?;
+    Ok((embedding, if note.is_some() { lines } else { segments }))
 }
 
 /// Speakers with the same name are one speaker: Robin gave a second
@@ -198,8 +209,9 @@ mod tests {
             "## Transkript\n\n**[00:00] Jonas Berg:** Hallo.\n\n**[00:01] Speaker 2:** allo\n",
         )
         .unwrap();
-        let voice = drop(&dir, Some(&note), "Speaker 2").unwrap();
+        let (voice, lines) = drop(&dir, Some(&note), "Speaker 2").unwrap();
         assert_eq!(voice, Some(vec![3.0; 3]));
+        assert_eq!(lines, 1);
         assert_eq!(load(&dir).len(), 1);
         let segs = std::fs::read_to_string(&segs).unwrap();
         assert!(segs.contains("Jonas Berg") && !segs.contains("Speaker 2"));

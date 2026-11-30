@@ -946,8 +946,8 @@ pub fn undo_naming(app: &AppHandle, id: &str, speaker: &str, _name: &str) -> Res
 /// transcript, the speaker leaves the meeting, and a voice sample learned
 /// from them leaves the profile it went into. "Rückgängig" ([`undo_naming`])
 /// puts everything back. The summary stays as written: rewriting it would
-/// send the notes again.
-pub fn not_a_speaker(app: &AppHandle, id: &str, speaker: &str) -> Result<()> {
+/// send the notes again. Returns how many transcript lines went.
+pub fn not_a_speaker(app: &AppHandle, id: &str, speaker: &str) -> Result<u32> {
     let _naming = naming();
     let store = store(app);
     let r = store
@@ -963,18 +963,18 @@ pub fn not_a_speaker(app: &AppHandle, id: &str, speaker: &str) -> Result<()> {
     keep_for_undo(app, &store, id)?;
     let dir = store.audio_dir(id);
     let note = r.note_path.as_deref().map(Path::new);
-    let voice = sokki_engine::speakers::drop(&dir, note, speaker)?;
+    let (voice, lines) = sokki_engine::speakers::drop(&dir, note, speaker)?;
     store.update(id, |r| r.speakers.retain(|s| s != speaker))?;
     let forgotten = match (voice, process::voice_profiles(app)) {
         (Some(v), Some(mut p)) => p.remove_sample(&v)?,
         _ => 0,
     };
     log::info!(
-        "Meeting {id}: a speaker was marked as no person; {forgotten} learned sample(s) removed"
+        "Meeting {id}: a speaker was marked as no person; {lines} line(s) and {forgotten} learned sample(s) removed"
     );
     super::emit_changed(app, id);
     crate::local_index::refresh(app);
-    Ok(())
+    Ok(lines as u32)
 }
 
 /// Marks a meeting whose "remember these voices?" question was answered.

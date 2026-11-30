@@ -186,7 +186,7 @@ const CitedItem: React.FC<{
             e.stopPropagation();
             jump();
           }}
-          className="ms-1.5 inline-flex h-[19px] items-center rounded-md bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)] px-1.5 align-[1px] font-mono text-[11.5px] leading-none text-ink-3 hover:text-logo-primary cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          className="ms-1.5 inline-flex h-[19px] items-center rounded-md bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)] px-1.5 align-[1px] font-mono text-[11.5px] leading-none text-ink-3 hover:text-accent-ink cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
         >
           {at}
         </button>
@@ -598,7 +598,7 @@ const SendToAll: React.FC<{
         aria-expanded={mailed ? open : undefined}
         disabled={busy || (!mailed && blocked)}
         onClick={() => (mailed ? setOpen((o) => !o) : void send())}
-        className={`h-7 shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${mailed ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 hover:text-text" : blocked ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 cursor-default" : "bg-background-ui text-white hover:bg-background-ui/90 disabled:opacity-60 disabled:cursor-default"} ${compact ? "w-7" : "px-3"}`}
+        className={`h-7 shrink-0 whitespace-nowrap inline-flex items-center justify-center gap-1.5 rounded-[10px] text-[13px] font-medium cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${mailed ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 hover:text-text" : blocked ? "bg-[color-mix(in_srgb,var(--color-text)_9%,transparent)] text-ink-2 cursor-default" : "bg-background-ui text-white hover:bg-background-ui-hover disabled:opacity-60 disabled:cursor-default"} ${compact ? "w-7" : "px-3"}`}
       >
         {busy ? (
           <Loader2 width={14} height={14} className="animate-spin" />
@@ -714,7 +714,7 @@ const SentList: React.FC<{
                   type="button"
                   disabled={busy}
                   onClick={() => onResend([r.email])}
-                  className="h-6 px-2.5 rounded-md text-[12px] font-medium text-white bg-background-ui hover:bg-background-ui/90 disabled:opacity-60 cursor-pointer"
+                  className="h-6 px-2.5 rounded-md text-[12px] font-medium text-white bg-background-ui hover:bg-background-ui-hover disabled:opacity-60 cursor-pointer"
                 >
                   {t("meetings.mail.resend")}
                 </button>

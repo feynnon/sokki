@@ -1963,28 +1963,28 @@
         "tip": "Reageer op een nieuw idee eerst met een vraag: ‘Wat zou er goed aan zijn?’ Je mening daarna."
       },
       "defensiveness": {
-        "you": "Je verdedigt jezelf",
-        "short": "Verdedigd",
+        "you": "Gottman: Defensief gedrag",
+        "short": "Defensief gedrag",
         "tip": "Bij een bezwaar eerst vragen: ‘Wat heb je nodig om het te laten werken?’"
       },
       "criticism": {
-        "you": "Kritiek op de persoon",
-        "short": "Kritiek op de persoon",
+        "you": "Gottman: Kritiek",
+        "short": "Kritiek",
         "tip": "Beschrijf wat er gebeurde, niet de persoon: ‘Het rapport kwam gisteren laat’, niet ‘je bent altijd te laat’."
       },
       "harsh_startup": {
-        "you": "Je begint met een verwijt",
-        "short": "Begonnen met een verwijt",
+        "you": "Gottman: Harde start",
+        "short": "Harde start",
         "tip": "Begin met wat je nodig hebt: ‘Voor mij is het belangrijk dat …’"
       },
       "contempt": {
-        "you": "Steken onder water en sarcasme",
-        "short": "Steek onder water",
+        "you": "Gottman: Minachting",
+        "short": "Minachting",
         "tip": "Als je een steek onder water op je tong hebt, zeg dan wat je dwarszit."
       },
       "stonewalling": {
-        "you": "Je ontwijkt",
-        "short": "Ontweken",
+        "you": "Gottman: Stenen muur",
+        "short": "Stenen muur",
         "tip": "Kun je nu niet antwoorden, zeg dat dan: ‘Laat me even nadenken, ik kom er vandaag nog op terug.’"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Ga zo door: één open vraag, dan luisteren."
       },
       "turning_toward": {
-        "you": "Je gaat in op anderen",
-        "short": "Ingegaan op iemand",
+        "you": "Gottman: Toewenden",
+        "short": "Toewenden",
         "tip": "Ga zo door: pak het idee op voordat je het jouwe toevoegt."
       },
       "repair": {
-        "you": "Je haalt de angel eruit",
-        "short": "Angel eruit gehaald",
+        "you": "Gottman: Herstelpoging",
+        "short": "Herstelpoging",
         "tip": "Ga zo door: een ‘je hebt gelijk’ of een lach op het juiste moment helpt het hele gesprek."
       }
     }

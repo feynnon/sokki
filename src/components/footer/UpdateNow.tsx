@@ -50,7 +50,7 @@ const UpdateNow: React.FC = () => {
         type="button"
         disabled={installing}
         onClick={install}
-        className="cursor-pointer rounded-sm font-medium text-logo-primary transition-colors hover:text-text disabled:cursor-default disabled:opacity-60 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        className="cursor-pointer rounded-sm font-medium text-accent-ink transition-colors hover:text-text disabled:cursor-default disabled:opacity-60 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
       >
         {t("footer.updateNow")}
       </button>

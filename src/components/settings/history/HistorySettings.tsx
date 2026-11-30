@@ -49,8 +49,8 @@ const IconButton: React.FC<{
     disabled={disabled}
     className={`p-1.5 rounded-md flex items-center justify-center transition-colors cursor-pointer disabled:cursor-not-allowed disabled:text-text/20 ${
       active
-        ? "text-logo-primary hover:text-logo-primary"
-        : "text-ink-3 hover:text-logo-primary"
+        ? "text-accent-ink hover:text-accent-ink"
+        : "text-ink-3 hover:text-accent-ink"
     }`}
     title={title}
   >
@@ -547,7 +547,7 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
           <button
             type="button"
             onClick={() => setExpanded(!expanded)}
-            className="text-xs font-medium text-ink-3 hover:text-logo-primary cursor-pointer"
+            className="text-xs font-medium text-ink-3 hover:text-accent-ink cursor-pointer"
           >
             {expanded
               ? t("settings.history.showLess")

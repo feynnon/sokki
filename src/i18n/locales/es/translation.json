@@ -1963,28 +1963,28 @@
         "tip": "Ante una idea nueva, primero una pregunta: «¿Qué tendría de bueno?» Tu opinión, después."
       },
       "defensiveness": {
-        "you": "Te defiendes",
-        "short": "Te defendiste",
+        "you": "Gottman: Actitud defensiva",
+        "short": "Actitud defensiva",
         "tip": "Cuando alguien ponga una objeción, pregunta primero: «¿Qué necesitarías para que funcione?»"
       },
       "criticism": {
-        "you": "Crítica a la persona",
-        "short": "Crítica a la persona",
+        "you": "Gottman: Crítica",
+        "short": "Crítica",
         "tip": "Describe lo que pasó, no a la persona: «El informe llegó tarde ayer», no «siempre llegas tarde»."
       },
       "harsh_startup": {
-        "you": "Empiezas con un reproche",
-        "short": "Empezaste con un reproche",
+        "you": "Gottman: Inicio áspero",
+        "short": "Inicio áspero",
         "tip": "Empieza por lo que necesitas: «Para mí es importante que …»"
       },
       "contempt": {
-        "you": "Pullas y sarcasmo",
-        "short": "Una pulla",
+        "you": "Gottman: Desprecio",
+        "short": "Desprecio",
         "tip": "Cuando tengas una pulla en la punta de la lengua, di en su lugar qué te molesta."
       },
       "stonewalling": {
-        "you": "Esquivas",
-        "short": "Esquivaste",
+        "you": "Gottman: Muro de silencio",
+        "short": "Muro de silencio",
         "tip": "Si ahora no puedes responder, dilo: «Déjame pensarlo, hoy mismo te digo algo.»"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Sigue así: una pregunta abierta y luego escucha."
       },
       "turning_toward": {
-        "you": "Respondes a los demás",
-        "short": "Respondiste a alguien",
+        "you": "Gottman: Acercarse al otro",
+        "short": "Acercarse al otro",
         "tip": "Sigue así: retoma la idea antes de añadir la tuya."
       },
       "repair": {
-        "you": "Rebajas la tensión",
-        "short": "Rebajaste la tensión",
+        "you": "Gottman: Intento de reparación",
+        "short": "Intento de reparación",
         "tip": "Sigue así: un «tienes razón» o una risa en el momento justo ayuda a toda la conversación."
       }
     }

@@ -232,7 +232,7 @@
   cursor: pointer;
 }
 .reminder-screen:hover {
-  background: #4a7de0;
+  background: #2f5bb8;
 }
 /* The screen half's hint, below it: above would cover the menu bar. */
 .reminder-hint {
@@ -276,7 +276,7 @@
   cursor: pointer;
 }
 .reminder-go:hover {
-  background: #3d72dc;
+  background: #2f5bb8;
 }
 .reminder-bar {
   position: absolute;
@@ -366,7 +366,7 @@
   min-width: 18px;
   padding: 0 4px;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.2);
   color: #ffffff;
   font:
     500 11px/1 -apple-system,

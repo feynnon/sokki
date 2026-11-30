@@ -98,7 +98,7 @@ export const DataChoices: React.FC<{
         }}
         // Enter and Space open the sheet, not tick the box around it.
         onKeyDown={(e) => e.stopPropagation()}
-        className="cursor-pointer text-logo-primary hover:underline focus:outline-none focus-visible:underline"
+        className="cursor-pointer text-accent-ink hover:underline focus:outline-none focus-visible:underline"
       >
         {t(`sokki.voice.${key}.link`)}
       </button>
@@ -170,7 +170,7 @@ export const DataChoices: React.FC<{
                 aria-hidden="true"
                 className={`mt-[3px] grid size-[18px] place-items-center rounded-[5px] border ${
                   on
-                    ? "border-logo-primary bg-logo-primary text-white"
+                    ? "border-background-ui bg-background-ui text-white"
                     : "border-line-strong"
                 }`}
               >

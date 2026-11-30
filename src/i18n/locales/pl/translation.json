@@ -1963,28 +1963,28 @@
         "tip": "Na nowy pomysł najpierw odpowiedz pytaniem: „Co byłoby w tym dobrego?” Swoją opinię potem."
       },
       "defensiveness": {
-        "you": "Bronisz się",
-        "short": "Obrona",
+        "you": "Gottman: Defensywność",
+        "short": "Defensywność",
         "tip": "Przy sprzeciwie najpierw zapytaj: „Czego potrzebujesz, żeby to zadziałało?”"
       },
       "criticism": {
-        "you": "Krytyka osoby",
-        "short": "Krytyka osoby",
+        "you": "Gottman: Krytyka",
+        "short": "Krytyka",
         "tip": "Opisz, co się stało, a nie osobę: „Raport przyszedł wczoraj późno”, a nie „zawsze się spóźniasz”."
       },
       "harsh_startup": {
-        "you": "Zaczynasz od zarzutu",
-        "short": "Początek od zarzutu",
+        "you": "Gottman: Ostry początek",
+        "short": "Ostry początek",
         "tip": "Zacznij od tego, czego potrzebujesz: „Zależy mi na tym, żeby …”"
       },
       "contempt": {
-        "you": "Docinki i sarkazm",
-        "short": "Docinek",
+        "you": "Gottman: Pogarda",
+        "short": "Pogarda",
         "tip": "Gdy masz docinek na końcu języka, powiedz zamiast tego, co ci przeszkadza."
       },
       "stonewalling": {
-        "you": "Unikasz odpowiedzi",
-        "short": "Uniknięta odpowiedź",
+        "you": "Gottman: Mur",
+        "short": "Mur",
         "tip": "Jeśli nie możesz teraz odpowiedzieć, powiedz to: „Daj mi chwilę się zastanowić, odezwę się jeszcze dziś.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Tak trzymaj: jedno otwarte pytanie, potem słuchaj."
       },
       "turning_toward": {
-        "you": "Odnosisz się do innych",
-        "short": "Odniesienie do kogoś",
+        "you": "Gottman: Zwracanie się ku",
+        "short": "Zwracanie się ku",
         "tip": "Tak trzymaj: podchwyć pomysł, zanim dodasz swój."
       },
       "repair": {
-        "you": "Rozładowujesz sytuację",
-        "short": "Rozładowanie",
+        "you": "Gottman: Próba naprawy",
+        "short": "Próba naprawy",
         "tip": "Tak trzymaj: „masz rację” albo śmiech we właściwym momencie pomaga całej rozmowie."
       }
     }

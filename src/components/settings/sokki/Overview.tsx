@@ -50,7 +50,7 @@ const LinkButton: React.FC<{
   <button
     type="button"
     onClick={onClick}
-    className="h-7 px-2.5 shrink-0 inline-flex items-center rounded-[10px] text-[13px] font-medium text-logo-primary hover:bg-wash cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+    className="h-7 px-2.5 shrink-0 inline-flex items-center rounded-[10px] text-[13px] font-medium text-accent-ink hover:bg-wash cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
   >
     {children}
   </button>
@@ -72,7 +72,7 @@ const SharingLine: React.FC<{
       <Label>{t("sokki.home.sharing")}</Label>
       <div className="vb-card px-4 py-3.5 flex items-center gap-3">
         <span
-          className="size-8 shrink-0 rounded-full flex items-center justify-center text-logo-primary"
+          className="size-8 shrink-0 rounded-full flex items-center justify-center text-accent-ink"
           style={{ background: "var(--vb-accent-wash)" }}
         >
           <ShieldCheck width={16} height={16} />
@@ -161,7 +161,7 @@ const Empty: React.FC = () => {
               className={`px-5 py-[18px] flex items-center gap-4 ${i > 0 ? "border-t border-line" : ""}`}
             >
               <span
-                className="size-9 shrink-0 rounded-[10px] flex items-center justify-center text-logo-primary"
+                className="size-9 shrink-0 rounded-[10px] flex items-center justify-center text-accent-ink"
                 style={{ background: "var(--vb-accent-wash)" }}
               >
                 <Icon width={18} height={18} />

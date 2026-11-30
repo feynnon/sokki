@@ -80,7 +80,7 @@ export const NotesEditor: React.FC<{
         onBlur={flush}
         className="w-full resize-none overflow-hidden bg-transparent text-[15px] leading-[26px] text-text placeholder:text-ink-3 focus:outline-none select-text"
       />
-      {error && <p className="text-xs text-red-500 select-text">{error}</p>}
+      {error && <p className="text-xs text-error select-text">{error}</p>}
     </div>
   );
 };

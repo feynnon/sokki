@@ -1963,28 +1963,28 @@
         "tip": "A una nuova idea rispondi prima con una domanda: «Cosa avrebbe di buono?» La tua opinione dopo."
       },
       "defensiveness": {
-        "you": "Ti difendi",
-        "short": "Difesa",
+        "you": "Gottman: Atteggiamento difensivo",
+        "short": "Atteggiamento difensivo",
         "tip": "Davanti a un’obiezione chiedi prima: «Cosa ti servirebbe perché funzioni?»"
       },
       "criticism": {
-        "you": "Critica alla persona",
-        "short": "Critica alla persona",
+        "you": "Gottman: Critica",
+        "short": "Critica",
         "tip": "Descrivi cosa è successo, non la persona: «Ieri il report è arrivato tardi», non «sei sempre in ritardo»."
       },
       "harsh_startup": {
-        "you": "Inizi con un rimprovero",
-        "short": "Inizio con un rimprovero",
+        "you": "Gottman: Inizio brusco",
+        "short": "Inizio brusco",
         "tip": "Comincia da ciò di cui hai bisogno: «Per me è importante che …»"
       },
       "contempt": {
-        "you": "Frecciate e sarcasmo",
-        "short": "Una frecciata",
+        "you": "Gottman: Disprezzo",
+        "short": "Disprezzo",
         "tip": "Quando hai una frecciata sulla punta della lingua, di’ invece cosa ti dà fastidio."
       },
       "stonewalling": {
-        "you": "Eviti la risposta",
-        "short": "Risposta evitata",
+        "you": "Gottman: Ostruzionismo",
+        "short": "Ostruzionismo",
         "tip": "Se adesso non puoi rispondere, dillo: «Fammi pensare, ti faccio sapere entro oggi.»"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Continua così: una domanda aperta, poi ascolta."
       },
       "turning_toward": {
-        "you": "Raccogli quello che dicono gli altri",
-        "short": "Idea raccolta",
+        "you": "Gottman: Rivolgersi all’altro",
+        "short": "Rivolgersi all’altro",
         "tip": "Continua così: riprendi l’idea prima di aggiungere la tua."
       },
       "repair": {
-        "you": "Smorzi i toni",
-        "short": "Toni smorzati",
+        "you": "Gottman: Tentativo di riparazione",
+        "short": "Tentativo di riparazione",
         "tip": "Continua così: un «hai ragione» o una risata al momento giusto aiuta tutta la conversazione."
       }
     }

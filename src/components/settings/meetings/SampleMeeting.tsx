@@ -22,7 +22,7 @@ const clock = (s: number) =>
 export const SampleTag: React.FC = () => {
   const { t } = useTranslation();
   return (
-    <span className="shrink-0 self-start rounded-md bg-logo-primary/20 px-[7px] py-[3px] font-sans text-[11px] font-semibold uppercase tracking-[0.04em] text-logo-primary">
+    <span className="shrink-0 self-start rounded-md bg-logo-primary/20 px-[7px] py-[3px] font-sans text-[11px] font-semibold uppercase tracking-[0.04em] text-accent-ink">
       {t("meetings.sample.tag")}
     </span>
   );
@@ -133,7 +133,7 @@ export const SampleCard: React.FC<{
           {t("meetings.sample.length")}
         </span>
       </div>
-      {error && <p className="m-0 text-xs text-red-500 select-text">{error}</p>}
+      {error && <p className="m-0 text-xs text-error select-text">{error}</p>}
       <p className="m-0 border-t border-line pt-3 text-[12px] text-ink-3">
         {t("meetings.notesWhen")}
       </p>

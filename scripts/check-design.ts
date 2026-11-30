@@ -5,13 +5,17 @@
  *   bun run check:design --all      # every hit
  *   bun run check:design --strict   # exit 1 on any hit (not used yet)
  *
- * Warnings only for now: it reports, it never fails the build. The counts
- * on meetings HEAD are in docs/research/ui-self-check-2026-12.md; a hit
- * that is allowed on purpose carries `design-ok: <reason>` on its line or
- * the line above.
+ * The rules below are warnings: they report and never fail the build. The
+ * counts on meetings HEAD are in docs/research/ui-self-check-2026-12.md; a
+ * hit that is allowed on purpose carries `design-ok: <reason>` on its line
+ * or the line above.
+ *
+ * One rule is an error: text contrast below 4.5:1 (docs/design/contrast.md,
+ * scripts/design-contrast.ts) exits 1, so `bun run lint` fails on it.
  */
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
+import { contrastErrors, MIN } from "./design-contrast";
 
 const root = join(import.meta.dir, "..");
 const all = process.argv.includes("--all");
@@ -141,8 +145,27 @@ for (const rule of rules) {
       out.push(`       … ${hits.length - 5} more (--all)`);
   }
 }
+// Contrast: an error, not a warning (Robin, 2026-12-01).
+const low = contrastErrors(files);
+out.push(
+  `${low.length ? "ERR " : "ok  "} ${"text-contrast".padEnd(22)} ${String(low.length).padStart(4)}  contrast.md (text ≥ ${MIN}:1, dark and light)`,
+);
+if (low.length) {
+  out.push(
+    "       text below 4.5:1 on its background; fix the token (src/styles/theme.css), not the component. White goes on background-ui, blue text is accent-ink",
+  );
+  for (const h of low)
+    out.push(
+      `       ${h.file}${h.line ? `:${h.line}` : ""}  ${h.theme}  ${h.ratio.toFixed(2)}:1  ${h.what}`,
+    );
+}
+
 console.log(out.join("\n"));
 console.log(
   `\n${total} design-norm warnings in ${rules.length} rules (docs/design/). Warnings only; fix what your change touches.`,
 );
-process.exit(strict && total ? 1 : 0);
+if (low.length)
+  console.log(
+    `${low.length} text-contrast errors: text needs ${MIN}:1 (docs/design/contrast.md).`,
+  );
+process.exit(low.length || (strict && total) ? 1 : 0);

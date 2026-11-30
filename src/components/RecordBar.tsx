@@ -342,7 +342,7 @@ const Idle: React.FC = () => {
           onClick={() => void start()}
           disabled={busy}
           title={keys ? `${t("meetings.start")} ${keys}` : undefined}
-          className="h-8 ps-3.5 pe-3.5 flex items-center gap-1.5 rounded-s-[10px] bg-background-ui text-white text-[13px] font-medium cursor-pointer disabled:opacity-60 hover:bg-background-ui/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="h-8 ps-3.5 pe-3.5 flex items-center gap-1.5 rounded-s-[10px] bg-background-ui text-white text-[13px] font-medium cursor-pointer disabled:opacity-60 hover:bg-background-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
         >
           <Mic width={16} height={16} />
           {t("meetings.start")}
@@ -355,7 +355,7 @@ const Idle: React.FC = () => {
           aria-expanded={menu}
           disabled={busy}
           onClick={() => setMenu((m) => !m)}
-          className="h-8 w-7 flex items-center justify-center rounded-e-[10px] bg-background-ui text-white border-s border-white/30 cursor-pointer disabled:opacity-60 hover:bg-background-ui/90 focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="h-8 w-7 flex items-center justify-center rounded-e-[10px] bg-background-ui text-white border-s border-white/30 cursor-pointer disabled:opacity-60 hover:bg-background-ui-hover focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
         >
           <ChevronUp width={16} height={16} />
         </button>

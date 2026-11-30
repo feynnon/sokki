@@ -1963,29 +1963,29 @@
         "tip": "Meet a new idea with a question first: “What would be good about it?” Your opinion after."
       },
       "defensiveness": {
-        "you": "You defend yourself",
-        "short": "Defended",
-        "tip": "When someone objects, ask first: “What would you need for it to work?”"
+        "you": "Gottman: Defensiveness",
+        "short": "Defensiveness",
+        "tip": "Gottman's antidote: take responsibility, even for a part: “True, I sent that too late.”"
       },
       "criticism": {
-        "you": "Criticism of the person",
-        "short": "Criticised the person",
-        "tip": "Describe what happened, not the person: “The report came late yesterday”, not “you're always late”."
+        "you": "Gottman: Criticism",
+        "short": "Criticism",
+        "tip": "Gottman's antidote: a gentle start-up. Say what you need, with “I” instead of “you”: “It matters to me that the report comes before Friday.”"
       },
       "harsh_startup": {
-        "you": "You open with a reproach",
-        "short": "Opened with a reproach",
-        "tip": "Start with what you need: “It matters to me that …”"
+        "you": "Gottman: Harsh start-up",
+        "short": "Harsh start-up",
+        "tip": "Gottman's antidote: a gentle start-up. Start with what you need: “It matters to me that …”"
       },
       "contempt": {
-        "you": "Digs and sarcasm",
-        "short": "A dig",
-        "tip": "When a dig is on the tip of your tongue, say what bothers you instead."
+        "you": "Gottman: Contempt",
+        "short": "Contempt",
+        "tip": "Gottman's antidote: appreciation. Say what bothers you without the dig, and say more often what goes well."
       },
       "stonewalling": {
-        "you": "You sidestep",
-        "short": "Sidestepped",
-        "tip": "If you can't answer right now, say so: “Let me think about it, I'll get back to you today.”"
+        "you": "Gottman: Stonewalling",
+        "short": "Stonewalling",
+        "tip": "Gottman's antidote: a break you announce: “Let me take a breath, I'll get back to you in 20 minutes.”"
       },
       "delegates": {
         "you": "You hand tasks over",
@@ -1998,14 +1998,14 @@
         "tip": "Keep it up: one open question, then listen."
       },
       "turning_toward": {
-        "you": "You respond to others",
-        "short": "Responded to someone",
-        "tip": "Keep it up: pick up the idea before you add your own."
+        "you": "Gottman: Turning toward",
+        "short": "Turning toward",
+        "tip": "Keep it up. According to Gottman, turning toward other people's bids builds the trust that holds up in conflict."
       },
       "repair": {
-        "you": "You defuse",
-        "short": "Defused",
-        "tip": "Keep it up: a “you're right” or a laugh at the right moment helps the whole conversation."
+        "you": "Gottman: Repair attempt",
+        "short": "Repair attempt",
+        "tip": "Keep it up. According to Gottman, successful repair attempts decide whether a conflict tips over."
       }
     }
   }

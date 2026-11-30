@@ -126,7 +126,7 @@ const Reminders: React.FC<{
           </span>
           <button
             type="button"
-            className="shrink-0 rounded-md px-2 py-1 font-medium text-logo-primary hover:bg-logo-primary/10"
+            className="shrink-0 rounded-md px-2 py-1 font-medium text-accent-ink hover:bg-logo-primary/10"
             onClick={() =>
               access === "not_determined"
                 ? void check(true)

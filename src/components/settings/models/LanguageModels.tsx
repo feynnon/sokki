@@ -210,7 +210,7 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
       )}
       <div className="flex items-center gap-3">
         {state === "ready" && (
-          <span className="flex items-center gap-2 text-emerald-600">
+          <span className="flex items-center gap-2 text-moss">
             <CheckCircle2 width={15} height={15} />
             {!cloud
               ? t("meetings.lm.readyLocal")
@@ -282,7 +282,7 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
         )}
         {state === "error" && (
           <>
-            <span className="flex-1 select-text text-red-500">
+            <span className="flex-1 select-text text-error">
               {status?.detail}
             </span>
             <Button
@@ -295,7 +295,7 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
           </>
         )}
       </div>
-      {error && <div className="select-text text-red-500">{error}</div>}
+      {error && <div className="select-text text-error">{error}</div>}
     </div>
   );
 };

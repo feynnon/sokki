@@ -134,7 +134,7 @@ const components: Components = {
           event.preventDefault();
           void openSafeUrl(href);
         }}
-        className="text-logo-primary underline decoration-logo-primary underline-offset-2 hover:decoration-logo-primary"
+        className="text-accent-ink underline decoration-logo-primary underline-offset-2 hover:decoration-logo-primary"
       >
         {children}
       </a>

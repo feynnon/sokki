@@ -162,7 +162,7 @@ test("you and one person: with them vs otherwise, and their own moments", async 
   );
   const theirs = v.locator("[data-coach-theirs]");
   await expect(theirs).toContainText("Was Sokki bei Jonas sah");
-  await expect(theirs).toContainText("Verteidigt");
+  await expect(theirs).toContainText("Rechtfertigung");
   await expect(theirs).toContainText("Ja, aber ich hatte ja gesagt");
   await shot(page, "coach-person");
   // Someone with nothing seen yet.
@@ -180,7 +180,7 @@ test("margin notes in a meeting's transcript open their pattern", async ({
   await page.getByRole("tab", { name: /Transkript/ }).click();
   const notes = page.locator("[data-coach-note]");
   await expect(notes).toHaveText([
-    "Verteidigt · Jonas",
+    "Rechtfertigung · Jonas",
     "Gespräch gelenkt",
     "Aufgabe genommen · Lea",
   ]);

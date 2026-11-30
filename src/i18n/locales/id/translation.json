@@ -1963,28 +1963,28 @@
         "tip": "Tanggapi ide baru dengan pertanyaan dulu: “Apa bagusnya?” Pendapat Anda sesudahnya."
       },
       "defensiveness": {
-        "you": "Anda membela diri",
-        "short": "Membela diri",
+        "you": "Gottman: Sikap defensif",
+        "short": "Sikap defensif",
         "tip": "Saat ada keberatan, tanyakan dulu: “Apa yang kamu butuhkan supaya ini berhasil?”"
       },
       "criticism": {
-        "you": "Kritik terhadap orangnya",
-        "short": "Mengkritik orangnya",
+        "you": "Gottman: Kritik",
+        "short": "Kritik",
         "tip": "Jelaskan apa yang terjadi, bukan orangnya: “Laporannya kemarin datang terlambat”, bukan “kamu selalu terlambat”."
       },
       "harsh_startup": {
-        "you": "Anda membuka dengan tuduhan",
-        "short": "Membuka dengan tuduhan",
+        "you": "Gottman: Awal yang kasar",
+        "short": "Awal yang kasar",
         "tip": "Mulailah dengan apa yang Anda butuhkan: “Bagi saya penting bahwa …”"
       },
       "contempt": {
-        "you": "Sindiran dan sarkasme",
-        "short": "Sindiran",
+        "you": "Gottman: Penghinaan",
+        "short": "Penghinaan",
         "tip": "Saat sindiran sudah di ujung lidah, katakan saja apa yang mengganggu Anda."
       },
       "stonewalling": {
-        "you": "Anda menghindar",
-        "short": "Menghindar",
+        "you": "Gottman: Membisu",
+        "short": "Membisu",
         "tip": "Jika Anda belum bisa menjawab sekarang, katakan: “Saya pikirkan dulu, nanti hari ini saya kabari.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Pertahankan: satu pertanyaan terbuka, lalu dengarkan."
       },
       "turning_toward": {
-        "you": "Anda menanggapi orang lain",
-        "short": "Menanggapi seseorang",
+        "you": "Gottman: Menanggapi orang lain",
+        "short": "Menanggapi orang lain",
         "tip": "Pertahankan: tangkap idenya sebelum menambahkan ide Anda."
       },
       "repair": {
-        "you": "Anda meredakan suasana",
-        "short": "Meredakan suasana",
+        "you": "Gottman: Upaya perbaikan",
+        "short": "Upaya perbaikan",
         "tip": "Pertahankan: “kamu benar” atau tawa di saat yang tepat membantu seluruh percakapan."
       }
     }

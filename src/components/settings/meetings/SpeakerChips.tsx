@@ -296,7 +296,7 @@ const GivenNote: React.FC<{ given: Given; onUndo: () => void }> = ({
       <span>{t("speakers.merged", { from: given.from, to: given.to })}</span>
       {c?.learned && <span className="text-moss">{t("speakers.learned")}</span>}
       {c && !c.learned && c.closer_to && (
-        <span className="text-amber-400">
+        <span className="text-warning">
           {t("speakers.notLearnedCloser", { name: c.closer_to })}
         </span>
       )}
@@ -669,7 +669,7 @@ const NamePanel: React.FC<{
         <p className="text-[11px] text-ink-3">{t("speakers.keptOnClose")}</p>
       )}
       {clip.error && (
-        <p className="text-[12px] text-red-500 select-text">{clip.error}</p>
+        <p className="text-[12px] text-error select-text">{clip.error}</p>
       )}
     </div>
   );
@@ -685,7 +685,7 @@ const CreateRow: React.FC<{ onCreate: () => void }> = ({ onCreate }) => {
       <button
         type="button"
         onClick={onCreate}
-        className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+        className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
       >
         {t("speakers.create")}
         <Kbd onFill>{keys.enter}</Kbd>
@@ -765,7 +765,7 @@ const VoiceOffer: React.FC<{ record: MeetingRecord }> = ({ record }) => {
           {t("speakers.offerLater")}
         </Button>
       </div>
-      {error && <p className="text-[12px] text-red-500 select-text">{error}</p>}
+      {error && <p className="text-[12px] text-error select-text">{error}</p>}
     </div>
   );
 };

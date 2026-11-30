@@ -1963,28 +1963,28 @@
         "tip": "Yeni bir fikre önce bir soruyla karşılık verin: “Bunun iyi yanı ne olurdu?” Görüşünüz sonra."
       },
       "defensiveness": {
-        "you": "Kendinizi savunursunuz",
-        "short": "Kendini savundu",
+        "you": "Gottman: Savunmacılık",
+        "short": "Savunmacılık",
         "tip": "Biri itiraz ettiğinde önce sorun: “İşe yaraması için neye ihtiyacın var?”"
       },
       "criticism": {
-        "you": "Kişiye yönelik eleştiri",
-        "short": "Kişiyi eleştirdi",
+        "you": "Gottman: Eleştiri",
+        "short": "Eleştiri",
         "tip": "Kişiyi değil, olanı anlatın: “Rapor dün geç geldi”, “hep geç kalıyorsun” değil."
       },
       "harsh_startup": {
-        "you": "Bir sitemle başlarsınız",
-        "short": "Sitemle başladı",
+        "you": "Gottman: Sert başlangıç",
+        "short": "Sert başlangıç",
         "tip": "İhtiyacınız olanla başlayın: “Benim için önemli olan …”"
       },
       "contempt": {
-        "you": "İğneleme ve alay",
-        "short": "İğneleme",
+        "you": "Gottman: Aşağılama",
+        "short": "Aşağılama",
         "tip": "Dilinizin ucunda bir iğneleme olduğunda, bunun yerine sizi neyin rahatsız ettiğini söyleyin."
       },
       "stonewalling": {
-        "you": "Konudan kaçarsınız",
-        "short": "Konudan kaçtı",
+        "you": "Gottman: Duvar örme",
+        "short": "Duvar örme",
         "tip": "Şu an cevap veremiyorsanız bunu söyleyin: “Biraz düşüneyim, bugün içinde dönerim.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Böyle devam: bir açık soru, sonra dinleyin."
       },
       "turning_toward": {
-        "you": "Başkalarının söylediğini dikkate alırsınız",
-        "short": "Birini dikkate aldı",
+        "you": "Gottman: Karşıdakine yönelme",
+        "short": "Karşıdakine yönelme",
         "tip": "Böyle devam: kendi fikrinizi eklemeden önce fikri sahiplenin."
       },
       "repair": {
-        "you": "Gerginliği alırsınız",
-        "short": "Gerginliği aldı",
+        "you": "Gottman: Onarım girişimi",
+        "short": "Onarım girişimi",
         "tip": "Böyle devam: doğru anda bir “haklısın” ya da bir gülüş tüm konuşmaya yardımcı olur."
       }
     }

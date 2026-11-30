@@ -97,7 +97,7 @@ export const StarCard: React.FC<{ firstStart: boolean }> = ({ firstStart }) => {
         <button
           type="button"
           onClick={star}
-          className="h-8 px-3.5 rounded-[10px] bg-background-ui text-white text-[13px] font-medium hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="h-8 px-3.5 rounded-[10px] bg-background-ui text-white text-[13px] font-medium hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
         >
           {t("sokki.star.star")}
         </button>

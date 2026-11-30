@@ -597,8 +597,16 @@
   background: var(--s-hair);
 }
 .wbtn.go {
+  /* white on SokkiMark blue, 5.3:1; --s-accent (#8ab4ff in dark) gave
+     2.1:1 (docs/design/contrast.md) */
   color: #fff;
-  background: var(--s-accent);
+  background: var(--color-background-ui);
+}
+.wbtn.go:hover {
+  background: var(--color-background-ui-hover);
+}
+.wbtn.go .wnote {
+  opacity: 1;
 }
 .wbtn:active {
   transform: scale(0.97);
@@ -612,7 +620,7 @@
 }
 
 /* the key for a pill button, as Kbd.tsx draws it (docs/design/shortcuts.md):
-   white at 20 % inside the filled button, a hairline elsewhere; no mono font */
+   black at 20 % inside the filled button, a hairline elsewhere; no mono font */
 .wkb {
   margin-inline-start: 8px;
   display: inline-flex;
@@ -630,6 +638,6 @@
 }
 .wbtn.go .wkb {
   border-color: transparent;
-  background: rgba(255, 255, 255, 0.2);
+  background: rgba(0, 0, 0, 0.2);
   color: inherit;
 }

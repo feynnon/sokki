@@ -11,7 +11,7 @@ export const Kbd: React.FC<{ children: React.ReactNode; onFill?: boolean }> = ({
   onFill = false,
 }) => (
   <kbd
-    className={`inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-[4px] font-sans text-[11px] font-medium leading-none whitespace-nowrap ${onFill ? "bg-white/20 text-white" : "border border-line-strong text-ink-2"}`}
+    className={`inline-flex items-center justify-center h-[18px] min-w-[18px] px-1 rounded-[4px] font-sans text-[11px] font-medium leading-none whitespace-nowrap ${onFill ? "bg-black/20 text-white" : "border border-line-strong text-ink-2"}`}
   >
     {children}
   </kbd>

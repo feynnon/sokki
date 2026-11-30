@@ -1963,28 +1963,28 @@
         "tip": "Diante de uma ideia nova, primeiro uma pergunta: “O que ela teria de bom?” Sua opinião depois."
       },
       "defensiveness": {
-        "you": "Você se defende",
-        "short": "Se defendeu",
+        "you": "Gottman: Defensividade",
+        "short": "Defensividade",
         "tip": "Quando alguém objetar, pergunte primeiro: “Do que você precisaria para funcionar?”"
       },
       "criticism": {
-        "you": "Crítica à pessoa",
-        "short": "Criticou a pessoa",
+        "you": "Gottman: Crítica",
+        "short": "Crítica",
         "tip": "Descreva o que aconteceu, não a pessoa: “O relatório chegou tarde ontem”, e não “você está sempre atrasado”."
       },
       "harsh_startup": {
-        "you": "Você começa com uma cobrança",
-        "short": "Começou com uma cobrança",
+        "you": "Gottman: Início áspero",
+        "short": "Início áspero",
         "tip": "Comece pelo que você precisa: “Para mim é importante que …”"
       },
       "contempt": {
-        "you": "Alfinetadas e sarcasmo",
-        "short": "Uma alfinetada",
+        "you": "Gottman: Desprezo",
+        "short": "Desprezo",
         "tip": "Quando uma alfinetada estiver na ponta da língua, diga o que está incomodando você."
       },
       "stonewalling": {
-        "you": "Você se esquiva",
-        "short": "Se esquivou",
+        "you": "Gottman: Muro de pedra",
+        "short": "Muro de pedra",
         "tip": "Se não puder responder agora, diga isso: “Deixe-me pensar, eu retorno ainda hoje.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Continue assim: uma pergunta aberta, depois escute."
       },
       "turning_toward": {
-        "you": "Você dá atenção aos outros",
-        "short": "Deu atenção a alguém",
+        "you": "Gottman: Aproximação",
+        "short": "Aproximação",
         "tip": "Continue assim: retome a ideia antes de acrescentar a sua."
       },
       "repair": {
-        "you": "Você desarma a situação",
-        "short": "Desarmou",
+        "you": "Gottman: Tentativa de reparação",
+        "short": "Tentativa de reparação",
         "tip": "Continue assim: um “você tem razão” ou uma risada na hora certa ajuda a conversa toda."
       }
     }

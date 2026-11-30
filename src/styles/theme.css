@@ -19,14 +19,27 @@
   --dark-color-background: #17181b;
   --dark-color-logo-primary: #8ab4ff;
 
-  /* Status colors. Each has a -wash tint below. */
-  --light-color-warning: #d97706;
-  --light-color-error: #dc2626;
+  /* Text contrast (docs/design/contrast.md, Robin 2026-12-01): every text
+     color below has at least 4.5:1 on the surfaces it sits on, checked by
+     `bun run check:design` and tests/contrast.spec.ts.
+     accent-ink: blue text and links. The logo keeps logo-primary; light
+     mode's text blue is a shade darker so it holds 4.5:1 on hover fills. */
+  --light-color-accent-ink: #2b58b5;
+  --dark-color-accent-ink: var(--dark-color-logo-primary);
+  /* ink-3: hints and meta text, the quietest text Sokki writes. */
+  --light-color-ink-3: #5c5d61;
+  --dark-color-ink-3: #9c9da2;
+
+  /* Status colors. Each has a -wash tint below. Light mode's are dark
+     enough to be text on their wash (4.5:1; were #d97706 and #dc2626,
+     2.5:1 and 3.8:1, docs/design/contrast.md). */
+  --light-color-warning: #924505;
+  --light-color-error: #b91c1c;
   --dark-color-warning: #fbbf24;
   --dark-color-error: #f87171;
 
   /* Success. Blue already means the brand, so it gets its own hue. */
-  --light-color-moss: #2f7d5b;
+  --light-color-moss: #22634a;
   --dark-color-moss: #86c9a4;
 
   /* Plum: the ink for keycaps and picked items. */
@@ -121,7 +134,12 @@
   );
 
   /* Tokens that do not change between light and dark */
+  /* Filled (primary) buttons: white text on SokkiMark blue, 5.3:1. Never
+     logo-primary as a fill under white text: dark mode's #8ab4ff gives
+     2.1:1 (the word pill's bug, 2026-12-01). */
   --color-background-ui: #3567cc;
+  /* Its hover: darker, never lighter, so white stays above 4.5:1 (6.4:1). */
+  --color-background-ui-hover: #2f5bb8;
   --color-mid-gray: #808080;
 
   /* Active palette: dark, whatever macOS is set to. `data-theme="light"`
@@ -129,6 +147,8 @@
   --color-text: var(--dark-color-text);
   --color-background: var(--dark-color-background);
   --color-logo-primary: var(--dark-color-logo-primary);
+  --color-accent-ink: var(--dark-color-accent-ink);
+  --color-ink-3: var(--dark-color-ink-3);
   --color-warning: var(--dark-color-warning);
   --color-error: var(--dark-color-error);
   --color-moss: var(--dark-color-moss);
@@ -146,8 +166,9 @@
   --color-error-wash: var(--dark-color-error-wash);
 
   /* Grey steps: secondary text, hints/icons, control edges, dividers, hover fill. */
-  --color-ink-2: color-mix(in srgb, var(--color-text) 60%, transparent);
-  --color-ink-3: var(--color-mid-gray);
+  /* ink-2 at 72 % (was 60 %, 4.4:1 on light hover fills); ink-3 is set
+     per theme above (was mid-gray, 3.5–4.5:1). */
+  --color-ink-2: color-mix(in srgb, var(--color-text) 72%, transparent);
   --color-line-strong: color-mix(
     in srgb,
     var(--color-mid-gray) 80%,
@@ -174,6 +195,8 @@
   --color-text: var(--light-color-text);
   --color-background: var(--light-color-background);
   --color-logo-primary: var(--light-color-logo-primary);
+  --color-accent-ink: var(--light-color-accent-ink);
+  --color-ink-3: var(--light-color-ink-3);
   --color-warning: var(--light-color-warning);
   --color-error: var(--light-color-error);
   --color-moss: var(--light-color-moss);
@@ -195,6 +218,8 @@
   --color-text: var(--dark-color-text);
   --color-background: var(--dark-color-background);
   --color-logo-primary: var(--dark-color-logo-primary);
+  --color-accent-ink: var(--dark-color-accent-ink);
+  --color-ink-3: var(--dark-color-ink-3);
   --color-warning: var(--dark-color-warning);
   --color-error: var(--dark-color-error);
   --color-moss: var(--dark-color-moss);
@@ -240,7 +265,9 @@
 /* Main window (design C, 2026-11-21): the recording bar, the meeting list
    and the "Your data" overview. Dark first; light only when chosen. */
 :root {
-  --vb-rec: #ff6961;
+  /* --vb-rec is also text ("Start recording"): 4.5:1 on its 22 % hover
+     wash in both themes (docs/design/contrast.md). */
+  --vb-rec: #ff857e;
   --vb-rec-fill: #c9271d;
   --vb-rec-bar: #2a1817;
   --vb-rec-line: rgba(255, 69, 58, 0.14);
@@ -251,7 +278,7 @@
   --vb-list: color-mix(in srgb, var(--color-text) 2%, var(--color-background));
 }
 :root[data-theme="light"] {
-  --vb-rec: #c4140b;
+  --vb-rec: #a8120a;
   --vb-rec-bar: #fdecea;
   --vb-rec-line: rgba(255, 59, 48, 0.1);
   --vb-accent-wash: rgba(53, 103, 204, 0.09);

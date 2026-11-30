@@ -112,7 +112,7 @@ export const SpeakersPage: React.FC = () => {
           </span>
         </span>
         {v.suggestion && (
-          <span className="text-[12px] text-logo-primary truncate max-w-[84px]">
+          <span className="text-[12px] text-accent-ink truncate max-w-[84px]">
             {v.suggestion.name.split(" ")[0]}?
           </span>
         )}
@@ -359,7 +359,7 @@ const VoiceDetail: React.FC<{
               <button
                 type="button"
                 onClick={() => void forget()}
-                className="text-[12px] text-red-400 hover:underline cursor-pointer"
+                className="text-[12px] text-error hover:underline cursor-pointer"
               >
                 {t("speakers.forget")}
               </button>
@@ -393,7 +393,7 @@ const VoiceDetail: React.FC<{
           )}
           {done && <p className="text-[12px] text-ink-3">{done}</p>}
           {error && (
-            <p className="text-[12px] text-red-500 select-text">{error}</p>
+            <p className="text-[12px] text-error select-text">{error}</p>
           )}
         </div>
       )}
@@ -441,7 +441,7 @@ const VoiceDetail: React.FC<{
             );
           })}
           {clip.error && (
-            <p className="mt-2 text-[12px] text-red-500">{clip.error}</p>
+            <p className="mt-2 text-[12px] text-error">{clip.error}</p>
           )}
         </section>
       )}

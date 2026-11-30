@@ -104,7 +104,7 @@ export const MessageDialog: React.FC<{ firstStart: boolean }> = ({
             ref={primary}
             type="button"
             onClick={message.action_label ? act : () => answer("done")}
-            className="h-8 px-3.5 rounded-[10px] bg-background-ui text-white text-[13px] font-medium hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+            className="h-8 px-3.5 rounded-[10px] bg-background-ui text-white text-[13px] font-medium hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
           >
             {message.action_label ?? t("sokki.message.ok")}
           </button>

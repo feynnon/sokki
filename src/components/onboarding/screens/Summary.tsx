@@ -153,7 +153,7 @@ export const Summary: React.FC<SummaryProps> = ({
       } ${cli ? "cursor-pointer" : ""}`}
     >
       <span className="flex items-center gap-[12px]">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-logo-primary/20 text-logo-primary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-logo-primary/20 text-accent-ink">
           <Sparkles size={20} aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-col">
@@ -218,13 +218,13 @@ export const Summary: React.FC<SummaryProps> = ({
       }`}
     >
       <span className="flex items-center gap-[12px]">
-        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-wash text-logo-primary">
+        <span className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-wash text-accent-ink">
           <Cloud size={20} aria-hidden="true" />
         </span>
         <span className="flex min-w-0 flex-col">
           <span className="flex flex-wrap items-center gap-[8px] font-display text-name font-[650] leading-[1.2] tracking-[-0.01em]">
             {info.name}
-            <span className="rounded-full border border-logo-primary/50 px-[7px] font-sans text-[11px] font-medium text-logo-primary">
+            <span className="rounded-full border border-logo-primary/50 px-[7px] font-sans text-[11px] font-medium text-accent-ink">
               {t("onboarding.summary.cliFound")}
             </span>
           </span>

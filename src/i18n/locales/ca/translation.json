@@ -1963,28 +1963,28 @@
         "tip": "Davant d’una idea nova, primer una pregunta: «Què tindria de bo?» La teva opinió, després."
       },
       "defensiveness": {
-        "you": "Et defenses",
-        "short": "Et vas defensar",
+        "you": "Gottman: Actitud defensiva",
+        "short": "Actitud defensiva",
         "tip": "Quan algú posi una objecció, pregunta primer: «Què et caldria perquè funcioni?»"
       },
       "criticism": {
-        "you": "Crítica a la persona",
-        "short": "Crítica a la persona",
+        "you": "Gottman: Crítica",
+        "short": "Crítica",
         "tip": "Descriu què va passar, no la persona: «Ahir l’informe va arribar tard», no «sempre arribes tard»."
       },
       "harsh_startup": {
-        "you": "Comences amb un retret",
-        "short": "Vas començar amb un retret",
+        "you": "Gottman: Inici aspre",
+        "short": "Inici aspre",
         "tip": "Comença pel que necessites: «Per a mi és important que …»"
       },
       "contempt": {
-        "you": "Pulles i sarcasme",
-        "short": "Una pulla",
+        "you": "Gottman: Menyspreu",
+        "short": "Menyspreu",
         "tip": "Quan tinguis una pulla a la punta de la llengua, digues què et molesta."
       },
       "stonewalling": {
-        "you": "Esquives",
-        "short": "Vas esquivar",
+        "you": "Gottman: Mur de silenci",
+        "short": "Mur de silenci",
         "tip": "Si ara no pots respondre, digues-ho: «Deixa’m pensar-hi, avui mateix et dic alguna cosa.»"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Continua així: una pregunta oberta i després escolta."
       },
       "turning_toward": {
-        "you": "Respons als altres",
-        "short": "Vas respondre a algú",
+        "you": "Gottman: Apropar-se a l’altre",
+        "short": "Apropar-se a l’altre",
         "tip": "Continua així: recull la idea abans d’afegir-hi la teva."
       },
       "repair": {
-        "you": "Rebaixes la tensió",
-        "short": "Vas rebaixar la tensió",
+        "you": "Gottman: Intent de reparació",
+        "short": "Intent de reparació",
         "tip": "Continua així: un «tens raó» o una rialla al moment just ajuda tota la conversa."
       }
     }

@@ -99,7 +99,7 @@ export const MarginNote: React.FC<{
                       : { kind: "person", id: mark.person_id ?? "" },
                   )
                 }
-                className="text-logo-primary cursor-pointer hover:underline"
+                className="text-accent-ink cursor-pointer hover:underline"
               >
                 {t("coach.showInCoach")}
               </button>

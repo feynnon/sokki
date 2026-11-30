@@ -1963,28 +1963,28 @@
         "tip": "Gặp ý tưởng mới, hãy hỏi trước: “Điều gì ở đây có thể hay?” Ý kiến của bạn để sau."
       },
       "defensiveness": {
-        "you": "Bạn tự bào chữa",
-        "short": "Đã bào chữa",
+        "you": "Gottman: Phòng thủ",
+        "short": "Phòng thủ",
         "tip": "Khi ai đó phản đối, hãy hỏi trước: “Bạn cần gì để việc này chạy được?”"
       },
       "criticism": {
-        "you": "Chỉ trích con người",
-        "short": "Chỉ trích con người",
+        "you": "Gottman: Chỉ trích",
+        "short": "Chỉ trích",
         "tip": "Hãy mô tả điều đã xảy ra, không phải con người: “Hôm qua báo cáo đến muộn”, chứ không phải “bạn lúc nào cũng trễ”."
       },
       "harsh_startup": {
-        "you": "Bạn mở đầu bằng lời trách",
-        "short": "Mở đầu bằng lời trách",
+        "you": "Gottman: Mở đầu gay gắt",
+        "short": "Mở đầu gay gắt",
         "tip": "Hãy bắt đầu bằng điều bạn cần: “Với mình, điều quan trọng là …”"
       },
       "contempt": {
-        "you": "Lời móc mỉa và châm biếm",
-        "short": "Một lời móc mỉa",
+        "you": "Gottman: Khinh miệt",
+        "short": "Khinh miệt",
         "tip": "Khi một lời móc mỉa đã ở đầu lưỡi, hãy nói điều đang làm bạn vướng bận thay vào đó."
       },
       "stonewalling": {
-        "you": "Bạn né tránh",
-        "short": "Đã né tránh",
+        "you": "Gottman: Im lặng né tránh",
+        "short": "Im lặng né tránh",
         "tip": "Nếu chưa thể trả lời ngay, hãy nói ra: “Để mình suy nghĩ đã, trong hôm nay mình sẽ trả lời.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Cứ tiếp tục: một câu hỏi mở, rồi lắng nghe."
       },
       "turning_toward": {
-        "you": "Bạn đáp lại người khác",
-        "short": "Đã đáp lại ai đó",
+        "you": "Gottman: Hướng về nhau",
+        "short": "Hướng về nhau",
         "tip": "Cứ tiếp tục: tiếp nhận ý tưởng trước khi thêm ý của bạn."
       },
       "repair": {
-        "you": "Bạn làm dịu không khí",
-        "short": "Đã làm dịu",
+        "you": "Gottman: Nỗ lực hàn gắn",
+        "short": "Nỗ lực hàn gắn",
         "tip": "Cứ tiếp tục: một câu “bạn nói đúng” hay một tiếng cười đúng lúc giúp cả cuộc trò chuyện."
       }
     }

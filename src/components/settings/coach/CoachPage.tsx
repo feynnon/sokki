@@ -174,7 +174,7 @@ export const CoachPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void turnOn()}
-                className="text-logo-primary cursor-pointer hover:underline"
+                className="text-accent-ink cursor-pointer hover:underline"
               >
                 {t("coach.turnOn")}
               </button>
@@ -332,7 +332,7 @@ export const MomentCard: React.FC<{ m: CoachMoment; fb: Feedback }> = ({
           type="button"
           title={t("coach.openInMeeting")}
           onClick={() => openMeetingAt(m.meeting_id, m.at_ms)}
-          className="font-mono text-logo-primary cursor-pointer hover:underline"
+          className="font-mono text-accent-ink cursor-pointer hover:underline"
           data-coach-open
         >
           {formatStamp(m.at_ms / 1000)}

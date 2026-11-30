@@ -139,7 +139,7 @@ const SpellingCard: React.FC<{
                   <button
                     type="button"
                     onClick={() => void fix(r)}
-                    className="h-7 px-2.5 rounded-lg text-[12px] cursor-pointer text-white bg-background-ui hover:bg-background-ui/90"
+                    className="h-7 px-2.5 rounded-lg text-[12px] cursor-pointer text-white bg-background-ui hover:bg-background-ui-hover"
                   >
                     {t("sokki.vocabulary.typoFix")}
                   </button>
@@ -166,7 +166,7 @@ const AddButton: React.FC<{ onClick: () => void; label: string }> = ({
       type="button"
       onClick={onClick}
       aria-keyshortcuts="Enter"
-      className="h-[38px] ps-3.5 pe-2 inline-flex flex-none items-center gap-2 rounded-lg text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui/90 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+      className="h-[38px] ps-3.5 pe-2 inline-flex flex-none items-center gap-2 rounded-lg text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
     >
       {label}
       <Kbd onFill>{keys.enter}</Kbd>
@@ -422,7 +422,7 @@ export const SokkiVocabularyPage: React.FC = () => {
                       <Plus
                         width={12}
                         height={12}
-                        className="text-logo-primary"
+                        className="text-accent-ink"
                       />
                       <span className="font-mono text-[12px]">{a.short}</span>
                       <span className="text-ink-3">→</span>

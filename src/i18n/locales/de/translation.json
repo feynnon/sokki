@@ -1963,29 +1963,29 @@
         "tip": "Auf eine neue Idee erst eine Frage: „Was wäre daran gut?“ Deine Meinung danach."
       },
       "defensiveness": {
-        "you": "Du verteidigst dich",
-        "short": "Verteidigt",
-        "tip": "Bei einem Einwand zuerst fragen: „Was bräuchtest du, damit es geht?“"
+        "you": "Gottman: Rechtfertigung",
+        "short": "Rechtfertigung",
+        "tip": "Gottmans Gegenmittel: Verantwortung übernehmen, auch nur für einen Teil: „Stimmt, das hab ich zu spät geschickt.“"
       },
       "criticism": {
-        "you": "Kritik an der Person",
-        "short": "Kritik an der Person",
-        "tip": "Beschreib, was passiert ist, nicht die Person: „Der Bericht kam gestern spät“ statt „du bist immer zu spät“."
+        "you": "Gottman: Kritik",
+        "short": "Kritik",
+        "tip": "Gottmans Gegenmittel: sanfter Einstieg. Sag, was du brauchst, mit „ich“ statt „du“: „Mir ist wichtig, dass der Bericht vor Freitag kommt.“"
       },
       "harsh_startup": {
-        "you": "Du steigst mit einem Vorwurf ein",
-        "short": "Einstieg mit Vorwurf",
-        "tip": "Fang mit dem an, was du brauchst: „Mir ist wichtig, dass …“"
+        "you": "Gottman: Harter Einstieg",
+        "short": "Harter Einstieg",
+        "tip": "Gottmans Gegenmittel: sanfter Einstieg. Fang mit dem an, was du brauchst: „Mir ist wichtig, dass …“"
       },
       "contempt": {
-        "you": "Spitzen und Sarkasmus",
-        "short": "Spitze",
-        "tip": "Wenn dir eine Spitze auf der Zunge liegt, sag stattdessen, was dich stört."
+        "you": "Gottman: Verachtung",
+        "short": "Verachtung",
+        "tip": "Gottmans Gegenmittel: Wertschätzung. Sag, was dich stört, ohne Spitze, und sag öfter, was gut läuft."
       },
       "stonewalling": {
-        "you": "Du weichst aus",
-        "short": "Ausgewichen",
-        "tip": "Wenn du gerade nicht antworten kannst, sag es: „Lass mich kurz nachdenken, ich melde mich heute noch.“"
+        "you": "Gottman: Mauern",
+        "short": "Mauern",
+        "tip": "Gottmans Gegenmittel: eine Pause, die du ansagst: „Lass mich kurz durchatmen, ich melde mich in 20 Minuten.“"
       },
       "delegates": {
         "you": "Du gibst Aufgaben ab",
@@ -1998,14 +1998,14 @@
         "tip": "Weiter so: eine offene Frage, dann zuhören."
       },
       "turning_toward": {
-        "you": "Du gehst auf andere ein",
-        "short": "Auf jemanden eingegangen",
-        "tip": "Weiter so: nimm die Idee auf, bevor du deine dazu sagst."
+        "you": "Gottman: Zuwendung",
+        "short": "Zuwendung",
+        "tip": "Weiter so. Laut Gottman baut, wer auf die Angebote anderer eingeht, das Vertrauen, das Konflikte aushält."
       },
       "repair": {
-        "you": "Du entschärfst",
-        "short": "Entschärft",
-        "tip": "Weiter so: ein „du hast recht“ oder ein Lacher zur rechten Zeit hilft dem ganzen Gespräch."
+        "you": "Gottman: Reparaturversuch",
+        "short": "Reparaturversuch",
+        "tip": "Weiter so. Laut Gottman entscheiden gelungene Reparaturversuche, ob ein Streit kippt."
       }
     }
   }

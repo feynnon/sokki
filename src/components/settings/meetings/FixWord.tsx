@@ -488,7 +488,7 @@ const FixCard: React.FC<{
         <button
           type="submit"
           disabled={!ok}
-          className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui/90 cursor-pointer disabled:opacity-50 disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui-hover cursor-pointer disabled:opacity-50 disabled:cursor-default focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
         >
           {t("meetings.fixWord.apply")}
           <Kbd onFill>{enter}</Kbd>

@@ -22,8 +22,9 @@ nicht, dass ich enter drücken muss." The research behind this rule:
    **Exception:** a floating pill with no menu may show the key on every
    button (rule 7).
 3. **One look:** the `Kbd` chip (`src/components/ui/Kbd.tsx`): 18 px high,
-   11 px text (`app-tag`), radius 4. Inside a filled button white at 20 %;
-   elsewhere a `line-strong` hairline with `ink-2` text. No monospace font
+   11 px text (`app-tag`), radius 4. Inside a filled button black at 20 %
+   with white text (was white at 20 %, 3.6:1; changed 1 Dec 2026 for
+   `contrast.md`, 7:1 now); elsewhere a `line-strong` hairline with `ink-2` text. No monospace font
    and no bare grey text (in mono, "⌘O" read as "⌘0").
 4. **The platform's spelling:**
    - macOS: the glyphs in Apple's order ⌃ ⌥ ⇧ ⌘, then the key: "⌥M", "⇧⌘K";

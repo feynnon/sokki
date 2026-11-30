@@ -191,7 +191,7 @@ export const CliSelected: React.FC<{
       )}
       <p className="m-0 text-ink-3">{t("meetings.lm.cli.uses")}</p>
       {state === "ready" && (
-        <span className="flex items-center gap-2 text-emerald-600">
+        <span className="flex items-center gap-2 text-moss">
           <CheckCircle2 width={15} height={15} />
           {t("meetings.lm.cli.ready", { vendor: info.vendor })}
         </span>
@@ -230,7 +230,7 @@ export const CliSelected: React.FC<{
         </div>
       )}
       {state === "error" && (
-        <span className="select-text text-red-500">{status?.detail}</span>
+        <span className="select-text text-error">{status?.detail}</span>
       )}
     </div>
   );

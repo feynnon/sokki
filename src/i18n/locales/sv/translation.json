@@ -1963,28 +1963,28 @@
         "tip": "Möt en ny idé med en fråga först: ”Vad skulle vara bra med den?” Din åsikt efteråt."
       },
       "defensiveness": {
-        "you": "Du försvarar dig",
-        "short": "Försvarade dig",
+        "you": "Gottman: Försvar",
+        "short": "Försvar",
         "tip": "Vid en invändning, fråga först: ”Vad skulle du behöva för att det ska fungera?”"
       },
       "criticism": {
-        "you": "Kritik mot personen",
-        "short": "Kritik mot personen",
+        "you": "Gottman: Kritik",
+        "short": "Kritik",
         "tip": "Beskriv vad som hände, inte personen: ”Rapporten kom sent i går”, inte ”du är alltid sen”."
       },
       "harsh_startup": {
-        "you": "Du börjar med en förebråelse",
-        "short": "Började med en förebråelse",
+        "you": "Gottman: Hård start",
+        "short": "Hård start",
         "tip": "Börja med det du behöver: ”Det är viktigt för mig att …”"
       },
       "contempt": {
-        "you": "Pikar och sarkasm",
-        "short": "En pik",
+        "you": "Gottman: Förakt",
+        "short": "Förakt",
         "tip": "När en pik ligger på tungan, säg i stället vad som stör dig."
       },
       "stonewalling": {
-        "you": "Du slingrar dig",
-        "short": "Slingrade dig",
+        "you": "Gottman: Stenmur",
+        "short": "Stenmur",
         "tip": "Om du inte kan svara just nu, säg det: ”Låt mig fundera, jag återkommer i dag.”"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Fortsätt så: en öppen fråga, sedan lyssna."
       },
       "turning_toward": {
-        "you": "Du går in på andra",
-        "short": "Gick in på någon",
+        "you": "Gottman: Vända sig mot",
+        "short": "Vända sig mot",
         "tip": "Fortsätt så: ta upp idén innan du lägger till din egen."
       },
       "repair": {
-        "you": "Du lättar upp",
-        "short": "Lättade upp",
+        "you": "Gottman: Reparationsförsök",
+        "short": "Reparationsförsök",
         "tip": "Fortsätt så: ett ”du har rätt” eller ett skratt i rätt ögonblick hjälper hela samtalet."
       }
     }

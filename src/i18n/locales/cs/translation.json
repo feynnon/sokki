@@ -1963,28 +1963,28 @@
         "tip": "Na nový nápad nejdřív otázkou: „Co by na tom bylo dobré?“ Tvůj názor až potom."
       },
       "defensiveness": {
-        "you": "Bráníš se",
-        "short": "Obrana",
+        "you": "Gottman: Obranný postoj",
+        "short": "Obranný postoj",
         "tip": "Při námitce se nejdřív zeptej: „Co potřebuješ, aby to fungovalo?“"
       },
       "criticism": {
-        "you": "Kritika osoby",
-        "short": "Kritika osoby",
+        "you": "Gottman: Kritika",
+        "short": "Kritika",
         "tip": "Popiš, co se stalo, ne osobu: „Zpráva včera přišla pozdě“, ne „pořád chodíš pozdě“."
       },
       "harsh_startup": {
-        "you": "Začínáš výčitkou",
-        "short": "Začátek výčitkou",
+        "you": "Gottman: Tvrdý začátek",
+        "short": "Tvrdý začátek",
         "tip": "Začni tím, co potřebuješ: „Záleží mi na tom, aby …“"
       },
       "contempt": {
-        "you": "Rýpnutí a sarkasmus",
-        "short": "Rýpnutí",
+        "you": "Gottman: Pohrdání",
+        "short": "Pohrdání",
         "tip": "Když máš rýpnutí na jazyku, řekni místo toho, co tě trápí."
       },
       "stonewalling": {
-        "you": "Vyhýbáš se",
-        "short": "Vyhnutí",
+        "you": "Gottman: Kamenná zeď",
+        "short": "Kamenná zeď",
         "tip": "Když teď nemůžeš odpovědět, řekni to: „Nech mě to promyslet, ozvu se ještě dnes.“"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Jen tak dál: jedna otevřená otázka, pak poslouchej."
       },
       "turning_toward": {
-        "you": "Navazuješ na ostatní",
-        "short": "Navázání na někoho",
+        "you": "Gottman: Obrácení se k druhému",
+        "short": "Obrácení se k druhému",
         "tip": "Jen tak dál: chyť se nápadu, než přidáš svůj."
       },
       "repair": {
-        "you": "Uklidňuješ situaci",
-        "short": "Uklidnění situace",
+        "you": "Gottman: Pokus o nápravu",
+        "short": "Pokus o nápravu",
         "tip": "Jen tak dál: „máš pravdu“ nebo smích ve správnou chvíli pomůže celému rozhovoru."
       }
     }

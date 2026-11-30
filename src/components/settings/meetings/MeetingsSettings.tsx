@@ -168,7 +168,7 @@ const SokkiLine: React.FC<{
           ) : (
             <>
               {line.slice(0, site)}
-              <span className="text-logo-primary">{SITE}</span>
+              <span className="text-accent-ink">{SITE}</span>
               {line.slice(site + SITE.length)}
             </>
           )}
@@ -184,7 +184,7 @@ const SokkiLine: React.FC<{
               {!entering && (
                 <button
                   type="button"
-                  className="text-logo-primary hover:underline"
+                  className="text-accent-ink hover:underline"
                   onClick={() => setEntering(true)}
                 >
                   {t("meetings.settings.supporterEnter")}
@@ -210,7 +210,7 @@ const SokkiLine: React.FC<{
               </div>
             )}
             {invalid && (
-              <p className="text-xs text-red-500 mt-1">
+              <p className="text-xs text-error mt-1">
                 {t("meetings.settings.supporterCodeInvalid")}
               </p>
             )}
@@ -236,7 +236,7 @@ const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   const s = record.status;
   if (s.kind === "recording") {
     return (
-      <span className="flex items-center gap-2 text-sm text-red-500">
+      <span className="flex items-center gap-2 text-sm text-error">
         <span className="inline-block h-2 w-2 rounded-full bg-red-500 animate-pulse" />
         {t("meetings.recording")}
       </span>
@@ -259,7 +259,7 @@ const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   }
   if (s.kind === "failed") {
     return (
-      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-amber-600 select-text">
+      <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warning select-text">
         <AlertTriangle width={14} height={14} className="shrink-0" />
         {s.error}
         {!record.audio_deleted && (
@@ -278,7 +278,7 @@ const TryAgain: React.FC<{ onClick: () => void }> = ({ onClick }) => {
     <button
       type="button"
       onClick={onClick}
-      className="inline-flex items-center gap-1 text-xs font-medium text-logo-primary hover:underline"
+      className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink hover:underline"
     >
       <RotateCcw width={12} height={12} />
       {t("meetings.tryAgain")}
@@ -296,7 +296,7 @@ const Warnings: React.FC<{ record: MeetingRecord }> = ({ record }) => {
       {record.warnings.map((w, i) => (
         <div
           key={w}
-          className="flex flex-wrap items-center gap-x-2 text-xs text-amber-600 select-text"
+          className="flex flex-wrap items-center gap-x-2 text-xs text-warning select-text"
         >
           {w}
           {i === last &&
@@ -721,9 +721,7 @@ const Reader: React.FC<{
             <SpeakerChips record={record} onDone={onChanged} />
             {!rec && <StatusLine record={record} />}
             <Warnings record={record} />
-            {shown && (
-              <p className="text-xs text-red-500 select-text">{shown}</p>
-            )}
+            {shown && <p className="text-xs text-error select-text">{shown}</p>}
             {rec && !record.sample && (
               <div className="mt-3">
                 <NotesEditor record={record} autoFocus />
@@ -804,7 +802,7 @@ const NoteReader: React.FC<{
             )}
             <div className="mt-1 text-[13px] text-ink-3">{meta}</div>
           </div>
-          {error && <p className="text-xs text-red-500 select-text">{error}</p>}
+          {error && <p className="text-xs text-error select-text">{error}</p>}
           <NotesEditor
             record={record}
             autoFocus
@@ -1017,7 +1015,7 @@ export const MeetingsSettings: React.FC = () => {
   const hints = (
     <>
       {needsSetup === "not_running" && (
-        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-amber-600">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warning">
           <AlertTriangle width={14} height={14} className="shrink-0" />
           {t("meetings.lm.notRunning")}
           <Button
@@ -1033,7 +1031,7 @@ export const MeetingsSettings: React.FC = () => {
         <button
           type="button"
           onClick={openLanguageModels}
-          className="flex items-center gap-2 text-sm text-amber-600 text-start"
+          className="flex items-center gap-2 text-sm text-warning text-start"
         >
           <AlertTriangle width={14} height={14} className="shrink-0" />
           {t("meetings.setupHint")}
@@ -1057,7 +1055,7 @@ export const MeetingsSettings: React.FC = () => {
             type="button"
             onClick={() => void newNote()}
             aria-label={t("meetings.note.newLabel")}
-            className="h-7 me-1 inline-flex items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium bg-background-ui text-white hover:brightness-110 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+            className="h-7 me-1 inline-flex items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium bg-background-ui text-white hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
           >
             <Plus width={15} height={15} />
             {t("meetings.note.new")}

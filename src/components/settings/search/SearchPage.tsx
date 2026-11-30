@@ -546,7 +546,7 @@ const ThreadView: React.FC<{
               </div>
               <div className="flex flex-col gap-1 pt-1.5 pb-4 min-w-0">
                 <span
-                  className={`text-[11px] font-semibold uppercase tracking-[0.04em] ${strong ? "text-logo-primary" : "text-ink-3"}`}
+                  className={`text-[11px] font-semibold uppercase tracking-[0.04em] ${strong ? "text-accent-ink" : "text-ink-3"}`}
                 >
                   {t(`search.roles.${s.role}`)}
                 </span>

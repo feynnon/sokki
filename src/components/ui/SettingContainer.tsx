@@ -44,7 +44,7 @@ export const SettingContainer: React.FC<SettingContainerProps> = ({
       aria-expanded={open}
       aria-controls={panelId}
       onClick={() => setOpen((o) => !o)}
-      className="mt-1 inline-flex items-center gap-1 text-[12.5px] leading-[18px] font-medium text-logo-primary cursor-pointer hover:underline underline-offset-[3px]"
+      className="mt-1 inline-flex items-center gap-1 text-[12.5px] leading-[18px] font-medium text-accent-ink cursor-pointer hover:underline underline-offset-[3px]"
     >
       {details.label}
       <ChevronRight

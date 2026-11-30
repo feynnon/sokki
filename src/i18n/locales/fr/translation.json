@@ -1963,28 +1963,28 @@
         "tip": "Face à une idée nouvelle, d’abord une question : « Qu’est-ce qui serait bien là-dedans ? » Votre avis ensuite."
       },
       "defensiveness": {
-        "you": "Vous vous défendez",
-        "short": "Défense",
+        "you": "Gottman: Attitude défensive",
+        "short": "Attitude défensive",
         "tip": "Face à une objection, demandez d’abord : « De quoi aurais-tu besoin pour que ça marche ? »"
       },
       "criticism": {
-        "you": "Critique de la personne",
-        "short": "Critique de la personne",
+        "you": "Gottman: Critique",
+        "short": "Critique",
         "tip": "Décrivez ce qui s’est passé, pas la personne : « Le rapport est arrivé tard hier », et non « tu es toujours en retard »."
       },
       "harsh_startup": {
-        "you": "Vous commencez par un reproche",
-        "short": "Début par un reproche",
+        "you": "Gottman: Démarrage brutal",
+        "short": "Démarrage brutal",
         "tip": "Commencez par ce dont vous avez besoin : « Pour moi, c’est important que … »"
       },
       "contempt": {
-        "you": "Piques et sarcasme",
-        "short": "Une pique",
+        "you": "Gottman: Mépris",
+        "short": "Mépris",
         "tip": "Quand une pique vous brûle les lèvres, dites plutôt ce qui vous dérange."
       },
       "stonewalling": {
-        "you": "Vous esquivez",
-        "short": "Esquive",
+        "you": "Gottman: Mur de silence",
+        "short": "Mur de silence",
         "tip": "Si vous ne pouvez pas répondre tout de suite, dites-le : « Laisse-moi y réfléchir, je reviens vers toi aujourd’hui. »"
       },
       "delegates": {
@@ -1998,13 +1998,13 @@
         "tip": "Continuez : une question ouverte, puis écoutez."
       },
       "turning_toward": {
-        "you": "Vous rebondissez sur les autres",
-        "short": "Rebond sur quelqu’un",
+        "you": "Gottman: Se tourner vers l’autre",
+        "short": "Se tourner vers l’autre",
         "tip": "Continuez : reprenez l’idée avant d’ajouter la vôtre."
       },
       "repair": {
-        "you": "Vous désamorcez",
-        "short": "Désamorçage",
+        "you": "Gottman: Tentative de réparation",
+        "short": "Tentative de réparation",
         "tip": "Continuez : un « tu as raison » ou un rire au bon moment aide toute la conversation."
       }
     }

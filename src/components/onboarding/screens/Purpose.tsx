@@ -93,7 +93,7 @@ export const Purpose: React.FC<PurposeProps> = ({
                   <span
                     className={`grid size-10 place-items-center rounded-[10px] ${
                       on
-                        ? "bg-logo-primary/20 text-logo-primary"
+                        ? "bg-logo-primary/20 text-accent-ink"
                         : "bg-wash text-ink-2"
                     }`}
                   >

@@ -1,6 +1,6 @@
 # Demo video (45 s)
 
-On sokki.org (hero, `website/demo.*`) and at the top of the README. Made-up
+On sokki.org (hero, `website/demo.*`, anchor `#demo`); the README shows a poster that links there. Made-up
 content only: no real meeting, name, mail or account in any frame. Built
 with Remotion in `video/` from screenshots of the fake app; Robin picked this
 over a screen recording on 30.11.2026 ("I like Video B").
@@ -39,9 +39,19 @@ SHOT_DIR=$PWD/video/public/shots PW_PORT=1491 bunx playwright test tests/demo-vi
 scripts/demo/cut.sh video/out/demo-master.mp4 -m slow-rain.mp3   # → website/demo.{mp4,webm,jpg}
 ```
 
-Then upload `website/demo.mp4` on github.com (drag it into any comment box,
-copy the `user-attachments` URL, don't post) and put the URL at the top of
-the README.
+Then the README poster (the title frame plus a "Watch the demo" button, linked
+to sokki.org/#demo):
+
+```bash
+ffmpeg -ss 1.9 -i video/out/demo-master.mp4 -frames:v 1 -vf scale=1440:-2 /tmp/title.png
+rsvg-convert -w 1440 docs/assets/demo-poster-button.svg -o /tmp/button.png
+ffmpeg -i /tmp/title.png -i /tmp/button.png -filter_complex overlay -q:v 3 docs/assets/demo-poster.jpg
+```
+
+Why not a video in the README: GitHub plays only `user-attachments` uploads,
+and an upload stays private (404 logged out) until it sits in saved GitHub
+content. A tree-copied README and release notes edited via the API didn't
+make it public (tested 1.12.2026).
 
 Remotion is free for individuals and companies of up to 3 people
 (remotion.dev/license).

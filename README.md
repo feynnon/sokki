@@ -1,7 +1,9 @@
-<!-- Demo video (45 s): built in video/, see docs/demo-video.md. GitHub plays a
-     video only from a user-attachments URL: upload the new mp4 in the github.com
-     editor and put its URL on the line below. -->
-https://github.com/user-attachments/assets/7ab03cab-f63f-4181-ad7b-2a326d45f1af
+<!-- Demo video (45 s): built in video/, plays on sokki.org (docs/demo-video.md).
+     GitHub plays only uploads that sit in saved GitHub content, so the README
+     links the poster to the site. -->
+<p align="center">
+  <a href="https://sokki.org/#demo"><img src="docs/assets/demo-poster.jpg" alt="Sokki demo video, 45 seconds: dictation, meeting notes, autocorrect and vocabulary, your data" width="100%"></a>
+</p>
 
 <h3 align="center">Everything you say and type, on your Mac.<br>Local, free, open source.</h3>
 

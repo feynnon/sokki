@@ -116,7 +116,7 @@ The designs are on the Sokki app canvas, page "Offen", row "Stufen" (1–4). I r
   - the supporters' space (a private GitHub repo, invites by Polar)
   - one vote on the roadmap
   - early builds
-- **€39, Patron:** everything in Community, plus your name in the credits, and Sokki never asks you for support again (Robin, 30 Nov 2026; was €99).
+- **€49, Patron:** everything in Community, plus your name in the credits, and Sokki never asks you for support again (Robin, 30 Nov 2026; was €99, then €39).
 - **No paid voting:** one supporter, one vote.
 - **Code contributions:** open to everyone, without a fee. Protection comes from review, the trust ladder and pinned Actions.
 
@@ -208,4 +208,6 @@ Robin: the top tier is **€39, not €99**, for "lifetime never being asked for
 - Robin wrote $39. The ladder is priced in euros everywhere else, so it is drawn as €39.
 - Polar keeps about €3.20 of a €39 sale (5% + $0.50 + 1.5%, see `supporter-licence-2026-11.md`).
 - This settles the earlier question: only the €39 tier stops donation requests; €10 and €25 supporters may still see the milestone card.
-- Still open: whether turning off the Sokki line costs €10 or €20, and GitHub or Discord for the community.
+- Still open: GitHub or Discord for the community.
+
+**Prices, later the same day:** Robin set the ladder to **€9.90 / €29 / €49** (line off / community / Patron; perks unchanged). Polar's fee (5% + $0.50 + 1.5%) takes about €1.10 of €9.90 (11%), €2.20 of €29 and €3.20 of €49. The €10-or-€20 question for the Sokki line is settled at €9.90.

@@ -1250,7 +1250,13 @@
       "citeListen": "Poslechnout",
       "citeStop": "Zastavit",
       "citeShow": "Zobrazit v přepisu",
-      "citeAt": "Řečeno v {{time}}"
+      "citeAt": "Řečeno v {{time}}",
+      "playFrom": "Přehrát od {{time}}",
+      "playStop": "Zastavit",
+      "keepAudio": "Ponechat nahrávku této schůzky",
+      "keepAudioHintNow": "Jinak ji Sokki po zpracování smaže.",
+      "keepAudioHintDays": "Jinak ji Sokki smaže po {{count}} dnech.",
+      "keepAudioKept": "Zůstane, dokud schůzku nesmažeš."
     },
     "phone": {
       "title": "Telefon",
@@ -1730,5 +1736,60 @@
     "undo": "Zpět",
     "itsYou": "vy",
     "create": "Přidat"
+  },
+  "search": {
+    "title": "Hledat",
+    "description": "Schůzky, vaše vlastní poznámky a diktáty. Vše zůstává na tomto Macu.",
+    "placeholder": "Slovo, jméno, něco, co zaznělo",
+    "kind": "Kde hledat",
+    "view": "Zobrazení",
+    "kinds": {
+      "all": "Vše",
+      "meeting": "Schůzky",
+      "notes": "Poznámky",
+      "dictation": "Diktáty",
+      "oneDictation": "Diktát"
+    },
+    "dictationIn": "Diktát v {{app}}",
+    "range": {
+      "all": "Kdykoli",
+      "week": "Posledních 7 dní",
+      "month": "Poslední měsíc",
+      "year": "Poslední rok"
+    },
+    "anyone": "Kdokoli",
+    "me": "Vy",
+    "passages": "Úryvky",
+    "thread": "Vlákno",
+    "failed": "Hledání ještě není připravené: Sokki stále načítá vaše schůzky.",
+    "openHint": "otevřít",
+    "moveHint": "přesunout",
+    "introWords": "Napište pár slov. Každý výsledek je úryvek, kde to zaznělo, s větou před ním a po něm.",
+    "introThread": "Vlákno sleduje jedno téma napříč schůzkami, od první zmínky až po rozhodnutí.",
+    "count_one": "Jeden úryvek",
+    "count_other": "Úryvky: {{count}}",
+    "countMore": "Úryvky: {{n}}, nejlepší ({{shown}}) zde",
+    "none": "Nic nenalezeno.",
+    "noneTip": "Zkuste méně slov nebo jiné slovo.",
+    "relax": {
+      "person": "Kdokoli: {{n}}",
+      "date": "Kdykoli: {{n}}",
+      "kind": "Ve všem: {{n}}"
+    },
+    "untitled": "Schůzka bez názvu",
+    "ownNotes": "Vlastní poznámky · {{title}}",
+    "approx": "čas přibližně",
+    "approxTip": "Tato starší schůzka má jen přibližné časy, takže skok skončí poblíž úryvku.",
+    "open": "Otevřít",
+    "threadCount_one": "Jedna schůzka, {{from}}",
+    "threadCount_other": "Schůzky: {{count}}, {{from}} až {{to}}",
+    "roles": {
+      "first": "První zmínka",
+      "mention": "Zmíněno",
+      "decision": "Rozhodnuto",
+      "task": "Úkol"
+    },
+    "pointer": "nalezeno podle slov",
+    "pointerTip": "Sokki našel tento úryvek podle slov rozhodnutí. Než se na něj spolehnete, zkontrolujte ho."
   }
 }

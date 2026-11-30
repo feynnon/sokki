@@ -1250,7 +1250,13 @@
       "citeListen": "Dengarkan",
       "citeStop": "Berhenti",
       "citeShow": "Tampilkan di transkrip",
-      "citeAt": "Diucapkan pada {{time}}"
+      "citeAt": "Diucapkan pada {{time}}",
+      "playFrom": "Dengarkan dari {{time}}",
+      "playStop": "Berhenti",
+      "keepAudio": "Simpan rekaman rapat ini",
+      "keepAudioHintNow": "Jika tidak, Sokki menghapusnya setelah diproses.",
+      "keepAudioHintDays": "Jika tidak, Sokki menghapusnya setelah {{count}} hari.",
+      "keepAudioKept": "Disimpan sampai kamu menghapus rapat."
     },
     "phone": {
       "title": "Ponsel",
@@ -1730,5 +1736,60 @@
     "undo": "Urungkan",
     "itsYou": "Anda",
     "create": "Tambah"
+  },
+  "search": {
+    "title": "Cari",
+    "description": "Rapat, catatan Anda sendiri, dan dikte. Semuanya tetap di Mac ini.",
+    "placeholder": "Sebuah kata, nama, sesuatu yang diucapkan",
+    "kind": "Cari di",
+    "view": "Tampilan",
+    "kinds": {
+      "all": "Semua",
+      "meeting": "Rapat",
+      "notes": "Catatan",
+      "dictation": "Dikte",
+      "oneDictation": "Dikte"
+    },
+    "dictationIn": "Dikte di {{app}}",
+    "range": {
+      "all": "Kapan saja",
+      "week": "7 hari terakhir",
+      "month": "Bulan lalu",
+      "year": "Tahun lalu"
+    },
+    "anyone": "Siapa saja",
+    "me": "Anda",
+    "passages": "Kutipan",
+    "thread": "Alur",
+    "failed": "Pencarian belum siap: Sokki masih membaca rapat Anda.",
+    "openHint": "buka",
+    "moveHint": "pindah",
+    "introWords": "Ketik beberapa kata. Setiap hasil adalah kutipan tempat hal itu diucapkan, dengan kalimat sebelum dan sesudahnya.",
+    "introThread": "Alur mengikuti satu topik di beberapa rapat, dari penyebutan pertama hingga keputusannya.",
+    "count_one": "Satu kutipan",
+    "count_other": "{{count}} kutipan",
+    "countMore": "{{n}} kutipan, {{shown}} terbaik di sini",
+    "none": "Tidak ada yang ditemukan.",
+    "noneTip": "Coba lebih sedikit kata, atau kata lain.",
+    "relax": {
+      "person": "Siapa saja: {{n}}",
+      "date": "Kapan saja: {{n}}",
+      "kind": "Di semua: {{n}}"
+    },
+    "untitled": "Rapat tanpa judul",
+    "ownNotes": "Catatan sendiri · {{title}}",
+    "approx": "waktu perkiraan",
+    "approxTip": "Rapat lama ini hanya punya waktu perkiraan, jadi lompatan mendarat di dekat kutipan.",
+    "open": "Buka",
+    "threadCount_one": "Satu rapat, {{from}}",
+    "threadCount_other": "{{count}} rapat, {{from}} sampai {{to}}",
+    "roles": {
+      "first": "Penyebutan pertama",
+      "mention": "Disebut",
+      "decision": "Diputuskan",
+      "task": "Tugas"
+    },
+    "pointer": "ditemukan dari katanya",
+    "pointerTip": "Sokki menemukan kutipan ini dengan mencocokkan kata-kata keputusan. Periksa dulu sebelum mengandalkannya."
   }
 }

@@ -1250,7 +1250,13 @@
       "citeListen": "Dinle",
       "citeStop": "Durdur",
       "citeShow": "Transkriptte göster",
-      "citeAt": "{{time}} anında söylendi"
+      "citeAt": "{{time}} anında söylendi",
+      "playFrom": "{{time}} itibarıyla dinle",
+      "playStop": "Durdur",
+      "keepAudio": "Bu toplantının kaydını sakla",
+      "keepAudioHintNow": "Aksi halde Sokki işledikten sonra siler.",
+      "keepAudioHintDays": "Aksi halde Sokki {{count}} gün sonra siler.",
+      "keepAudioKept": "Toplantıyı silene kadar kalır."
     },
     "phone": {
       "title": "Telefon",
@@ -1730,5 +1736,60 @@
     "undo": "Geri al",
     "itsYou": "siz",
     "create": "Ekle"
+  },
+  "search": {
+    "title": "Ara",
+    "description": "Toplantılar, kendi notlarınız ve dikteler. Her şey bu Mac'te kalır.",
+    "placeholder": "Bir kelime, bir isim, söylenmiş bir şey",
+    "kind": "Nerede aranacak",
+    "view": "Görünüm",
+    "kinds": {
+      "all": "Tümü",
+      "meeting": "Toplantılar",
+      "notes": "Notlar",
+      "dictation": "Dikteler",
+      "oneDictation": "Dikte"
+    },
+    "dictationIn": "{{app}} içinde dikte",
+    "range": {
+      "all": "Her zaman",
+      "week": "Son 7 gün",
+      "month": "Son ay",
+      "year": "Son yıl"
+    },
+    "anyone": "Herkes",
+    "me": "Siz",
+    "passages": "Pasajlar",
+    "thread": "Konu akışı",
+    "failed": "Arama henüz hazır değil: Sokki toplantılarınızı hâlâ okuyor.",
+    "openHint": "aç",
+    "moveHint": "gezin",
+    "introWords": "Birkaç kelime yazın. Her sonuç, söylendiği pasajdır; önceki ve sonraki cümleyle birlikte.",
+    "introThread": "Konu akışı, bir konuyu ilk bahsedildiği andan karara kadar toplantılar boyunca izler.",
+    "count_one": "Bir pasaj",
+    "count_other": "{{count}} pasaj",
+    "countMore": "{{n}} pasaj, en iyi {{shown}} tanesi burada",
+    "none": "Hiçbir şey bulunamadı.",
+    "noneTip": "Daha az kelime ya da başka bir kelime deneyin.",
+    "relax": {
+      "person": "Herkes: {{n}}",
+      "date": "Her zaman: {{n}}",
+      "kind": "Tümünde: {{n}}"
+    },
+    "untitled": "Başlıksız toplantı",
+    "ownNotes": "Kendi notlarınız · {{title}}",
+    "approx": "saat yaklaşık",
+    "approxTip": "Bu eski toplantıda yalnızca yaklaşık zamanlar var, bu yüzden atlama pasajın yakınına düşer.",
+    "open": "Aç",
+    "threadCount_one": "Bir toplantı, {{from}}",
+    "threadCount_other": "{{count}} toplantı, {{from}} – {{to}}",
+    "roles": {
+      "first": "İlk bahis",
+      "mention": "Bahsedildi",
+      "decision": "Karar verildi",
+      "task": "Görev"
+    },
+    "pointer": "kelimelerinden bulundu",
+    "pointerTip": "Sokki bu pasajı kararın kelimelerini eşleştirerek buldu. Güvenmeden önce kontrol edin."
   }
 }

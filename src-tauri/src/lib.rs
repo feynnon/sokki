@@ -328,6 +328,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // searches brought up to date in the background.
         local_api::start(app_handle);
         local_index::refresh(app_handle);
+        commands::search::test_on_start(app_handle);
     }
 
     // Note: Shortcuts are NOT initialized here.
@@ -1026,6 +1027,10 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::set_person_emails,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,
+            commands::meeting::set_meeting_keep_audio,
+            commands::search::search_passages,
+            commands::search::search_thread,
+            commands::search::search_people,
             commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,

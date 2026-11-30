@@ -11,12 +11,15 @@ import {
   AudioLines,
   Heart,
   Users,
+  Search,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
 import { SokkiLogo } from "./icons/SokkiLogo";
 import { useSettings } from "../hooks/useSettings";
 import { useMeetingStore, type NoteFolder } from "@/stores/meetingStore";
+import { Kbd } from "./ui/Kbd";
+import { useOsType } from "@/hooks/useOsType";
 import {
   HistorySettings,
   MeetingsSettings,
@@ -26,6 +29,7 @@ import {
   SokkiVocabularyPage,
   SokkiVoicePage,
   SpeakersPage,
+  SearchPage,
 } from "./settings";
 
 /** Sokki's "Sponsor" entry: sokki.org/sponsor/ shows Ko-fi and GitHub Sponsors. */
@@ -36,7 +40,8 @@ export type SidebarSection = keyof typeof SECTIONS_CONFIG;
 /** Sokki's sidebar: your data first (the start view), what you use, then
  * how the app behaves (debug last). Design C4, Robin 2026-11-21. */
 const SOKKI_ORDER: SidebarSection[][] = [
-  ["voice", "meetings", "speakers", "history", "vocabulary"],
+  // Search over all of it on top (design C, Robin 2026-11-30).
+  ["search", "voice", "meetings", "speakers", "history", "vocabulary"],
   // Sound lives on the Settings page; Models keeps its own place.
   ["settings", "models"],
   ["debug"],
@@ -62,6 +67,12 @@ interface SectionConfig {
 }
 
 export const SECTIONS_CONFIG = {
+  search: {
+    labelKey: "search.title",
+    icon: Search,
+    component: SearchPage,
+    enabled: () => true,
+  },
   history: {
     labelKey: "sokki.nav.dictations",
     icon: MessageSquareText,
@@ -135,6 +146,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const recording = useMeetingStore((s) => s.recording);
   const folder = useMeetingStore((s) => s.folder);
   const setFolder = useMeetingStore((s) => s.setFolder);
+  const mac = useOsType() === "macos";
 
   const availableSections = Object.entries(SECTIONS_CONFIG)
     .filter(([_, config]) => config.enabled(settings))
@@ -181,6 +193,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
                   >
                     <Icon width={16} height={16} className="shrink-0" />
                     <span className="truncate">{t(section.labelKey)}</span>
+                    {section.id === "search" && (
+                      <span className="ms-auto">
+                        <Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd>
+                      </span>
+                    )}
                     {section.id === "meetings" && recording && (
                       <span
                         role="img"

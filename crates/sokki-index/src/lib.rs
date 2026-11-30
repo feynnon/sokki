@@ -29,6 +29,7 @@ pub mod due;
 pub mod fixtures;
 pub mod items;
 pub mod parse;
+pub mod passages;
 pub mod query;
 pub mod sql;
 pub mod sync;

@@ -1957,6 +1957,38 @@ async meetingClip(id: string, startS: number, endS: number) : Promise<Result<str
     else return { status: "error", error: e  as any };
 }
 },
+async setMeetingKeepAudio(id: string, keep: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_meeting_keep_audio", { id, keep }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async searchPassages(queryText: string, kinds: string[], sinceMs: number | null, untilMs: number | null, person: string | null, limit: number | null) : Promise<Result<Passages, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("search_passages", { queryText, kinds, sinceMs, untilMs, person, limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async searchThread(queryText: string, sinceMs: number | null, untilMs: number | null, person: string | null) : Promise<Result<Thread, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("search_thread", { queryText, sinceMs, untilMs, person }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async searchPeople() : Promise<Result<PersonOption[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("search_people") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async deleteVoiceProfile(name: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_voice_profile", { name }) };
@@ -2785,6 +2817,11 @@ summary_missing?: SummaryMissing | null;
  */
 audio_deleted: boolean; 
 /**
+ * The person chose to keep this meeting's recording, whatever
+ * `meetings.keep_audio_days` says (a doctor's visit to listen to again).
+ */
+keep_audio?: boolean; 
+/**
  * After processing: `true` for an online meeting (someone spoke on the
  * system track), `false` for everything on one microphone.
  */
@@ -3161,6 +3198,88 @@ cites: SummaryCite[] }
 /**
  * What the settings page shows for pairing.
  */
+/**
+ * The turn next to a hit, for context.
+ */
+export type Near = { speaker: string | null; start_ms: number | null; text: string }
+/**
+ * A piece of a passage's text: `hit` marks a matched word, so a wrong hit
+ * ("rat" in "Beratung") is plain to see.
+ */
+export type Part = { text: string; hit: boolean }
+export type Passage = { 
+/**
+ * `m:<id>@mm:ss`, `n:<id>@mm:ss`, `d:<id>`: what `sokki get` opens.
+ */
+cite: string; 
+/**
+ * `meeting`, `notes` or `dictation`.
+ */
+kind: string; 
+/**
+ * The meeting id (also for own notes), or the dictation's history id.
+ */
+source_ref: string; title: string | null; 
+/**
+ * The source's start, RFC 3339 local.
+ */
+date: string | null; started_ms: number | null; app: string | null; 
+/**
+ * From the meeting's start.
+ */
+start_ms: number | null; end_ms: number | null; speaker: string | null; person_id: string | null; 
+/**
+ * `false` for a placeholder like "Speaker 2".
+ */
+name_confirmed: boolean | null; 
+/**
+ * The recording was kept when the index last saw the meeting.
+ */
+has_audio: boolean | null; 
+/**
+ * Only `start_ms` from the note, no exact times (notes before 26.11.,
+ * KNOWN_ISSUES IX4): a jump lands near, not on, the minute.
+ */
+approx_time: boolean; parts: Part[]; before: Near | null; after: Near | null }
+export type Passages = { query: string; passages: Passage[]; 
+/**
+ * All hits before `limit`.
+ */
+total: number; 
+/**
+ * Distinct sources among them.
+ */
+sources: number; took_ms: number; 
+/**
+ * For no results: which filter to drop, or what to type instead.
+ */
+hint: string | null }
+/**
+ * A person for the person filter.
+ */
+export type PersonOption = { person_id: string; name: string; is_me: boolean; meetings: number }
+/**
+ * One step of a topic's thread.
+ */
+export type Step = { 
+/**
+ * `first` (the earliest mention), `mention`, `decision`, `task`.
+ */
+role: string; passage: Passage; 
+/**
+ * For a decision or task: its line in the notes.
+ */
+item: string | null; 
+/**
+ * The decision's or task's turn was found by word matching, not
+ * confirmed (KNOWN_ISSUES IX1): a pointer to look at, not proof.
+ */
+pointer: boolean }
+export type Thread = { query: string; steps: Step[]; 
+/**
+ * Meetings the steps come from.
+ */
+meetings: number; took_ms: number }
 export type PairedPhone = { id: string; name: string; paired_at: string }
 /**
  * Slack's state for Settings › Meetings (`meeting/slack.rs`).

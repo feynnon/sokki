@@ -1250,7 +1250,13 @@
       "citeListen": "Anhören",
       "citeStop": "Stopp",
       "citeShow": "Im Transkript zeigen",
-      "citeAt": "Gesagt um {{time}}"
+      "citeAt": "Gesagt um {{time}}",
+      "playFrom": "Ab {{time}} anhören",
+      "playStop": "Stopp",
+      "keepAudio": "Aufnahme dieses Meetings behalten",
+      "keepAudioHintNow": "Sonst löscht Sokki sie nach dem Verarbeiten.",
+      "keepAudioHintDays": "Sonst löscht Sokki sie nach {{count}} Tagen.",
+      "keepAudioKept": "Bleibt, bis du das Meeting löschst."
     },
     "phone": {
       "title": "Telefon",
@@ -1730,5 +1736,60 @@
     "undo": "Rückgängig",
     "itsYou": "du selbst",
     "create": "Anlegen"
+  },
+  "search": {
+    "title": "Suchen",
+    "description": "In Meetings, eigenen Notizen und Diktaten. Alles bleibt auf diesem Mac.",
+    "placeholder": "Ein Wort, ein Name, etwas, das gesagt wurde",
+    "kind": "Worin suchen",
+    "view": "Ansicht",
+    "kinds": {
+      "all": "Alles",
+      "meeting": "Meetings",
+      "notes": "Notizen",
+      "dictation": "Diktate",
+      "oneDictation": "Diktat"
+    },
+    "dictationIn": "Diktat in {{app}}",
+    "range": {
+      "all": "Jederzeit",
+      "week": "Letzte 7 Tage",
+      "month": "Letzter Monat",
+      "year": "Letztes Jahr"
+    },
+    "anyone": "Alle Personen",
+    "me": "Du",
+    "passages": "Stellen",
+    "thread": "Verlauf",
+    "failed": "Die Suche ist noch nicht bereit: Sokki liest deine Meetings noch ein.",
+    "openHint": "öffnen",
+    "moveHint": "wechseln",
+    "introWords": "Tippe ein paar Wörter. Jeder Treffer ist die Stelle, an der es gesagt wurde, mit dem Satz davor und danach.",
+    "introThread": "Verlauf folgt einem Thema über mehrere Meetings, von der ersten Erwähnung bis zur Entscheidung.",
+    "count_one": "Eine Stelle",
+    "count_other": "{{count}} Stellen",
+    "countMore": "{{n}} Stellen, die besten {{shown}} hier",
+    "none": "Nichts gefunden.",
+    "noneTip": "Versuch weniger Wörter oder ein anderes Wort dafür.",
+    "relax": {
+      "person": "Alle Personen: {{n}}",
+      "date": "Jederzeit: {{n}}",
+      "kind": "In allem: {{n}}"
+    },
+    "untitled": "Meeting ohne Titel",
+    "ownNotes": "Eigene Notizen · {{title}}",
+    "approx": "Zeit ungefähr",
+    "approxTip": "Dieses ältere Meeting hat nur ungefähre Zeiten, der Sprung landet in der Nähe der Stelle.",
+    "open": "Öffnen",
+    "threadCount_one": "Ein Meeting, {{from}}",
+    "threadCount_other": "{{count}} Meetings, {{from}} bis {{to}}",
+    "roles": {
+      "first": "Erste Erwähnung",
+      "mention": "Erwähnt",
+      "decision": "Entschieden",
+      "task": "Aufgabe"
+    },
+    "pointer": "über die Wörter gefunden",
+    "pointerTip": "Sokki hat diese Stelle über die Wörter der Entscheidung gefunden. Prüf sie, bevor du dich darauf verlässt."
   }
 }

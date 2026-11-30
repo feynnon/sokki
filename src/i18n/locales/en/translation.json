@@ -1250,7 +1250,13 @@
       "citeListen": "Listen",
       "citeStop": "Stop",
       "citeShow": "Show in transcript",
-      "citeAt": "Said at {{time}}"
+      "citeAt": "Said at {{time}}",
+      "playFrom": "Listen from {{time}}",
+      "playStop": "Stop",
+      "keepAudio": "Keep this meeting's recording",
+      "keepAudioHintNow": "Otherwise Sokki deletes it after processing.",
+      "keepAudioHintDays": "Otherwise Sokki deletes it after {{count}} days.",
+      "keepAudioKept": "Kept until you delete the meeting."
     },
     "phone": {
       "title": "Phone",
@@ -1730,5 +1736,60 @@
     "undo": "Undo",
     "itsYou": "you",
     "create": "Add"
+  },
+  "search": {
+    "title": "Search",
+    "description": "Meetings, your own notes and dictations. Everything stays on this Mac.",
+    "placeholder": "A word, a name, something that was said",
+    "kind": "What to search",
+    "view": "View",
+    "kinds": {
+      "all": "All",
+      "meeting": "Meetings",
+      "notes": "Notes",
+      "dictation": "Dictations",
+      "oneDictation": "Dictation"
+    },
+    "dictationIn": "Dictation in {{app}}",
+    "range": {
+      "all": "Any time",
+      "week": "Last 7 days",
+      "month": "Last month",
+      "year": "Last year"
+    },
+    "anyone": "Anyone",
+    "me": "You",
+    "passages": "Passages",
+    "thread": "Thread",
+    "failed": "Search isn't ready yet: Sokki is still reading your meetings.",
+    "openHint": "open",
+    "moveHint": "move",
+    "introWords": "Type a few words. Each result is the passage where it was said, with the sentence before and after.",
+    "introThread": "Thread follows one topic across meetings, from its first mention to what was decided.",
+    "count_one": "One passage",
+    "count_other": "{{count}} passages",
+    "countMore": "{{n}} passages, the best {{shown}} here",
+    "none": "Nothing found.",
+    "noneTip": "Try fewer words, or another word for it.",
+    "relax": {
+      "person": "Anyone: {{n}}",
+      "date": "Any time: {{n}}",
+      "kind": "In all: {{n}}"
+    },
+    "untitled": "Untitled meeting",
+    "ownNotes": "Own notes · {{title}}",
+    "approx": "time approx.",
+    "approxTip": "This older meeting has rough times only, so the jump lands near the passage.",
+    "open": "Open",
+    "threadCount_one": "One meeting, {{from}}",
+    "threadCount_other": "{{count}} meetings, {{from}} to {{to}}",
+    "roles": {
+      "first": "First mention",
+      "mention": "Mentioned",
+      "decision": "Decided",
+      "task": "Task"
+    },
+    "pointer": "found by its words",
+    "pointerTip": "Sokki found this passage by matching the words of the decision. Check it before you rely on it."
   }
 }

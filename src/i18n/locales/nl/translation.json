@@ -1250,7 +1250,13 @@
       "citeListen": "Beluisteren",
       "citeStop": "Stoppen",
       "citeShow": "Toon in transcript",
-      "citeAt": "Gezegd op {{time}}"
+      "citeAt": "Gezegd op {{time}}",
+      "playFrom": "Luisteren vanaf {{time}}",
+      "playStop": "Stop",
+      "keepAudio": "Opname van deze meeting bewaren",
+      "keepAudioHintNow": "Anders verwijdert Sokki hem na het verwerken.",
+      "keepAudioHintDays": "Anders verwijdert Sokki hem na {{count}} dagen.",
+      "keepAudioKept": "Blijft tot je de meeting verwijdert."
     },
     "phone": {
       "title": "Telefoon",
@@ -1730,5 +1736,60 @@
     "undo": "Ongedaan maken",
     "itsYou": "jij",
     "create": "Toevoegen"
+  },
+  "search": {
+    "title": "Zoeken",
+    "description": "Meetings, je eigen notities en dictaten. Alles blijft op deze Mac.",
+    "placeholder": "Een woord, een naam, iets wat gezegd is",
+    "kind": "Waarin zoeken",
+    "view": "Weergave",
+    "kinds": {
+      "all": "Alles",
+      "meeting": "Meetings",
+      "notes": "Notities",
+      "dictation": "Dictaten",
+      "oneDictation": "Dictaat"
+    },
+    "dictationIn": "Dictaat in {{app}}",
+    "range": {
+      "all": "Altijd",
+      "week": "Afgelopen 7 dagen",
+      "month": "Afgelopen maand",
+      "year": "Afgelopen jaar"
+    },
+    "anyone": "Iedereen",
+    "me": "Jij",
+    "passages": "Passages",
+    "thread": "Draad",
+    "failed": "Zoeken is nog niet klaar: Sokki leest je meetings nog in.",
+    "openHint": "openen",
+    "moveHint": "wisselen",
+    "introWords": "Typ een paar woorden. Elk resultaat is de passage waar het gezegd werd, met de zin ervoor en erna.",
+    "introThread": "Draad volgt één onderwerp over meerdere meetings, van de eerste vermelding tot wat er besloten is.",
+    "count_one": "Eén passage",
+    "count_other": "{{count}} passages",
+    "countMore": "{{n}} passages, de beste {{shown}} hier",
+    "none": "Niets gevonden.",
+    "noneTip": "Probeer minder woorden, of een ander woord ervoor.",
+    "relax": {
+      "person": "Iedereen: {{n}}",
+      "date": "Altijd: {{n}}",
+      "kind": "Overal: {{n}}"
+    },
+    "untitled": "Meeting zonder titel",
+    "ownNotes": "Eigen notities · {{title}}",
+    "approx": "tijd ongeveer",
+    "approxTip": "Deze oudere meeting heeft alleen ruwe tijden, dus de sprong komt in de buurt van de passage uit.",
+    "open": "Openen",
+    "threadCount_one": "Eén meeting, {{from}}",
+    "threadCount_other": "{{count}} meetings, {{from}} tot {{to}}",
+    "roles": {
+      "first": "Eerste vermelding",
+      "mention": "Genoemd",
+      "decision": "Besloten",
+      "task": "Taak"
+    },
+    "pointer": "gevonden via de woorden",
+    "pointerTip": "Sokki vond deze passage via de woorden van het besluit. Controleer haar voordat je erop vertrouwt."
   }
 }

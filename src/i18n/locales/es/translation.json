@@ -1250,7 +1250,13 @@
       "citeListen": "Escuchar",
       "citeStop": "Detener",
       "citeShow": "Mostrar en la transcripción",
-      "citeAt": "Dicho en {{time}}"
+      "citeAt": "Dicho en {{time}}",
+      "playFrom": "Escuchar desde {{time}}",
+      "playStop": "Detener",
+      "keepAudio": "Conservar la grabación de esta reunión",
+      "keepAudioHintNow": "Si no, Sokki la borra tras procesarla.",
+      "keepAudioHintDays": "Si no, Sokki la borra a los {{count}} días.",
+      "keepAudioKept": "Se conserva hasta que borres la reunión."
     },
     "phone": {
       "title": "Teléfono",
@@ -1730,5 +1736,60 @@
     "undo": "Deshacer",
     "itsYou": "tú",
     "create": "Agregar"
+  },
+  "search": {
+    "title": "Buscar",
+    "description": "Reuniones, tus propias notas y dictados. Todo se queda en este Mac.",
+    "placeholder": "Una palabra, un nombre, algo que se dijo",
+    "kind": "Dónde buscar",
+    "view": "Vista",
+    "kinds": {
+      "all": "Todo",
+      "meeting": "Reuniones",
+      "notes": "Notas",
+      "dictation": "Dictados",
+      "oneDictation": "Dictado"
+    },
+    "dictationIn": "Dictado en {{app}}",
+    "range": {
+      "all": "Cualquier fecha",
+      "week": "Últimos 7 días",
+      "month": "Último mes",
+      "year": "Último año"
+    },
+    "anyone": "Cualquier persona",
+    "me": "Tú",
+    "passages": "Pasajes",
+    "thread": "Hilo",
+    "failed": "La búsqueda aún no está lista: Sokki todavía está leyendo tus reuniones.",
+    "openHint": "abrir",
+    "moveHint": "mover",
+    "introWords": "Escribe unas palabras. Cada resultado es el pasaje donde se dijo, con la frase anterior y la siguiente.",
+    "introThread": "Hilo sigue un tema a lo largo de varias reuniones, desde la primera mención hasta lo que se decidió.",
+    "count_one": "Un pasaje",
+    "count_other": "{{count}} pasajes",
+    "countMore": "{{n}} pasajes, aquí los {{shown}} mejores",
+    "none": "No se encontró nada.",
+    "noneTip": "Prueba con menos palabras o con otra palabra.",
+    "relax": {
+      "person": "Cualquier persona: {{n}}",
+      "date": "Cualquier fecha: {{n}}",
+      "kind": "En todo: {{n}}"
+    },
+    "untitled": "Reunión sin título",
+    "ownNotes": "Notas propias · {{title}}",
+    "approx": "hora aprox.",
+    "approxTip": "Esta reunión antigua solo tiene horas aproximadas, así que el salto cae cerca del pasaje.",
+    "open": "Abrir",
+    "threadCount_one": "Una reunión, {{from}}",
+    "threadCount_other": "{{count}} reuniones, de {{from}} a {{to}}",
+    "roles": {
+      "first": "Primera mención",
+      "mention": "Mencionado",
+      "decision": "Decidido",
+      "task": "Tarea"
+    },
+    "pointer": "encontrado por sus palabras",
+    "pointerTip": "Sokki encontró este pasaje comparando las palabras de la decisión. Revísalo antes de fiarte de él."
   }
 }

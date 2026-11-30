@@ -105,6 +105,18 @@ function shownText(entry: HistoryEntry): string {
     : entry.transcription_text;
 }
 
+/** A dictation to show once the list has it (a search result). */
+let wanted: number | null = null;
+
+/** Opens Dictations at one dictation, highlighted. */
+export function openDictation(id: number) {
+  wanted = id;
+  window.dispatchEvent(
+    new CustomEvent("sokki-open-section", { detail: "history" }),
+  );
+  window.dispatchEvent(new CustomEvent("sokki-open-dictation"));
+}
+
 export const HistorySettings: React.FC = () => {
   const { t } = useTranslation();
   const osType = useOsType();
@@ -153,6 +165,33 @@ export const HistorySettings: React.FC = () => {
       loadingRef.current = false;
     }
   }, []);
+
+  // A search result asked for one dictation: scroll to it and mark it.
+  const [shown, setShown] = useState<number | null>(null);
+  const [asked, setAsked] = useState(0);
+  useEffect(() => {
+    const on = () => setAsked((n) => n + 1);
+    window.addEventListener("sokki-open-dictation", on);
+    return () => window.removeEventListener("sokki-open-dictation", on);
+  }, []);
+  useEffect(() => {
+    if (wanted === null || loading) return;
+    if (!entries.some((e) => e.id === wanted)) {
+      // Older than the loaded pages: load on until it shows up.
+      const last = entries[entries.length - 1];
+      if (hasMore && last) void loadPage(last.id);
+      else wanted = null;
+      return;
+    }
+    const id = wanted;
+    wanted = null;
+    setShown(id);
+    requestAnimationFrame(() =>
+      document
+        .querySelector(`[data-dictation="${id}"]`)
+        ?.scrollIntoView({ block: "center" }),
+    );
+  }, [entries, asked, loading, hasMore, loadPage]);
 
   // Initial load
   useEffect(() => {
@@ -274,6 +313,7 @@ export const HistorySettings: React.FC = () => {
               <HistoryEntryComponent
                 key={entry.id}
                 entry={entry}
+                highlighted={entry.id === shown}
                 job={jobs[entry.id]}
                 onReveal={() => void revealAudio(entry.file_name)}
                 onCopyText={() => copyToClipboard(shownText(entry))}
@@ -313,11 +353,14 @@ interface HistoryEntryProps {
   deleteAudio: (id: number) => Promise<void>;
   retryTranscription: (id: number) => Promise<void>;
   cancelTranscription: (id: number) => Promise<void>;
+  /** Opened from a search result. */
+  highlighted?: boolean;
 }
 
 const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   entry,
   job,
+  highlighted,
   onReveal,
   onCopyText,
   getAudioUrl,
@@ -397,7 +440,10 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
   }
 
   return (
-    <div className="group px-4 py-2 pb-5 flex flex-col gap-3">
+    <div
+      data-dictation={entry.id}
+      className={`group px-4 py-2 pb-5 flex flex-col gap-3 transition-colors ${highlighted ? "bg-logo-primary/10" : ""}`}
+    >
       <div className="flex justify-between items-center gap-3">
         <div className="flex items-center gap-2 min-w-0">
           <p className="text-[13px] text-ink-3 shrink-0">{formattedDate}</p>

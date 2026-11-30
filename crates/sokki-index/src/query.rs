@@ -91,7 +91,7 @@ fn filters_json(shown: &[(String, String)]) -> Value {
 }
 
 /// The words of a query, without FTS syntax.
-fn terms(q: &str) -> Vec<String> {
+pub(crate) fn terms(q: &str) -> Vec<String> {
     q.split(|c: char| !c.is_alphanumeric())
         .filter(|t| !t.is_empty())
         .map(|t| t.to_lowercase())
@@ -122,19 +122,19 @@ fn trigram_query(q: &str) -> Option<String> {
 }
 
 /// SQL conditions for the filters, on `s` (segments) and `src` (sources).
-struct Where {
-    sql: String,
-    args: Vec<Sql>,
+pub(crate) struct Where {
+    pub(crate) sql: String,
+    pub(crate) args: Vec<Sql>,
 }
 
 impl Where {
-    fn new() -> Where {
+    pub(crate) fn new() -> Where {
         Where {
             sql: String::new(),
             args: Vec::new(),
         }
     }
-    fn add(&mut self, cond: &str, args: Vec<Sql>) {
+    pub(crate) fn add(&mut self, cond: &str, args: Vec<Sql>) {
         // `?` placeholders numbered after the ones already there.
         let mut c = String::new();
         let mut n = self.args.len();
@@ -152,7 +152,7 @@ impl Where {
     }
 }
 
-fn person_value(p: &str) -> (String, String) {
+pub(crate) fn person_value(p: &str) -> (String, String) {
     let p = p.trim();
     let id = if p.eq_ignore_ascii_case("me") || p.eq_ignore_ascii_case("ich") {
         "me".to_string()
@@ -162,16 +162,16 @@ fn person_value(p: &str) -> (String, String) {
     (id, format!("%{}%", p.to_lowercase()))
 }
 
-struct Filters<'a> {
-    person: Option<&'a str>,
-    since: Option<i64>,
-    until: Option<i64>,
-    app: Option<&'a str>,
-    kind: Option<&'a str>,
-    section: Option<&'a str>,
+pub(crate) struct Filters<'a> {
+    pub(crate) person: Option<&'a str>,
+    pub(crate) since: Option<i64>,
+    pub(crate) until: Option<i64>,
+    pub(crate) app: Option<&'a str>,
+    pub(crate) kind: Option<&'a str>,
+    pub(crate) section: Option<&'a str>,
 }
 
-fn search_where(f: &Filters) -> Where {
+pub(crate) fn search_where(f: &Filters) -> Where {
     let mut w = Where::new();
     if let Some(p) = f.person {
         let (id, like) = person_value(p);
@@ -227,7 +227,7 @@ fn ranked(ix: &Index, table: &str, fts: &str, w: &Where) -> Result<Vec<i64>> {
     Ok(ids)
 }
 
-fn fused(ix: &Index, q: &str, mode: Mode, w: &Where) -> Result<Vec<i64>> {
+pub(crate) fn fused(ix: &Index, q: &str, mode: Mode, w: &Where) -> Result<Vec<i64>> {
     let mut lists = Vec::new();
     if matches!(mode, Mode::Words | Mode::Both) {
         if let Some(fts) = words_query(q) {

@@ -69,6 +69,10 @@ pub struct MeetingRecord {
     pub summary_missing: Option<SummaryMissing>,
     /// When the audio was deleted, if it was.
     pub audio_deleted: bool,
+    /// The person chose to keep this meeting's recording, whatever
+    /// `meetings.keep_audio_days` says (a doctor's visit to listen to again).
+    #[serde(default)]
+    pub keep_audio: bool,
     /// After processing: `true` for an online meeting (someone spoke on the
     /// system track), `false` for everything on one microphone.
     #[serde(default)]
@@ -419,6 +423,7 @@ mod tests {
             warnings: vec![],
             summary_missing: None,
             audio_deleted: false,
+            keep_audio: false,
             online: None,
             title_by_hand: false,
             title_provisional: false,

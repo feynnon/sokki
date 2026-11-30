@@ -193,7 +193,10 @@ test.describe("names in a meeting", () => {
     await chips.first().click();
     await expect(page.getByText("Speaker 2 ist …")).toBeVisible();
     // Naming asks nothing about the voice; that comes once, at the end.
-    await expect(page.getByRole("checkbox")).toHaveCount(0);
+    // (The meeting's "keep this recording" switch is not about voices.)
+    await expect(
+      page.locator('input[type=checkbox]:not([aria-labelledby^="keep-"])'),
+    ).toHaveCount(0);
     await shot(page, "huddle-auswahl");
     await page.getByRole("button", { name: /^Lena Vogt/ }).click();
     const named = await args(page, "name_voice");

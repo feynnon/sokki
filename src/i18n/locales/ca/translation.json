@@ -1250,7 +1250,13 @@
       "citeListen": "Escolta",
       "citeStop": "Atura",
       "citeShow": "Mostra a la transcripció",
-      "citeAt": "Dit a {{time}}"
+      "citeAt": "Dit a {{time}}",
+      "playFrom": "Escolta des de {{time}}",
+      "playStop": "Atura",
+      "keepAudio": "Conserva l’enregistrament d’aquesta reunió",
+      "keepAudioHintNow": "Si no, Sokki l’esborra després de processar-lo.",
+      "keepAudioHintDays": "Si no, Sokki l’esborra al cap de {{count}} dies.",
+      "keepAudioKept": "Es conserva fins que esborris la reunió."
     },
     "phone": {
       "title": "Mòbil",
@@ -1730,5 +1736,60 @@
     "undo": "Desfés",
     "itsYou": "tu",
     "create": "Afegeix"
+  },
+  "search": {
+    "title": "Cerca",
+    "description": "Reunions, les teves notes i dictats. Tot es queda en aquest Mac.",
+    "placeholder": "Una paraula, un nom, alguna cosa que es va dir",
+    "kind": "On cercar",
+    "view": "Vista",
+    "kinds": {
+      "all": "Tot",
+      "meeting": "Reunions",
+      "notes": "Notes",
+      "dictation": "Dictats",
+      "oneDictation": "Dictat"
+    },
+    "dictationIn": "Dictat a {{app}}",
+    "range": {
+      "all": "Qualsevol data",
+      "week": "Últims 7 dies",
+      "month": "Últim mes",
+      "year": "Últim any"
+    },
+    "anyone": "Qualsevol persona",
+    "me": "Tu",
+    "passages": "Fragments",
+    "thread": "Fil",
+    "failed": "La cerca encara no està a punt: Sokki encara està llegint les teves reunions.",
+    "openHint": "obrir",
+    "moveHint": "moure",
+    "introWords": "Escriu unes quantes paraules. Cada resultat és el fragment on es va dir, amb la frase d'abans i la de després.",
+    "introThread": "Fil segueix un tema al llarg de diverses reunions, des de la primera menció fins al que es va decidir.",
+    "count_one": "Un fragment",
+    "count_other": "{{count}} fragments",
+    "countMore": "{{n}} fragments, aquí els {{shown}} millors",
+    "none": "No s'ha trobat res.",
+    "noneTip": "Prova amb menys paraules o amb una altra paraula.",
+    "relax": {
+      "person": "Qualsevol persona: {{n}}",
+      "date": "Qualsevol data: {{n}}",
+      "kind": "A tot arreu: {{n}}"
+    },
+    "untitled": "Reunió sense títol",
+    "ownNotes": "Notes pròpies · {{title}}",
+    "approx": "hora aprox.",
+    "approxTip": "Aquesta reunió antiga només té hores aproximades, així que el salt cau a prop del fragment.",
+    "open": "Obre",
+    "threadCount_one": "Una reunió, {{from}}",
+    "threadCount_other": "{{count}} reunions, de {{from}} a {{to}}",
+    "roles": {
+      "first": "Primera menció",
+      "mention": "Mencionat",
+      "decision": "Decidit",
+      "task": "Tasca"
+    },
+    "pointer": "trobat per les paraules",
+    "pointerTip": "Sokki ha trobat aquest fragment comparant les paraules de la decisió. Comprova'l abans de refiar-te'n."
   }
 }

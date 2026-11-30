@@ -237,7 +237,19 @@ const CitedItem: React.FC<{
 };
 
 /** "01:15" or "1:02:03" → seconds. */
-function stampSeconds(stamp: string): number {
+/** The transcript line said at `seconds`: the last one starting at or
+ * before it (the first line when it is earlier than all). */
+export function lineAt(transcript: string, seconds: number): number | null {
+  let best: number | null = null;
+  transcript.split("\n").forEach((line, i) => {
+    const m = parseTranscriptLine(line);
+    if (!m) return;
+    if (best === null || stampSeconds(m.stamp) <= seconds + 0.5) best = i;
+  });
+  return best;
+}
+
+export function stampSeconds(stamp: string): number {
   return stamp.split(":").reduce((s, p) => s * 60 + Number(p), 0);
 }
 

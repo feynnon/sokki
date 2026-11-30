@@ -279,6 +279,14 @@ function fixtures(s: Scenario) {
       custom_words: ["Sokki", "Parakeet", "Obsidian", "Tauri"],
     },
     meetings,
+    // What Search finds (search_passages, search_thread): invented turns,
+    // own notes and the dictations below, one unit each.
+    corpus: s.empty ? [] : searchCorpus(meetings, at),
+    people: [
+      { person_id: "p-me", name: "Du", is_me: true, meetings: 5 },
+      { person_id: "p-jonas", name: "Jonas", is_me: false, meetings: 3 },
+      { person_id: "p-lea", name: "Lea", is_me: false, meetings: 4 },
+    ],
     note: {
       summary:
         "- Release 1.4 geht am Donnerstag raus, ohne Export.\n- Lea klärt bis Mittwoch die Preise mit dem Vertrieb.\n- Nächste Woche testen fünf Nutzer das Onboarding.",
@@ -347,6 +355,115 @@ function fixtures(s: Scenario) {
   };
 }
 
+/** One searchable unit, as the index has it (`sokki-index` passages). */
+type Unit = {
+  kind: "meeting" | "notes" | "dictation";
+  source_ref: string;
+  title: string | null;
+  date: string;
+  start_ms: number | null;
+  speaker: string | null;
+  person_id: string | null;
+  text: string;
+  app: string | null;
+  /** A decision from the meeting's list that this turn is the evidence of. */
+  decision?: string;
+};
+
+function searchCorpus(
+  meetings: { id: string; title: string | null; started_at: string }[],
+  at: (daysAgo: number, h: number, m?: number) => string,
+): Unit[] {
+  const m = (id: string) => meetings.find((x) => x.id === id)!;
+  const turn = (
+    id: string,
+    s: number,
+    speaker: string,
+    text: string,
+    decision?: string,
+  ): Unit => ({
+    kind: "meeting",
+    source_ref: id,
+    title: m(id).title,
+    date: m(id).started_at,
+    start_ms: s * 1000,
+    speaker,
+    person_id: `p-${speaker === "Du" ? "me" : speaker.toLowerCase()}`,
+    text,
+    app: null,
+    decision,
+  });
+  return [
+    turn(
+      "m3",
+      95,
+      "Jonas",
+      "Der Export für die Kunden braucht noch zwei Wochen.",
+    ),
+    turn("m3", 102, "Du", "Dann sprechen wir das im Wochentermin an."),
+    turn("m2", 610, "Lea", "Die Kunden fragen jede Woche nach dem Export."),
+    turn(
+      "m2",
+      618,
+      "Jonas",
+      "Ich kann den Export bis Freitag als Vorschau bauen.",
+    ),
+    turn(
+      "m1",
+      0,
+      "Lea",
+      "Gut, dann fangen wir an. Erstes Thema ist das Release.",
+    ),
+    turn(
+      "m1",
+      6,
+      "Jonas",
+      "Ich würde den Export lieber auf 1.5 schieben.",
+      "Export kommt mit 1.5.",
+    ),
+    turn("m1", 12, "Du", "Einverstanden. Dann geht 1.4 am Donnerstag raus."),
+    turn(
+      "m1",
+      19,
+      "Lea",
+      "Und die Preise kläre ich bis Mittwoch mit dem Vertrieb.",
+    ),
+    {
+      kind: "notes",
+      source_ref: "m1",
+      title: m("m1").title,
+      date: m("m1").started_at,
+      start_ms: null,
+      speaker: null,
+      person_id: null,
+      text: "Export: erst nach 1.5, Vorschau für zwei Kunden",
+      app: null,
+    },
+    {
+      kind: "dictation",
+      source_ref: "3",
+      title: null,
+      date: at(0, 12),
+      start_ms: null,
+      speaker: null,
+      person_id: null,
+      text: "Kannst du mir bis morgen die Zahlen für November schicken? Dann baue ich die Folien fertig.",
+      app: "Mail",
+    },
+    {
+      kind: "dictation",
+      source_ref: "2",
+      title: null,
+      date: at(0, 10),
+      start_ms: null,
+      speaker: null,
+      person_id: null,
+      text: "Danke für das Gespräch heute, ich melde mich bis Freitag mit einem Vorschlag.",
+      app: null,
+    },
+  ];
+}
+
 export async function open(page: Page, s: Scenario) {
   page.on("pageerror", (e) =>
     console.log("PAGEERROR", e.message.slice(0, 400)),
@@ -394,6 +511,74 @@ export async function open(page: Page, s: Scenario) {
         eol: "\n",
         exe_extension: "",
       };
+      // The fake index: units as passages (see `searchCorpus`).
+      const search = (
+        query: string,
+        kinds: string[],
+        person: string | null,
+        since: number | null,
+      ) => {
+        const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+        const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`(${words.map(esc).join("|")})`, "gi");
+        const corpus = data.corpus as any[];
+        return corpus
+          .map((u, i) => ({ u, i }))
+          .filter(
+            ({ u }) =>
+              words.every((w) => u.text.toLowerCase().includes(w)) &&
+              (!kinds.length || kinds.includes(u.kind)) &&
+              (!person || u.person_id === person) &&
+              (since === null || Date.parse(u.date) >= since),
+          )
+          .map(({ u, i }) => {
+            const near = (j: number) => {
+              const n = corpus[j];
+              return n &&
+                n.kind === "meeting" &&
+                n.source_ref === u.source_ref &&
+                u.kind === "meeting"
+                ? { speaker: n.speaker, start_ms: n.start_ms, text: n.text }
+                : null;
+            };
+            const stamp = (ms: number) => {
+              const t = Math.floor(ms / 1000);
+              return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`;
+            };
+            const prefix =
+              u.kind === "dictation" ? "d" : u.kind === "notes" ? "n" : "m";
+            return {
+              cite:
+                u.start_ms === null
+                  ? `${prefix}:${u.source_ref}`
+                  : `${prefix}:${u.source_ref}@${stamp(u.start_ms)}`,
+              kind: u.kind,
+              source_ref: u.source_ref,
+              title: u.title,
+              date: u.date,
+              started_ms: Date.parse(u.date),
+              app: u.app,
+              start_ms: u.start_ms,
+              end_ms: u.start_ms === null ? null : u.start_ms + 5000,
+              speaker: u.speaker,
+              person_id: u.person_id,
+              name_confirmed: u.speaker ? true : null,
+              has_audio: u.kind === "meeting" ? true : null,
+              approx_time: false,
+              parts: u.text
+                .split(re)
+                .filter(Boolean)
+                .map((x: string) => ({
+                  text: x,
+                  hit: words.includes(x.toLowerCase()),
+                })),
+              before: near(i - 1),
+              after: near(i + 1),
+              decision: u.decision,
+            };
+          })
+          .sort((x, y) => y.started_ms - x.started_ms);
+      };
       let nextId = 1;
       const listeners: Record<string, number[]> = {};
       w.__emit = (event: string, payload: unknown) => {
@@ -408,6 +593,66 @@ export async function open(page: Page, s: Scenario) {
         is_meeting_recording: () =>
           data.meetings.some((m: any) => m.status.kind === "recording"),
         get_meeting_note: () => data.note,
+        // Search: every word in the text, as a substring (the index also
+        // folds accents and ranks; enough for the page).
+        search_passages: (a) => {
+          const found = (
+            kinds: string[],
+            person: string | null,
+            since: number | null,
+          ) => search(a.queryText, kinds, person, since);
+          const hits = found(a.kinds, a.person, a.sinceMs);
+          let hint = null;
+          if (!hits.length) {
+            const tips = [];
+            if (a.person) {
+              const n = found(a.kinds, null, a.sinceMs).length;
+              if (n) tips.push(`person:${n}`);
+            }
+            if (a.sinceMs !== null) {
+              const n = found(a.kinds, a.person, null).length;
+              if (n) tips.push(`date:${n}`);
+            }
+            if (a.kinds.length) {
+              const n = found([], a.person, a.sinceMs).length;
+              if (n) tips.push(`kind:${n}`);
+            }
+            hint = tips.length ? `relax ${tips.join(" ")}` : "no_match";
+          }
+          const shown = hits.slice(0, a.limit ?? 50);
+          return {
+            query: a.queryText,
+            passages: shown,
+            total: hits.length,
+            sources: new Set(hits.map((p: any) => p.source_ref)).size,
+            took_ms: 1,
+            hint,
+          };
+        },
+        search_thread: (a) => {
+          const hits = search(a.queryText, ["meeting"], a.person, a.sinceMs);
+          const steps = hits
+            .map((p: any) => ({
+              role: p.decision ? "decision" : "mention",
+              passage: p,
+              item: p.decision ?? null,
+              pointer: false,
+            }))
+            .sort(
+              (x: any, y: any) =>
+                x.passage.started_ms - y.passage.started_ms ||
+                x.passage.start_ms - y.passage.start_ms,
+            );
+          const first = steps.find((x: any) => x.role === "mention");
+          if (first) first.role = "first";
+          return {
+            query: a.queryText,
+            steps,
+            meetings: new Set(steps.map((x: any) => x.passage.source_ref)).size,
+            took_ms: 1,
+          };
+        },
+        search_people: () => data.people,
         // Own notes: what was typed, per meeting.
         get_meeting_notes: (a) => (w.__notes ??= {})[a.id] ?? "",
         set_meeting_notes: (a) => {

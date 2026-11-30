@@ -1250,7 +1250,13 @@
       "citeListen": "Nghe",
       "citeStop": "Dừng",
       "citeShow": "Hiện trong bản ghi",
-      "citeAt": "Nói lúc {{time}}"
+      "citeAt": "Nói lúc {{time}}",
+      "playFrom": "Nghe từ {{time}}",
+      "playStop": "Dừng",
+      "keepAudio": "Giữ bản ghi của cuộc họp này",
+      "keepAudioHintNow": "Nếu không, Sokki sẽ xóa sau khi xử lý.",
+      "keepAudioHintDays": "Nếu không, Sokki sẽ xóa sau {{count}} ngày.",
+      "keepAudioKept": "Giữ đến khi bạn xóa cuộc họp."
     },
     "phone": {
       "title": "Điện thoại",
@@ -1730,5 +1736,60 @@
     "undo": "Hoàn tác",
     "itsYou": "bạn",
     "create": "Thêm"
+  },
+  "search": {
+    "title": "Tìm kiếm",
+    "description": "Cuộc họp, ghi chú của riêng bạn và đọc chính tả. Mọi thứ đều ở lại trên máy Mac này.",
+    "placeholder": "Một từ, một cái tên, điều gì đó đã được nói",
+    "kind": "Tìm trong",
+    "view": "Chế độ xem",
+    "kinds": {
+      "all": "Tất cả",
+      "meeting": "Cuộc họp",
+      "notes": "Ghi chú",
+      "dictation": "Đọc chính tả",
+      "oneDictation": "Đọc chính tả"
+    },
+    "dictationIn": "Đọc chính tả trong {{app}}",
+    "range": {
+      "all": "Mọi lúc",
+      "week": "7 ngày qua",
+      "month": "Tháng qua",
+      "year": "Năm qua"
+    },
+    "anyone": "Mọi người",
+    "me": "Bạn",
+    "passages": "Đoạn",
+    "thread": "Mạch chủ đề",
+    "failed": "Tìm kiếm chưa sẵn sàng: Sokki vẫn đang đọc các cuộc họp của bạn.",
+    "openHint": "mở",
+    "moveHint": "di chuyển",
+    "introWords": "Nhập vài từ. Mỗi kết quả là đoạn nơi điều đó được nói, kèm câu trước và câu sau.",
+    "introThread": "Mạch chủ đề theo một chủ đề qua nhiều cuộc họp, từ lần nhắc đầu tiên đến quyết định.",
+    "count_one": "Một đoạn",
+    "count_other": "{{count}} đoạn",
+    "countMore": "{{n}} đoạn, {{shown}} đoạn tốt nhất ở đây",
+    "none": "Không tìm thấy gì.",
+    "noneTip": "Thử ít từ hơn, hoặc một từ khác.",
+    "relax": {
+      "person": "Mọi người: {{n}}",
+      "date": "Mọi lúc: {{n}}",
+      "kind": "Trong tất cả: {{n}}"
+    },
+    "untitled": "Cuộc họp không tên",
+    "ownNotes": "Ghi chú riêng · {{title}}",
+    "approx": "thời gian ước chừng",
+    "approxTip": "Cuộc họp cũ này chỉ có thời gian ước chừng, nên vị trí nhảy tới sẽ gần đoạn đó.",
+    "open": "Mở",
+    "threadCount_one": "Một cuộc họp, {{from}}",
+    "threadCount_other": "{{count}} cuộc họp, {{from}} đến {{to}}",
+    "roles": {
+      "first": "Nhắc lần đầu",
+      "mention": "Được nhắc",
+      "decision": "Đã quyết định",
+      "task": "Việc cần làm"
+    },
+    "pointer": "tìm theo từ ngữ",
+    "pointerTip": "Sokki tìm thấy đoạn này bằng cách khớp từ ngữ của quyết định. Hãy kiểm tra trước khi dựa vào nó."
   }
 }

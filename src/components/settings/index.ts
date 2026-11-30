@@ -11,6 +11,7 @@ export { SokkiSoundPage } from "./sokki/SoundPage";
 export { SokkiVocabularyPage } from "./sokki/VocabularyPage";
 export { SokkiVoicePage } from "./sokki/VoicePage";
 export { SpeakersPage } from "./speakers/SpeakersPage";
+export { SearchPage } from "./search/SearchPage";
 
 // Individual setting components
 export { MicrophoneSelector } from "./MicrophoneSelector";

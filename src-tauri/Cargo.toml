@@ -66,7 +66,7 @@ sokki-engine = { path = "../crates/sokki-engine" }
 # The local API (`local_api.rs`, the same socket API as Linux) and the
 # search index the `sokki` command reads (`local_index.rs`).
 sokki-api = { path = "../crates/sokki-api" }
-sokki-index = { path = "../crates/sokki-index" }
+sokki-index = { path = "../crates/sokki-index", features = ["specta"] }
 # Speaker separation (Sortformer via transcribe-cpp) and voice profiles (sherpa-onnx).
 diarize = { path = "../crates/diarize" }
 # Checking the summary model server from the settings page (same as meeting-core).

@@ -1250,7 +1250,13 @@
       "citeListen": "收聽",
       "citeStop": "停止",
       "citeShow": "在逐字稿中顯示",
-      "citeAt": "說於 {{time}}"
+      "citeAt": "說於 {{time}}",
+      "playFrom": "從 {{time}} 開始聽",
+      "playStop": "停止",
+      "keepAudio": "保留此會議的錄音",
+      "keepAudioHintNow": "否則 Sokki 會在處理後刪除。",
+      "keepAudioHintDays": "否則 Sokki 會在 {{count}} 天後刪除。",
+      "keepAudioKept": "保留到你刪除該會議為止。"
     },
     "phone": {
       "title": "手機",
@@ -1730,5 +1736,60 @@
     "undo": "復原",
     "itsYou": "你",
     "create": "新增"
+  },
+  "search": {
+    "title": "搜尋",
+    "description": "會議、您自己的筆記和聽寫。一切都留在這台 Mac 上。",
+    "placeholder": "一個詞、一個名字、說過的話",
+    "kind": "搜尋範圍",
+    "view": "檢視",
+    "kinds": {
+      "all": "全部",
+      "meeting": "會議",
+      "notes": "筆記",
+      "dictation": "聽寫",
+      "oneDictation": "聽寫"
+    },
+    "dictationIn": "{{app}} 中的聽寫",
+    "range": {
+      "all": "任何時間",
+      "week": "最近 7 天",
+      "month": "最近一個月",
+      "year": "最近一年"
+    },
+    "anyone": "所有人",
+    "me": "您",
+    "passages": "片段",
+    "thread": "脈絡",
+    "failed": "搜尋尚未就緒：Sokki 仍在讀取您的會議。",
+    "openHint": "開啟",
+    "moveHint": "移動",
+    "introWords": "輸入幾個詞。每個結果都是說出這句話的片段，並附上前後各一句。",
+    "introThread": "脈絡跨多場會議追蹤一個話題，從首次提及直到最終決定。",
+    "count_one": "1 個片段",
+    "count_other": "{{count}} 個片段",
+    "countMore": "共 {{n}} 個片段，此處顯示最佳的 {{shown}} 個",
+    "none": "找不到任何內容。",
+    "noneTip": "試試少用幾個詞，或換個說法。",
+    "relax": {
+      "person": "所有人：{{n}}",
+      "date": "任何時間：{{n}}",
+      "kind": "全部：{{n}}"
+    },
+    "untitled": "未命名會議",
+    "ownNotes": "自己的筆記 · {{title}}",
+    "approx": "時間為大約",
+    "approxTip": "這場較早的會議只有大致時間，所以跳轉會落在片段附近。",
+    "open": "開啟",
+    "threadCount_one": "1 場會議，{{from}}",
+    "threadCount_other": "{{count}} 場會議，{{from}} 至 {{to}}",
+    "roles": {
+      "first": "首次提及",
+      "mention": "提及",
+      "decision": "已決定",
+      "task": "任務"
+    },
+    "pointer": "依詞語找到",
+    "pointerTip": "Sokki 透過比對決定中的詞語找到了這個片段。依賴它之前請先核對。"
   }
 }

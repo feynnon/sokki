@@ -1250,7 +1250,13 @@
       "citeListen": "Odsłuchaj",
       "citeStop": "Zatrzymaj",
       "citeShow": "Pokaż w transkrypcji",
-      "citeAt": "Powiedziane o {{time}}"
+      "citeAt": "Powiedziane o {{time}}",
+      "playFrom": "Słuchaj od {{time}}",
+      "playStop": "Zatrzymaj",
+      "keepAudio": "Zachowaj nagranie tego spotkania",
+      "keepAudioHintNow": "W przeciwnym razie Sokki usunie je po przetworzeniu.",
+      "keepAudioHintDays": "W przeciwnym razie Sokki usunie je po {{count}} dniach.",
+      "keepAudioKept": "Zostaje, dopóki nie usuniesz spotkania."
     },
     "phone": {
       "title": "Telefon",
@@ -1730,5 +1736,60 @@
     "undo": "Cofnij",
     "itsYou": "ty",
     "create": "Dodaj"
+  },
+  "search": {
+    "title": "Szukaj",
+    "description": "Spotkania, twoje notatki i dyktowania. Wszystko zostaje na tym Macu.",
+    "placeholder": "Słowo, nazwisko, coś, co zostało powiedziane",
+    "kind": "Gdzie szukać",
+    "view": "Widok",
+    "kinds": {
+      "all": "Wszystko",
+      "meeting": "Spotkania",
+      "notes": "Notatki",
+      "dictation": "Dyktowania",
+      "oneDictation": "Dyktowanie"
+    },
+    "dictationIn": "Dyktowanie w {{app}}",
+    "range": {
+      "all": "Kiedykolwiek",
+      "week": "Ostatnie 7 dni",
+      "month": "Ostatni miesiąc",
+      "year": "Ostatni rok"
+    },
+    "anyone": "Wszyscy",
+    "me": "Ty",
+    "passages": "Fragmenty",
+    "thread": "Wątek",
+    "failed": "Wyszukiwanie nie jest jeszcze gotowe: Sokki wciąż wczytuje twoje spotkania.",
+    "openHint": "otwórz",
+    "moveHint": "przejdź",
+    "introWords": "Wpisz kilka słów. Każdy wynik to fragment, w którym to padło, ze zdaniem przed i po.",
+    "introThread": "Wątek śledzi jeden temat przez kolejne spotkania, od pierwszej wzmianki do podjętej decyzji.",
+    "count_one": "Jeden fragment",
+    "count_other": "Fragmenty: {{count}}",
+    "countMore": "Fragmenty: {{n}}, najlepsze ({{shown}}) tutaj",
+    "none": "Nic nie znaleziono.",
+    "noneTip": "Spróbuj mniej słów albo innego słowa.",
+    "relax": {
+      "person": "Wszyscy: {{n}}",
+      "date": "Kiedykolwiek: {{n}}",
+      "kind": "Wszędzie: {{n}}"
+    },
+    "untitled": "Spotkanie bez tytułu",
+    "ownNotes": "Własne notatki · {{title}}",
+    "approx": "czas przybliżony",
+    "approxTip": "To starsze spotkanie ma tylko przybliżone czasy, więc skok trafia w pobliże fragmentu.",
+    "open": "Otwórz",
+    "threadCount_one": "Jedno spotkanie, {{from}}",
+    "threadCount_other": "Spotkania: {{count}}, od {{from}} do {{to}}",
+    "roles": {
+      "first": "Pierwsza wzmianka",
+      "mention": "Wspomniano",
+      "decision": "Zdecydowano",
+      "task": "Zadanie"
+    },
+    "pointer": "znalezione po słowach",
+    "pointerTip": "Sokki znalazł ten fragment, dopasowując słowa decyzji. Sprawdź go, zanim na nim polegasz."
   }
 }

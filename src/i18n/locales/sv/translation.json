@@ -1250,7 +1250,13 @@
       "citeListen": "Lyssna",
       "citeStop": "Stoppa",
       "citeShow": "Visa i transkriptionen",
-      "citeAt": "Sagt vid {{time}}"
+      "citeAt": "Sagt vid {{time}}",
+      "playFrom": "Lyssna från {{time}}",
+      "playStop": "Stopp",
+      "keepAudio": "Behåll inspelningen av det här mötet",
+      "keepAudioHintNow": "Annars raderar Sokki den efter bearbetningen.",
+      "keepAudioHintDays": "Annars raderar Sokki den efter {{count}} dagar.",
+      "keepAudioKept": "Sparas tills du raderar mötet."
     },
     "phone": {
       "title": "Mobil",
@@ -1730,5 +1736,60 @@
     "undo": "Ångra",
     "itsYou": "du",
     "create": "Lägg till"
+  },
+  "search": {
+    "title": "Sök",
+    "description": "Möten, dina egna anteckningar och diktat. Allt stannar på den här Macen.",
+    "placeholder": "Ett ord, ett namn, något som sades",
+    "kind": "Var du söker",
+    "view": "Vy",
+    "kinds": {
+      "all": "Allt",
+      "meeting": "Möten",
+      "notes": "Anteckningar",
+      "dictation": "Diktat",
+      "oneDictation": "Diktat"
+    },
+    "dictationIn": "Diktat i {{app}}",
+    "range": {
+      "all": "När som helst",
+      "week": "Senaste 7 dagarna",
+      "month": "Senaste månaden",
+      "year": "Senaste året"
+    },
+    "anyone": "Alla",
+    "me": "Du",
+    "passages": "Avsnitt",
+    "thread": "Tråd",
+    "failed": "Sökningen är inte klar än: Sokki läser fortfarande in dina möten.",
+    "openHint": "öppna",
+    "moveHint": "flytta",
+    "introWords": "Skriv några ord. Varje träff är avsnittet där det sades, med meningen före och efter.",
+    "introThread": "Tråd följer ett ämne genom flera möten, från första omnämnandet till det som beslutades.",
+    "count_one": "Ett avsnitt",
+    "count_other": "{{count}} avsnitt",
+    "countMore": "{{n}} avsnitt, de {{shown}} bästa här",
+    "none": "Inget hittades.",
+    "noneTip": "Försök med färre ord, eller ett annat ord för det.",
+    "relax": {
+      "person": "Alla: {{n}}",
+      "date": "När som helst: {{n}}",
+      "kind": "I allt: {{n}}"
+    },
+    "untitled": "Möte utan titel",
+    "ownNotes": "Egna anteckningar · {{title}}",
+    "approx": "tid ungefär",
+    "approxTip": "Det här äldre mötet har bara ungefärliga tider, så hoppet landar nära avsnittet.",
+    "open": "Öppna",
+    "threadCount_one": "Ett möte, {{from}}",
+    "threadCount_other": "{{count}} möten, {{from}} till {{to}}",
+    "roles": {
+      "first": "Första omnämnande",
+      "mention": "Nämnt",
+      "decision": "Beslutat",
+      "task": "Uppgift"
+    },
+    "pointer": "hittat via orden",
+    "pointerTip": "Sokki hittade det här avsnittet genom att matcha orden i beslutet. Kontrollera det innan du litar på det."
   }
 }

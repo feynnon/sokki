@@ -1250,7 +1250,13 @@
       "citeListen": "Ouvir",
       "citeStop": "Parar",
       "citeShow": "Mostrar na transcrição",
-      "citeAt": "Dito em {{time}}"
+      "citeAt": "Dito em {{time}}",
+      "playFrom": "Ouvir a partir de {{time}}",
+      "playStop": "Parar",
+      "keepAudio": "Manter a gravação desta reunião",
+      "keepAudioHintNow": "Senão, o Sokki apaga-a depois do processamento.",
+      "keepAudioHintDays": "Senão, o Sokki apaga-a após {{count}} dias.",
+      "keepAudioKept": "Fica até apagares a reunião."
     },
     "phone": {
       "title": "Celular",
@@ -1730,5 +1736,60 @@
     "undo": "Desfazer",
     "itsYou": "você",
     "create": "Adicionar"
+  },
+  "search": {
+    "title": "Buscar",
+    "description": "Reuniões, suas próprias notas e ditados. Tudo fica neste Mac.",
+    "placeholder": "Uma palavra, um nome, algo que foi dito",
+    "kind": "Onde buscar",
+    "view": "Visualização",
+    "kinds": {
+      "all": "Tudo",
+      "meeting": "Reuniões",
+      "notes": "Notas",
+      "dictation": "Ditados",
+      "oneDictation": "Ditado"
+    },
+    "dictationIn": "Ditado em {{app}}",
+    "range": {
+      "all": "Qualquer data",
+      "week": "Últimos 7 dias",
+      "month": "Último mês",
+      "year": "Último ano"
+    },
+    "anyone": "Qualquer pessoa",
+    "me": "Você",
+    "passages": "Trechos",
+    "thread": "Fio",
+    "failed": "A busca ainda não está pronta: o Sokki ainda está lendo suas reuniões.",
+    "openHint": "abrir",
+    "moveHint": "mover",
+    "introWords": "Digite algumas palavras. Cada resultado é o trecho em que isso foi dito, com a frase anterior e a seguinte.",
+    "introThread": "Fio acompanha um tema ao longo de várias reuniões, da primeira menção até o que foi decidido.",
+    "count_one": "Um trecho",
+    "count_other": "{{count}} trechos",
+    "countMore": "{{n}} trechos, os {{shown}} melhores aqui",
+    "none": "Nada encontrado.",
+    "noneTip": "Tente menos palavras ou outra palavra.",
+    "relax": {
+      "person": "Qualquer pessoa: {{n}}",
+      "date": "Qualquer data: {{n}}",
+      "kind": "Em tudo: {{n}}"
+    },
+    "untitled": "Reunião sem título",
+    "ownNotes": "Notas próprias · {{title}}",
+    "approx": "horário aprox.",
+    "approxTip": "Esta reunião mais antiga só tem horários aproximados, então o salto cai perto do trecho.",
+    "open": "Abrir",
+    "threadCount_one": "Uma reunião, {{from}}",
+    "threadCount_other": "{{count}} reuniões, de {{from}} a {{to}}",
+    "roles": {
+      "first": "Primeira menção",
+      "mention": "Mencionado",
+      "decision": "Decidido",
+      "task": "Tarefa"
+    },
+    "pointer": "encontrado pelas palavras",
+    "pointerTip": "O Sokki encontrou este trecho comparando as palavras da decisão. Confira antes de confiar nele."
   }
 }

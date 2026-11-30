@@ -1250,7 +1250,13 @@
       "citeListen": "Écouter",
       "citeStop": "Arrêter",
       "citeShow": "Afficher dans la transcription",
-      "citeAt": "Dit à {{time}}"
+      "citeAt": "Dit à {{time}}",
+      "playFrom": "Écouter à partir de {{time}}",
+      "playStop": "Arrêter",
+      "keepAudio": "Garder l’enregistrement de cette réunion",
+      "keepAudioHintNow": "Sinon, Sokki le supprime après le traitement.",
+      "keepAudioHintDays": "Sinon, Sokki le supprime après {{count}} jours.",
+      "keepAudioKept": "Gardé jusqu’à ce que tu supprimes la réunion."
     },
     "phone": {
       "title": "Téléphone",
@@ -1730,5 +1736,60 @@
     "undo": "Annuler",
     "itsYou": "vous",
     "create": "Ajouter"
+  },
+  "search": {
+    "title": "Rechercher",
+    "description": "Réunions, vos propres notes et dictées. Tout reste sur ce Mac.",
+    "placeholder": "Un mot, un nom, quelque chose qui a été dit",
+    "kind": "Où chercher",
+    "view": "Affichage",
+    "kinds": {
+      "all": "Tout",
+      "meeting": "Réunions",
+      "notes": "Notes",
+      "dictation": "Dictées",
+      "oneDictation": "Dictée"
+    },
+    "dictationIn": "Dictée dans {{app}}",
+    "range": {
+      "all": "Toutes les dates",
+      "week": "7 derniers jours",
+      "month": "Le mois dernier",
+      "year": "L'année dernière"
+    },
+    "anyone": "Tout le monde",
+    "me": "Vous",
+    "passages": "Passages",
+    "thread": "Fil",
+    "failed": "La recherche n'est pas encore prête : Sokki lit encore vos réunions.",
+    "openHint": "ouvrir",
+    "moveHint": "naviguer",
+    "introWords": "Tapez quelques mots. Chaque résultat est le passage où cela a été dit, avec la phrase d'avant et celle d'après.",
+    "introThread": "Fil suit un sujet à travers plusieurs réunions, de sa première mention jusqu'à la décision.",
+    "count_one": "Un passage",
+    "count_other": "{{count}} passages",
+    "countMore": "{{n}} passages, les {{shown}} meilleurs ici",
+    "none": "Aucun résultat.",
+    "noneTip": "Essayez avec moins de mots, ou un autre mot.",
+    "relax": {
+      "person": "Tout le monde : {{n}}",
+      "date": "Toutes les dates : {{n}}",
+      "kind": "Partout : {{n}}"
+    },
+    "untitled": "Réunion sans titre",
+    "ownNotes": "Notes personnelles · {{title}}",
+    "approx": "heure approx.",
+    "approxTip": "Cette ancienne réunion n'a que des horaires approximatifs : le saut arrive près du passage.",
+    "open": "Ouvrir",
+    "threadCount_one": "Une réunion, {{from}}",
+    "threadCount_other": "{{count}} réunions, du {{from}} au {{to}}",
+    "roles": {
+      "first": "Première mention",
+      "mention": "Mentionné",
+      "decision": "Décidé",
+      "task": "Tâche"
+    },
+    "pointer": "trouvé par ses mots",
+    "pointerTip": "Sokki a trouvé ce passage en comparant les mots de la décision. Vérifiez-le avant de vous y fier."
   }
 }

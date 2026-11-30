@@ -45,7 +45,11 @@ test.describe("main window", () => {
     await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
     await expect(page.getByText("⌥M", { exact: true })).toBeVisible();
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("button").first()).toHaveText("Deine Daten");
+    // Search sits on top (design C, 2026-11-30); Your data is the start.
+    await expect(nav.getByRole("button").first()).toHaveText("Suchen⌘K");
+    await expect(nav.locator('[aria-current="page"]')).toHaveText(
+      "Deine Daten",
+    );
     await expect(nav.getByText("Diktate")).toBeVisible();
     await shot(page, "f6-deine-daten-dark");
   });

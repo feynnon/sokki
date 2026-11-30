@@ -40,6 +40,7 @@ import { RecordBar } from "@/components/RecordBar";
 import { MessageDialog } from "@/components/MessageDialog";
 import { StarCard } from "@/components/StarCard";
 import { watchMeetings } from "@/stores/meetingStore";
+import { openSearch } from "@/components/settings/search/SearchPage";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
 /** Where the window reopens: the last view; the very first launch opens
@@ -183,6 +184,18 @@ function App() {
         event.shiftKey &&
         event.key.toLowerCase() === "d" &&
         (event.ctrlKey || event.metaKey);
+
+      // ⌘K (Ctrl K): Search, from anywhere in the window.
+      if (
+        !event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "k" &&
+        (event.metaKey || event.ctrlKey)
+      ) {
+        event.preventDefault();
+        openSearch();
+        return;
+      }
 
       if (isDebugShortcut) {
         event.preventDefault();

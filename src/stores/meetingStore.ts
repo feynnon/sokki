@@ -52,6 +52,14 @@ interface MeetingState {
   stop: () => Promise<void>;
   startWithScreen: () => Promise<void>;
   select: (id: string | null) => void;
+  /** A place to open in the reader: a search result's turn. The reader
+   * shows the transcript there and clears it. */
+  jump: {
+    id: string;
+    startMs: number | null;
+    view?: "transcript" | "notes" | "summary";
+  } | null;
+  clearJump: () => void;
   /** The folder the list shows. */
   folder: NoteFolder;
   setFolder: (f: NoteFolder) => void;
@@ -140,6 +148,8 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   },
 
   select: (id) => set({ selectedId: id }),
+  jump: null,
+  clearJump: () => set({ jump: null }),
 
   folder: "all",
   setFolder: (folder) => set({ folder }),
@@ -178,6 +188,17 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
 /** The running meeting, if one records. */
 export const recordingMeeting = (meetings: MeetingRecord[]) =>
   meetings.find((m) => m.status.kind === "recording") ?? null;
+
+/** Opens a meeting's transcript at a moment (ms from its start), as a
+ * search result does; or its own notes or summary. */
+export function openMeetingAt(
+  id: string,
+  startMs: number | null,
+  view: "transcript" | "notes" | "summary" = "transcript",
+) {
+  useMeetingStore.setState({ jump: { id, startMs, view } });
+  openMeeting(id);
+}
 
 /** Shows a meeting in Meetings (App switches section on this event, and
  * Meetings leaves its settings for the list on "sokki-open-meeting"). */

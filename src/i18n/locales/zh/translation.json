@@ -1250,7 +1250,13 @@
       "citeListen": "收听",
       "citeStop": "停止",
       "citeShow": "在转录中显示",
-      "citeAt": "说于 {{time}}"
+      "citeAt": "说于 {{time}}",
+      "playFrom": "从 {{time}} 开始听",
+      "playStop": "停止",
+      "keepAudio": "保留此会议的录音",
+      "keepAudioHintNow": "否则 Sokki 会在处理后删除。",
+      "keepAudioHintDays": "否则 Sokki 会在 {{count}} 天后删除。",
+      "keepAudioKept": "保留到你删除该会议为止。"
     },
     "phone": {
       "title": "手机",
@@ -1730,5 +1736,60 @@
     "undo": "撤销",
     "itsYou": "你",
     "create": "添加"
+  },
+  "search": {
+    "title": "搜索",
+    "description": "会议、您自己的笔记和听写。一切都留在这台 Mac 上。",
+    "placeholder": "一个词、一个名字、说过的话",
+    "kind": "搜索范围",
+    "view": "视图",
+    "kinds": {
+      "all": "全部",
+      "meeting": "会议",
+      "notes": "笔记",
+      "dictation": "听写",
+      "oneDictation": "听写"
+    },
+    "dictationIn": "{{app}} 中的听写",
+    "range": {
+      "all": "任何时间",
+      "week": "最近 7 天",
+      "month": "最近一个月",
+      "year": "最近一年"
+    },
+    "anyone": "所有人",
+    "me": "您",
+    "passages": "片段",
+    "thread": "脉络",
+    "failed": "搜索尚未就绪：Sokki 仍在读取您的会议。",
+    "openHint": "打开",
+    "moveHint": "移动",
+    "introWords": "输入几个词。每个结果都是说出这句话的片段，并附上前后各一句。",
+    "introThread": "脉络跨多个会议追踪一个话题，从首次提及直到最终决定。",
+    "count_one": "1 个片段",
+    "count_other": "{{count}} 个片段",
+    "countMore": "共 {{n}} 个片段，此处显示最佳的 {{shown}} 个",
+    "none": "未找到任何内容。",
+    "noneTip": "试试少用几个词，或换个说法。",
+    "relax": {
+      "person": "所有人：{{n}}",
+      "date": "任何时间：{{n}}",
+      "kind": "全部：{{n}}"
+    },
+    "untitled": "未命名会议",
+    "ownNotes": "自己的笔记 · {{title}}",
+    "approx": "时间为大约",
+    "approxTip": "这场较早的会议只有大致时间，所以跳转会落在片段附近。",
+    "open": "打开",
+    "threadCount_one": "1 场会议，{{from}}",
+    "threadCount_other": "{{count}} 场会议，{{from}} 至 {{to}}",
+    "roles": {
+      "first": "首次提及",
+      "mention": "提及",
+      "decision": "已决定",
+      "task": "任务"
+    },
+    "pointer": "按词语找到",
+    "pointerTip": "Sokki 通过匹配决定中的词语找到了这个片段。依赖它之前请先核对。"
   }
 }

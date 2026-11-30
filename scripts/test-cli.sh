@@ -66,7 +66,8 @@ afconvert -f WAVE -d LEI16@16000 -c 1 "$S/dict.aiff" "$S/dict.wav"
 
 echo "== start (open -g, test mode: dictates dict.wav 3 s after launch)"
 FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
-open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" -a "$TESTAPP"
+# SOKKI_TEST_SEARCH: the window's search (commands/search.rs) types these, one letter at a time.
+open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" --env SOKKI_TEST_SEARCH="Druckerei|Rahmenvertrag" -a "$TESTAPP"
 for _ in $(seq 1 60); do [[ -S "$DATA/sokki.sock" ]] && break; sleep 0.5; done
 check "the app listens on its socket" '[[ -S "$DATA/sokki.sock" ]]'
 check "socket only for this user (0600)" '[[ "$(stat -f %Lp "$DATA/sokki.sock")" == 600 ]]'
@@ -108,6 +109,16 @@ pia=$("$CLI" sql "SELECT person_id, spoke FROM meeting_invitees WHERE meeting_id
 check "index: Pia Probe was invited and spoke" 'echo "$pia" | jq -e ".rows[0].spoke == 1 and .rows[0].person_id == \"pia-probe\"" >/dev/null'
 check "index: the kept event's title on the meeting" '[[ "$("$CLI" sql "SELECT calendar_title FROM meetings WHERE id = '"'"'$M2'"'"'" | tail -1)" == "Onboarding review" ]]'
 check "index: a due date (bis Freitag, 6 Nov)" '"$CLI" tasks --due-by 2026-11-30 --status all --json | jq -e ".results[0].due == \"2026-11-06\"" >/dev/null'
+
+echo "== search in the window (passages, thread, people)"
+for _ in $(seq 1 40); do tail -c +"$FROM" "$LOG" 2>/dev/null | grep -q "Test mode, people" && break; sleep 0.5; done
+tail -c +"$FROM" "$LOG" | grep -E "Test mode, (search|thread|people)" | sed 's/^.*Test mode/  Test mode/' | cut -c1-200
+sl=$(tail -c +"$FROM" "$LOG" | grep -o 'search "Druckerei": [0-9]* passages' | grep -o '[0-9]* passages' | grep -o '[0-9]*')
+check "search finds Druckerei (${sl:-0} passages)" '[[ "${sl:-0}" -ge 3 ]]'
+mx=$(tail -c +"$FROM" "$LOG" | grep -o 'per keystroke: .*(max [0-9.]* ms)' | grep -o 'max [0-9.]*' | grep -o '[0-9.]*' | sort -n | tail -1)
+check "every keystroke's search under 100 ms (max ${mx:-?} ms)" '[[ -n "$mx" ]] && awk -v m="$mx" "BEGIN{exit !(m < 100)}"'
+check "the thread of Rahmenvertrag ends in its decision" 'tail -c +"$FROM" "$LOG" | grep -E "thread \"Rahmenvertrag\": [0-9]+ steps" | grep -q "first.*decision"'
+check "people for the person filter" 'tail -c +"$FROM" "$LOG" | grep -qE "people for the filter: [1-9]"'
 
 echo "== dictation"
 for _ in $(seq 1 120); do

@@ -3,6 +3,7 @@ pub mod history;
 pub mod meeting;
 pub mod milestone;
 pub mod models;
+pub mod search;
 pub mod transcription;
 pub mod video;
 pub mod voice;

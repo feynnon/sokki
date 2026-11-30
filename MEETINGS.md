@@ -667,6 +667,16 @@ behind an eval.
   agent reads leaves the Mac.
 - **Hooks write back** through `sokki note append` (a section in the note)
   and `sokki item add` (a checked quote, kept in `items.jsonl`). CLI.md.
+- **Search page in the app** (sidebar "Suchen", ⌘K; design C, 30.11.2026):
+  passages from transcripts, own notes and dictations with the turn before
+  and after, filters for kind, time and person, and "Verlauf", one topic
+  across meetings to its decision. `commands/search.rs` on one cached read
+  connection; `sokki_index::passages`. A result opens the transcript at its
+  turn with "Ab mm:ss anhören" (`PlayFrom`, reused by sharing). Measurements
+  and dropped designs: `docs/research/search-page-2026-11.md`.
+- **Keep this meeting's recording:** a switch under the meeting's title
+  (`keep_audio` in its record) keeps the audio when `keep_audio_days` would
+  delete it, also while it records.
 
 ## Tests
 

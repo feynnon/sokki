@@ -1250,7 +1250,13 @@
       "citeListen": "듣기",
       "citeStop": "중지",
       "citeShow": "녹취록에서 보기",
-      "citeAt": "{{time}}에 한 말"
+      "citeAt": "{{time}}에 한 말",
+      "playFrom": "{{time}}부터 듣기",
+      "playStop": "정지",
+      "keepAudio": "이 회의 녹음 보관",
+      "keepAudioHintNow": "보관하지 않으면 Sokki가 처리 후 삭제합니다.",
+      "keepAudioHintDays": "보관하지 않으면 Sokki가 {{count}}일 후 삭제합니다.",
+      "keepAudioKept": "회의를 삭제할 때까지 남아 있습니다."
     },
     "phone": {
       "title": "휴대폰",
@@ -1730,5 +1736,60 @@
     "undo": "실행 취소",
     "itsYou": "나",
     "create": "추가"
+  },
+  "search": {
+    "title": "검색",
+    "description": "회의, 내 메모와 받아쓰기. 모든 것이 이 Mac에 남습니다.",
+    "placeholder": "단어, 이름, 누군가 한 말",
+    "kind": "검색 대상",
+    "view": "보기",
+    "kinds": {
+      "all": "전체",
+      "meeting": "회의",
+      "notes": "메모",
+      "dictation": "받아쓰기",
+      "oneDictation": "받아쓰기"
+    },
+    "dictationIn": "{{app}}에서 받아쓰기",
+    "range": {
+      "all": "전체 기간",
+      "week": "최근 7일",
+      "month": "최근 한 달",
+      "year": "최근 1년"
+    },
+    "anyone": "모든 사람",
+    "me": "나",
+    "passages": "구절",
+    "thread": "흐름",
+    "failed": "검색이 아직 준비되지 않았습니다. Sokki가 회의를 읽는 중입니다.",
+    "openHint": "열기",
+    "moveHint": "이동",
+    "introWords": "몇 단어를 입력하세요. 각 결과는 그 말이 나온 구절이며, 앞뒤 문장도 함께 보여 줍니다.",
+    "introThread": "흐름은 한 주제를 처음 언급된 때부터 결정까지 여러 회의에 걸쳐 따라갑니다.",
+    "count_one": "구절 1개",
+    "count_other": "구절 {{count}}개",
+    "countMore": "구절 {{n}}개, 상위 {{shown}}개 표시",
+    "none": "찾은 결과가 없습니다.",
+    "noneTip": "단어를 줄이거나 다른 단어로 해 보세요.",
+    "relax": {
+      "person": "모든 사람: {{n}}",
+      "date": "전체 기간: {{n}}",
+      "kind": "전체: {{n}}"
+    },
+    "untitled": "제목 없는 회의",
+    "ownNotes": "내 메모 · {{title}}",
+    "approx": "시간은 대략",
+    "approxTip": "이 오래된 회의는 대략적인 시간만 있어서, 이동 위치가 구절 근처가 됩니다.",
+    "open": "열기",
+    "threadCount_one": "회의 1개, {{from}}",
+    "threadCount_other": "회의 {{count}}개, {{from}}~{{to}}",
+    "roles": {
+      "first": "첫 언급",
+      "mention": "언급됨",
+      "decision": "결정됨",
+      "task": "할 일"
+    },
+    "pointer": "단어로 찾음",
+    "pointerTip": "Sokki가 결정의 단어를 맞춰 이 구절을 찾았습니다. 믿기 전에 확인하세요."
   }
 }

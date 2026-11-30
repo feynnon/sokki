@@ -1250,7 +1250,13 @@
       "citeListen": "Lyt",
       "citeStop": "Stop",
       "citeShow": "Vis i transskriptionen",
-      "citeAt": "Sagt ved {{time}}"
+      "citeAt": "Sagt ved {{time}}",
+      "playFrom": "Lyt fra {{time}}",
+      "playStop": "Stop",
+      "keepAudio": "Behold optagelsen af dette møde",
+      "keepAudioHintNow": "Ellers sletter Sokki den efter behandlingen.",
+      "keepAudioHintDays": "Ellers sletter Sokki den efter {{count}} dage.",
+      "keepAudioKept": "Gemmes, til du sletter mødet."
     },
     "phone": {
       "title": "Telefon",
@@ -1730,5 +1736,60 @@
     "undo": "Fortryd",
     "itsYou": "dig",
     "create": "Tilføj"
+  },
+  "search": {
+    "title": "Søg",
+    "description": "Møder, dine egne noter og diktater. Alt bliver på denne Mac.",
+    "placeholder": "Et ord, et navn, noget der blev sagt",
+    "kind": "Hvor der søges",
+    "view": "Visning",
+    "kinds": {
+      "all": "Alt",
+      "meeting": "Møder",
+      "notes": "Noter",
+      "dictation": "Diktater",
+      "oneDictation": "Diktat"
+    },
+    "dictationIn": "Diktat i {{app}}",
+    "range": {
+      "all": "Når som helst",
+      "week": "Seneste 7 dage",
+      "month": "Seneste måned",
+      "year": "Seneste år"
+    },
+    "anyone": "Alle",
+    "me": "Dig",
+    "passages": "Passager",
+    "thread": "Tråd",
+    "failed": "Søgningen er ikke klar endnu: Sokki læser stadig dine møder.",
+    "openHint": "åbn",
+    "moveHint": "flyt",
+    "introWords": "Skriv et par ord. Hvert resultat er passagen, hvor det blev sagt, med sætningen før og efter.",
+    "introThread": "Tråd følger ét emne på tværs af møder, fra første omtale til det, der blev besluttet.",
+    "count_one": "Én passage",
+    "count_other": "{{count}} passager",
+    "countMore": "{{n}} passager, de bedste {{shown}} her",
+    "none": "Intet fundet.",
+    "noneTip": "Prøv færre ord eller et andet ord for det.",
+    "relax": {
+      "person": "Alle: {{n}}",
+      "date": "Når som helst: {{n}}",
+      "kind": "I alt: {{n}}"
+    },
+    "untitled": "Møde uden titel",
+    "ownNotes": "Egne noter · {{title}}",
+    "approx": "tid ca.",
+    "approxTip": "Dette ældre møde har kun omtrentlige tider, så springet lander tæt på passagen.",
+    "open": "Åbn",
+    "threadCount_one": "Ét møde, {{from}}",
+    "threadCount_other": "{{count}} møder, {{from}} til {{to}}",
+    "roles": {
+      "first": "Første omtale",
+      "mention": "Nævnt",
+      "decision": "Besluttet",
+      "task": "Opgave"
+    },
+    "pointer": "fundet via ordene",
+    "pointerTip": "Sokki fandt denne passage ved at matche ordene i beslutningen. Tjek den, før du stoler på den."
   }
 }

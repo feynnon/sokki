@@ -1250,7 +1250,13 @@
       "citeListen": "聞く",
       "citeStop": "停止",
       "citeShow": "文字起こしで表示",
-      "citeAt": "{{time}} の発言"
+      "citeAt": "{{time}} の発言",
+      "playFrom": "{{time}} から聞く",
+      "playStop": "停止",
+      "keepAudio": "この会議の録音を残す",
+      "keepAudioHintNow": "残さない場合、Sokki は処理後に削除します。",
+      "keepAudioHintDays": "残さない場合、Sokki は {{count}} 日後に削除します。",
+      "keepAudioKept": "会議を削除するまで残ります。"
     },
     "phone": {
       "title": "スマートフォン",
@@ -1730,5 +1736,60 @@
     "undo": "元に戻す",
     "itsYou": "あなた",
     "create": "追加"
+  },
+  "search": {
+    "title": "検索",
+    "description": "ミーティング、自分のメモ、音声入力。すべてこの Mac に残ります。",
+    "placeholder": "言葉、名前、話されたこと",
+    "kind": "検索対象",
+    "view": "表示",
+    "kinds": {
+      "all": "すべて",
+      "meeting": "ミーティング",
+      "notes": "メモ",
+      "dictation": "音声入力",
+      "oneDictation": "音声入力"
+    },
+    "dictationIn": "{{app}} での音声入力",
+    "range": {
+      "all": "すべての期間",
+      "week": "過去 7 日間",
+      "month": "過去 1 か月",
+      "year": "過去 1 年"
+    },
+    "anyone": "全員",
+    "me": "あなた",
+    "passages": "該当箇所",
+    "thread": "流れ",
+    "failed": "検索はまだ準備中です：Sokki がミーティングを読み込んでいます。",
+    "openHint": "開く",
+    "moveHint": "移動",
+    "introWords": "いくつか言葉を入力してください。結果はそれが話された箇所で、前後の文も表示されます。",
+    "introThread": "流れは、1 つのトピックを最初の言及から決定まで、複数のミーティングをまたいで追います。",
+    "count_one": "1 件の箇所",
+    "count_other": "{{count}} 件の箇所",
+    "countMore": "{{n}} 件中、上位 {{shown}} 件を表示",
+    "none": "見つかりませんでした。",
+    "noneTip": "言葉を減らすか、別の言葉で試してください。",
+    "relax": {
+      "person": "全員: {{n}}",
+      "date": "すべての期間: {{n}}",
+      "kind": "すべて: {{n}}"
+    },
+    "untitled": "無題のミーティング",
+    "ownNotes": "自分のメモ · {{title}}",
+    "approx": "時刻はおおよそ",
+    "approxTip": "この古いミーティングにはおおよその時刻しかないため、ジャンプ先は該当箇所の近くになります。",
+    "open": "開く",
+    "threadCount_one": "1 件のミーティング、{{from}}",
+    "threadCount_other": "{{count}} 件のミーティング、{{from}}〜{{to}}",
+    "roles": {
+      "first": "最初の言及",
+      "mention": "言及",
+      "decision": "決定",
+      "task": "タスク"
+    },
+    "pointer": "言葉で検出",
+    "pointerTip": "Sokki は決定の言葉を照合してこの箇所を見つけました。頼る前に確認してください。"
   }
 }

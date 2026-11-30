@@ -23,8 +23,12 @@ import {
   ReaderToolbar,
   SummaryView,
   TranscriptView,
+  lineAt,
+  parseTranscriptLine,
+  stampSeconds,
   useMeetingNote,
 } from "./MeetingDetails";
+import { KeepRecording, PlayFrom } from "./PlayFrom";
 import {
   byDay,
   dayHeader,
@@ -711,6 +715,7 @@ const Reader: React.FC<{
               <div className="mt-1 text-[13px] text-ink-3">{meta}</div>
             </div>
             {rec && record.sample && <LiveTranscript record={record} />}
+            <KeepRecording record={record} onChanged={onChanged} />
             <SpeakerChips record={record} onDone={onChanged} />
             {!rec && <StatusLine record={record} />}
             <Warnings record={record} />
@@ -836,6 +841,23 @@ const NoteViews: React.FC<{
     setView(pick());
     setFocus(null);
   }, [record.id, hasNotes]);
+  // A search result opened this meeting at a moment (the transcript
+  // there), or at its own notes or summary.
+  const jump = useMeetingStore((s) => s.jump);
+  useEffect(() => {
+    if (!jump || jump.id !== record.id) return;
+    const to = jump.view ?? "transcript";
+    const line =
+      jump.startMs === null || to !== "transcript"
+        ? null
+        : lineAt(parts.transcript, jump.startMs / 1000);
+    setFocus(line === null ? null : [line]);
+    setView(to);
+    useMeetingStore.getState().clearJump();
+  }, [jump, record.id, parts.transcript]);
+  const focusLine =
+    focus?.length &&
+    parseTranscriptLine(parts.transcript.split("\n")[Math.min(...focus)] ?? "");
   const cites = {
     meetingId: record.id,
     cites: parts.cites ?? [],
@@ -868,6 +890,13 @@ const NoteViews: React.FC<{
             {t("meetings.details.noSummary")}
           </p>
         ))}
+      {view === "transcript" && focusLine && !record.audio_deleted && (
+        <PlayFrom
+          className="self-start"
+          meetingId={record.id}
+          startS={stampSeconds(focusLine.stamp)}
+        />
+      )}
       {view === "transcript" && (
         <TranscriptView text={parts.transcript} focus={focus} />
       )}

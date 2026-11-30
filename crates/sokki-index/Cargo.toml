@@ -8,6 +8,8 @@ description = "Sokki's search index: one SQLite file derived from the meeting no
 [features]
 # Made-up meetings and dictations for tests and demos (fixtures.rs).
 fixtures = []
+# Type definitions for the app's TypeScript bindings (src-tauri).
+specta = ["dep:specta"]
 
 [[example]]
 name = "make_fixture"
@@ -28,4 +30,5 @@ serde_json = "1"
 # Cargo links one SQLite. Bundled: FTS5 with the trigram tokenizer and
 # FTS5 secure-delete need SQLite 3.42 or newer, whatever the OS ships.
 rusqlite = { version = "0.37", features = ["bundled"] }
+specta = { version = "=2.0.0-rc.22", features = ["derive"], optional = true }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }

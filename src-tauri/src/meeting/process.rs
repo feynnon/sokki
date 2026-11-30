@@ -284,7 +284,9 @@ fn process(
     }
 
     // Audio retention.
-    let delete_audio = settings.keep_audio_days == 0;
+    // Read now, not at the start: the switch can flip while it processes.
+    let keep = store.get(id).is_some_and(|r| r.keep_audio);
+    let delete_audio = settings.keep_audio_days == 0 && !keep;
     if delete_audio {
         for f in [MIC_FILE, SYSTEM_FILE] {
             let _ = std::fs::remove_file(dir.join(f));
@@ -664,7 +666,7 @@ pub fn apply_retention(app: &AppHandle) {
         let old = chrono::DateTime::parse_from_rfc3339(&r.started_at)
             .map(|t| t < cutoff)
             .unwrap_or(false);
-        if old && !r.audio_deleted && r.status == MeetingStatus::Done {
+        if old && !r.audio_deleted && !r.keep_audio && r.status == MeetingStatus::Done {
             let dir = store.audio_dir(&r.id);
             for f in [MIC_FILE, SYSTEM_FILE] {
                 let _ = std::fs::remove_file(dir.join(f));
@@ -988,6 +990,7 @@ mod tests {
             warnings: Vec::new(),
             summary_missing: None,
             audio_deleted: false,
+            keep_audio: false,
             online: None,
             title_by_hand: false,
             title_provisional: false,

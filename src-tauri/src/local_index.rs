@@ -10,7 +10,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Mutex;
 use tauri::{AppHandle, Manager};
 
-fn paths(app: &AppHandle) -> Option<sokki_index::Paths> {
+pub(crate) fn paths(app: &AppHandle) -> Option<sokki_index::Paths> {
     let data = app.path().app_data_dir().ok()?;
     let user_name = crate::settings::get_settings(app)
         .meetings

@@ -65,6 +65,10 @@
 #   CALL_SPEAKERS=spans.json scripts/test-meeting.sh ... # who spoke when, as Meet's captions
 #                                                     # would show it (speaker-names), for a
 #                                                     # made-up call in Chrome
+#   NOT_A_SPEAKER="Speaker 3" UNDO=1 scripts/test-meeting.sh ...
+#                                                     # "Kein Sprecher" for Speaker 3 after the
+#                                                     # naming, then "Rückgängig"; logs speakers
+#                                                     # and transcript lines after each
 #   NAME_SPEAKER="Speaker 2=Lena Vogt" CONSENT=1 scripts/test-meeting.sh ...
 #   NAME_SPEAKER="Speaker 2=Lena Vogt <lena@example.com>;Speaker 3=Jonas Weber" \
 #     MAIL_DRY=1 scripts/test-meeting.sh ...         # name several (with addresses), then press
@@ -226,6 +230,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${NO_LIVE:+--env SOKKI_TEST_NO_LIVE=1} ${SYSTEM_DELAY:+--env SOKKI_TEST_SYSTEM_DELAY_S=$SYSTEM_DELAY} \
   ${DEAD_AT:+--env SOKKI_TEST_SYSTEM_DEAD_AT_S=$DEAD_AT} ${OUTPUT_CHANGE_AT:+--env SOKKI_TEST_OUTPUT_CHANGE_AT_S=$OUTPUT_CHANGE_AT} \
   ${SECOND_S:+--env SOKKI_TEST_SECOND_S="$SECOND_S"} ${GAP_S:+--env SOKKI_TEST_GAP_S="$GAP_S"} \
+  ${NOT_A_SPEAKER:+--env SOKKI_TEST_NOT_A_SPEAKER="$NOT_A_SPEAKER"} ${UNDO:+--env SOKKI_TEST_UNDO=1} \
   ${NO_YIELD:+--env SOKKI_TEST_NO_YIELD=1} ${TITLE_AFTER:+--env SOKKI_TEST_TITLE_AFTER_S="$TITLE_AFTER"} \
   ${CHAT:+--env SOKKI_TEST_CALL="$CHAT"} ${SLACK:+--env SOKKI_TEST_CALL=slack --env SOKKI_SLACK_CLIENT_ID="$SLACK_ID"} ${SLACK_THREAD:+--env SOKKI_TEST_SLACK_THREAD="$SLACK_THREAD"} ${SLACK_API:+--env SOKKI_TEST_SLACK_API="$SLACK_API"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \

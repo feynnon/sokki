@@ -556,6 +556,9 @@ fn rename_in(
                 *s = to.trim().to_string();
             }
         }
+        // Someone who already spoke here: one speaker, one chip.
+        let mut seen = std::collections::HashSet::new();
+        r.speakers.retain(|s| seen.insert(s.clone()));
     })?;
     super::emit_changed(app, id);
     Ok(embedding)
@@ -809,6 +812,10 @@ fn keep_for_undo(app: &AppHandle, store: &MeetingStore, id: &str) -> Result<()> 
         Ok(())
     };
     copy(&dir.join(process::SPEAKERS_FILE), "speakers.json")?;
+    copy(
+        &dir.join(meeting_core::note::SEGMENTS_FILE),
+        "segments.jsonl",
+    )?;
     if let Some(note) = r.note_path.as_deref() {
         copy(Path::new(note), "note.md")?;
     }
@@ -918,6 +925,10 @@ pub fn undo_naming(app: &AppHandle, id: &str, speaker: &str, _name: &str) -> Res
         Ok(())
     };
     back("speakers.json", &dir.join(process::SPEAKERS_FILE))?;
+    back(
+        "segments.jsonl",
+        &dir.join(meeting_core::note::SEGMENTS_FILE),
+    )?;
     if let Some(note) = r.note_path.as_deref() {
         back("note.md", Path::new(note))?;
     }
@@ -925,6 +936,42 @@ pub fn undo_naming(app: &AppHandle, id: &str, speaker: &str, _name: &str) -> Res
     store.update(id, |r| r.speakers = speakers)?;
     let _ = std::fs::remove_dir_all(&undo);
     log::info!("Meeting {id}: a naming was undone");
+    super::emit_changed(app, id);
+    crate::local_index::refresh(app);
+    Ok(())
+}
+
+/// Speaker `speaker` of meeting `id` is no person ("Kein Sprecher"): the
+/// call's echo from the Mac's speakers, or noise. Their lines leave the
+/// transcript, the speaker leaves the meeting, and a voice sample learned
+/// from them leaves the profile it went into. "Rückgängig" ([`undo_naming`])
+/// puts everything back. The summary stays as written: rewriting it would
+/// send the notes again.
+pub fn not_a_speaker(app: &AppHandle, id: &str, speaker: &str) -> Result<()> {
+    let _naming = naming();
+    let store = store(app);
+    let r = store
+        .get(id)
+        .filter(processed)
+        .context("Meeting not found")?;
+    if !r.speakers.iter().any(|s| s == speaker) {
+        bail!("No speaker {speaker} in this meeting");
+    }
+    if r.speakers.len() < 2 {
+        bail!("The only speaker of a meeting stays.");
+    }
+    keep_for_undo(app, &store, id)?;
+    let dir = store.audio_dir(id);
+    let note = r.note_path.as_deref().map(Path::new);
+    let voice = sokki_engine::speakers::drop(&dir, note, speaker)?;
+    store.update(id, |r| r.speakers.retain(|s| s != speaker))?;
+    let forgotten = match (voice, process::voice_profiles(app)) {
+        (Some(v), Some(mut p)) => p.remove_sample(&v)?,
+        _ => 0,
+    };
+    log::info!(
+        "Meeting {id}: a speaker was marked as no person; {forgotten} learned sample(s) removed"
+    );
     super::emit_changed(app, id);
     crate::local_index::refresh(app);
     Ok(())
@@ -1120,7 +1167,10 @@ pub fn enrich_meetings(app: &AppHandle) -> Enriched {
             out.events += 1;
         }
         let _ = invitees(&store, &r);
-        if !process::load_speakers(&dir).iter().any(|s| is_placeholder(&s.name)) {
+        if !process::load_speakers(&dir)
+            .iter()
+            .any(|s| is_placeholder(&s.name))
+        {
             continue;
         }
         let _naming = naming();
@@ -1137,7 +1187,10 @@ pub fn enrich_meetings(app: &AppHandle) -> Enriched {
                 files.push(std::path::PathBuf::from(note));
             }
             if let Err(e) = backup_files(b, &files) {
-                log::warn!("Meeting {}: no backup, speakers left as they are: {e:#}", r.id);
+                log::warn!(
+                    "Meeting {}: no backup, speakers left as they are: {e:#}",
+                    r.id
+                );
                 continue;
             }
         }
@@ -1164,14 +1217,21 @@ pub fn enrich_meetings(app: &AppHandle) -> Enriched {
         out.changed.push(r.id.clone());
     }
     if let Some(b) = backups.as_ref().filter(|b| b.is_dir()) {
-        if std::fs::read_dir(b).map(|mut d| d.next().is_none()).unwrap_or(false) {
+        if std::fs::read_dir(b)
+            .map(|mut d| d.next().is_none())
+            .unwrap_or(false)
+        {
             let _ = std::fs::remove_dir(b);
         }
     }
     if !out.changed.is_empty() {
         crate::local_index::refresh(app);
         for id in &out.changed {
-            crate::hooks::meeting_event(app, sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED, id);
+            crate::hooks::meeting_event(
+                app,
+                sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED,
+                id,
+            );
         }
     } else if out.events > 0 {
         crate::local_index::refresh(app);

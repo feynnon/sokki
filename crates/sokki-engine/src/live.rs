@@ -14,7 +14,7 @@
 //! (a failed piece, a late system track, a mismatch at the end), the
 //! affected turns are simply transcribed after the call as before.
 
-use meeting_core::aec::EchoCanceller;
+use meeting_core::aec::{EchoCanceller, LEAD};
 use meeting_core::live::{place_words, CutConfig, Piece, PieceCutter, TextCache};
 use meeting_core::pipeline::PipelineConfig;
 use meeting_core::stitch::{StitchConfig, Stitcher};
@@ -708,7 +708,8 @@ impl Worker {
             (System::Decided, Some(from)) if self.aec.is_some() => {
                 // Whole frames from `from` on, each with its system frame.
                 let frame = EchoCanceller::FRAME;
-                let ref_end = self.reference_at + self.reference.len();
+                // Each mic frame needs the system audio `LEAD` after it.
+                let ref_end = (self.reference_at + self.reference.len()).saturating_sub(LEAD);
                 let raw_end = from.max(self.mic_done).min(have);
                 let filtered = ref_end.min(have).saturating_sub(raw_end.max(from)) / frame * frame;
                 if raw_end < from { raw_end } else { raw_end + filtered }
@@ -736,7 +737,7 @@ impl Worker {
             debug_assert!(end || whole == rest, "filtered in whole frames");
             for (k, m) in mic[skip..skip + whole].chunks_mut(frame).enumerate() {
                 let i = at + skip + k * frame; // mic sample index
-                let r = i
+                let r = (i + LEAD)
                     .checked_sub(self.reference_at)
                     .and_then(|o| self.reference.get(o..o + frame));
                 aec.process_frame(m, r);

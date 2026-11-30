@@ -22,6 +22,9 @@ Scenarios:
   four_remote    four speakers on the system track, none on the mic (notes
                  to named speakers: two with an address, one without, one unnamed)
   silence        ten seconds of faint noise on the mic track
+  call_echo_ahead  a laptop call whose speaker echo runs 60 ms AHEAD of the
+                 system track, as after a microphone restart (30 Nov 2026:
+                 the echo stayed in as an extra mic "speaker")
   demo_en        an English laptop call for demos: me on mic, two remote
                  speakers on system audio, speaker echo on the mic
 """
@@ -250,11 +253,44 @@ def scenario_silence():
     save("silence", {"mic": np.zeros(total, dtype=np.float32)}, [], total)
 
 
+def scenario_call_echo_ahead():
+    """Like call_tracks, longer, and the echo 60 ms ahead of its source."""
+    lines = [
+        ("system", "R1", EDDY, "Guten Morgen zusammen. Wir gehen heute die drei offenen Punkte vom Umzug durch."),
+        ("system", "R2", FLO, "Gerne. Bei den Kartons sind wir fast fertig, es fehlen noch die Bücher aus dem Keller."),
+        ("mic", "Me", ANNA, "Die Bücher packe ich am Samstag, wenn jemand den Transporter holt."),
+        ("system", "R1", EDDY, "Den Transporter kann ich am Freitagabend abholen, die Werkstatt hat bis sieben offen."),
+        ("system", "R2", FLO, "Dann brauchen wir noch Decken, damit der Schrank keine Kratzer bekommt."),
+        ("system", "R1", EDDY, "Decken habe ich zwei, die bringe ich mit. Wer kümmert sich um das Halteverbot vor dem Haus?"),
+        ("system", "R2", FLO, "Das Schild habe ich beim Ordnungsamt beantragt, es steht ab Freitag früh."),
+        ("mic", "Me", ANNA, "Super. Dann fehlt nur noch die Frage, wer am Sonntag beim Aufbauen hilft."),
+        ("system", "R1", EDDY, "Ich kann bis mittags, danach habe ich den Geburtstag meiner Schwester."),
+        ("system", "R2", FLO, "Ich bleibe den ganzen Tag. Wir sollten mit der Küche anfangen, die dauert am längsten."),
+        ("system", "R1", EDDY, "Einverstanden. Und die Lampen hängen wir erst am Abend auf, wenn die Möbel stehen."),
+        ("system", "R2", FLO, "Für das Mittagessen bestelle ich Pizza, das ist am einfachsten mit vollen Händen."),
+        ("mic", "Me", ANNA, "Klingt gut. Ich schreibe die Aufgaben nachher in die Gruppe."),
+        ("system", "R1", EDDY, "Danke dir. Dann bis Freitag, und meldet euch, wenn etwas dazwischenkommt."),
+    ]
+    turns = [(t, s, v, "de", x, None) for t, s, v, x in lines]
+    tracks, truth, total = place(turns, lead_s=1.0)
+    # The mic hears the laptop speakers, -16 dB, but 60 ms before the
+    # system track has it: the mic file lost a restart's worth of samples.
+    # No room reflections, which would put some echo behind its source.
+    ahead = int(0.06 * SR)
+    leak = np.zeros_like(tracks["system"])
+    leak[:-ahead] = tracks["system"][ahead:]
+    leak = 0.16 * ffmpeg_filter(leak, "lowpass=f=6000")
+    tracks["mic"] = add_noise(tracks["mic"] + leak, 0.0005)
+    save("call_echo_ahead", tracks, truth, total,
+         extra={"note": "mic holds the system track's echo, 60 ms ahead of it"})
+
+
 SCENARIOS = {
     "de_two": scenario_de_two,
     "de_en_mixed": scenario_de_en_mixed,
     "phone_speaker": scenario_phone_speaker,
     "call_tracks": scenario_call_tracks,
+    "call_echo_ahead": scenario_call_echo_ahead,
     "demo_en": scenario_demo_en,
     "three_remote": scenario_three_remote,
     "four_remote": scenario_four_remote,

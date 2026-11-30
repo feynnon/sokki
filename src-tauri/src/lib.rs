@@ -1024,6 +1024,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::person_emails,
             commands::meeting::learn_voice_sample,
             commands::meeting::undo_naming,
+            commands::meeting::not_a_speaker,
             commands::meeting::set_person_emails,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,

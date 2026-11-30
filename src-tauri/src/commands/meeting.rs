@@ -509,11 +509,9 @@ pub async fn google_calendar_connect(app: AppHandle) -> Result<String, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn google_calendar_disconnect(app: AppHandle, email: String) -> Result<(), String> {
-    tokio::task::spawn_blocking(move || {
-        crate::meeting::gcal_account::disconnect(&app, &email)
-    })
-    .await
-    .map_err(|e| e.to_string())?
+    tokio::task::spawn_blocking(move || crate::meeting::gcal_account::disconnect(&app, &email))
+        .await
+        .map_err(|e| e.to_string())?
 }
 
 /// Revokes Sokki's access at Google and forgets the token.
@@ -1141,6 +1139,18 @@ pub async fn undo_naming(
         .map_err(|e| format!("{e:#}"))
 }
 
+/// Speaker `speaker` of meeting `id` is no person (the call's echo, noise):
+/// their lines leave the transcript. `undo_naming` puts them back.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::voices::not_a_speaker(&app, &id, &speaker))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
 /// A person's email addresses (empty when Sokki knows none).
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -1505,6 +1515,13 @@ pub async fn learn_voice_sample(
 #[tauri::command]
 #[specta::specta]
 pub async fn undo_naming(_id: String, _speaker: String, _name: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn not_a_speaker(_id: String, _speaker: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

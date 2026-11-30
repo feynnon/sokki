@@ -82,7 +82,7 @@ test("a split voice given to Lea: merged, learned, and undone", async ({
     name: "Lea Brandt",
   });
   await expect(
-    page.getByText("Speaker 3 gehört jetzt zu Lea Brandt."),
+    page.getByText("Speaker 3 mit Lea Brandt zusammengeführt."),
   ).toBeVisible();
   await expect(page.getByText("Stimme dazugelernt.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Speaker 3" })).toHaveCount(0);

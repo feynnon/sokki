@@ -304,6 +304,24 @@ impl VoiceProfiles {
         Ok(n)
     }
 
+    /// Removes every stored sample that is `embedding` (cosine ≥ 0.999),
+    /// from whoever holds it: a "speaker" marked as no person was learned
+    /// as a voice before (30 Nov 2026: the call's echo, learned as a person
+    /// when it was given their name). Returns how many went; saves if any.
+    pub fn remove_sample(&mut self, embedding: &[f32]) -> Result<usize> {
+        let mut n = 0;
+        for p in &mut self.profiles {
+            let before = p.embeddings.len();
+            p.embeddings
+                .retain(|e| e.len() != embedding.len() || cosine(e, embedding) < 0.999);
+            n += before - p.embeddings.len();
+        }
+        if n > 0 {
+            self.save()?;
+        }
+        Ok(n)
+    }
+
     /// Removes `name`. Returns whether it existed. Saves when it did.
     pub fn remove(&mut self, name: &str) -> Result<bool> {
         let before = self.profiles.len();
@@ -390,6 +408,19 @@ mod tests {
         let p = VoiceProfiles::open(tmp_path("missing")).unwrap();
         assert!(p.names().is_empty());
         assert_eq!(p.identify(&[1.0, 0.0]), None);
+    }
+
+    #[test]
+    fn a_sample_marked_as_no_person_leaves_the_profile() {
+        let path = tmp_path("remove-sample");
+        let mut p = VoiceProfiles::open(&path).unwrap();
+        p.enroll("Mara", &[1.0, 0.0, 0.0]).unwrap();
+        p.enroll("Mara", &[0.0, 2.0, 0.0]).unwrap(); // the echo, learned
+        assert_eq!(p.remove_sample(&[0.0, 1.0, 0.0]).unwrap(), 1);
+        let back = VoiceProfiles::open(&path).unwrap();
+        assert_eq!(back.person("Mara").unwrap().embeddings.len(), 1);
+        assert_eq!(p.remove_sample(&[0.0, 0.0, 1.0]).unwrap(), 0);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[test]

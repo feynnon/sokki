@@ -129,7 +129,8 @@ export const SpeakerChips: React.FC<{
   return (
     <div ref={box} className="flex flex-col gap-2 relative">
       <div className="flex flex-wrap gap-1.5">
-        {record.speakers.map((sp) => {
+        {/* A name given twice in a meeting before 0.2.68 is one chip. */}
+        {[...new Set(record.speakers)].map((sp) => {
           const shown = given[sp] ?? sp;
           const p = proposals.find((x) => x.speaker === sp);
           const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;

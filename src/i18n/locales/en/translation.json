@@ -1731,7 +1731,7 @@
     "namePlaceholder": "Type a name …",
     "alsoHere": "speaks here too",
     "keptOnClose": "Enter, Esc or a click outside keeps it.",
-    "merged": "{{from}} is now {{to}}.",
+    "merged": "Merged {{from}} with {{to}}.",
     "learned": "Voice learned.",
     "notLearnedCloser": "Sounds more like {{name}}: not learned.",
     "notLearnedShort": "Too short to learn from.",

@@ -78,9 +78,54 @@ pub fn rename(
             s.name = to.to_string();
         }
     }
+    let speakers = join_same_names(speakers);
     std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers)?)?;
     meeting_core::note::rename_in_segment_lines(dir, from, to)?;
     Ok(embedding)
+}
+
+/// Takes speaker `who` out of a meeting: the note's transcript lines, the
+/// speakers file and the sidecar. Returns the speaker's voice, so the host
+/// can forget it where it was learned.
+pub fn drop(dir: &Path, note: Option<&Path>, who: &str) -> anyhow::Result<Option<Vec<f32>>> {
+    use anyhow::Context;
+    if let Some(path) = note {
+        let md =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
+        let out = meeting_core::note::drop_speaker_in_markdown(&md, who);
+        std::fs::write(path, out).with_context(|| format!("saving {}", path.display()))?;
+    }
+    let mut speakers = load(dir);
+    let embedding = speakers
+        .iter()
+        .find(|s| s.name == who)
+        .and_then(|s| s.embedding.clone());
+    speakers.retain(|s| s.name != who);
+    std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers)?)?;
+    meeting_core::note::drop_in_segment_lines(dir, who)?;
+    Ok(embedding)
+}
+
+/// Speakers with the same name are one speaker: Robin gave a second
+/// speaker of a meeting the name of someone who already spoke (30 Nov 2026)
+/// and saw two chips with that name. The one with the most speech keeps its
+/// voice and track; the speech time is the sum.
+pub fn join_same_names(speakers: Vec<SavedSpeaker>) -> Vec<SavedSpeaker> {
+    let mut out: Vec<SavedSpeaker> = Vec::with_capacity(speakers.len());
+    for s in speakers {
+        let Some(kept) = out.iter_mut().find(|k| k.name == s.name) else {
+            out.push(s);
+            continue;
+        };
+        let (a, b) = (kept.speech_s.unwrap_or(0.0), s.speech_s.unwrap_or(0.0));
+        let total = (kept.speech_s.is_some() || s.speech_s.is_some()).then_some(a + b);
+        if b > a || (kept.embedding.is_none() && s.embedding.is_some()) {
+            kept.embedding = s.embedding;
+            kept.track = s.track;
+        }
+        kept.speech_s = total;
+    }
+    out
 }
 
 /// Whether a name is still a placeholder ("Speaker 2", "Sprecher 3").
@@ -95,6 +140,73 @@ pub fn is_placeholder(name: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn saved(name: &str, e: f32, track: &str, speech: f64) -> SavedSpeaker {
+        SavedSpeaker {
+            name: name.into(),
+            embedding: Some(vec![e; 3]),
+            track: Some(track.into()),
+            speech_s: Some(speech),
+        }
+    }
+
+    #[test]
+    fn naming_a_speaker_after_someone_who_spoke_leaves_one_speaker() {
+        let dir = std::env::temp_dir().join(format!("sokki-join-names-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let before = vec![
+            saved("Mara Lind", 1.0, "system", 1442.0),
+            saved("Jonas Berg", 2.0, "mic", 466.0),
+            saved("Speaker 2", 3.0, "mic", 594.0),
+        ];
+        std::fs::write(
+            dir.join(SPEAKERS_FILE),
+            serde_json::to_string(&before).unwrap(),
+        )
+        .unwrap();
+        rename(&dir, None, "Speaker 2", "Mara Lind").unwrap();
+        let after = load(&dir);
+        let _ = std::fs::remove_dir_all(&dir);
+        assert_eq!(after.len(), 2, "{after:?}");
+        let mara = after.iter().find(|s| s.name == "Mara Lind").unwrap();
+        assert_eq!(mara.speech_s, Some(1442.0 + 594.0));
+        // The longer one's voice and track.
+        assert_eq!(mara.embedding, Some(vec![1.0; 3]));
+        assert_eq!(mara.track.as_deref(), Some("system"));
+    }
+
+    #[test]
+    fn a_speaker_that_is_no_person_leaves_speakers_note_and_segments() {
+        let dir = std::env::temp_dir().join(format!("sokki-drop-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let speakers = vec![
+            saved("Jonas Berg", 2.0, "mic", 466.0),
+            saved("Speaker 2", 3.0, "mic", 594.0),
+        ];
+        std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers).unwrap()).unwrap();
+        let line = |who: &str, at: u64| {
+            format!(
+                "{{\"start_ms\":{at},\"end_ms\":{},\"track\":\"mic\",\"speaker_id\":\"s1\",\"speaker\":\"{who}\"}}\n",
+                at + 900
+            )
+        };
+        let segs = dir.join(meeting_core::note::SEGMENTS_FILE);
+        std::fs::write(&segs, line("Jonas Berg", 0) + &line("Speaker 2", 1000)).unwrap();
+        let note = dir.join("note.md");
+        std::fs::write(
+            &note,
+            "## Transkript\n\n**[00:00] Jonas Berg:** Hallo.\n\n**[00:01] Speaker 2:** allo\n",
+        )
+        .unwrap();
+        let voice = drop(&dir, Some(&note), "Speaker 2").unwrap();
+        assert_eq!(voice, Some(vec![3.0; 3]));
+        assert_eq!(load(&dir).len(), 1);
+        let segs = std::fs::read_to_string(&segs).unwrap();
+        assert!(segs.contains("Jonas Berg") && !segs.contains("Speaker 2"));
+        let note = std::fs::read_to_string(&note).unwrap();
+        assert!(note.contains("Hallo.") && !note.contains("Speaker 2"));
+        let _ = std::fs::remove_dir_all(&dir);
+    }
 
     #[test]
     fn placeholders() {

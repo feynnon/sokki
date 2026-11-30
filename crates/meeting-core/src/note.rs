@@ -1210,6 +1210,75 @@ pub fn rename_speaker_in_markdown(md: &str, from: &str, to: &str) -> String {
     out
 }
 
+/// Takes speaker `who` out of a note: their transcript lines and their
+/// entry in the participants. The summary stays as written (rewriting it
+/// would send the notes again). For a "speaker" that is no person: the
+/// echo of the call from the Mac's speakers, or noise (Robin, 30 Nov 2026).
+pub fn drop_speaker_in_markdown(md: &str, who: &str) -> String {
+    let mut out = String::with_capacity(md.len());
+    let mut in_frontmatter = false;
+    let mut skip_blank = false;
+    let header = |l: &str| {
+        l.starts_with("**[")
+            && l.split_once("] ")
+                .is_some_and(|(_, rest)| rest.starts_with(&format!("{who}:**")))
+    };
+    for (i, line) in md.split_inclusive('\n').enumerate() {
+        let bare = line.trim_end_matches('\n');
+        if i == 0 && bare == "---" {
+            in_frontmatter = true;
+            out.push_str(line);
+            continue;
+        }
+        if in_frontmatter {
+            if bare == "---" {
+                in_frontmatter = false;
+            } else if bare.trim_start() == format!("- {who}") {
+                continue;
+            }
+            out.push_str(line);
+            continue;
+        }
+        if header(bare) {
+            skip_blank = true;
+            continue;
+        }
+        if skip_blank && bare.trim().is_empty() {
+            skip_blank = false;
+            continue;
+        }
+        skip_blank = false;
+        out.push_str(line);
+    }
+    out
+}
+
+/// Takes speaker `who`'s lines out of `dir`'s [`SEGMENTS_FILE`], if there
+/// is one. Returns how many lines went.
+pub fn drop_in_segment_lines(dir: &Path, who: &str) -> Result<usize> {
+    let path = dir.join(SEGMENTS_FILE);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Ok(0);
+    };
+    let mut out = String::with_capacity(text.len());
+    let mut dropped = 0;
+    for raw in text.lines().filter(|l| !l.trim().is_empty()) {
+        match serde_json::from_str::<SegmentLine>(raw) {
+            Ok(line) if line.speaker == who => dropped += 1,
+            _ => {
+                out.push_str(raw);
+                out.push('\n');
+            }
+        }
+    }
+    if dropped > 0 {
+        let tmp = dir.join(format!("{SEGMENTS_FILE}.tmp"));
+        std::fs::write(&tmp, out).with_context(|| format!("writing {}", tmp.display()))?;
+        std::fs::rename(&tmp, &path)?;
+    }
+    Ok(dropped)
+}
+
 /// "Speaker 2", "Speaker 13", …
 fn is_generic_label(s: &str) -> bool {
     s.strip_prefix("Speaker ")
@@ -1265,6 +1334,17 @@ mod rename_tests {
         assert!(out.contains("**[00:03] Anna:**"));
         assert!(out.contains("Speaker 21"));
         assert!(!out.contains("Speaker 2:") && !out.contains("- Speaker 2\n"));
+    }
+
+    #[test]
+    fn a_speaker_that_is_no_person_leaves_the_transcript() {
+        let out = super::drop_speaker_in_markdown(NOTE, "Speaker 2");
+        assert!(!out.contains("**[00:03] Speaker 2:**"));
+        assert!(!out.contains("  - Speaker 2\n"));
+        // Everyone else stays, the summary as written.
+        assert!(out.contains("  - Speaker 21\n"));
+        assert!(out.contains("**[00:00] Ich:** Hallo.\n\n**[00:05] Speaker 21:** Moin.\n"));
+        assert!(out.contains("- Speaker 2 stellt"));
     }
 
     #[test]

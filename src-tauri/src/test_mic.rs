@@ -802,6 +802,37 @@ fn test_voices(app: &tauri::AppHandle, id: &str) {
             Err(e) => warn!("Test mode: naming {from} failed: {e:#}"),
         }
     }
+    // "Kein Sprecher" for one speaker, then "Rückgängig" with
+    // SOKKI_TEST_UNDO=1: logs the speakers and the transcript's line count
+    // after each (speaker-echo-2026-11.md).
+    if let Ok(junk) = std::env::var("SOKKI_TEST_NOT_A_SPEAKER") {
+        let lines = || {
+            store
+                .get(id)
+                .and_then(|r| r.note_path)
+                .and_then(|p| std::fs::read_to_string(p).ok())
+                .map_or(0, |md| md.lines().filter(|l| l.starts_with("**[")).count())
+        };
+        let before = lines();
+        match voices::not_a_speaker(app, id, &junk) {
+            Ok(()) => info!(
+                "Test mode: {junk} is no speaker; speakers {:?}, transcript lines {before} -> {}",
+                speakers(),
+                lines()
+            ),
+            Err(e) => warn!("Test mode: no speaker {junk} failed: {e:#}"),
+        }
+        if std::env::var_os("SOKKI_TEST_UNDO").is_some() {
+            match voices::undo_naming(app, id, &junk, "") {
+                Ok(()) => info!(
+                    "Test mode: undone; speakers {:?}, transcript lines {}",
+                    speakers(),
+                    lines()
+                ),
+                Err(e) => warn!("Test mode: undo failed: {e:#}"),
+            }
+        }
+    }
     // "Send to everyone" after naming, as a click would; with
     // SOKKI_TEST_MAIL_DRY the send only logs who would get the notes.
     if std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some() {

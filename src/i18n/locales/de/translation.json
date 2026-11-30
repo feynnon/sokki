@@ -1731,7 +1731,7 @@
     "namePlaceholder": "Name eingeben …",
     "alsoHere": "spricht auch hier",
     "keptOnClose": "Enter, Esc oder Klick daneben sichert.",
-    "merged": "{{from}} gehört jetzt zu {{to}}.",
+    "merged": "{{from}} mit {{to}} zusammengeführt.",
     "learned": "Stimme dazugelernt.",
     "notLearnedCloser": "Klingt eher wie {{name}}: nicht dazugelernt.",
     "notLearnedShort": "Zu kurz zum Dazulernen.",

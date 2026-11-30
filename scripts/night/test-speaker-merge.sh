@@ -129,6 +129,9 @@ lea_samples() {
   python3 -c "import json,sys; p=[x for x in json.load(open(sys.argv[1]))['profiles'] if x['name']=='Lea Brandt']; print(len(p[0]['embeddings']) if p else 0)" "$DATA/voice-profiles.json"
 }
 has_speaker3() { grep -q '"Speaker 3"' "$DATA/meetings/$MEETING/speakers.json"; }
+# Lea's entries in the meeting's speakers.json: one after the merge (two
+# chips with one name on 30 Nov 2026).
+lea_entries() { grep -o '"Lea Brandt"' "$DATA/meetings/$MEETING/speakers.json" | wc -l | tr -d ' '; }
 
 # Settings: onboarding done, English, the window shows, nothing reaches
 # outside the app (no mail, no detection, no updates, no tray).
@@ -181,10 +184,11 @@ else
   sleep 0.5
   "$ax" "$pid" click "speaks here too" 5 || fail "step 4: typing \"Lea\" does not offer Lea Brandt, who spoke here too"
 fi
-"$ax" "$pid" wait "Speaker 3 is now Lea Brandt." 10 || fail "step 4: no merge line under the chips"
+"$ax" "$pid" wait "Merged Speaker 3 with Lea Brandt." 10 || fail "step 4: no merge line under the chips"
 sleep 1
 if has_speaker3; then fail "step 5: speakers.json still has Speaker 3"; fi
 if grep -q "Speaker 3:" "$note"; then fail "step 5: the note still has Speaker 3"; fi
+[ "$(lea_entries)" = 1 ] || fail "step 5: speakers.json has Lea Brandt $(lea_entries) times, expected once"
 [ "$(lea_samples)" = 2 ] || fail "step 5: Lea's profile has $(lea_samples) voice samples, expected 2 (learned)"
 "$ax" "$pid" wait "Voice learned." 3 || fail "step 5: the line does not say the voice was learned"
 step "merged into Lea, voice checked and learned"

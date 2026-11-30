@@ -1,0 +1,71 @@
+#!/bin/sh
+# A stand-in for `claude` and `codex` that answers like them without a model
+# or tokens, for Sokki's tests (crates/meeting-core/tests/cli_fake.rs,
+# crates/sokki-engine) and for trying the CLI provider in a test app.
+#
+# Link or copy it as `claude` or `codex`; the name picks the output format.
+# Mode: $FAKE_CLI_MODE, else the file `fake-cli-mode` next to it, else "ok".
+#   ok          a made-up summary (JSON when a schema is asked for, else a title)
+#   logged_out  what the CLI says when nobody is signed in
+#   limit       what it says when the usage limit is reached
+#   hang        never answers (tests the timeout)
+#   garbage     output that is not the CLI's format
+# Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it.
+name=$(basename "$0")
+dir=$(cd "$(dirname "$0")" && pwd)
+mode=${FAKE_CLI_MODE:-$(cat "$dir/fake-cli-mode" 2>/dev/null || echo ok)}
+echo "$name $*" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
+
+# Login checks spend no tokens and answer at once.
+case "$*" in
+  "auth status"*)
+    if [ "$mode" = logged_out ]; then echo '{"loggedIn": false, "authMethod": "none"}'; exit 1; fi
+    echo '{"loggedIn": true, "authMethod": "claude.ai", "subscriptionType": "max"}'; exit 0 ;;
+  "login status"*)
+    if [ "$mode" = logged_out ]; then echo "Not logged in"; exit 1; fi
+    echo "Logged in using ChatGPT"; exit 0 ;;
+esac
+
+cat > /dev/null   # the prompt
+schema=no
+case "$*" in *--json-schema*|*--output-schema*) schema=yes ;; esac
+summary='{"title":"Fake meeting about the test","summary":[{"text":"The team tested the fake CLI.","cites":[1]}],"decisions":[{"text":"Keep the fake CLI for tests.","cites":[1]}],"action_items":[{"owner":null,"text":"Write more tests.","cites":[1]}]}'
+
+case "$mode" in
+  hang) sleep 600; exit 0 ;;
+  garbage) echo "Segmentation fault (core dumped)" >&2; echo "not json"; exit 139 ;;
+esac
+
+if [ "$name" = codex ]; then
+  echo '{"type":"thread.started","thread_id":"00000000-fake"}'
+  echo '{"type":"turn.started"}'
+  case "$mode" in
+    logged_out)
+      echo '{"type":"error","message":"unexpected status 401 Unauthorized: Missing bearer or basic authentication in header"}'
+      echo '{"type":"turn.failed","error":{"message":"unexpected status 401 Unauthorized: Missing bearer or basic authentication in header"}}'
+      exit 1 ;;
+    limit)
+      echo '{"type":"turn.failed","error":{"message":"You'"'"'ve hit your usage limit. Try again later."}}'
+      exit 1 ;;
+  esac
+  if [ "$schema" = yes ]; then text=$(printf '%s' "$summary" | sed 's/"/\\"/g'); else text="Fake meeting about the test"; fi
+  echo "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"$text\"}}"
+  echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
+  exit 0
+fi
+
+# claude
+case "$mode" in
+  logged_out)
+    echo '{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","terminal_reason":"api_error"}'
+    exit 1 ;;
+  limit)
+    echo '{"type":"result","subtype":"success","is_error":true,"result":"You'"'"'ve hit your usage limit · resets 6pm","terminal_reason":"api_error"}'
+    exit 1 ;;
+esac
+if [ "$schema" = yes ]; then
+  inner=$(printf '%s' "$summary" | sed 's/"/\\"/g')
+  echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"$inner\",\"structured_output\":$summary,\"modelUsage\":{\"claude-fake-1\":{}}}"
+else
+  echo '{"type":"result","subtype":"success","is_error":false,"result":"Fake meeting about the test","modelUsage":{"claude-fake-1":{}}}'
+fi

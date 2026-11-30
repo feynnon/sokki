@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Ha fallat un hook",
     "hookFailed": "Ha fallat dues vegades seguides. El seu registre n’explica el motiu.",
     "hooksConfigInvalidTitle": "Hooks en pausa",
-    "hooksConfigInvalid": "hooks.toml té un error. Cap hook no s’executa fins que no es corregeixi."
+    "hooksConfigInvalid": "hooks.toml té un error. Cap hook no s’executa fins que no es corregeixi.",
+    "cliSignedOutTitle": "CLI d’IA sense sessió",
+    "cliSignedOut": "La teva CLI de Claude o Codex no té la sessió iniciada. Sokki fa servir el model del dispositiu fins que tornis a iniciar sessió al Terminal.",
+    "cliLimitReachedTitle": "Límit de la subscripció d’IA assolit",
+    "cliLimitReached": "El límit de la teva subscripció s’ha esgotat de moment. Sokki fa servir el model del dispositiu fins que es restableixi.",
+    "cliFailedTitle": "Ha fallat la CLI d’IA",
+    "cliFailed": "La teva CLI de Claude o Codex no ha respost. Sokki ha fet servir el model del dispositiu."
   },
   "notices": {
     "errorOne": "{{n}} error",

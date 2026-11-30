@@ -334,8 +334,10 @@ fn run(app: &AppHandle) -> Result<Outcome> {
 /// Shorter than `candidates` when a recording interrupted it.
 fn judge(app: &AppHandle, s: &AppSettings, candidates: &[learn::Candidate]) -> Result<Vec<bool>> {
     let llm_settings = crate::meeting::process::engine_settings(s).llm;
-    if sokki_engine::llm::CLOUD_PROVIDERS.contains(&llm_settings.provider.trim()) {
-        anyhow::bail!("the language model is a cloud provider; typed text stays on this Mac");
+    if sokki_engine::llm::leaves_device(&llm_settings.provider) {
+        anyhow::bail!(
+            "the language model is a cloud provider or a CLI; typed text stays on this Mac"
+        );
     }
     let t0 = Instant::now();
     let model = sokki_engine::llm::open(&llm_settings, &s.meetings.user_name)?;

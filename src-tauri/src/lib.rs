@@ -137,6 +137,26 @@ pub(crate) fn show_main_window(app: &AppHandle) {
     // appear on Robin's screen, a permissions screen included (2026-11-20:
     // a Sokki Test without Accessibility kept showing one).
     if test_mic::active() {
+        // SOKKI_TEST_WINDOW=1: the window exists for Accessibility-driven
+        // tests but far off every screen and never focused, so tests run
+        // while Robin works (scripts/night/*, Robin 2026-11-30).
+        if test_mic::window() {
+            if let Some(w) = app.get_webview_window("main") {
+                // macOS keeps 40 px of a window on screen: the window is
+                // also fully transparent and lets clicks through.
+                let _ = w.set_position(tauri::PhysicalPosition::new(-30_000, -30_000));
+                let _ = w.set_ignore_cursor_events(true);
+                #[cfg(target_os = "macos")]
+                if let Ok(ptr) = w.ns_window() {
+                    // SAFETY: the live NSWindow behind `w`; show_main_window
+                    // runs on the main thread.
+                    unsafe { &*(ptr as *const objc2_app_kit::NSWindow) }.setAlphaValue(0.0);
+                }
+                let _ = w.show();
+                log::info!("Test mode: the main window is off-screen, for Accessibility tests");
+            }
+            return;
+        }
         log::info!("Test mode: the main window stays hidden");
         return;
     }
@@ -950,6 +970,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::delete_meeting,
             commands::meeting::set_meeting_settings,
             commands::meeting::meeting_llm_status,
+            commands::meeting::find_llm_clis,
             commands::meeting::get_meeting_note,
             commands::meeting::get_meeting_notes,
             commands::meeting::set_meeting_notes,

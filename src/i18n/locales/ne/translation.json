@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "हुक असफल भयो",
     "hookFailed": "यो लगातार दुई पटक असफल भयो। यसको लगमा कारण छ।",
     "hooksConfigInvalidTitle": "हुकहरू रोकिएका छन्",
-    "hooksConfigInvalid": "hooks.toml मा गल्ती छ। नसच्याएसम्म कुनै हुक चल्दैन।"
+    "hooksConfigInvalid": "hooks.toml मा गल्ती छ। नसच्याएसम्म कुनै हुक चल्दैन।",
+    "cliSignedOutTitle": "AI CLI साइन आउट भयो",
+    "cliSignedOut": "तपाईंको Claude वा Codex CLI साइन आउट छ। Terminal मा फेरि साइन इन नगरेसम्म Sokki ले उपकरणकै मोडेल प्रयोग गर्छ।",
+    "cliLimitReachedTitle": "AI सदस्यताको सीमा पुग्यो",
+    "cliLimitReached": "तपाईंको सदस्यताको सीमा अहिलेलाई सकियो। रिसेट नभएसम्म Sokki ले उपकरणकै मोडेल प्रयोग गर्छ।",
+    "cliFailedTitle": "AI CLI असफल भयो",
+    "cliFailed": "तपाईंको Claude वा Codex CLI ले जवाफ दिएन। Sokki ले उपकरणकै मोडेल प्रयोग गर्‍यो।"
   },
   "notices": {
     "errorOne": "{{n}} त्रुटि",

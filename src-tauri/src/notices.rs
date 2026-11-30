@@ -58,6 +58,12 @@ pub enum NoticeCode {
     MeetingStopFailed,
     HookFailed,
     HooksConfigInvalid,
+    /// The person's Claude/Codex CLI is signed out (`sokki_engine::llm::run_job`).
+    CliSignedOut,
+    /// Their subscription's usage limit is reached for now.
+    CliLimitReached,
+    /// Any other CLI failure: an error, no answer in time, unreadable output.
+    CliFailed,
 }
 
 impl NoticeCode {
@@ -79,7 +85,11 @@ impl NoticeCode {
             Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::HookFailed
-            | Self::HooksConfigInvalid => NoticeLevel::Warning,
+            | Self::HooksConfigInvalid
+            // The built-in model did the job instead.
+            | Self::CliSignedOut
+            | Self::CliLimitReached
+            | Self::CliFailed => NoticeLevel::Warning,
         }
     }
 
@@ -102,6 +112,9 @@ impl NoticeCode {
             Self::MeetingStopFailed => &strings.meeting_stop_failed_title,
             Self::HookFailed => &strings.hook_failed_title,
             Self::HooksConfigInvalid => &strings.hooks_config_invalid_title,
+            Self::CliSignedOut => &strings.cli_signed_out_title,
+            Self::CliLimitReached => &strings.cli_limit_reached_title,
+            Self::CliFailed => &strings.cli_failed_title,
         }
     }
 }

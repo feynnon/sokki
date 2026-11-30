@@ -11,6 +11,7 @@
 //! summary is written and quits right after, which frees its memory.
 
 use anyhow::{bail, Context, Result};
+use meeting_core::cli_llm::CliKind;
 use meeting_core::summary::{Backend, LlmConfig};
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
@@ -33,6 +34,11 @@ pub struct LlmSettings {
     /// API keys per cloud provider.
     #[serde(skip_serializing_if = "HashMap::is_empty")]
     pub keys: HashMap<String, String>,
+    /// Model for a CLI provider ("opus", "sonnet", a Codex model name);
+    /// empty means [`default_cli_model`].
+    pub cli_model: String,
+    /// The CLI binary, when it isn't where [`find_cli`] looks. Empty: found.
+    pub cli_path: String,
 }
 
 impl Default for LlmSettings {
@@ -43,6 +49,8 @@ impl Default for LlmSettings {
             base_url: "http://localhost:11434".into(),
             model: "qwen3.5:9b".into(),
             keys: HashMap::new(),
+            cli_model: String::new(),
+            cli_path: String::new(),
         }
     }
 }
@@ -400,6 +408,116 @@ fn take_preloaded() -> Option<Server> {
 /// Provider ids that can summarise in the cloud, as in Sokki's provider list.
 pub const CLOUD_PROVIDERS: [&str; 3] = ["anthropic", "openai", "openrouter"];
 
+/// Provider ids of the coding CLIs Sokki can use as its language model: the
+/// person's own `claude` or `codex`, signed in to their subscription
+/// (`meeting_core::cli_llm`). The transcript goes to Anthropic or OpenAI.
+pub const CLI_PROVIDERS: [&str; 2] = ["claude_cli", "codex_cli"];
+
+/// The CLI behind a provider id, if it is one.
+pub fn cli_kind(provider: &str) -> Option<CliKind> {
+    match provider.trim() {
+        "claude_cli" => Some(CliKind::Claude),
+        "codex_cli" => Some(CliKind::Codex),
+        _ => None,
+    }
+}
+
+/// The provider id of a CLI.
+pub fn cli_provider(kind: CliKind) -> &'static str {
+    match kind {
+        CliKind::Claude => "claude_cli",
+        CliKind::Codex => "codex_cli",
+    }
+}
+
+/// Whether this provider sends the transcript off the computer (a cloud
+/// API or a CLI): notes say so in their Sokki line.
+pub fn leaves_device(provider: &str) -> bool {
+    CLOUD_PROVIDERS.contains(&provider.trim()) || cli_kind(provider).is_some()
+}
+
+/// Model used when `cli_model` is empty. Measured in
+/// `docs/research/cli-llm-provider-2026-11.md`.
+pub fn default_cli_model(kind: CliKind) -> &'static str {
+    match kind {
+        CliKind::Claude => "opus",
+        // Empty: Codex's own default (Sokki ignores the person's
+        // config.toml, so this is Codex's built-in choice).
+        CliKind::Codex => "",
+    }
+}
+
+/// Where the CLI is: `explicit` if it is a file, else the first match on
+/// Sokki's PATH and in the folders CLIs are usually installed to (an app
+/// started from Finder has none of the shell's PATH).
+pub fn find_cli(kind: CliKind, explicit: &str) -> Option<PathBuf> {
+    let explicit = explicit.trim();
+    if !explicit.is_empty() {
+        let p = PathBuf::from(explicit);
+        return p.is_file().then_some(p);
+    }
+    let home = std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default();
+    let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    dirs.extend(meeting_core::cli_llm::extra_dirs(&home));
+    dirs.into_iter()
+        .map(|d| d.join(kind.binary()))
+        .find(|p| is_executable(p))
+}
+
+fn is_executable(p: &std::path::Path) -> bool {
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        std::fs::metadata(p).is_ok_and(|m| m.is_file() && m.permissions().mode() & 0o111 != 0)
+    }
+    #[cfg(not(unix))]
+    {
+        p.is_file()
+    }
+}
+
+/// A CLI found on this computer, for the hint and the settings screen.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct FoundCli {
+    /// "claude_cli" or "codex_cli".
+    pub provider: String,
+    pub path: String,
+    /// Signed in, asked without spending tokens; `None`: couldn't ask.
+    pub logged_in: Option<bool>,
+}
+
+/// The CLIs installed here, each with its login state. Takes about a
+/// second per CLI (it asks the CLI); call it off the main thread.
+pub fn found_clis() -> Vec<FoundCli> {
+    [CliKind::Claude, CliKind::Codex]
+        .into_iter()
+        .filter_map(|k| {
+            let path = find_cli(k, "")?;
+            Some(FoundCli {
+                provider: cli_provider(k).into(),
+                logged_in: meeting_core::cli_llm::logged_in(k, &path),
+                path: path.to_string_lossy().into_owned(),
+            })
+        })
+        .collect()
+}
+
+/// The built-in model's settings, when `s` uses a CLI and the built-in
+/// model is there to take over if the CLI fails.
+pub fn builtin_fallback(s: &LlmSettings) -> Option<LlmSettings> {
+    if cli_kind(&s.provider).is_none() || !builtin_model_present() {
+        return None;
+    }
+    Some(LlmSettings {
+        provider: BUILTIN.into(),
+        ..s.clone()
+    })
+}
+
 /// Model used when `cloud_model` is empty.
 pub fn default_cloud_model(provider: &str) -> &'static str {
     match provider {
@@ -414,6 +532,18 @@ pub fn default_cloud_model(provider: &str) -> &'static str {
 /// "you" for the person whose notes these are.
 pub fn config(s: &LlmSettings, user_name: &str) -> LlmConfig {
     let provider = s.provider.trim();
+    if let Some(kind) = cli_kind(provider) {
+        let model = match s.cli_model.trim() {
+            "" => default_cli_model(kind).to_string(),
+            m => m.to_string(),
+        };
+        let path = find_cli(kind, &s.cli_path)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| kind.binary().to_string());
+        let mut cfg = LlmConfig::cli(kind, path, model);
+        cfg.user_name = Some(user_name.to_string());
+        return cfg;
+    }
     if CLOUD_PROVIDERS.contains(&provider) {
         let model = match s.cloud_model.trim() {
             "" => default_cloud_model(provider).to_string(),
@@ -469,6 +599,7 @@ pub fn is_ollama(base: &str) -> bool {
 pub struct Status {
     /// "ready", "no_key", "no_ollama", "not_running", "model_missing" or
     /// "error". The built-in model is "ready", "model_missing" or "error".
+    /// A CLI is "ready", "no_cli" (not found) or "logged_out".
     pub state: String,
     /// Model name, or the error text for "error".
     pub detail: String,
@@ -581,6 +712,30 @@ pub fn check(s: &LlmSettings, user_name: &str, probe: bool) -> Status {
 fn check_with(s: &LlmSettings, user_name: &str, probe: bool, patience: Duration) -> Status {
     let cfg = config(s, user_name);
     let provider = s.provider.trim();
+    if let Some(kind) = cli_kind(provider) {
+        let label = if cfg.model.is_empty() {
+            kind.label().to_string()
+        } else {
+            cfg.model.clone()
+        };
+        let Some(path) = find_cli(kind, &s.cli_path) else {
+            return status("no_cli", kind.binary());
+        };
+        return match meeting_core::cli_llm::logged_in(kind, &path) {
+            Some(false) => status("logged_out", label),
+            _ if !probe => status("ready", label),
+            _ => {
+                let llm = meeting_core::summary::LlmSummarizer::new(LlmConfig {
+                    timeout: Duration::from_secs(90),
+                    ..cfg.clone()
+                });
+                match llm.chat_plain("Answer with the single word OK.", "Ping") {
+                    Ok(_) => status("ready", label),
+                    Err(e) => status("error", format!("{e:#}")),
+                }
+            }
+        };
+    }
     if CLOUD_PROVIDERS.contains(&provider) {
         if cfg.api_key.is_none() {
             return status("no_key", &cfg.model);
@@ -780,6 +935,16 @@ pub fn prepare(s: &LlmSettings, user_name: &str) -> std::thread::JoinHandle<()> 
 /// cloud provider). Logs why not.
 pub fn is_ready(s: &LlmSettings, user_name: &str) -> bool {
     let st = check(s, user_name, false);
+    if st.state != "ready" && builtin_fallback(s).is_some() {
+        // A CLI that is missing or signed out: the job runs anyway, fails
+        // fast, tells the person and the built-in model writes it.
+        log::warn!(
+            "Language model: {} ({}); the built-in model takes over",
+            st.state,
+            st.detail
+        );
+        return true;
+    }
     if st.state != "ready" {
         log::warn!("Language model not ready: {} ({})", st.state, st.detail);
     }
@@ -873,7 +1038,9 @@ pub fn open(s: &LlmSettings, user_name: &str) -> Result<Llm> {
 /// while a meeting records.
 pub fn open_with(s: &LlmSettings, user_name: &str, background: bool) -> Result<Llm> {
     let mut cfg = config(s, user_name);
-    let local = !CLOUD_PROVIDERS.contains(&s.provider.trim());
+    let local = !leaves_device(&s.provider);
+    // A CLI started while a meeting records runs in the background band.
+    cfg.background = background;
     if local {
         if let Some(f) = BEFORE_LOCAL_JOB.get() {
             f();
@@ -904,6 +1071,85 @@ pub fn open_with(s: &LlmSettings, user_name: &str, background: bool) -> Result<L
         _server: Some(server),
         _job: job,
     })
+}
+
+/// What the host does when a CLI job fails or works: raise and clear its
+/// notice (the Mac app: `notices::raise`). Set once at startup.
+pub struct CliEvents {
+    /// The CLI failed; `fell_back`: the built-in model does the job instead.
+    pub failed: fn(&meeting_core::cli_llm::CliError, bool),
+    /// A CLI job worked: a notice about an earlier failure can go.
+    pub succeeded: fn(CliKind),
+}
+
+static CLI_EVENTS: std::sync::OnceLock<CliEvents> = std::sync::OnceLock::new();
+
+/// Sets what happens when a CLI job fails or works. Once; later calls are
+/// ignored.
+pub fn set_cli_events(events: CliEvents) {
+    let _ = CLI_EVENTS.set(events);
+}
+
+/// Runs one job (a summary, a title, an answer) with the person's language
+/// model. When that is a CLI and the job fails, the host hears why
+/// ([`set_cli_events`]) and the built-in model does the job instead, if it
+/// is downloaded. Every other provider runs as [`open_with`] does.
+/// Returns the job's result and whether the built-in model did it instead.
+pub fn run_job<T>(
+    s: &LlmSettings,
+    user_name: &str,
+    background: bool,
+    job: impl Fn(&Llm) -> Result<T>,
+) -> Result<(T, bool)> {
+    let Some(kind) = cli_kind(&s.provider) else {
+        return Ok((job(&open_with(s, user_name, background)?)?, false));
+    };
+    let started = std::time::Instant::now();
+    let result = open_with(s, user_name, background).and_then(|m| job(&m));
+    let e = match result {
+        Ok(v) => {
+            if let Some(ev) = CLI_EVENTS.get() {
+                (ev.succeeded)(kind);
+            }
+            return Ok((v, false));
+        }
+        Err(e) => e,
+    };
+    let cli_err = e
+        .chain()
+        .find_map(|c| c.downcast_ref::<meeting_core::cli_llm::CliError>())
+        .cloned()
+        .unwrap_or_else(|| meeting_core::cli_llm::CliError {
+            kind,
+            failure: meeting_core::cli_llm::CliFailure::Failed,
+            detail: format!("{e:#}"),
+        });
+    let fallback = builtin_fallback(s);
+    log::warn!(
+        "Language model: {} job failed after {:.1} s ({}): {cli_err}; {}",
+        kind.label(),
+        started.elapsed().as_secs_f64(),
+        cli_err.failure.code(),
+        if fallback.is_some() {
+            "the built-in model takes over"
+        } else {
+            "no built-in model to take over"
+        }
+    );
+    if let Some(ev) = CLI_EVENTS.get() {
+        (ev.failed)(&cli_err, fallback.is_some());
+    }
+    let Some(fb) = fallback else {
+        return Err(e);
+    };
+    let started = std::time::Instant::now();
+    let out = open_with(&fb, user_name, background).and_then(|m| job(&m));
+    log::info!(
+        "Language model: built-in fallback {} in {:.1} s",
+        if out.is_ok() { "worked" } else { "failed too" },
+        started.elapsed().as_secs_f64()
+    );
+    out.map(|v| (v, true))
 }
 
 /// How long loading the built-in model may take.
@@ -1429,5 +1675,79 @@ mod tests {
         assert_eq!(cfg.base_url, "https://openrouter.ai/api/v1");
         assert_eq!(cfg.model, "google/gemini-3.8-flash");
         assert!(cfg.api_key.is_none());
+    }
+
+    /// `scripts/fake-llm-cli` copied as `claude` into a fresh folder, in `mode`.
+    fn fake_claude(tag: &str, mode: &str) -> PathBuf {
+        let dir =
+            std::env::temp_dir().join(format!("sokki-engine-fake-{tag}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        let script =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
+        std::fs::copy(script, dir.join("claude")).unwrap();
+        std::fs::write(dir.join("fake-cli-mode"), mode).unwrap();
+        dir.join("claude")
+    }
+
+    static FAILED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+    static SUCCEEDED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+    #[test]
+    fn a_cli_provider_is_configured_found_and_checked_without_tokens() {
+        let bin = fake_claude("check", "ok");
+        let mut s = LlmSettings {
+            provider: "claude_cli".into(),
+            cli_path: bin.to_string_lossy().into(),
+            ..Default::default()
+        };
+        let cfg = config(&s, "Ich");
+        assert_eq!(cfg.backend, Backend::Cli(CliKind::Claude));
+        assert_eq!(cfg.model, "opus");
+        assert_eq!(cfg.base_url, bin.to_string_lossy());
+        assert!(
+            leaves_device("claude_cli") && leaves_device("anthropic") && !leaves_device(BUILTIN)
+        );
+        assert_eq!(check(&s, "Ich", false).state, "ready");
+        std::fs::write(bin.parent().unwrap().join("fake-cli-mode"), "logged_out").unwrap();
+        assert_eq!(check(&s, "Ich", false).state, "logged_out");
+        s.cli_path = "/nonexistent/claude".into();
+        assert_eq!(check(&s, "Ich", false).state, "no_cli");
+        // Nothing local is held while a CLI job runs.
+        s.cli_path = bin.to_string_lossy().into();
+        let job = open(&s, "Ich").unwrap();
+        assert!(!local_job_running());
+        drop(job);
+    }
+
+    #[test]
+    fn a_failing_cli_tells_the_host_and_a_working_one_clears_it() {
+        set_cli_events(CliEvents {
+            failed: |e, _| {
+                assert_eq!(e.failure, meeting_core::cli_llm::CliFailure::Limit);
+                FAILED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            },
+            succeeded: |_| {
+                SUCCEEDED.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            },
+        });
+        let bin = fake_claude("events", "limit");
+        let s = LlmSettings {
+            provider: "claude_cli".into(),
+            cli_path: bin.to_string_lossy().into(),
+            ..Default::default()
+        };
+        let ask = |m: &Llm| {
+            meeting_core::summary::LlmSummarizer::new(m.config())
+                .provisional_title("[00:01] Anna: Hallo.")
+        };
+        // No built-in model in tests: the error comes back, the host heard it.
+        assert!(run_job(&s, "Ich", false, ask).is_err());
+        assert_eq!(FAILED.load(std::sync::atomic::Ordering::SeqCst), 1);
+        std::fs::write(bin.parent().unwrap().join("fake-cli-mode"), "ok").unwrap();
+        let (title, fell_back) = run_job(&s, "Ich", true, ask).unwrap();
+        assert_eq!(title, "Fake meeting about the test");
+        assert!(!fell_back);
+        assert_eq!(SUCCEEDED.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
 }

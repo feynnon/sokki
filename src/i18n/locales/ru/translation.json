@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Ошибка хука",
     "hookFailed": "Он дважды подряд завершился с ошибкой. Причина — в его журнале.",
     "hooksConfigInvalidTitle": "Хуки приостановлены",
-    "hooksConfigInvalid": "В hooks.toml ошибка. Пока она не исправлена, ни один хук не запускается."
+    "hooksConfigInvalid": "В hooks.toml ошибка. Пока она не исправлена, ни один хук не запускается.",
+    "cliSignedOutTitle": "ИИ-CLI: выход из аккаунта",
+    "cliSignedOut": "Твой CLI Claude или Codex вышел из аккаунта. Sokki использует модель на устройстве, пока ты снова не войдёшь в Терминале.",
+    "cliLimitReachedTitle": "Лимит ИИ-подписки исчерпан",
+    "cliLimitReached": "Лимит твоей подписки пока исчерпан. Sokki использует модель на устройстве, пока он не обновится.",
+    "cliFailedTitle": "Сбой ИИ-CLI",
+    "cliFailed": "Твой CLI Claude или Codex не ответил. Sokki использовал модель на устройстве."
   },
   "notices": {
     "errorOne": "{{n}} ошибка",

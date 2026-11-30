@@ -683,7 +683,13 @@ pub struct MeetingSettings {
     /// leaves the computer either way), or a cloud provider: "anthropic",
     /// "openai" or "openrouter". A cloud
     /// provider gets the transcript; its API key is the one stored for
-    /// that provider under `post_process_api_keys`.
+    /// that provider under `post_process_api_keys`. Or a coding CLI the
+    /// person already has, signed in to their own subscription:
+    /// "claude_cli" (Claude Code) or "codex_cli" (OpenAI Codex). The
+    /// transcript then goes to Anthropic or OpenAI under their account; if
+    /// the CLI fails, the built-in model takes over and a notice says so
+    /// (`sokki_engine::llm::run_job`). Summaries, titles and answers use
+    /// it; dictation cleanup and word learning never do.
     pub llm_provider: String,
     /// Model for the cloud provider. Empty: the provider's default
     /// (see `meeting::process::default_cloud_model`).
@@ -693,6 +699,14 @@ pub struct MeetingSettings {
     pub llm_base_url: String,
     /// Model on the local server.
     pub llm_model: String,
+    /// Model for a CLI provider: "opus", "sonnet", "haiku" for Claude
+    /// Code, a model name for Codex. Empty: Sokki's default
+    /// (`sokki_engine::llm::default_cli_model`).
+    pub cli_model: String,
+    /// Path of the CLI binary, when Sokki doesn't find it by itself (it
+    /// looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local,
+    /// nvm's folders and more). Empty: found.
+    pub cli_path: String,
     /// Keep the recorded audio for this many days after the note is written.
     /// 0 deletes it as soon as processing succeeds.
     pub keep_audio_days: u32,
@@ -792,6 +806,8 @@ impl Default for MeetingSettings {
             cloud_model: String::new(),
             llm_base_url: "http://localhost:11434".to_string(),
             llm_model: "gemma4:e4b".to_string(),
+            cli_model: String::new(),
+            cli_path: String::new(),
             keep_audio_days: 0,
             detection_enabled: true,
             chat_notice_enabled: false,

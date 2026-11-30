@@ -2,7 +2,8 @@
 //! comparing the built-in model with Ollama. Prints numbers only; the
 //! summary itself goes to OUT (keep it out of the repository).
 //!
-//! cargo run --release --example summary_bench -- NOTE.md builtin|local OUT.json
+//! cargo run --release --example summary_bench -- NOTE.md builtin|local|claude_cli|codex_cli OUT.json
+//! For a CLI: SOKKI_CLI_MODEL=opus|sonnet|… (empty: Sokki's default).
 //! For "builtin": SOKKI_LLAMA_SERVER=… and SOKKI_MODELS_DIR=… (the folder
 //! holding the built-in model's files under llm/, see `llm::BUILTIN_MODEL`).
 
@@ -27,6 +28,9 @@ fn main() -> anyhow::Result<()> {
     // SOKKI_BASE_URL: a server already running (e.g. llama-server by hand).
     if let Ok(url) = std::env::var("SOKKI_BASE_URL") {
         settings.base_url = url;
+    }
+    if let Ok(m) = std::env::var("SOKKI_CLI_MODEL") {
+        settings.cli_model = m;
     }
     let t0 = Instant::now();
     let model = llm::open(&settings, "Ich")?;

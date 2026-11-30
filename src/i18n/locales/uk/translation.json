@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Помилка хука",
     "hookFailed": "Він двічі поспіль завершився з помилкою. Причина — в його журналі.",
     "hooksConfigInvalidTitle": "Хуки призупинено",
-    "hooksConfigInvalid": "У hooks.toml помилка. Доки її не виправлено, жоден хук не запускається."
+    "hooksConfigInvalid": "У hooks.toml помилка. Доки її не виправлено, жоден хук не запускається.",
+    "cliSignedOutTitle": "ШІ-CLI: вихід з акаунта",
+    "cliSignedOut": "Твій CLI Claude або Codex вийшов з акаунта. Sokki використовує модель на пристрої, доки ти знову не увійдеш у Терміналі.",
+    "cliLimitReachedTitle": "Ліміт ШІ-підписки вичерпано",
+    "cliLimitReached": "Ліміт твоєї підписки поки вичерпано. Sokki використовує модель на пристрої, доки він не оновиться.",
+    "cliFailedTitle": "Збій ШІ-CLI",
+    "cliFailed": "Твій CLI Claude або Codex не відповів. Sokki використав модель на пристрої."
   },
   "notices": {
     "errorOne": "{{n}} помилка",

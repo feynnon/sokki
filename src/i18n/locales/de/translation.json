@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook fehlgeschlagen",
     "hookFailed": "Er ist zweimal nacheinander fehlgeschlagen. Sein Protokoll sagt, warum.",
     "hooksConfigInvalidTitle": "Hooks pausiert",
-    "hooksConfigInvalid": "hooks.toml enthält einen Fehler. Kein Hook läuft, bis er behoben ist."
+    "hooksConfigInvalid": "hooks.toml enthält einen Fehler. Kein Hook läuft, bis er behoben ist.",
+    "cliSignedOutTitle": "KI-CLI abgemeldet",
+    "cliSignedOut": "Deine Claude- oder Codex-CLI ist abgemeldet. Sokki nutzt das Modell auf dem Mac, bis du dich im Terminal wieder anmeldest.",
+    "cliLimitReachedTitle": "KI-Abo-Limit erreicht",
+    "cliLimitReached": "Das Limit deines Abos ist vorerst aufgebraucht. Sokki nutzt das Modell auf dem Mac, bis es sich zurücksetzt.",
+    "cliFailedTitle": "KI-CLI fehlgeschlagen",
+    "cliFailed": "Deine Claude- oder Codex-CLI hat nicht geantwortet. Sokki hat stattdessen das Modell auf dem Mac genutzt."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

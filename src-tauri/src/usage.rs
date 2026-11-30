@@ -473,7 +473,7 @@ fn summary(ms: &[u64]) -> serde_json::Value {
 fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
     let s = crate::settings::get_settings(app);
     let m = &s.meetings;
-    let cloud = crate::meeting::process::CLOUD_PROVIDERS.contains(&m.llm_provider.as_str());
+    let cloud = sokki_engine::llm::leaves_device(&m.llm_provider);
     serde_json::json!({
         "shortcut_activation": s.shortcut_activation,
         "overlay_style": s.overlay_style,

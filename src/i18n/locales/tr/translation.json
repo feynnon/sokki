@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook Başarısız",
     "hookFailed": "Art arda iki kez başarısız oldu. Nedeni günlüğünde yazıyor.",
     "hooksConfigInvalidTitle": "Hook'lar Duraklatıldı",
-    "hooksConfigInvalid": "hooks.toml dosyasında bir hata var. Düzeltilene kadar hiçbir hook çalışmaz."
+    "hooksConfigInvalid": "hooks.toml dosyasında bir hata var. Düzeltilene kadar hiçbir hook çalışmaz.",
+    "cliSignedOutTitle": "Yapay zekâ CLI oturumu kapalı",
+    "cliSignedOut": "Claude veya Codex CLI oturumun kapalı. Terminal’de yeniden giriş yapana kadar Sokki cihazdaki modeli kullanır.",
+    "cliLimitReachedTitle": "Yapay zekâ aboneliği sınırına ulaşıldı",
+    "cliLimitReached": "Aboneliğinin sınırı şimdilik doldu. Sokki sıfırlanana kadar cihazdaki modeli kullanır.",
+    "cliFailedTitle": "Yapay zekâ CLI başarısız",
+    "cliFailed": "Claude veya Codex CLI yanıt vermedi. Sokki bunun yerine cihazdaki modeli kullandı."
   },
   "notices": {
     "errorOne": "{{n}} hata",

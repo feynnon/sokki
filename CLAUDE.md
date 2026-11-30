@@ -62,6 +62,21 @@ yourself … This makes everything soooo much faster." When a change can't be
 tested without a person yet, first build what's missing (a test mode, a CLI
 command, a log line, a fixture), then test.
 
+Test in the background first. Robin (2026-11-30): "Wenn möglich, alle tests
+im Hintergrund."
+
+1. Whatever can run in the background runs there, at once, also while Robin
+   works: unit tests, headless Playwright (`tests/fake-app.ts`), the test app
+   in test mode, and window tests through Accessibility with the window
+   off-screen (`SOKKI_TEST_WINDOW=1`, `ax <pid> press|set` in
+   `scripts/night/ax.swift`; no mouse, no keyboard, no focus). Example:
+   `scripts/night/test-speaker-merge.sh`.
+2. Only what really needs the real mouse, keyboard or front window (global
+   shortcuts, the pill, pasting into another app) waits for the night run.
+   Announce it: tell Robin in your handover what runs which night and what
+   the Mac needs (lid open, on power), and put a reminder in his calendar
+   for that evening.
+
 Never start Sokki's binary from a shell, only `open -a Sokki`: a shell-started
 Sokki gets the shell's macOS permissions, and on 2026-11-19 its onboarding
 reset the running Sokki's Accessibility grant, which froze all keyboard and

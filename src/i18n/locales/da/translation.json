@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook mislykkedes",
     "hookFailed": "Den mislykkedes to gange i træk. Loggen viser hvorfor.",
     "hooksConfigInvalidTitle": "Hooks sat på pause",
-    "hooksConfigInvalid": "hooks.toml indeholder en fejl. Ingen hook kører, før den er rettet."
+    "hooksConfigInvalid": "hooks.toml indeholder en fejl. Ingen hook kører, før den er rettet.",
+    "cliSignedOutTitle": "AI-CLI logget ud",
+    "cliSignedOut": "Din Claude- eller Codex-CLI er logget ud. Sokki bruger modellen på enheden, indtil du logger ind igen i Terminal.",
+    "cliLimitReachedTitle": "Grænsen for AI-abonnementet er nået",
+    "cliLimitReached": "Dit abonnements grænse er brugt op for nu. Sokki bruger modellen på enheden, indtil den nulstilles.",
+    "cliFailedTitle": "AI-CLI mislykkedes",
+    "cliFailed": "Din Claude- eller Codex-CLI svarede ikke. Sokki brugte modellen på enheden i stedet."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

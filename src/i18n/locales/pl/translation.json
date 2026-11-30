@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook nie zadziałał",
     "hookFailed": "Nie zadziałał dwa razy z rzędu. Jego log mówi dlaczego.",
     "hooksConfigInvalidTitle": "Hooki wstrzymane",
-    "hooksConfigInvalid": "W hooks.toml jest błąd. Żaden hook nie działa, dopóki nie zostanie poprawiony."
+    "hooksConfigInvalid": "W hooks.toml jest błąd. Żaden hook nie działa, dopóki nie zostanie poprawiony.",
+    "cliSignedOutTitle": "CLI AI wylogowane",
+    "cliSignedOut": "Twoje CLI Claude lub Codex jest wylogowane. Sokki używa modelu na urządzeniu, dopóki nie zalogujesz się ponownie w Terminalu.",
+    "cliLimitReachedTitle": "Osiągnięto limit subskrypcji AI",
+    "cliLimitReached": "Limit Twojej subskrypcji jest na razie wyczerpany. Sokki używa modelu na urządzeniu, dopóki się nie odnowi.",
+    "cliFailedTitle": "Błąd CLI AI",
+    "cliFailed": "Twoje CLI Claude lub Codex nie odpowiedziało. Sokki użył modelu na urządzeniu."
   },
   "notices": {
     "errorOne": "{{n}} błąd",

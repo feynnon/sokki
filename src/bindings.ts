@@ -1576,6 +1576,18 @@ async meetingLlmStatus(probe: boolean) : Promise<Result<LlmStatus, string>> {
 }
 },
 /**
+ * The coding CLIs installed here, each with its login state. About a
+ * second per CLI, off the main thread.
+ */
+async findLlmClis() : Promise<Result<FoundLlmCli[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("find_llm_clis") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts Ollama when it is installed but not running.
  */
 async startOllama() : Promise<Result<null, string>> {
@@ -2931,6 +2943,18 @@ llm_base_url: string;
  */
 llm_model: string; 
 /**
+ * Model for a CLI provider: "opus", "sonnet", "haiku" for Claude
+ * Code, a model name for Codex. Empty: Sokki's default
+ * (`sokki_engine::llm::default_cli_model`).
+ */
+cli_model: string; 
+/**
+ * Path of the CLI binary, when Sokki doesn't find it by itself (it
+ * looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local,
+ * nvm's folders and more). Empty: found.
+ */
+cli_path: string; 
+/**
  * Keep the recorded audio for this many days after the note is written.
  * 0 deletes it as soon as processing succeeds.
  */
@@ -3101,6 +3125,15 @@ export type LiveLine = {
  * Seconds from the recording's start.
  */
 start_s: number; text: string }
+/**
+ * A coding CLI found on this Mac ("claude_cli" or "codex_cli"), for the
+ * hint that Sokki can use it and for Settings › Models.
+ */
+export type FoundLlmCli = { provider: string; path: string; 
+/**
+ * Signed in (asked without spending tokens); null: couldn't ask.
+ */
+logged_in: boolean | null }
 /**
  * What the settings page shows about the language model.
  */
@@ -3426,7 +3459,7 @@ detail: string | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Sokki can't do its job.

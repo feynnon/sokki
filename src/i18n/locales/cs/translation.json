@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook selhal",
     "hookFailed": "Selhal dvakrát po sobě. Proč, říká jeho log.",
     "hooksConfigInvalidTitle": "Hooky pozastaveny",
-    "hooksConfigInvalid": "V hooks.toml je chyba. Dokud ji neopravíš, žádný hook se nespustí."
+    "hooksConfigInvalid": "V hooks.toml je chyba. Dokud ji neopravíš, žádný hook se nespustí.",
+    "cliSignedOutTitle": "AI CLI odhlášeno",
+    "cliSignedOut": "Tvoje CLI Claude nebo Codex je odhlášené. Sokki používá model v zařízení, dokud se znovu nepřihlásíš v Terminálu.",
+    "cliLimitReachedTitle": "Limit předplatného AI vyčerpán",
+    "cliLimitReached": "Limit tvého předplatného je zatím vyčerpaný. Sokki používá model v zařízení, dokud se neobnoví.",
+    "cliFailedTitle": "AI CLI selhalo",
+    "cliFailed": "Tvoje CLI Claude nebo Codex neodpovědělo. Sokki místo něj použil model v zařízení."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

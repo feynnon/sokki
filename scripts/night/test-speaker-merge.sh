@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Night test: a speaker given to someone Sokki knows is merged, the voice
+# Background test: a speaker given to someone Sokki knows is merged, the voice
 # is checked before it is learned, and "Undo" puts everything back (Ablauf
 # 3, Robin 29 Nov 2026). Clicks through the real window of the test app
 # "Sokki Test" (org.sokki.test, its own data folder): a made-up meeting
@@ -10,10 +10,14 @@
 #
 # Never touches /Applications/Sokki.app or Robin's data: the test app's
 # meetings, settings and voice profiles are backed up first and put back
-# afterwards. Moves the mouse: run ONLY when nobody uses the Mac (the night
-# run). It refuses while the Mac is in use (SOKKI_NIGHT_FORCE=1 overrides)
-# and while Robin's Sokki records or processes a meeting. Build the test
-# app first: scripts/test-dictation.sh --build
+# afterwards. Runs in the background, also while Robin works: the window
+# is off-screen and never focused (SOKKI_TEST_WINDOW=1), and the helper
+# presses buttons and fills fields through Accessibility, with no mouse and
+# no keyboard (Robin 2026-11-30). It refuses while Robin's Sokki records or
+# processes a meeting. Sokki Test is shared by all sessions: run it through
+# the queue so no other test restarts the app midway:
+#   ~/.local/bin/build-slot submit --name "<task>: speaker test" -- scripts/night/test-speaker-merge.sh
+# Build the test app first: scripts/test-dictation.sh --build
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 ID=org.sokki.test
@@ -37,14 +41,6 @@ fail() { echo "FAIL: $*"; exit 1; }
 if grep -q '"kind": *"\(recording\|processing\|queued\)"' "$REAL_INDEX" 2>/dev/null; then
   fail "Robin's Sokki records or processes a meeting; try later"
 fi
-root_state="$(ioreg -n Root -d1 -a 2>/dev/null || true)"
-if grep -A1 ScreenIsLocked <<<"$root_state" | grep -q true; then
-  fail "the screen is locked; clicks would not reach the window"
-fi
-idle_s=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
-if [ "$idle_s" -lt 900 ] && [ -z "${SOKKI_NIGHT_FORCE:-}" ]; then
-  fail "the Mac was used ${idle_s} s ago; this test moves the mouse, run it at night"
-fi
 [ -d "$TESTAPP" ] || fail "no test app; build it: scripts/test-dictation.sh --build"
 bin_strings="$(strings "$TESTAPP/Contents/MacOS/sokki")"
 if grep -q /usr/bin/tccutil <<<"$bin_strings"; then
@@ -52,7 +48,9 @@ if grep -q /usr/bin/tccutil <<<"$bin_strings"; then
 fi
 grep -q learn_voice_sample <<<"$bin_strings" \
   || fail "the test app is older than the merge check; rebuild it: scripts/test-dictation.sh --build"
-swiftc -O -o "$ax" "$here/ax.swift" 2>/dev/null || fail "could not build the click helper"
+grep -q SOKKI_TEST_WINDOW <<<"$bin_strings" \
+  || fail "the test app cannot show its window off-screen; rebuild it: scripts/test-dictation.sh --build"
+swiftc -O -o "$ax" "$here/ax.swift" 2>/dev/null || fail "could not build the Accessibility helper"
 
 # --- the test app, and only it -------------------------------------------
 test_pids() { pgrep -f "^$TESTAPP/Contents/MacOS/" || true; }
@@ -96,8 +94,10 @@ def unit(v):
     n = math.sqrt(sum(x * x for x in v)); return [x / n for x in v]
 def rnd(): return unit([random.gauss(0, 1) for _ in range(192)])
 lea, jonas, mara = rnd(), rnd(), rnd()
-# Lea further from the mic: close to her profile (cos ~0.8), far from others.
-split = unit([0.8 * a + 0.6 * b for a, b in zip(lea, rnd())])
+# Lea further from the mic: nearer her profile than anyone else's (cos
+# ~0.5), but below the threshold at which Sokki names a voice by itself
+# (voices::enrich_meetings), so the person names her.
+split = unit([0.5 * a + 0.866 * b for a, b in zip(lea, rnd())])
 path = f"{data}/meetings/index.json"
 try:
     index = json.load(open(path))
@@ -160,29 +160,29 @@ import sys, wave
 w = wave.open(sys.argv[1], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
 w.writeframes(b"\0\0" * 1600); w.close()
 PY
-open --env SOKKI_TEST_MIC="$silence" --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
+open -g --env SOKKI_TEST_MIC="$silence" --env SOKKI_TEST_AUTO=1 --env SOKKI_TEST_WINDOW=1 -a "$TESTAPP"
 for _ in $(seq 1 40); do [ -n "$(test_pids)" ] && break; sleep 0.5; done
 pid="$(test_pids | head -1)"
 [ -n "$pid" ] || fail "Sokki Test did not start"
 
-# --- the clicks -----------------------------------------------------------
+# --- the presses -----------------------------------------------------------
 step() { echo "ok: $*"; }
-"$ax" "$pid" click "Meetings" 20 || fail "step 1: no Meetings section in the window"
-"$ax" "$pid" click "$TITLE" 10 || fail "step 2: the made-up meeting is not in the list"
+"$ax" "$pid" press "Meetings" 20 || fail "step 1: no Meetings section in the window"
+"$ax" "$pid" press "$TITLE" 10 || fail "step 2: the made-up meeting is not in the list"
 step "the made-up meeting is open"
 # The chip shows Sokki's guess ("Lea?") when the voice matches Lea
 # elsewhere; otherwise it says "Speaker 3" and Lea is typed.
-if "$ax" "$pid" click "Lea?" 5; then
+if "$ax" "$pid" press "Lea?" 5; then
   "$ax" "$pid" wait "Speaker 3 is …" 5 || fail "step 3: the speaker card did not open"
   step "the chip proposes Lea"
-  "$ax" "$pid" click "same voice*" 5 || fail "step 4: no \"same voice\" row in the card"
+  "$ax" "$pid" press "same voice*" 5 || fail "step 4: no \"same voice\" row in the card"
 else
-  "$ax" "$pid" click "Speaker 3" 5 || fail "step 3: no chip for Speaker 3"
+  "$ax" "$pid" press "Speaker 3" 5 || fail "step 3: no chip for Speaker 3"
   "$ax" "$pid" wait "Speaker 3 is …" 5 || fail "step 3: the speaker card did not open"
   step "the card is open (no proposal)"
-  "$ax" type "Lea"
+  "$ax" "$pid" set "Name" "Lea" || fail "step 4: could not type into the name field"
   sleep 0.5
-  "$ax" "$pid" click "speaks here too" 5 || fail "step 4: typing \"Lea\" does not offer Lea Brandt, who spoke here too"
+  "$ax" "$pid" press "Lea Brandt speaks*" 5 || fail "step 4: typing \"Lea\" does not offer Lea Brandt, who spoke here too"
 fi
 "$ax" "$pid" wait "Merged Speaker 3 with Lea Brandt." 10 || fail "step 4: no merge line under the chips"
 sleep 1
@@ -192,11 +192,10 @@ if grep -q "Speaker 3:" "$note"; then fail "step 5: the note still has Speaker 3
 [ "$(lea_samples)" = 2 ] || fail "step 5: Lea's profile has $(lea_samples) voice samples, expected 2 (learned)"
 "$ax" "$pid" wait "Voice learned." 3 || fail "step 5: the line does not say the voice was learned"
 step "merged into Lea, voice checked and learned"
-"$ax" "$pid" click "Undo" 5 || fail "step 6: no Undo"
+"$ax" "$pid" press "Undo" 5 || fail "step 6: no Undo"
 sleep 2
 has_speaker3 || fail "step 6: Undo did not bring Speaker 3 back in speakers.json"
 grep -q "Speaker 3:" "$note" || fail "step 6: Undo did not bring Speaker 3 back in the note"
 [ "$(lea_samples)" = 1 ] || fail "step 6: Lea's profile has $(lea_samples) voice samples after Undo, expected 1"
 step "Undo put note, speakers and profile back"
-"$ax" key escape
 echo "PASS"

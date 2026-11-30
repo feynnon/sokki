@@ -35,6 +35,7 @@ use std::time::{Duration, Instant};
 use anyhow::{anyhow, bail, Context, Result};
 use serde_json::{json, Value};
 
+use crate::cli_llm::{self, CliKind, CliRequest};
 use crate::lang::{detect_language, estimate_tokens, Language};
 use crate::{ActionItem, MeetingSummary, Summarizer, Transcript};
 
@@ -47,6 +48,10 @@ pub enum Backend {
     OpenAiCompatible,
     /// Anthropic Messages API (`{base_url}/messages`, `x-api-key`).
     Anthropic,
+    /// A coding CLI the person already has, run headless under their own
+    /// login (`crate::cli_llm`). `base_url` is the CLI binary's path,
+    /// `model` its model name or alias (empty: the CLI's default).
+    Cli(CliKind),
 }
 
 #[derive(Debug, Clone, PartialEq)]
@@ -94,6 +99,9 @@ pub struct LlmConfig {
     /// in the prompt so the notes spell them right even where speech
     /// recognition misheard them.
     pub glossary: Vec<String>,
+    /// CLI backends: run the CLI in macOS's background band (work done
+    /// while a meeting records). Ignored by the HTTP backends.
+    pub background: bool,
 }
 
 impl LlmConfig {
@@ -115,6 +123,7 @@ impl LlmConfig {
             language: None,
             keep_alive: Some("1m".into()),
             glossary: Vec::new(),
+            background: false,
         }
     }
 
@@ -143,6 +152,21 @@ impl LlmConfig {
             api_key,
             context_tokens: 200_000,
             max_output_tokens: 16_000,
+            keep_alive: None,
+            ..Self::ollama(model)
+        }
+    }
+
+    /// A coding CLI at `binary` (`crate::cli_llm`). Its models have large
+    /// contexts (Claude 200k+, OpenAI 272k+): one request per meeting.
+    pub fn cli(kind: CliKind, binary: impl Into<String>, model: impl Into<String>) -> Self {
+        Self {
+            backend: Backend::Cli(kind),
+            base_url: binary.into(),
+            context_tokens: 128_000,
+            max_output_tokens: 16_000,
+            timeout: Duration::from_secs(600),
+            prompt_ms_per_token: 0,
             keep_alive: None,
             ..Self::ollama(model)
         }
@@ -183,6 +207,8 @@ pub struct LlmSummarizer {
     /// Some runners (e.g. Ollama's MLX runner in 0.40) answer HTTP 501
     /// "structured output is unavailable".
     ollama_format: AtomicU8,
+    /// CLI: 0 ask for the summary's JSON schema, 1 plain text.
+    cli_plain: AtomicU8,
 }
 
 #[derive(Debug, Clone)]
@@ -310,6 +336,7 @@ impl LlmSummarizer {
             anth_no_fallback: AtomicU8::new(0),
             ollama_no_think: AtomicU8::new(0),
             ollama_format: AtomicU8::new(0),
+            cli_plain: AtomicU8::new(0),
         }
     }
 
@@ -320,6 +347,7 @@ impl LlmSummarizer {
         self.ollama_format.store(2, Ordering::Relaxed);
         self.oa_mode.store(2, Ordering::Relaxed);
         self.anth_format.store(1, Ordering::Relaxed);
+        self.cli_plain.store(1, Ordering::Relaxed);
         let msgs = vec![
             Msg {
                 role: "system",
@@ -752,6 +780,75 @@ impl LlmSummarizer {
             Backend::Ollama => self.chat_ollama(msgs, stats, schema),
             Backend::OpenAiCompatible => self.chat_openai(msgs, stats, schema),
             Backend::Anthropic => self.chat_anthropic(msgs, stats, schema),
+            Backend::Cli(kind) => self.chat_cli(kind, msgs, stats, schema),
+        }
+    }
+
+    /// One request to a coding CLI. Logs the model and the time it took.
+    fn chat_cli(
+        &self,
+        kind: CliKind,
+        msgs: &[Msg],
+        stats: &mut SummaryStats,
+        schema: &Value,
+    ) -> Result<String> {
+        let system: Vec<&str> = msgs
+            .iter()
+            .filter(|m| m.role == "system")
+            .map(|m| m.content.as_str())
+            .collect();
+        let turns: Vec<&Msg> = msgs.iter().filter(|m| m.role != "system").collect();
+        // One prompt: a single user turn as it is; a conversation with its
+        // speakers named.
+        let prompt = if turns.len() == 1 {
+            turns[0].content.clone()
+        } else {
+            turns
+                .iter()
+                .map(|m| format!("[{}]\n{}", m.role, m.content))
+                .collect::<Vec<_>>()
+                .join("\n\n")
+        };
+        let plain = self.cli_plain.load(Ordering::Relaxed) == 1;
+        stats.requests += 1;
+        let binary = std::path::PathBuf::from(&self.cfg.base_url);
+        let req = CliRequest {
+            kind,
+            binary: &binary,
+            model: &self.cfg.model,
+            system: &system.join("\n\n"),
+            prompt: &prompt,
+            schema: (!plain).then_some(schema),
+            timeout: self.request_timeout(estimate_tokens(&prompt)),
+            background: self.cfg.background,
+        };
+        let tokens = estimate_tokens(&prompt);
+        match cli_llm::run(&req) {
+            Ok(a) => {
+                log::info!(
+                    "Language model: {} {} answered in {:.1} s (~{tokens} prompt tokens)",
+                    kind.label(),
+                    if a.model.is_empty() {
+                        "(default model)"
+                    } else {
+                        a.model.as_str()
+                    },
+                    a.elapsed.as_secs_f64()
+                );
+                Ok(a.text)
+            }
+            Err(e) => {
+                log::warn!(
+                    "Language model: {} {} failed (~{tokens} prompt tokens): {e:#}",
+                    kind.label(),
+                    if self.cfg.model.is_empty() {
+                        "(default model)"
+                    } else {
+                        self.cfg.model.as_str()
+                    },
+                );
+                Err(e)
+            }
         }
     }
 

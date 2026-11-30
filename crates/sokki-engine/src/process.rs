@@ -79,7 +79,7 @@ impl Settings {
     pub fn note_options(&self) -> meeting_core::note::NoteOptions {
         meeting_core::note::NoteOptions {
             footer: self.sokki_line(),
-            cloud_summary: llm::CLOUD_PROVIDERS.contains(&self.llm.provider.as_str()),
+            cloud_summary: llm::leaves_device(&self.llm.provider),
             language: self.language,
         }
     }
@@ -383,23 +383,32 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
 
     // Summary.
     let mut summary_missing = None;
+    // The person's CLI failed and the built-in model wrote the summary.
+    let mut built_in_did_it = false;
     let mut added: Vec<Vec<String>> = Vec::new();
     let summary = if settings.summary && !transcript.segments.is_empty() {
         if llm_ready {
             (deps.progress)(Stage::Summarizing, None);
             // The built-in model loads here (part of the "summary" step)
             // and is freed when `model` is dropped, right after it.
-            let result = llm::open(&settings.llm, &settings.user_name).and_then(|model| {
+            let added_cell = Mutex::new(Vec::new());
+            let result = llm::run_job(&settings.llm, &settings.user_name, false, |model| {
                 let summary = summarize_logged(
-                    &LlmSummarizer::new(summary_config(settings, &model)),
+                    &LlmSummarizer::new(summary_config(settings, model)),
                     &transcript,
                 )?;
                 // With the model still loaded: what the transcript adds to
                 // the person's own lines.
                 if !own_lines.is_empty() {
-                    added = combine_logged(&own_lines, &transcript, settings, &model);
+                    *added_cell.lock().unwrap_or_else(|p| p.into_inner()) =
+                        combine_logged(&own_lines, &transcript, settings, model);
                 }
                 Ok(summary)
+            });
+            added = added_cell.into_inner().unwrap_or_else(|p| p.into_inner());
+            let result = result.map(|(summary, fell_back)| {
+                built_in_did_it = fell_back;
+                summary
             });
             clock.step("summary");
             match result {
@@ -438,8 +447,11 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
             let _ = std::fs::remove_file(&old);
         }
     }
-    let note_path =
-        meeting_core::note::write_note(&settings.notes_dir, &note, &settings.note_options())?;
+    let mut opts = settings.note_options();
+    if built_in_did_it {
+        opts.cloud_summary = false;
+    }
+    let note_path = meeting_core::note::write_note(&settings.notes_dir, &note, &opts)?;
     if let Some(o) = own_notes.as_ref().filter(|_| !own_lines.is_empty()) {
         write_own_notes(&note_path, &o.id, &own_lines, &added)?;
     }
@@ -499,21 +511,27 @@ pub fn summarize_note(
     if transcript.segments.is_empty() {
         bail!("the note has no transcript to summarize");
     }
-    let model = llm::open(&settings.llm, &settings.user_name)?;
-    let summary = summarize_logged(
-        &LlmSummarizer::new(summary_config(settings, &model)),
-        &transcript,
-    )?;
     let own_lines = own_notes
         .map(|o| meeting_core::own_notes::content_lines(&o.lines))
         .unwrap_or_default();
-    let added = if own_lines.is_empty() {
-        Vec::new()
-    } else {
-        combine_logged(&own_lines, &transcript, settings, &model)
-    };
-    drop(model);
-    let mut new_md = meeting_core::note::add_summary(&md, &summary, &settings.note_options())
+    let ((summary, added), built_in_did_it) =
+        llm::run_job(&settings.llm, &settings.user_name, false, |model| {
+            let summary = summarize_logged(
+                &LlmSummarizer::new(summary_config(settings, model)),
+                &transcript,
+            )?;
+            let added = if own_lines.is_empty() {
+                Vec::new()
+            } else {
+                combine_logged(&own_lines, &transcript, settings, model)
+            };
+            Ok((summary, added))
+        })?;
+    let mut opts = settings.note_options();
+    if built_in_did_it {
+        opts.cloud_summary = false;
+    }
+    let mut new_md = meeting_core::note::add_summary(&md, &summary, &opts)
         .context("the note has a summary already")?;
     if let Some(o) = own_notes.filter(|_| !own_lines.is_empty()) {
         new_md = meeting_core::own_notes::set_section(&new_md, &o.id, &blocks(&own_lines, &added));
@@ -571,8 +589,10 @@ pub fn provisional_title(heard: &str, settings: &Settings, background: bool) -> 
     if heard.split_whitespace().next().is_none() {
         bail!("nothing heard yet");
     }
-    let model = llm::open_with(&settings.llm, &settings.user_name, background)?;
-    LlmSummarizer::new(summary_config(settings, &model)).provisional_title(heard)
+    llm::run_job(&settings.llm, &settings.user_name, background, |model| {
+        LlmSummarizer::new(summary_config(settings, model)).provisional_title(heard)
+    })
+    .map(|(title, _)| title)
 }
 
 /// The language model config for summaries: the person's dictionary goes

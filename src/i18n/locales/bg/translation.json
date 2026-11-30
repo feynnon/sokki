@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook-ът се провали",
     "hookFailed": "Провали се два пъти подред. Логът му казва защо.",
     "hooksConfigInvalidTitle": "Hook-овете са спрени",
-    "hooksConfigInvalid": "В hooks.toml има грешка. Никой hook не се изпълнява, докато не се поправи."
+    "hooksConfigInvalid": "В hooks.toml има грешка. Никой hook не се изпълнява, докато не се поправи.",
+    "cliSignedOutTitle": "AI CLI е излязъл",
+    "cliSignedOut": "Твоят Claude или Codex CLI е излязъл от профила. Sokki използва модела на устройството, докато не влезеш отново в Terminal.",
+    "cliLimitReachedTitle": "Лимитът на AI абонамента е достигнат",
+    "cliLimitReached": "Лимитът на абонамента ти е изчерпан засега. Sokki използва модела на устройството, докато се нулира.",
+    "cliFailedTitle": "AI CLI се провали",
+    "cliFailed": "Твоят Claude или Codex CLI не отговори. Sokki използва модела на устройството."
   },
   "notices": {
     "errorOne": "{{n}} грешка",

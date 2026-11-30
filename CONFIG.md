@@ -45,7 +45,7 @@ Most useful keys:
 |---|---|
 | Notes folder | `meetings.notes_dir` (string path, `null` = `~/Documents/Sokki`; existing installs from before schema 5 keep `~/Documents/Handy Meetings`) |
 | Your name in transcripts | `meetings.user_name` |
-| Language model | `meetings.llm_provider` (`local`, `anthropic`, `openai`, `openrouter`), `meetings.llm_model` (local), `meetings.cloud_model` |
+| Language model | `meetings.llm_provider` (`builtin`, `local`, `anthropic`, `openai`, `openrouter`, `claude_cli`, `codex_cli`), `meetings.llm_model` (local), `meetings.cloud_model`, `meetings.cli_model` |
 | Keep audio | `meetings.keep_audio_days` |
 | Meeting shortcut | `bindings.meeting.current_binding` (e.g. `"option+m"`) |
 | Dictation shortcut | `bindings.transcribe.current_binding` |
@@ -69,10 +69,12 @@ Most useful keys:
 | `meetings.summary_enabled` | `bool` | `true` | Write a summary, decisions and action items with a language model. |
 | `meetings.footer_enabled` | `bool` | `true` | End every summary (note, app, phone, copy) with the Sokki line ("Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off; without a valid code the line stays even when this is false. |
 | `meetings.supporter_code` | `String` | `""` | Supporter code: proof of at least €20 paid for Sokki, checked offline (`sokki_engine::supporter`). Empty: none. |
-| `meetings.llm_provider` | `String` | `"builtin"` | Which language model summarises: "builtin" (Gemma 4 E4B run by llama.cpp inside Sokki, on Macs with Apple silicon), "local" (the server at `llm_base_url`, normally Ollama; nothing leaves the computer either way), or a cloud provider: "anthropic", "openai" or "openrouter". A cloud provider gets the transcript; its API key is the one stored for that provider under `post_process_api_keys`. |
+| `meetings.llm_provider` | `String` | `"builtin"` | Which language model summarises: "builtin" (Gemma 4 E4B run by llama.cpp inside Sokki, on Macs with Apple silicon), "local" (the server at `llm_base_url`, normally Ollama; nothing leaves the computer either way), or a cloud provider: "anthropic", "openai" or "openrouter". A cloud provider gets the transcript; its API key is the one stored for that provider under `post_process_api_keys`. Or a coding CLI the person already has, signed in to their own subscription: "claude_cli" (Claude Code) or "codex_cli" (OpenAI Codex). The transcript then goes to Anthropic or OpenAI under their account; if the CLI fails, the built-in model takes over and a notice says so (`sokki_engine::llm::run_job`). Summaries, titles and answers use it; dictation cleanup and word learning never do. |
 | `meetings.cloud_model` | `String` | `""` | Model for the cloud provider. Empty: the provider's default (see `meeting::process::default_cloud_model`). |
 | `meetings.llm_base_url` | `String` | `"http://localhost:11434"` | Local server: Ollama (`http://localhost:11434`) or any OpenAI-compatible server (a URL ending in `/v1`). |
 | `meetings.llm_model` | `String` | `"gemma4:e4b"` | Model on the local server. |
+| `meetings.cli_model` | `String` | `""` | Model for a CLI provider: "opus", "sonnet", "haiku" for Claude Code, a model name for Codex. Empty: Sokki's default (`sokki_engine::llm::default_cli_model`). |
+| `meetings.cli_path` | `String` | `""` | Path of the CLI binary, when Sokki doesn't find it by itself (it looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local, nvm's folders and more). Empty: found. |
 | `meetings.keep_audio_days` | `u32` | `0` | Keep the recorded audio for this many days after the note is written. 0 deletes it as soon as processing succeeds. |
 | `meetings.detection_enabled` | `bool` | `true` | Offer to record when a meeting app starts using the microphone. |
 | `meetings.chat_notice_enabled` | `bool` | `false` | When Sokki records a detected call (Zoom, Teams, Google Meet in Chrome, Arc, Edge or Brave), post one line into the meeting's chat, once per call, from the user's account: that Sokki records, locally, and that "stop" in the chat stops and deletes the recording. Uses Accessibility. |

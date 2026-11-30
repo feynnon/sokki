@@ -152,6 +152,8 @@ pub fn llm_settings(
         base_url: m.llm_base_url.clone(),
         model: m.llm_model.clone(),
         keys: keys.clone(),
+        cli_model: m.cli_model.clone(),
+        cli_path: m.cli_path.clone(),
     }
 }
 
@@ -410,7 +412,7 @@ fn usage_done(app: &AppHandle, id: &str, settings: &MeetingSettings, summarized:
 
 fn count_summary(app: &AppHandle, settings: &MeetingSettings, ok: bool) {
     use crate::usage::Count;
-    let cloud = CLOUD_PROVIDERS.contains(&settings.llm_provider.as_str());
+    let cloud = sokki_engine::llm::leaves_device(&settings.llm_provider);
     crate::usage::count(
         app,
         match (ok, cloud) {
@@ -779,10 +781,56 @@ pub fn set_builtin_llm_paths(app: &AppHandle) {
     // Any summary or title with a local model first frees the cleanup
     // model's memory.
     sokki_engine::llm::set_before_local_job(crate::dictation_cleanup::stop_model);
+    // A failed CLI job (the person's Claude/Codex) raises a notice; the
+    // next one that works clears it.
+    let _ = CLI_APP.set(app.clone());
+    sokki_engine::llm::set_cli_events(sokki_engine::llm::CliEvents {
+        failed: cli_failed,
+        succeeded: cli_succeeded,
+    });
     sokki_engine::llm::set_builtin_paths(sokki_engine::llm::BuiltinPaths {
         server,
         models_dir: Some(models_dir(app)),
     });
+}
+
+static CLI_APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
+
+const CLI_CODES: [crate::notices::NoticeCode; 3] = [
+    crate::notices::NoticeCode::CliSignedOut,
+    crate::notices::NoticeCode::CliLimitReached,
+    crate::notices::NoticeCode::CliFailed,
+];
+
+fn cli_failed(e: &meeting_core::cli_llm::CliError, fell_back: bool) {
+    use crate::notices::{Notice, NoticeCode, NoticeSource};
+    use meeting_core::cli_llm::CliFailure;
+    let Some(app) = CLI_APP.get() else { return };
+    let code = match e.failure {
+        CliFailure::LoggedOut => NoticeCode::CliSignedOut,
+        CliFailure::Limit => NoticeCode::CliLimitReached,
+        _ => NoticeCode::CliFailed,
+    };
+    let detail = format!(
+        "{}{}",
+        e,
+        if fell_back {
+            ""
+        } else {
+            " (no on-device model to take over)"
+        }
+    );
+    crate::notices::raise(
+        app,
+        Notice::new(code, NoticeSource::Model).with_detail(detail),
+    );
+}
+
+fn cli_succeeded(_kind: meeting_core::cli_llm::CliKind) {
+    let Some(app) = CLI_APP.get() else { return };
+    for code in CLI_CODES {
+        crate::notices::clear_matching(app, crate::notices::NoticeSource::Model, Some(code));
+    }
 }
 
 /// Downloads the built-in model (Gemma 4 E4B: summaries and dictation

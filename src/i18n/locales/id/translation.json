@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook Gagal",
     "hookFailed": "Gagal dua kali berturut-turut. Log-nya menjelaskan alasannya.",
     "hooksConfigInvalidTitle": "Hook Dijeda",
-    "hooksConfigInvalid": "Ada kesalahan di hooks.toml. Tidak ada hook yang berjalan sampai diperbaiki."
+    "hooksConfigInvalid": "Ada kesalahan di hooks.toml. Tidak ada hook yang berjalan sampai diperbaiki.",
+    "cliSignedOutTitle": "CLI AI keluar",
+    "cliSignedOut": "CLI Claude atau Codex kamu sedang keluar. Sokki memakai model di perangkat sampai kamu masuk lagi di Terminal.",
+    "cliLimitReachedTitle": "Batas langganan AI tercapai",
+    "cliLimitReached": "Batas langgananmu habis untuk sementara. Sokki memakai model di perangkat sampai batasnya diatur ulang.",
+    "cliFailedTitle": "CLI AI gagal",
+    "cliFailed": "CLI Claude atau Codex kamu tidak menjawab. Sokki memakai model di perangkat sebagai gantinya."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

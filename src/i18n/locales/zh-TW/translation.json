@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "掛鉤執行失敗",
     "hookFailed": "它連續失敗了兩次。原因請見它的日誌。",
     "hooksConfigInvalidTitle": "掛鉤已暫停",
-    "hooksConfigInvalid": "hooks.toml 有錯誤。修正之前不會執行任何掛鉤。"
+    "hooksConfigInvalid": "hooks.toml 有錯誤。修正之前不會執行任何掛鉤。",
+    "cliSignedOutTitle": "AI CLI 已登出",
+    "cliSignedOut": "你的 Claude 或 Codex CLI 已登出。在終端機重新登入前，Sokki 會使用裝置上的模型。",
+    "cliLimitReachedTitle": "已達 AI 訂閱上限",
+    "cliLimitReached": "你的訂閱額度暫時用完了。在重設前，Sokki 會使用裝置上的模型。",
+    "cliFailedTitle": "AI CLI 失敗",
+    "cliFailed": "你的 Claude 或 Codex CLI 沒有回應。Sokki 改用了裝置上的模型。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",

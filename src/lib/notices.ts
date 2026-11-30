@@ -74,6 +74,18 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.hooksConfigInvalidTitle",
     explanation: (t) => t("errors.hooksConfigInvalid"),
   },
+  CliSignedOut: {
+    title: "errors.cliSignedOutTitle",
+    explanation: (t) => t("errors.cliSignedOut"),
+  },
+  CliLimitReached: {
+    title: "errors.cliLimitReachedTitle",
+    explanation: (t) => t("errors.cliLimitReached"),
+  },
+  CliFailed: {
+    title: "errors.cliFailedTitle",
+    explanation: (t) => t("errors.cliFailed"),
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

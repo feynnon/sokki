@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "فشل الـ Hook",
     "hookFailed": "فشل مرتين متتاليتين. سجلّه يوضح السبب.",
     "hooksConfigInvalidTitle": "الـ Hooks متوقفة مؤقتًا",
-    "hooksConfigInvalid": "في hooks.toml خطأ. لن يعمل أي Hook حتى يُصلَح."
+    "hooksConfigInvalid": "في hooks.toml خطأ. لن يعمل أي Hook حتى يُصلَح.",
+    "cliSignedOutTitle": "تم تسجيل خروج واجهة الذكاء الاصطناعي",
+    "cliSignedOut": "واجهة Claude أو Codex مسجّلة الخروج. يستخدم Sokki النموذج على الجهاز حتى تسجّل الدخول مجددًا في Terminal.",
+    "cliLimitReachedTitle": "تم بلوغ حد اشتراك الذكاء الاصطناعي",
+    "cliLimitReached": "استُنفد حد اشتراكك حاليًا. يستخدم Sokki النموذج على الجهاز حتى يُعاد ضبطه.",
+    "cliFailedTitle": "فشلت واجهة الذكاء الاصطناعي",
+    "cliFailed": "لم تُجب واجهة Claude أو Codex. استخدم Sokki النموذج على الجهاز بدلًا منها."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",

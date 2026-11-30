@@ -951,7 +951,7 @@ impl Daemon {
 /// does not have yet. Starts an installed Ollama that is not running.
 fn llm_to_pull(cfg: &Config) -> Option<String> {
     let llm = &cfg.llm;
-    let local = !sokki_engine::llm::CLOUD_PROVIDERS.contains(&llm.provider.trim())
+    let local = !sokki_engine::llm::leaves_device(&llm.provider)
         && sokki_engine::llm::is_ollama(llm.base_url.trim().trim_end_matches('/'));
     if !local || !cfg.meetings.summary {
         return None;

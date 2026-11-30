@@ -790,6 +790,35 @@ pub async fn meeting_llm_status(
     .map_err(|e| e.to_string())
 }
 
+/// A coding CLI found on this Mac ("claude_cli" or "codex_cli"), for the
+/// hint that Sokki can use it and for Settings › Models.
+#[derive(serde::Serialize, specta::Type, Clone, Debug)]
+pub struct FoundLlmCli {
+    pub provider: String,
+    pub path: String,
+    /// Signed in (asked without spending tokens); null: couldn't ask.
+    pub logged_in: Option<bool>,
+}
+
+/// The coding CLIs installed here, each with its login state. About a
+/// second per CLI, off the main thread.
+#[tauri::command]
+#[specta::specta]
+pub async fn find_llm_clis() -> Result<Vec<FoundLlmCli>, String> {
+    tauri::async_runtime::spawn_blocking(|| {
+        sokki_engine::llm::found_clis()
+            .into_iter()
+            .map(|c| FoundLlmCli {
+                provider: c.provider,
+                path: c.path,
+                logged_in: c.logged_in,
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Starts Ollama when it is installed but not running.
 #[cfg(target_os = "macos")]
 #[tauri::command]

@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "훅 실패",
     "hookFailed": "두 번 연속 실패했습니다. 원인은 로그에 있습니다.",
     "hooksConfigInvalidTitle": "훅 일시 중지됨",
-    "hooksConfigInvalid": "hooks.toml에 오류가 있습니다. 고칠 때까지 훅이 실행되지 않습니다."
+    "hooksConfigInvalid": "hooks.toml에 오류가 있습니다. 고칠 때까지 훅이 실행되지 않습니다.",
+    "cliSignedOutTitle": "AI CLI 로그아웃됨",
+    "cliSignedOut": "Claude 또는 Codex CLI가 로그아웃되어 있습니다. 터미널에서 다시 로그인할 때까지 Sokki가 기기 내 모델을 사용합니다.",
+    "cliLimitReachedTitle": "AI 구독 한도 도달",
+    "cliLimitReached": "구독 한도를 당분간 모두 사용했습니다. 초기화될 때까지 Sokki가 기기 내 모델을 사용합니다.",
+    "cliFailedTitle": "AI CLI 실패",
+    "cliFailed": "Claude 또는 Codex CLI가 응답하지 않았습니다. Sokki가 대신 기기 내 모델을 사용했습니다."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

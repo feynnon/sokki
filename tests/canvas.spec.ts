@@ -223,3 +223,10 @@ test("setup step Your data", async ({ page }) => {
   await expect(page.getByRole("heading", { name: "Your data" })).toBeVisible();
   await board(page, "Setup-YourData");
 });
+
+test("Modelle › Sprachmodell", async ({ page }) => {
+  await open(page, { ...de, section: "models" });
+  await page.getByRole("tab", { name: "Sprachmodell" }).click();
+  await page.waitForTimeout(500);
+  await board(page, "S-Sprachmodell", true);
+});

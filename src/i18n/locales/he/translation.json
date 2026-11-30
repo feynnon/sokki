@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "ה-Hook נכשל",
     "hookFailed": "הוא נכשל פעמיים ברצף. היומן שלו מסביר למה.",
     "hooksConfigInvalidTitle": "ה-Hooks מושהים",
-    "hooksConfigInvalid": "יש שגיאה ב-hooks.toml. אף Hook לא ירוץ עד שהיא תתוקן."
+    "hooksConfigInvalid": "יש שגיאה ב-hooks.toml. אף Hook לא ירוץ עד שהיא תתוקן.",
+    "cliSignedOutTitle": "ה-CLI של ה-AI התנתק",
+    "cliSignedOut": "ה-CLI של Claude או Codex מנותק. Sokki משתמש במודל שבמכשיר עד שתתחבר שוב ב-Terminal.",
+    "cliLimitReachedTitle": "הגעת למגבלת מנוי ה-AI",
+    "cliLimitReached": "מגבלת המנוי שלך נוצלה לעת עתה. Sokki משתמש במודל שבמכשיר עד שהיא תתאפס.",
+    "cliFailedTitle": "ה-CLI של ה-AI נכשל",
+    "cliFailed": "ה-CLI של Claude או Codex לא ענה. Sokki השתמש במודל שבמכשיר במקומו."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

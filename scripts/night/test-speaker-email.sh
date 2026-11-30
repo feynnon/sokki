@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Night test: an email address typed in a meeting's speaker card is kept
+# Background test: an email address typed in a meeting's speaker card is kept
 # (fix 05c97e7c, Robin's bug of 27 Nov 2026). Clicks through the real
 # window of the test app "Sokki Test" (org.sokki.test, its own data folder):
 # open a made-up meeting, open the card of speaker "Jonas Weber", type an
@@ -8,10 +8,14 @@
 #
 # Never touches /Applications/Sokki.app or Robin's data: the test app's
 # meetings, settings and voice profiles are backed up first and put back
-# afterwards. Moves the mouse and types into the front window: run ONLY
-# when nobody uses the Mac (the 03:00 run). It refuses while the Mac is in
-# use (SOKKI_NIGHT_FORCE=1 overrides) and while Robin's Sokki records or
-# processes a meeting. Build the test app first: scripts/test-dictation.sh --build
+# afterwards. Runs in the background, also while Robin works: the window
+# is off-screen and never focused (SOKKI_TEST_WINDOW=1), and the helper
+# presses buttons and fills fields through Accessibility, with no mouse and
+# no keyboard (Robin 2026-11-30). It refuses while Robin's Sokki records or
+# processes a meeting. Sokki Test is shared by all sessions: run it through
+# the queue so no other test restarts the app midway:
+#   ~/.local/bin/build-slot submit --name "<task>: speaker test" -- scripts/night/test-speaker-email.sh
+# Build the test app first: scripts/test-dictation.sh --build
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"
 ID=org.sokki.test
@@ -36,14 +40,6 @@ fail() { echo "FAIL: $*"; exit 1; }
 if grep -q '"kind": *"\(recording\|processing\|queued\)"' "$REAL_INDEX" 2>/dev/null; then
   fail "Robin's Sokki records or processes a meeting; try later"
 fi
-root_state="$(ioreg -n Root -d1 -a 2>/dev/null || true)"
-if grep -A1 ScreenIsLocked <<<"$root_state" | grep -q true; then
-  fail "the screen is locked; clicks would not reach the window"
-fi
-idle_s=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
-if [ "$idle_s" -lt 900 ] && [ -z "${SOKKI_NIGHT_FORCE:-}" ]; then
-  fail "the Mac was used ${idle_s} s ago; this test moves the mouse, run it at night"
-fi
 [ -d "$TESTAPP" ] || fail "no test app; build it: scripts/test-dictation.sh --build"
 bin_strings="$(strings "$TESTAPP/Contents/MacOS/sokki")"
 if grep -q /usr/bin/tccutil <<<"$bin_strings"; then
@@ -51,7 +47,9 @@ if grep -q /usr/bin/tccutil <<<"$bin_strings"; then
 fi
 grep -qE '(^|[^_])person_emails' <<<"$bin_strings" \
   || fail "the test app is older than the fix; rebuild it: scripts/test-dictation.sh --build"
-swiftc -O -o "$ax" "$here/ax.swift" 2>/dev/null || fail "could not build the click helper"
+grep -q SOKKI_TEST_WINDOW <<<"$bin_strings" \
+  || fail "the test app cannot show its window off-screen; rebuild it: scripts/test-dictation.sh --build"
+swiftc -O -o "$ax" "$here/ax.swift" 2>/dev/null || fail "could not build the Accessibility helper"
 
 # --- the test app, and only it -------------------------------------------
 test_pids() { pgrep -f "^$TESTAPP/Contents/MacOS/" || true; }
@@ -156,34 +154,33 @@ import sys, wave
 w = wave.open(sys.argv[1], "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
 w.writeframes(b"\0\0" * 1600); w.close()
 EOF
-open --env SOKKI_TEST_MIC="$silence" --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
+open -g --env SOKKI_TEST_MIC="$silence" --env SOKKI_TEST_AUTO=1 --env SOKKI_TEST_WINDOW=1 -a "$TESTAPP"
 for _ in $(seq 1 40); do [ -n "$(test_pids)" ] && break; sleep 0.5; done
 pid="$(test_pids | head -1)"
 [ -n "$pid" ] || fail "Sokki Test did not start"
 
-# --- the clicks -----------------------------------------------------------
+# --- the presses -----------------------------------------------------------
 step() { echo "ok: $*"; }
-"$ax" "$pid" click "Meetings" 20 || fail "step 1: no Meetings section in the window"
-"$ax" "$pid" click "$TITLE" 10 || fail "step 2: the made-up meeting is not in the list"
+"$ax" "$pid" press "Meetings" 20 || fail "step 1: no Meetings section in the window"
+"$ax" "$pid" press "$TITLE" 10 || fail "step 2: the made-up meeting is not in the list"
 step "the made-up meeting is open"
-"$ax" "$pid" click "$PERSON" 10 || fail "step 3: no speaker chip \"$PERSON\""
+"$ax" "$pid" press "$PERSON" 10 || fail "step 3: no speaker chip \"$PERSON\""
 "$ax" "$pid" wait "$PERSON is …" 5 || fail "step 3: the speaker card did not open"
-"$ax" "$pid" click "Email addresses" 5 || fail "step 4: no email field in the card"
-"$ax" type "$ADDRESS"
+"$ax" "$pid" press "Email addresses" 5 || fail "step 4: no email field in the card"
+"$ax" "$pid" set "Email addresses" "$ADDRESS" || fail "step 4: could not fill the email field"
 sleep 0.5
 step "typed an address"
-"$ax" "$pid" click "$TITLE" 5 || fail "step 5: nothing to click outside the card"
+"$ax" "$pid" press "$TITLE" 5 || fail "step 5: nothing to click outside the card"
 "$ax" "$pid" gone "$PERSON is …" 5 || fail "step 5: a click outside did not close the card"
 step "closed the card with a click outside"
 sleep 1
 grep -q "$ADDRESS" "$DATA/voice-profiles.json" 2>/dev/null \
   || fail "step 6: the address is not in the test app's voice-profiles.json"
 step "the address is saved on the person"
-"$ax" "$pid" click "$PERSON" 5 || fail "step 7: no speaker chip to reopen"
+"$ax" "$pid" press "$PERSON" 5 || fail "step 7: no speaker chip to reopen"
 "$ax" "$pid" wait "$PERSON is …" 5 || fail "step 7: the card did not reopen"
 sleep 1
 shown="$("$ax" "$pid" value "Email addresses")"
 [ "$shown" = "$ADDRESS" ] || fail "step 7: the reopened card shows \"$shown\", not the address"
 step "the reopened card shows the address"
-"$ax" key escape
 echo "PASS"

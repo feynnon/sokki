@@ -67,6 +67,12 @@ pub fn active() -> bool {
     *ACTIVE.get_or_init(|| path().is_some())
 }
 
+/// The main window shows off-screen, never focused, for tests that drive
+/// it through Accessibility in the background (`SOKKI_TEST_WINDOW=1`).
+pub fn window() -> bool {
+    active() && std::env::var_os("SOKKI_TEST_WINDOW").is_some_and(|v| !v.is_empty())
+}
+
 /// A meeting is tested instead of a dictation.
 pub fn meeting() -> bool {
     active() && std::env::var_os("SOKKI_TEST_MEETING").is_some_and(|v| !v.is_empty())

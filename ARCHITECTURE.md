@@ -75,7 +75,8 @@ These hold everywhere; a change that breaks one is a bug.
   from a person's action: the prompt, a shortcut, a menu item, a CLI call.
   The prompt's timeout means no.
 - **Audio stays on the device.** The only network traffic: model downloads,
-  the language model when the person picks a cloud provider, the phone
+  the language model when the person picks a cloud provider or their own
+  Claude Code / Codex CLI (`meeting_core::cli_llm`), the phone
   link, Gmail when the person connects it to send notes, and the notes
   (summary and transcript text, never audio) posted to Slack after the
   person connected it. Each lives in one named place (`diarize::models`,

@@ -6,14 +6,20 @@
 //   ax <pid> click <label>            mouse click at the element's middle
 //   ax <pid> value <label>            prints the element's value (a text field)
 //   ax <pid> gone <label> [seconds]   exit 0 once no element has the label
+//   ax <pid> press <label> [seconds]  presses the element through Accessibility:
+//                                     no mouse, the window stays where it is
+//   ax <pid> set <label> <text>       sets a text field's value, no keyboard
+//   ax <pid> dump                     prints every label in the window (debugging)
 //   ax type <text>                    types the text into the focused field
 //   ax key escape|return|selectall    one key (selectall: Cmd+A)
 //   ax key ctrl-opt-e|cmd-h           ⌃⌥E (the dictionary pill's Bearbeiten), ⌘H (hide the app)
 //   ax focused                        prints the front app's bundle id, the focused field's
 //                                     value and its selected text, tab-separated
 // A label matches an element's title, description or value, exactly; with
-// a trailing "*" it matches as a prefix. Front-window test: run ONLY when
-// nobody uses the Mac (night run). Needs Accessibility for the caller.
+// a trailing "*" it matches as a prefix. click, type and key move the real
+// mouse and keyboard: run those ONLY when nobody uses the Mac (night run).
+// press and set work in the background, also while Robin works. Needs
+// Accessibility for the caller.
 import AppKit
 import ApplicationServices
 import Foundation
@@ -131,6 +137,7 @@ if args.first == "focused" {
     print("\(front)\t\(value)\t\(selected)")
     exit(0)
 }
+if args.count == 2, args[1] == "dump" { args.append("") }
 guard args.count >= 3, let pid = pid_t(args[0]) else { fail("usage: see the top of ax.swift") }
 let (cmd, label) = (args[1], args[2])
 let secs = args.count > 3 ? Double(args[3]) ?? 10 : 10
@@ -146,6 +153,39 @@ case "click":
     NSRunningApplication(processIdentifier: pid)?.activate()
     usleep(300_000)
     click(CGPoint(x: f.midX, y: f.midY))
+case "press":
+    // The page may still be drawing: retry until pressed or out of time.
+    let end = Date().addingTimeInterval(secs)
+    var last = "not found"
+    repeat {
+        if let e = find(pid, label) {
+            let r = AXUIElementPerformAction(e, kAXPressAction as CFString)
+            if r == .success { exit(0) }
+            last = "AX error \(r.rawValue)"
+        }
+        usleep(250_000)
+    } while Date() < end
+    fail("could not press \(label): \(last)")
+case "set":
+    guard args.count == 4 else { fail("usage: ax <pid> set <label> <text>") }
+    guard waitFor(pid, label, 5, present: true), let e = find(pid, label) else {
+        fail("not found: \(label)")
+    }
+    AXUIElementSetAttributeValue(e, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+    let r = AXUIElementSetAttributeValue(e, kAXValueAttribute as CFString, args[3] as CFString)
+    if r != .success { fail("could not set \(label): \(r.rawValue)") }
+case "dump":
+    let app = AXUIElementCreateApplication(pid)
+    var queue: [AXUIElement] = (attr(app, kAXWindowsAttribute) as? [AXUIElement]) ?? []
+    print("windows: \(queue.count)")
+    var seen = 0
+    while !queue.isEmpty && seen < 20_000 {
+        let e = queue.removeFirst()
+        seen += 1
+        let l = labels(e)
+        if !l.isEmpty { print("\((attr(e, kAXRoleAttribute) as? String) ?? "?")\t\(l.joined(separator: " | "))") }
+        if let kids = attr(e, kAXChildrenAttribute) as? [AXUIElement] { queue.append(contentsOf: kids) }
+    }
 case "value":
     guard let e = find(pid, label) else { fail("not found: \(label)") }
     print((attr(e, kAXValueAttribute) as? String) ?? "")

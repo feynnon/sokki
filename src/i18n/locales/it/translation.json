@@ -1035,7 +1035,13 @@
     "hookFailedTitle": "Hook non riuscito",
     "hookFailed": "Non è riuscito due volte di fila. Il suo log spiega perché.",
     "hooksConfigInvalidTitle": "Hook in pausa",
-    "hooksConfigInvalid": "hooks.toml contiene un errore. Nessun hook viene eseguito finché non è corretto."
+    "hooksConfigInvalid": "hooks.toml contiene un errore. Nessun hook viene eseguito finché non è corretto.",
+    "cliSignedOutTitle": "CLI IA disconnessa",
+    "cliSignedOut": "La tua CLI Claude o Codex è disconnessa. Sokki usa il modello sul dispositivo finché non accedi di nuovo dal Terminale.",
+    "cliLimitReachedTitle": "Limite dell’abbonamento IA raggiunto",
+    "cliLimitReached": "Il limite del tuo abbonamento è esaurito per ora. Sokki usa il modello sul dispositivo finché non si azzera.",
+    "cliFailedTitle": "CLI IA non riuscita",
+    "cliFailed": "La tua CLI Claude o Codex non ha risposto. Sokki ha usato il modello sul dispositivo."
   },
   "notices": {
     "errorOne": "{{n}} errore",

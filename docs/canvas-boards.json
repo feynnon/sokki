@@ -108,6 +108,11 @@
       "title": "Wörterbuch mit Abkürzungen",
       "shots": ["abbreviations/1-page.png"]
     },
+    "S-Woerterbuch-Gelernt.dc.html": {
+      "title": "Wörterbuch: gelernt und gehört als",
+      "caption": "Wörterbuch: „Gelernt aus deinem Schreiben“ und „Gehört als“ (erfundene Wörter)",
+      "shots": ["canvas/S-Woerterbuch-Gelernt.png"]
+    },
     "Schreibweise-4-Im-Woerterbuch.dc.html": {
       "title": "Wort korrigieren im Wörterbuch",
       "shots": ["abbreviations/3-edit-word.png"]

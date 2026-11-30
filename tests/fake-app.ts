@@ -18,6 +18,10 @@ export type Scenario = {
   section?: string;
   /** the Wörterbuch's words, instead of the fixture's */
   glossary?: string[];
+  /** Words Sokki learned from the user's typing (vocabulary_learned). */
+  learned?: string[];
+  /** What the speech model writes for a word (vocabulary_heard_as). */
+  heardAs?: { heard: string; word: string }[];
   /** First start: setup instead of the main window, resuming from `saved`
    * (what setup keeps in localStorage across a relaunch). */
   setup?: { saved?: Record<string, unknown> };
@@ -227,6 +231,8 @@ function fixtures(s: Scenario) {
       // A new install starts with the default (dark); `theme` then only
       // sets macOS's appearance.
       theme: s.setup ? "dark" : s.theme,
+      vocabulary_learned: s.learned ?? [],
+      vocabulary_heard_as: s.heardAs ?? [],
       debug_mode: false,
       selected_model: "parakeet",
       shortcut_activation: "hold_or_toggle",

@@ -41,6 +41,13 @@ fail() { echo "FAIL: $*"; exit 1; }
 if grep -q '"kind": *"\(recording\|processing\|queued\)"' "$REAL_INDEX" 2>/dev/null; then
   fail "Robin's Sokki records or processes a meeting; try later"
 fi
+# A locked screen hides every window from Accessibility (seen 30 Nov 2026:
+# Finder's too): the test then runs once Robin is back at the Mac.
+root_state="$(ioreg -n Root -d1 -a 2>/dev/null || true)"
+if grep -A1 ScreenIsLocked <<<"$root_state" | grep -q true; then
+  echo "SKIP: the screen is locked; Accessibility shows no windows then. Run it while the Mac is unlocked."
+  exit 0
+fi
 [ -d "$TESTAPP" ] || fail "no test app; build it: scripts/test-dictation.sh --build"
 bin_strings="$(strings "$TESTAPP/Contents/MacOS/sokki")"
 if grep -q /usr/bin/tccutil <<<"$bin_strings"; then

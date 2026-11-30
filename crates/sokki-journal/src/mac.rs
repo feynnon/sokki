@@ -283,3 +283,24 @@ pub fn spell_known(word: &str, languages: &[String]) -> bool {
         .iter()
         .any(|l| check(Some(&NSString::from_str(l))))
 }
+
+#[cfg(test)]
+mod tests {
+    /// The Mac's "en" is American English; British spellings need "en_GB" (Sokki's
+    /// dictionary pill offered "artefact" as a new word, 30.11.2026). Reads the real
+    /// system dictionaries, never writes them.
+    #[test]
+    fn british_spellings_are_only_in_en_gb() {
+        let l = |s: &str| vec![s.to_string()];
+        assert!(!super::spell_known("artefact", &l("en")));
+        assert!(super::spell_known("artefact", &l("en_GB")));
+        assert!(super::spell_known("optimizing", &l("en")));
+        assert!(!super::spell_known("optimizing", &l("en_GB")));
+        assert_eq!(
+            super::spell_guesses("optimising", &l("en"))
+                .first()
+                .map(String::as_str),
+            Some("optimizing")
+        );
+    }
+}

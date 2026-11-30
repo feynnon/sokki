@@ -319,10 +319,33 @@ pub fn remove_word(app: &AppHandle, word: &str) {
     }
 }
 
-/// Autocorrect left `word` as typed: offer it on the pill if the spell checker doesn't know
-/// it, it isn't in the dictionary, it wasn't offered or declined before, and this is the
-/// second time it is typed.
+/// Autocorrect left `word` as typed. Checked on the dictionary's own thread, so the spell
+/// checker's answers never hold up autocorrect's next key.
 pub fn offer(app: &AppHandle, word: &str) {
+    static WORKER: std::sync::OnceLock<Mutex<std::sync::mpsc::Sender<String>>> =
+        std::sync::OnceLock::new();
+    let tx = WORKER.get_or_init(|| {
+        let (tx, rx) = std::sync::mpsc::channel::<String>();
+        let app = app.clone();
+        let _ = std::thread::Builder::new()
+            .name("dictionary-offer".into())
+            .spawn(move || {
+                for w in rx {
+                    check_typed(&app, &w);
+                }
+            });
+        Mutex::new(tx)
+    });
+    let _ = tx
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .send(word.to_string());
+}
+
+/// Offers `word` on the pill if no dictionary of the user's languages knows it (British and
+/// American English both count), it isn't in the Wörterbuch, it wasn't offered or declined
+/// before, and this is the second time it is typed.
+fn check_typed(app: &AppHandle, word: &str) {
     let s = settings::get_settings(app);
     if !s.autocorrect_add_words
         || !plain_word(word, 3)
@@ -331,7 +354,43 @@ pub fn offer(app: &AppHandle, word: &str) {
     {
         return;
     }
+    // "" asks for the user's own languages (no spoken languages set)
+    #[cfg(target_os = "macos")]
+    let lang = |l: &str| -> Vec<String> {
+        if l.is_empty() {
+            Vec::new()
+        } else {
+            vec![l.to_string()]
+        }
+    };
+    #[cfg(target_os = "macos")]
+    let known = |w: &str, l: &str| sokki_journal::mac::spell_known(w, &lang(l));
+    #[cfg(not(target_os = "macos"))]
+    let known = |_: &str, _: &str| false;
+    #[cfg(target_os = "macos")]
+    let guesses = |w: &str, l: &str| sokki_journal::mac::spell_guesses(w, &lang(l));
+    #[cfg(not(target_os = "macos"))]
+    let guesses = |_: &str, _: &str| Vec::<String>::new();
+    let spoken: Vec<String> = if s.spoken_languages.is_empty() {
+        vec![String::new()]
+    } else {
+        s.spoken_languages.clone()
+    };
+
+    // a word written the British and the American way: counted, never offered
+    if let Some(other) = english_form(word, &spoken, &known, &guesses) {
+        note_two_ways(app, word, &other);
+    }
+    match spelling(word, &spoken, &known) {
+        Spelling::Known => return,
+        Spelling::Variant => {
+            note_offer(app, "variant", Some(word), None);
+            return;
+        }
+        Spelling::Unknown => {}
+    }
     let key = word.to_lowercase();
+    let near;
     {
         let mut o = OFFERED.lock().unwrap_or_else(|e| e.into_inner());
         let o = o.get_or_insert_with(HashSet::new);
@@ -342,18 +401,14 @@ pub fn offer(app: &AppHandle, word: &str) {
             o.insert(key);
             return;
         }
-        #[cfg(target_os = "macos")]
-        if sokki_journal::mac::spell_known(word, &s.spoken_languages) {
+        let all: Vec<String> = spoken.iter().flat_map(|l| guesses(word, l)).collect();
+        if let Some(g) = near_known(word, &all) {
+            note_offer(app, "typo", Some(word), Some(g));
             return;
         }
-        #[cfg(target_os = "macos")]
-        {
-            let guesses = sokki_journal::mac::spell_guesses(word, &s.spoken_languages);
-            if let Some(g) = near_known(word, &guesses) {
-                note_offer(app, "typo", Some(word), Some(g));
-                return;
-            }
-        }
+        // one letter from a known word: maybe a typo, maybe a name (Sokki ~ Sokei); noted
+        // with the offer to measure which, not yet shown
+        near = one_letter_from(word, &all).map(str::to_string);
         if !second_sighting(app, word) {
             // only counted: a word seen once stays a hash
             note_offer(app, "first_seen", None, None);
@@ -386,7 +441,150 @@ pub fn offer(app: &AppHandle, word: &str) {
             move || edit(&a, &w),
         );
         log::info!("dictionary: offered a word");
-        note_offer(app, "offered", Some(word), None);
+        note_offer(app, "offered", Some(word), near.as_deref());
+    }
+}
+
+/// Other spellings of a language the user speaks, each a dictionary of its own on the Mac.
+/// The Mac's "en" is American English, so British spellings ("artefact", "optimising") counted
+/// as unknown and were offered as new words (Robin, 30.11.2026). Only British English:
+/// measured on 30.11.2026 (`docs/research/spelling-variants-2026-11.md`), the Australian, New
+/// Zealand and Singapore lists also know common typos ("teh", "seperate", "occured").
+const SPELLING_VARIANTS: &[(&str, &str)] = &[("en", "en_GB")];
+
+/// What a typed word is, for the dictionary pill.
+#[derive(Debug, PartialEq)]
+enum Spelling {
+    /// in the dictionary of a language the user speaks
+    Known,
+    /// only in another spelling of one ("artefact": British, where "en" is American)
+    Variant,
+    /// in none: a new word or a typo
+    Unknown,
+}
+
+/// The dictionaries to check `word` in: the user's languages, then their other spellings.
+/// `known(word, language)` asks the spell checker.
+fn spelling(word: &str, spoken: &[String], known: &dyn Fn(&str, &str) -> bool) -> Spelling {
+    if spoken.iter().any(|l| known(word, l)) {
+        return Spelling::Known;
+    }
+    let variants = SPELLING_VARIANTS
+        .iter()
+        .filter(|(base, _)| spoken.iter().any(|l| l == base))
+        .map(|(_, v)| *v);
+    for v in variants {
+        if known(word, v) {
+            return Spelling::Variant;
+        }
+    }
+    Spelling::Unknown
+}
+
+/// For an English word that only one of American or British English knows: its spelling in
+/// the other ("organise" -> "organize"), the other's first guess at most two letters away.
+fn english_form(
+    word: &str,
+    spoken: &[String],
+    known: &dyn Fn(&str, &str) -> bool,
+    guesses: &dyn Fn(&str, &str) -> Vec<String>,
+) -> Option<String> {
+    let (us, gb) = ("en", "en_GB");
+    if !spoken.iter().any(|l| l == us) {
+        return None;
+    }
+    let (form, other) = match (known(word, us), known(word, gb)) {
+        (true, false) => (us, gb),
+        (false, true) => (gb, us),
+        _ => return None,
+    };
+    // a word of another language the user speaks ("color" is German too) isn't a variant
+    if spoken.iter().any(|l| l != us && known(word, l)) {
+        return None;
+    }
+    guesses(word, other).into_iter().find(|g| {
+        !g.contains(' ')
+            && g.to_lowercase() != word.to_lowercase()
+            && edit_distance(&g.to_lowercase(), &word.to_lowercase()) <= 2
+            && known(g, other)
+            && !known(g, form)
+    })
+}
+
+/// Letters to add, drop or change to turn `a` into `b` (Levenshtein).
+fn edit_distance(a: &str, b: &str) -> usize {
+    let a: Vec<char> = a.chars().collect();
+    let b: Vec<char> = b.chars().collect();
+    let mut row: Vec<usize> = (0..=b.len()).collect();
+    for i in 1..=a.len() {
+        let mut prev = row[0];
+        row[0] = i;
+        for j in 1..=b.len() {
+            let cur = row[j];
+            row[j] = (prev + usize::from(a[i - 1] != b[j - 1]))
+                .min(row[j] + 1)
+                .min(row[j - 1] + 1);
+            prev = cur;
+        }
+    }
+    row[b.len()]
+}
+
+/// A known word one letter away from `word` (added, dropped or changed, any case). Measured
+/// on 29.11.2026 it matches typos and new names alike (16 of 24 new words), so it only goes
+/// with the offer into the log, to count how often an offer with one is declined.
+fn one_letter_from<'a>(word: &str, guesses: &'a [String]) -> Option<&'a str> {
+    let w = word.to_lowercase();
+    guesses
+        .iter()
+        .find(|g| !g.contains(' ') && edit_distance(&g.to_lowercase(), &w) == 1)
+        .map(String::as_str)
+}
+
+fn two_ways_file(app: &AppHandle) -> Option<PathBuf> {
+    Some(
+        app.path()
+            .app_data_dir()
+            .ok()?
+            .join("dictionary_two_ways.json"),
+    )
+}
+
+/// How often each spelling of a word written two ways was typed:
+/// `{"organise|organize": {"organise": 5, "organize": 3}}`, keys in small letters.
+type TwoWays = std::collections::BTreeMap<String, std::collections::BTreeMap<String, u32>>;
+
+/// Counts `word` (British or American) against its `other` spelling. Returns true the
+/// first time both spellings have been typed. In the app data folder only, like the offers.
+fn count_two_ways(t: &mut TwoWays, word: &str, other: &str) -> bool {
+    let (w, o) = (word.to_lowercase(), other.to_lowercase());
+    let key = if w < o {
+        format!("{w}|{o}")
+    } else {
+        format!("{o}|{w}")
+    };
+    let e = t.entry(key).or_default();
+    let had_both = e.get(&o).copied().unwrap_or(0) > 0 && e.get(&w).copied().unwrap_or(0) > 0;
+    *e.entry(w).or_insert(0) += 1;
+    !had_both && e.get(&o).copied().unwrap_or(0) > 0
+}
+
+fn note_two_ways(app: &AppHandle, word: &str, other: &str) {
+    let p = two_ways_file(app);
+    let mut t: TwoWays = p
+        .as_ref()
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|s| serde_json::from_str(&s).ok())
+        .unwrap_or_default();
+    let both = count_two_ways(&mut t, word, other);
+    if let Some(p) = p {
+        if let Ok(body) = serde_json::to_string(&t) {
+            let _ = std::fs::write(p, body);
+        }
+    }
+    if both {
+        log::info!("dictionary: a word typed in both British and American spelling");
+        note_offer(app, "two_ways", Some(word), Some(other));
     }
 }
 
@@ -784,6 +982,101 @@ mod tests {
             None,
             "not a short word"
         );
+    }
+
+    /// A made-up spell checker: American, British and German word lists.
+    fn mac(word: &str, lang: &str) -> bool {
+        let us = ["organize", "color", "definitely", "artifact"];
+        let gb = ["organise", "colour", "definitely", "artefact"];
+        let de = ["color", "Haus"];
+        let w = word.to_lowercase();
+        match lang {
+            "en" => us.contains(&w.as_str()),
+            "en_GB" => gb.contains(&w.as_str()),
+            "de" => de.iter().any(|d| d.to_lowercase() == w),
+            _ => false,
+        }
+    }
+
+    fn spoken(l: &[&str]) -> Vec<String> {
+        l.iter().map(|s| s.to_string()).collect()
+    }
+
+    #[test]
+    fn a_british_spelling_is_a_variant_not_a_new_word() {
+        let en_de = spoken(&["en", "de"]);
+        assert_eq!(spelling("artefact", &en_de, &mac), Spelling::Variant);
+        assert_eq!(spelling("Organise", &en_de, &mac), Spelling::Variant);
+        assert_eq!(spelling("organize", &en_de, &mac), Spelling::Known);
+        assert_eq!(spelling("Haus", &en_de, &mac), Spelling::Known);
+        assert_eq!(spelling("Quorbit", &en_de, &mac), Spelling::Unknown);
+        assert_eq!(spelling("definately", &en_de, &mac), Spelling::Unknown);
+        // British only counts for someone who speaks English
+        assert_eq!(
+            spelling("artefact", &spoken(&["de"]), &mac),
+            Spelling::Unknown
+        );
+    }
+
+    #[test]
+    fn a_word_in_one_english_finds_its_other_spelling() {
+        let en_de = spoken(&["en", "de"]);
+        let guesses = |w: &str, l: &str| -> Vec<String> {
+            match (w, l) {
+                ("organise", "en") => vec!["organize".into(), "organism".into()],
+                ("organize", "en_GB") => vec!["organise".into()],
+                ("artefact", "en") => vec!["artifact".into()],
+                ("colour", "en") => vec!["color".into()],
+                _ => vec![],
+            }
+        };
+        assert_eq!(
+            english_form("organise", &en_de, &mac, &guesses).as_deref(),
+            Some("organize")
+        );
+        assert_eq!(
+            english_form("organize", &en_de, &mac, &guesses).as_deref(),
+            Some("organise")
+        );
+        assert_eq!(
+            english_form("artefact", &en_de, &mac, &guesses).as_deref(),
+            Some("artifact")
+        );
+        // "color" is also German: not counted as American
+        assert_eq!(english_form("color", &en_de, &mac, &guesses), None);
+        // in both: no variant
+        assert_eq!(english_form("definitely", &en_de, &mac, &guesses), None);
+        assert_eq!(
+            english_form("organise", &spoken(&["de"]), &mac, &guesses),
+            None
+        );
+    }
+
+    #[test]
+    fn both_spellings_typed_shows_once() {
+        let mut t = TwoWays::new();
+        assert!(!count_two_ways(&mut t, "organise", "organize"));
+        assert!(!count_two_ways(&mut t, "Organise", "organize"));
+        assert!(count_two_ways(&mut t, "organize", "organise"), "now both");
+        assert!(!count_two_ways(&mut t, "organize", "organise"), "only once");
+        assert!(!count_two_ways(&mut t, "organise", "organize"));
+        let e = &t["organise|organize"];
+        assert_eq!((e["organise"], e["organize"]), (3, 2));
+    }
+
+    #[test]
+    fn letters_apart() {
+        assert_eq!(edit_distance("artefact", "artifact"), 1);
+        assert_eq!(edit_distance("colour", "color"), 1);
+        assert_eq!(edit_distance("optimising", "optimizing"), 1);
+        assert_eq!(edit_distance("abc", "abc"), 0);
+        assert_eq!(edit_distance("", "ab"), 2);
+        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        assert_eq!(
+            one_letter_from("definately", &g(&["definitely"])),
+            Some("definitely")
+        );
+        assert_eq!(one_letter_from("Quorbit", &g(&["Orbit", "Quorum"])), None);
     }
 
     #[test]

@@ -149,6 +149,25 @@ test("Wörterbuch, whole page", async ({ page }) => {
   await board(page, "S-Woerterbuch-Ganz", true);
 });
 
+test("Wörterbuch, learned and heard-as words", async ({ page }) => {
+  await open(page, {
+    ...de,
+    section: "vocabulary",
+    // Made-up words, as Sokki would learn them from typing and dictation.
+    learned: ["Quorbit", "Feldmoos", "Tarnlicht", "Wimbelkraut"],
+    heardAs: [
+      { heard: "Kwor bit", word: "Quorbit" },
+      { heard: "Feld Moos", word: "Feldmoos" },
+      { heard: "Wimmel Kraut", word: "Wimbelkraut" },
+    ],
+  });
+  await expect(page.getByText("Gelernt aus deinem Schreiben")).toBeVisible();
+  await expect(page.getByText("Gehört als")).toBeVisible();
+  await expect(page.getByText("Kwor bit")).toBeVisible();
+  await page.waitForTimeout(400);
+  await board(page, "S-Woerterbuch-Gelernt", true);
+});
+
 test("Notizen, a meeting open", async ({ page }) => {
   await open(page, { ...de, section: "meetings" });
   await page.getByText("Wochenplanung Produkt").first().click();

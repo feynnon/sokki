@@ -59,6 +59,7 @@ invented data, nothing opens on screen).
 | 30.11 | 0.2.67 (48c87c71) | 51                      | 12      |
 | 30.11 | 32d1e22b          | 50                      | 12      |
 | 30.11 | 0.2.71 (26cda093) | 51                      | 12      |
+| 30.11 | 0.2.72 (34fc1e49) | 54                      | 11      |
 
 On 30.11. six boards left the canvas: "Stille-Mikro" (the same bar is on
 "Stille-Wechseln"), "S-Was-geteilt" and "S-Entwicklermodus-aus/-an" (on the
@@ -68,3 +69,9 @@ e39218d7).
 
 Later on 30.11. "Tipps" left too: the one-time "Deine Diktate findest du
 jetzt unter Diktate" hint went with Diktate's sidebar entry (32d1e22b).
+
+Also on 30.11. "S-Diktate-aufraeumen" left: it showed the switch off at
+start, but "Diktate aufräumen" is on by default since 26.11., and both its
+halves are photographed elsewhere (the switch on "S-Einstellungen", the
+cleaned text on "S-Diktate"). "S-Woerterbuch-Gelernt" is a screenshot now
+(`tests/canvas.spec.ts`, made-up learned and heard-as words).

@@ -255,11 +255,12 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
     }
 }
 
-/// How long the "call ended" question waits before it stops. Robin
-/// (2026-11-30): the recording should stop within a few seconds of the call
-/// ending; it took ~41 s (20 s `end_after`, then 20 s here), and he stopped
-/// two calls by hand 14 s and 4 s after they ended.
-const END_ASK: std::time::Duration = std::time::Duration::from_secs(8);
+/// How long the "call ended" window counts down before Sokki stops. Robin
+/// (2026-11-30): it took ~41 s (20 s `end_after`, then 20 s here), and he
+/// stopped two calls by hand 14 s and 4 s after they ended; he wants the
+/// end shown within a second (`active_poll_interval`) and "Sokki stoppt in
+/// 4s", counting down, with time to keep it running.
+const END_ASK: std::time::Duration = std::time::Duration::from_secs(4);
 
 /// The answer [`MeetingEvent::Resumed`] gives the question for itself.
 const RESUMED: &str = "resumed";

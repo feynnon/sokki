@@ -1295,6 +1295,7 @@
       "record": "Grabar",
       "endedTitle": "Llamada en {{app}} finalizada",
       "endedHint": "¿Detener la grabación?",
+      "endedCountdown": "Sokki se detiene en {{count}} s",
       "keep": "Seguir grabando",
       "stop": "Detener"
     },

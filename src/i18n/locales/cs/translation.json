@@ -1295,6 +1295,7 @@
       "record": "Nahrávat",
       "endedTitle": "Hovor v {{app}} skončil",
       "endedHint": "Zastavit nahrávání?",
+      "endedCountdown": "Sokki se zastaví za {{count}} s",
       "keep": "Nahrávat dál",
       "stop": "Zastavit"
     },

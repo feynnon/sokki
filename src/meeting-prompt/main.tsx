@@ -16,6 +16,8 @@ const kind =
     : "started";
 const app = params.get("app") ?? "";
 const offerScreen = params.get("screen") === "1";
+/** "Call ended": seconds until Sokki stops by itself (meeting/detect.rs). */
+const stopSecs = Number(params.get("secs") ?? "0");
 
 const answer = (value: string) => void commands.meetingPromptAnswer(value);
 
@@ -246,9 +248,22 @@ const Prompt: React.FC = () => {
     started ? "meetings.prompt.startedTitle" : "meetings.prompt.endedTitle",
     { app },
   );
-  const hint = t(
-    started ? "meetings.prompt.startedHint" : "meetings.prompt.endedHint",
-  );
+  // "Call ended" counts down to the stop (Robin, 2026-11-30: "Sokki stoppt
+  // in 4s ... zählt runter und timer läuft runter"); the bar drains with it.
+  const [left, setLeft] = useState(stopSecs);
+  useEffect(() => {
+    if (started || stopSecs <= 0) return;
+    const since = Date.now();
+    const id = window.setInterval(() => {
+      setLeft(Math.max(0, Math.ceil(stopSecs - (Date.now() - since) / 1000)));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, [started]);
+  const hint = started
+    ? t("meetings.prompt.startedHint")
+    : stopSecs > 0
+      ? t("meetings.prompt.endedCountdown", { count: left })
+      : t("meetings.prompt.endedHint");
   return (
     <div className="prompt" role="dialog" aria-labelledby="prompt-title">
       {/* Who asks, like a macOS notification: app icon and name first
@@ -265,6 +280,14 @@ const Prompt: React.FC = () => {
         </div>
         <div className="hint">{hint}</div>
       </div>
+      {!started && stopSecs > 0 && (
+        <div className="countdown" aria-hidden>
+          <div
+            className="countdown-bar"
+            style={{ animationDuration: `${stopSecs}s` }}
+          />
+        </div>
+      )}
       {started && offerScreen && (
         <div className="option">
           <span className="option-label">
@@ -303,19 +326,21 @@ const Prompt: React.FC = () => {
           </>
         ) : (
           <>
+            {/* It stops by itself; the one click that matters is to keep
+                it running. */}
             <button
               type="button"
               className="button"
-              onClick={() => answer("keep")}
+              onClick={() => answer("stop")}
             >
-              {t("meetings.prompt.keep")}
+              {t("meetings.prompt.stop")}
             </button>
             <button
               type="button"
               className="button primary"
-              onClick={() => answer("stop")}
+              onClick={() => answer("keep")}
             >
-              {t("meetings.prompt.stop")}
+              {t("meetings.prompt.keep")}
             </button>
           </>
         )}

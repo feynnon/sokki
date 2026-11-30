@@ -1295,6 +1295,7 @@
       "record": "Ghi",
       "endedTitle": "Cuộc gọi trong {{app}} đã kết thúc",
       "endedHint": "Dừng ghi?",
+      "endedCountdown": "Sokki dừng sau {{count}} giây",
       "keep": "Tiếp tục ghi",
       "stop": "Dừng"
     },

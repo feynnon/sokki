@@ -1295,6 +1295,7 @@
       "record": "Record",
       "endedTitle": "Call in {{app}} ended",
       "endedHint": "Stop recording?",
+      "endedCountdown": "Sokki stops in {{count}} s",
       "keep": "Keep recording",
       "stop": "Stop"
     },

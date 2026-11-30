@@ -11,7 +11,7 @@
 # "prompt" (started from the call prompt), "keep" (started by hand, "Keep
 # recording" clicked when the call ends), "resume" (the call app takes the
 # mic back 2 s after letting go, as a reconnect). Expected: hand and prompt
-# stop about 8 s after the call app let go of the mic (before 2026-11-30:
+# stop about 4 s after the call app let go of the mic (before 2026-11-30:
 # about 40 s), keep and resume still record. Exit code 0 when all match.
 # Made-up silence only; nothing reaches a chat or a call app.
 set -euo pipefail

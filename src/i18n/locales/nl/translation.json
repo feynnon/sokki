@@ -1295,6 +1295,7 @@
       "record": "Opnemen",
       "endedTitle": "Gesprek in {{app}} beëindigd",
       "endedHint": "Opname stoppen?",
+      "endedCountdown": "Sokki stopt over {{count}} s",
       "keep": "Blijven opnemen",
       "stop": "Stoppen"
     },

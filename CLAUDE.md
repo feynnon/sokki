@@ -38,6 +38,22 @@ drin … immer aufräumen am Ende."
   not on the canvas.
 - A session isn't done until its canvas boards are cleaned up this way.
 
+"Sokki heute" is photographed, not drawn, so it can't drift from the app.
+Robin (2026-11-30): "Ich will den nicht prüfen müssen … Das wichtigste ist
+auch, dass jeder Agent die entsprechenden Anpassungen macht." On 30.11. every
+full-app board still showed the sidebar from before 0.2.60. How:
+`docs/design-canvas.md`.
+
+- Every session that changes something visible keeps its Playwright
+  screenshot current (`tests/*.spec.ts`, made-up data) and its line in
+  `docs/canvas-boards.json`, then runs `scripts/canvas-shots.sh` and
+  publishes the boards it changed. Same session, before the handover.
+- A new screen gets a screenshot and a board. A screen that's gone loses
+  its board.
+- At every release, the release manager runs `scripts/canvas-shots.sh` on
+  the release commit, publishes all boards and updates the "Stand" note.
+  The boards the script lists as "BY HAND, CHECK" get checked by eye.
+
 ## Test it yourself
 
 Test every change yourself, end to end in the installed app, before asking

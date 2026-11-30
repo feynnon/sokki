@@ -17,6 +17,7 @@ fn main() {
     let config = if fast {
         WatcherConfig {
             poll_interval: Duration::from_secs(1),
+            active_poll_interval: Duration::from_millis(250),
             start_after: Duration::from_secs(2),
             end_after: Duration::from_secs(5),
         }

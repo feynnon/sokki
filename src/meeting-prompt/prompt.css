@@ -47,6 +47,28 @@
 .hint {
   color: #a5a6a9;
 }
+/* "Call ended": drains to empty when Sokki stops. */
+.countdown {
+  height: 3px;
+  margin-top: 10px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.12);
+  overflow: hidden;
+}
+.countdown-bar {
+  height: 100%;
+  background: #3567cc;
+  transform-origin: left;
+  animation: countdown-drain linear forwards;
+}
+@keyframes countdown-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
 .option {
   display: flex;
   align-items: center;

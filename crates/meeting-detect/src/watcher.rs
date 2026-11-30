@@ -47,6 +47,11 @@ pub struct WatcherConfig {
     /// How often Core Audio is polled. Default 2 s. Unused by the
     /// event-driven watcher.
     pub poll_interval: Duration,
+    /// How often it is polled while a call holds the mic, so `Released`
+    /// comes within this of the call ending. Default 0.5 s. Robin
+    /// (2026-11-30): the end should show within a second. Only the mic
+    /// clients are listed then (no windows, no playing apps).
+    pub active_poll_interval: Duration,
     /// How long a meeting app must hold the mic before `Started`. Filters
     /// out blips such as a browser's permission probe. Default 3 s. With a
     /// 2 s poll, `Started` arrives on the third sighting (~4 s in).
@@ -61,6 +66,7 @@ impl Default for WatcherConfig {
     fn default() -> Self {
         WatcherConfig {
             poll_interval: Duration::from_secs(2),
+            active_poll_interval: Duration::from_millis(500),
             start_after: Duration::from_secs(3),
             end_after: Duration::from_secs(20),
         }
@@ -133,6 +139,17 @@ impl Detector {
                 Some(*released_at + self.config.end_after)
             }
             DetectorState::Idle | DetectorState::Active { .. } => None,
+        }
+    }
+
+    /// How long the polling watcher waits before the next poll: faster
+    /// while a call holds the mic, so its end is seen within
+    /// [`WatcherConfig::active_poll_interval`].
+    pub fn poll_interval(&self) -> Duration {
+        if self.active().is_some() {
+            self.config.active_poll_interval
+        } else {
+            self.config.poll_interval
         }
     }
 
@@ -547,16 +564,25 @@ impl Watcher {
                 let mut failing = false;
                 log::info!("meeting watcher started");
                 loop {
+                    // In a call only its own mic matters: no window titles,
+                    // no playing apps, so the fast poll stays cheap.
+                    let in_call = detector.active().is_some();
                     match source.poll() {
                         Ok(clients) => {
                             failing = false;
                             #[allow(unused_mut)]
                             let mut apps = classify_all(&clients, own_pid);
                             #[cfg(target_os = "macos")]
-                            crate::macos::name_calls(&mut apps);
-                            let playing: Option<Vec<&str>> = source.poll_playing().map(|out| {
-                                classify_all(&out, own_pid).iter().map(|a| a.id).collect()
-                            });
+                            if !in_call {
+                                crate::macos::name_calls(&mut apps);
+                            }
+                            let playing: Option<Vec<&str>> = if in_call {
+                                None
+                            } else {
+                                source.poll_playing().map(|out| {
+                                    classify_all(&out, own_pid).iter().map(|a| a.id).collect()
+                                })
+                            };
                             let was_pending = matches!(detector.state(), DetectorState::Pending { .. });
                             let events =
                                 detector.observe_playing(clock.now(), &apps, playing.as_deref());
@@ -584,7 +610,7 @@ impl Watcher {
                             failing = true;
                         }
                     }
-                    match stop_rx.recv_timeout(config.poll_interval) {
+                    match stop_rx.recv_timeout(detector.poll_interval()) {
                         Err(RecvTimeoutError::Timeout) => continue,
                         Ok(_) | Err(RecvTimeoutError::Disconnected) => break,
                     }
@@ -832,6 +858,27 @@ mod tests {
         );
     }
 
+    /// Robin (2026-11-30): the end should show within a second.
+    #[test]
+    fn polls_fast_only_while_a_call_holds_the_mic() {
+        let t0 = Instant::now();
+        let mut d = Detector::new(WatcherConfig::default());
+        assert_eq!(d.poll_interval(), S * 2);
+        d.observe(t0, &[app("zoom")]);
+        assert_eq!(d.poll_interval(), S * 2, "pending: not a call yet");
+        d.observe(t0 + S * 4, &[app("zoom")]);
+        assert_eq!(d.poll_interval(), Duration::from_millis(500));
+        let events = d.observe(t0 + S * 4 + Duration::from_millis(500), &[]);
+        assert_eq!(events, vec![MeetingEvent::Released { app: app("zoom") }]);
+        assert_eq!(
+            d.poll_interval(),
+            Duration::from_millis(500),
+            "a reconnect is seen fast too"
+        );
+        d.observe(t0 + S * 30, &[]);
+        assert_eq!(d.poll_interval(), S * 2);
+    }
+
     #[test]
     fn a_blip_before_started_is_never_released() {
         let mut script = every2(0, 2, &["zoom"]);
@@ -890,6 +937,7 @@ mod tests {
     fn zero_delays_fire_immediately() {
         let mut d = Detector::new(WatcherConfig {
             poll_interval: S,
+            active_poll_interval: S,
             start_after: Duration::ZERO,
             end_after: Duration::ZERO,
         });
@@ -963,6 +1011,7 @@ mod tests {
         let clock_for_events = now.clone();
         let config = WatcherConfig {
             poll_interval: Duration::from_millis(1),
+            active_poll_interval: Duration::from_millis(1),
             ..WatcherConfig::default()
         };
         let w = Watcher::spawn_with(config, 999, source, clock, move |e| {

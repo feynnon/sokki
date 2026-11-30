@@ -1295,6 +1295,7 @@
       "record": "録音",
       "endedTitle": "{{app}} の通話が終了しました",
       "endedHint": "録音を停止しますか？",
+      "endedCountdown": "Sokki は {{count}} 秒後に停止します",
       "keep": "録音を続ける",
       "stop": "停止"
     },

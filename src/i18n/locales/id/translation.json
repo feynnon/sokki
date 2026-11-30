@@ -1295,6 +1295,7 @@
       "record": "Rekam",
       "endedTitle": "Panggilan di {{app}} berakhir",
       "endedHint": "Hentikan rekaman?",
+      "endedCountdown": "Sokki berhenti dalam {{count}} dtk",
       "keep": "Terus merekam",
       "stop": "Hentikan"
     },

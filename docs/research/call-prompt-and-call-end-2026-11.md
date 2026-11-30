@@ -81,13 +81,21 @@ Sources: `~/Library/Logs/org.sokki.app/sokki.log` (UTC), the meetings'
 
 **Fix:** the watcher reports `Released` on the first poll without the mic
 and `Resumed` if the app takes it back within `end_after`
-(`crates/meeting-detect/src/watcher.rs`). On `Released` the "call ended"
-window comes at once and the recording stops 8 s later without an answer
-(`END_ASK`, `meeting/detect.rs`); `Resumed` withdraws it. Worst case
-≈10 s from leaving to stopped (2 s poll + 8 s). A call that takes the mic
-back after Sokki stopped is asked about again ("record this call?"). Every
-end that doesn't stop says why in the log (`no stop: nothing records`,
-`… belongs to no call …`, `… belongs to the … call`).
+(`crates/meeting-detect/src/watcher.rs`). During a call it polls every
+0.5 s (`active_poll_interval`; only the mic clients, no window titles), so
+the end shows within 0.5 s. On `Released` the "call ended" window comes at
+once: "Sokki stops in 4 s", counting down with a draining bar, and Sokki
+stops after 4 s (`END_ASK`, `meeting/detect.rs`); "Keep recording" keeps
+it, `Resumed` withdraws the window. Leaving to stopped: ≤ 4.5 s. A call
+that takes the mic back after Sokki stopped is asked about again ("record
+this call?"). Every end that doesn't stop says why in the log
+(`no stop: nothing records`, `… belongs to no call …`, `… belongs to the …
+call`).
+
+Design: Robin (2026-11-30) asked for exactly this ("Direkt nach Stopp des
+calls (gerne Max 1s Latenz) … Sokki stoppt in 4s ... zählt runter und
+timer läuft runter"). A first version (2 s poll, 8 s without a countdown)
+was dropped for it.
 
 Not tuned on real reconnects yet: the logs still hold none within a call.
-Test: `scripts/test-call-end.sh` (hand, prompt, keep, resume).
+Tests: `scripts/test-call-end.sh` (hand, prompt, keep, resume), `tests/call-ended.spec.ts` (countdown, bar, keep).

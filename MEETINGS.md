@@ -70,9 +70,9 @@ Icons are drawn as SVG in
    - Recording code from [Mandy](https://github.com/yuri-research-ai/Mandy) (MIT).
 3. **Meeting detection** – when Zoom, Teams, Meet in a browser, FaceTime,
    Slack, … start using the mic, a dialog asks whether to record. When the
-   call ends (the app lets go of the mic; seen within one 2 s poll), a
-   window asks Keep recording / Stop, and the recording stops 8 s later
-   unless you say otherwise. If the app takes the mic back first (a
+   call ends (the app lets go of the mic; polled every 0.5 s during a
+   call), a window says "Sokki stops in 4 s", counts down with a draining
+   bar, and stops; "Keep recording" keeps it running. If the app takes the mic back first (a
    reconnect), the window goes and the recording goes on. This holds for a recording started from the dialog and for
    one started by hand while the call ran, not for one started before it.
    Approach from [Lark](https://github.com/bkoleo/lark) (MIT).

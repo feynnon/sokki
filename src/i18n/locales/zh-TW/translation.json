@@ -1295,6 +1295,7 @@
       "record": "錄製",
       "endedTitle": "{{app}} 通話已結束",
       "endedHint": "要停止錄製嗎？",
+      "endedCountdown": "Sokki 將在 {{count}} 秒後停止",
       "keep": "繼續錄製",
       "stop": "停止"
     },

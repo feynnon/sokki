@@ -1,0 +1,247 @@
+{
+  "about": "Which Playwright screenshot shows which board on the design canvas's page 'Sokki heute'. scripts/canvas_boards.py turns them into boards; see docs/design-canvas.md. Paths are relative to test-results/. A board missing here is drawn by hand and must be checked by eye.",
+  "boards": {
+    "Main.dc.html": {
+      "title": "Deine Daten (Start)",
+      "shots": ["main-window/f6-deine-daten-dark.png"]
+    },
+    "E1-Liste.dc.html": {
+      "title": "Deine Daten, noch leer",
+      "shots": ["main-window/e1-leer.png"]
+    },
+    "Tipps.dc.html": {
+      "title": "Einmaliger Hinweis nach dem Update",
+      "caption": "Einmaliger Hinweis nach dem Update: „Deine Diktate findest du jetzt unter Diktate.“",
+      "shots": ["main-window/tip-diktate.png"]
+    },
+    "F7-Nachricht-Fenster.dc.html": {
+      "title": "Wichtige Nachricht",
+      "shots": ["main-window/d-nachricht.png"]
+    },
+    "Stern-DE.dc.html": {
+      "title": "GitHub-Stern",
+      "shots": ["star-card/stern-dark-de.png"]
+    },
+    "Stern-EN.dc.html": {
+      "title": "Star on GitHub",
+      "shots": ["star-card/star-dark-en.png"]
+    },
+    "C1-Lesebereich.dc.html": {
+      "title": "Notizen › Alle",
+      "caption": "Notizen › Alle: je Tag eine Überschrift, Zeilen „10:00 · Zoom · 34 Min.“, Sprecher als Kreise; oben Transkript kopieren, Zusammenfassung kopieren, An alle senden, „+ Notiz“",
+      "shots": ["canvas/C1-Lesebereich.png"]
+    },
+    "C2-Aufnahme.dc.html": {
+      "title": "Aufnahme läuft",
+      "shots": ["main-window/c2-aufnahme.png"]
+    },
+    "S-Kein-Ton.dc.html": {
+      "title": "Sokki hört nichts vom Call",
+      "shots": ["main-window/d1-kein-ton.png"]
+    },
+    "Beispiel-Meeting.dc.html": {
+      "title": "Beispiel-Meeting",
+      "shots": ["meeting-setup/sample-card.png"]
+    },
+    "Call-Fenster.dc.html": {
+      "title": "Call-Fenster",
+      "shots": ["main-window/prompt-started-de.png"]
+    },
+    "S-Keine-Sprache.dc.html": {
+      "title": "Meeting ohne Sprache",
+      "shots": ["main-window/d2-keine-sprache.png"]
+    },
+    "S-Sprecher.dc.html": {
+      "title": "Sprecher",
+      "shots": ["canvas/S-Sprecher.png"]
+    },
+    "S-Sprecher-im-Meeting.dc.html": {
+      "title": "Sprecher im Meeting: Vorschlag aus der Einladung",
+      "shots": ["speakers/huddle-vorschlag.png"]
+    },
+    "S-Sprecher-jemand-anderes.dc.html": {
+      "title": "Sprecher: jemand anderes",
+      "shots": ["speakers/jemand-anderes.png"]
+    },
+    "Stille-Wechseln.dc.html": {
+      "title": "Sokki hört keine Sprache vom Mikrofon",
+      "caption": "Aufnahme: „Sokki hört keine Sprache von „MacBook Pro-Mikrofon“. Richtiges Mikrofon?“ mit „Mikrofon wechseln“; die Wahl gilt sofort für den Rest des Meetings",
+      "shots": ["main-window/d3-mikrofon-wechseln.png"]
+    },
+    "Stille-Mikro-EN.dc.html": {
+      "title": "Sokki hears no speech",
+      "shots": ["main-window/d3-switch-microphone-en.png"]
+    },
+    "Notizen-Aufnahme.dc.html": {
+      "title": "Eigene Notizen neben dem Live-Text",
+      "shots": ["own-notes/recording-de.png"]
+    },
+    "Notizen-Kombiniert.dc.html": {
+      "title": "Nach dem Meeting: Kombiniert",
+      "shots": ["own-notes/combined-de.png"]
+    },
+    "Notizen-Ordner.dc.html": {
+      "title": "Notizen in Ordnern",
+      "shots": ["note-folders/alle-de.png"]
+    },
+    "S-Diktate.dc.html": {
+      "title": "Diktate",
+      "shots": ["main-window/a2-diktate-menue.png"]
+    },
+    "S-Woerterbuch.dc.html": {
+      "title": "Wörterbuch mit Abkürzungen",
+      "shots": ["abbreviations/1-page.png"]
+    },
+    "Schreibweise-4-Im-Woerterbuch.dc.html": {
+      "title": "Wort korrigieren im Wörterbuch",
+      "shots": ["abbreviations/3-edit-word.png"]
+    },
+    "S-Modelle.dc.html": {
+      "title": "Modelle",
+      "shots": ["canvas/S-Modelle.png"]
+    },
+    "S-Einstellungen.dc.html": {
+      "title": "Einstellungen",
+      "caption": "Einstellungen, ganze Seite: Teilen, Darstellung, Diktat, Tippen, Meetings, Ton, App, Entwicklermodus",
+      "shots": ["canvas/S-Einstellungen.png"]
+    },
+    "S-Meeting-Einstellungen.dc.html": {
+      "title": "Meeting-Einstellungen",
+      "caption": "Meeting-Einstellungen (Zahnrad), ganze Seite: Aufnahme starten, Kalender, Notizen, Sokki-Zeile, Zusammenfassung, Notizen per Mail, Telefon",
+      "shots": ["canvas/S-Meeting-Einstellungen.png"]
+    },
+    "S-Namen-aus-dem-Call.dc.html": {
+      "title": "Namen aus dem Call",
+      "shots": ["speakers/einstellungen-namen-aus-dem-call.png"]
+    },
+    "S-Notizen-an-alle.dc.html": {
+      "title": "Notizen an alle",
+      "caption": "Notizen an alle: von Anfang an an (ausschaltbar), Knopf in der Notiz, Meeting-Einstellungen › Notizen per Mail",
+      "intro": "Links die Notiz mit „An alle senden“, rechts die Einstellung mit verbundenem Gmail.",
+      "shots": [
+        "notes-to-all/standard-an.png",
+        "notes-to-all/einstellungen-gmail-verbunden.png"
+      ]
+    },
+    "Erinnerung-Einstellungen.dc.html": {
+      "title": "Vor Meetings erinnern",
+      "shots": ["meeting-reminder/settings-de.png"]
+    },
+    "Erinnerung-vor-dem-Meeting.dc.html": {
+      "title": "Erinnerung vor dem Meeting",
+      "intro": "Zeile oben rechts, 1 Minute vor dem Termin. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "meeting-reminder/upcoming-de.png",
+        "meeting-reminder/screen-hint-de.png",
+        "meeting-reminder/two-de.png",
+        "meeting-reminder/running-de.png",
+        "meeting-reminder/in-person-de.png"
+      ]
+    },
+    "Von-selbst-aufgenommen.dc.html": {
+      "title": "Von selbst aufgenommen",
+      "intro": "Karte oben rechts, 20 s, wenn Sokki ein Gespräch ohne Call von selbst aufnimmt: Karte, Maus darüber, Auto-Start aus. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "main-window/prompt-auto-de.png",
+        "main-window/prompt-auto-hover-de.png",
+        "main-window/prompt-auto-off-de.png"
+      ]
+    },
+    "Wort-2-Pille.dc.html": {
+      "title": "Wort-Pille beim Tippen",
+      "intro": "Ein Wort, das Sokki zum zweiten Mal getippt sieht und das der Mac nicht kennt: Angebot, hinzugefügt, Abkürzung angeboten und gesichert, Bearbeiten. Echte Größe.",
+      "shots": [
+        "word-pill/1-offer-dark.png",
+        "word-pill/2-added-light.png",
+        "word-pill/5-abbrev-offer.png",
+        "word-pill/7-abbrev-set.png",
+        "word-pill/8-edit-offer.png"
+      ]
+    },
+    "Live-Panel-Aufraeumen.dc.html": {
+      "title": "Live-Panel: fertige Stücke aufgeräumt",
+      "intro": "Fertige Stücke erscheinen aufgeräumt, das Neueste gedimmt roh. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "live-cleanup/1-raw.png",
+        "live-cleanup/2-raw-appended.png",
+        "live-cleanup/3-replaced.png",
+        "live-cleanup/4-long.png"
+      ]
+    },
+    "Live-Zum-Neuesten.dc.html": {
+      "title": "Laufendes Meeting: Zum Neuesten",
+      "shots": ["live-tail/reading-de.png"]
+    },
+    "Belege-1-Springen.dc.html": {
+      "title": "Klick springt ins Transkript",
+      "shots": ["summary-cites/jump-de.png"]
+    },
+    "Belege-2-Zeitmarken.dc.html": {
+      "title": "Zusammenfassung mit Zeitmarken",
+      "shots": ["summary-cites/marks-de.png"]
+    },
+    "Belege-3-Zitat.dc.html": {
+      "title": "Zitat beim Hovern",
+      "shots": ["summary-cites/quote-de.png"]
+    },
+    "Setup-Purpose.dc.html": {
+      "title": "1 Wofür nutzt du Sokki?",
+      "shots": ["main-window/setup-1-purpose-light-mac.png"]
+    },
+    "Setup-Permissions.dc.html": {
+      "title": "2 Erlaubnisse (Diktat)",
+      "shots": ["main-window/setup-2-dictation-allowed.png"]
+    },
+    "Setup-Permissions-Gmail.dc.html": {
+      "title": "2 Erlaubnisse mit Gmail",
+      "shots": ["meeting-setup/setup-permissions-gmail-de.png"]
+    },
+    "Setup-WelcomeBack.dc.html": {
+      "title": "2 Welcome back",
+      "shots": ["main-window/setup-2-welcome-back.png"]
+    },
+    "Setup-Summary-16.dc.html": {
+      "title": "3b Notizen (16 GB Mac)",
+      "shots": ["meeting-setup/setup-summary-16gb.png"]
+    },
+    "Setup-Summary-8.dc.html": {
+      "title": "3b Notizen (8 GB Mac)",
+      "shots": ["meeting-setup/setup-summary-8gb.png"]
+    },
+    "Setup-TryIt.dc.html": {
+      "title": "5 Give it a try",
+      "shots": ["main-window/setup-5-try.png"]
+    },
+    "Setup-AllSet.dc.html": {
+      "title": "6 You're all set",
+      "shots": ["main-window/setup-6-all-set.png"]
+    },
+    "F5-Titel.dc.html": {
+      "title": "Titel gleich nach dem Stopp",
+      "shots": ["canvas/F5-Titel.png"]
+    },
+    "Meeting-mit-Bildschirm.dc.html": {
+      "title": "Menü am Start-Knopf",
+      "caption": "Menü am Start-Knopf: Meeting mit Bildschirm, Datei transkribieren ⌘O",
+      "shots": ["canvas/Meeting-mit-Bildschirm.png"]
+    },
+    "S-Sprecher-merken.dc.html": {
+      "title": "Künftig von selbst erkennen?",
+      "shots": ["canvas/S-Sprecher-merken.png"]
+    },
+    "Pille-oeffnet-Meeting.dc.html": {
+      "title": "Klick auf die Pille öffnet das Meeting",
+      "intro": "Die Aufnahme-Pille: Maus darüber zeigt „Meeting öffnen“, ein Klick öffnet Sokki auf dem laufenden Meeting; der rote Knopf stoppt. Echte Größe ×3.",
+      "scale": 3,
+      "crop": [0, 0, 160, 80],
+      "shots": ["pill-open-meeting/pill-hover.png"]
+    },
+    "Setup-YourData.dc.html": {
+      "title": "4 Your data",
+      "shots": ["canvas/Setup-YourData.png"]
+    }
+  }
+}

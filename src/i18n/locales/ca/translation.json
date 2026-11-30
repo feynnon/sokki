@@ -1295,6 +1295,7 @@
       "record": "Grava",
       "endedTitle": "Trucada a {{app}} acabada",
       "endedHint": "Vols aturar la gravació?",
+      "endedCountdown": "Sokki s’atura d’aquí a {{count}} s",
       "keep": "Continua gravant",
       "stop": "Atura"
     },

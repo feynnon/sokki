@@ -13,6 +13,8 @@
 #   DISCARD=off scripts/test-auto-meeting.sh …     # flip the card's Auto-Start switch 3 s after a start
 #   DISCARD=close scripts/test-auto-meeting.sh …   # click the card's X instead
 #   UNTIL_STOP=1 scripts/test-auto-meeting.sh …    # wait for the auto stop and processing (+3 min)
+#   STALL_AT=20 scripts/test-auto-meeting.sh …    # the mic stops delivering 20 s into the file for
+#                                                  # STALL_S (default 15) s; the listener must reopen
 #   HOOKS=dir scripts/test-auto-meeting.sh …       # run the hooks in dir/hooks.toml (HOOKS.md)
 #                                                  # and print each run's log
 #
@@ -99,6 +101,7 @@ echo "Playing $(basename "$MIC") (${LENGTH}s) into the test microphone, waiting 
 open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_AUTO=1 --env SOKKI_TEST_MIC_CONTINUE=1 \
   --env SOKKI_TEST_MEETING=1 --env SOKKI_TEST_SYSTEM="$WORK/system.wav" \
   ${PLAYING:+--env SOKKI_TEST_AUTO_PLAYING="$PLAYING"} ${DISCARD:+--env SOKKI_TEST_AUTO_DISCARD="$DISCARD"} ${KNOWN:+--env SOKKI_TEST_AUTO_KNOWN="$(abs "$KNOWN")"} \
+  ${STALL_AT:+--env SOKKI_TEST_MIC_STALL_AT_S="$STALL_AT"} ${STALL_S:+--env SOKKI_TEST_MIC_STALL_S="$STALL_S"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")"} -a "$TESTAPP"
 END=$(( $(date +%s) + ${WAIT%.*} ))
 while (( $(date +%s) < END )); do
@@ -111,7 +114,7 @@ while (( $(date +%s) < END )); do
     break
   fi
 done
-grep -E "Auto meeting|Test mode: playing|Meeting .* recording .* ms after|Hook|ERROR" "$WORK/log.txt" || true
+grep -E "Auto meeting|Test mode: playing|Test mode: the microphone stalls|Meeting .* recording .* ms after|Hook|ERROR" "$WORK/log.txt" || true
 if [[ -n "${HOOKS:-}" ]]; then
   # Each run's log: the hook's own output (the test's made-up data only).
   for f in "$DATA/hooks/logs/"*; do

@@ -373,6 +373,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | AM5 | First real start was a recording the user didn't want | 2026-11-26 12:01 UTC: own voice + one unknown person in the room, similarity 0.64; the user turned auto start off after 11.8 s | open: reason not known yet; auto start is off on that Mac |
 | AM6 | Own voice scores low against one stored sample | real voice on the built-in mic 0.64–0.70 (test voices 0.91), unknown speech up to 0.47, bar 0.5 | open: more samples of the user's voice would widen the gap |
 | AM7 | The pill's timer starts at 0:00 when an auto meeting shows, though the recording already holds the minute before | by design of listening in (2026-11-26) | open: the pill could start at the kept length |
+| AM8 | The listener's microphone stalled and auto start was deaf for 10.5 h, checking one frozen 30 s window every ~19 s (19 % of a core while awake) | 2026-11-29 21:32 → 2026-11-30 08:00, 149 identical checks (`docs/research/auto-meeting-2026-11.md`) | fixed on `claude-r/auto-start-stuck-buffer`: reopen after a failure or 10 s without audio, never check a window twice without new audio; not released yet |
 
 ## Search index and the `sokki` command line (2026-11-26, `crates/sokki-index`, CLI.md)
 

@@ -79,6 +79,13 @@ pub const MIN_KNOWN_PIECES: usize = 2;
 /// After a rejected candidate (not the user, sound playing, call), wait this
 /// long before checking again, so the embedder doesn't run every second.
 const RECHECK_S: f64 = 15.0;
+/// The open microphone counts as dead after this long without audio, and
+/// is reopened. The recorder's own bound is 5 s; it reports that through
+/// its failure handler, this catches anything it doesn't.
+const LISTEN_STALL_S: f64 = 10.0;
+/// Pause before reopening a dead microphone, so a device that keeps
+/// failing isn't reopened in a tight loop.
+const REOPEN_PAUSE_S: f64 = 5.0;
 /// While listening in, the conversation counts as over after this long
 /// without speech: dropped, nothing kept.
 const TRIAL_QUIET_S: f64 = 30.0;
@@ -132,6 +139,8 @@ pub struct Window {
     flags: VecDeque<bool>,
     speech_frames: usize,
     audio: VecDeque<f32>,
+    /// Frames pushed since the window was made; never reset.
+    seen: u64,
 }
 
 impl Default for Window {
@@ -146,11 +155,13 @@ impl Window {
             flags: VecDeque::with_capacity((WINDOW_S * FPS) as usize + 1),
             speech_frames: 0,
             audio: VecDeque::with_capacity((PREROLL_S * RATE as f64) as usize + RATE),
+            seen: 0,
         }
     }
 
     /// One 16 ms frame and whether it was speech.
     pub fn push(&mut self, frame: &[f32], speech: bool) {
+        self.seen += 1;
         self.flags.push_back(speech);
         self.speech_frames += speech as usize;
         while self.flags.len() as f64 > WINDOW_S * FPS {
@@ -163,6 +174,14 @@ impl Window {
         while self.audio.len() > cap {
             self.audio.pop_front();
         }
+    }
+
+    /// Frames pushed since the window was made (not reset by [`clear`]), so
+    /// a check can tell whether any audio came in since the last one.
+    ///
+    /// [`clear`]: Window::clear
+    pub fn frames_seen(&self) -> u64 {
+        self.seen
     }
 
     /// Seconds of speech in the window.
@@ -212,6 +231,29 @@ impl Window {
     pub fn preroll(&self) -> Vec<f32> {
         self.audio.iter().copied().collect()
     }
+}
+
+/// Whether the window is worth a speaker check now: the pause after the last
+/// check is over, the window holds enough speech, and audio came in since
+/// the last check (`checked_at`, the window's [`Window::frames_seen`] then).
+///
+/// The last one matters when the microphone stops delivering: the window
+/// then stays exactly as it was, and checking it again only runs the speaker
+/// model on old audio. On 2026-11-29 a stalled listener checked one frozen
+/// window 149 times overnight, 3–8 s of CPU each (KNOWN_ISSUES.md).
+pub fn check_due(window: &Window, now: Instant, next_check: Instant, checked_at: u64) -> bool {
+    now >= next_check && window.frames_seen() != checked_at && window.speech_s() >= MIN_SPEECH_S
+}
+
+/// Why the open microphone counts as dead, if it does: the recorder
+/// reported a failure (it then keeps the sink, so the channel never
+/// disconnects), or no audio came for [`LISTEN_STALL_S`].
+pub fn listener_dead(failure: Option<&str>, since_audio: Duration) -> Option<String> {
+    if let Some(f) = failure {
+        return Some(format!("the recorder failed: {f}"));
+    }
+    (since_audio.as_secs_f64() >= LISTEN_STALL_S)
+        .then(|| format!("no audio for {:.0} s", since_audio.as_secs_f64()))
 }
 
 /// How many of `pieces` (L2-normalised embeddings) match one of `known`
@@ -320,13 +362,22 @@ struct Listening {
     recorder: Recorder<ListenSink>,
     rx: Receiver<Vec<f32>>,
     opened: Instant,
+    /// When the last audio arrived (or the microphone opened).
+    last_audio: Instant,
+    /// Set by the recorder's failure handler.
+    failure: Arc<Mutex<Option<String>>>,
 }
 
 fn open_listener() -> Result<Listening, String> {
     let (tx, rx) = mpsc::sync_channel(256);
     let mut config = RecorderConfig::speech();
-    let on_failure = |err: sokki_recorder::Error| {
+    let failure: Arc<Mutex<Option<String>>> = Arc::default();
+    let failed = failure.clone();
+    // The recorder keeps the sink after a failure, so the channel stays
+    // open and only this tells the listener to reopen.
+    let on_failure = move |err: sokki_recorder::Error| {
         log::warn!("Auto meeting: the microphone failed while listening: {err}");
+        *failed.lock().unwrap_or_else(|e| e.into_inner()) = Some(err.to_string());
     };
     let recorder = if crate::test_mic::active() {
         config.device = None;
@@ -350,6 +401,8 @@ fn open_listener() -> Result<Listening, String> {
         recorder,
         rx,
         opened: Instant::now(),
+        last_audio: Instant::now(),
+        failure,
     })
 }
 
@@ -364,6 +417,8 @@ fn run(app: &AppHandle) {
     let mut vad: Option<EarshotVad> = None;
     let mut frame: Vec<f32> = Vec::with_capacity(EARSHOT_FRAME_SAMPLES);
     let mut next_check = Instant::now();
+    // The window's `frames_seen` at the last speaker check.
+    let mut checked_at = u64::MAX;
     let mut embedder: Option<diarize::SpeakerEmbedder> = None;
     let mut embedder_failed = false;
     let mut was_enabled = false;
@@ -430,11 +485,12 @@ fn run(app: &AppHandle) {
                 }
             }
         }
-        let Some(l) = listening.as_ref() else {
+        let Some(l) = listening.as_mut() else {
             continue;
         };
         match l.rx.recv_timeout(Duration::from_millis(500)) {
             Ok(samples) => {
+                l.last_audio = Instant::now();
                 let Some(detector) = vad.as_mut() else {
                     continue;
                 };
@@ -457,7 +513,26 @@ fn run(app: &AppHandle) {
                     frame.clear();
                 }
             }
-            Err(RecvTimeoutError::Timeout) => {}
+            Err(RecvTimeoutError::Timeout) => {
+                let failure = l.failure.lock().unwrap_or_else(|e| e.into_inner()).clone();
+                if let Some(why) = listener_dead(failure.as_deref(), l.last_audio.elapsed()) {
+                    log::warn!(
+                        "Auto meeting: the microphone stalled after {:.0} s of listening ({why}); reopening in {REOPEN_PAUSE_S:.0} s",
+                        l.opened.elapsed().as_secs_f64()
+                    );
+                    if let Some(l) = listening.take() {
+                        close_listener(l);
+                    }
+                    if let Some(t) = trial.take() {
+                        log::info!(
+                            "Auto meeting: dropped a conversation after {:.0} s (the microphone stalled); nothing kept",
+                            t.began.elapsed().as_secs_f64()
+                        );
+                    }
+                    std::thread::sleep(Duration::from_secs_f64(REOPEN_PAUSE_S));
+                    continue;
+                }
+            }
             Err(RecvTimeoutError::Disconnected) => {
                 log::warn!("Auto meeting: the microphone stopped delivering; reopening");
                 if let Some(l) = listening.take() {
@@ -506,7 +581,9 @@ fn run(app: &AppHandle) {
                 continue;
             }
             let speech_s = window.speech_s();
-            let check = (speech_s >= MIN_SPEECH_S)
+            let fresh = window.frames_seen() != checked_at;
+            checked_at = window.frames_seen();
+            let check = (fresh && speech_s >= MIN_SPEECH_S)
                 .then(|| owner_check(app, &mut embedder, &mut embedder_failed, &window));
             match check {
                 Some(c) if c.matched >= MIN_KNOWN_PIECES => {
@@ -523,6 +600,7 @@ fn run(app: &AppHandle) {
                     c.pieces,
                     c.best
                 ),
+                None if !fresh => {}
                 None => log::info!(
                     "Auto meeting: still listening in after {in_s:.0} s, only {speech_s:.1} s of speech in the last {WINDOW_S:.0} s"
                 ),
@@ -531,7 +609,7 @@ fn run(app: &AppHandle) {
             continue;
         }
 
-        if Instant::now() < next_check || window.speech_s() < MIN_SPEECH_S {
+        if !check_due(&window, Instant::now(), next_check, checked_at) {
             continue;
         }
         // A candidate: enough speech. Checks from cheapest to dearest.
@@ -542,10 +620,12 @@ fn run(app: &AppHandle) {
                 "Auto meeting: not started, {} (speech {speech_s:.1} s in {WINDOW_S:.0} s)",
                 describe(&block)
             );
+            checked_at = window.frames_seen();
             next_check = Instant::now() + Duration::from_secs_f64(RECHECK_S);
             continue;
         }
         let c = owner_check(app, &mut embedder, &mut embedder_failed, &window);
+        checked_at = window.frames_seen();
         next_check = Instant::now() + Duration::from_secs_f64(RECHECK_S);
         if c.matched < MIN_KNOWN_PIECES {
             log::info!(
@@ -952,6 +1032,61 @@ mod tests {
     fn no_known_voices_match_nothing() {
         let pieces = [unit(&[1.0, 0.0, 0.0])];
         assert_eq!(known_matches(&pieces, &[], KNOWN_VOICE).0, 0);
+    }
+
+    /// 30 s of frames, all speech (made-up silence-level samples; only the
+    /// flags matter here).
+    fn speech_window() -> Window {
+        let mut w = Window::new();
+        let frame = vec![0.0f32; EARSHOT_FRAME_SAMPLES];
+        for _ in 0..(WINDOW_S * FPS) as usize {
+            w.push(&frame, true);
+        }
+        w
+    }
+
+    /// The bug of 2026-11-29: the microphone stalled, nothing new reached
+    /// the window, and the same 30 s were checked every ~19 s all night.
+    #[test]
+    fn a_window_without_new_audio_is_not_checked_again() {
+        let w = speech_window();
+        let t0 = Instant::now();
+        assert!(check_due(&w, t0, t0, u64::MAX), "first check is due");
+        let checked_at = w.frames_seen();
+        let next = t0 + Duration::from_secs_f64(RECHECK_S);
+        let later = next + Duration::from_secs(60);
+        assert!(!check_due(&w, t0, next, checked_at), "pause not over");
+        assert!(
+            !check_due(&w, later, next, checked_at),
+            "no new audio since the last check: nothing to check"
+        );
+    }
+
+    #[test]
+    fn new_audio_makes_the_window_due_again() {
+        let mut w = speech_window();
+        let checked_at = w.frames_seen();
+        w.push(&vec![0.0f32; EARSHOT_FRAME_SAMPLES], true);
+        let t0 = Instant::now();
+        assert!(check_due(&w, t0, t0, checked_at));
+    }
+
+    #[test]
+    fn clearing_the_window_keeps_its_frame_count() {
+        let mut w = speech_window();
+        let seen = w.frames_seen();
+        w.clear();
+        assert_eq!(w.frames_seen(), seen);
+    }
+
+    #[test]
+    fn a_failed_or_silent_microphone_counts_as_dead() {
+        assert_eq!(listener_dead(None, Duration::from_secs(1)), None);
+        assert!(listener_dead(None, Duration::from_secs_f64(LISTEN_STALL_S)).is_some());
+        assert!(
+            listener_dead(Some("stopped delivering audio"), Duration::ZERO)
+                .is_some_and(|w| w.contains("stopped delivering audio"))
+        );
     }
 
     /// Made-up keyboard sound, the same as scripts/make-typing-wav.py: key

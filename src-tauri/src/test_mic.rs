@@ -173,6 +173,16 @@ fn play(mic: &FakeMic, audio: &[f32], block: usize) {
     // one stopped instead of starting the file again, like a room that keeps
     // talking (the auto-meeting listener hands over to the meeting).
     let resume = std::env::var_os("SOKKI_TEST_MIC_CONTINUE").is_some_and(|v| !v.is_empty());
+    // `SOKKI_TEST_MIC_STALL_AT_S=20`: once, 20 s into the file, the
+    // microphone stops delivering for `SOKKI_TEST_MIC_STALL_S` (default
+    // 15 s), like CoreAudio after a sleep (auto meeting's stall, 2026-11-29).
+    let env_s = |k: &str| std::env::var(k).ok().and_then(|v| v.parse::<f64>().ok());
+    let mut stall = env_s("SOKKI_TEST_MIC_STALL_AT_S").map(|at| {
+        (
+            (at * RATE as f64) as usize,
+            Duration::from_secs_f64(env_s("SOKKI_TEST_MIC_STALL_S").unwrap_or(15.0)),
+        )
+    });
     let mut at = 0usize;
     loop {
         // Wait for the next recording's stream; it plays until that ends.
@@ -187,6 +197,21 @@ fn play(mic: &FakeMic, audio: &[f32], block: usize) {
         let first = if resume { at } else { 0 };
         let mut sent = first;
         loop {
+            if let Some((stall_at, pause)) = stall {
+                if sent >= stall_at {
+                    stall = None;
+                    info!(
+                        "Test mode: the microphone stalls for {:.0}s at {:.1}s",
+                        pause.as_secs_f64(),
+                        sent as f64 / RATE as f64
+                    );
+                    std::thread::sleep(pause);
+                    // The recorder has given up on this stream; the next
+                    // one goes on from here.
+                    at = sent;
+                    break;
+                }
+            }
             let piece = match audio.get(sent..(sent + block).min(audio.len())) {
                 Some(p) if !p.is_empty() => p,
                 _ => &silence,

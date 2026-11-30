@@ -19,24 +19,6 @@ import { minutes, readerWhen } from "../meetings/meetingDates";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { useCopyNote } from "../meetings/MeetingDetails";
 
-/** Set once the "Your dictations are now under Dictations" tip is done. */
-const TIP_KEY = "sokki.tip.dictations";
-
-function readFlag(key: string): boolean {
-  try {
-    return localStorage.getItem(key) !== null;
-  } catch {
-    return true;
-  }
-}
-function setFlag(key: string) {
-  try {
-    localStorage.setItem(key, "1");
-  } catch {
-    // Not remembered: the tip may show once more.
-  }
-}
-
 /** "2,4 GB", "380 MB" in the page's language. */
 export function sizeText(bytes: number, locale: string): string {
   if (bytes < 1e9)
@@ -331,7 +313,6 @@ export const Overview: React.FC<{
 }> = ({ stats, onChangeSharing }) => {
   const { t } = useTranslation();
   const [totals, setTotals] = useState<Totals | null>(null);
-  const [tip, setTip] = useState(false);
   const meetingCount = useMeetingStore(
     (s) => s.meetings.filter((m) => !m.note_only).length,
   );
@@ -341,12 +322,6 @@ export const Overview: React.FC<{
       void commands.usageTotals().then((r) => {
         if (r.status !== "ok") return;
         setTotals(r.data);
-        // Once, after the update that moved dictations off the start:
-        // only for someone who has dictations to look for.
-        if (!readFlag(TIP_KEY)) {
-          if (r.data.words > 0) setTip(true);
-          else setFlag(TIP_KEY);
-        }
       });
     load();
     const offMeeting = events.meetingChanged.listen(load);
@@ -366,30 +341,6 @@ export const Overview: React.FC<{
 
   return (
     <div className="relative">
-      {tip && (
-        <div
-          role="status"
-          className="mb-7 flex items-center gap-3 rounded-xl ps-4 pe-3 py-2.5"
-          style={{ background: "var(--vb-accent-wash)" }}
-        >
-          <MessageSquareText
-            width={16}
-            height={16}
-            className="shrink-0 text-logo-primary"
-          />
-          <span className="flex-1 text-[13px]">
-            {t("sokki.dictations.tip")}
-          </span>
-          <LinkButton
-            onClick={() => {
-              setFlag(TIP_KEY);
-              setTip(false);
-            }}
-          >
-            {t("sokki.dictations.ok")}
-          </LinkButton>
-        </div>
-      )}
       {empty ? <Empty /> : <Filled stats={stats} totals={totals} />}
       <SharingLine stats={stats} onChange={onChangeSharing} />
     </div>

@@ -1629,9 +1629,7 @@
       "title": "聽寫",
       "description": "您在其他應用程式中聽寫的內容。",
       "copy": "複製",
-      "show": "在 Finder 中顯示",
-      "tip": "您的聽寫內容現在都在「聽寫」底下。",
-      "ok": "好"
+      "show": "在 Finder 中顯示"
     },
     "home": {
       "onThisMac": "全部在這台 Mac 上，{{size}}。",

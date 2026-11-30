@@ -40,8 +40,10 @@ export type SidebarSection = keyof typeof SECTIONS_CONFIG;
 /** Sokki's sidebar: your data first (the start view), what you use, then
  * how the app behaves (debug last). Design C4, Robin 2026-11-21. */
 const SOKKI_ORDER: SidebarSection[][] = [
-  // Search over all of it on top (design C, Robin 2026-11-30).
-  ["search", "voice", "meetings", "speakers", "history", "vocabulary"],
+  // Search over all of it on top (design C, Robin 2026-11-30). Diktate
+  // left the sidebar (Robin 2026-11-30: never used, Search finds them);
+  // its page stays for transcribed files and dictation search results.
+  ["search", "voice", "meetings", "speakers", "vocabulary"],
   // Sound lives on the Settings page; Models keeps its own place.
   ["settings", "models"],
   ["debug"],
@@ -73,6 +75,8 @@ export const SECTIONS_CONFIG = {
     component: SearchPage,
     enabled: () => true,
   },
+  // Not in the sidebar: opened by "Transcribe file" (⌘O, drop) and by a
+  // dictation search result.
   history: {
     labelKey: "sokki.nav.dictations",
     icon: MessageSquareText,

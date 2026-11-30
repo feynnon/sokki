@@ -1629,9 +1629,7 @@
       "title": "Dyktowania",
       "description": "To, co podyktowałeś w innych aplikacjach.",
       "copy": "Kopiuj",
-      "show": "Pokaż w Finderze",
-      "tip": "Twoje dyktowania są teraz w sekcji Dyktowania.",
-      "ok": "OK"
+      "show": "Pokaż w Finderze"
     },
     "home": {
       "onThisMac": "Wszystko na tym Macu, {{size}}.",

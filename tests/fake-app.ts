@@ -486,7 +486,6 @@ export async function open(page: Page, s: Scenario) {
             sessionStorage.setItem("cleared", "1");
           }
         } else {
-          localStorage.setItem("sokki.tip.dictations", "1");
           if (s.section) localStorage.setItem("sokki.section", s.section);
         }
         if (s.setup?.saved && !sessionStorage.getItem("seeded")) {
@@ -860,4 +859,14 @@ export async function open(page: Page, s: Scenario) {
   await page.emulateMedia({ colorScheme: s.theme });
   await page.setViewportSize({ width: 1120, height: 720 });
   await page.goto(s.path ?? "/");
+  // Diktate isn't in the sidebar and never reopens on launch: open it the
+  // way "Transcribe file" does.
+  if (s.section === "history") {
+    await page.locator("[data-section]").waitFor();
+    await page.evaluate(() =>
+      window.dispatchEvent(
+        new CustomEvent("sokki-open-section", { detail: "history" }),
+      ),
+    );
+  }
 }

@@ -675,6 +675,11 @@ behind an eval.
   connection; `sokki_index::passages`. A result opens the transcript at its
   turn with "Ab mm:ss anhören" (`PlayFrom`, reused by sharing). Measurements
   and dropped designs: `docs/research/search-page-2026-11.md`.
+- **No "Diktate" in the sidebar** (Robin 30.11.2026: never looked there,
+  Search finds dictations). The page stays, unlisted: "Transcribe file"
+  (⌘O, a dropped file) opens it to show the file's progress and text, and
+  a dictation search result opens it at that dictation, marked. The window
+  never reopens on it. History storage is unchanged.
 - **Keep this meeting's recording:** a switch under the meeting's title
   (`keep_audio` in its record) keeps the audio when `keep_audio_days` would
   delete it, also while it records.

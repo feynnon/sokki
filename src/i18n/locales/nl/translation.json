@@ -1629,9 +1629,7 @@
       "title": "Dictaten",
       "description": "Wat je in andere apps hebt gedicteerd.",
       "copy": "Kopiëren",
-      "show": "Toon in Finder",
-      "tip": "Je dictaten staan nu onder Dictaten.",
-      "ok": "OK"
+      "show": "Toon in Finder"
     },
     "home": {
       "onThisMac": "Alles op deze Mac, {{size}}.",

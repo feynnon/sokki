@@ -1629,9 +1629,7 @@
       "title": "Dictations",
       "description": "What you dictated in other apps.",
       "copy": "Copy",
-      "show": "Show in Finder",
-      "tip": "Your dictations are now under Dictations.",
-      "ok": "OK"
+      "show": "Show in Finder"
     },
     "home": {
       "onThisMac": "All on this Mac, {{size}}.",

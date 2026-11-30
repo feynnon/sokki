@@ -9,11 +9,6 @@
       "title": "Deine Daten, noch leer",
       "shots": ["main-window/e1-leer.png"]
     },
-    "Tipps.dc.html": {
-      "title": "Einmaliger Hinweis nach dem Update",
-      "caption": "Einmaliger Hinweis nach dem Update: „Deine Diktate findest du jetzt unter Diktate.“",
-      "shots": ["main-window/tip-diktate.png"]
-    },
     "F7-Nachricht-Fenster.dc.html": {
       "title": "Wichtige Nachricht",
       "shots": ["main-window/d-nachricht.png"]
@@ -95,8 +90,9 @@
       "shots": ["note-folders/alle-de.png"]
     },
     "S-Diktate.dc.html": {
-      "title": "Diktate",
-      "shots": ["main-window/a2-diktate-menue.png"]
+      "title": "Diktate (nach „Datei transkribieren“ oder einem Suchtreffer)",
+      "shots": ["main-window/a2-diktate-menue.png"],
+      "caption": "Diktate: nicht mehr in der Seitenleiste (Robin 30.11.); öffnet sich nur nach „Datei transkribieren“ (⌘O, Datei ablegen) oder beim Klick auf ein Diktat in der Suche"
     },
     "S-Woerterbuch.dc.html": {
       "title": "Wörterbuch mit Abkürzungen",

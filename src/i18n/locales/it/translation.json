@@ -1629,9 +1629,7 @@
       "title": "Dettature",
       "description": "Ciò che hai dettato in altre app.",
       "copy": "Copia",
-      "show": "Mostra nel Finder",
-      "tip": "Ora le tue dettature sono in Dettature.",
-      "ok": "OK"
+      "show": "Mostra nel Finder"
     },
     "home": {
       "onThisMac": "Tutto su questo Mac, {{size}}.",

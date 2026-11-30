@@ -50,7 +50,8 @@ test.describe("main window", () => {
     await expect(nav.locator('[aria-current="page"]')).toHaveText(
       "Deine Daten",
     );
-    await expect(nav.getByText("Diktate")).toBeVisible();
+    // Diktate left the sidebar (Robin 2026-11-30); Search finds them.
+    await expect(nav.getByText("Diktate")).toHaveCount(0);
     await shot(page, "f6-deine-daten-dark");
   });
 
@@ -67,16 +68,31 @@ test.describe("main window", () => {
     await shot(page, "f6-your-data-en");
   });
 
-  test("the dictations tip shows once after the update", async ({ page }) => {
-    await open(page, { lang: "de", theme: "dark", firstRun: true });
-    const tip = page.getByText("Deine Diktate findest du jetzt unter Diktate.");
-    await expect(tip).toBeVisible();
-    await shot(page, "tip-diktate");
-    await page.getByRole("button", { name: "OK" }).click();
-    await expect(tip).toBeHidden();
-    await page.reload();
-    await expect(page.getByText("Stunden mitgeschrieben")).toBeVisible();
-    await expect(tip).toBeHidden();
+  test("a window last left on Diktate reopens on Your data", async ({
+    page,
+  }) => {
+    await page.addInitScript(() =>
+      localStorage.setItem("sokki.section", "history"),
+    );
+    await open(page, { lang: "de", theme: "dark" });
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "voice",
+    );
+  });
+
+  test("Transcribe file (⌘O) still opens Diktate", async ({ page }) => {
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      extra: { "plugin:dialog|open": ["/tmp/made-up.m4a"] },
+    });
+    await page.locator("[data-section]").waitFor();
+    await page.keyboard.press("Meta+o");
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "history",
+    );
   });
 
   test("empty Mac shows the two ways (E1) with the real shortcuts", async ({
@@ -96,10 +112,6 @@ test.describe("main window", () => {
         "Du teilst Fehler und Nutzung, unter einer zufälligen ID. Keine Aufnahmen.",
       ),
     ).toBeVisible();
-    // No tip for someone without dictations.
-    await expect(
-      page.getByText("Deine Diktate findest du jetzt unter Diktate."),
-    ).toBeHidden();
     await shot(page, "e1-leer");
     await page.getByRole("button", { name: "Ändern" }).nth(1).click();
     await expect(page.getByText("Tasten drücken …")).toBeVisible();

@@ -1629,9 +1629,7 @@
       "title": "Diktat",
       "description": "Det du dikterade i andra appar.",
       "copy": "Kopiera",
-      "show": "Visa i Finder",
-      "tip": "Dina diktat finns nu under Diktat.",
-      "ok": "OK"
+      "show": "Visa i Finder"
     },
     "home": {
       "onThisMac": "Allt på den här Macen, {{size}}.",

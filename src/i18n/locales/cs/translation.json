@@ -1629,9 +1629,7 @@
       "title": "Diktáty",
       "description": "Co jsi nadiktoval v jiných aplikacích.",
       "copy": "Kopírovat",
-      "show": "Zobrazit ve Finderu",
-      "tip": "Tvoje diktáty jsou teď v sekci Diktáty.",
-      "ok": "OK"
+      "show": "Zobrazit ve Finderu"
     },
     "home": {
       "onThisMac": "Vše na tomto Macu, {{size}}.",

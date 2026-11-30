@@ -1629,9 +1629,7 @@
       "title": "Ditados",
       "description": "O que você ditou em outros apps.",
       "copy": "Copiar",
-      "show": "Mostrar no Finder",
-      "tip": "Seus ditados agora ficam em Ditados.",
-      "ok": "OK"
+      "show": "Mostrar no Finder"
     },
     "home": {
       "onThisMac": "Tudo neste Mac, {{size}}.",

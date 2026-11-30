@@ -1629,9 +1629,7 @@
       "title": "音声入力",
       "description": "ほかのアプリで音声入力した内容。",
       "copy": "コピー",
-      "show": "Finder で表示",
-      "tip": "音声入力の内容は「音声入力」にまとまりました。",
-      "ok": "OK"
+      "show": "Finder で表示"
     },
     "home": {
       "onThisMac": "すべてこの Mac 上に、{{size}}。",

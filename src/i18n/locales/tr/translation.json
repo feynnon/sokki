@@ -1629,9 +1629,7 @@
       "title": "Dikteler",
       "description": "Diğer uygulamalarda dikte ettikleriniz.",
       "copy": "Kopyala",
-      "show": "Finder'da göster",
-      "tip": "Diktelerinizi artık Dikteler bölümünde bulabilirsiniz.",
-      "ok": "Tamam"
+      "show": "Finder'da göster"
     },
     "home": {
       "onThisMac": "Hepsi bu Mac'te, {{size}}.",

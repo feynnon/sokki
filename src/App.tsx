@@ -47,7 +47,10 @@ import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
  * Your data (Robin, 2026-11-21; macOS apps restore where you left off). */
 const SECTION_KEY = "sokki.section";
 const RESTORABLE = new Set<string>(
-  Object.keys(SECTIONS_CONFIG).filter((k) => k !== "debug" && k !== "sound"),
+  // Diktate isn't in the sidebar, so the window never reopens there.
+  Object.keys(SECTIONS_CONFIG).filter(
+    (k) => k !== "debug" && k !== "sound" && k !== "history",
+  ),
 );
 function restoredSection(): SidebarSection {
   try {
@@ -61,11 +64,7 @@ function restoredSection(): SidebarSection {
 
 // flow is first-run onboarding; the rest are single screens for returning users.
 type OnboardingStep =
-  | "flow"
-  | "permissions"
-  | "migration"
-  | "replaceModel"
-  | "done";
+  "flow" | "permissions" | "migration" | "replaceModel" | "done";
 
 const renderSettingsContent = (
   section: SidebarSection,

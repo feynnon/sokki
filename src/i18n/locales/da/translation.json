@@ -1629,9 +1629,7 @@
       "title": "Diktater",
       "description": "Det, du har dikteret i andre apps.",
       "copy": "Kopiér",
-      "show": "Vis i Finder",
-      "tip": "Dine diktater ligger nu under Diktater.",
-      "ok": "OK"
+      "show": "Vis i Finder"
     },
     "home": {
       "onThisMac": "Alt på denne Mac, {{size}}.",

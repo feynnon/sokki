@@ -1629,9 +1629,7 @@
       "title": "Dictées",
       "description": "Ce que vous avez dicté dans d’autres apps.",
       "copy": "Copier",
-      "show": "Afficher dans le Finder",
-      "tip": "Vos dictées sont maintenant dans Dictées.",
-      "ok": "OK"
+      "show": "Afficher dans le Finder"
     },
     "home": {
       "onThisMac": "Tout sur ce Mac, {{size}}.",

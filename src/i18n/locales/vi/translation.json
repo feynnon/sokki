@@ -1629,9 +1629,7 @@
       "title": "Đọc chính tả",
       "description": "Những gì bạn đọc chính tả trong các ứng dụng khác.",
       "copy": "Sao chép",
-      "show": "Hiện trong Finder",
-      "tip": "Các bản đọc chính tả giờ nằm trong mục Đọc chính tả.",
-      "ok": "OK"
+      "show": "Hiện trong Finder"
     },
     "home": {
       "onThisMac": "Tất cả trên Mac này, {{size}}.",

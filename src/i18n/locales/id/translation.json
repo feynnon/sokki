@@ -1629,9 +1629,7 @@
       "title": "Dikte",
       "description": "Yang Anda diktekan di aplikasi lain.",
       "copy": "Salin",
-      "show": "Tampilkan di Finder",
-      "tip": "Dikte Anda sekarang ada di bagian Dikte.",
-      "ok": "OK"
+      "show": "Tampilkan di Finder"
     },
     "home": {
       "onThisMac": "Semua di Mac ini, {{size}}.",

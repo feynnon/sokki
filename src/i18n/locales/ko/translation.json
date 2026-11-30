@@ -1629,9 +1629,7 @@
       "title": "받아쓰기",
       "description": "다른 앱에서 받아쓴 내용.",
       "copy": "복사",
-      "show": "Finder에서 보기",
-      "tip": "이제 받아쓴 내용은 받아쓰기에 있어요.",
-      "ok": "확인"
+      "show": "Finder에서 보기"
     },
     "home": {
       "onThisMac": "모두 이 Mac에, {{size}}.",

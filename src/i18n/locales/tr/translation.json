@@ -1296,6 +1296,9 @@
       "endedTitle": "{{app}} görüşmesi bitti",
       "endedHint": "Kayıt durdurulsun mu?",
       "endedCountdown": "Sokki {{count}} sn içinde duruyor",
+      "endedShort": "Arama bitti",
+      "keptTitle": "Kayıt sürüyor",
+      "keptHint": "Hapdan veya Sokki’den durdurun",
       "keep": "Kayda devam et",
       "stop": "Durdur"
     },

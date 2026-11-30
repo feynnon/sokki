@@ -1296,6 +1296,9 @@
       "endedTitle": "Trucada a {{app}} acabada",
       "endedHint": "Vols aturar la gravació?",
       "endedCountdown": "Sokki s’atura d’aquí a {{count}} s",
+      "endedShort": "Trucada acabada",
+      "keptTitle": "Continua enregistrant",
+      "keptHint": "Atura-ho a la píndola o a Sokki",
       "keep": "Continua gravant",
       "stop": "Atura"
     },

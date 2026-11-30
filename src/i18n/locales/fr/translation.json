@@ -1296,6 +1296,9 @@
       "endedTitle": "Appel dans {{app}} terminé",
       "endedHint": "Arrêter l’enregistrement ?",
       "endedCountdown": "Sokki s’arrête dans {{count}} s",
+      "endedShort": "Appel terminé",
+      "keptTitle": "L’enregistrement continue",
+      "keptHint": "Arrêtez-le dans la pastille ou dans Sokki",
       "keep": "Continuer",
       "stop": "Arrêter"
     },

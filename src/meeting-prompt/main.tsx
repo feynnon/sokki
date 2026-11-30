@@ -236,6 +236,78 @@ const Reminder: React.FC = () => {
 };
 
 /**
+ * The call ended (canvas Call-Ende-1, Robin's pick 2026-11-30): one row like
+ * the reminder, "Sokki stops in 4 s" counting down over a draining bar.
+ * Without a click Sokki stops; "Keep recording" keeps it and the row says
+ * so until Rust closes it, "Stop" stops at once.
+ */
+const EndedCard: React.FC = () => {
+  const { t } = useTranslation();
+  const [left, setLeft] = useState(stopSecs);
+  const [kept, setKept] = useState(false);
+  useEffect(() => {
+    const since = Date.now();
+    const id = window.setInterval(() => {
+      setLeft(Math.max(0, Math.ceil(stopSecs - (Date.now() - since) / 1000)));
+    }, 100);
+    return () => window.clearInterval(id);
+  }, []);
+  const keep = () => {
+    setKept(true);
+    answer("keep");
+  };
+  return (
+    <div className="reminder-stage">
+      <div
+        className="reminder-row ended-row"
+        role="dialog"
+        aria-labelledby="prompt-title"
+      >
+        <span className="auto-icon" aria-hidden>
+          <SokkiMark size={18} />
+        </span>
+        <span className="reminder-text">
+          <span className="reminder-time" id="prompt-title">
+            {kept
+              ? t("meetings.prompt.keptTitle")
+              : t("meetings.prompt.endedShort")}
+          </span>
+          <span className="reminder-title">
+            {kept
+              ? t("meetings.prompt.keptHint")
+              : t("meetings.prompt.endedCountdown", { count: left })}
+          </span>
+        </span>
+        {!kept && (
+          <>
+            <button
+              type="button"
+              className="ended-stop"
+              onClick={() => answer("stop")}
+            >
+              {t("meetings.prompt.stop")}
+            </button>
+            <button
+              type="button"
+              className="reminder-go ended-keep"
+              onClick={keep}
+            >
+              {t("meetings.prompt.keep")}
+            </button>
+            <span className="countdown" aria-hidden>
+              <span
+                className="countdown-bar"
+                style={{ animationDuration: `${stopSecs}s` }}
+              />
+            </span>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+/**
  * Asks when a call starts (Not now / Record, optionally with the screen) or
  * ends (Keep recording / Stop). The answer goes back to meeting/prompt.rs.
  */
@@ -248,22 +320,9 @@ const Prompt: React.FC = () => {
     started ? "meetings.prompt.startedTitle" : "meetings.prompt.endedTitle",
     { app },
   );
-  // "Call ended" counts down to the stop (Robin, 2026-11-30: "Sokki stoppt
-  // in 4s ... zählt runter und timer läuft runter"); the bar drains with it.
-  const [left, setLeft] = useState(stopSecs);
-  useEffect(() => {
-    if (started || stopSecs <= 0) return;
-    const since = Date.now();
-    const id = window.setInterval(() => {
-      setLeft(Math.max(0, Math.ceil(stopSecs - (Date.now() - since) / 1000)));
-    }, 100);
-    return () => window.clearInterval(id);
-  }, [started]);
-  const hint = started
-    ? t("meetings.prompt.startedHint")
-    : stopSecs > 0
-      ? t("meetings.prompt.endedCountdown", { count: left })
-      : t("meetings.prompt.endedHint");
+  const hint = t(
+    started ? "meetings.prompt.startedHint" : "meetings.prompt.endedHint",
+  );
   return (
     <div className="prompt" role="dialog" aria-labelledby="prompt-title">
       {/* Who asks, like a macOS notification: app icon and name first
@@ -280,14 +339,6 @@ const Prompt: React.FC = () => {
         </div>
         <div className="hint">{hint}</div>
       </div>
-      {!started && stopSecs > 0 && (
-        <div className="countdown" aria-hidden>
-          <div
-            className="countdown-bar"
-            style={{ animationDuration: `${stopSecs}s` }}
-          />
-        </div>
-      )}
       {started && offerScreen && (
         <div className="option">
           <span className="option-label">
@@ -326,21 +377,19 @@ const Prompt: React.FC = () => {
           </>
         ) : (
           <>
-            {/* It stops by itself; the one click that matters is to keep
-                it running. */}
             <button
               type="button"
               className="button"
-              onClick={() => answer("stop")}
+              onClick={() => answer("keep")}
             >
-              {t("meetings.prompt.stop")}
+              {t("meetings.prompt.keep")}
             </button>
             <button
               type="button"
               className="button primary"
-              onClick={() => answer("keep")}
+              onClick={() => answer("stop")}
             >
-              {t("meetings.prompt.keep")}
+              {t("meetings.prompt.stop")}
             </button>
           </>
         )}
@@ -355,6 +404,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
     {kind === "auto" ? (
       <AutoCard />
+    ) : kind === "ended" && stopSecs > 0 ? (
+      <EndedCard />
     ) : kind === "reminder" ? (
       <Reminder />
     ) : (

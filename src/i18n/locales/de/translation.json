@@ -1296,6 +1296,9 @@
       "endedTitle": "Call in {{app}} beendet",
       "endedHint": "Aufnahme beenden?",
       "endedCountdown": "Sokki stoppt in {{count}} s",
+      "endedShort": "Call beendet",
+      "keptTitle": "Aufnahme läuft weiter",
+      "keptHint": "Stoppen über die Pille oder in Sokki",
       "keep": "Weiter aufnehmen",
       "stop": "Beenden"
     },

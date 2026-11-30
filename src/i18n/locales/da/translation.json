@@ -1296,6 +1296,9 @@
       "endedTitle": "Opkaldet i {{app}} er slut",
       "endedHint": "Stop optagelsen?",
       "endedCountdown": "Sokki stopper om {{count}} s",
+      "endedShort": "Opkald afsluttet",
+      "keptTitle": "Optager stadig",
+      "keptHint": "Stop den i pillen eller i Sokki",
       "keep": "Fortsæt optagelsen",
       "stop": "Stop"
     },

@@ -13,6 +13,7 @@ use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 const LABEL: &str = "meeting_prompt";
 const WIDTH: f64 = 360.0;
 const AUTO_WIDTH: f64 = 380.0;
+const ENDED_WIDTH: f64 = 448.0;
 
 struct Pending {
     /// Bumped for every question, so a late click can't answer the next one.
@@ -89,11 +90,13 @@ pub fn ask_checked(
             WIDTH,
             if screen { 192.0 } else { 148.0 },
         ),
-        // `secs`: the page counts down to the stop and drains a bar.
+        // One row like the reminder (canvas Call-Ende-1): a 420 x 56 card
+        // in a clear window with room for its shadow. `secs`: the page
+        // counts down to the stop and drains a bar.
         Kind::Ended => (
             format!("kind=ended&secs={}", timeout.as_secs()),
-            WIDTH,
-            160.0,
+            ENDED_WIDTH,
+            84.0,
         ),
         // A 345 x 52 card with room for the X over its corner and its shadow.
         Kind::AutoStarted => ("kind=auto".to_string(), AUTO_WIDTH, 92.0),
@@ -102,7 +105,13 @@ pub fn ask_checked(
         "src/meeting-prompt/index.html?{query}&app={}",
         encode(meeting_app)
     );
-    if !show(app, url, width, height, kind != Kind::AutoStarted) {
+    if !show(
+        app,
+        url,
+        width,
+        height,
+        matches!(kind, Kind::Started { .. }),
+    ) {
         return (false, None);
     }
     if matches!(kind, Kind::Started { .. }) {
@@ -134,6 +143,10 @@ pub fn ask_checked(
     drop(p);
     if matches!(kind, Kind::Started { .. }) {
         *ASKING.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
+    // "Keep recording": the row says so for a moment before it goes.
+    if kind == Kind::Ended && answer.as_deref() == Some("keep") {
+        std::thread::sleep(Duration::from_millis(1500));
     }
     hide(app);
     (true, answer)

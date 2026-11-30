@@ -1296,6 +1296,9 @@
       "endedTitle": "Chiamata in {{app}} terminata",
       "endedHint": "Interrompere la registrazione?",
       "endedCountdown": "Sokki si ferma tra {{count}} s",
+      "endedShort": "Chiamata terminata",
+      "keptTitle": "Registrazione in corso",
+      "keptHint": "Fermala dalla pillola o in Sokki",
       "keep": "Continua a registrare",
       "stop": "Interrompi"
     },

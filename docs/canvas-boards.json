@@ -47,6 +47,16 @@
       "title": "Call-Fenster",
       "shots": ["main-window/prompt-started-de.png"]
     },
+    "Call-beendet.dc.html": {
+      "title": "Call beendet",
+      "intro": "Zeile oben rechts wie die Erinnerung, sobald die Call-App das Mikro loslässt (≤ 0,5 s): „Sokki stoppt in 4 s“ zählt herunter, der Balken läuft leer, dann stoppt Sokki. „Weiter aufnehmen“ lässt laufen, „Beenden“ stoppt sofort. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "call-ended/de-4s.png",
+        "call-ended/de-2s.png",
+        "call-ended/de-kept.png"
+      ]
+    },
     "S-Keine-Sprache.dc.html": {
       "title": "Meeting ohne Sprache",
       "shots": ["main-window/d2-keine-sprache.png"]

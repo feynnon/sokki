@@ -1296,6 +1296,9 @@
       "endedTitle": "Gesprek in {{app}} beëindigd",
       "endedHint": "Opname stoppen?",
       "endedCountdown": "Sokki stopt over {{count}} s",
+      "endedShort": "Gesprek beëindigd",
+      "keptTitle": "Neemt nog op",
+      "keptHint": "Stop het via de pil of in Sokki",
       "keep": "Blijven opnemen",
       "stop": "Stoppen"
     },

@@ -47,28 +47,6 @@
 .hint {
   color: #a5a6a9;
 }
-/* "Call ended": drains to empty when Sokki stops. */
-.countdown {
-  height: 3px;
-  margin-top: 10px;
-  border-radius: 2px;
-  background: rgba(255, 255, 255, 0.12);
-  overflow: hidden;
-}
-.countdown-bar {
-  height: 100%;
-  background: #3567cc;
-  transform-origin: left;
-  animation: countdown-drain linear forwards;
-}
-@keyframes countdown-drain {
-  from {
-    transform: scaleX(1);
-  }
-  to {
-    transform: scaleX(0);
-  }
-}
 .option {
   display: flex;
   align-items: center;
@@ -431,4 +409,55 @@
   height: 100%;
   border-radius: 2px;
   background: #fbbf24;
+}
+
+/* The call ended (canvas Call-Ende-1): the reminder's row with a second,
+   quiet button and a bar along the bottom that drains to the stop. */
+.ended-row {
+  overflow: hidden;
+}
+.ended-keep {
+  border-radius: 8px;
+}
+.ended-stop {
+  flex: none;
+  height: 30px;
+  padding: 0 12px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 8px;
+  background: transparent;
+  color: #ecedef;
+  font:
+    600 13px -apple-system,
+    BlinkMacSystemFont,
+    sans-serif;
+  cursor: pointer;
+}
+.ended-stop:hover {
+  background: rgba(255, 255, 255, 0.08);
+}
+.countdown {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: 4px;
+  height: 3px;
+  border-radius: 2px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+}
+.countdown-bar {
+  display: block;
+  height: 100%;
+  background: #8ab4ff;
+  transform-origin: left;
+  animation: countdown-drain linear forwards;
+}
+@keyframes countdown-drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
 }

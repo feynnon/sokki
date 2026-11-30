@@ -1296,6 +1296,9 @@
       "endedTitle": "Chamada no {{app}} encerrada",
       "endedHint": "Parar a gravação?",
       "endedCountdown": "O Sokki para em {{count}} s",
+      "endedShort": "Chamada terminada",
+      "keptTitle": "Gravação continua",
+      "keptHint": "Pare na pílula ou no Sokki",
       "keep": "Continuar gravando",
       "stop": "Parar"
     },

@@ -1296,6 +1296,9 @@
       "endedTitle": "Llamada en {{app}} finalizada",
       "endedHint": "¿Detener la grabación?",
       "endedCountdown": "Sokki se detiene en {{count}} s",
+      "endedShort": "Llamada terminada",
+      "keptTitle": "Sigue grabando",
+      "keptHint": "Detenla en la píldora o en Sokki",
       "keep": "Seguir grabando",
       "stop": "Detener"
     },

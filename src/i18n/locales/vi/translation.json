@@ -1296,6 +1296,9 @@
       "endedTitle": "Cuộc gọi trong {{app}} đã kết thúc",
       "endedHint": "Dừng ghi?",
       "endedCountdown": "Sokki dừng sau {{count}} giây",
+      "endedShort": "Cuộc gọi đã kết thúc",
+      "keptTitle": "Vẫn đang ghi",
+      "keptHint": "Dừng ở thanh nổi hoặc trong Sokki",
       "keep": "Tiếp tục ghi",
       "stop": "Dừng"
     },

@@ -1296,6 +1296,9 @@
       "endedTitle": "{{app}} 통화 종료",
       "endedHint": "녹음을 멈출까요?",
       "endedCountdown": "Sokki가 {{count}}초 후 중지됩니다",
+      "endedShort": "통화 종료",
+      "keptTitle": "계속 녹음 중",
+      "keptHint": "알약 또는 Sokki에서 중지하세요",
       "keep": "계속 녹음",
       "stop": "중지"
     },

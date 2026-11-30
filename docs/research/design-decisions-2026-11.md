@@ -11,8 +11,9 @@
 | Typo fixes on the Mac (draft of 25 Nov: a switch in developer mode) | Shipped as autocorrect in Settings › Typing (see `mac-autocorrect-2026-11.md`) | The developer-mode draft: superseded. |
 | Mail to guests before the meeting | Not built into meetings | Dropped by Robin on 25 Nov: too spammy; the notice in the meeting chat stays. |
 | Phone: fetch the note and share it | 2, notification "Notiz fertig" with Share, also with the app closed (Robin, 26 Nov; meetings 7ad11d7b) | Not picked: 1 three buttons, 3 tabs, 4 one Share button with a choice. The board "Handy mit Mac" (state before 26 Nov, with "Check again") was out of date. |
+| Live text in the field while speaking (draft of 20 Nov: underlined provisional text in the target field, bubble where an app has none) | Not built; instant paste instead (text in the field 0.40 s median after the stop, `instant-paste-2026-11.md`) | Dropped 30 Nov (Robin: "fast egal", agent's call): the gain is only while speaking; rewriting another app's field while the transcript still changes means many pastes, a full undo history and the clipboard taken, and fails in Chrome, Slack and terminals, so the bubble stays there anyway. Done properly it needs Sokki as an input method (marked text, like Apple's dictation). |
 
-**Still open on the canvas page "Offen" (29 Nov):** second brain A–D, smaller call window (Popup-Klein, Popup-Familie), speaker flow and assigning speakers, donations, supporter licence and tiers; the norms D1–D5 on page "Normen". Unclear: the 20 Nov draft "Live-Text direkt im Feld".
+**Still open on the canvas page "Offen" (29 Nov):** second brain A–D, smaller call window (Popup-Klein, Popup-Familie), speaker flow and assigning speakers, donations, supporter licence and tiers; the norms D1–D5 on page "Normen". The 20 Nov draft "Live-Text direkt im Feld" was dropped on 30 Nov (row above).
 
 ## Sources
 

@@ -1296,6 +1296,9 @@
       "endedTitle": "{{app}} の通話が終了しました",
       "endedHint": "録音を停止しますか？",
       "endedCountdown": "Sokki は {{count}} 秒後に停止します",
+      "endedShort": "通話終了",
+      "keptTitle": "録音を続けています",
+      "keptHint": "ピルまたは Sokki で停止できます",
       "keep": "録音を続ける",
       "stop": "停止"
     },

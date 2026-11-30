@@ -1296,6 +1296,9 @@
       "endedTitle": "Call in {{app}} ended",
       "endedHint": "Stop recording?",
       "endedCountdown": "Sokki stops in {{count}} s",
+      "endedShort": "Call ended",
+      "keptTitle": "Still recording",
+      "keptHint": "Stop it with the pill or in Sokki",
       "keep": "Keep recording",
       "stop": "Stop"
     },

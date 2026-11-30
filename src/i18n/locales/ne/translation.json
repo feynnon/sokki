@@ -1296,6 +1296,9 @@
       "endedTitle": "{{app}} मा कल सकियो",
       "endedHint": "रेकर्डिङ रोक्ने?",
       "endedCountdown": "Sokki {{count}} सेकेन्डमा रोकिन्छ",
+      "endedShort": "कल सकियो",
+      "keptTitle": "रेकर्डिङ जारी छ",
+      "keptHint": "पिल वा Sokki मा रोक्नुहोस्",
       "keep": "रेकर्डिङ जारी राख्नुहोस्",
       "stop": "रोक्नुहोस्"
     },

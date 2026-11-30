@@ -1296,6 +1296,9 @@
       "endedTitle": "Разговорът в {{app}} приключи",
       "endedHint": "Да спра ли записа?",
       "endedCountdown": "Sokki спира след {{count}} с",
+      "endedShort": "Разговорът приключи",
+      "keptTitle": "Записът продължава",
+      "keptHint": "Спрете го от лентата или в Sokki",
       "keep": "Продължи записа",
       "stop": "Спри"
     },

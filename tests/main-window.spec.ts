@@ -657,22 +657,7 @@ test.describe("call window", () => {
     await expect.poll(() => answers(page)).toEqual(["record", "not_now"]);
   });
 
-  test("call ended: Keep recording or Stop, in 360 × 148", async ({ page }) => {
-    await open(page, {
-      lang: "en",
-      theme: "dark",
-      path: "/src/meeting-prompt/index.html?kind=ended&app=Google%20Meet",
-    });
-    await page.setViewportSize({ width: 360, height: 148 });
-    await expect(page.getByRole("switch")).toHaveCount(0);
-    await expect(page.locator(".sender")).toContainText("Sokki");
-    const h = await page.evaluate(() => document.documentElement.scrollHeight);
-    expect(h).toBeLessThanOrEqual(148);
-    await shot(page, "prompt-ended-en");
-    await page.getByRole("button", { name: "Keep recording" }).click();
-    await page.getByRole("button", { name: "Stop" }).click();
-    await expect.poll(() => answers(page)).toEqual(["keep", "stop"]);
-  });
+  // The call-ended card has its own spec: tests/call-ended.spec.ts.
 
   for (const lang of ["en", "de"] as const)
     test(`started by itself: one line, X with the mouse, switch off (${lang})`, async ({

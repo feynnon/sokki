@@ -1296,6 +1296,9 @@
       "endedTitle": "Panggilan di {{app}} berakhir",
       "endedHint": "Hentikan rekaman?",
       "endedCountdown": "Sokki berhenti dalam {{count}} dtk",
+      "endedShort": "Panggilan selesai",
+      "keptTitle": "Masih merekam",
+      "keptHint": "Hentikan lewat pil atau di Sokki",
       "keep": "Terus merekam",
       "stop": "Hentikan"
     },

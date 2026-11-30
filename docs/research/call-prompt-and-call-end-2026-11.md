@@ -95,7 +95,15 @@ call`).
 Design: Robin (2026-11-30) asked for exactly this ("Direkt nach Stopp des
 calls (gerne Max 1s Latenz) … Sokki stoppt in 4s ... zählt runter und
 timer läuft runter"). A first version (2 s poll, 8 s without a countdown)
-was dropped for it.
+was dropped for it. 0.2.66 shipped the countdown in the old large window.
+
+The card's look, four versions on the canvas in the style of the reminder
+row (30.11.): Robin picked 1, the reminder's row with "Call beendet ·
+Sokki stoppt in 4 s", a draining bar, "Beenden" and "Weiter aufnehmen";
+after "Weiter aufnehmen" the row says "Aufnahme läuft weiter" for 1.5 s.
+Not picked: 2 (a number in a ring where Sokki's mark sits, one button:
+loses the sender), 3 (the button drains as the timer: can look disabled),
+4 (the recording pill grows instead of a card: easy to miss at the bottom).
 
 Not tuned on real reconnects yet: the logs still hold none within a call.
 Tests: `scripts/test-call-end.sh` (hand, prompt, keep, resume), `tests/call-ended.spec.ts` (countdown, bar, keep).

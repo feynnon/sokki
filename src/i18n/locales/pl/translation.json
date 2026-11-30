@@ -1296,6 +1296,9 @@
       "endedTitle": "Rozmowa w {{app}} zakończona",
       "endedHint": "Zatrzymać nagrywanie?",
       "endedCountdown": "Sokki zatrzyma się za {{count}} s",
+      "endedShort": "Rozmowa zakończona",
+      "keptTitle": "Nagrywanie trwa",
+      "keptHint": "Zatrzymaj w pigułce lub w Sokki",
       "keep": "Nagrywaj dalej",
       "stop": "Zatrzymaj"
     },

@@ -1296,6 +1296,9 @@
       "endedTitle": "انتهت المكالمة في {{app}}",
       "endedHint": "إيقاف التسجيل؟",
       "endedCountdown": "يتوقف Sokki خلال {{count}} ث",
+      "endedShort": "انتهت المكالمة",
+      "keptTitle": "التسجيل مستمر",
+      "keptHint": "أوقفه من الشريط أو في Sokki",
       "keep": "متابعة التسجيل",
       "stop": "إيقاف"
     },

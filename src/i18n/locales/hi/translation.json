@@ -1296,6 +1296,9 @@
       "endedTitle": "{{app}} में कॉल खत्म हुई",
       "endedHint": "रिकॉर्डिंग रोकें?",
       "endedCountdown": "Sokki {{count}} सेकंड में रुकेगा",
+      "endedShort": "कॉल समाप्त",
+      "keptTitle": "रिकॉर्डिंग जारी है",
+      "keptHint": "पिल या Sokki में रोकें",
       "keep": "रिकॉर्डिंग जारी रखें",
       "stop": "रोकें"
     },

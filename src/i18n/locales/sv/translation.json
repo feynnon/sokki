@@ -1296,6 +1296,9 @@
       "endedTitle": "Samtalet i {{app}} har avslutats",
       "endedHint": "Stoppa inspelningen?",
       "endedCountdown": "Sokki stoppar om {{count}} s",
+      "endedShort": "Samtalet avslutat",
+      "keptTitle": "Spelar fortfarande in",
+      "keptHint": "Stoppa i pillret eller i Sokki",
       "keep": "Fortsätt spela in",
       "stop": "Stoppa"
     },

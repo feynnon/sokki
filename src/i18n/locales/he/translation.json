@@ -1296,6 +1296,9 @@
       "endedTitle": "השיחה ב-{{app}} הסתיימה",
       "endedHint": "לעצור את ההקלטה?",
       "endedCountdown": "Sokki יעצור בעוד {{count}} שנ׳",
+      "endedShort": "השיחה הסתיימה",
+      "keptTitle": "ההקלטה ממשיכה",
+      "keptHint": "אפשר לעצור בגלולה או ב-Sokki",
       "keep": "להמשיך להקליט",
       "stop": "עצירה"
     },

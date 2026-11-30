@@ -1296,6 +1296,9 @@
       "endedTitle": "Дзвінок у {{app}} завершено",
       "endedHint": "Зупинити запис?",
       "endedCountdown": "Sokki зупиниться через {{count}} с",
+      "endedShort": "Дзвінок завершено",
+      "keptTitle": "Запис триває",
+      "keptHint": "Зупиніть у плашці або в Sokki",
       "keep": "Продовжити запис",
       "stop": "Зупинити"
     },

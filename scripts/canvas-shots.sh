@@ -12,10 +12,12 @@ out=${1:?usage: scripts/canvas-shots.sh <out-dir> [canvas.json] [stand]}
 canvas=${2:-}
 stand=${3:-}
 
-# Playwright reuses a dev server already on :1420, which may be another
-# checkout's code. Refuse instead of photographing the wrong app.
-if lsof -nP -iTCP:1420 -sTCP:LISTEN >/dev/null 2>&1; then
-  echo "port 1420 is in use (another checkout's dev server?); stop it first" >&2
+# Playwright reuses a dev server already on its port, which may be another
+# checkout's code. Refuse instead of photographing the wrong app; PW_PORT=1437
+# runs on another port.
+port=${PW_PORT:-1420}
+if lsof -nP -iTCP:"$port" -sTCP:LISTEN >/dev/null 2>&1; then
+  echo "port $port is in use (another checkout's dev server?); stop it or set PW_PORT" >&2
   exit 1
 fi
 

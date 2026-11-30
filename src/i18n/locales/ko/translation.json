@@ -1461,6 +1461,29 @@
       "hint": "여기서 녹음을 시작하면 노트가 회의가 되고, 적은 줄은 맨 위에 남습니다.",
       "emptyNotes": "아직 노트가 없습니다. “+ 노트”로 시작하세요.",
       "placeholder": "입력을 시작하세요."
+    },
+    "fixWord": {
+      "fix": "수정",
+      "title": "“{{word}}” 바르게 쓰기",
+      "field": "올바른 표기",
+      "here": "이 회의에서",
+      "hereSub": "위치: {{count}} ({{where}})",
+      "onlyThis": "선택한 위치만",
+      "others": "다른 회의: {{count}}",
+      "othersOne": "위치: {{count}}, “{{title}}”",
+      "othersSub": "위치: {{count}}",
+      "dictionary": "어휘에 추가",
+      "dictionarySub": "앞으로 회의와 받아쓰기에서 “{{heard}}”를 들으면 “{{word}}”로 씁니다.",
+      "partTitle": "제목",
+      "partSummary": "요약",
+      "partTranscript": "녹취록",
+      "cancel": "취소",
+      "apply": "변경",
+      "done": "“{{word}}”(으)로 수정 · 위치: {{count}}",
+      "doneMany": "“{{word}}”(으)로 수정 · 위치: {{count}}, 회의: {{meetings}}",
+      "inDictionary": "어휘에 추가됨",
+      "undo": "실행 취소",
+      "failed": "단어를 수정하지 못했습니다"
     }
   },
   "sokki": {

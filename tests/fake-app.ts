@@ -855,6 +855,8 @@ export async function open(page: Page, s: Scenario) {
             w.__calls.push(cmd);
             w.__args.push([cmd, args]);
           }
+          // A test can change an answer while it runs (window.__override).
+          if (w.__override && cmd in w.__override) return w.__override[cmd];
           if (s.extra && cmd in s.extra) {
             const v = s.extra[cmd] as any;
             if (v && typeof v === "object" && "__throw" in v) throw v.__throw;

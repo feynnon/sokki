@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import { FixWordLayer } from "./FixWord";
 import { useTranslation } from "react-i18next";
 import {
   AlertTriangle,
@@ -882,24 +883,30 @@ const NoteViews: React.FC<{
       />
       {view === "notes" && <NotesEditor record={record} minRows={4} />}
       {view === "combined" && <CombinedView markdown={combined} />}
-      {view === "summary" &&
-        (parts.summary ? (
-          <SummaryView markdown={parts.summary} cites={cites} />
-        ) : (
-          <p className="text-[13px] text-ink-3">
-            {t("meetings.details.noSummary")}
-          </p>
-        ))}
-      {view === "transcript" && focusLine && !record.audio_deleted && (
-        <PlayFrom
-          className="self-start"
-          meetingId={record.id}
-          startS={stampSeconds(focusLine.stamp)}
-        />
-      )}
-      {view === "transcript" && (
-        <TranscriptView text={parts.transcript} focus={focus} />
-      )}
+      <FixWordLayer meetingId={record.id}>
+        {view === "summary" &&
+          (parts.summary ? (
+            <div data-fix-part="summary">
+              <SummaryView markdown={parts.summary} cites={cites} />
+            </div>
+          ) : (
+            <p className="text-[13px] text-ink-3">
+              {t("meetings.details.noSummary")}
+            </p>
+          ))}
+        {view === "transcript" && focusLine && !record.audio_deleted && (
+          <PlayFrom
+            className="self-start mb-4"
+            meetingId={record.id}
+            startS={stampSeconds(focusLine.stamp)}
+          />
+        )}
+        {view === "transcript" && (
+          <div data-fix-part="transcript">
+            <TranscriptView text={parts.transcript} focus={focus} />
+          </div>
+        )}
+      </FixWordLayer>
     </div>
   );
 };

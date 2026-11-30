@@ -20,6 +20,8 @@ pub mod call_speakers;
 pub mod chat_notice;
 pub mod detect;
 pub mod diarize_worker;
+#[cfg(target_os = "macos")]
+pub mod fix_word;
 pub mod flac;
 #[cfg(target_os = "macos")]
 pub mod gcal_account;

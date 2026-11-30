@@ -696,6 +696,8 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
                 log_own_notes(&store, &id);
                 #[cfg(target_os = "macos")]
                 test_voices(app, &id);
+                #[cfg(target_os = "macos")]
+                test_fix_word(app, &id);
                 info!(
                     "Test mode: meeting processed {:.1}s after the stop",
                     stopped.elapsed().as_secs_f64()
@@ -754,6 +756,106 @@ fn log_video(id: &str, stopped: Instant) {
         std::thread::sleep(Duration::from_millis(200));
     }
     warn!("Test mode: the screen video was not ready after 300 s");
+}
+
+/// Correcting a misheard word (card fix-word-in-meeting), after a test
+/// meeting: logs how often each form stands in the note, then
+/// `SOKKI_TEST_FIX_WORD="Colibri=Kolibri"` corrects it as the card would
+/// (everywhere in this meeting and the earlier test meetings, into the
+/// Wörterbuch), takes it back, and does it again so the next test meeting
+/// starts with the word learned. The words are made up; test mode only.
+#[cfg(target_os = "macos")]
+fn test_fix_word(app: &tauri::AppHandle, id: &str) {
+    use crate::meeting::{fix_word, store::MeetingStore};
+    use tauri::Manager;
+    let Ok(pair) = std::env::var("SOKKI_TEST_FIX_WORD") else {
+        return;
+    };
+    let Some((from, to)) = pair.split_once('=') else {
+        return;
+    };
+    let store = app.state::<std::sync::Arc<MeetingStore>>().inner().clone();
+    let counts = |w: &str| {
+        store
+            .get(id)
+            .and_then(|r| r.note_path)
+            .and_then(|p| std::fs::read_to_string(p).ok())
+            .map(|md| meeting_core::fix_word::count_in_note(&md, w))
+            .unwrap_or_default()
+    };
+    info!(
+        "Test mode: fix word before: {from:?} {:?}, {to:?} {:?}",
+        counts(from),
+        counts(to)
+    );
+    let places = match fix_word::places(app, id, from) {
+        Ok(p) => p,
+        Err(e) => {
+            warn!("Test mode: fix word places failed: {e}");
+            return;
+        }
+    };
+    info!(
+        "Test mode: fix word places: here {} {} {}, other meetings {}, common word {}",
+        places.title,
+        places.summary,
+        places.transcript,
+        places.others.len(),
+        places.common_word
+    );
+    let req = || fix_word::FixWord {
+        id: id.to_string(),
+        from: from.to_string(),
+        to: to.to_string(),
+        only: None,
+        also: places.others.iter().map(|o| o.id.clone()).collect(),
+        dictionary: true,
+    };
+    let heard = || {
+        crate::settings::get_settings(app)
+            .vocabulary_heard_as
+            .iter()
+            .any(|h| h.heard == from && h.word == to)
+    };
+    let in_dict = || {
+        crate::settings::get_settings(app)
+            .meetings
+            .glossary
+            .iter()
+            .any(|w| w == to)
+    };
+    let first = match fix_word::fix(app, req()) {
+        Ok(r) => {
+            info!(
+                "Test mode: fixed {} places in {} meetings; after: {from:?} {:?}, {to:?} {:?}; heard as {}, in Wörterbuch {}",
+                r.changed,
+                r.meetings,
+                counts(from),
+                counts(to),
+                heard(),
+                in_dict()
+            );
+            r.undo
+        }
+        Err(e) => {
+            warn!("Test mode: fix word failed: {e}");
+            return;
+        }
+    };
+    match fix_word::undo(app, first) {
+        Ok(()) => info!(
+            "Test mode: undone; {from:?} {:?}, {to:?} {:?}; heard as {}, in Wörterbuch {}",
+            counts(from),
+            counts(to),
+            heard(),
+            in_dict()
+        ),
+        Err(e) => warn!("Test mode: undo failed: {e}"),
+    }
+    match fix_word::fix(app, req()) {
+        Ok(r) => info!("Test mode: fixed again, {} places, kept", r.changed),
+        Err(e) => warn!("Test mode: fix word failed: {e}"),
+    }
 }
 
 /// Speaker names (board card speaker-names), after a test meeting: logs

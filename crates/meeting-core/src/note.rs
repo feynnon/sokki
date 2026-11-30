@@ -327,6 +327,12 @@ fn has_summary(summary: Option<&MeetingSummary>) -> bool {
 
 /// Whether a line is the note footer, in any language, old ones included.
 /// The line is a Sokki line (any version, local or cloud).
+/// "## Transkript" / "## Transcript", the heading the transcript starts at.
+pub(crate) fn is_transcript_heading(line: &str) -> bool {
+    let h = line.trim_end();
+    h == format!("## {}", DE.transcript) || h == format!("## {}", EN.transcript)
+}
+
 pub fn is_footer(line: &str) -> bool {
     let t = line.trim();
     OLD_FOOTERS.contains(&t)

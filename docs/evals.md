@@ -24,6 +24,7 @@ python3 mobile/keyboard/tools/fetch_evals.py de-clean-10k heliboard-dicts typing
 | Typos on physical keyboards (English) | `136m` | [userinterfaces.aalto.fi/136Mkeystrokes](https://userinterfaces.aalto.fi/136Mkeystrokes/) | `public_pairs.py 136m`, then as above |
 | The keyboard's word lists | `heliboard-dicts` | [codeberg.org/Helium314/aosp-dictionaries](https://codeberg.org/Helium314/aosp-dictionaries) (pinned commit) | needed by `robin_eval.py`, `gen_lexicon.py` |
 | Language models, bigrams, the source of `de-clean-10k` | `text-corpora` | [Leipzig Corpora Collection](https://wortschatz.uni-leipzig.de/en/download), [Tatoeba](https://tatoeba.org/downloads), [Wikimedia dumps](https://dumps.wikimedia.org/) | `ngram_lm.py`, `make_de_clean.py` |
+| A corrected word in later meetings (Parakeet, made-up names) | `fix-word` | made on the Mac: `make.py` (macOS `say`), see the set's README | `sokki transcribe` per file, then `runs/fix-word/score.py` |
 
 Sources and checksums: `mobile/keyboard/tools/eval_sources.json`. If a file differs (Tatoeba changes
 weekly, Wikimedia drops old dumps), the script says so; your numbers may then differ a little from

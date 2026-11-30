@@ -1461,6 +1461,29 @@
       "hint": "Start je hier een opname, dan wordt de notitie een meeting; je regels blijven bovenaan.",
       "emptyNotes": "Nog geen notities. ‘+ Notitie’ begint er een.",
       "placeholder": "Begin met typen."
+    },
+    "fixWord": {
+      "fix": "Corrigeren",
+      "title": "“{{word}}” goed schrijven",
+      "field": "Juiste spelling",
+      "here": "In deze vergadering",
+      "hereSub": "Plekken: {{count}} ({{where}})",
+      "onlyThis": "Alleen de geselecteerde plek",
+      "others": "In andere vergaderingen: {{count}}",
+      "othersOne": "Plekken: {{count}}, in “{{title}}”",
+      "othersSub": "Plekken: {{count}}",
+      "dictionary": "Aan woordenlijst toevoegen",
+      "dictionarySub": "Volgende vergaderingen en dictaten schrijven “{{word}}” als ze “{{heard}}” horen.",
+      "partTitle": "titel",
+      "partSummary": "samenvatting",
+      "partTranscript": "transcript",
+      "cancel": "Annuleren",
+      "apply": "Wijzigen",
+      "done": "Gecorrigeerd naar “{{word}}” · plekken: {{count}}",
+      "doneMany": "Gecorrigeerd naar “{{word}}” · plekken: {{count}} in {{meetings}} vergaderingen",
+      "inDictionary": "in de woordenlijst",
+      "undo": "Ongedaan maken",
+      "failed": "Het woord kon niet worden gecorrigeerd"
     }
   },
   "sokki": {

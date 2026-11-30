@@ -1461,6 +1461,29 @@
       "hint": "Lance un enregistrement ici et la note devient une réunion ; tes lignes restent en haut.",
       "emptyNotes": "Pas encore de notes. « + Note » en commence une.",
       "placeholder": "Commence à écrire."
+    },
+    "fixWord": {
+      "fix": "Corriger",
+      "title": "Bien écrire « {{word}} »",
+      "field": "Orthographe correcte",
+      "here": "Dans cette réunion",
+      "hereSub": "Occurrences : {{count}} ({{where}})",
+      "onlyThis": "Seulement l’endroit sélectionné",
+      "others": "Dans d’autres réunions : {{count}}",
+      "othersOne": "Occurrences : {{count}}, dans « {{title}} »",
+      "othersSub": "Occurrences : {{count}}",
+      "dictionary": "Ajouter au vocabulaire",
+      "dictionarySub": "Les prochaines réunions et dictées écriront « {{word}} » en entendant « {{heard}} ».",
+      "partTitle": "titre",
+      "partSummary": "résumé",
+      "partTranscript": "transcription",
+      "cancel": "Annuler",
+      "apply": "Modifier",
+      "done": "Corrigé en « {{word}} » · occurrences : {{count}}",
+      "doneMany": "Corrigé en « {{word}} » · occurrences : {{count}} dans {{meetings}} réunions",
+      "inDictionary": "dans le vocabulaire",
+      "undo": "Annuler",
+      "failed": "Le mot n’a pas pu être corrigé"
     }
   },
   "sokki": {

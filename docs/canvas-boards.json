@@ -285,6 +285,12 @@
         "meeting-setup/setup-summary-cli.png",
         "meeting-setup/setup-summary-cli-picked.png"
       ]
+    },
+    "Wort-korrigieren.dc.html": {
+      "title": "Wort im Meeting korrigieren",
+      "intro": "Falsch erkanntes Wort in Zusammenfassung oder Transkript markieren (oder Rechtsklick): „Korrigieren ⌘E“. Die Karte ändert es in diesem Meeting (Titel, Zusammenfassung, Transkript), auf Wunsch in anderen Meetings, und nimmt es mit der gehörten Form ins Wörterbuch. Danach „Rückgängig ⌘Z“.",
+      "scale": 0.75,
+      "shots": ["fix-word/bar-de.png", "fix-word/card-de.png", "fix-word/done-de.png"]
     }
   }
 }

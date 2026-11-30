@@ -1461,6 +1461,29 @@
       "hint": "Si comences a gravar aquí, la nota es converteix en una reunió; les teves línies queden a dalt.",
       "emptyNotes": "Encara no hi ha notes. «+ Nota» en comença una.",
       "placeholder": "Comença a escriure."
+    },
+    "fixWord": {
+      "fix": "Corregeix",
+      "title": "Escriu bé «{{word}}»",
+      "field": "Ortografia correcta",
+      "here": "En aquesta reunió",
+      "hereSub": "Aparicions: {{count}} ({{where}})",
+      "onlyThis": "Només el lloc seleccionat",
+      "others": "En altres reunions: {{count}}",
+      "othersOne": "Aparicions: {{count}}, a «{{title}}»",
+      "othersSub": "Aparicions: {{count}}",
+      "dictionary": "Afegeix al vocabulari",
+      "dictionarySub": "Les properes reunions i dictats escriuran «{{word}}» quan sentin «{{heard}}».",
+      "partTitle": "títol",
+      "partSummary": "resum",
+      "partTranscript": "transcripció",
+      "cancel": "Cancel·la",
+      "apply": "Canvia",
+      "done": "Corregit a «{{word}}» · aparicions: {{count}}",
+      "doneMany": "Corregit a «{{word}}» · aparicions: {{count}} en {{meetings}} reunions",
+      "inDictionary": "al vocabulari",
+      "undo": "Desfés",
+      "failed": "No s’ha pogut corregir la paraula"
     }
   },
   "sokki": {

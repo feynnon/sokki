@@ -1023,6 +1023,45 @@ pub fn meeting_live_transcript(app: AppHandle, id: String) -> Vec<LiveLine> {
         .unwrap_or_default()
 }
 
+/// Where a word stands in this meeting and in the others, for the
+/// correction card.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_word_places(
+    app: AppHandle,
+    id: String,
+    word: String,
+) -> Result<meeting::fix_word::WordPlaces, String> {
+    tauri::async_runtime::spawn_blocking(move || meeting::fix_word::places(&app, &id, &word))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Writes a misheard word right in this meeting (and the ones asked for),
+/// and teaches it to the Wörterbuch.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn fix_meeting_word(
+    app: AppHandle,
+    fix: meeting::fix_word::FixWord,
+) -> Result<meeting::fix_word::FixedWord, String> {
+    tauri::async_runtime::spawn_blocking(move || meeting::fix_word::fix(&app, fix))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Takes a word correction back.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_fix_meeting_word(app: AppHandle, undo: u32) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || meeting::fix_word::undo(&app, undo))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// Renames a speaker of a processed meeting in its note. With `remember`,
 /// the voice is saved under the new name so later meetings recognise it.
 #[cfg(target_os = "macos")]
@@ -1504,6 +1543,27 @@ pub fn stop_sample_meeting() -> Result<(), String> {
 pub fn meeting_live_transcript(id: String) -> Vec<LiveLine> {
     let _ = id;
     Vec::new()
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_word_places(_id: String, _word: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn fix_meeting_word() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn undo_fix_meeting_word(_undo: u32) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
 }
 
 #[cfg(not(target_os = "macos"))]

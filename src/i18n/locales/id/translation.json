@@ -1461,6 +1461,29 @@
       "hint": "Mulai rekaman di sini dan catatan menjadi rapat; baris Anda tetap di atas.",
       "emptyNotes": "Belum ada catatan. “+ Catatan” memulai satu.",
       "placeholder": "Mulai mengetik."
+    },
+    "fixWord": {
+      "fix": "Koreksi",
+      "title": "Tulis “{{word}}” dengan benar",
+      "field": "Ejaan yang benar",
+      "here": "Di rapat ini",
+      "hereSub": "Tempat: {{count}} ({{where}})",
+      "onlyThis": "Hanya tempat yang dipilih",
+      "others": "Di rapat lain: {{count}}",
+      "othersOne": "Tempat: {{count}}, di “{{title}}”",
+      "othersSub": "Tempat: {{count}}",
+      "dictionary": "Tambahkan ke kosakata",
+      "dictionarySub": "Rapat dan dikte berikutnya akan menulis “{{word}}” saat mendengar “{{heard}}”.",
+      "partTitle": "judul",
+      "partSummary": "ringkasan",
+      "partTranscript": "transkrip",
+      "cancel": "Batal",
+      "apply": "Ubah",
+      "done": "Dikoreksi menjadi “{{word}}” · tempat: {{count}}",
+      "doneMany": "Dikoreksi menjadi “{{word}}” · tempat: {{count}} di {{meetings}} rapat",
+      "inDictionary": "di kosakata",
+      "undo": "Urungkan",
+      "failed": "Kata tidak dapat dikoreksi"
     }
   },
   "sokki": {

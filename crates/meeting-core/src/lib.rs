@@ -26,6 +26,7 @@ pub mod cite;
 pub mod cli_llm;
 pub mod dedup;
 pub mod echo;
+pub mod fix_word;
 pub mod lang;
 pub mod live;
 pub mod note;

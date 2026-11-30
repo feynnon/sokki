@@ -26,6 +26,7 @@ Status: open unless marked.
 | V5 | Chrome and Electron fields not tested yet with "Keep what I write" | Electron shows its fields after `AXManualAccessibility`; Chrome's switch (`AXEnhancedUserInterface`) upsets window managers and is never set | test in Slack, VS Code, Chrome on a real Mac session |
 | V6 | Parakeet takes no word list (A6), but a CTC word spotter could add one | FluidAudio: Parakeet CTC 110M next to TDT finds 85 % of listed words, 99 % precision (Earnings22) | check whether transcribe-cpp can run it |
 | V8 | "Typed" is judged by key count vs. text growth (at most one character per key press between reads) | macOS autocorrect replacing a typed word, or a word finished from a suggestion, counts as not typed; so does text typed in a burst faster than the reads (40–80 ms) only if it outruns the key count | conservative on purpose: such words are never learned. The phone keyboard can mark the source of each character exactly |
+| V9 | A word corrected in a meeting comes out right later only for the forms seen so far | 30 Nov, made-up names, other speakers: 72 % right after one correction; a different first letter ("Plenwald" for "Brennwald", "Colipri" for "Kolibri") is out of reach | each further correction adds a heard form; later a word spotter (V6). `docs/research/fix-word-in-meeting-2026-11.md` |
 | V7 | Measurements are small | 14 TTS sentences, 30 terms, 36 real dictations | re-measure on real dictations once the journal has pairs |
 
 ## Summary (built-in model: Gemma 4 E4B since 25.11.2026; S1–S8 seen with Qwen 3.5 9B)

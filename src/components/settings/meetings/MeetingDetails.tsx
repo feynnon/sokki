@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { NOTE_CHANGED } from "./FixWord";
 import { useTranslation } from "react-i18next";
 import {
   AlignLeft,
@@ -391,12 +392,26 @@ export const TranscriptView: React.FC<{
 export function useMeetingNote(record: MeetingRecord | null) {
   const [parts, setParts] = useState<MeetingNoteParts | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // A word corrected in the note (FixWord) reloads it.
+  const [rev, setRev] = useState(0);
+  useEffect(() => {
+    const id = record?.id;
+    const on = (e: Event) => {
+      if ((e as CustomEvent<string>).detail === id) setRev((n) => n + 1);
+    };
+    window.addEventListener(NOTE_CHANGED, on);
+    return () => window.removeEventListener(NOTE_CHANGED, on);
+  }, [record?.id]);
   const ready = !!record && record.status.kind === "done" && !!record.note_path;
   const key = record
-    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}`
+    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${rev}`
     : "";
+  const shownFor = useRef<string | null>(null);
   useEffect(() => {
-    setParts(null);
+    // A reload of the same meeting keeps the old text until the new one is
+    // there, so the reader doesn't flash empty.
+    if (shownFor.current !== record?.id) setParts(null);
+    shownFor.current = record?.id ?? null;
     setError(null);
     if (!ready || !record) return;
     let live = true;

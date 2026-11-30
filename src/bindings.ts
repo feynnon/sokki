@@ -1816,6 +1816,41 @@ async meetingLiveTranscript(id: string) : Promise<LiveLine[]> {
     return await TAURI_INVOKE("meeting_live_transcript", { id });
 },
 /**
+ * Where a word stands in this meeting and in the others, for the
+ * correction card.
+ */
+async meetingWordPlaces(id: string, word: string) : Promise<Result<WordPlaces, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_word_places", { id, word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes a misheard word right in this meeting (and the ones asked for),
+ * and teaches it to the Wörterbuch.
+ */
+async fixMeetingWord(fix: FixWord) : Promise<Result<FixedWord, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fix_meeting_word", { fix }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a word correction back.
+ */
+async undoFixMeetingWord(undo: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_fix_meeting_word", { undo }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Renames a speaker of a processed meeting in its note. With `remember`,
  * the voice is saved under the new name so later meetings recognise it.
  */
@@ -2534,6 +2569,32 @@ short: string;
  * What Sokki writes instead, e.g. "eigentlich".
  */
 long: string }
+export type FixWord = { id: string; from: string; to: string; 
+/**
+ * Only this place; `None`: everywhere in this meeting.
+ */
+only: WordPlace | null; 
+/**
+ * Other meetings to change too (every place there).
+ */
+also: string[]; 
+/**
+ * Put `to` in the Wörterbuch, heard as `from`.
+ */
+dictionary: boolean }
+export type FixedWord = { 
+/**
+ * Places changed, in all meetings.
+ */
+changed: number; 
+/**
+ * Meetings changed.
+ */
+meetings: number; 
+/**
+ * For [`undo`].
+ */
+undo: number }
 export type HeardAs = { 
 /**
  * What the speech model writes, e.g. "Fassel".
@@ -3265,6 +3326,7 @@ export type Near = { speaker: string | null; start_ms: number | null; text: stri
  * A piece of a passage's text: `hit` marks a matched word, so a wrong hit
  * ("rat" in "Beratung") is plain to see.
  */
+export type OtherMeeting = { id: string; title: string; started_at: string; count: number }
 export type Part = { text: string; hit: boolean }
 export type Passage = { 
 /**
@@ -3774,6 +3836,24 @@ file: string;
  */
 first_us: number }
 
+export type WordPlace = { part: string; index: number }
+/**
+ * Where a word stands, for the correction card.
+ */
+export type WordPlaces = { 
+/**
+ * In this meeting: title (0 or 1), summary, transcript.
+ */
+title: number; summary: number; transcript: number; 
+/**
+ * Other meetings with the word, newest first.
+ */
+others: OtherMeeting[]; 
+/**
+ * The Mac's spell checker knows the word ("Kosten"): a common word,
+ * so the card changes only the clicked place unless asked.
+ */
+common_word: boolean }
 /** tauri-specta globals **/
 
 import {

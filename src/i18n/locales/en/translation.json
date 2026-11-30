@@ -1461,6 +1461,29 @@
       "hint": "Start a recording here and the note becomes a meeting; your lines stay at the top.",
       "emptyNotes": "No notes yet. “+ Note” starts one.",
       "placeholder": "Start typing."
+    },
+    "fixWord": {
+      "fix": "Correct",
+      "title": "Spell “{{word}}” right",
+      "field": "Correct spelling",
+      "here": "In this meeting",
+      "hereSub": "Places: {{count}} ({{where}})",
+      "onlyThis": "Only the selected place",
+      "others": "In other meetings: {{count}}",
+      "othersOne": "Places: {{count}}, in “{{title}}”",
+      "othersSub": "Places: {{count}}",
+      "dictionary": "Add to Vocabulary",
+      "dictionarySub": "Future meetings and dictations write “{{word}}” when they hear “{{heard}}”.",
+      "partTitle": "title",
+      "partSummary": "summary",
+      "partTranscript": "transcript",
+      "cancel": "Cancel",
+      "apply": "Change",
+      "done": "Corrected to “{{word}}” · places: {{count}}",
+      "doneMany": "Corrected to “{{word}}” · places: {{count}} in {{meetings}} meetings",
+      "inDictionary": "in the Vocabulary",
+      "undo": "Undo",
+      "failed": "The word could not be corrected"
     }
   },
   "sokki": {

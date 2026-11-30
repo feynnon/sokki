@@ -1461,6 +1461,29 @@
       "hint": "Starter du en optagelse her, bliver noten til et møde; dine linjer bliver øverst.",
       "emptyNotes": "Ingen noter endnu. “+ Note” starter en.",
       "placeholder": "Begynd at skrive."
+    },
+    "fixWord": {
+      "fix": "Ret",
+      "title": "Stav “{{word}}” rigtigt",
+      "field": "Korrekt stavning",
+      "here": "I dette møde",
+      "hereSub": "Steder: {{count}} ({{where}})",
+      "onlyThis": "Kun det markerede sted",
+      "others": "I andre møder: {{count}}",
+      "othersOne": "Steder: {{count}}, i “{{title}}”",
+      "othersSub": "Steder: {{count}}",
+      "dictionary": "Føj til ordforrådet",
+      "dictionarySub": "Kommende møder og dikteringer skriver “{{word}}”, når de hører “{{heard}}”.",
+      "partTitle": "titel",
+      "partSummary": "resumé",
+      "partTranscript": "transskription",
+      "cancel": "Annuller",
+      "apply": "Ret",
+      "done": "Rettet til “{{word}}” · steder: {{count}}",
+      "doneMany": "Rettet til “{{word}}” · steder: {{count}} i {{meetings}} møder",
+      "inDictionary": "i ordforrådet",
+      "undo": "Fortryd",
+      "failed": "Ordet kunne ikke rettes"
     }
   },
   "sokki": {

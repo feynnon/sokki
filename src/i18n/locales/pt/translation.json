@@ -1461,6 +1461,29 @@
       "hint": "Se iniciares uma gravação aqui, a nota torna-se uma reunião; as tuas linhas ficam no topo.",
       "emptyNotes": "Ainda sem notas. «+ Nota» começa uma.",
       "placeholder": "Começa a escrever."
+    },
+    "fixWord": {
+      "fix": "Corrigir",
+      "title": "Escrever “{{word}}” corretamente",
+      "field": "Grafia correta",
+      "here": "Nesta reunião",
+      "hereSub": "Ocorrências: {{count}} ({{where}})",
+      "onlyThis": "Só o local selecionado",
+      "others": "Em outras reuniões: {{count}}",
+      "othersOne": "Ocorrências: {{count}}, em “{{title}}”",
+      "othersSub": "Ocorrências: {{count}}",
+      "dictionary": "Adicionar ao vocabulário",
+      "dictionarySub": "Próximas reuniões e ditados escreverão “{{word}}” ao ouvir “{{heard}}”.",
+      "partTitle": "título",
+      "partSummary": "resumo",
+      "partTranscript": "transcrição",
+      "cancel": "Cancelar",
+      "apply": "Alterar",
+      "done": "Corrigido para “{{word}}” · ocorrências: {{count}}",
+      "doneMany": "Corrigido para “{{word}}” · ocorrências: {{count}} em {{meetings}} reuniões",
+      "inDictionary": "no vocabulário",
+      "undo": "Desfazer",
+      "failed": "Não foi possível corrigir a palavra"
     }
   },
   "sokki": {

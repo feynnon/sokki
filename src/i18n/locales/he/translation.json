@@ -1461,6 +1461,29 @@
       "hint": "כשמתחילים כאן הקלטה, ההערה הופכת לפגישה; השורות שלך נשארות למעלה.",
       "emptyNotes": "אין עדיין הערות. „+ הערה” פותח אחת.",
       "placeholder": "אפשר להתחיל לכתוב."
+    },
+    "fixWord": {
+      "fix": "תיקון",
+      "title": "לכתוב נכון „{{word}}”",
+      "field": "איות נכון",
+      "here": "בפגישה זו",
+      "hereSub": "מקומות: {{count}} ({{where}})",
+      "onlyThis": "רק המקום שנבחר",
+      "others": "בפגישות אחרות: {{count}}",
+      "othersOne": "מקומות: {{count}}, ב„{{title}}”",
+      "othersSub": "מקומות: {{count}}",
+      "dictionary": "הוספה לאוצר המילים",
+      "dictionarySub": "פגישות והכתבות עתידיות יכתבו „{{word}}” כשישמעו „{{heard}}”.",
+      "partTitle": "כותרת",
+      "partSummary": "סיכום",
+      "partTranscript": "תמליל",
+      "cancel": "ביטול",
+      "apply": "שינוי",
+      "done": "תוקן ל„{{word}}” · מקומות: {{count}}",
+      "doneMany": "תוקן ל„{{word}}” · מקומות: {{count}}, פגישות: {{meetings}}",
+      "inDictionary": "באוצר המילים",
+      "undo": "ביטול פעולה",
+      "failed": "לא ניתן היה לתקן את המילה"
     }
   },
   "sokki": {

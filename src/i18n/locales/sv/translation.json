@@ -1461,6 +1461,29 @@
       "hint": "Startar du en inspelning här blir anteckningen ett möte; dina rader stannar överst.",
       "emptyNotes": "Inga anteckningar än. ”+ Anteckning” börjar en.",
       "placeholder": "Börja skriva."
+    },
+    "fixWord": {
+      "fix": "Rätta",
+      "title": "Stava ”{{word}}” rätt",
+      "field": "Rätt stavning",
+      "here": "I det här mötet",
+      "hereSub": "Ställen: {{count}} ({{where}})",
+      "onlyThis": "Bara det markerade stället",
+      "others": "I andra möten: {{count}}",
+      "othersOne": "Ställen: {{count}}, i ”{{title}}”",
+      "othersSub": "Ställen: {{count}}",
+      "dictionary": "Lägg till i ordlistan",
+      "dictionarySub": "Kommande möten och dikteringar skriver ”{{word}}” när de hör ”{{heard}}”.",
+      "partTitle": "titel",
+      "partSummary": "sammanfattning",
+      "partTranscript": "transkription",
+      "cancel": "Avbryt",
+      "apply": "Ändra",
+      "done": "Rättat till ”{{word}}” · ställen: {{count}}",
+      "doneMany": "Rättat till ”{{word}}” · ställen: {{count}} i {{meetings}} möten",
+      "inDictionary": "i ordlistan",
+      "undo": "Ångra",
+      "failed": "Ordet kunde inte rättas"
     }
   },
   "sokki": {

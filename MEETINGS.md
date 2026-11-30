@@ -586,6 +586,25 @@ app `OWN_NOTES="15=Apple Pay?|50=ship Thu" TITLE_AFTER=600
 scripts/test-meeting.sh mic.wav system.wav` (add `NOTE_FIRST="a|b"` to
 start the meeting from a note).
 
+## Correcting a misheard word (card fix-word-in-meeting, 2026-11-30)
+
+Select a word in the summary or the transcript (or right-click it):
+"Korrigieren ⌘E" opens a card with the right spelling and three choices:
+this meeting (title, summary with tasks and decisions, transcript), other
+meetings with the word (on; with their count), and the Wörterbuch (the
+word, heard as the wrong form). The summary isn't written again, so its
+time marks stay. "Rückgängig ⌘Z" takes it all back. A word the Mac's spell
+checker knows ("Kosten") starts with "only this place" and no Wörterbuch.
+
+- Pure text logic: `crates/meeting-core/src/fix_word.rs` (whole words, own
+  notes never change). Commands: `src-tauri/src/meeting/fix_word.rs`
+  (`meeting_word_places`, `fix_meeting_word`, `undo_fix_meeting_word`).
+  UI: `src/components/settings/meetings/FixWord.tsx`.
+- Later meetings and dictations: the "heard as" pair is fixed exactly and
+  the word swapped by sound after recognition (Parakeet takes no word list).
+  Measured: `docs/research/fix-word-in-meeting-2026-11.md`.
+- Tests: `cargo test -p meeting-core fix_word`, `tests/fix-word.spec.ts`.
+
 ## Layout
 
 | Path | What |

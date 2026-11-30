@@ -24,7 +24,8 @@ invented data, nothing opens on screen).
      updates the board sizes, captions and the "about" note's first line in
      `<canvas.json>`.
    - It stops if port 1420 is taken: Playwright would reuse another
-     checkout's dev server and photograph the wrong code.
+     checkout's dev server and photograph the wrong code. `PW_PORT=1437`
+     runs the tests on another port.
 2. Read what it prints:
    - `MISSING picture`: a spec didn't produce its screenshot. Fix the spec.
    - `BY HAND, CHECK`: a board on "Sokki heute" with no screenshot (macOS

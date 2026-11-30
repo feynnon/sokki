@@ -1461,6 +1461,29 @@
       "hint": "在這裡開始錄音，筆記就會變成會議；你寫的行留在最上面。",
       "emptyNotes": "還沒有筆記。點「+ 筆記」新增一則。",
       "placeholder": "開始輸入。"
+    },
+    "fixWord": {
+      "fix": "更正",
+      "title": "正確寫作「{{word}}」",
+      "field": "正確拼寫",
+      "here": "在此會議中",
+      "hereSub": "位置：{{count}}（{{where}}）",
+      "onlyThis": "僅所選位置",
+      "others": "其他會議：{{count}}",
+      "othersOne": "位置：{{count}}，在「{{title}}」中",
+      "othersSub": "位置：{{count}}",
+      "dictionary": "加入詞彙表",
+      "dictionarySub": "之後的會議與聽寫聽到「{{heard}}」時會寫成「{{word}}」。",
+      "partTitle": "標題",
+      "partSummary": "摘要",
+      "partTranscript": "逐字稿",
+      "cancel": "取消",
+      "apply": "變更",
+      "done": "已更正為「{{word}}」 · 位置：{{count}}",
+      "doneMany": "已更正為「{{word}}」 · 位置：{{count}}，會議：{{meetings}}",
+      "inDictionary": "已加入詞彙表",
+      "undo": "復原",
+      "failed": "無法更正該字詞"
     }
   },
   "sokki": {

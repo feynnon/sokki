@@ -1461,6 +1461,29 @@
       "hint": "Když tu spustíš nahrávání, z poznámky bude schůzka; tvé řádky zůstanou nahoře.",
       "emptyNotes": "Zatím žádné poznámky. „+ Poznámka“ začne novou.",
       "placeholder": "Začni psát."
+    },
+    "fixWord": {
+      "fix": "Opravit",
+      "title": "Napsat „{{word}}“ správně",
+      "field": "Správný pravopis",
+      "here": "V této schůzce",
+      "hereSub": "Místa: {{count}} ({{where}})",
+      "onlyThis": "Jen vybrané místo",
+      "others": "V jiných schůzkách: {{count}}",
+      "othersOne": "Místa: {{count}}, v „{{title}}“",
+      "othersSub": "Místa: {{count}}",
+      "dictionary": "Přidat do slovníku",
+      "dictionarySub": "Další schůzky a diktáty napíšou „{{word}}“, když uslyší „{{heard}}“.",
+      "partTitle": "název",
+      "partSummary": "shrnutí",
+      "partTranscript": "přepis",
+      "cancel": "Zrušit",
+      "apply": "Změnit",
+      "done": "Opraveno na „{{word}}“ · míst: {{count}}",
+      "doneMany": "Opraveno na „{{word}}“ · míst: {{count}}, schůzek: {{meetings}}",
+      "inDictionary": "ve slovníku",
+      "undo": "Zpět",
+      "failed": "Slovo se nepodařilo opravit"
     }
   },
   "sokki": {

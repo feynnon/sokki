@@ -1461,6 +1461,29 @@
       "hint": "ここで録音を始めるとメモはミーティングになります。あなたの行は上に残ります。",
       "emptyNotes": "メモはまだありません。「+ メモ」で作成できます。",
       "placeholder": "入力を始めましょう。"
+    },
+    "fixWord": {
+      "fix": "修正",
+      "title": "「{{word}}」を正しく書く",
+      "field": "正しい表記",
+      "here": "この会議",
+      "hereSub": "{{count}} か所（{{where}}）",
+      "onlyThis": "選んだ箇所だけ",
+      "others": "他の会議：{{count}} 件",
+      "othersOne": "{{count}} か所、「{{title}}」",
+      "othersSub": "{{count}} か所",
+      "dictionary": "語彙に追加",
+      "dictionarySub": "今後の会議と音声入力は「{{heard}}」を聞いたら「{{word}}」と書きます。",
+      "partTitle": "タイトル",
+      "partSummary": "要約",
+      "partTranscript": "文字起こし",
+      "cancel": "キャンセル",
+      "apply": "変更",
+      "done": "「{{word}}」に修正 · {{count}} か所",
+      "doneMany": "「{{word}}」に修正 · {{meetings}} 件の会議で {{count}} か所",
+      "inDictionary": "語彙に追加済み",
+      "undo": "元に戻す",
+      "failed": "単語を修正できませんでした"
     }
   },
   "sokki": {

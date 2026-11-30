@@ -1461,6 +1461,29 @@
       "hint": "在这里开始录音，笔记就会变成会议；你写的行留在最上面。",
       "emptyNotes": "还没有笔记。点“+ 笔记”新建一条。",
       "placeholder": "开始输入。"
+    },
+    "fixWord": {
+      "fix": "更正",
+      "title": "正确写作“{{word}}”",
+      "field": "正确拼写",
+      "here": "在此会议中",
+      "hereSub": "位置：{{count}}（{{where}}）",
+      "onlyThis": "仅所选位置",
+      "others": "其他会议：{{count}}",
+      "othersOne": "位置：{{count}}，在“{{title}}”中",
+      "othersSub": "位置：{{count}}",
+      "dictionary": "添加到词汇表",
+      "dictionarySub": "今后的会议和听写听到“{{heard}}”时会写成“{{word}}”。",
+      "partTitle": "标题",
+      "partSummary": "摘要",
+      "partTranscript": "转录",
+      "cancel": "取消",
+      "apply": "更改",
+      "done": "已更正为“{{word}}” · 位置：{{count}}",
+      "doneMany": "已更正为“{{word}}” · 位置：{{count}}，会议：{{meetings}}",
+      "inDictionary": "已加入词汇表",
+      "undo": "撤销",
+      "failed": "无法更正该词"
     }
   },
   "sokki": {

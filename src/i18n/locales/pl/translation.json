@@ -1461,6 +1461,29 @@
       "hint": "Zacznij tu nagrywanie, a notatka stanie się spotkaniem; twoje linijki zostaną na górze.",
       "emptyNotes": "Brak notatek. „+ Notatka” zaczyna nową.",
       "placeholder": "Zacznij pisać."
+    },
+    "fixWord": {
+      "fix": "Popraw",
+      "title": "Zapisz „{{word}}” poprawnie",
+      "field": "Poprawna pisownia",
+      "here": "W tym spotkaniu",
+      "hereSub": "Miejsca: {{count}} ({{where}})",
+      "onlyThis": "Tylko zaznaczone miejsce",
+      "others": "W innych spotkaniach: {{count}}",
+      "othersOne": "Miejsca: {{count}}, w „{{title}}”",
+      "othersSub": "Miejsca: {{count}}",
+      "dictionary": "Dodaj do słownika",
+      "dictionarySub": "Kolejne spotkania i dyktowania zapiszą „{{word}}”, gdy usłyszą „{{heard}}”.",
+      "partTitle": "tytuł",
+      "partSummary": "podsumowanie",
+      "partTranscript": "transkrypcja",
+      "cancel": "Anuluj",
+      "apply": "Zmień",
+      "done": "Poprawiono na „{{word}}” · miejsca: {{count}}",
+      "doneMany": "Poprawiono na „{{word}}” · miejsca: {{count}} w spotkaniach: {{meetings}}",
+      "inDictionary": "w słowniku",
+      "undo": "Cofnij",
+      "failed": "Nie udało się poprawić słowa"
     }
   },
   "sokki": {

@@ -60,6 +60,8 @@
 #                                                     # scripts/screen-eval/bench.swift); checks the
 #                                                     # finished .mp4: codec, size, frame rate, MB/min.
 #                                                     # The video is deleted with the temp folder.
+#   NOTES_DIR=dir KEEP_MEETINGS=1 scripts/test-meeting.sh ... # notes in dir, kept across runs
+#                                                     # (a temporary folder otherwise)
 #   KEEP_MEETINGS=1 scripts/test-meeting.sh ...       # keep the test app's earlier meetings
 #                                                     # (voices across meetings)
 #   CALL_SPEAKERS=spans.json scripts/test-meeting.sh ... # who spoke when, as Meet's captions
@@ -74,6 +76,10 @@
 #     MAIL_DRY=1 scripts/test-meeting.sh ...         # name several (with addresses), then press
 #                                                     # "Send to everyone": logs who would get the
 #                                                     # notes, sends nothing (summary on, no calendar)
+#   FIX_WORD="Colibri=Kolibri" KEEP_MEETINGS=1 scripts/test-meeting.sh ...
+#                                                     # correct a misheard word after processing,
+#                                                     # as the card would (fix-word-in-meeting):
+#                                                     # counts before and after, Undo, Wörterbuch
 #   KEEP_VOICES=all scripts/test-meeting.sh ...       # answer "keep these voices?" (or "Lena Vogt,Jonas Weber")
 #                                                     # name a speaker after processing, as a
 #                                                     # click would (speaker-names)
@@ -144,7 +150,7 @@ if [[ -n "${SLACK_FAKE:-}" ]]; then
 fi
 mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
-jq --arg notes "$WORK/notes" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" \
+jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" \
   --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
@@ -245,7 +251,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \
   ${MAIL_TO:+--env SOKKI_TEST_MAIL_TO="$MAIL_TO"} ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$CALENDAR"} \
   ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
-  ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
+  ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} -a "$TESTAPP"
 

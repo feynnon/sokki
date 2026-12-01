@@ -122,6 +122,31 @@ private func participant(_ p: EKParticipant) -> [String: Any] {
     return d
 }
 
+// A calendar's owner and the user's own address in its account. EventKit
+// has no public API for either; `EKCalendar` answers these keys on macOS
+// (checked with `instancesRespond(to:)`, macOS 26). A Google calendar
+// someone else shared into the account names them in `sharedOwnerAddress`
+// ("mailto:..."); the account's own calendars name the user there or in
+// `ownerIdentityEmail`. Asked only when the selector exists, so a macOS
+// without it gives no owner, and then every calendar counts.
+private func text(_ cal: EKCalendar, _ key: String) -> String? {
+    guard cal.responds(to: Selector(key)) else { return nil }
+    guard let v = cal.value(forKey: key) else { return nil }
+    let s: String
+    if let u = v as? URL { s = u.absoluteString } else if let t = v as? String { s = t } else { return nil }
+    let trimmed = s.trimmingCharacters(in: .whitespaces)
+    return trimmed.isEmpty ? nil : trimmed
+}
+
+private func calendarInfo(_ cal: EKCalendar) -> [String: Any] {
+    var d: [String: Any] = ["calendar": cal.title]
+    if let owner = text(cal, "sharedOwnerAddress") ?? text(cal, "ownerIdentityEmail") {
+        d["calendar_owner"] = owner
+    }
+    if let me = text(cal, "selfIdentityEmail") { d["calendar_self"] = me }
+    return d
+}
+
 @_cdecl("sokki_calendar_events")
 public func sokki_calendar_events(_ from: Double, _ to: Double) -> UnsafeMutablePointer<CChar> {
     guard statusName() == "allowed" else { return out("[]") }
@@ -153,6 +178,9 @@ public func sokki_calendar_events(_ from: Double, _ to: Double) -> UnsafeMutable
             if let notes = e.notes { d["notes"] = notes }
             if let organizer = e.organizer { d["organizer"] = participant(organizer) }
             if let source = e.calendar?.source?.title { d["account"] = source }
+            if let cal = e.calendar {
+                for (k, v) in calendarInfo(cal) { d[k] = v }
+            }
             // One id for every occurrence of a repeating event (the index's
             // meeting series).
             if e.hasRecurrenceRules, let id = e.calendarItemExternalIdentifier { d["series_id"] = id }

@@ -39,7 +39,7 @@ define_class!(
 
     unsafe impl UNUserNotificationCenterDelegate for ForegroundDelegate {
         // Without this, macOS hides banners while Sokki is the active app,
-        // e.g. "Meeting note ready" while its window is open.
+        // e.g. "Notes sent" or a warning while its window is open.
         #[unsafe(method(userNotificationCenter:willPresentNotification:withCompletionHandler:))]
         fn will_present(
             &self,

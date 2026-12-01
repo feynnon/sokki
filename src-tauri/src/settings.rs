@@ -813,6 +813,12 @@ pub struct MeetingSettings {
     /// Google accounts whose calendar Sokki reads directly
     /// (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
     pub google_calendars: Vec<String>,
+    /// Names of the calendars whose events count as the user's own, as the
+    /// Mac's calendar app shows them. Empty (the default): every calendar
+    /// except other people's calendars shared into the user's account
+    /// (`meeting_mail::calendar::own_events`). Reminders and the meeting's
+    /// guests come only from these.
+    pub own_calendars: Vec<String>,
 }
 
 impl Default for MeetingSettings {
@@ -850,6 +856,7 @@ impl Default for MeetingSettings {
             auto_start_min_talk_s: 120,
             reminders_enabled: true,
             google_calendars: Vec::new(),
+            own_calendars: Vec::new(),
         }
     }
 }

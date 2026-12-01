@@ -27,15 +27,17 @@ Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 | A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass |
 | Live transcript while recording | In the window's reader, newest line at the bottom, follows like a chat | While recording | Robin 27.11., "1 · Nebeneinander" (MEETINGS.md, Own notes) |
 | A meeting held no speech and was dropped | The **recording pill** comes back and says "Keine Sprache, nichts gespeichert." (`indicator.rs` `flash_no_speech`); the window's footer too | Pill 4 s, footer 20 s (`NO_SPEECH_SHOWN_MS`) | Footer shipped 0.2.45 (`736d1221`); pill D5 (30.11.) |
-| The note is ready, notes were mailed, a chat post failed | macOS banner under Sokki's name (`meeting/notify_macos.rs`) | macOS decides | Shipped; Apple's notification centre so people can turn it off per app |
+| The note is ready | **Nothing** (no macOS banner; the note appears in the window's list) | – | Robin 01.12.2026: banners piled up in macOS Notification Center ("das brauchts nicht, weg damit") |
+| Notes were mailed or posted to Slack, a chat post failed, mic silence warning | macOS banner under Sokki's name (`meeting/notify_macos.rs`) | macOS decides | Shipped; Apple's notification centre so people can turn it off per app |
 | Start or stop failed | Error notice: toast in the window, tray, footer (`notices::raise`) | Toast times out; the notice stays until cleared or dismissed | AGENTS.md "Error notices" |
 
 Rule of thumb: a **question** that only makes sense now (record this call?
-keep recording?) gets a Sokki surface top right with buttons. A **result**
-that can wait (note ready, mail sent) gets a macOS banner, which people can
-silence per app (Apple HIG Notifications: "Provide concise, informative
-notifications"). A **failure** goes through `notices::raise`, never a new
-popup (AGENTS.md).
+keep recording?) gets a Sokki surface top right with buttons. A finished local
+note stays quiet (no banner, Robin 01.12.2026). An external action or warning
+that can wait (mail sent, Slack post, chat notice failed, mic silent) gets a
+macOS banner, which people can silence per app (Apple HIG Notifications:
+"Provide concise, informative notifications"). A **failure** goes through
+`notices::raise`, never a new popup (AGENTS.md).
 
 ## Position, size and window type (decided)
 

@@ -160,9 +160,9 @@ pub fn start(app: &AppHandle) {
                     Outcome::Skipped(why) | Outcome::Missed { why, .. } => {
                         format!("left a word: {why}")
                     }
-                    Outcome::Nothing | Outcome::Typed { .. } | Outcome::Address { fix: None, .. } => {
-                        return
-                    }
+                    Outcome::Nothing
+                    | Outcome::Typed { .. }
+                    | Outcome::Address { fix: None, .. } => return,
                 };
                 log::info!("autocorrect: {app}: {what} ({} ms)", took.as_millis());
             }),

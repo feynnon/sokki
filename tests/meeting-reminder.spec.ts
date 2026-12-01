@@ -108,6 +108,60 @@ for (const lang of ["de", "en"] as const)
     await shot(page, `upcoming-${lang}`);
   });
 
+test("with Sokki in the background: the app's mouse shows that row's X", async ({
+  page,
+}) => {
+  // The window is never key, so the page gets no mouse moves of its own;
+  // the app tracks the mouse and says which row it is on (reminder.rs
+  // `track_pointer`; Robin 2026-12-01: "I have to click on the notification
+  // first, and then the x appears on hover").
+  await openReminder(
+    page,
+    [
+      row("Design-Review Website", 40, 60, "Zoom"),
+      row("Wochenplanung Herbstaktion", 40, 30, "Meet"),
+    ],
+    "de",
+  );
+  const rows = page.locator(".reminder-row");
+  await expect(rows).toHaveCount(2);
+  // The page told the app where its rows and buttons are.
+  const areas = () =>
+    page.evaluate(() =>
+      ((window as any).__args as [string, any][])
+        .filter(([c]) => c === "pointer_areas")
+        .map(([, a]) => ({ click: a.click.length, rows: a.rows })),
+    );
+  await expect.poll(async () => (await areas()).at(-1)?.rows.length).toBe(2);
+  const last = (await areas()).at(-1)!;
+  // Two rows 56 high, 8 apart, 14 px in; X, gear and both halves each.
+  expect(last.rows[0]).toMatchObject({ x: 14, y: 14, h: 56 });
+  expect(last.rows[1]).toMatchObject({ x: 14, y: 78, h: 56 });
+  expect(last.click).toBe(8);
+  const emit = (row: number | null) =>
+    page.evaluate(
+      (r) => (window as any).__emit("meeting-reminder-hover", r),
+      row,
+    );
+  await expect(rows.nth(0).locator(".auto-close")).toBeHidden();
+  await emit(1);
+  await expect(rows.nth(1).locator(".auto-close")).toBeVisible();
+  await expect(rows.nth(0).locator(".auto-close")).toBeHidden();
+  await shot(page, "hover-from-app-de");
+  await emit(0);
+  await expect(rows.nth(0).locator(".auto-close")).toBeVisible();
+  await expect(rows.nth(1).locator(".auto-close")).toBeHidden();
+  await emit(null);
+  await expect(rows.locator(".auto-close")).toHaveCount(2);
+  await expect(rows.nth(0).locator(".auto-close")).toBeHidden();
+  await expect(rows.nth(1).locator(".auto-close")).toBeHidden();
+  // Closing a row sends the rows again: one left.
+  await emit(0);
+  await rows.nth(0).locator(".auto-close").click();
+  await expect(rows).toHaveCount(1);
+  await expect.poll(async () => (await areas()).at(-1)?.rows.length).toBe(1);
+});
+
 test("running: since and left in amber, the bar fills", async ({ page }) => {
   await openReminder(
     page,

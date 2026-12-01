@@ -49,6 +49,33 @@ Private API: `CGSSetConnectionProperty` is SkyLight's; Sokki isn't in the
 Mac App Store, so that's fine. If a macOS update drops it, the log line
 says "SetsCursorInBackground failed" and the pills just show the arrow.
 
+## 2026-12-01: the meeting reminder and the call question
+
+Task (Robin, 2026-12-01): "The X does not appear on hover, because it's not
+selected. I have to click on the notification first, and then the x
+appears on hover." Same cause as above: the reminder window (and the call
+question's) is never key, so CSS `:hover` and `cursor` don't fire while
+another app is in front. The call question already got its X from the app
+(`meeting-prompt-hover`); the reminder rows had nothing.
+
+- Both pages send their buttons and rows (`pointer::pointer_areas`, one
+  command for any floating window, keyed by its label) when they change
+  (a `MutationObserver`, not a timer).
+- Reminder: a 30 Hz main-thread check while rows show tells the page the
+  row under the mouse (`meeting-reminder-hover`, its X shows) and shows the
+  pointing hand over a button. The call question's check went from 10 to
+  30 Hz and shows the hand too.
+- The reminder window wasn't in `capabilities/default.json`, so its page
+  could call app commands but `listen` was refused: no event from the app
+  ever reached it. Added; the hover test failed before (no rows sent) and
+  passes after (`meeting_reminder sent 8 button(s), 2 row(s)`, `mouse on
+  row Some(1), hand: true`).
+- Test without a person: `SOKKI_TEST_POINTER="x,y"` puts a made-up mouse in
+  the hidden reminder window (`scripts/test-meeting-reminder.sh hover`);
+  `tests/meeting-reminder.spec.ts` checks the page side. A real mouse over
+  the real window is left for the night run (`scripts/night/test-hover-freezes.sh`
+  covers the same mechanism for the pills).
+
 ## Sources
 
 - Probe: Swift, `NSPanel` `.nonactivatingPanel` at `.statusBar` level,

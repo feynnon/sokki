@@ -92,11 +92,95 @@ pub fn spawn(app: &AppHandle) {
     let app = app.clone();
     std::thread::Builder::new()
         .name("meeting-reminder".into())
-        .spawn(move || loop {
-            tick(&app);
-            std::thread::sleep(TICK);
+        .spawn({
+            let app = app.clone();
+            move || loop {
+                tick(&app);
+                std::thread::sleep(TICK);
+            }
         })
         .ok();
+    #[cfg(target_os = "macos")]
+    std::thread::Builder::new()
+        .name("meeting-reminder-pointer".into())
+        .spawn(move || track_pointer(&app))
+        .ok();
+}
+
+/// The row the page was last told the mouse is on.
+#[cfg(target_os = "macos")]
+static HOVER_ROW: Mutex<Option<usize>> = Mutex::new(None);
+
+/// While rows show, about 30 times a second: which row the mouse is on
+/// (`meeting-reminder-hover`, the page shows that row's X) and the pointing
+/// hand over a button. The window is never key, so its page gets no mouse
+/// moves and CSS `:hover` and `cursor` don't work while another app is in
+/// front (Robin 2026-12-01: "I have to click on the notification first, and
+/// then the x appears on hover"; `crate::pointer`). Where the rows and
+/// buttons are, the page sends (`crate::pointer::pointer_areas`).
+#[cfg(target_os = "macos")]
+fn track_pointer(app: &AppHandle) {
+    static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());
+    let mut active = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(33));
+        let any = with_state(|s| !s.shown.is_empty());
+        // One more pass after the rows went, to drop the hand.
+        if !any && !active {
+            continue;
+        }
+        active = any;
+        let h = app.clone();
+        let _ = app.run_on_main_thread(move || {
+            let (hand, row) = h
+                .get_webview_window(LABEL)
+                .and_then(|w| match test_pointer() {
+                    // Test mode: a made-up mouse in the hidden window.
+                    Some(p) => Some(p),
+                    None => w
+                        .is_visible()
+                        .unwrap_or(false)
+                        .then(|| crate::pointer::mouse_in_page(&w))
+                        .flatten(),
+                })
+                .map(|p| crate::pointer::areas(LABEL).hit(p))
+                .unwrap_or((false, None));
+            if let Ok(mut pointer) = POINTER.lock() {
+                pointer.update("meeting reminder", hand);
+            }
+            let mut last = HOVER_ROW.lock().unwrap_or_else(|e| e.into_inner());
+            if *last != row {
+                *last = row;
+                let _ = h.emit_to(LABEL, "meeting-reminder-hover", row);
+                if test_pointer().is_some() {
+                    log::info!("Test mode: reminder mouse on row {row:?}, hand: {hand}");
+                }
+            }
+        });
+    }
+}
+
+/// Test mode: `SOKKI_TEST_POINTER="x,y"` puts the mouse there in the
+/// reminder's page (CSS pixels from its top left), so the X and the hand can
+/// be tested in the background (`scripts/test-meeting-reminder.sh`).
+#[cfg(target_os = "macos")]
+fn test_pointer() -> Option<(f64, f64)> {
+    if !crate::test_mic::active() {
+        return None;
+    }
+    let v = std::env::var("SOKKI_TEST_POINTER").ok()?;
+    let (x, y) = v.split_once(',')?;
+    Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+}
+
+/// A new page (or none): it knows of no row under the mouse yet, and its
+/// rows aren't known until it sends them.
+fn reset_pointer() {
+    crate::pointer::forget_areas(LABEL);
+    #[cfg(target_os = "macos")]
+    {
+        *HOVER_ROW.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
 }
 
 /// Why the watcher shows nothing, or "watching": logged when it changes,
@@ -419,7 +503,13 @@ fn test_click(app: &AppHandle, row: &Reminder) {
     };
     let (app, key) = (app.clone(), row.key.clone());
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(1));
+        // With a made-up mouse, time for the page to send its rows first.
+        let wait = if std::env::var_os("SOKKI_TEST_POINTER").is_some() {
+            4
+        } else {
+            1
+        };
+        std::thread::sleep(Duration::from_secs(wait));
         let result = act(&app, &key, &action);
         log::info!("Test mode: reminder {action}: {result:?}");
         if action.starts_with("join") || action.starts_with("record") {
@@ -467,7 +557,12 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
     let n = rows.len() as f64;
     let width = ROW_WIDTH + 2.0 * MARGIN;
     let height = n * ROW_HEIGHT + (n - 1.0) * ROW_GAP + 2.0 * MARGIN + HINT_ROOM;
-    let visible = !crate::test_mic::active();
+    // Test mode builds it hidden; with SOKKI_TEST_WINDOW it shows, but far
+    // off every screen, fully transparent and letting clicks through, so
+    // its page runs as on screen while nothing shows (as the main window,
+    // `show_main_window`).
+    let off_screen = crate::test_mic::window();
+    let visible = !crate::test_mic::active() || off_screen;
     destroy(app);
     let gone_by = Instant::now() + Duration::from_secs(2);
     while app.get_webview_window(LABEL).is_some() && Instant::now() < gone_by {
@@ -492,8 +587,18 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
             .accept_first_mouse(true)
             .visible(visible)
             .build();
-        if let Err(e) = &built {
-            log::warn!("Meeting reminder could not be shown: {e}");
+        match &built {
+            Err(e) => log::warn!("Meeting reminder could not be shown: {e}"),
+            Ok(w) if off_screen => {
+                let _ = w.set_position(tauri::PhysicalPosition::new(-30_000, -30_000));
+                let _ = w.set_ignore_cursor_events(true);
+                #[cfg(target_os = "macos")]
+                if let Ok(ptr) = w.ns_window() {
+                    // SAFETY: the live NSWindow behind `w`, on the main thread.
+                    unsafe { &*(ptr as *const objc2_app_kit::NSWindow) }.setAlphaValue(0.0);
+                }
+            }
+            Ok(_) => {}
         }
         let _ = tx.send(built.is_ok());
     });
@@ -509,6 +614,7 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
 /// Removes the window for good (not `close()`, which the app turns into a
 /// hide; see `prompt.rs`).
 fn destroy(app: &AppHandle) {
+    reset_pointer();
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(w) = handle.get_webview_window(LABEL) {

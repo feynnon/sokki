@@ -151,12 +151,55 @@ fn fetch_eventkit(from: f64, to: f64) -> Result<Vec<CalendarEvent>, String> {
         None => take(unsafe { sokki_calendar_events(from, to) }),
     };
     let result = parse(&text).map(|list| {
-        list.into_iter()
+        let list: Vec<CalendarEvent> = list
+            .into_iter()
             .filter(|e| e.end > from && e.start < to)
-            .collect()
+            .collect();
+        own_only(list)
     });
     note_result(result.as_ref().err().map(String::as_str));
     result
+}
+
+/// Leaves out events from other people's calendars
+/// (`meeting_mail::calendar::own_events`), with the user's addresses and
+/// picked calendars from the settings. Logs which calendars it leaves out
+/// when that changes (names only, the count of events).
+fn own_only(list: Vec<CalendarEvent>) -> Vec<CalendarEvent> {
+    let (own, picked) = match super::gcal_account::app() {
+        Some(app) => {
+            let m = crate::settings::get_settings(app).meetings;
+            let own: Vec<String> = m
+                .google_calendars
+                .into_iter()
+                .chain(m.gmail_address)
+                .collect();
+            (own, m.own_calendars)
+        }
+        None => (Vec::new(), Vec::new()),
+    };
+    let all: Vec<Option<String>> = list.iter().map(|e| e.calendar.clone()).collect();
+    let kept = meeting_mail::calendar::own_events(list, &own, &picked);
+    let mut left: Vec<String> = all
+        .into_iter()
+        .flatten()
+        .filter(|c| !kept.iter().any(|e| e.calendar.as_deref() == Some(c)))
+        .collect();
+    left.sort();
+    left.dedup();
+    note_left_out(left.len());
+    kept
+}
+
+/// How many calendars the last fetch left out, logged when it changes.
+static LEFT_OUT: std::sync::Mutex<Option<usize>> = std::sync::Mutex::new(None);
+
+fn note_left_out(n: usize) {
+    let mut last = LEFT_OUT.lock().unwrap_or_else(|e| e.into_inner());
+    if *last != Some(n) {
+        log::info!("Calendar: {n} calendar(s) of other people left out");
+        *last = Some(n);
+    }
 }
 
 /// The Swift side's answer: the events, or `{"error": "..."}`.

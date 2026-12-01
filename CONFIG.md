@@ -96,6 +96,7 @@ Most useful keys:
 | `meetings.auto_start_min_talk_s` | `u32` | `120` | A meeting that started by itself is deleted when its conversation lasted less than this many seconds, counted from when Sokki began listening in. |
 | `meetings.reminders_enabled` | `bool` | `true` | One minute before a calendar event with a call link or other people: a row with "join" (records and opens the call) or "record" (`meeting/reminder.rs`). On by default, but it only works with the calendar access the person gave (for mail, or with this switch); it never asks by itself. |
 | `meetings.google_calendars` | `Vec<String>` | `[]` | Google accounts whose calendar Sokki reads directly (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none. |
+| `meetings.own_calendars` | `Vec<String>` | `[]` | Names of the calendars whose events count as the user's own, as the Mac's calendar app shows them. Empty (the default): every calendar except other people's calendars shared into the user's account (`meeting_mail::calendar::own_events`). Reminders and the meeting's guests come only from these. |
 
 ## All other settings
 

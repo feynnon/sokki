@@ -33,6 +33,18 @@ pub struct CalendarEvent {
     /// external identifier); `None` for a one-off event.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub series_id: Option<String>,
+    /// Whose calendar the event sits in: the owner's address, e.g.
+    /// "mira@example.com". A colleague's calendar shared into the user's
+    /// account has the colleague's; `None` when the calendar doesn't say
+    /// (a local or subscribed calendar). See [`own_events`].
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar_owner: Option<String>,
+    /// The user's own address in that calendar's account.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar_self: Option<String>,
+    /// The calendar's name as the calendar app shows it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<String>,
 }
 
 /// Someone invited to an event.
@@ -77,6 +89,57 @@ pub enum Kind {
     Room,
     Resource,
     Group,
+}
+
+/// The events from the user's own calendars, the rest left out.
+///
+/// A calendar account can hold other people's calendars: a colleague's
+/// calendar the user subscribed to in Google Calendar syncs to the Mac's
+/// calendar with the account. Its events are the colleague's meetings, and
+/// EventKit even marks the colleague as "me" in them, so the attendee check
+/// can't tell. Real case (2026-12-01): two reminders at once for two
+/// colleagues' meetings the user wasn't invited to.
+///
+/// `picked`: calendar names the person chose (`meetings.own_calendars`);
+/// when set, exactly those count. Else a calendar counts unless it names an
+/// owner that isn't the user: the user's addresses are every account's own
+/// address (`calendar_self`) and `own_addresses` (connected Google accounts,
+/// the Gmail sender), so the user's own calendar shared into another of
+/// their accounts still counts.
+pub fn own_events(
+    events: Vec<CalendarEvent>,
+    own_addresses: &[String],
+    picked: &[String],
+) -> Vec<CalendarEvent> {
+    let norm = |a: &str| {
+        let a = a.trim();
+        let a = a.strip_prefix("mailto:").unwrap_or(a);
+        a.to_lowercase()
+    };
+    if !picked.iter().all(|p| p.trim().is_empty()) {
+        let picked: Vec<String> = picked.iter().map(|p| p.trim().to_lowercase()).collect();
+        return events
+            .into_iter()
+            .filter(|e| {
+                e.calendar
+                    .as_deref()
+                    .is_some_and(|c| picked.contains(&c.trim().to_lowercase()))
+            })
+            .collect();
+    }
+    let mut mine: Vec<String> = own_addresses.iter().map(|a| norm(a)).collect();
+    mine.extend(
+        events
+            .iter()
+            .filter_map(|e| e.calendar_self.as_deref().map(norm)),
+    );
+    events
+        .into_iter()
+        .filter(|e| match e.calendar_owner.as_deref().map(norm) {
+            Some(owner) if !owner.is_empty() => mine.contains(&owner),
+            _ => true,
+        })
+        .collect()
 }
 
 /// Video-call services a link or an app can belong to.
@@ -237,7 +300,68 @@ pub(crate) mod tests {
             attendees: vec![person("Anna", "anna@example.com")],
             account: None,
             series_id: None,
+            calendar_owner: None,
+            calendar_self: None,
+            calendar: None,
         }
+    }
+
+    /// An event in a calendar of `owner`, seen through `me`'s account.
+    fn in_calendar(title: &str, owner: &str, me: &str) -> CalendarEvent {
+        let mut e = event(
+            title,
+            0.0,
+            1.0,
+            Some("https://meet.google.com/abc-defg-hij"),
+        );
+        e.calendar_owner = Some(format!("mailto:{owner}"));
+        e.calendar_self = Some(me.into());
+        e.calendar = Some(owner.into());
+        e
+    }
+
+    fn titles(events: &[CalendarEvent]) -> Vec<&str> {
+        events.iter().map(|e| e.title.as_str()).collect()
+    }
+
+    #[test]
+    fn a_colleagues_shared_calendar_is_not_the_users() {
+        // The real case of 2026-12-01, with made-up people: the work account
+        // holds the user's calendar and two colleagues' calendars.
+        let events = vec![
+            in_calendar("Mine", "mira@firma.example", "mira@firma.example"),
+            in_calendar("Colleague A", "tom@firma.example", "mira@firma.example"),
+            in_calendar("Colleague B", "eva@firma.example", "mira@firma.example"),
+        ];
+        assert_eq!(titles(&own_events(events, &[], &[])), ["Mine"]);
+    }
+
+    #[test]
+    fn the_users_own_calendar_shared_into_another_account_counts() {
+        // The private calendar shared into the work account: its owner is the
+        // user's private address, known from the connected Gmail.
+        let events = vec![
+            in_calendar("Private", "mira@gmail.example", "mira@firma.example"),
+            in_calendar("Colleague", "tom@firma.example", "mira@firma.example"),
+        ];
+        let own = ["Mira@Gmail.example".to_string()];
+        assert_eq!(titles(&own_events(events, &own, &[])), ["Private"]);
+    }
+
+    #[test]
+    fn a_calendar_without_an_owner_counts() {
+        let local = event("Local", 0.0, 1.0, None);
+        assert_eq!(titles(&own_events(vec![local], &[], &[])), ["Local"]);
+    }
+
+    #[test]
+    fn picked_calendars_replace_the_rule() {
+        let events = vec![
+            in_calendar("Mine", "mira@firma.example", "mira@firma.example"),
+            in_calendar("Colleague", "tom@firma.example", "mira@firma.example"),
+        ];
+        let picked = [" TOM@firma.example".to_string()];
+        assert_eq!(titles(&own_events(events, &[], &picked)), ["Colleague"]);
     }
 
     #[test]

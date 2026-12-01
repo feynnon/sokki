@@ -59,6 +59,47 @@ function useHover(): [
   ];
 }
 
+/** A rectangle in this page, as Rust's `pointer::Rect`. */
+const rectOf = (e: Element) => {
+  const r = e.getBoundingClientRect();
+  return { x: r.x, y: r.y, w: r.width, h: r.height };
+};
+
+/**
+ * Tells the app where this page's buttons and rows are, whenever that
+ * changes (`crate::pointer::pointer_areas`). The window is never key, so
+ * the page gets no mouse moves of its own while another app is in front:
+ * the app shows the pointing hand over a button, and the reminder's X for
+ * the row the mouse is on (Robin 2026-12-01). `ready`: once the page
+ * listens for the hover, so the app's first answer isn't lost.
+ */
+function usePointerAreas(ready = true) {
+  useEffect(() => {
+    if (!ready) return;
+    let last = "";
+    const send = () => {
+      const click = [...document.querySelectorAll("button")].map(rectOf);
+      const rows = [...document.querySelectorAll(".reminder-row")].map(rectOf);
+      const now = JSON.stringify([click, rows]);
+      if (now === last) return;
+      last = now;
+      void commands.pointerAreas(click, rows);
+    };
+    send();
+    const seen = new MutationObserver(send);
+    seen.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+    window.addEventListener("resize", send);
+    return () => {
+      seen.disconnect();
+      window.removeEventListener("resize", send);
+    };
+  }, [ready]);
+}
+
 /**
  * Seconds left until the question answers itself; stands still while
  * `held` (the mouse is on the row) and goes on with at least a second when
@@ -130,6 +171,7 @@ const CloseX: React.FC<{ onClick: () => void; label: string }> = ({
 const AutoCard: React.FC = () => {
   const { t } = useTranslation();
   const [on, setOn] = useState(true);
+  usePointerAreas();
   const [hover, hoverProps] = useHover();
   const left = useRemaining(secs, hover);
   const turnOff = () => {
@@ -228,6 +270,19 @@ const Reminder: React.FC = () => {
     setGone((g) => [...g, key]);
     act(key, action);
   };
+  // The row the mouse is on, from the app (reminder.rs `track_pointer`):
+  // its X shows although the window isn't key. CSS `:hover` covers it while
+  // Sokki is in front.
+  const [hoverRow, setHoverRow] = useState<number | null>(null);
+  const [listening, setListening] = useState(false);
+  useEffect(() => {
+    const off = listen<number | null>("meeting-reminder-hover", (e) =>
+      setHoverRow(e.payload),
+    );
+    void off.then(() => setListening(true));
+    return () => void off.then((fn) => fn());
+  }, []);
+  usePointerAreas(listening);
   return (
     <div className="reminder-stage">
       {rows
@@ -252,7 +307,7 @@ const Reminder: React.FC = () => {
           return (
             <div
               key={r.key}
-              className={`reminder-row${begun ? " begun" : ""}`}
+              className={`reminder-row${begun ? " begun" : ""}${hoverRow === i ? " is-hover" : ""}`}
               role="dialog"
               aria-label={r.title}
             >
@@ -335,6 +390,7 @@ const Reminder: React.FC = () => {
  */
 const EndedCard: React.FC = () => {
   const { t } = useTranslation();
+  usePointerAreas();
   const [kept, setKept] = useState(false);
   const [hover, hoverProps] = useHover();
   const left = useRemaining(secs, hover || kept);
@@ -402,6 +458,7 @@ const EndedCard: React.FC = () => {
  */
 const CallRow: React.FC = () => {
   const { t } = useTranslation();
+  usePointerAreas();
   const [hover, hoverProps] = useHover();
   const left = useRemaining(secs, hover);
   return (

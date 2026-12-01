@@ -1883,6 +1883,13 @@ async overlayPointerRegions(click: Rect[], hold: Rect | null) : Promise<void> {
     await TAURI_INVOKE("overlay_pointer_regions", { click, hold });
 },
 /**
+ * The page of a floating window sends its buttons and rows whenever they
+ * change (`src/meeting-prompt/main.tsx`).
+ */
+async pointerAreas(click: Rect[], rows: Rect[]) : Promise<void> {
+    await TAURI_INVOKE("pointer_areas", { click, rows });
+},
+/**
  * Memory, the built-in summary model's state, and its download, for
  * setup's summary screen. Cheap: no model is loaded.
  */
@@ -3515,7 +3522,15 @@ reminders_enabled: boolean;
  * Google accounts whose calendar Sokki reads directly
  * (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
  */
-google_calendars: string[] }
+google_calendars: string[]; 
+/**
+ * Names of the calendars whose events count as the user's own, as the
+ * Mac's calendar app shows them. Empty (the default): every calendar
+ * except other people's calendars shared into the user's account
+ * (`meeting_mail::calendar::own_events`). Reminders and the meeting's
+ * guests come only from these.
+ */
+own_calendars: string[] }
 /**
  * Where a meeting is in its life.
  */

@@ -193,6 +193,10 @@ pub fn parse_events(reply: &Value, account: &str) -> Vec<CalendarEvent> {
                     .unwrap_or_default(),
                 account: Some(account.to_string()),
                 series_id: s("recurringEventId"),
+                // Only the primary calendar is read: the account's own.
+                calendar_owner: Some(account.to_string()),
+                calendar_self: Some(account.to_string()),
+                calendar: None,
             })
         })
         .collect()

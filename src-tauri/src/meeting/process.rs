@@ -336,7 +336,6 @@ fn process(
     // searches finds it.
     crate::local_index::sync_meeting(app, id);
     emit_changed(app, id);
-    notify_done(app, &out.note_path);
     #[cfg(target_os = "macos")]
     super::mail::after_note(app, id);
     super::slack::note_ready(app, id);
@@ -689,17 +688,6 @@ pub fn apply_retention(app: &AppHandle) {
             let _ = store.update(&r.id, |r| r.audio_deleted = true);
         }
     }
-}
-
-fn notify_done(_app: &AppHandle, note_path: &std::path::Path) {
-    if crate::test_mic::active() {
-        return; // nothing pops up on the developer's screen
-    }
-    let title = note_path
-        .file_stem()
-        .map(|s| s.to_string_lossy().into_owned())
-        .unwrap_or_default();
-    super::detect::notify("Meeting-Notiz fertig", &title);
 }
 
 // ------------------------------------------------------------- transcriber
@@ -1128,5 +1116,17 @@ mod tests {
         assert_eq!(l.keys.get("anthropic").map(String::as_str), Some("k"));
         let cfg = sokki_engine::llm::config(&l, &s.user_name);
         assert_eq!(cfg.model, "claude-opus-5-5");
+    }
+
+    /// Robin, 2026-12-01: finished meetings must not send macOS Notification
+    /// Center banners (they piled up in the right sidebar).
+    #[test]
+    fn finished_meetings_do_not_send_macos_notifications() {
+        let src = include_str!("process.rs");
+        let code = src.split("#[cfg(test)]").next().unwrap_or(src);
+        assert!(
+            !code.contains("detect::notify(") && !code.contains("notify_macos::notify("),
+            "process.rs must not push macOS notifications when a meeting finishes"
+        );
     }
 }

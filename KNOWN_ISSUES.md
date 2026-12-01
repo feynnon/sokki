@@ -461,6 +461,20 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 - Google Calendar reads only the primary calendar of each account, every
   5 minutes. An event added less than 5 minutes before its start can miss
   its reminder.
+- **Fixed 2026-12-01:** reminders and meeting guests came from other
+  people's calendars. A colleague's Google calendar the user had added
+  syncs to the Mac with the account, and EventKit marks the colleague as
+  "me" in its events, so declined/attendee checks can't tell. Real case: two
+  reminders at once for two colleagues' meetings the user wasn't invited
+  to; earlier recordings were matched to a colleague's meeting at the same
+  time. Sokki now reads each calendar's owner and leaves out calendars
+  owned by someone else (`meeting_mail::calendar::own_events`,
+  `meetings.own_calendars` to pick by hand). Still open: the owner comes
+  from EventKit keys Apple doesn't document (`sharedOwnerAddress`,
+  `ownerIdentityEmail`, `selfIdentityEmail`); if a macOS drops them, every
+  calendar counts again. sokki.log says how many were left out.
+- A reminder closed with X comes back after Sokki restarts (the closed set
+  is only in memory). Seen 2026-12-01 after an update restart.
 
 ## Language model through the person's CLI (`claude_cli`, `codex_cli`, 2026-11-30)
 

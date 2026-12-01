@@ -229,6 +229,11 @@ pub fn spawn(app: &AppHandle) {
 
 static APP: std::sync::OnceLock<AppHandle> = std::sync::OnceLock::new();
 
+/// The app, once the poller started (for callers without a handle).
+pub fn app() -> Option<&'static AppHandle> {
+    APP.get()
+}
+
 /// Whether any Google account is connected (for `calendar::access`).
 pub fn any_connected() -> bool {
     APP.get().is_some_and(|app| !accounts(app).is_empty())

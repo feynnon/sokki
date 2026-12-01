@@ -538,6 +538,9 @@ fn event_from_people(
             .collect(),
         account: None,
         series_id: None,
+        calendar_owner: None,
+        calendar_self: None,
+        calendar: None,
     }
 }
 

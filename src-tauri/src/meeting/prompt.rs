@@ -224,31 +224,39 @@ pub fn answer(value: String) {
 /// question is up. The page can't tell by itself: WKWebView gets no mouse
 /// moves in a window that isn't key, and this one never is
 /// (docs/research/pill-pointer-2026-11.md). On the row the time to the
-/// default answer stands still and the X shows (norm D3).
+/// default answer stands still and the X shows (norm D3). Over a button the
+/// pointing hand shows, from the buttons the page sends
+/// (`crate::pointer::pointer_areas`); about 30 times a second, as the pills.
 #[cfg(target_os = "macos")]
 fn track_hover(app: &AppHandle, round: u64) {
     use tauri::Emitter;
+    static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());
     let handle = app.clone();
     std::thread::spawn(move || {
         let mut over = false;
         loop {
-            std::thread::sleep(Duration::from_millis(100));
+            std::thread::sleep(Duration::from_millis(33));
             if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
                 break;
             }
             let (tx, rx) = std::sync::mpsc::channel();
             let h = handle.clone();
             let _ = handle.run_on_main_thread(move || {
-                let inside = h.get_webview_window(LABEL).and_then(|w| {
+                let at = h.get_webview_window(LABEL).and_then(|w| {
                     let (x, y) = crate::pointer::mouse_in_page(&w)?;
                     let scale = w.scale_factor().ok()?;
                     let size = w.inner_size().ok()?.to_logical::<f64>(scale);
                     // The row (14 px in, 56 high; the Auto-Start card 9 px
                     // in, 52 high), not the clear margin for the shadow and
                     // the hint below.
-                    Some(x >= 8.0 && y >= 8.0 && x < size.width - 8.0 && y < 72.0)
+                    let inside = x >= 8.0 && y >= 8.0 && x < size.width - 8.0 && y < 72.0;
+                    Some((inside, (x, y)))
                 });
-                let _ = tx.send(inside);
+                let hand = at.is_some_and(|(_, p)| crate::pointer::areas(LABEL).hit(p).0);
+                if let Ok(mut pointer) = POINTER.lock() {
+                    pointer.update("meeting question", hand);
+                }
+                let _ = tx.send(at.map(|(inside, _)| inside));
             });
             let Ok(Some(now)) = rx.recv_timeout(Duration::from_secs(1)) else {
                 if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
@@ -268,6 +276,12 @@ fn track_hover(app: &AppHandle, round: u64) {
                 let _ = handle.emit_to(LABEL, "meeting-prompt-hover", over);
             }
         }
+        // The question is gone: drop the hand if it showed.
+        let _ = handle.run_on_main_thread(|| {
+            if let Ok(mut pointer) = POINTER.lock() {
+                pointer.update("meeting question", false);
+            }
+        });
     });
 }
 

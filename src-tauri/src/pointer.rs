@@ -150,6 +150,68 @@ pub fn mouse_in_page(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
     ))
 }
 
+/// What a floating window's page can be clicked on (its buttons) and where
+/// its rows are, in page pixels, as the page last sent them
+/// ([`pointer_areas`]). For the windows that aren't pills: the meeting
+/// reminder and the call question (`meeting/reminder.rs`,
+/// `meeting/prompt.rs`), whose X and pointing hand need the mouse from here
+/// too (Robin 2026-12-01: "The X does not appear on hover, because it's not
+/// selected").
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Areas {
+    pub click: Vec<Rect>,
+    pub rows: Vec<Rect>,
+}
+
+impl Areas {
+    /// Whether `p` is on something clickable, and the row it is on.
+    pub fn hit(&self, p: (f64, f64)) -> (bool, Option<usize>) {
+        (
+            self.click.iter().any(|c| c.contains(p)),
+            self.rows.iter().position(|r| r.contains(p)),
+        )
+    }
+}
+
+static AREAS: std::sync::Mutex<Vec<(String, Areas)>> = std::sync::Mutex::new(Vec::new());
+
+/// The page of a floating window sends its buttons and rows whenever they
+/// change (`src/meeting-prompt/main.tsx`).
+#[tauri::command]
+#[specta::specta]
+pub fn pointer_areas(window: tauri::WebviewWindow, click: Vec<Rect>, rows: Vec<Rect>) {
+    let label = window.label().to_string();
+    if crate::test_mic::active() {
+        log::info!(
+            "Test mode: {label} sent {} button(s), {} row(s)",
+            click.len(),
+            rows.len()
+        );
+    }
+    let mut all = AREAS.lock().unwrap_or_else(|e| e.into_inner());
+    all.retain(|(l, _)| *l != label);
+    all.push((label, Areas { click, rows }));
+}
+
+/// What `label`'s page last sent; empty before it sent anything.
+pub fn areas(label: &str) -> Areas {
+    AREAS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .iter()
+        .find(|(l, _)| l == label)
+        .map(|(_, a)| a.clone())
+        .unwrap_or_default()
+}
+
+/// Forgets `label`'s areas, when its window goes.
+pub fn forget_areas(label: &str) {
+    AREAS
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .retain(|(l, _)| l != label);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -176,5 +238,23 @@ mod tests {
         assert!(!stop.contains((38.0, 20.0)));
         assert!(!stop.contains((20.0, 34.0)));
         assert!(!stop.contains((9.9, 20.0)));
+    }
+
+    #[test]
+    fn the_mouse_finds_its_row_and_whether_a_button_is_under_it() {
+        let rect = |x, y, w, h| Rect { x, y, w, h };
+        // Two reminder rows (14 px in, 56 high, 8 apart) and a button in
+        // the second.
+        let areas = Areas {
+            click: vec![rect(380.0, 90.0, 80.0, 32.0)],
+            rows: vec![rect(14.0, 14.0, 460.0, 56.0), rect(14.0, 78.0, 460.0, 56.0)],
+        };
+        assert_eq!(areas.hit((100.0, 30.0)), (false, Some(0)));
+        assert_eq!(areas.hit((100.0, 100.0)), (false, Some(1)));
+        assert_eq!(areas.hit((400.0, 100.0)), (true, Some(1)));
+        // Between the rows, and in the margin: no row.
+        assert_eq!(areas.hit((100.0, 74.0)), (false, None));
+        assert_eq!(areas.hit((5.0, 30.0)), (false, None));
+        assert_eq!(Areas::default().hit((100.0, 30.0)), (false, None));
     }
 }

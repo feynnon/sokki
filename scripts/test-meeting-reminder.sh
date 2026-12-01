@@ -17,6 +17,13 @@
 #   google    no Mac calendar; the events come as Google Calendar's
 #             events.list answer (SOKKI_TEST_GCAL, made up): the Meet row
 #             shows (then closed)
+#   shared    the calls plus a colleague's meeting from the colleague's
+#             calendar shared into the user's account (2026-12-01): only
+#             the user's two rows show (then joined)
+#   hover     a made-up mouse (SOKKI_TEST_POINTER) on the second row's
+#             screen half, the window off-screen and never key, as with
+#             Sokki in the background: the app finds that row and the button from what
+#             the page sent, and tells the page (its X shows; then closed)
 #   calendar_error  the calendar fails first ({"error": …}, as when
 #             EventKit refuses, 2026-11-30): the log says so; once it reads
 #             again the row shows (then closed)
@@ -35,7 +42,7 @@ LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
 ACTIONS=("$@")
-[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings calendar_error google)
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings calendar_error google shared hover)
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -70,7 +77,8 @@ jq '.settings.onboarding_completed = true
   | .settings.meetings.chat_notice_enabled = false
   | .settings.meetings.slack_post_huddles = false
   | .settings.meetings.summary_enabled = false
-  | .settings.meetings.reminders_enabled = true' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
+  | .settings.meetings.reminders_enabled = true
+  | .settings.meetings.own_calendars = []' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
 # The same kind of made-up event as Google Calendar's events.list gives it.
 google_events() {
@@ -96,8 +104,14 @@ events() {
   jq -n --argjson now "$now" --arg first "$first" '
     def person(n): {name: n, email: ("mailto:" + (n|ascii_downcase) + "@example.com"), is_me: false, status: "accepted", kind: "person"};
     def ev(t; s; m; url): {title: t, start: ($now + s), end: ($now + s + m * 60), all_day: false, url: url, location: null, notes: null, attendees: [person("Anna")]};
+    def mine: {calendar: "Mara", calendar_owner: "mailto:mara@firma.example", calendar_self: "mara@firma.example"};
     if $first == "in_person" then
       [ev("A Kaffee mit Lena"; 40; 30; null)]
+    elif $first == "shared" then
+      [ev("A Design-Review Website"; 40; 60; "https://zoom.us/j/123456789?pwd=made-up") + mine,
+       ev("B Wochenplanung Herbstaktion"; 40; 30; "https://meet.google.com/abc-defg-hij") + mine,
+       ev("0 Termin von Tom"; 30; 30; "https://meet.google.com/xyz-abcd-efg")
+         + {calendar: "tom@firma.example", calendar_owner: "mailto:tom@firma.example", calendar_self: "mara@firma.example"}]
     else
       [ev("A Design-Review Website"; 40; 60; "https://zoom.us/j/123456789?pwd=made-up"),
        ev("B Wochenplanung Herbstaktion"; 40; 30; "https://meet.google.com/abc-defg-hij"),
@@ -113,7 +127,17 @@ for action in "${ACTIONS[@]}"; do
   quit_test_app
   first=calls; [[ "$action" == record* ]] && first=in_person
   click="$action"
+  [[ "$action" == shared ]] && { first=shared; click=join; }
   calendar_env=(--env SOKKI_TEST_CALENDAR="$WORK/events.json")
+  pointer_env=()
+  if [[ "$action" == hover ]]; then
+    click=close
+    # Second row: 14 + 56 + 8 = 78 to 134 px down; its screen half at the
+    # right end.
+    # The window shows off-screen and transparent (SOKKI_TEST_WINDOW), so
+    # its page runs as on screen.
+    pointer_env=(--env SOKKI_TEST_POINTER="452,106" --env SOKKI_TEST_WINDOW=1)
+  fi
   if [[ "$action" == calendar_error ]]; then
     click=close
     echo '{"error":"made-up EventKit failure"}' > "$WORK/events.json"
@@ -132,7 +156,7 @@ for action in "${ACTIONS[@]}"; do
     --env SOKKI_TEST_REMINDER="$click" --env SOKKI_TEST_MEETING=1 \
     --env SOKKI_TEST_SYSTEM="$WORK/mic.wav" --env SOKKI_TEST_NO_LIVE=1 \
     --env SOKKI_TEST_SCREEN="$WORK/screen.mp4" --env SOKKI_VIDEOS_DIR="$WORK/videos" \
-    --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
+    --env SOKKI_TEST_AUTO=1 ${pointer_env[@]+"${pointer_env[@]}"} -a "$TESTAPP"
   if [[ "$action" == calendar_error ]]; then
     END=$(( $(date +%s) + 60 ))
     until grep -q "Meeting reminder: idle, the calendar can't be read" "$WORK/log.txt" || (( $(date +%s) > END )); do sleep 1; done
@@ -145,7 +169,7 @@ for action in "${ACTIONS[@]}"; do
   done
   { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
   echo "== $action"
-  grep -E "Meeting reminder|Calendar (unreadable|readable)|Google Calendar|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
+  grep -E "Meeting reminder|reminder mouse|Calendar( unreadable| readable|: [0-9])|Google Calendar|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
   ok=1
   grep -q "Meeting reminder: watcher started" "$WORK/log.txt" || ok=0
   grep -q "Meeting reminder shown: " "$WORK/log.txt" || ok=0
@@ -174,9 +198,18 @@ for action in "${ACTIONS[@]}"; do
     close)
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0
       grep -q "→ recording" "$WORK/log.txt" && ok=0 ;;
+    shared)
+      grep -q "Calendar: 1 calendar(s) of other people left out" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder shown: 3" "$WORK/log.txt" && ok=0
+      grep -q "Meeting reminder: join (Zoom) → recording" "$WORK/log.txt" || ok=0 ;;
     google)
       grep -q "Google Calendar: 2 event(s) read" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder shown: 1 row(s): Meet" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0 ;;
+    hover)
+      grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
+      grep -q "Test mode: reminder mouse on row Some(1), hand: true" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0 ;;
     calendar_error)
       grep -q "Calendar unreadable: made-up EventKit failure" "$WORK/log.txt" || ok=0

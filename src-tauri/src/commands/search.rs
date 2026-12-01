@@ -68,7 +68,10 @@ fn question_vector(text: &str) -> Option<(String, Vec<f32>)> {
     let t = std::time::Instant::now();
     match embed::embed(&[sokki_index::windows::query_text(text)]) {
         Ok(mut v) => {
-            log::debug!("Search: question embedded in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0);
+            log::debug!(
+                "Search: question embedded in {:.1} ms",
+                t.elapsed().as_secs_f64() * 1000.0
+            );
             v.pop().map(|v| (embed::MODEL_ID.to_string(), v))
         }
         Err(e) => {
@@ -223,7 +226,10 @@ fn test_meaning(app: &AppHandle, q: &str) {
     let t0 = std::time::Instant::now();
     let mut cov = (0, 0);
     while t0.elapsed().as_secs() < 600 {
-        cov = with_index(app, |ix| sokki_index::windows::coverage(ix, embed::MODEL_ID)).unwrap_or((0, 0));
+        cov = with_index(app, |ix| {
+            sokki_index::windows::coverage(ix, embed::MODEL_ID)
+        })
+        .unwrap_or((0, 0));
         if cov.0 > 0 && cov.0 == cov.1 {
             break;
         }

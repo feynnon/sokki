@@ -32,8 +32,8 @@ mod llm_client;
 #[cfg(target_os = "macos")]
 mod local_api;
 mod local_index;
-mod meaning_index;
 mod managers;
+mod meaning_index;
 pub mod meeting;
 mod memory;
 mod milestones;
@@ -1045,6 +1045,7 @@ pub fn run(cli_args: CliArgs) {
             dictionary::macos_text_replacements,
             overlay::word_pill_hover,
             overlay::overlay_pointer_regions,
+            pointer::pointer_areas,
             commands::meeting::summary_model_setup,
             commands::meeting::start_sample_meeting,
             commands::meeting::stop_sample_meeting,

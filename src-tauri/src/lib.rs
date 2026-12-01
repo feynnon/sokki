@@ -60,6 +60,7 @@ mod utils;
 pub mod video;
 pub mod voice_data;
 pub mod webkit_renderer;
+mod window_frame;
 mod word_judge;
 
 pub use cli::CliArgs;
@@ -1367,26 +1368,21 @@ pub fn run(cli_args: CliArgs) {
                 win_builder = win_builder.data_directory(data_dir.join("webview"));
             }
 
-            // Only used on macOS (to size it) and Windows (to disable WebView2
-            // browser accelerators).
-            #[cfg_attr(
-                not(any(target_os = "macos", target_os = "windows")),
-                allow(unused_variables)
-            )]
             let main_window = win_builder.build()?;
 
-            // macOS draws the title bar inside the inner size; grow the window to fit it.
+            // macOS draws the title bar inside the inner size; grow the minimum to fit it.
+            #[allow(unused_mut)]
+            let mut min = (main_w, utils::MAIN_WINDOW_SIZE.1);
             #[cfg(target_os = "macos")]
             {
                 let bar = utils::measure_title_bar(&main_window);
                 if bar > 0.0 {
-                    let height = utils::MAIN_WINDOW_SIZE.1;
-                    let size = tauri::LogicalSize::new(main_w, height + bar);
-                    let _ = main_window.set_min_size(Some(size));
-                    let _ = main_window.set_size(size);
-                    let _ = main_window.center();
+                    min.1 += bar;
+                    let _ = main_window.set_min_size(Some(tauri::LogicalSize::new(min.0, min.1)));
                 }
             }
+            // The size and place the user left it at, else a roomy default.
+            window_frame::restore(app.handle(), &main_window, min);
 
             // Disable WebView2 browser accelerators (F5, F6, Ctrl+F, F12, ...).
             // A settings window has no use for them, and pressing F6 while
@@ -1506,6 +1502,13 @@ pub fn run(cli_args: CliArgs) {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
+                if window.label() == "main" =>
+            {
+                if let Some(w) = window.app_handle().get_webview_window("main") {
+                    window_frame::changed(&w);
+                }
+            }
             tauri::WindowEvent::CloseRequested { api, .. } => {
                 api.prevent_close();
                 let _res = window.hide();

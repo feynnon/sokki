@@ -10,6 +10,8 @@
 //                                     no mouse, the window stays where it is
 //   ax <pid> set <label> <text>       sets a text field's value, no keyboard
 //   ax <pid> dump                     prints every label in the window (debugging)
+//   ax <pid> winsize                  prints the first window's width and height
+//   ax <pid> resize <w> <h>           resizes the first window, no mouse
 //   ax type <text>                    types the text into the focused field
 //   ax key escape|return|selectall    one key (selectall: Cmd+A)
 //   ax key ctrl-opt-e|cmd-h           ⌃⌥E (the dictionary pill's Bearbeiten), ⌘H (hide the app)
@@ -135,6 +137,24 @@ if args.first == "focused" {
         selected = (attr(el, kAXSelectedTextAttribute) as? String) ?? ""
     }
     print("\(front)\t\(value)\t\(selected)")
+    exit(0)
+}
+func firstWindow(_ pid: pid_t) -> AXUIElement {
+    let app = AXUIElementCreateApplication(pid)
+    guard let w = (attr(app, kAXWindowsAttribute) as? [AXUIElement])?.first else { fail("no window") }
+    return w
+}
+if args.count == 2, args[1] == "winsize", let pid = pid_t(args[0]) {
+    guard let f = frame(firstWindow(pid)) else { fail("no frame") }
+    print("\(Int(f.width.rounded())) \(Int(f.height.rounded()))")
+    exit(0)
+}
+if args.count == 4, args[1] == "resize", let pid = pid_t(args[0]),
+   let w = Double(args[2]), let h = Double(args[3]) {
+    var size = CGSize(width: w, height: h)
+    let v = AXValueCreate(.cgSize, &size)!
+    let r = AXUIElementSetAttributeValue(firstWindow(pid), kAXSizeAttribute as CFString, v)
+    if r != .success { fail("could not resize: \(r.rawValue)") }
     exit(0)
 }
 if args.count == 2, args[1] == "dump" { args.append("") }

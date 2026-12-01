@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "L’audio viene conservato per poter elaborare di nuovo una riunione.",
       "keepAudioNone": "Elimina dopo aver scritto la nota",
       "keepAudioDays": "Per {{count}} giorni",
+      "keepVideo": "Conserva i video dello schermo",
+      "keepVideoDescription": "I video dello schermo più vecchi vengono eliminati automaticamente. Note, riepilogo e trascrizione restano.",
+      "keepVideoDays": "{{count}} giorni",
+      "keepVideoYear": "1 anno",
+      "keepVideoForever": "Per sempre",
       "aiTitle": "Riepilogo",
       "aiDescription": "Scrive riepilogo, decisioni e attività.",
       "model": "Modello linguistico",
@@ -1321,11 +1326,7 @@
       "citeShow": "Mostra nella trascrizione",
       "citeAt": "Detto a {{time}}",
       "playFrom": "Ascolta da {{time}}",
-      "playStop": "Ferma",
-      "keepAudio": "Conserva l’audio",
-      "keepAudioHintNow": "Altrimenti Sokki lo elimina dopo l’elaborazione. Note, riepilogo e trascrizione restano.",
-      "keepAudioHintDays": "Altrimenti Sokki lo elimina dopo {{count}} giorni. Note, riepilogo e trascrizione restano.",
-      "keepAudioKept": "Resta finché non elimini la riunione."
+      "playStop": "Ferma"
     },
     "phone": {
       "title": "Telefono",

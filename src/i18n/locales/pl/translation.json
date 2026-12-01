@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Nagranie jest zachowywane, aby spotkanie można było przetworzyć ponownie.",
       "keepAudioNone": "Usuń po zapisaniu notatki",
       "keepAudioDays": "Przez {{count}} dni",
+      "keepVideo": "Zachowuj nagrania ekranu",
+      "keepVideoDescription": "Starsze nagrania ekranu są automatycznie usuwane. Notatki, podsumowanie i transkrypcja zostają.",
+      "keepVideoDays": "{{count}} dni",
+      "keepVideoYear": "1 rok",
+      "keepVideoForever": "Na zawsze",
       "aiTitle": "Podsumowanie",
       "aiDescription": "Pisze podsumowanie, decyzje i zadania.",
       "model": "Model językowy",
@@ -1321,11 +1326,7 @@
       "citeShow": "Pokaż w transkrypcji",
       "citeAt": "Powiedziane o {{time}}",
       "playFrom": "Słuchaj od {{time}}",
-      "playStop": "Zatrzymaj",
-      "keepAudio": "Zachowaj audio",
-      "keepAudioHintNow": "W przeciwnym razie Sokki usunie je po przetworzeniu. Notatki, podsumowanie i transkrypcja zostaną.",
-      "keepAudioHintDays": "W przeciwnym razie Sokki usunie je po {{count}} dniach. Notatki, podsumowanie i transkrypcja zostaną.",
-      "keepAudioKept": "Zostaje, dopóki nie usuniesz spotkania."
+      "playStop": "Zatrzymaj"
     },
     "phone": {
       "title": "Telefon",

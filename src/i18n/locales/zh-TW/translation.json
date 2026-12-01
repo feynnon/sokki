@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "保留音訊，以便重新處理會議。",
       "keepAudioNone": "筆記寫好後刪除",
       "keepAudioDays": "保留 {{count}} 天",
+      "keepVideo": "保留螢幕錄影",
+      "keepVideoDescription": "較舊的螢幕錄影會自動刪除。筆記、摘要與逐字稿會保留。",
+      "keepVideoDays": "{{count}} 天",
+      "keepVideoYear": "1 年",
+      "keepVideoForever": "永久",
       "aiTitle": "摘要",
       "aiDescription": "撰寫摘要、決議和任務。",
       "model": "語言模型",
@@ -1321,11 +1326,7 @@
       "citeShow": "在逐字稿中顯示",
       "citeAt": "說於 {{time}}",
       "playFrom": "從 {{time}} 開始聽",
-      "playStop": "停止",
-      "keepAudio": "保留音訊",
-      "keepAudioHintNow": "否則 Sokki 會在處理後刪除。筆記、摘要和逐字稿會保留。",
-      "keepAudioHintDays": "否則 Sokki 會在 {{count}} 天後刪除。筆記、摘要和逐字稿會保留。",
-      "keepAudioKept": "保留到你刪除該會議為止。"
+      "playStop": "停止"
     },
     "phone": {
       "title": "手機",

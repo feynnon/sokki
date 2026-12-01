@@ -715,25 +715,6 @@ pub fn set_meeting_title(app: AppHandle, id: String, title: String) -> Result<()
     Ok(())
 }
 
-/// Keeps this meeting's recording (or lets the setting delete it again).
-/// Works while it records or processes, and later while the audio exists.
-#[cfg(target_os = "macos")]
-#[tauri::command]
-#[specta::specta]
-pub fn set_meeting_keep_audio(app: AppHandle, id: String, keep: bool) -> Result<(), String> {
-    let store = app.state::<Arc<MeetingStore>>();
-    let r = store.get(&id).ok_or("Meeting not found")?;
-    if r.audio_deleted && keep {
-        return Err("The recording is already deleted.".into());
-    }
-    store
-        .update(&id, |r| r.keep_audio = keep)
-        .map_err(|e| e.to_string())?;
-    log::info!("Meeting {id}: keep recording {keep}");
-    meeting::emit_changed(&app, &id);
-    Ok(())
-}
-
 /// Deletes the meeting record and its audio. The note stays in the notes folder.
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -1677,13 +1658,6 @@ pub fn set_person_emails(_name: String, _emails: Vec<String>) -> Result<(), Stri
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_clip(_id: String, _start_s: f64, _end_s: f64) -> Result<String, String> {
-    Err(UNAVAILABLE.to_string())
-}
-
-#[cfg(not(target_os = "macos"))]
-#[tauri::command]
-#[specta::specta]
-pub fn set_meeting_keep_audio(_id: String, _keep: bool) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "De audio wordt bewaard zodat een meeting opnieuw verwerkt kan worden.",
       "keepAudioNone": "Verwijderen zodra de notitie klaar is",
       "keepAudioDays": "{{count}} dagen",
+      "keepVideo": "Schermvideo’s bewaren",
+      "keepVideoDescription": "Oudere schermvideo’s worden automatisch verwijderd. Notities, samenvatting en transcript blijven.",
+      "keepVideoDays": "{{count}} dagen",
+      "keepVideoYear": "1 jaar",
+      "keepVideoForever": "Altijd",
       "aiTitle": "Samenvatting",
       "aiDescription": "Schrijft samenvatting, besluiten en actiepunten.",
       "model": "Taalmodel",
@@ -1321,11 +1326,7 @@
       "citeShow": "Toon in transcript",
       "citeAt": "Gezegd op {{time}}",
       "playFrom": "Luisteren vanaf {{time}}",
-      "playStop": "Stop",
-      "keepAudio": "Audio bewaren",
-      "keepAudioHintNow": "Anders verwijdert Sokki het na verwerking. Notities, samenvatting en transcript blijven.",
-      "keepAudioHintDays": "Anders verwijdert Sokki het na {{count}} dagen. Notities, samenvatting en transcript blijven.",
-      "keepAudioKept": "Blijft tot je de meeting verwijdert."
+      "playStop": "Stop"
     },
     "phone": {
       "title": "Telefoon",

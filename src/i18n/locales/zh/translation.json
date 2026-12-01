@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "保留音频，以便重新处理会议。",
       "keepAudioNone": "笔记写好后删除",
       "keepAudioDays": "保留 {{count}} 天",
+      "keepVideo": "保留屏幕录像",
+      "keepVideoDescription": "较早的屏幕录像会自动删除。笔记、摘要和文字记录会保留。",
+      "keepVideoDays": "{{count}} 天",
+      "keepVideoYear": "1 年",
+      "keepVideoForever": "永久",
       "aiTitle": "摘要",
       "aiDescription": "撰写摘要、决定和任务。",
       "model": "语言模型",
@@ -1321,11 +1326,7 @@
       "citeShow": "在转录中显示",
       "citeAt": "说于 {{time}}",
       "playFrom": "从 {{time}} 开始听",
-      "playStop": "停止",
-      "keepAudio": "保留音频",
-      "keepAudioHintNow": "否则 Sokki 会在处理后删除。笔记、摘要和转录会保留。",
-      "keepAudioHintDays": "否则 Sokki 会在 {{count}} 天后删除。笔记、摘要和转录会保留。",
-      "keepAudioKept": "保留到你删除该会议为止。"
+      "playStop": "停止"
     },
     "phone": {
       "title": "手机",

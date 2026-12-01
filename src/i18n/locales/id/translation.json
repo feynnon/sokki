@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Audio disimpan agar rapat dapat diproses lagi.",
       "keepAudioNone": "Hapus setelah catatan ditulis",
       "keepAudioDays": "Selama {{count}} hari",
+      "keepVideo": "Simpan video layar",
+      "keepVideoDescription": "Video layar yang lebih lama dihapus otomatis. Catatan, ringkasan, dan transkrip tetap ada.",
+      "keepVideoDays": "{{count}} hari",
+      "keepVideoYear": "1 tahun",
+      "keepVideoForever": "Selamanya",
       "aiTitle": "Ringkasan",
       "aiDescription": "Menulis ringkasan, keputusan, dan tugas.",
       "model": "Model bahasa",
@@ -1321,11 +1326,7 @@
       "citeShow": "Tampilkan di transkrip",
       "citeAt": "Diucapkan pada {{time}}",
       "playFrom": "Dengarkan dari {{time}}",
-      "playStop": "Berhenti",
-      "keepAudio": "Simpan audionya",
-      "keepAudioHintNow": "Jika tidak, Sokki menghapusnya setelah diproses. Catatan, ringkasan, dan transkrip tetap ada.",
-      "keepAudioHintDays": "Jika tidak, Sokki menghapusnya setelah {{count}} hari. Catatan, ringkasan, dan transkrip tetap ada.",
-      "keepAudioKept": "Disimpan sampai kamu menghapus rapat."
+      "playStop": "Berhenti"
     },
     "phone": {
       "title": "Ponsel",

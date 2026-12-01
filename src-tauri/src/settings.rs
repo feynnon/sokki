@@ -734,6 +734,9 @@ pub struct MeetingSettings {
     /// Keep the recorded audio for this many days after the note is written.
     /// 0 deletes it as soon as processing succeeds.
     pub keep_audio_days: u32,
+    /// Keep screen video recordings for this many days before deleting them
+    /// automatically. Default: 90. 0 keeps them forever.
+    pub keep_video_days: u32,
     /// Offer to record when a meeting app starts using the microphone.
     pub detection_enabled: bool,
     /// When Sokki records a detected call (Zoom, Teams, Google Meet in
@@ -839,6 +842,7 @@ impl Default for MeetingSettings {
             cli_model: String::new(),
             cli_path: String::new(),
             keep_audio_days: 0,
+            keep_video_days: 90,
             detection_enabled: true,
             chat_notice_enabled: false,
             call_names_enabled: true,
@@ -3055,5 +3059,16 @@ mod tests {
         let before = keys.len();
         keys.dedup();
         assert_eq!(keys.len(), before, "two default bindings share a key");
+    }
+
+    #[test]
+    fn keep_video_days_defaults_to_90_and_loads_from_older_stores() {
+        assert_eq!(MeetingSettings::default().keep_video_days, 90);
+        let loaded: MeetingSettings = serde_json::from_value(serde_json::json!({
+            "keep_audio_days": 7
+        }))
+        .unwrap();
+        assert_eq!(loaded.keep_audio_days, 7);
+        assert_eq!(loaded.keep_video_days, 90);
     }
 }

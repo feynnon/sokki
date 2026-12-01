@@ -26,7 +26,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
 | `sokki ask [--think] [PROMPT]` | Asks the local language model Sokki uses for summaries: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), or the Ollama model set in Sokki. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
-| `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`). |
+| `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
 | `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |

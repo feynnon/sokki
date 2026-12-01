@@ -47,6 +47,7 @@ Most useful keys:
 | Your name in transcripts | `meetings.user_name` |
 | Language model | `meetings.llm_provider` (`builtin`, `local`, `anthropic`, `openai`, `openrouter`, `claude_cli`, `codex_cli`), `meetings.llm_model` (local), `meetings.cloud_model`, `meetings.cli_model` |
 | Keep audio | `meetings.keep_audio_days` |
+| Keep screen videos | `meetings.keep_video_days` (default `90`; `0` = forever) |
 | Meeting shortcut | `bindings.meeting.current_binding` (e.g. `"option+m"`) |
 | Dictation shortcut | `bindings.transcribe.current_binding` |
 | Speech model | `selected_model` |
@@ -79,6 +80,7 @@ Most useful keys:
 | `meetings.cli_model` | `String` | `""` | Model for a CLI provider: "opus", "sonnet", "haiku" for Claude Code, a model name for Codex. Empty: Sokki's default (`sokki_engine::llm::default_cli_model`). |
 | `meetings.cli_path` | `String` | `""` | Path of the CLI binary, when Sokki doesn't find it by itself (it looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local, nvm's folders and more). Empty: found. |
 | `meetings.keep_audio_days` | `u32` | `0` | Keep the recorded audio for this many days after the note is written. 0 deletes it as soon as processing succeeds. |
+| `meetings.keep_video_days` | `u32` | `90` | Keep screen video recordings for this many days before deleting them automatically. Default: 90. 0 keeps them forever. |
 | `meetings.detection_enabled` | `bool` | `true` | Offer to record when a meeting app starts using the microphone. |
 | `meetings.chat_notice_enabled` | `bool` | `false` | When Sokki records a detected call (Zoom, Teams, Google Meet in Chrome, Arc, Edge or Brave), post one line into the meeting's chat, once per call, from the user's account: that Sokki records, locally, and that "stop" in the chat stops and deletes the recording. Uses Accessibility. |
 | `meetings.call_names_enabled` | `bool` | `true` | Name the speakers of a recorded call after who the call app shows as speaking: Zoom's active-speaker tile, Google Meet's captions (Sokki turns Meet's captions on for this, visible to the user only). Uses Accessibility (`meeting/call_speakers.rs`). |

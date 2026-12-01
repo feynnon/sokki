@@ -2146,14 +2146,6 @@ async meetingClip(id: string, startS: number, endS: number) : Promise<Result<str
     else return { status: "error", error: e  as any };
 }
 },
-async setMeetingKeepAudio(id: string, keep: boolean) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("set_meeting_keep_audio", { id, keep }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
 async searchPassages(queryText: string, kinds: string[], sinceMs: number | null, untilMs: number | null, person: string | null, limit: number | null) : Promise<Result<Passages, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("search_passages", { queryText, kinds, sinceMs, untilMs, person, limit }) };
@@ -3414,6 +3406,11 @@ cli_path: string;
  * 0 deletes it as soon as processing succeeds.
  */
 keep_audio_days: number; 
+/**
+ * Keep screen video recordings for this many days before deleting them
+ * automatically. Default: 90. 0 keeps them forever.
+ */
+keep_video_days: number; 
 /**
  * Offer to record when a meeting app starts using the microphone.
  */

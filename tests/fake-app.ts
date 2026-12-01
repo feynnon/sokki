@@ -307,6 +307,7 @@ function fixtures(s: Scenario) {
         // On by default; works with calendar access (meeting/reminder.rs).
         reminders_enabled: true,
         google_calendars: [],
+        keep_video_days: 90,
         ...s.meetingSettings,
       },
       videos: { enabled: true, display: null },

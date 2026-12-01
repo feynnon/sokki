@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "회의를 다시 처리할 수 있도록 오디오를 보관합니다.",
       "keepAudioNone": "노트 작성 후 삭제",
       "keepAudioDays": "{{count}}일 동안",
+      "keepVideo": "화면 녹화 보관",
+      "keepVideoDescription": "오래된 화면 녹화는 자동으로 삭제됩니다. 노트, 요약 및 전사는 유지됩니다.",
+      "keepVideoDays": "{{count}}일",
+      "keepVideoYear": "1년",
+      "keepVideoForever": "영구 보관",
       "aiTitle": "요약",
       "aiDescription": "요약, 결정 사항, 할 일을 작성합니다.",
       "model": "언어 모델",
@@ -1321,11 +1326,7 @@
       "citeShow": "녹취록에서 보기",
       "citeAt": "{{time}}에 한 말",
       "playFrom": "{{time}}부터 듣기",
-      "playStop": "정지",
-      "keepAudio": "오디오 보관",
-      "keepAudioHintNow": "보관하지 않으면 Sokki가 처리 후 삭제합니다. 메모, 요약, 녹취록은 남습니다.",
-      "keepAudioHintDays": "보관하지 않으면 Sokki가 {{count}}일 후 삭제합니다. 메모, 요약, 녹취록은 남습니다.",
-      "keepAudioKept": "회의를 삭제할 때까지 남아 있습니다."
+      "playStop": "정지"
     },
     "phone": {
       "title": "휴대폰",

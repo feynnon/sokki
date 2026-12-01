@@ -439,6 +439,63 @@ pub fn delete_for_meeting(meeting_id: &str) {
     }
 }
 
+/// Deletes screen video recordings older than `keep_days` in `dir`.
+/// `keep_days == 0` keeps all videos forever. Recordings currently being
+/// captured or rendered are never deleted. Returns the deleted folder paths.
+pub fn apply_retention_in(
+    dir: &Path,
+    keep_days: u32,
+    now: chrono::DateTime<chrono::Local>,
+) -> Vec<String> {
+    if keep_days == 0 {
+        return Vec::new();
+    }
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let cutoff = now - chrono::Duration::days(keep_days as i64);
+    let mut deleted = Vec::new();
+    for entry in entries.filter_map(Result::ok) {
+        let Some(meta) = read_meta(&entry.path()) else {
+            continue;
+        };
+        if matches!(meta.status.as_str(), "recording" | "rendering") {
+            continue;
+        }
+        let old = chrono::DateTime::parse_from_rfc3339(&meta.started_at)
+            .map(|t| t < cutoff)
+            .unwrap_or(false);
+        if !old {
+            continue;
+        }
+        match std::fs::remove_dir_all(&meta.folder) {
+            Ok(()) => {
+                log::info!(
+                    "Screen video {}: deleted after {keep_days} days",
+                    meta.folder
+                );
+                deleted.push(meta.folder);
+            }
+            Err(e) => {
+                log::warn!(
+                    "Screen video {}: could not be deleted after {keep_days} days: {e}",
+                    meta.folder
+                );
+            }
+        }
+    }
+    deleted
+}
+
+/// Deletes expired screen video recordings according to `meetings.keep_video_days`
+/// and notifies the frontend so any open meeting detail view updates immediately.
+pub fn apply_retention(app: &AppHandle) {
+    let keep_days = crate::settings::get_settings(app).meetings.keep_video_days;
+    for folder in apply_retention_in(&videos_dir(), keep_days, chrono::Local::now()) {
+        emit(app, &folder);
+    }
+}
+
 /// At quit: stops a running capture so its file is finished. The render
 /// happens at the next launch (`resume`).
 pub fn finalize_on_exit(app: &AppHandle) {
@@ -563,5 +620,89 @@ mod tests {
             "{size} > {screen} + 2 × {sound}"
         );
         let _ = std::fs::remove_dir_all(&out);
+    }
+
+    fn write_test_video(
+        root: &Path,
+        name: &str,
+        started_at: chrono::DateTime<chrono::Local>,
+        status: &str,
+    ) -> PathBuf {
+        let folder = root.join(name);
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join(format!("{name}.mp4")), b"fake-mp4").unwrap();
+        let meta = VideoMeta {
+            folder: folder.to_string_lossy().into_owned(),
+            meeting_id: format!("m-{name}"),
+            started_at: started_at.to_rfc3339(),
+            duration_s: 60.0,
+            screen: None,
+            audio: Vec::new(),
+            rendered: Some(format!("{name}.mp4")),
+            status: status.into(),
+            error: None,
+        };
+        write_meta(&meta);
+        folder
+    }
+
+    #[test]
+    fn retention_deletes_expired_videos_and_keeps_fresh_and_active() {
+        let root =
+            std::env::temp_dir().join(format!("sokki-video-retention-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&root);
+        std::fs::create_dir_all(&root).unwrap();
+
+        let now = chrono::Local::now();
+        let expired = write_test_video(&root, "old-91d", now - chrono::Duration::days(91), "ready");
+        let fresh = write_test_video(&root, "new-89d", now - chrono::Duration::days(89), "ready");
+        let failed_old = write_test_video(
+            &root,
+            "failed-100d",
+            now - chrono::Duration::days(100),
+            "failed",
+        );
+        let recording_old = write_test_video(
+            &root,
+            "rec-100d",
+            now - chrono::Duration::days(100),
+            "recording",
+        );
+        let rendering_old = write_test_video(
+            &root,
+            "ren-100d",
+            now - chrono::Duration::days(100),
+            "rendering",
+        );
+
+        // 0 keeps everything forever.
+        let none = apply_retention_in(&root, 0, now);
+        assert!(none.is_empty());
+        assert!(expired.exists());
+
+        // Default 90 days: expired & failed_old are deleted; fresh & active stay.
+        let deleted = apply_retention_in(&root, 90, now);
+        assert_eq!(deleted.len(), 2);
+        assert!(
+            !expired.exists(),
+            "91-day-old ready video should be deleted"
+        );
+        assert!(
+            !failed_old.exists(),
+            "100-day-old failed video should be deleted"
+        );
+        assert!(fresh.exists(), "89-day-old video should be kept");
+        assert!(
+            recording_old.exists(),
+            "active recording must not be deleted"
+        );
+        assert!(rendering_old.exists(), "active render must not be deleted");
+
+        // Shorter retention (30 days) deletes the 89-day-old video too.
+        let deleted2 = apply_retention_in(&root, 30, now);
+        assert_eq!(deleted2.len(), 1);
+        assert!(!fresh.exists());
+
+        let _ = std::fs::remove_dir_all(&root);
     }
 }

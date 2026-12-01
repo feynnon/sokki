@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "ऑडियो रखा जाता है ताकि मीटिंग को फिर से प्रोसेस किया जा सके.",
       "keepAudioNone": "नोट लिखे जाने के बाद हटाएँ",
       "keepAudioDays": "{{count}} दिनों के लिए",
+      "keepVideo": "स्क्रीन वीडियो रखें",
+      "keepVideoDescription": "पुराने स्क्रीन वीडियो अपने-आप हट जाते हैं। नोट्स, सारांश और ट्रांसक्रिप्ट बने रहते हैं।",
+      "keepVideoDays": "{{count}} दिन",
+      "keepVideoYear": "1 वर्ष",
+      "keepVideoForever": "हमेशा",
       "aiTitle": "सारांश",
       "aiDescription": "सारांश, फ़ैसले और टास्क लिखता है.",
       "model": "लैंग्वेज मॉडल",
@@ -1321,11 +1326,7 @@
       "citeShow": "ट्रांसक्रिप्ट में दिखाएँ",
       "citeAt": "{{time}} पर कहा गया",
       "playFrom": "{{time}} से सुनें",
-      "playStop": "रोकें",
-      "keepAudio": "ऑडियो रखें",
-      "keepAudioHintNow": "नहीं तो Sokki इसे प्रोसेस होने के बाद हटा देता है। नोट्स, सारांश और ट्रांसक्रिप्ट बने रहते हैं।",
-      "keepAudioHintDays": "नहीं तो Sokki इसे {{count}} दिन बाद हटा देता है। नोट्स, सारांश और ट्रांसक्रिप्ट बने रहते हैं।",
-      "keepAudioKept": "मीटिंग हटाने तक रहती है।"
+      "playStop": "रोकें"
     },
     "phone": {
       "title": "फ़ोन",

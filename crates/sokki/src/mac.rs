@@ -19,7 +19,9 @@ fn home() -> PathBuf {
 }
 
 fn env_path(var: &str) -> Option<PathBuf> {
-    std::env::var_os(var).filter(|v| !v.is_empty()).map(PathBuf::from)
+    std::env::var_os(var)
+        .filter(|v| !v.is_empty())
+        .map(PathBuf::from)
 }
 
 fn plist(key: &str) -> Option<String> {
@@ -106,7 +108,11 @@ pub fn meeting_busy() -> bool {
     let Ok(v) = serde_json::from_str::<Value>(&text) else {
         return false;
     };
-    let list = v.as_array().cloned().or_else(|| v["meetings"].as_array().cloned()).unwrap_or_default();
+    let list = v
+        .as_array()
+        .cloned()
+        .or_else(|| v["meetings"].as_array().cloned())
+        .unwrap_or_default();
     list.iter().any(|m| {
         matches!(
             m["status"]["kind"].as_str().or(m["status"].as_str()),
@@ -181,7 +187,8 @@ pub fn transcribe(file: &str, json: bool) -> Result<()> {
         if json {
             println!("{}", text.trim());
         } else {
-            let v: Value = serde_json::from_str(text.trim()).context("unreadable answer from Sokki")?;
+            let v: Value =
+                serde_json::from_str(text.trim()).context("unreadable answer from Sokki")?;
             println!("{}", v["text"].as_str().unwrap_or_default());
         }
         Ok(())
@@ -208,7 +215,11 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
         let mut input = String::new();
         std::io::stdin().read_to_string(&mut input)?;
         if !input.trim().is_empty() {
-            prompt = if prompt.is_empty() { input } else { format!("{prompt}\n\n{input}") };
+            prompt = if prompt.is_empty() {
+                input
+            } else {
+                format!("{prompt}\n\n{input}")
+            };
         }
     }
     if prompt.trim().is_empty() {
@@ -217,7 +228,9 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
     let s = settings();
     let base = meeting_setting(&s, "llm_base_url", "http://localhost:11434");
     let base = base.trim_end_matches('/').to_string();
-    let chosen = std::env::var("SOKKI_MODEL").ok().filter(|m| !m.trim().is_empty());
+    let chosen = std::env::var("SOKKI_MODEL")
+        .ok()
+        .filter(|m| !m.trim().is_empty());
     let model = chosen
         .clone()
         .unwrap_or_else(|| meeting_setting(&s, "llm_model", "qwen3.5:9b"));
@@ -268,7 +281,8 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
     })?;
     let status = resp.status();
     let text = resp.body_mut().read_to_string()?;
-    let data: Value = serde_json::from_str(&text).with_context(|| format!("unreadable answer from {url}"))?;
+    let data: Value =
+        serde_json::from_str(&text).with_context(|| format!("unreadable answer from {url}"))?;
     if !status.is_success() {
         let why = data["error"]
             .as_str()
@@ -314,7 +328,9 @@ fn open_builtin() -> Result<sokki_engine::llm::Llm> {
 
 fn secret(key: &str) -> bool {
     let k = key.to_lowercase();
-    ["key", "token", "secret", "password"].iter().any(|w| k.contains(w))
+    ["key", "token", "secret", "password"]
+        .iter()
+        .any(|w| k.contains(w))
 }
 
 fn shown(key: &str, v: &Value) -> String {
@@ -334,7 +350,11 @@ fn flat(prefix: &str, v: &Value, out: &mut Vec<(String, Value)>) {
             let mut keys: Vec<&String> = o.keys().collect();
             keys.sort();
             for k in keys {
-                let key = if prefix.is_empty() { k.clone() } else { format!("{prefix}.{k}") };
+                let key = if prefix.is_empty() {
+                    k.clone()
+                } else {
+                    format!("{prefix}.{k}")
+                };
                 flat(&key, &o[k], out);
             }
         }
@@ -379,16 +399,23 @@ pub fn config(args: &[&str]) -> Result<()> {
     let parts: Vec<&str> = key.split('.').collect();
     let mut node = &mut store["settings"];
     for p in &parts[..parts.len() - 1] {
-        node = node.get_mut(*p).filter(|n| n.is_object()).with_context(|| missing(key, &all))?;
+        node = node
+            .get_mut(*p)
+            .filter(|n| n.is_object())
+            .with_context(|| missing(key, &all))?;
     }
     let last = parts[parts.len() - 1];
     let parent = node.as_object_mut().with_context(|| missing(key, &all))?;
-    let old = parent.get(last).cloned().with_context(|| missing(key, &all))?;
+    let old = parent
+        .get(last)
+        .cloned()
+        .with_context(|| missing(key, &all))?;
     let Some(raw) = args.get(1) else {
         println!("{}", shown(key, &old));
         return Ok(());
     };
-    let mut value: Value = serde_json::from_str(raw).unwrap_or_else(|_| Value::String(raw.to_string()));
+    let mut value: Value =
+        serde_json::from_str(raw).unwrap_or_else(|_| Value::String(raw.to_string()));
     if !old.is_null() && kind(&old) != kind(&value) {
         if kind(&old) == "text" && !value.is_object() && !value.is_array() {
             value = Value::String(raw.to_string());
@@ -402,6 +429,9 @@ pub fn config(args: &[&str]) -> Result<()> {
                 bail!("{key} takes a whole number, not {raw:?}");
             }
             value = Value::from(f as i64);
+        }
+        if old.is_u64() && value.as_i64().is_some_and(|n| n < 0) {
+            bail!("{key} takes a non-negative whole number, not {raw:?}");
         }
     }
     parent.insert(last.to_string(), value.clone());
@@ -417,7 +447,11 @@ fn missing(key: &str, all: &[(String, Value)]) -> String {
     // Keys that contain the typed name, or start like it (a typo near the end).
     let close = |k: &str| {
         let tail = k.rsplit('.').next().unwrap_or(k);
-        let common = tail.chars().zip(last.chars()).take_while(|(a, b)| a == b).count();
+        let common = tail
+            .chars()
+            .zip(last.chars())
+            .take_while(|(a, b)| a == b)
+            .count();
         k.contains(last) || common >= 5.min(last.chars().count())
     };
     let near: Vec<&str> = all

@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Âm thanh được giữ lại để có thể xử lý lại cuộc họp.",
       "keepAudioNone": "Xóa sau khi viết xong ghi chú",
       "keepAudioDays": "Trong {{count}} ngày",
+      "keepVideo": "Giữ video màn hình",
+      "keepVideoDescription": "Video màn hình cũ hơn sẽ tự động bị xóa. Ghi chú, tóm tắt và bản chép lời vẫn giữ nguyên.",
+      "keepVideoDays": "{{count}} ngày",
+      "keepVideoYear": "1 năm",
+      "keepVideoForever": "Mãi mãi",
       "aiTitle": "Bản tóm tắt",
       "aiDescription": "Viết bản tóm tắt, quyết định và việc cần làm.",
       "model": "Mô hình ngôn ngữ",
@@ -1321,11 +1326,7 @@
       "citeShow": "Hiện trong bản ghi",
       "citeAt": "Nói lúc {{time}}",
       "playFrom": "Nghe từ {{time}}",
-      "playStop": "Dừng",
-      "keepAudio": "Giữ âm thanh",
-      "keepAudioHintNow": "Nếu không, Sokki sẽ xóa sau khi xử lý. Ghi chú, tóm tắt và bản chép lời vẫn còn.",
-      "keepAudioHintDays": "Nếu không, Sokki sẽ xóa sau {{count}} ngày. Ghi chú, tóm tắt và bản chép lời vẫn còn.",
-      "keepAudioKept": "Giữ đến khi bạn xóa cuộc họp."
+      "playStop": "Dừng"
     },
     "phone": {
       "title": "Điện thoại",

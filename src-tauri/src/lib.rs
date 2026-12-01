@@ -346,6 +346,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         meeting::process::move_to_gemma(app_handle);
         meeting::resume_interrupted(app_handle);
         video::resume(app_handle);
+        video::apply_retention(app_handle);
         meeting::process::retry_summaries(app_handle);
         meeting::phone_link::start_if_enabled(app_handle);
         meeting::slack::keep_alive(app_handle);
@@ -1070,7 +1071,6 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::set_person_emails,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,
-            commands::meeting::set_meeting_keep_audio,
             commands::search::search_passages,
             commands::search::search_thread,
             commands::search::search_people,

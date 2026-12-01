@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "मिटिङ फेरि प्रशोधन गर्न सकियोस् भनेर अडियो राखिन्छ।",
       "keepAudioNone": "नोट लेखिएपछि मेटाउनुहोस्",
       "keepAudioDays": "{{count}} दिनसम्म",
+      "keepVideo": "स्क्रिन भिडियो राख्नुहोस्",
+      "keepVideoDescription": "पुराना स्क्रिन भिडियोहरू स्वतः मेटिन्छन्। नोट, सारांश र ट्रान्सक्रिप्ट रहन्छन्।",
+      "keepVideoDays": "{{count}} दिन",
+      "keepVideoYear": "१ वर्ष",
+      "keepVideoForever": "सधैँका लागि",
       "aiTitle": "सारांश",
       "aiDescription": "सारांश, निर्णय र कामहरू लेख्छ।",
       "model": "भाषा मोडेल",
@@ -1321,11 +1326,7 @@
       "citeShow": "ट्रान्सक्रिप्टमा देखाउनुहोस्",
       "citeAt": "{{time}} मा भनिएको",
       "playFrom": "{{time}} देखि सुन्नुहोस्",
-      "playStop": "रोक्नुहोस्",
-      "keepAudio": "अडियो राख्नुहोस्",
-      "keepAudioHintNow": "नत्र Sokki प्रशोधनपछि यसलाई मेटाउँछ। नोट, सारांश र ट्रान्सक्रिप्ट रहन्छन्।",
-      "keepAudioHintDays": "नत्र Sokki {{count}} दिनपछि यसलाई मेटाउँछ। नोट, सारांश र ट्रान्सक्रिप्ट रहन्छन्।",
-      "keepAudioKept": "बैठक नमेटाएसम्म रहन्छ।"
+      "playStop": "रोक्नुहोस्"
     },
     "phone": {
       "title": "फोन",

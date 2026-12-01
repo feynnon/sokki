@@ -493,6 +493,7 @@ fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
         "chat_notice": m.chat_notice_enabled,
         "phone_link": m.phone_link_enabled,
         "keep_audio_days": m.keep_audio_days,
+        "keep_video_days": m.keep_video_days,
     })
 }
 

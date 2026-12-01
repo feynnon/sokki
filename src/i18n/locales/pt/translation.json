@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "O áudio é mantido para que uma reunião possa ser processada de novo.",
       "keepAudioNone": "Excluir depois que a nota for escrita",
       "keepAudioDays": "Por {{count}} dias",
+      "keepVideo": "Manter vídeos de ecrã",
+      "keepVideoDescription": "Os vídeos de ecrã mais antigos são eliminados automaticamente. Notas, resumo e transcrição ficam.",
+      "keepVideoDays": "{{count}} dias",
+      "keepVideoYear": "1 ano",
+      "keepVideoForever": "Para sempre",
       "aiTitle": "Resumo",
       "aiDescription": "Escreve o resumo, as decisões e as tarefas.",
       "model": "Modelo de linguagem",
@@ -1321,11 +1326,7 @@
       "citeShow": "Mostrar na transcrição",
       "citeAt": "Dito em {{time}}",
       "playFrom": "Ouvir a partir de {{time}}",
-      "playStop": "Parar",
-      "keepAudio": "Manter o áudio",
-      "keepAudioHintNow": "Senão, o Sokki apaga-o após o processamento. Notas, resumo e transcrição ficam.",
-      "keepAudioHintDays": "Senão, o Sokki apaga-o após {{count}} dias. Notas, resumo e transcrição ficam.",
-      "keepAudioKept": "Fica até apagares a reunião."
+      "playStop": "Parar"
     },
     "phone": {
       "title": "Celular",

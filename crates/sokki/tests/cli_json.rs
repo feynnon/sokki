@@ -29,12 +29,21 @@ fn sokki(root: &Path, args: &[&str], stdin: Option<&str>) -> Run {
         .env_remove("SOKKI_SCOPE")
         .env_remove("SOKKI_HOOK")
         .env_remove("SOKKI_APP_DATA")
-        .stdin(if stdin.is_some() { Stdio::piped() } else { Stdio::null() })
+        .stdin(if stdin.is_some() {
+            Stdio::piped()
+        } else {
+            Stdio::null()
+        })
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
     let mut child = c.spawn().unwrap();
     if let Some(text) = stdin {
-        child.stdin.take().unwrap().write_all(text.as_bytes()).unwrap();
+        child
+            .stdin
+            .take()
+            .unwrap()
+            .write_all(text.as_bytes())
+            .unwrap();
     }
     let o = child.wait_with_output().unwrap();
     Run {
@@ -56,18 +65,43 @@ fn the_index_commands_answer_in_json() {
     let m0 = sokki_index::fixtures::MEETINGS[0];
 
     let s = json(&sokki(&root, &["search", "Vertrag", "--json"], None));
-    for k in ["query", "filters_applied", "results", "next_cursor", "truncated", "est_tokens"] {
+    for k in [
+        "query",
+        "filters_applied",
+        "results",
+        "next_cursor",
+        "truncated",
+        "est_tokens",
+    ] {
         assert!(s.get(k).is_some(), "missing {k}: {s}");
     }
     assert_eq!(s["query"], "Vertrag");
     let first = &s["results"][0];
-    assert!(first["cite"].as_str().unwrap().starts_with(&format!("m:{m0}")), "{s}");
+    assert!(
+        first["cite"]
+            .as_str()
+            .unwrap()
+            .starts_with(&format!("m:{m0}")),
+        "{s}"
+    );
     for k in ["cite", "speaker", "person_id", "name_confirmed", "text"] {
         assert!(first.get(k).is_some(), "result without {k}");
     }
 
     // Filters show up in filters_applied; unknown flags fail loudly.
-    let f = json(&sokki(&root, &["search", "Druckerei", "--person", "me", "--since", "2026-11-01", "--json"], None));
+    let f = json(&sokki(
+        &root,
+        &[
+            "search",
+            "Druckerei",
+            "--person",
+            "me",
+            "--since",
+            "2026-11-01",
+            "--json",
+        ],
+        None,
+    ));
     assert_eq!(f["filters_applied"]["person"], "me");
     assert_eq!(f["filters_applied"]["since"], "2026-11-01");
     let bad = sokki(&root, &["search", "Druckerei", "--persn", "me"], None);
@@ -77,12 +111,20 @@ fn the_index_commands_answer_in_json() {
     assert_ne!(bad.code, 0);
 
     // Zero results name the filter to relax.
-    let z = json(&sokki(&root, &["search", "Landingpage", "--app", "Zoom", "--json"], None));
+    let z = json(&sokki(
+        &root,
+        &["search", "Landingpage", "--app", "Zoom", "--json"],
+        None,
+    ));
     assert!(z["results"].as_array().unwrap().is_empty());
     assert!(z["hint"].as_str().unwrap().contains("--app"), "{z}");
 
     // get, around a moment.
-    let g = json(&sokki(&root, &["get", &format!("m:{m0}@01:05"), "--window", "20s", "--json"], None));
+    let g = json(&sokki(
+        &root,
+        &["get", &format!("m:{m0}@01:05"), "--window", "20s", "--json"],
+        None,
+    ));
     assert_eq!(g["results"].as_array().unwrap().len(), 3, "{g}");
     let whole = json(&sokki(&root, &["get", m0, "--json"], None));
     assert_eq!(whole["source"]["title"], "Rahmenvertrag Druckerei");
@@ -94,7 +136,11 @@ fn the_index_commands_answer_in_json() {
     let t = json(&sokki(&root, &["tasks", "--owner", "me", "--json"], None));
     assert_eq!(t["results"][0]["text"], "Angebot der Druckerei prüfen");
     assert_eq!(t["results"][0]["evidence"]["verified"], true);
-    let d = json(&sokki(&root, &["decisions", "--query", "Landingpage", "--json"], None));
+    let d = json(&sokki(
+        &root,
+        &["decisions", "--query", "Landingpage", "--json"],
+        None,
+    ));
     assert_eq!(d["results"].as_array().unwrap().len(), 1);
     let p = json(&sokki(&root, &["people", "--json"], None));
     assert_eq!(p["results"][0]["person_id"], "me");
@@ -104,11 +150,25 @@ fn the_index_commands_answer_in_json() {
     assert!(st.get("agent_access").is_none(), "no gate any more");
 
     // Everything is readable: dictations and transcripts too.
-    let d = json(&sokki(&root, &["search", "Steuererklärung", "--json"], None));
+    let d = json(&sokki(
+        &root,
+        &["search", "Steuererklärung", "--json"],
+        None,
+    ));
     assert_eq!(d["results"][0]["cite"], "d:1");
     let g = json(&sokki(&root, &["get", "d:1", "--json"], None));
     assert_eq!(g["results"][0]["target_app"], "Notes");
-    let k = json(&sokki(&root, &["search", "Kündigungsfrist", "--section", "transcript", "--json"], None));
+    let k = json(&sokki(
+        &root,
+        &[
+            "search",
+            "Kündigungsfrist",
+            "--section",
+            "transcript",
+            "--json",
+        ],
+        None,
+    ));
     assert_eq!(k["results"].as_array().unwrap().len(), 1);
 
     // Plain SQL, read-only, on the stable views.
@@ -123,7 +183,14 @@ fn the_index_commands_answer_in_json() {
     assert_eq!(q["rows"][0]["cite"], format!("m:{m0}@00:05"));
     assert_eq!(q["rows"][0]["speaker"], "Jana Beispiel");
     let views = json(&sokki(&root, &["sql", "SELECT (SELECT count(*) FROM meetings) AS m, (SELECT count(*) FROM tasks WHERE status = 'open') AS t, (SELECT count(*) FROM dictations) AS d", "--json"], None));
-    assert_eq!((views["rows"][0]["m"].as_i64(), views["rows"][0]["t"].as_i64(), views["rows"][0]["d"].as_i64()), (Some(3), Some(4), Some(2)));
+    assert_eq!(
+        (
+            views["rows"][0]["m"].as_i64(),
+            views["rows"][0]["t"].as_i64(),
+            views["rows"][0]["d"].as_i64()
+        ),
+        (Some(3), Some(4), Some(2))
+    );
     // Speakers join on meetings.id, like every other view.
     let who = json(&sokki(
         &root,
@@ -134,7 +201,14 @@ fn the_index_commands_answer_in_json() {
         .as_array()
         .unwrap()
         .iter()
-        .map(|r| (r["speaker"].as_str().unwrap(), r["person_id"].as_str(), r["is_me"].as_i64().unwrap(), r["channel"].as_str().unwrap()))
+        .map(|r| {
+            (
+                r["speaker"].as_str().unwrap(),
+                r["person_id"].as_str(),
+                r["is_me"].as_i64().unwrap(),
+                r["channel"].as_str().unwrap(),
+            )
+        })
         .collect();
     assert_eq!(
         speakers,
@@ -147,9 +221,15 @@ fn the_index_commands_answer_in_json() {
     );
     // The calendar event: title, series, agenda on the meeting; its guests with who spoke.
     let ev = json(&sokki(&root, &["sql", "SELECT calendar_title, series_id, agenda FROM meetings WHERE title = 'Rahmenvertrag Druckerei'", "--json"], None));
-    assert_eq!(ev["rows"][0]["calendar_title"], "Jour fixe Druckerei", "{ev}");
+    assert_eq!(
+        ev["rows"][0]["calendar_title"], "Jour fixe Druckerei",
+        "{ev}"
+    );
     assert_eq!(ev["rows"][0]["series_id"], "fixture-series-druckerei");
-    assert!(ev["rows"][0]["agenda"].as_str().unwrap().contains("Kündigungsfrist"));
+    assert!(ev["rows"][0]["agenda"]
+        .as_str()
+        .unwrap()
+        .contains("Kündigungsfrist"));
     let inv = json(&sokki(
         &root,
         &["sql", "SELECT i.name, i.email, i.person_id, i.is_me, i.is_organizer, i.status, i.spoke FROM meetings m JOIN meeting_invitees i ON i.meeting_id = m.id WHERE m.title = 'Rahmenvertrag Druckerei' ORDER BY i.name", "--json"],
@@ -174,9 +254,33 @@ fn the_index_commands_answer_in_json() {
     assert_eq!(
         guests,
         vec![
-            ("Ich".into(), "ich@example.com".into(), Some("me".into()), 1, 1, "accepted".into(), 1),
-            ("Jana Beispiel".into(), "jana@example.com".into(), Some("jana-beispiel".into()), 0, 0, "accepted".into(), 1),
-            ("Uwe Absage".into(), "uwe@example.net".into(), Some("uwe-absage".into()), 0, 0, "declined".into(), 0),
+            (
+                "Ich".into(),
+                "ich@example.com".into(),
+                Some("me".into()),
+                1,
+                1,
+                "accepted".into(),
+                1
+            ),
+            (
+                "Jana Beispiel".into(),
+                "jana@example.com".into(),
+                Some("jana-beispiel".into()),
+                0,
+                0,
+                "accepted".into(),
+                1
+            ),
+            (
+                "Uwe Absage".into(),
+                "uwe@example.net".into(),
+                Some("uwe-absage".into()),
+                0,
+                0,
+                "declined".into(),
+                0
+            ),
         ],
         "the room is no guest; {inv}"
     );
@@ -188,14 +292,41 @@ fn the_index_commands_answer_in_json() {
     assert_eq!(saved["rows"][1]["email"], "tom@example.org");
     assert_eq!(saved["rows"][1]["spoke"], 1);
     // An address from the voice profiles on the person.
-    let jana = json(&sokki(&root, &["sql", "SELECT email FROM people WHERE person_id = 'jana-beispiel'", "--json"], None));
+    let jana = json(&sokki(
+        &root,
+        &[
+            "sql",
+            "SELECT email FROM people WHERE person_id = 'jana-beispiel'",
+            "--json",
+        ],
+        None,
+    ));
     assert_eq!(jana["rows"][0]["email"], "jana@example.com");
     // A due date from the task's words, from the meeting's day (Tuesday 3 Nov 2026).
-    let due = json(&sokki(&root, &["sql", "SELECT text, due_date, due_text FROM tasks WHERE due_date IS NOT NULL", "--json"], None));
+    let due = json(&sokki(
+        &root,
+        &[
+            "sql",
+            "SELECT text, due_date, due_text FROM tasks WHERE due_date IS NOT NULL",
+            "--json",
+        ],
+        None,
+    ));
     assert_eq!(due["rows"].as_array().unwrap().len(), 1, "{due}");
     assert_eq!(due["rows"][0]["due_date"], "2026-11-06");
     assert_eq!(due["rows"][0]["due_text"], "bis Freitag");
-    let by = json(&sokki(&root, &["tasks", "--due-by", "2026-11-30", "--status", "all", "--json"], None));
+    let by = json(&sokki(
+        &root,
+        &[
+            "tasks",
+            "--due-by",
+            "2026-11-30",
+            "--status",
+            "all",
+            "--json",
+        ],
+        None,
+    ));
     assert_eq!(by["results"].as_array().unwrap().len(), 1, "{by}");
     assert_eq!(by["results"][0]["due"], "2026-11-06");
     let bad = sokki(&root, &["tasks", "--due-by", "soon"], None);
@@ -203,33 +334,91 @@ fn the_index_commands_answer_in_json() {
     assert!(bad.err.contains("--due-by"), "{}", bad.err);
     let write = sokki(&root, &["sql", "DELETE FROM sources"], None);
     assert_ne!(write.code, 0, "read-only");
-    let limited = json(&sokki(&root, &["sql", "SELECT * FROM turns", "--max-rows", "2", "--json"], None));
+    let limited = json(&sokki(
+        &root,
+        &["sql", "SELECT * FROM turns", "--max-rows", "2", "--json"],
+        None,
+    ));
     assert_eq!(limited["rows"].as_array().unwrap().len(), 2);
     assert_eq!(limited["truncated"], true);
     let schema = json(&sokki(&root, &["db", "schema", "--json"], None));
     assert_eq!(schema["schema"], sokki_index::db::SCHEMA.to_string());
 
     // Write-back.
-    let a = json(&sokki(&root, &["note", "append", m0, "--section", "CRM", "--json"], Some("Kunde: Druckerei Muster\n")));
+    let a = json(&sokki(
+        &root,
+        &["note", "append", m0, "--section", "CRM", "--json"],
+        Some("Kunde: Druckerei Muster\n"),
+    ));
     assert_eq!(a["ok"], true);
-    let crm = json(&sokki(&root, &["search", "Druckerei Muster", "--section", "crm", "--json"], None));
+    let crm = json(&sokki(
+        &root,
+        &["search", "Druckerei Muster", "--section", "crm", "--json"],
+        None,
+    ));
     assert_eq!(crm["results"].as_array().unwrap().len(), 1, "{crm}");
     let i = json(&sokki(
         &root,
-        &["item", "add", m0, "--kind", "custom:risk", "--text", "Vertrag läuft aus", "--quote", "läuft im März aus", "--at", "00:10", "--json"],
+        &[
+            "item",
+            "add",
+            m0,
+            "--kind",
+            "custom:risk",
+            "--text",
+            "Vertrag läuft aus",
+            "--quote",
+            "läuft im März aus",
+            "--at",
+            "00:10",
+            "--json",
+        ],
         None,
     ));
     assert_eq!(i["cite"], format!("m:{m0}@00:05"));
-    let no_text = sokki(&root, &["item", "add", m0, "--kind", "custom:risk", "--quote", "läuft im März aus", "--at", "00:10"], None);
+    let no_text = sokki(
+        &root,
+        &[
+            "item",
+            "add",
+            m0,
+            "--kind",
+            "custom:risk",
+            "--quote",
+            "läuft im März aus",
+            "--at",
+            "00:10",
+        ],
+        None,
+    );
     assert!(no_text.err.contains("--text is needed"), "{}", no_text.err);
-    let wrong = sokki(&root, &["item", "add", m0, "--kind", "custom:risk", "--text", "x", "--quote", "nie gesagt", "--at", "00:10"], None);
+    let wrong = sokki(
+        &root,
+        &[
+            "item",
+            "add",
+            m0,
+            "--kind",
+            "custom:risk",
+            "--text",
+            "x",
+            "--quote",
+            "nie gesagt",
+            "--at",
+            "00:10",
+        ],
+        None,
+    );
     assert_ne!(wrong.code, 0);
     assert!(wrong.err.contains("not in the transcript"), "{}", wrong.err);
 
     // Every read was logged, without content.
     let log = std::fs::read_to_string(root.join("agent-access.log")).unwrap();
     assert!(log.lines().count() >= 8);
-    assert!(!log.contains("Kündigungsfrist beträgt"), "the log holds no transcript text");
+    assert!(
+        !log.contains("Kündigungsfrist beträgt"),
+        "the log holds no transcript text"
+    );
     let _ = std::fs::remove_dir_all(&root);
 }
 
@@ -242,15 +431,82 @@ fn config_keeps_types_and_hides_secrets() {
     v["settings"]["meetings"]["keep_audio_days"] = Value::from(7);
     v["settings"]["meetings"]["gmail_token"] = Value::from("abc");
     std::fs::write(&path, serde_json::to_string(&v).unwrap()).unwrap();
-    assert!(sokki(&root, &["config", "agent_access"], None).err.contains("no setting agent_access"));
+    assert!(sokki(&root, &["config", "agent_access"], None)
+        .err
+        .contains("no setting agent_access"));
     let all = sokki(&root, &["config"], None);
-    assert!(all.out.contains("meetings.gmail_token = \"(hidden)\""), "{}", all.out);
+    assert!(
+        all.out.contains("meetings.gmail_token = \"(hidden)\""),
+        "{}",
+        all.out
+    );
     assert!(!all.out.contains("abc"));
-    assert_eq!(sokki(&root, &["config", "meetings.keep_audio_days", "30"], None).code, 0);
-    assert_ne!(sokki(&root, &["config", "meetings.keep_audio_days", "soon"], None).code, 0);
-    assert_ne!(sokki(&root, &["config", "meetings.keep_audio_days", "2.5"], None).code, 0);
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_audio_days", "30"], None).code,
+        0
+    );
+    assert_ne!(
+        sokki(&root, &["config", "meetings.keep_audio_days", "soon"], None).code,
+        0
+    );
+    assert_ne!(
+        sokki(&root, &["config", "meetings.keep_audio_days", "2.5"], None).code,
+        0
+    );
     let typo = sokki(&root, &["config", "meetings.keep_audio_dayz", "3"], None);
     assert!(typo.err.contains("did you mean"), "{}", typo.err);
-    assert_eq!(sokki(&root, &["config", "meetings.keep_audio_days"], None).out.trim(), "30");
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_audio_days"], None)
+            .out
+            .trim(),
+        "30"
+    );
+    // Screen video retention: default 90 days, configurable via CLI (including 0 = forever).
+    let mut v: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    v["settings"]["meetings"]["keep_video_days"] = Value::from(90);
+    std::fs::write(&path, serde_json::to_string(&v).unwrap()).unwrap();
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_video_days"], None)
+            .out
+            .trim(),
+        "90"
+    );
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_video_days", "30"], None).code,
+        0
+    );
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_video_days"], None)
+            .out
+            .trim(),
+        "30"
+    );
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_video_days", "0"], None).code,
+        0
+    );
+    assert_eq!(
+        sokki(&root, &["config", "meetings.keep_video_days"], None)
+            .out
+            .trim(),
+        "0"
+    );
+    assert_ne!(
+        sokki(&root, &["config", "meetings.keep_video_days", "-5"], None).code,
+        0
+    );
+    assert_ne!(
+        sokki(
+            &root,
+            &["config", "meetings.keep_video_days", "never"],
+            None
+        )
+        .code,
+        0
+    );
+    assert_ne!(
+        sokki(&root, &["config", "meetings.keep_video_days", "1.5"], None).code,
+        0
+    );
     let _ = std::fs::remove_dir_all(&root);
 }

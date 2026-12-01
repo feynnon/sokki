@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "ミーティングをもう一度処理できるよう、音声を保持します。",
       "keepAudioNone": "メモの作成後に削除",
       "keepAudioDays": "{{count}} 日間",
+      "keepVideo": "画面録画の保存期間",
+      "keepVideoDescription": "古い画面録画は自動的に削除されます。メモ、要約、文字起こしは残ります。",
+      "keepVideoDays": "{{count}}日間",
+      "keepVideoYear": "1年間",
+      "keepVideoForever": "ずっと",
       "aiTitle": "要約",
       "aiDescription": "要約・決定事項・タスクを書きます。",
       "model": "言語モデル",
@@ -1321,11 +1326,7 @@
       "citeShow": "文字起こしで表示",
       "citeAt": "{{time}} の発言",
       "playFrom": "{{time}} から聞く",
-      "playStop": "停止",
-      "keepAudio": "音声を残す",
-      "keepAudioHintNow": "残さない場合、Sokki は処理後に削除します。メモ・要約・文字起こしは残ります。",
-      "keepAudioHintDays": "残さない場合、Sokki は {{count}} 日後に削除します。メモ・要約・文字起こしは残ります。",
-      "keepAudioKept": "会議を削除するまで残ります。"
+      "playStop": "停止"
     },
     "phone": {
       "title": "スマートフォン",

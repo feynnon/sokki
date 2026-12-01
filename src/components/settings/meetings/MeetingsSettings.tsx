@@ -29,7 +29,7 @@ import {
   stampSeconds,
   useMeetingNote,
 } from "./MeetingDetails";
-import { KeepRecording, PlayFrom } from "./PlayFrom";
+import { PlayFrom } from "./PlayFrom";
 import {
   byDay,
   dayHeader,
@@ -77,6 +77,7 @@ import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { Switch } from "../../ui/Switch";
 import { Input } from "../../ui/Input";
 import { Button } from "../../ui/Button";
+import { Dropdown } from "../../ui/Dropdown";
 import { Tooltip } from "../../ui/Tooltip";
 
 /** Opens Models → Language model (App switches section on this event). */
@@ -339,6 +340,50 @@ const ModelSetting: React.FC<{ meetingSettings: MeetingSettingsType }> = ({
   );
 };
 
+const VIDEO_RETENTION_CHOICES = [7, 30, 90, 365, 0] as const;
+
+const KeepVideoSetting: React.FC<{
+  days: number;
+  onChange: (days: number) => void;
+}> = ({ days, onChange }) => {
+  const { t } = useTranslation();
+  const labelFor = (d: number) => {
+    if (d === 0) return t("meetings.settings.keepVideoForever");
+    if (d === 365) return t("meetings.settings.keepVideoYear");
+    return t("meetings.settings.keepVideoDays", { count: d });
+  };
+  const options = VIDEO_RETENTION_CHOICES.map((d) => ({
+    value: String(d),
+    label: labelFor(d),
+  }));
+  if (
+    !VIDEO_RETENTION_CHOICES.includes(
+      days as (typeof VIDEO_RETENTION_CHOICES)[number],
+    )
+  ) {
+    options.unshift({
+      value: String(days),
+      label: labelFor(days),
+    });
+  }
+  return (
+    <SettingContainer
+      title={t("meetings.settings.keepVideo")}
+      description={t("meetings.settings.keepVideoDescription")}
+      grouped
+    >
+      <div data-keep-video-days={days}>
+        <Dropdown
+          className="min-w-40"
+          selectedValue={String(days)}
+          options={options}
+          onSelect={(v) => onChange(Number(v))}
+        />
+      </div>
+    </SettingContainer>
+  );
+};
+
 /** Everything that can be set for meetings; kept apart from the list. */
 const MeetingSettingsView: React.FC<{
   meetingSettings: MeetingSettingsType;
@@ -404,6 +449,10 @@ const MeetingSettingsView: React.FC<{
               onSave={(v) => void save({ user_name: v.trim() || "Ich" })}
             />
           </SettingContainer>
+          <KeepVideoSetting
+            days={meetingSettings.keep_video_days ?? 90}
+            onChange={(keep_video_days) => void save({ keep_video_days })}
+          />
           <ToggleSwitch
             checked={meetingSettings.chat_notice_enabled}
             onChange={(v) => void save({ chat_notice_enabled: v })}
@@ -733,7 +782,6 @@ const Reader: React.FC<{
               <div className="mt-1 text-[13px] text-ink-3">{meta}</div>
             </div>
             {rec && record.sample && <LiveTranscript record={record} />}
-            <KeepRecording record={record} onChanged={onChanged} />
             <SpeakerChips record={record} onDone={onChanged} />
             {!rec && <StatusLine record={record} />}
             <Warnings record={record} />

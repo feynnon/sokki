@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "L’àudio es conserva per poder tornar a processar una reunió.",
       "keepAudioNone": "Elimina-les quan la nota estigui escrita",
       "keepAudioDays": "Durant {{count}} dies",
+      "keepVideo": "Conservar els vídeos de pantalla",
+      "keepVideoDescription": "Els vídeos de pantalla més antics s'eliminen automàticament. Les notes, el resum i la transcripció es mantenen.",
+      "keepVideoDays": "{{count}} dies",
+      "keepVideoYear": "1 any",
+      "keepVideoForever": "Per sempre",
       "aiTitle": "Resum",
       "aiDescription": "Escriu el resum, les decisions i les tasques.",
       "model": "Model de llenguatge",
@@ -1321,11 +1326,7 @@
       "citeShow": "Mostra a la transcripció",
       "citeAt": "Dit a {{time}}",
       "playFrom": "Escolta des de {{time}}",
-      "playStop": "Atura",
-      "keepAudio": "Conserva l’àudio",
-      "keepAudioHintNow": "Si no, Sokki l’esborra després de processar-lo. Les notes, el resum i la transcripció es queden.",
-      "keepAudioHintDays": "Si no, Sokki l’esborra al cap de {{count}} dies. Les notes, el resum i la transcripció es queden.",
-      "keepAudioKept": "Es conserva fins que esborris la reunió."
+      "playStop": "Atura"
     },
     "phone": {
       "title": "Mòbil",

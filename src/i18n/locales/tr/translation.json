@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Ses, toplantı yeniden işlenebilsin diye saklanır.",
       "keepAudioNone": "Not yazıldıktan sonra sil",
       "keepAudioDays": "{{count}} gün boyunca",
+      "keepVideo": "Ekran videolarını sakla",
+      "keepVideoDescription": "Daha eski ekran videoları otomatik olarak silinir. Notlar, özet ve transkript kalır.",
+      "keepVideoDays": "{{count}} gün",
+      "keepVideoYear": "1 yıl",
+      "keepVideoForever": "Sonsuza kadar",
       "aiTitle": "Özet",
       "aiDescription": "Özeti, kararları ve görevleri yazar.",
       "model": "Dil modeli",
@@ -1321,11 +1326,7 @@
       "citeShow": "Transkriptte göster",
       "citeAt": "{{time}} anında söylendi",
       "playFrom": "{{time}} itibarıyla dinle",
-      "playStop": "Durdur",
-      "keepAudio": "Sesi sakla",
-      "keepAudioHintNow": "Aksi halde Sokki işlendikten sonra siler. Notlar, özet ve transkript kalır.",
-      "keepAudioHintDays": "Aksi halde Sokki {{count}} gün sonra siler. Notlar, özet ve transkript kalır.",
-      "keepAudioKept": "Toplantıyı silene kadar kalır."
+      "playStop": "Durdur"
     },
     "phone": {
       "title": "Telefon",

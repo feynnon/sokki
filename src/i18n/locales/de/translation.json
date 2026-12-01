@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Das Audio bleibt, damit ein Meeting neu verarbeitet werden kann.",
       "keepAudioNone": "Löschen, sobald die Notiz steht",
       "keepAudioDays": "{{count}} Tage",
+      "keepVideo": "Bildschirmvideos behalten",
+      "keepVideoDescription": "Ältere Bildschirmvideos werden automatisch gelöscht. Notizen, Zusammenfassung und Transkript bleiben.",
+      "keepVideoDays": "{{count}} Tage",
+      "keepVideoYear": "1 Jahr",
+      "keepVideoForever": "Für immer",
       "aiTitle": "Zusammenfassung",
       "aiDescription": "Schreibt Zusammenfassung, Entscheidungen und Aufgaben.",
       "model": "Sprachmodell",
@@ -1321,11 +1326,7 @@
       "citeShow": "Im Transkript zeigen",
       "citeAt": "Gesagt um {{time}}",
       "playFrom": "Ab {{time}} anhören",
-      "playStop": "Stopp",
-      "keepAudio": "Audio behalten",
-      "keepAudioHintNow": "Sonst löscht Sokki es nach dem Verarbeiten. Notizen, Zusammenfassung und Transkript bleiben.",
-      "keepAudioHintDays": "Sonst löscht Sokki es nach {{count}} Tagen. Notizen, Zusammenfassung und Transkript bleiben.",
-      "keepAudioKept": "Bleibt, bis du das Meeting löschst."
+      "playStop": "Stopp"
     },
     "phone": {
       "title": "Telefon",

@@ -772,13 +772,16 @@ behind an eval.
   (⌘O, a dropped file) opens it to show the file's progress and text, and
   a dictation search result opens it at that dictation, marked. The window
   never reopens on it. History storage is unchanged.
-- **Keep the audio:** a switch under the meeting's title
-  (`keep_audio` in its record) keeps the audio when `keep_audio_days` would
-  delete it, also while it records. The cleanup (`process::apply_retention`)
-  deletes only `mic.wav` and `system.wav`; notes, summary, transcript and a
-  screen video (`~/Movies/Sokki`) stay, and the switch says so. Settings →
-  "Keep recordings for" sets both `keep_audio_days` and the dictation
-  retention, which deletes old dictations whole (text too).
+- **Recording retention:** Settings → "Keep recordings for" sets both
+  `keep_audio_days` and the dictation retention, which deletes old dictations
+  whole (text too). Audio cleanup (`process::apply_retention`) deletes only
+  `mic.flac` and `system.flac`; notes, summary and transcript stay. Screen
+  videos (`~/Movies/Sokki`) are deleted automatically after
+  `meetings.keep_video_days` (default `90`, `0` keeps them forever) via
+  `video::apply_retention` at startup and after meeting processing; configurable
+  in Settings → Meetings and via `sokki config meetings.keep_video_days`.
+  Existing `keep_audio` flags in `meetings/index.json` remain readable for
+  backwards compatibility, with no per-meeting toggle in the notes UI.
 
 ## Tests
 

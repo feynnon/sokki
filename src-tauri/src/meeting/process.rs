@@ -301,6 +301,8 @@ fn process(
             let _ = std::fs::remove_file(dir.join(f));
         }
     }
+    #[cfg(target_os = "macos")]
+    crate::video::apply_retention(app);
 
     store
         .update(id, |r| {

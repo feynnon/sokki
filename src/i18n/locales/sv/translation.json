@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Ljudet sparas så att ett möte kan bearbetas igen.",
       "keepAudioNone": "Radera när anteckningen är skriven",
       "keepAudioDays": "I {{count}} dagar",
+      "keepVideo": "Behåll skärminspelningar",
+      "keepVideoDescription": "Äldre skärminspelningar raderas automatiskt. Anteckningar, sammanfattning och transkript finns kvar.",
+      "keepVideoDays": "{{count}} dagar",
+      "keepVideoYear": "1 år",
+      "keepVideoForever": "För alltid",
       "aiTitle": "Sammanfattning",
       "aiDescription": "Skriver sammanfattning, beslut och uppgifter.",
       "model": "Språkmodell",
@@ -1321,11 +1326,7 @@
       "citeShow": "Visa i transkriptionen",
       "citeAt": "Sagt vid {{time}}",
       "playFrom": "Lyssna från {{time}}",
-      "playStop": "Stopp",
-      "keepAudio": "Behåll ljudet",
-      "keepAudioHintNow": "Annars raderar Sokki det efter bearbetningen. Anteckningar, sammanfattning och transkript finns kvar.",
-      "keepAudioHintDays": "Annars raderar Sokki det efter {{count}} dagar. Anteckningar, sammanfattning och transkript finns kvar.",
-      "keepAudioKept": "Sparas tills du raderar mötet."
+      "playStop": "Stopp"
     },
     "phone": {
       "title": "Mobil",

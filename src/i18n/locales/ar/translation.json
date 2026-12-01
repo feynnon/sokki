@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "يُحتفَظ بالصوت لتمكين معالجة الاجتماع مرة أخرى.",
       "keepAudioNone": "الحذف بعد كتابة الملاحظة",
       "keepAudioDays": "لمدة {{count}} يوم",
+      "keepVideo": "الاحتفاظ بفيديوهات الشاشة",
+      "keepVideoDescription": "تُحذف فيديوهات الشاشة الأقدم تلقائياً. تبقى الملاحظات والملخص والنص.",
+      "keepVideoDays": "{{count}} يوماً",
+      "keepVideoYear": "سنة واحدة",
+      "keepVideoForever": "للأبد",
       "aiTitle": "الملخص",
       "aiDescription": "يكتب الملخص والقرارات والمهام.",
       "model": "النموذج اللغوي",
@@ -1321,11 +1326,7 @@
       "citeShow": "اعرض في النص",
       "citeAt": "قيل عند {{time}}",
       "playFrom": "استمع من {{time}}",
-      "playStop": "إيقاف",
-      "keepAudio": "احتفظ بالصوت",
-      "keepAudioHintNow": "وإلا يحذفه Sokki بعد المعالجة. تبقى الملاحظات والملخص والنص المفرغ.",
-      "keepAudioHintDays": "وإلا يحذفه Sokki بعد {{count}} يومًا. تبقى الملاحظات والملخص والنص المفرغ.",
-      "keepAudioKept": "يبقى حتى تحذف الاجتماع."
+      "playStop": "إيقاف"
     },
     "phone": {
       "title": "الهاتف",

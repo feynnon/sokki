@@ -41,6 +41,8 @@ pub struct Meetings {
     /// Keep the audio this many days after the note is written (0: delete
     /// right away).
     pub keep_audio_days: u32,
+    /// Keep screen video recordings this many days (0: keep forever).
+    pub keep_video_days: u32,
     /// Record only the call app's own sound instead of everything the
     /// computer plays.
     ///
@@ -79,6 +81,7 @@ impl Default for Meetings {
             footer: true,
             supporter_code: String::new(),
             keep_audio_days: 0,
+            keep_video_days: 90,
             call_app_only: false,
         }
     }
@@ -118,8 +121,8 @@ impl Config {
             cfg.save(path)?;
             return Ok(cfg);
         }
-        let text = std::fs::read_to_string(path)
-            .with_context(|| format!("reading {}", path.display()))?;
+        let text =
+            std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         toml::from_str(&text).with_context(|| format!("{} is not valid", path.display()))
     }
 

@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Zvuk se uchovává, aby šlo schůzku zpracovat znovu.",
       "keepAudioNone": "Smazat po zapsání poznámky",
       "keepAudioDays": "{{count}} dní",
+      "keepVideo": "Uchovávat videa obrazovky",
+      "keepVideoDescription": "Starší videa obrazovky se automaticky smažou. Poznámky, shrnutí a přepis zůstanou.",
+      "keepVideoDays": "{{count}} dní",
+      "keepVideoYear": "1 rok",
+      "keepVideoForever": "Navždy",
       "aiTitle": "Shrnutí",
       "aiDescription": "Píše shrnutí, rozhodnutí a úkoly.",
       "model": "Jazykový model",
@@ -1321,11 +1326,7 @@
       "citeShow": "Zobrazit v přepisu",
       "citeAt": "Řečeno v {{time}}",
       "playFrom": "Přehrát od {{time}}",
-      "playStop": "Zastavit",
-      "keepAudio": "Ponechat zvuk",
-      "keepAudioHintNow": "Jinak ho Sokki po zpracování smaže. Poznámky, shrnutí a přepis zůstanou.",
-      "keepAudioHintDays": "Jinak ho Sokki smaže po {{count}} dnech. Poznámky, shrnutí a přepis zůstanou.",
-      "keepAudioKept": "Zůstane, dokud schůzku nesmažeš."
+      "playStop": "Zastavit"
     },
     "phone": {
       "title": "Telefon",

@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "The audio is kept so a meeting can be processed again.",
       "keepAudioNone": "Delete after the note is written",
       "keepAudioDays": "For {{count}} days",
+      "keepVideo": "Keep screen videos",
+      "keepVideoDescription": "Older screen videos are deleted automatically. Notes, summary and transcript stay.",
+      "keepVideoDays": "{{count}} days",
+      "keepVideoYear": "1 year",
+      "keepVideoForever": "Forever",
       "aiTitle": "Summary",
       "aiDescription": "Writes summary, decisions and tasks.",
       "model": "Language model",
@@ -1321,11 +1326,7 @@
       "citeShow": "Show in transcript",
       "citeAt": "Said at {{time}}",
       "playFrom": "Listen from {{time}}",
-      "playStop": "Stop",
-      "keepAudio": "Keep the audio",
-      "keepAudioHintNow": "Otherwise Sokki deletes it after processing. Notes, summary and transcript stay.",
-      "keepAudioHintDays": "Otherwise Sokki deletes it after {{count}} days. Notes, summary and transcript stay.",
-      "keepAudioKept": "Kept until you delete the meeting."
+      "playStop": "Stop"
     },
     "phone": {
       "title": "Phone",

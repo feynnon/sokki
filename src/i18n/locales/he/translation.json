@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "השמע נשמר כדי שאפשר יהיה לעבד פגישה מחדש.",
       "keepAudioNone": "מחיקה אחרי שהפתק נכתב",
       "keepAudioDays": "למשך {{count}} ימים",
+      "keepVideo": "שמירת סרטוני מסך",
+      "keepVideoDescription": "סרטוני מסך ישנים יותר נמחקים אוטומטית. ההערות, הסיכום והתמליל נשארים.",
+      "keepVideoDays": "{{count}} ימים",
+      "keepVideoYear": "שנה אחת",
+      "keepVideoForever": "לתמיד",
       "aiTitle": "סיכום",
       "aiDescription": "כותב סיכום, החלטות ומשימות.",
       "model": "מודל שפה",
@@ -1321,11 +1326,7 @@
       "citeShow": "הצג בתמלול",
       "citeAt": "נאמר ב-{{time}}",
       "playFrom": "האזנה מ־{{time}}",
-      "playStop": "עצירה",
-      "keepAudio": "לשמור את האודיו",
-      "keepAudioHintNow": "אחרת Sokki מוחקת אותו אחרי העיבוד. ההערות, הסיכום והתמליל נשארים.",
-      "keepAudioHintDays": "אחרת Sokki מוחקת אותו אחרי {{count}} ימים. ההערות, הסיכום והתמליל נשארים.",
-      "keepAudioKept": "נשמרת עד שתמחק את הפגישה."
+      "playStop": "עצירה"
     },
     "phone": {
       "title": "טלפון",

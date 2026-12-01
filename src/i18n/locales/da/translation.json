@@ -1195,6 +1195,11 @@
       "keepAudioDescription": "Lyden gemmes, så et møde kan behandles igen.",
       "keepAudioNone": "Slet, når noten er skrevet",
       "keepAudioDays": "I {{count}} dage",
+      "keepVideo": "Behold skærmvideoer",
+      "keepVideoDescription": "Ældre skærmvideoer slettes automatisk. Noter, referat og transskription bliver.",
+      "keepVideoDays": "{{count}} dage",
+      "keepVideoYear": "1 år",
+      "keepVideoForever": "For altid",
       "aiTitle": "Resumé",
       "aiDescription": "Skriver resumé, beslutninger og opgaver.",
       "model": "Sprogmodel",
@@ -1321,11 +1326,7 @@
       "citeShow": "Vis i transskriptionen",
       "citeAt": "Sagt ved {{time}}",
       "playFrom": "Lyt fra {{time}}",
-      "playStop": "Stop",
-      "keepAudio": "Behold lyden",
-      "keepAudioHintNow": "Ellers sletter Sokki den efter behandlingen. Noter, resumé og transskription bliver.",
-      "keepAudioHintDays": "Ellers sletter Sokki den efter {{count}} dage. Noter, resumé og transskription bliver.",
-      "keepAudioKept": "Gemmes, til du sletter mødet."
+      "playStop": "Stop"
     },
     "phone": {
       "title": "Telefon",

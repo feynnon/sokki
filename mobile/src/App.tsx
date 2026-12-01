@@ -12,6 +12,12 @@ function ticketOf(text: string) {
   return t.includes("#") ? t.slice(t.indexOf("#") + 1) : t;
 }
 
+/** "sokki1:<mac key>:<code>" → its parts, or null. */
+function ticketParts(ticket: string) {
+  const m = ticket.match(/^sokki1:([^:]+):(.+)$/);
+  return m ? { mac: m[1], code: m[2] } : null;
+}
+
 interface Links {
   takeTicket(): string | null;
 }
@@ -92,7 +98,7 @@ import {
 
 type View =
   | { name: "list" }
-  | { name: "setup"; ticket?: string }
+  | { name: "setup"; ticket?: string; opened?: number }
   | { name: "detail"; id: string }
   | { name: "journal" };
 
@@ -234,7 +240,8 @@ export default function App() {
     // A pairing link (sokki.org/p#… or sokki://pair#…) opens pairing with it.
     const fromLink = () => {
       const t = links()?.takeTicket();
-      if (t) setView({ name: "setup", ticket: t });
+      // `opened`: the same link tapped again (after Cancel) asks again.
+      if (t) setView({ name: "setup", ticket: t, opened: Date.now() });
       return !!t;
     };
     (window as unknown as { __sokkiPairLink: unknown }).__sokkiPairLink = fromLink;
@@ -614,7 +621,7 @@ export default function App() {
   if (view.name === "setup") {
     return (
       <Setup
-        key={view.ticket ?? "setup"}
+        key={view.ticket ? `${view.ticket}@${view.opened ?? 0}` : "setup"}
         initial={pairing}
         fromLink={view.ticket}
         onDone={(p) => {
@@ -821,17 +828,29 @@ function Setup({
   const [ticket, setTicket] = useState(fromLink ?? "");
   const [state, setState] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const connect = async (raw: string) => {
+  // A ticket waiting for the person to confirm it. Nothing connects by
+  // itself: a pairing link can come from anyone (security review 26.11.).
+  const [confirming, setConfirming] = useState<string | null>(() => {
+    const t = fromLink ? ticketOf(fromLink) : "";
+    return t.startsWith("sokki1:") ? t : null;
+  });
+  const ask = (raw: string) => {
     const t = ticketOf(raw);
-    if (!t.startsWith("sokki1:")) {
+    if (!ticketParts(t)) {
       setState("Scan the code shown on the Mac, or paste it here.");
       return;
     }
+    setState(null);
+    setConfirming(t);
+  };
+  const connect = async (t: string) => {
     setBusy(true);
     setState("Connecting to your Mac…");
     try {
-      const p = await link.pair(t);
+      // The confirmation page showed the Mac this replaces, if any.
+      const p = await link.pair(t, true);
       setState(`Connected to ${p.name}.`);
+      setConfirming(null);
       onDone(p);
     } catch (e) {
       setState(String(e));
@@ -839,22 +858,62 @@ function Setup({
       setBusy(false);
     }
   };
-  // Opened from a pairing link: connect right away.
-  useEffect(() => {
-    if (fromLink) void connect(fromLink);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   const scanCode = async () => {
     setState(null);
     try {
       const r = await scan({ formats: [Format.QRCode] });
       setTicket(r.content);
-      await connect(r.content);
+      ask(r.content);
     } catch (e) {
       setState(`Scanning didn't work: ${String(e)}. Paste the code instead.`);
     }
   };
+  if (confirming) {
+    const parts = ticketParts(confirming);
+    const replaces = initial && parts && initial.mac !== parts.mac ? initial : null;
+    const cancel = () => {
+      setConfirming(null);
+      setState(null);
+    };
+    return (
+      <main className="page" data-testid="pair-confirm">
+        <header className="top">
+          <Logo />
+          <button className="link" onClick={cancel} disabled={busy}>
+            Cancel
+          </button>
+        </header>
+        <h1>Connect to this Mac?</h1>
+        <p className="muted">
+          {fromLink ? "A link opened Sokki. " : ""}Connect only if your own Mac
+          shows this code (Sokki → Meetings → settings → Phone):
+        </p>
+        <p className="pair-code" data-testid="pair-code">
+          {parts?.code}
+        </p>
+        {replaces && (
+          <p className="pair-warn" data-testid="pair-replaces">
+            You're connected to <b>{replaces.name}</b>. Connecting here
+            replaces it: new recordings and dictation go to the new Mac.
+          </p>
+        )}
+        <div className="grow" />
+        <button
+          className="primary"
+          data-testid="pair-connect"
+          onClick={() => void connect(confirming)}
+          disabled={busy}
+        >
+          {busy ? "Connecting…" : "Connect"}
+        </button>
+        <button className="secondary" onClick={cancel} disabled={busy}>
+          Cancel
+        </button>
+        {state && <p className="muted">{state}</p>}
+      </main>
+    );
+  }
   return (
     <main className="page">
       <header className="top">
@@ -895,7 +954,7 @@ function Setup({
       </label>
       <button
         className="secondary"
-        onClick={() => void connect(ticket)}
+        onClick={() => ask(ticket)}
         disabled={busy || !ticket.trim()}
       >
         {busy ? "Connecting…" : "Connect"}

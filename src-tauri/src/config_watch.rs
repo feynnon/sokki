@@ -106,6 +106,7 @@ fn apply_side_effects(app: &AppHandle, before: &AppSettings, after: &AppSettings
     #[cfg(target_os = "macos")]
     if before.meetings != after.meetings {
         crate::meeting::detect::sync_with_settings(app);
+        crate::meeting::phone_link::sync_with_settings(app);
     }
     if before.keep_what_i_write != after.keep_what_i_write
         || before.journal_excluded_apps != after.journal_excluded_apps

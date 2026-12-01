@@ -35,6 +35,8 @@ const STATE_FILE: &str = "phone_link.json";
 pub(super) const PHONE_TRACK: &str = "mic.phone";
 
 static RUNNING: AtomicBool = AtomicBool::new(false);
+/// The running listener, so switching the setting off can close it.
+static ROUTER: Mutex<Option<sokki_link::iroh::protocol::Router>> = Mutex::new(None);
 /// Serialises read-modify-write of the state file.
 static STATE_LOCK: Mutex<()> = Mutex::new(());
 
@@ -184,9 +186,31 @@ pub fn info(app: &AppHandle) -> PhoneLinkInfo {
     }
 }
 
+/// Starts the link when the setting is on and closes it when it is off, so
+/// a Mac with the phone link switched off takes no connections at all.
+pub fn sync_with_settings(app: &AppHandle) {
+    if enabled(app) {
+        start_if_enabled(app);
+    } else {
+        stop();
+    }
+}
+
+/// Closes the listener, if it runs.
+fn stop() {
+    let router = ROUTER.lock().unwrap_or_else(|e| e.into_inner()).take();
+    RUNNING.store(false, Ordering::SeqCst);
+    if let Some(router) = router {
+        tauri::async_runtime::spawn(async move {
+            match router.shutdown().await {
+                Ok(()) => log::info!("Phone link: switched off, listener closed"),
+                Err(e) => log::warn!("Phone link: closing the listener: {e}"),
+            }
+        });
+    }
+}
+
 /// Starts the link when the setting is on and it isn't running yet.
-/// Turning the setting off makes it refuse every request; the link itself
-/// closes at the next start of the app.
 pub fn start_if_enabled(app: &AppHandle) {
     if !enabled(app) || RUNNING.swap(true, Ordering::SeqCst) {
         return;
@@ -208,9 +232,18 @@ pub fn start_if_enabled(app: &AppHandle) {
         match sokki_link::bind(secret).await {
             Ok(endpoint) => {
                 log::info!("Phone link: reachable as {}", endpoint.id());
-                let router = sokki_link::serve(endpoint, Arc::new(MacHandler { app }));
-                // Runs as long as the app does.
-                std::mem::forget(router);
+                let router = sokki_link::serve(endpoint, Arc::new(MacHandler { app: app.clone() }));
+                let old = ROUTER
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .replace(router);
+                if let Some(old) = old {
+                    let _ = old.shutdown().await;
+                }
+                // Switched off while it was starting.
+                if !enabled(&app) {
+                    stop();
+                }
             }
             Err(e) => {
                 log::error!("Phone link: {e:#}");

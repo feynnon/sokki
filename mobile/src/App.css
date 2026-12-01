@@ -131,3 +131,27 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
 /* The Mac's progress on a recording in the list. */
 .bar { display: block; width: 100%; height: 4px; border-radius: 2px; background: var(--line); overflow: hidden; margin: 4px 0 2px; }
 .bar i { display: block; height: 4px; background: var(--accent); transition: width 0.4s; }
+
+/* Pairing confirmation: the code to compare with the Mac's screen. */
+.pair-code {
+  margin: 0;
+  padding: 14px 0;
+  text-align: center;
+  font-family: ui-monospace, Menlo, monospace;
+  font-size: 24px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  background: #1f2024;
+  border: 1px solid #2c2e33;
+  border-radius: 12px;
+}
+.pair-warn {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 13.5px;
+  color: #f5d08a;
+  background: #3a2a12;
+  border: 1px solid #6b4a14;
+  border-radius: 12px;
+}
+.grow { flex: 1; }

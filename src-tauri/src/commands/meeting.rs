@@ -768,7 +768,7 @@ pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result
     all.meetings = settings;
     crate::settings::write_settings(&app, all);
     meeting::detect::sync_with_settings(&app);
-    meeting::phone_link::start_if_enabled(&app);
+    meeting::phone_link::sync_with_settings(&app);
     Ok(())
 }
 

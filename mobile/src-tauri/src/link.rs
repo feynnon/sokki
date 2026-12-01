@@ -80,15 +80,21 @@ pub fn link_pairing(app: AppHandle) -> Option<Pairing> {
     load_pairing(&app)
 }
 
-/// Pairs with the Mac from its ticket (QR code or pasted text).
+/// Pairs with the Mac from its ticket (QR code or pasted text), only after
+/// the person confirmed it on the phone (`Setup` in App.tsx): a pairing
+/// link from anyone must never re-pair the phone by itself. Replacing a
+/// different paired Mac also needs `replace`, which the page sends only
+/// after it showed that the old Mac gets replaced.
 #[tauri::command]
 pub async fn link_pair(
     app: AppHandle,
     link: State<'_, Link>,
     ticket: String,
     device: String,
+    replace: Option<bool>,
 ) -> Result<Pairing, String> {
     let t = Ticket::parse(&ticket).map_err(|e| e.to_string())?;
+    check_replace(load_pairing(&app).as_ref(), &t, replace.unwrap_or(false))?;
     let ep = endpoint(&app, &link).await?;
     let v = sokki_link::call(
         ep,
@@ -111,6 +117,18 @@ pub async fn link_pair(
     )
     .map_err(|e| e.to_string())?;
     Ok(p)
+}
+
+/// Refuses to swap a paired Mac for another one unless the person
+/// confirmed the replacement.
+fn check_replace(current: Option<&Pairing>, t: &Ticket, replace: bool) -> Result<(), String> {
+    match current {
+        Some(p) if p.mac != t.mac.to_string() && !replace => Err(format!(
+            "This phone is connected to {}. Confirm on the phone to replace it.",
+            p.name
+        )),
+        _ => Ok(()),
+    }
 }
 
 #[tauri::command]
@@ -232,4 +250,36 @@ pub async fn link_live_end(
     total: u64,
 ) -> Result<Value, String> {
     call_live(&app, &link, Request::LiveEnd { id, total }, &[]).await
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ticket() -> Ticket {
+        Ticket {
+            mac: sokki_link::new_secret().public(),
+            code: "QWER-TYUP-ASDF".into(),
+        }
+    }
+
+    #[test]
+    fn replacing_another_mac_needs_confirmation() {
+        let t = ticket();
+        let other = Pairing {
+            mac: sokki_link::new_secret().public().to_string(),
+            name: "Studio Mac".into(),
+        };
+        assert!(check_replace(Some(&other), &t, false)
+            .unwrap_err()
+            .contains("Studio Mac"));
+        assert!(check_replace(Some(&other), &t, true).is_ok());
+        // Not paired yet, or the same Mac again: nothing to replace.
+        assert!(check_replace(None, &t, false).is_ok());
+        let same = Pairing {
+            mac: t.mac.to_string(),
+            name: "Studio Mac".into(),
+        };
+        assert!(check_replace(Some(&same), &t, false).is_ok());
+    }
 }

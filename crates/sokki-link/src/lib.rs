@@ -36,7 +36,13 @@ pub use iroh;
 
 pub const ALPN: &[u8] = b"sokki/link/1";
 const MAX_HEADER: usize = 64 * 1024;
-pub const MAX_BODY: usize = 1024 * 1024 * 1024;
+/// The largest recording `Upload` takes: 18 h at the phone's 32 kbit/s, as
+/// for live meetings (`phone_live::MAX_BYTES` on the Mac).
+pub const MAX_UPLOAD: usize = 256 << 20;
+/// The largest `LivePart` piece (`phone_live::MAX_PIECE` on the Mac).
+pub const MAX_LIVE_PART: usize = 64 << 20;
+/// The largest day of the keyboard's journal.
+pub const MAX_JOURNAL: usize = 32 << 20;
 const MAX_ANSWER: usize = 64 * 1024 * 1024;
 /// How long the phone tries to reach the Mac before saying it is offline.
 pub const CONNECT_TIMEOUT: Duration = Duration::from_secs(20);
@@ -221,6 +227,21 @@ impl std::fmt::Debug for Accept {
     }
 }
 
+/// The largest body a request may carry. Everything but a recording, a
+/// live piece or a journal day comes without one.
+pub fn max_body(request: &Request) -> usize {
+    match request {
+        Request::Upload { .. } => MAX_UPLOAD,
+        Request::LivePart { .. } => MAX_LIVE_PART,
+        Request::Journal { .. } => MAX_JOURNAL,
+        _ => 0,
+    }
+}
+
+const NOT_PAIRED: &str = "This phone isn't paired with this Mac. Pair it again.";
+/// QUIC error code that tells the sender to stop sending a body.
+const REFUSED: u32 = 1;
+
 impl ProtocolHandler for Accept {
     async fn accept(&self, connection: Connection) -> Result<(), AcceptError> {
         let peer = connection.remote_id().to_string();
@@ -231,24 +252,45 @@ impl ProtocolHandler for Accept {
             let request = match read_header(&mut recv).await {
                 Ok(r) => r,
                 Err(e) => {
+                    let _ = recv.stop(REFUSED.into());
                     let answer = json!({ "ok": false, "error": format!("{e:#}") });
                     let _ = send.write_all(answer.to_string().as_bytes()).await;
                     let _ = send.finish();
                     continue;
                 }
             };
+            // Only `Pair` is open to strangers, and it has no body: check
+            // the phone before reading a single byte past the header.
+            if !matches!(request, Request::Pair { .. }) {
+                let (h, p) = (handler.clone(), peer.clone());
+                let paired = tokio::task::spawn_blocking(move || h.is_paired(&p))
+                    .await
+                    .unwrap_or(false);
+                if !paired {
+                    let _ = recv.stop(REFUSED.into());
+                    let answer = if request == Request::Dictate {
+                        format!("{}\n", json!({ "error": NOT_PAIRED }))
+                    } else {
+                        json!({ "ok": false, "error": NOT_PAIRED }).to_string()
+                    };
+                    let _ = send.write_all(answer.as_bytes()).await;
+                    let _ = send.finish();
+                    continue;
+                }
+            }
             if request == Request::Dictate {
                 // Its own task: the phone may dictate again while a final is out.
                 tokio::spawn(dictate_stream(handler, peer, send, recv));
                 continue;
             }
-            let answer = match read_body(&mut recv).await.map(|body| (request, body)) {
+            let limit = max_body(&request);
+            let answer = match read_body(&mut recv, limit)
+                .await
+                .map(|body| (request, body))
+            {
                 Ok((request, body)) => tokio::task::spawn_blocking(move || {
                     let result = match &request {
                         Request::Pair { code, device } => handler.pair(&peer, code, device),
-                        _ if !handler.is_paired(&peer) => {
-                            Err("This phone isn't paired with this Mac. Pair it again.".into())
-                        }
                         _ => handler.handle(&peer, request, body),
                     };
                     match result {
@@ -279,12 +321,7 @@ async fn dictate_stream(
     let (audio_tx, audio_rx) = std::sync::mpsc::channel::<Vec<f32>>();
     let (text_tx, mut text_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
     let line = |v: Value| format!("{v}\n");
-    if !handler.is_paired(&peer) {
-        let err = json!({ "error": "This phone isn't paired with this Mac. Pair it again." });
-        let _ = send.write_all(line(err).as_bytes()).await;
-        let _ = send.finish();
-        return;
-    }
+    // The pairing was checked before this stream was handed over.
     let worker = {
         let text_tx = text_tx.clone();
         tokio::task::spawn_blocking(move || {
@@ -350,12 +387,16 @@ async fn read_header(recv: &mut iroh::endpoint::RecvStream) -> Result<Request> {
     serde_json::from_slice(&header).context("unknown request")
 }
 
-async fn read_body(recv: &mut iroh::endpoint::RecvStream) -> Result<Vec<u8>> {
-    let body = recv
-        .read_to_end(MAX_BODY)
-        .await
-        .map_err(|e| anyhow!("receiving failed: {e}"))?;
-    Ok(body)
+async fn read_body(recv: &mut iroh::endpoint::RecvStream, limit: usize) -> Result<Vec<u8>> {
+    use iroh::endpoint::ReadToEndError;
+    match recv.read_to_end(limit).await {
+        Ok(body) => Ok(body),
+        Err(ReadToEndError::TooLong) => {
+            let _ = recv.stop(REFUSED.into());
+            bail!("The request is too large ({} bytes at most).", limit)
+        }
+        Err(e) => bail!("receiving failed: {e}"),
+    }
 }
 
 /// Serves requests until the returned router is shut down.
@@ -675,6 +716,109 @@ mod tests {
         let err = dictate(&conn, rx, |_| {}).await.unwrap_err();
         assert!(err.to_string().contains("isn't paired"), "{err}");
         router.shutdown().await.unwrap();
+    }
+
+    /// A stranger's request is refused right after its header: the Mac
+    /// answers without waiting for (or reading) the body, and tells the
+    /// sender to stop sending it.
+    #[tokio::test]
+    async fn stranger_refused_before_any_body_is_read() {
+        let mac_ep = local().await;
+        let addr = mac_ep.addr();
+        let router = serve(
+            mac_ep,
+            Arc::new(Mac {
+                paired: Mutex::new(vec![]),
+            }),
+        );
+        let phone = local().await;
+        let conn = connect(&phone, addr).await.unwrap();
+        let (mut send, mut recv) = conn.open_bi().await.unwrap();
+        let header = serde_json::to_vec(&Request::Upload {
+            started_at: "x".into(),
+            mime: "audio/webm".into(),
+        })
+        .unwrap();
+        send.write_all(&(header.len() as u32).to_be_bytes())
+            .await
+            .unwrap();
+        send.write_all(&header).await.unwrap();
+        // The body is never sent and the stream never finished: before the
+        // fix the Mac waited here for up to 1 GB.
+        let answer = tokio::time::timeout(Duration::from_secs(5), recv.read_to_end(4096))
+            .await
+            .expect("the Mac must answer without waiting for the body")
+            .unwrap();
+        let v: Value = serde_json::from_slice(&answer).unwrap();
+        assert_eq!(v["ok"], false);
+        assert!(v["error"].as_str().unwrap().contains("isn't paired"), "{v}");
+        // The Mac asked the phone to stop sending.
+        let stopped = tokio::time::timeout(Duration::from_secs(5), send.stopped())
+            .await
+            .expect("the Mac must stop the body");
+        assert!(matches!(stopped, Ok(Some(_))), "{stopped:?}");
+        router.shutdown().await.unwrap();
+    }
+
+    #[tokio::test]
+    async fn oversize_bodies_are_rejected() {
+        let mac_ep = local().await;
+        let addr = mac_ep.addr();
+        let router = serve(
+            mac_ep,
+            Arc::new(Mac {
+                paired: Mutex::new(vec![]),
+            }),
+        );
+        let phone = local().await;
+        // Pair takes no body, even from a stranger with the right code.
+        let pair = Request::Pair {
+            code: "RIGHT".into(),
+            device: "Pixel".into(),
+        };
+        let err = call_addr(&phone, addr.clone(), &pair, &[0u8; 1024])
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("too large"), "{err}");
+        call_addr(&phone, addr.clone(), &pair, &[]).await.unwrap();
+        // Paired: a request without a body may not carry one.
+        let err = call_addr(&phone, addr.clone(), &Request::Ping, &[1])
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("too large"), "{err}");
+        // A journal day past its cap.
+        let journal = Request::Journal {
+            file: "journal-2026-11-30.jsonl".into(),
+        };
+        let err = call_addr(&phone, addr.clone(), &journal, &vec![b'x'; MAX_JOURNAL + 1])
+            .await
+            .unwrap_err();
+        assert!(err.to_string().contains("too large"), "{err}");
+        // Within the caps everything still works.
+        let v = call_addr(&phone, addr, &Request::Ping, &[]).await.unwrap();
+        assert_eq!(v["pong"], true);
+        router.shutdown().await.unwrap();
+    }
+
+    #[test]
+    fn body_caps() {
+        let up = Request::Upload {
+            started_at: "x".into(),
+            mime: "audio/webm".into(),
+        };
+        assert_eq!(max_body(&up), 256 << 20);
+        let part = Request::LivePart {
+            id: "x".into(),
+            offset: 0,
+        };
+        assert_eq!(max_body(&part), 64 << 20);
+        assert_eq!(max_body(&Request::Ping), 0);
+        assert_eq!(max_body(&Request::Status { id: "x".into() }), 0);
+        let pair = Request::Pair {
+            code: "x".into(),
+            device: "x".into(),
+        };
+        assert_eq!(max_body(&pair), 0);
     }
 
     /// Over the internet: the phone knows only the Mac's key; n0's DNS and

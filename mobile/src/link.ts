@@ -27,8 +27,14 @@ export function deviceName(): string {
   return m?.[1]?.trim() || "Phone";
 }
 
-export const pair = (ticket: string) =>
-  invoke<Pairing>("link_pair", { ticket: ticket.trim(), device: deviceName() });
+/** Pairs with the Mac in `ticket`. Call only after the person confirmed it
+ * (`Setup`); `replace` once they saw that it replaces the paired Mac. */
+export const pair = (ticket: string, replace = false) =>
+  invoke<Pairing>("link_pair", {
+    ticket: ticket.trim(),
+    device: deviceName(),
+    replace,
+  });
 
 export const unpair = () => invoke<void>("link_unpair");
 

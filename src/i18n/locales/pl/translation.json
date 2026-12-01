@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerykańska",
     "wordBritish": "Brytyjska",
     "wordTypoFixed": "Sokki poprawia <x>{{word}}</x> → <b>{{long}}</b> od teraz",
+    "wordJudgedFix": "Nauczono: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Nauczono: <b>{{long}}</b>",
+    "wordJudgedMany": "Nauczone słowa: {{count}}",
+    "wordShow": "Pokaż",
     "wordEnglishSetAmerican": "Od teraz angielski amerykański: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Od teraz angielski brytyjski: <x>{{word}}</x> → <b>{{long}}</b>"
   },

@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerika",
     "wordBritish": "Inggris",
     "wordTypoFixed": "Sokki memperbaiki <x>{{word}}</x> → <b>{{long}}</b> mulai sekarang",
+    "wordJudgedFix": "Dipelajari: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Dipelajari: <b>{{long}}</b>",
+    "wordJudgedMany": "Kata dipelajari: {{count}}",
+    "wordShow": "Lihat",
     "wordEnglishSetAmerican": "Inggris Amerika mulai sekarang: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Inggris Britania mulai sekarang: <x>{{word}}</x> → <b>{{long}}</b>"
   },

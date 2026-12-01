@@ -1112,6 +1112,10 @@
     "wordAmerican": "アメリカ式",
     "wordBritish": "イギリス式",
     "wordTypoFixed": "今後 Sokki は <x>{{word}}</x> → <b>{{long}}</b> に直します",
+    "wordJudgedFix": "学習: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "学習: <b>{{long}}</b>",
+    "wordJudgedMany": "学習した単語: {{count}}",
+    "wordShow": "表示",
     "wordEnglishSetAmerican": "今後はアメリカ英語：<x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "今後はイギリス英語：<x>{{word}}</x> → <b>{{long}}</b>"
   },

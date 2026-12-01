@@ -23,10 +23,19 @@ async function showPill(
     | "typo"
     | "typofix"
     | "english"
-    | "english_set",
+    | "english_set"
+    | "judged_fix"
+    | "judged_add"
+    | "judged_many",
   word: string,
   theme: "dark" | "light" = "dark",
-  more: { long?: string; prefer?: string; lang?: string } = {},
+  more: {
+    long?: string;
+    prefer?: string;
+    lang?: string;
+    fixes?: number;
+    words?: number;
+  } = {},
 ) {
   const { lang = "de", ...rest } = more;
   await open(page, { lang, theme, path: "/src/overlay/index.html" });
@@ -287,6 +296,51 @@ test("after a choice the pill says what happens from now on, with Undo", async (
     "dictionary_remove_typo_fix",
     { typed: "definately" },
   ]);
+});
+
+// After the word judge checked the words of a pause (word_judge.rs): what it learned,
+// with Undo (Robin, 01.12.2026: "Dann kann der User das noch live revoken").
+test("a typo the language model fixed shows with Undo", async ({ page }) => {
+  await showPill(page, "judged_fix", "morgne", "dark", { long: "morgen" });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("TippfehlerGelernt: morgne → morgen");
+  await page.screenshot({ path: `${SHOTS}/15-judged-fix.png` });
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  expect(await calls(page)).toContainEqual([
+    "word_judge_undo_on_pill",
+    { word: "morgne" },
+  ]);
+});
+
+test("a new word the language model kept shows with Edit and Undo", async ({
+  page,
+}) => {
+  await showPill(page, "judged_add", "quorbit", "light", { long: "Quorbit" });
+  const pill = page.getByTestId("word-pill");
+  await expect(pill).toContainText("Neues WortGelernt: Quorbit");
+  await page.screenshot({ path: `${SHOTS}/16-judged-new-word.png` });
+  await page.getByRole("button", { name: "Bearbeiten" }).click();
+  expect(await calls(page)).toContainEqual([
+    "word_judge_edit",
+    { word: "quorbit" },
+  ]);
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  expect(await calls(page)).toContainEqual([
+    "word_judge_undo_on_pill",
+    { word: "quorbit" },
+  ]);
+});
+
+test("several learned words show as a count, Show opens the list", async ({
+  page,
+}) => {
+  await showPill(page, "judged_many", "", "dark", { fixes: 2, words: 1 });
+  await expect(page.getByTestId("word-pill")).toContainText(
+    "Wörter gelernt: 3",
+  );
+  await page.screenshot({ path: `${SHOTS}/17-judged-many.png` });
+  await page.getByRole("button", { name: "Zeigen" }).click();
+  expect((await calls(page)).map((c) => c[0])).toContain("word_judge_show");
 });
 
 test("a bar shows how long the pill stays", async ({ page }) => {

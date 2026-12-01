@@ -1112,6 +1112,10 @@
     "wordAmerican": "Americano",
     "wordBritish": "Britannico",
     "wordTypoFixed": "Sokki corregge <x>{{word}}</x> → <b>{{long}}</b> d'ora in poi",
+    "wordJudgedFix": "Imparato: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Imparato: <b>{{long}}</b>",
+    "wordJudgedMany": "Parole imparate: {{count}}",
+    "wordShow": "Mostra",
     "wordEnglishSetAmerican": "Inglese americano d'ora in poi: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Inglese britannico d'ora in poi: <x>{{word}}</x> → <b>{{long}}</b>"
   },

@@ -37,7 +37,10 @@ interface WordPill {
     | "typo"
     | "typofix"
     | "english"
-    | "english_set";
+    | "english_set"
+    | "judged_fix"
+    | "judged_add"
+    | "judged_many";
   word: string;
   /** offer: Sokki's guess for the long form of a short word; abbrev: the
    * long form just set; typo: the known word one letter away; typofix and
@@ -46,6 +49,9 @@ interface WordPill {
   long?: string | null;
   /** english: the spelling typed more often ("american" | "british"), blue */
   prefer?: string | null;
+  /** judged_many: how many typo fixes and new words one check learned */
+  fixes?: number;
+  words?: number;
 }
 
 /** How long the dictionary pill stays (WORD_HOLD in overlay.rs); its bar runs
@@ -565,6 +571,9 @@ const RecordingOverlay: React.FC = () => {
               wordPill.prefer === "british"
                 ? "overlay.wordEnglishSetBritish"
                 : "overlay.wordEnglishSetAmerican",
+            judged_fix: "overlay.wordJudgedFix",
+            judged_add: "overlay.wordJudgedAdd",
+            judged_many: "overlay.wordJudgedMany",
           } as const
         )[kind];
     // a small tag says which case it is (Robin, 30.11.2026)
@@ -575,7 +584,12 @@ const RecordingOverlay: React.FC = () => {
           ? { text: t("overlay.wordTagTypo"), cls: "wtag typo" }
           : kind === "english"
             ? { text: t("overlay.wordTagEnglish"), cls: "wtag" }
-            : null;
+            : // what the language model decided (word_judge.rs)
+              kind === "judged_fix"
+              ? { text: t("sokki.vocabulary.judgedTypo"), cls: "wtag typo" }
+              : kind === "judged_add"
+                ? { text: t("sokki.vocabulary.judgedNew"), cls: "wtag new" }
+                : null;
     const x = (onClick: () => void) => (
       <button
         className="sx"
@@ -677,6 +691,21 @@ const RecordingOverlay: React.FC = () => {
           {x(() => set("both"))}
         </>
       );
+    } else if (kind === "judged_fix") {
+      // learned by the word judge in the pause (Robin, 01.12.2026: "Dann kann
+      // der User das noch live revoken")
+      buttons = btn(t("overlay.wordUndo"), () =>
+        commands.wordJudgeUndoOnPill(w),
+      );
+    } else if (kind === "judged_add") {
+      buttons = (
+        <>
+          {btn(t("overlay.wordEdit"), () => commands.wordJudgeEdit(w))}
+          {btn(t("overlay.wordUndo"), () => commands.wordJudgeUndoOnPill(w))}
+        </>
+      );
+    } else if (kind === "judged_many") {
+      buttons = btn(t("overlay.wordShow"), () => commands.wordJudgeShow());
     } else {
       const undo =
         kind === "abbrev"
@@ -716,7 +745,11 @@ const RecordingOverlay: React.FC = () => {
               {tag && <span className={tag.cls}>{tag.text}</span>}
               <Trans
                 i18nKey={labelKey}
-                values={{ word: w, long }}
+                values={{
+                  word: w,
+                  long,
+                  count: (wordPill.fixes ?? 0) + (wordPill.words ?? 0),
+                }}
                 components={comps}
               />
             </span>

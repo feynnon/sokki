@@ -91,7 +91,21 @@ evicting older entries. A shared folder sidesteps both.
   `TARGET_DIR` stays `<checkout>/src-tauri/target` and `CARGO_TARGET_DIR`
   stays unset.
 
-## Proposals (not made; `~/.local/bin` and `~/.cargo/config.toml` unchanged)
+## Turned on (2026-12-01)
+
+Robin: "Tu es!" Done in `~/.local/bin` (outside the repo):
+- `build-slot` sets `SOKKI_SHARED_TARGET=1` (and `SOKKI_SHARED_TARGET_DIR`) for jobs whose
+  cwd is a Sokki checkout. It also sets `CARGO_TARGET_DIR` for raw cargo runs of `src-tauri`,
+  not of `crates/*`: `scripts/sokki`, `autocorrect-lab.sh` and `test-empty-meetings.sh` look for
+  their binaries in `crates/*/target`. Skipped: `--priority release`, Android/Gradle,
+  hm-publish, hm-playstore, anything outside Sokki. A job opts out with `SOKKI_SHARED_TARGET=0`.
+- `sokki-reclaim-targets` deletes `~/.cache/sokki-target` whole above 20 GB or after 2 idle
+  days, when no job holds the slot and no file in it is open.
+- Check: `cargo test --lib --no-run` of src-tauri through the queue, hm-nightly first (cold,
+  107 s, 4.9 GB), then the main checkout: 30 s, 18 crates compiled, folder 6.0 GB. A reclaim dry
+  run with the folder aged to 3 days: "would clear … idle 3.3 days"; fresh: kept.
+
+## Proposals (made on 2026-12-01, see above, except 3)
 
 1. **Turn it on for every queued build:** `build-slot` exports
    `SOKKI_SHARED_TARGET=1` and `CARGO_TARGET_DIR=~/.cache/sokki-target` to

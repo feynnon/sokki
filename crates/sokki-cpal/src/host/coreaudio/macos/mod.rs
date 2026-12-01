@@ -519,6 +519,9 @@ mod test {
     }
 
     #[test]
+    // Needs a live audio device and the Screen & System Audio Recording
+    // permission; from a shell it blocks ~9 min, then fails. Run by hand.
+    #[ignore = "needs a real output device and recording permission"]
     fn test_record_output() {
         if std::env::var("CI").is_ok() {
             println!("Skipping test_record_output in CI environment due to permissions");

@@ -98,7 +98,7 @@ import {
 
 type View =
   | { name: "list" }
-  | { name: "setup"; ticket?: string; opened?: number }
+  | { name: "setup"; link?: number }
   | { name: "detail"; id: string }
   | { name: "journal" };
 
@@ -237,11 +237,13 @@ export default function App() {
   const [pairing, setPairing] = useState<link.Pairing | null>(null);
   const [pairingKnown, setPairingKnown] = useState(false);
   useEffect(() => {
-    // A pairing link (sokki.org/p#… or sokki://pair#…) opens pairing with it.
+    // A pairing link (sokki.org/p#… or sokki://pair#…) opens the scan page.
+    // Its code is never used: a link can come from anyone, only a code
+    // scanned from the Mac's own screen pairs (security review 26.11.).
+    // `link`: the time it opened, so tapping it again shows the page again.
     const fromLink = () => {
       const t = links()?.takeTicket();
-      // `opened`: the same link tapped again (after Cancel) asks again.
-      if (t) setView({ name: "setup", ticket: t, opened: Date.now() });
+      if (t) setView({ name: "setup", link: Date.now() });
       return !!t;
     };
     (window as unknown as { __sokkiPairLink: unknown }).__sokkiPairLink = fromLink;
@@ -621,9 +623,9 @@ export default function App() {
   if (view.name === "setup") {
     return (
       <Setup
-        key={view.ticket ? `${view.ticket}@${view.opened ?? 0}` : "setup"}
+        key={view.link ? `link@${view.link}` : "setup"}
         initial={pairing}
-        fromLink={view.ticket}
+        fromLink={!!view.link}
         onDone={(p) => {
           setPairing(p);
           // Recordings made before the Mac was connected go to it now.
@@ -820,37 +822,24 @@ function Setup({
   onCancel,
 }: {
   initial: link.Pairing | null;
-  fromLink?: string;
+  fromLink?: boolean;
   onDone: (p: link.Pairing) => void;
   onUnpair: () => Promise<void>;
   onCancel?: () => void;
 }) {
-  const [ticket, setTicket] = useState(fromLink ?? "");
   const [state, setState] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  // A ticket waiting for the person to confirm it. Nothing connects by
-  // itself: a pairing link can come from anyone (security review 26.11.).
-  const [confirming, setConfirming] = useState<string | null>(() => {
-    const t = fromLink ? ticketOf(fromLink) : "";
-    return t.startsWith("sokki1:") ? t : null;
-  });
-  const ask = (raw: string) => {
-    const t = ticketOf(raw);
-    if (!ticketParts(t)) {
-      setState("Scan the code shown on the Mac, or paste it here.");
-      return;
-    }
-    setState(null);
-    setConfirming(t);
-  };
+  // A scanned code that would replace the paired Mac, waiting for "Replace".
+  const [replacing, setReplacing] = useState<string | null>(null);
+
   const connect = async (t: string) => {
     setBusy(true);
     setState("Connecting to your Mac…");
     try {
-      // The confirmation page showed the Mac this replaces, if any.
+      // Replacing another Mac was asked about first (`replacing`).
       const p = await link.pair(t, true);
       setState(`Connected to ${p.name}.`);
-      setConfirming(null);
+      setReplacing(null);
       onDone(p);
     } catch (e) {
       setState(String(e));
@@ -858,74 +847,94 @@ function Setup({
       setBusy(false);
     }
   };
-
+  // Only a code scanned from the Mac's screen pairs: whoever scans it
+  // stands in front of that Mac. Links and pasted codes never pair
+  // (security review 26.11., Robin picked "scan only" on 1.12.).
+  const scanned = (content: string) => {
+    const t = ticketOf(content);
+    const parts = ticketParts(t);
+    if (!parts) {
+      setState("That isn't a Sokki code. Scan the code shown on the Mac.");
+      return;
+    }
+    setState(null);
+    if (initial && initial.mac !== parts.mac) setReplacing(t);
+    else void connect(t);
+  };
   const scanCode = async () => {
     setState(null);
     try {
       const r = await scan({ formats: [Format.QRCode] });
-      setTicket(r.content);
-      ask(r.content);
+      scanned(r.content);
     } catch (e) {
-      setState(`Scanning didn't work: ${String(e)}. Paste the code instead.`);
+      setState(`Scanning didn't work: ${String(e)}`);
     }
   };
-  if (confirming) {
-    const parts = ticketParts(confirming);
-    const replaces = initial && parts && initial.mac !== parts.mac ? initial : null;
-    const cancel = () => {
-      setConfirming(null);
+  // For automated tests: what the camera would read (the emulator has none).
+  useEffect(() => {
+    (window as unknown as { __sokkiScanned: unknown }).__sokkiScanned = scanned;
+  });
+
+  if (replacing && initial) {
+    const keep = () => {
+      setReplacing(null);
       setState(null);
     };
     return (
-      <main className="page" data-testid="pair-confirm">
+      <main className="page" data-testid="pair-replace">
         <header className="top">
           <Logo />
-          <button className="link" onClick={cancel} disabled={busy}>
+          <button className="link" onClick={keep} disabled={busy}>
             Cancel
           </button>
         </header>
-        <h1>Connect to this Mac?</h1>
+        <h1>Replace {initial.name}?</h1>
         <p className="muted">
-          {fromLink ? "A link opened Sokki. " : ""}Connect only if your own Mac
-          shows this code (Sokki → Meetings → settings → Phone):
+          You scanned the code of another Mac. New recordings and dictation
+          will go there.
         </p>
-        <p className="pair-code" data-testid="pair-code">
-          {parts?.code}
+        <p className="pair-warn">
+          {initial.name} stops getting recordings from this phone.
         </p>
-        {replaces && (
-          <p className="pair-warn" data-testid="pair-replaces">
-            You're connected to <b>{replaces.name}</b>. Connecting here
-            replaces it: new recordings and dictation go to the new Mac.
-          </p>
-        )}
         <div className="grow" />
         <button
           className="primary"
-          data-testid="pair-connect"
-          onClick={() => void connect(confirming)}
+          data-testid="pair-replace-yes"
+          onClick={() => void connect(replacing)}
           disabled={busy}
         >
-          {busy ? "Connecting…" : "Connect"}
+          {busy ? "Connecting…" : "Replace"}
         </button>
-        <button className="secondary" onClick={cancel} disabled={busy}>
-          Cancel
+        <button
+          className="secondary"
+          data-testid="pair-replace-keep"
+          onClick={keep}
+          disabled={busy}
+        >
+          Keep {initial.name}
         </button>
         {state && <p className="muted">{state}</p>}
       </main>
     );
   }
   return (
-    <main className="page">
+    <main className="page" data-testid={fromLink ? "pair-from-link" : "pair-setup"}>
       <header className="top">
         <Logo />
         {onCancel && (
           <button className="link" onClick={onCancel}>
-            {initial ? "Done" : "Skip"}
+            {fromLink ? "Cancel" : initial ? "Done" : "Skip"}
           </button>
         )}
       </header>
-      <h1>Connect to your Mac</h1>
-      {initial && (
+      <h1>{fromLink ? "Scan the code on your Mac" : "Connect to your Mac"}</h1>
+      {fromLink && (
+        <p className="muted">
+          For your safety, Sokki connects only to a code you scan from your own
+          Mac's screen, not from a link.
+        </p>
+      )}
+      {initial && !fromLink && (
         <p className="muted">
           Paired with {initial.name}.{" "}
           <button className="link danger" onClick={() => void onUnpair()}>
@@ -939,25 +948,7 @@ function Setup({
         the Mac just has to be on when you send.
       </p>
       <button className="primary" onClick={() => void scanCode()} disabled={busy}>
-        Scan the code
-      </button>
-      <label className="field">
-        <span>Or paste the code</span>
-        <input
-          id="ticket"
-          autoCapitalize="off"
-          autoCorrect="off"
-          value={ticket}
-          onChange={(e) => setTicket(e.target.value)}
-          placeholder="sokki.org/p#… or sokki1:…"
-        />
-      </label>
-      <button
-        className="secondary"
-        onClick={() => ask(ticket)}
-        disabled={busy || !ticket.trim()}
-      >
-        {busy ? "Connecting…" : "Connect"}
+        {fromLink ? "Open camera" : "Scan the code"}
       </button>
       {state && <p className="muted">{state}</p>}
       <p className="muted small">

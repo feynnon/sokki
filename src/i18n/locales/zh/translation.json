@@ -1112,6 +1112,10 @@
     "wordAmerican": "美式",
     "wordBritish": "英式",
     "wordTypoFixed": "今后 Sokki 会把 <x>{{word}}</x> 改为 <b>{{long}}</b>",
+    "wordJudgedFix": "已学会：<x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "已学会：<b>{{long}}</b>",
+    "wordJudgedMany": "已学会的词：{{count}}",
+    "wordShow": "查看",
     "wordEnglishSetAmerican": "今后使用美式英语：<x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "今后使用英式英语：<x>{{word}}</x> → <b>{{long}}</b>"
   },

@@ -1112,6 +1112,10 @@
     "wordAmerican": "אמריקאית",
     "wordBritish": "בריטית",
     "wordTypoFixed": "מעכשיו Sokki מתקן <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedFix": "נלמד: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "נלמד: <b>{{long}}</b>",
+    "wordJudgedMany": "מילים שנלמדו: {{count}}",
+    "wordShow": "הצג",
     "wordEnglishSetAmerican": "מעכשיו אנגלית אמריקאית: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "מעכשיו אנגלית בריטית: <x>{{word}}</x> → <b>{{long}}</b>"
   },

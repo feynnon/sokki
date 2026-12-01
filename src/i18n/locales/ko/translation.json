@@ -1112,6 +1112,10 @@
     "wordAmerican": "미국식",
     "wordBritish": "영국식",
     "wordTypoFixed": "이제 Sokki가 <x>{{word}}</x> → <b>{{long}}</b>로 고칩니다",
+    "wordJudgedFix": "학습함: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "학습함: <b>{{long}}</b>",
+    "wordJudgedMany": "학습한 단어: {{count}}",
+    "wordShow": "보기",
     "wordEnglishSetAmerican": "이제 미국 영어: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "이제 영국 영어: <x>{{word}}</x> → <b>{{long}}</b>"
   },

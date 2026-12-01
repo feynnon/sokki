@@ -68,3 +68,15 @@ test("nothing learned yet: no card", async ({ page }) => {
     page.getByRole("region", { name: "Beim Tippen gelernt" }),
   ).toHaveCount(0);
 });
+
+test("the list in German, for the canvas", async ({ page }) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "vocabulary",
+    judged: judged(),
+  });
+  const card = page.getByRole("region", { name: "Beim Tippen gelernt" });
+  await expect(card.getByTestId("judged-row")).toHaveCount(3);
+  await page.screenshot({ path: `${SHOTS}/learned-de.png` });
+});

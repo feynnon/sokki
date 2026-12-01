@@ -18,22 +18,40 @@ could pair their phone with the sender's Mac; from then on new recordings
 and keyboard dictation went to that Mac. Scanned and pasted codes also
 connected without a question.
 
-**Now:**
+**Now (Robin picked "scan only", 1.12.):**
 
-- A link, a scan or a pasted code opens a confirmation page, "Connect to
-  this Mac?", with the code to compare with the Mac's screen and, when
-  another Mac is paired, a line that it gets replaced. Nothing contacts the
-  Mac before "Connect". (Version A of four on the canvas; Robin's pick is
-  open.)
+- Only a QR code scanned from the Mac's screen pairs: whoever scans it
+  stands in front of that Mac. A link still opens Sokki, but on a page
+  "Scan the code on your Mac"; its code is never used. Pasting a code is
+  gone.
+- When another Mac is paired, a scan asks "Replace <Mac>?" first, with
+  "Keep <Mac>" as the way out. Nothing contacts the new Mac before
+  "Replace".
 - `link_pair` (phone, Rust) refuses to replace a paired Mac with a
-  different one unless the page passes `replace` after showing that line,
-  so a future page or test hook can't re-pair silently either.
+  different one unless the page passes `replace` after that question, so a
+  future page or test hook can't re-pair silently either.
+- A phone pairs with one Mac; a Mac takes several phones (unchanged).
+
+**Options not taken (canvas, 30.11.–1.12.):**
+
+- A: links, scans and pasted codes open a page "Connect to this Mac?" with
+  the code to compare. Built first, then dropped: the code check relies on
+  people comparing it, and a link still could pair after one tap.
+- B: the same question as a bottom sheet over the app. Same weakness as A.
+- C: type four characters of the code shown on the Mac. Safe, but more
+  work every time; scanning gives the same proof with less effort.
+- Robin's question for later: pairing with a headless home server (no
+  screen). A link or 4 typed characters can't carry the Mac's key (52
+  characters), so the way there is a `sokki pair` command that prints the
+  QR code in the terminal (works over SSH). Needs the phone link in the
+  Linux/CLI host first, which doesn't exist yet. Not part of this change.
 
 **Test:** `mobile/scripts/test-pair-link.sh`, headless emulator (Pixel 7
 image, `-no-window`), two stand-in Macs (`meeting_mac` example). Paired
-with Mac A, a link to Mac B shows the page with B's code and the
-replacement line; after 10 s the phone is still paired with A and Mac B was
-never contacted; Cancel keeps A; Connect pairs with B. Unit test
+with Mac A, a link to Mac B opens the scan page; after 10 s the phone is
+still paired with A and Mac B was never contacted. Scanning B's code (fed
+in through a test hook, the emulator has no camera) asks "Replace?";
+"Keep" keeps A; "Replace" pairs with B. Unit test
 `replacing_another_mac_needs_confirmation` (phone `link.rs`).
 
 ## 2. MEDIUM: up to 1 GB buffered before the pairing check

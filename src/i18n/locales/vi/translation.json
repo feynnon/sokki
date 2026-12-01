@@ -1112,6 +1112,10 @@
     "wordAmerican": "Mỹ",
     "wordBritish": "Anh",
     "wordTypoFixed": "Từ giờ Sokki sửa <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedFix": "Đã học: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Đã học: <b>{{long}}</b>",
+    "wordJudgedMany": "Số từ đã học: {{count}}",
+    "wordShow": "Xem",
     "wordEnglishSetAmerican": "Từ giờ tiếng Anh Mỹ: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Từ giờ tiếng Anh Anh: <x>{{word}}</x> → <b>{{long}}</b>"
   },

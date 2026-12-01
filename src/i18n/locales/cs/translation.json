@@ -1112,6 +1112,10 @@
     "wordAmerican": "Americká",
     "wordBritish": "Britská",
     "wordTypoFixed": "Sokki od teď opravuje <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedFix": "Naučeno: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Naučeno: <b>{{long}}</b>",
+    "wordJudgedMany": "Naučená slova: {{count}}",
+    "wordShow": "Zobrazit",
     "wordEnglishSetAmerican": "Od teď americká angličtina: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Od teď britská angličtina: <x>{{word}}</x> → <b>{{long}}</b>"
   },

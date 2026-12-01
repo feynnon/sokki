@@ -1112,6 +1112,10 @@
     "wordAmerican": "الأمريكية",
     "wordBritish": "البريطانية",
     "wordTypoFixed": "من الآن يصحح Sokki <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedFix": "تعلّم: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "تعلّم: <b>{{long}}</b>",
+    "wordJudgedMany": "كلمات تعلّمها: {{count}}",
+    "wordShow": "عرض",
     "wordEnglishSetAmerican": "من الآن الإنجليزية الأمريكية: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "من الآن الإنجليزية البريطانية: <x>{{word}}</x> → <b>{{long}}</b>"
   },

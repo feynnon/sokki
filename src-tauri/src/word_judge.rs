@@ -13,8 +13,10 @@
 //! - unsure: nothing.
 //!
 //! Each word is judged once (`word_judge.jsonl` in the app data folder: the verdicts, which
-//! words were learned, and the undos; never in Sokki's log). Nothing shows while typing; the
-//! Wörterbuch page lists what Sokki learned, with Undo. Measured on Robin's typing:
+//! words were learned, and the undos; never in Sokki's log). Nothing asks while typing. Once a
+//! check learned something, the dictionary pill says so for a moment, with Undo (Robin,
+//! 01.12.2026: "anzeigen, dass das gelernt wurde … Dann kann der User das noch live
+//! revoken"); the Wörterbuch page lists everything Sokki learned, with Undo. Measured on Robin's typing:
 //! docs/research/llm-word-judge-2026-11.md.
 
 use std::collections::{HashMap, HashSet};
@@ -448,6 +450,7 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
         }
     };
     let mut counts = [0usize; 4];
+    let mut learned: Vec<(String, Action)> = Vec::new();
     let now = chrono::Utc::now().timestamp_millis();
     for w in &batch {
         let Some((verdict, correct)) = got.get(&w.word) else {
@@ -463,6 +466,9 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
             Action::Nothing => 3,
         }] += 1;
         apply(app, &w.word, &a);
+        if a != Action::Nothing {
+            learned.push((w.word.clone(), a.clone()));
+        }
         append(
             app,
             &Judged {
@@ -499,6 +505,47 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
         batch.len() - got.len().min(batch.len())
     );
     let _ = app.emit("word-judge-changed", ());
+    if let Some(pill) = pill_for(&learned) {
+        // not over a dictation, not with the overlay off, not in a test app
+        let shown = crate::overlay::show_word_pill(app, pill);
+        log::info!(
+            "word judge: pill for {} learned, shown: {shown}",
+            learned.len()
+        );
+    }
+}
+
+/// What the dictionary pill shows after a check: one rule as it is, with Undo; several as
+/// counts, with a button to the list. Nothing when it learned nothing.
+fn pill_for(learned: &[(String, Action)]) -> Option<crate::overlay::WordPill> {
+    use crate::overlay::WordPill;
+    Some(match learned {
+        [] => return None,
+        [(typed, Action::Fix { fix })] => WordPill {
+            kind: "judged_fix",
+            word: typed.clone(),
+            long: Some(fix.clone()),
+            ..Default::default()
+        },
+        [(typed, Action::Add { word })] => WordPill {
+            kind: "judged_add",
+            word: typed.clone(),
+            long: Some(word.clone()),
+            ..Default::default()
+        },
+        many => WordPill {
+            kind: "judged_many",
+            fixes: many
+                .iter()
+                .filter(|(_, a)| matches!(a, Action::Fix { .. }))
+                .count() as u32,
+            words: many
+                .iter()
+                .filter(|(_, a)| matches!(a, Action::Add { .. }))
+                .count() as u32,
+            ..Default::default()
+        },
+    })
 }
 
 /// Every rule the phone keyboard should know (`sokki_link::Request::Words`): the user's
@@ -570,6 +617,55 @@ pub fn word_judge_undo(app: AppHandle, word: String) -> Result<(), String> {
     Ok(())
 }
 
+/// The pill's Undo: as on the Wörterbuch page, and the pill goes.
+#[tauri::command]
+#[specta::specta]
+pub fn word_judge_undo_on_pill(app: AppHandle, word: String) -> Result<(), String> {
+    crate::overlay::dismiss_overlay_notice(&app);
+    word_judge_undo(app, word)
+}
+
+/// The pill's "Bearbeiten" on a new word: it leaves the Wörterbuch (not declined), and the
+/// Wörterbuch page opens with it in its field, to write it right and add it again.
+#[tauri::command]
+#[specta::specta]
+pub fn word_judge_edit(app: AppHandle, word: String) -> Result<(), String> {
+    let Some(j) = read_all(&app)
+        .into_iter()
+        .rev()
+        .find(|j| j.word == word && !j.undone)
+    else {
+        return Err("not learned".into());
+    };
+    let Action::Add { word: added } = &j.action else {
+        return Err("not a new word".into());
+    };
+    crate::dictionary::remove_word(&app, added);
+    let added = added.clone();
+    append(
+        &app,
+        &Judged {
+            t: chrono::Utc::now().timestamp_millis(),
+            undone: true,
+            ..j
+        },
+    );
+    let _ = app.emit("word-judge-changed", ());
+    crate::dictionary::dictionary_edit_word(app, added)
+}
+
+/// The pill's "Zeigen" after a check that learned several: the Wörterbuch page, with the list.
+#[tauri::command]
+#[specta::specta]
+pub fn word_judge_show(app: AppHandle) {
+    crate::overlay::dismiss_overlay_notice(&app);
+    let a = app.clone();
+    let _ = app.run_on_main_thread(move || {
+        crate::show_main_window(&a);
+        let _ = a.emit_to("main", "vocabulary-edit", String::new());
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -581,6 +677,39 @@ mod tests {
             app: app.into(),
             from: "mac".into(),
         }
+    }
+
+    #[test]
+    fn the_pill_shows_one_rule_or_counts() {
+        let fix = || {
+            (
+                "morgne".to_string(),
+                Action::Fix {
+                    fix: "morgen".into(),
+                },
+            )
+        };
+        let add = || {
+            (
+                "quorbit".to_string(),
+                Action::Add {
+                    word: "Quorbit".into(),
+                },
+            )
+        };
+        assert!(pill_for(&[]).is_none());
+        let p = pill_for(&[fix()]).unwrap();
+        assert_eq!(
+            (p.kind, p.word.as_str(), p.long.as_deref()),
+            ("judged_fix", "morgne", Some("morgen"))
+        );
+        let p = pill_for(&[add()]).unwrap();
+        assert_eq!(
+            (p.kind, p.word.as_str(), p.long.as_deref()),
+            ("judged_add", "quorbit", Some("Quorbit"))
+        );
+        let p = pill_for(&[fix(), add(), fix()]).unwrap();
+        assert_eq!((p.kind, p.fixes, p.words), ("judged_many", 2, 1));
     }
 
     #[test]

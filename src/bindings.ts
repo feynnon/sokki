@@ -1809,6 +1809,35 @@ async wordJudgeUndo(word: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * The pill's Undo: as on the Wörterbuch page, and the pill goes.
+ */
+async wordJudgeUndoOnPill(word: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("word_judge_undo_on_pill", { word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pill's "Bearbeiten" on a new word: it leaves the Wörterbuch (not declined), and the
+ * Wörterbuch page opens with it in its field, to write it right and add it again.
+ */
+async wordJudgeEdit(word: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("word_judge_edit", { word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The pill's "Zeigen" after a check that learned several: the Wörterbuch page, with the list.
+ */
+async wordJudgeShow() : Promise<void> {
+    await TAURI_INVOKE("word_judge_show");
+},
+/**
  * The common short forms the Wörterbuch page suggests.
  */
 async dictionaryAbbreviationSuggestions() : Promise<Abbreviation[]> {

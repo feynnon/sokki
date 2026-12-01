@@ -6,9 +6,10 @@
 #   build-slot submit --name "link: pair test" -- mobile/scripts/test-pair-link.sh [out-dir]
 #
 # 1. The phone pairs with Mac A.
-# 2. A link to Mac B opens Sokki: the confirmation page shows B's code and
-#    that A gets replaced; the phone stays paired with A, also 10 s later.
-# 3. "Cancel": still A. 4. The link again, "Connect": now B.
+# 2. A link to Mac B opens Sokki on the scan page; the link's code is never
+#    used: the phone stays paired with A, also 10 s later, B never contacted.
+# 3. Scanning B's code (fed in as the camera would) asks "Replace A?";
+#    "Keep" keeps A. 4. Scanning again, "Replace": now B.
 # SKIP_BUILD=1 reuses the installed APK.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -54,36 +55,38 @@ sleep 8
 
 js() { bun scripts/cdp.ts eval "$1"; }
 paired_mac() { js "window.__TAURI_INTERNALS__.invoke('link_pairing').then(p => p ? p.mac : null)" | tr -d '"'; }
-screen() {
-  js "JSON.stringify({confirm: !!document.querySelector('[data-testid=pair-confirm]'), code: document.querySelector('[data-testid=pair-code]')?.textContent ?? null, replaces: !!document.querySelector('[data-testid=pair-replaces]')})"
-}
+screen() { js "document.querySelector('main')?.dataset.testid ?? null" | tr -d '"'; }
 open_link() { adb shell am start -a android.intent.action.VIEW -d "'https://sokki.org/p#$1'" -n "$ACTIVITY" >/dev/null; sleep 6; }
+scan() { js "window.__sokkiScanned('https://sokki.org/p#$1'), true" >/dev/null; sleep 2; }
 fail() { echo "FAIL: $*"; exit 1; }
 
 # 1. Paired with A.
 js "window.__verbatim.pair('$TA').then(p => p.mac)" >/dev/null
 [ "$(paired_mac)" = "$MAC_A" ] || fail "could not pair with Mac A"
 
-# 2. A link to B asks first and changes nothing by itself.
+# 2. A link to B only opens the scan page.
 open_link "$TB"
 S=$(screen); echo "after link: $S"
-echo "$S" | grep -Eq 'confirm[\\"]*:true' || fail "no confirmation page"
-echo "$S" | grep -Eq 'replaces[\\"]*:true' || fail "doesn't say Mac A gets replaced"
-echo "$S" | grep -q 'TESTCODE' || fail "code not shown"
-adb exec-out screencap -p > "$OUT/confirm.png"
+[ "$S" = pair-from-link ] || fail "the link didn't open the scan page ($S)"
+adb exec-out screencap -p > "$OUT/link.png"
 sleep 10
-[ "$(paired_mac)" = "$MAC_A" ] || fail "the link re-paired the phone without confirmation"
-grep -q '^paired' "$OUT/mac-b.log" && fail "Mac B was contacted before confirming"
+[ "$(paired_mac)" = "$MAC_A" ] || fail "the link re-paired the phone"
+grep -q '^paired' "$OUT/mac-b.log" && fail "Mac B was contacted because of a link"
 
-# 3. Cancel keeps A.
-js "[...document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Cancel' && b.className === 'secondary').click(), true" >/dev/null
+# 3. Scanning B asks before replacing A; "Keep" keeps A.
+scan "$TB"
+S=$(screen); echo "after scan: $S"
+[ "$S" = pair-replace ] || fail "scanning another Mac didn't ask before replacing ($S)"
+adb exec-out screencap -p > "$OUT/replace.png"
+js "document.querySelector('[data-testid=pair-replace-keep]').click(), true" >/dev/null
 sleep 2
-[ "$(paired_mac)" = "$MAC_A" ] || fail "Cancel changed the pairing"
+[ "$(paired_mac)" = "$MAC_A" ] || fail "Keep changed the pairing"
+grep -q '^paired' "$OUT/mac-b.log" && fail "Mac B was contacted before Replace"
 
-# 4. Confirmed: B.
-open_link "$TB"
-js "document.querySelector('[data-testid=pair-connect]').click(), true" >/dev/null
+# 4. Replace: B.
+scan "$TB"
+js "document.querySelector('[data-testid=pair-replace-yes]').click(), true" >/dev/null
 for _ in $(seq 40); do [ "$(paired_mac)" = "$MAC_B" ] && break; sleep 1; done
-[ "$(paired_mac)" = "$MAC_B" ] || fail "Connect didn't pair with Mac B"
+[ "$(paired_mac)" = "$MAC_B" ] || fail "Replace didn't pair with Mac B"
 adb exec-out screencap -p > "$OUT/connected.png"
-echo "PASS: a link asks first; Cancel keeps the paired Mac; Connect replaces it ($OUT)"
+echo "PASS: a link never pairs; a scan asks before replacing; Keep keeps, Replace replaces ($OUT)"

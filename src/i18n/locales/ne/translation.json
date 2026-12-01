@@ -1112,6 +1112,10 @@
     "wordAmerican": "अमेरिकी",
     "wordBritish": "बेलायती",
     "wordTypoFixed": "अबदेखि Sokki ले <x>{{word}}</x> → <b>{{long}}</b> सच्याउँछ",
+    "wordJudgedFix": "सिकियो: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "सिकियो: <b>{{long}}</b>",
+    "wordJudgedMany": "सिकिएका शब्द: {{count}}",
+    "wordShow": "देखाउनुहोस्",
     "wordEnglishSetAmerican": "अबदेखि अमेरिकी अङ्ग्रेजी: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "अबदेखि बेलायती अङ्ग्रेजी: <x>{{word}}</x> → <b>{{long}}</b>"
   },

@@ -198,17 +198,22 @@
         "main-window/prompt-auto-off-de.png"
       ]
     },
+    "Wortrichter-Gelernt.dc.html": {
+      "title": "Wörterbuch: Beim Tippen gelernt",
+      "caption": "Was das Sprachmodell nach Tipp-Pausen gelernt hat, Neuestes zuerst, je mit Rückgängig (erfundene Wörter)",
+      "shots": ["word-judge/learned-de.png"]
+    },
     "Wort-2-Pille.dc.html": {
       "title": "Wort-Pille beim Tippen",
-      "intro": "Nach einem Wort, das Sokki zum zweiten Mal getippt sieht und das der Mac nicht kennt: neues Wort (mit Bearbeiten), möglicher Tippfehler (bekanntes Wort zuerst), Amerikanisch oder Britisch (einmal, Amerikanisch zuerst), danach was ab jetzt gilt; hinzugefügt, Abkürzung. Unten läuft die Zeit ab. Echte Größe.",
+      "intro": "Nach einer Tipp-Pause prüft das Sprachmodell unbekannte Wörter; die Pille zeigt, was es gelernt hat: ein Tippfehler (Rückgängig), ein neues Wort (Bearbeiten, Rückgängig), mehrere (Zeigen öffnet die Liste im Wörterbuch). Dazu: Amerikanisch oder Britisch (einmal, Amerikanisch zuerst) und was ab jetzt gilt; hinzugefügt, Abkürzung. Unten läuft die Zeit ab. Echte Größe.",
       "shots": [
-        "word-pill/10-new-word.png",
-        "word-pill/11-typo.png",
+        "word-pill/15-judged-fix.png",
+        "word-pill/16-judged-new-word.png",
+        "word-pill/17-judged-many.png",
         "word-pill/12-english.png",
         "word-pill/14-typo-fixed.png",
         "word-pill/13-english-set.png",
         "word-pill/2-added-light.png",
-        "word-pill/5-abbrev-offer.png",
         "word-pill/7-abbrev-set.png"
       ]
     },

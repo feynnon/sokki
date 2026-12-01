@@ -769,6 +769,9 @@ pub fn show_overlay_notice(app_handle: &AppHandle, notice: &Notice) {
 /// typed, `long` the known word one letter away), `typofix` (`word` is written
 /// `long` from now on), `english` (which English to write: `word` American,
 /// `long` British) and `english_set` (`word` is written `long` from now on).
+/// After the word judge (`word_judge.rs`): `judged_fix` (`word` typed is written
+/// `long` from now on), `judged_add` (`word` typed, `long` now in the Wörterbuch)
+/// and `judged_many` (counts in `fixes` and `words`).
 #[derive(Clone, Default, serde::Serialize)]
 pub struct WordPill {
     pub kind: &'static str,
@@ -779,6 +782,10 @@ pub struct WordPill {
     /// `english`: the spelling typed more often, "american" or "british" (blue,
     /// ⌃⌥W); `english_set`: the one just set
     pub prefer: Option<&'static str>,
+    /// `judged_many`: how many typo fixes and new words one check of the word judge
+    /// learned (`word_judge.rs`)
+    pub fixes: u32,
+    pub words: u32,
 }
 
 /// Shows the dictionary pill where the dictation pill sits, for [`WORD_HOLD`].

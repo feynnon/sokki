@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerikaans",
     "wordBritish": "Brits",
     "wordTypoFixed": "Sokki verbetert <x>{{word}}</x> → <b>{{long}}</b> voortaan",
+    "wordJudgedFix": "Geleerd: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Geleerd: <b>{{long}}</b>",
+    "wordJudgedMany": "Geleerde woorden: {{count}}",
+    "wordShow": "Tonen",
     "wordEnglishSetAmerican": "Voortaan Amerikaans Engels: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Voortaan Brits Engels: <x>{{word}}</x> → <b>{{long}}</b>"
   },

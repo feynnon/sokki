@@ -1112,6 +1112,10 @@
     "wordAmerican": "Americà",
     "wordBritish": "Britànic",
     "wordTypoFixed": "Sokki corregeix <x>{{word}}</x> → <b>{{long}}</b> a partir d'ara",
+    "wordJudgedFix": "Après: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Après: <b>{{long}}</b>",
+    "wordJudgedMany": "Paraules apreses: {{count}}",
+    "wordShow": "Mostra",
     "wordEnglishSetAmerican": "Anglès americà a partir d'ara: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Anglès britànic a partir d'ara: <x>{{word}}</x> → <b>{{long}}</b>"
   },

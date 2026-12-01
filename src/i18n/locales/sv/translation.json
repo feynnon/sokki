@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerikansk",
     "wordBritish": "Brittisk",
     "wordTypoFixed": "Sokki rättar <x>{{word}}</x> → <b>{{long}}</b> från och med nu",
+    "wordJudgedFix": "Inlärt: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Inlärt: <b>{{long}}</b>",
+    "wordJudgedMany": "Inlärda ord: {{count}}",
+    "wordShow": "Visa",
     "wordEnglishSetAmerican": "Amerikansk engelska från och med nu: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Brittisk engelska från och med nu: <x>{{word}}</x> → <b>{{long}}</b>"
   },

@@ -413,6 +413,7 @@ fn ask_english(app: &AppHandle, us: &str, gb: &str, (us_n, gb_n): (u32, u32)) {
             word: us.to_string(),
             long: Some(gb.to_string()),
             prefer: Some(prefer),
+            ..Default::default()
         },
     );
     if shown {
@@ -459,6 +460,7 @@ fn set_english(app: &AppHandle, to: Option<EnglishSpelling>, us: &str, gb: &str)
                     word: if british { us } else { gb }.to_string(),
                     long: Some(if british { gb } else { us }.to_string()),
                     prefer: Some(if british { "british" } else { "american" }),
+                    ..Default::default()
                 },
             );
         }

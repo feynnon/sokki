@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerikansk",
     "wordBritish": "Britisk",
     "wordTypoFixed": "Sokki retter <x>{{word}}</x> → <b>{{long}}</b> fremover",
+    "wordJudgedFix": "Lært: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Lært: <b>{{long}}</b>",
+    "wordJudgedMany": "Lærte ord: {{count}}",
+    "wordShow": "Vis",
     "wordEnglishSetAmerican": "Amerikansk engelsk fremover: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Britisk engelsk fremover: <x>{{word}}</x> → <b>{{long}}</b>"
   },

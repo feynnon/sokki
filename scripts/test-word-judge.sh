@@ -128,6 +128,8 @@ check "case-only, known and Wörterbuch words never reach the judge" \
   '! grep -qE "\"word\":\"(interesse|Haus|Brannwick)\"" "$J"'
 check "the CLI ran without tools, MCP or settings" \
   'grep "You check words" "$FAKE_CLI_LOG" | head -1 | grep -q -- "--tools  --strict-mcp-config --setting-sources "'
+check "the pill gets what was learned (hidden in a test app)" \
+  'since | grep -q "word judge: pill for 3 learned, shown: false"'
 check "the log counts, names no word" \
   'since | grep -q "word judge: 4 words in 3 paragraphs judged" && ! since | grep -qE "morgne|Quorbitzel|Abstimmugn|Zelvanno|interesse"'
 

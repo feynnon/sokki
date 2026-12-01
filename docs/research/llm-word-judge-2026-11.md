@@ -158,9 +158,9 @@ brings the 15 down to 11. Not usable as a judge.
 
 ## How it works (built 30 Nov 2026)
 
-- **Nothing live.** A word typed key by key that autocorrect leaves (`Outcome::Typed`, now with
+- **Nothing asks.** A word typed key by key that autocorrect leaves (`Outcome::Typed`, now with
   its paragraph, up to 400 characters before the word) and no dictionary knows waits in a queue.
-  No pill.
+  No pill asks about it.
 - **Batching.** When the user pauses (no new flagged word for 30 s; 120 s with a model on the Mac,
   which loads for each batch), at most 40 waiting words go out, at the latest after 10 minutes
   of continuous typing. Words of one paragraph go in one call (a later word's paragraph that
@@ -173,6 +173,13 @@ brings the 15 down to 11. Not usable as a judge.
 - **Rules.** Typo or misspelling → `typo_fixes` (autocorrect writes it out like an abbreviation;
   Backspace right after keeps the typed word once). New word → Wörterbuch (also taught to the
   Mac's spell checker). Unsure → nothing.
+- **Right after a check** (since 1 Dec 2026, Robin: "anzeigen, dass das gelernt wurde, sobald
+  das LLM das learning eingetragen hat? Dann kann der User das noch live revoken"): the
+  dictionary pill shows what the check learned, 5 s, standing still under the mouse. One typo
+  fix: "Gelernt: morgne → morgen", Undo. One new word: "Gelernt: Quorbit", Edit (out of the
+  Wörterbuch, the page opens with the word in its field) and Undo. Several: "Wörter gelernt: 3",
+  Show (the Wörterbuch list). Not over a dictation, not with the overlay off. Nothing on the
+  phone yet.
 - **Afterwards.** The Wörterbuch page lists what Sokki learned, newest first, with Undo. Undo of
   a typo fix puts the typed word into the Wörterbuch (it was right); Undo of a new word takes it
   out and never learns it again.
@@ -185,6 +192,13 @@ brings the 15 down to 11. Not usable as a judge.
   words. Without a paired Mac nothing leaves the phone.
 
 ## Designs (canvas, page "Offen", 30 Nov 2026)
+
+Decided 1 Dec 2026: **B** with the list from A. Robin asked for the pill after each check ("Könnte
+ich mir cool vorstellen"), which is B; its list is A's card, built on 30 Nov. Changed from the
+drawn B: one learned rule shows itself on the pill with its own Undo (live revoke per rule), and
+several show as a count with Show only, no Undo for all (an Undo of a typo fix puts the typed
+word into the Wörterbuch, wrong for the rest of a batch). C and D were dropped: C waits a week,
+D shows nothing at the moment Robin wants to see it.
 
 Four versions of what the user sees afterwards; all: nothing while typing.
 - A "Gelernt-Liste": a card "Learned while you typed" on the Wörterbuch page, each rule with
@@ -199,7 +213,8 @@ Four versions of what the user sees afterwards; all: nothing while typing.
 
 - Rust: `word_judge.rs` (sections, parsing, actions, guard), `dictionary.rs` (case flip),
   `crates/sokki-autocorrect/tests/typing.rs` `a_typed_word_comes_with_its_paragraph`.
-- Playwright: `tests/word-judge.spec.ts` (the list, Undo), and the existing `word-pill`,
+- Playwright: `tests/word-judge.spec.ts` (the list, Undo), `tests/word-pill.spec.ts` (the
+  pill after a check: one fix, one new word, several), and the existing `word-pill`,
   `spelling`, `abbreviations` specs.
 - Test app, end to end without a keyboard: `scripts/test-word-judge.sh` (made-up words through
   the test-only `word_typed` socket request, a fake Claude Code CLI, the rules checked in the

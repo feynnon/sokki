@@ -1112,6 +1112,10 @@
     "wordAmerican": "Американски",
     "wordBritish": "Британски",
     "wordTypoFixed": "Sokki вече поправя <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedFix": "Научено: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Научено: <b>{{long}}</b>",
+    "wordJudgedMany": "Научени думи: {{count}}",
+    "wordShow": "Покажи",
     "wordEnglishSetAmerican": "Вече американски английски: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Вече британски английски: <x>{{word}}</x> → <b>{{long}}</b>"
   },

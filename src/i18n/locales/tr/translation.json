@@ -1112,6 +1112,10 @@
     "wordAmerican": "Amerikan",
     "wordBritish": "İngiliz",
     "wordTypoFixed": "Sokki artık <x>{{word}}</x> → <b>{{long}}</b> düzeltiyor",
+    "wordJudgedFix": "Öğrenildi: <x>{{word}}</x> → <b>{{long}}</b>",
+    "wordJudgedAdd": "Öğrenildi: <b>{{long}}</b>",
+    "wordJudgedMany": "Öğrenilen kelime: {{count}}",
+    "wordShow": "Göster",
     "wordEnglishSetAmerican": "Artık Amerikan İngilizcesi: <x>{{word}}</x> → <b>{{long}}</b>",
     "wordEnglishSetBritish": "Artık İngiliz İngilizcesi: <x>{{word}}</x> → <b>{{long}}</b>"
   },

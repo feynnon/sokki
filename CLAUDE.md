@@ -66,8 +66,10 @@ the file in the same commit.
 
 ## Test it yourself
 
-Test every change yourself, end to end in the installed app, before asking
-Robin to try it. Robin: "We really need you to be able to test everything
+Test every change yourself, end to end, before asking Robin to try it: in
+Sokki Test (test mode, off-screen window) or the fake app
+(`tests/fake-app.ts`). The installed app comes only after the release manager
+has installed the release. Robin: "We really need you to be able to test everything
 yourself … This makes everything soooo much faster." When a change can't be
 tested without a person yet, first build what's missing (a test mode, a CLI
 command, a log line, a fixture), then test.

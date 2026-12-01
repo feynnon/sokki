@@ -3790,7 +3790,7 @@ available: boolean; connected: boolean;
 team: string | null }
 export type PhoneLinkInfo = { enabled: boolean; running: boolean; 
 /**
- * "sokki1:<this Mac's key>:<code>": what the phone scans or pastes.
+ * "sokki1:<this Mac's key>:<code>": what the phone scans.
  */
 ticket: string; 
 /**

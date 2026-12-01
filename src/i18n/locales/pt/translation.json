@@ -1143,6 +1143,12 @@
     "reprocess": "Processar de novo",
     "tryAgain": "Tentar novamente",
     "delete": "Excluir reunião e áudio",
+    "deleteBlocked": {
+      "recording": "Pare a gravação primeiro",
+      "processing": "Possível quando o processamento terminar"
+    },
+    "deleteFailed": "Não foi possível excluir",
+    "rowMenu": "Ações",
     "stage": {
       "waiting": "Aguardando processamento…",
       "diarizing": "Identificando falantes…",
@@ -1327,9 +1333,7 @@
       "enable": "Aceitar gravações do meu celular",
       "enableDescription": "Direto e criptografado, de qualquer rede. Nada fica armazenado no meio do caminho: se este Mac estiver desligado, a gravação fica no celular até você enviá-la de novo.",
       "pair": "Parear um celular",
-      "pairDescription": "No app Sokki do seu celular, escaneie este código. Ou copie-o e cole-o lá.",
-      "copy": "Copiar código",
-      "copied": "Copiado",
+      "pairDescription": "No app Sokki do seu celular, escaneie este código.",
       "code": "Código de pareamento",
       "codeDescription": "Um novo código impede que novos celulares sejam pareados com o antigo. Os celulares pareados continuam funcionando.",
       "renew": "Novo código",
@@ -1488,7 +1492,8 @@
       "startRecording": "Iniciar gravação",
       "hint": "Se iniciares uma gravação aqui, a nota torna-se uma reunião; as tuas linhas ficam no topo.",
       "emptyNotes": "Ainda sem notas. «+ Nota» começa uma.",
-      "placeholder": "Começa a escrever."
+      "placeholder": "Começa a escrever.",
+      "delete": "Excluir nota"
     },
     "fixWord": {
       "fix": "Corrigir",

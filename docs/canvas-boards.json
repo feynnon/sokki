@@ -101,6 +101,11 @@
       "title": "Notizen in Ordnern",
       "shots": ["note-folders/alle-de.png"]
     },
+    "Notizen-Rechtsklick.dc.html": {
+      "title": "Rechtsklick auf ein Meeting",
+      "caption": "Rechtsklick auf eine Zeile (Meeting oder Notiz): „Meeting und Audio löschen“ bzw. „Notiz löschen“, sofort, wie im „…“-Menü; ist die Zeile offen, öffnet sich die darunter. Während Aufnahme oder Verarbeitung ausgegraut, mit Grund",
+      "shots": ["row-menu/menu-de.png"]
+    },
     "S-Diktate.dc.html": {
       "title": "Diktate (nach „Datei transkribieren“ oder einem Suchtreffer)",
       "shots": ["main-window/a2-diktate-menue.png"],
@@ -137,6 +142,11 @@
       "title": "Meeting-Einstellungen",
       "caption": "Meeting-Einstellungen (Zahnrad), ganze Seite: Aufnahme starten, Kalender, Notizen, Sokki-Zeile, Zusammenfassung, Notizen per Mail, Telefon",
       "shots": ["canvas/S-Meeting-Einstellungen.png"]
+    },
+    "S-Telefon-koppeln.dc.html": {
+      "title": "Telefon koppeln",
+      "caption": "Meeting-Einstellungen › Telefon, eingeschaltet: QR-Code zum Scannen mit der Sokki-App, Kopplungscode, „Neuer Code“, gekoppelte Telefone. Kein Kopieren/Einfügen mehr (nur Scannen koppelt, seit 9e05f879)",
+      "shots": ["main-window/s-telefon-koppeln.png"]
     },
     "S-Namen-aus-dem-Call.dc.html": {
       "title": "Namen aus dem Call",

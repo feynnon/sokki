@@ -32,7 +32,7 @@ import {
 } from "@/bindings";
 import { usePressAway } from "@/hooks/usePressAway";
 import { useSettings } from "@/hooks/useSettings";
-import { useMeetingStore } from "@/stores/meetingStore";
+import { deleteBlock, useMeetingStore } from "@/stores/meetingStore";
 import { copyToClipboard } from "../history/clipboard";
 import { ErrorBoundary } from "../../ErrorBoundary";
 
@@ -977,7 +977,7 @@ export const ReaderToolbar: React.FC<{
                 {t("meetings.reprocess")}
               </button>
             )}
-            {record.status.kind !== "recording" && (
+            {!deleteBlock(record) && (
               <button
                 type="button"
                 role="menuitem"
@@ -985,10 +985,10 @@ export const ReaderToolbar: React.FC<{
                 onClick={() => {
                   setMenu(false);
                   // Gone from the list at once; the files follow.
-                  useMeetingStore.setState((s) => ({
-                    meetings: s.meetings.filter((m) => m.id !== record.id),
-                  }));
-                  void commands.deleteMeeting(record.id).then(onDeleted);
+                  void useMeetingStore
+                    .getState()
+                    .remove(record.id)
+                    .then(onDeleted);
                 }}
               >
                 <Trash2 width={16} height={16} />

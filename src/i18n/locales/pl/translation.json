@@ -1143,6 +1143,12 @@
     "reprocess": "Przetwórz ponownie",
     "tryAgain": "Spróbuj ponownie",
     "delete": "Usuń spotkanie i nagranie",
+    "deleteBlocked": {
+      "recording": "Najpierw zatrzymaj nagrywanie",
+      "processing": "Możliwe po zakończeniu przetwarzania"
+    },
+    "deleteFailed": "Nie udało się usunąć",
+    "rowMenu": "Akcje",
     "stage": {
       "waiting": "Czeka na przetworzenie…",
       "diarizing": "Rozpoznawanie mówców…",
@@ -1327,9 +1333,7 @@
       "enable": "Przyjmuj nagrania z mojego telefonu",
       "enableDescription": "Bezpośrednio i szyfrowane, z każdej sieci. Nic nie jest przechowywane po drodze: jeśli ten Mac jest wyłączony, nagranie zostaje na telefonie, dopóki nie wyślesz go ponownie.",
       "pair": "Sparuj telefon",
-      "pairDescription": "Zeskanuj ten kod w aplikacji Sokki na telefonie. Albo skopiuj go i wklej tam.",
-      "copy": "Kopiuj kod",
-      "copied": "Skopiowano",
+      "pairDescription": "Zeskanuj ten kod w aplikacji Sokki na telefonie.",
       "code": "Kod parowania",
       "codeDescription": "Nowy kod uniemożliwia parowanie nowych telefonów starym kodem. Sparowane telefony działają dalej.",
       "renew": "Nowy kod",
@@ -1488,7 +1492,8 @@
       "startRecording": "Zacznij nagrywać",
       "hint": "Zacznij tu nagrywanie, a notatka stanie się spotkaniem; twoje linijki zostaną na górze.",
       "emptyNotes": "Brak notatek. „+ Notatka” zaczyna nową.",
-      "placeholder": "Zacznij pisać."
+      "placeholder": "Zacznij pisać.",
+      "delete": "Usuń notatkę"
     },
     "fixWord": {
       "fix": "Popraw",

@@ -1143,6 +1143,12 @@
     "reprocess": "Xử lý lại",
     "tryAgain": "Thử lại",
     "delete": "Xóa cuộc họp và âm thanh",
+    "deleteBlocked": {
+      "recording": "Hãy dừng ghi âm trước",
+      "processing": "Có thể sau khi xử lý xong"
+    },
+    "deleteFailed": "Không thể xóa",
+    "rowMenu": "Thao tác",
     "stage": {
       "waiting": "Đang chờ xử lý…",
       "diarizing": "Đang tìm người nói…",
@@ -1327,9 +1333,7 @@
       "enable": "Nhận bản ghi từ điện thoại của tôi",
       "enableDescription": "Trực tiếp và được mã hóa, từ mọi mạng. Không lưu ở đâu giữa chừng: nếu Mac này tắt, bản ghi vẫn ở trên điện thoại cho đến khi bạn gửi lại.",
       "pair": "Ghép nối điện thoại",
-      "pairDescription": "Trong ứng dụng Sokki trên điện thoại, hãy quét mã này. Hoặc sao chép rồi dán vào đó.",
-      "copy": "Sao chép mã",
-      "copied": "Đã sao chép",
+      "pairDescription": "Trong ứng dụng Sokki trên điện thoại, hãy quét mã này.",
       "code": "Mã ghép nối",
       "codeDescription": "Mã mới sẽ chặn điện thoại mới ghép nối bằng mã cũ. Điện thoại đã ghép nối vẫn hoạt động.",
       "renew": "Mã mới",
@@ -1488,7 +1492,8 @@
       "startRecording": "Bắt đầu ghi",
       "hint": "Bắt đầu ghi ở đây thì ghi chú thành cuộc họp; các dòng của bạn vẫn ở trên cùng.",
       "emptyNotes": "Chưa có ghi chú. “+ Ghi chú” để tạo.",
-      "placeholder": "Bắt đầu gõ."
+      "placeholder": "Bắt đầu gõ.",
+      "delete": "Xóa ghi chú"
     },
     "fixWord": {
       "fix": "Sửa",

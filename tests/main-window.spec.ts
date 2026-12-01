@@ -174,6 +174,64 @@ test.describe("main window", () => {
     await expect(page.getByText("Notizordner")).toBeVisible();
   });
 
+  test("Phone: pairing only by scanning the code, no copy button", async ({
+    page,
+  }) => {
+    // A made-up QR-like pattern; the real one comes from Rust.
+    const cells: string[] = [];
+    for (let y = 0; y < 25; y++)
+      for (let x = 0; x < 25; x++) {
+        const finder = (cx: number, cy: number) =>
+          x >= cx && x < cx + 7 && y >= cy && y < cy + 7
+            ? Math.max(Math.abs(x - cx - 3), Math.abs(y - cy - 3)) !== 2
+            : null;
+        const f = finder(0, 0) ?? finder(18, 0) ?? finder(0, 18);
+        if (f ?? (x * 7 + y * 13 + x * y) % 3 === 0)
+          cells.push(`<rect x="${x}" y="${y}" width="1" height="1"/>`);
+      }
+    const qr_svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 27 27">${cells.join("")}</svg>`;
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      section: "meetings",
+      meetingSettings: { phone_link_enabled: true },
+      extra: {
+        get_phone_link_info: {
+          enabled: true,
+          running: true,
+          ticket: "sokki1:examplekey:4821",
+          qr_svg,
+          code: "4821",
+          phones: [
+            {
+              id: "p1",
+              name: "Pixel 9",
+              paired_at: "2026-11-28T10:00:00Z",
+            },
+          ],
+        },
+      },
+    });
+    await page.getByRole("button", { name: "Meeting-Einstellungen" }).click();
+    const pair = page.getByText("Telefon koppeln", { exact: true });
+    await pair.scrollIntoViewIfNeeded();
+    await expect(
+      page.getByText("Scanne diesen Code in der Sokki-App auf deinem Telefon."),
+    ).toBeVisible();
+    await expect(page.getByText(/kopiere|einfügen/i)).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Code kopieren" }),
+    ).toHaveCount(0);
+    await expect(
+      page.getByRole("button", { name: "Neuer Code" }),
+    ).toBeVisible();
+    await page
+      .getByText("Telefon", { exact: true })
+      .first()
+      .scrollIntoViewIfNeeded();
+    await shot(page, "s-telefon-koppeln");
+  });
+
   test("the start menu opens upward with two items", async ({ page }) => {
     await open(page, { lang: "de", theme: "dark", section: "history" });
     await expect(page.getByRole("heading", { name: "Diktate" })).toBeVisible();

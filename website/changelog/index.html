@@ -22,18 +22,679 @@ Sokki</a>
 <p class="eyebrow">Changelog</p>
 <h1 class="display">What changed.</h1>
 
-<h2 class="title">0.2.0</h2>
-<p class="caption">18 Nov 2026</p>
+<h2 class="title" id="v0.2.91">0.2.91</h2>
+<p class="caption">1 Dec 2026</p>
 <ul>
-<li><strong>Verbatim is now Sokki.</strong> Settings, meetings and permissions stay.</li>
-<li><strong>Fewer phantom speakers.</strong> On laptop calls the mic’s echo of the other side is removed before speaker detection. 3 speakers became the correct 2.</li>
-<li><strong>Your data.</strong> Your own recordings stay on your Mac. Two choices, both off: Help improve Sokki, and Support Sokki &amp; Open Source.</li>
+<li>Learning words and typos while you type now needs Claude Code, Codex or a cloud model: measured on real typing, the built-in model changed too many real words. With the built-in model, unknown words are simply left as typed.</li>
 </ul>
 
-<h2 class="title">0.1.0</h2>
+<h2 class="title" id="v0.2.90">0.2.90</h2>
+<p class="caption">1 Dec 2026</p>
+<ul>
+<li>Sokki remembers its window: size and position stay across restarts and updates. The first window is larger (about 80 % of the screen, up to 1600×1000).</li>
+</ul>
+
+<h2 class="title" id="v0.2.89">0.2.89</h2>
+<p class="caption">1 Dec 2026</p>
+<ul>
+<li>Sokki learns from your typing without asking: words autocorrect left alone go to the language model you picked for summaries after a typing pause. A typo becomes a fix Sokki applies from then on, a new word goes into your vocabulary, and the Vocabulary page lists what it learned, with Undo. Behind "Learn words and typos while typing" (off by default).</li>
+<li>The phone keyboard sends such words to your paired Mac and gets the same rules back.</li>
+</ul>
+
+<h2 class="title" id="v0.2.88">0.2.88</h2>
+<p class="caption">1 Dec 2026</p>
+<ul>
+<li>Phone link security: the Mac checks that a phone is paired before it reads anything a phone sends, caps every request size, and stops listening as soon as you switch the phone link off. On the phone, a pairing link or code now asks before it connects.</li>
+</ul>
+
+<h2 class="title" id="v0.2.87">0.2.87</h2>
+<p class="caption">1 Dec 2026</p>
+<ul>
+<li>Search by meaning: Search now finds the right meeting even when you use other words than were said. Sokki downloads a small search model once (EmbeddingGemma, 334 MB, Gemma Terms of Use) and indexes your meetings on this Mac in the background, pausing during meetings.</li>
+<li>Word search ranks the passages that contain more of your words first.</li>
+<li>Fixed: a model download exactly as large as its limit failed.</li>
+</ul>
+
+<h2 class="title" id="v0.2.86">0.2.86</h2>
+<p class="caption">1 Dec 2026</p>
+<ul>
+<li>Better contrast everywhere: the word pill’s blue button, shortcut chips on buttons, grey text and warning colours now read clearly in light and dark mode (at least 4.5:1, checked automatically).</li>
+<li>Coach: the Gottman markers carry Gottman’s name, and the tip names his antidote.</li>
+</ul>
+
+<h2 class="title" id="v0.2.85">0.2.85</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>The README links to the demo video on sokki.org.</li>
+</ul>
+
+<h2 class="title" id="v0.2.84">0.2.84</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Anything that goes away by itself now stands still while your mouse is on it, and its countdown picks up where it stopped when you move away: the word pill and its Undo, the questions top right, the reminder, notices and toasts.</li>
+<li>A 45-second demo video on sokki.org and in the README.</li>
+<li>The quote card of a cited summary point uses the right quotation marks in every language.</li>
+</ul>
+
+<h2 class="title" id="v0.2.83">0.2.83</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>New README and sokki.org: everything you say and type, on your Mac. Local, free, open source.</li>
+</ul>
+
+<h2 class="title" id="v0.2.82">0.2.82</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Autocorrect leaves addresses alone: words inside domains, email addresses and file names (peec.ai, example.com, notes.md, https://…) are no longer fixed or offered for your vocabulary.</li>
+</ul>
+
+<h2 class="title" id="v0.2.81">0.2.81</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Coach: the privacy line now names who reads your transcripts when you use a cloud or CLI model (Anthropic, OpenAI, OpenRouter). With the built-in model it still says they stay on this Mac.</li>
+</ul>
+
+<h2 class="title" id="v0.2.80">0.2.80</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Autocorrect now fixes letter swaps that are so common on the web they looked like real words, such as "nciht" → "nicht" and "teh" → "the".</li>
+</ul>
+
+<h2 class="title" id="v0.2.79">0.2.79</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>New: Coach. Sokki shows recurring patterns from your meetings, with quotes: where you pull tasks to yourself, where you ask good questions, and how it goes with individual people. It runs in the background with your summary model, never during a recording, and stays on this Mac unless you picked a cloud model. Turn it off in Settings › Meetings.</li>
+<li><code>sokki meeting ask APP</code> asks the "record this call?" question from the command line (macOS).</li>
+</ul>
+
+<h2 class="title" id="v0.2.78">0.2.78</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Every question top right is now one row in the same style as the meeting reminder: the call prompt, "call ended" and auto-start. A bar counts down (it pauses under the mouse), and ⌥M answers the row on screen.</li>
+<li>After a meeting with no speech, the pill says so and nothing is saved.</li>
+</ul>
+
+<h2 class="title" id="v0.2.77">0.2.77</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Backspacing into your own typo no longer saves it as a word. A word you restore after an autocorrection is kept only once you finish it as it is, and a word one letter away from a known word is asked about instead of saved.</li>
+<li>Notes by mail look the part: with Gmail, the notes go out as a designed HTML mail next to the plain text, with Sokki’s icon, no remote images or tracking, and the transcript attached.</li>
+</ul>
+
+<h2 class="title" id="v0.2.76">0.2.76</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Setup has a calendar step: it shows the reminder you get a minute before a meeting, then connects your Mac calendar (Google Calendar once Google has reviewed Sokki). "Later" skips it.</li>
+</ul>
+
+<h2 class="title" id="v0.2.75">0.2.75</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>The word pill now tells a typo from a new word: "Typo?" offers the known word first, and Sokki fixes that typo from then on. Typed a word both the American and the British way? Sokki asks once which you want. Every pill shows its 5-second countdown.</li>
+<li>The Vocabulary page has an English spelling setting (American, British or both) and lists the typos you repeat.</li>
+</ul>
+
+<h2 class="title" id="v0.2.74">0.2.74</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Fix a misheard word right where you read it: select or right-click it in a meeting’s summary or transcript, then "Correct" (⌘E). Sokki fixes it in this meeting, optionally in your other meetings, and adds it to your vocabulary so future meetings get it right. ⌘Z undoes it.</li>
+</ul>
+
+<h2 class="title" id="v0.2.73">0.2.73</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>British spellings (artefact, optimising) are no longer offered as new words for your vocabulary.</li>
+</ul>
+
+<h2 class="title" id="v0.2.72">0.2.72</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Meeting notes can come from Claude Code or Codex, if one is installed and signed in on this Mac (Models › Language model, or during setup). Your transcript then goes to that provider; the built-in model stays the default and takes over when the CLI fails.</li>
+</ul>
+
+<h2 class="title" id="v0.2.71">0.2.71</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Speakers: you no longer show up several times on the Speakers page, and each person’s meeting count counts every meeting once.</li>
+</ul>
+
+<h2 class="title" id="v0.2.70">0.2.70</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>"No speaker" in the speaker card: mark a voice that isn’t a person (echo, music, a TV) and it leaves the transcript. ⌫ does it from the keyboard, and Undo brings it back.</li>
+</ul>
+
+<h2 class="title" id="v0.2.69">0.2.69</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Echo from your Mac’s speakers no longer shows up as an extra speaker in a call.</li>
+<li>Naming a speaker with a name already in the meeting merges the two.</li>
+</ul>
+
+<h2 class="title" id="v0.2.68">0.2.68</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>A calmer sidebar: "Dictations" is no longer a tab. Find a dictation with search (⌘K); transcribing a file (⌘O) still shows its text.</li>
+</ul>
+
+<h2 class="title" id="v0.2.67">0.2.67</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>When a call ends, a slim card says "Call ended · Sokki stops in 4 s" over a draining bar, with "Stop" and "Keep recording".</li>
+</ul>
+
+<h2 class="title" id="v0.2.66">0.2.66</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Sokki sees a call end within a second and stops the recording 4 seconds later, with a countdown. One click on "Keep recording" keeps it going.</li>
+</ul>
+
+<h2 class="title" id="v0.2.65">0.2.65</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Search, at the top of the sidebar or with ⌘K: find what was said in meetings, notes and dictations, filter by person and time, and follow one topic across meetings to its decision.</li>
+<li>Keep one meeting’s recording for good, with a switch on the meeting.</li>
+</ul>
+
+<h2 class="title" id="v0.2.64">0.2.64</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>A call’s recording stops within seconds of the call ending, instead of running on for about 40 seconds.</li>
+</ul>
+
+<h2 class="title" id="v0.2.63">0.2.63</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Automatic meeting start keeps listening: if the microphone stalls, Sokki reopens it within seconds instead of going deaf until morning.</li>
+</ul>
+
+<h2 class="title" id="v0.2.62">0.2.62</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>The cursor shows a pointing hand over everything you can click on the pills.</li>
+</ul>
+
+<h2 class="title" id="v0.2.61">0.2.61</h2>
+<p class="caption">30 Nov 2026</p>
+<ul>
+<li>Meeting reminders work again: Sokki no longer runs out of calendar connections, so it sees your next call reliably.</li>
+</ul>
+
+<h2 class="title" id="v0.2.60">0.2.60</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Notes: the sidebar has Notes with the folders All, Meetings and Notes only. "+ Note" writes a note without a recording; its first line is the title.</li>
+<li>Start a recording from a note, and the meeting keeps the lines you already typed.</li>
+<li>Hooks: a thrown-away auto-started meeting fires meeting.deleted.</li>
+</ul>
+
+<h2 class="title" id="v0.2.59">0.2.59</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Meetings whose calendar event is gone still know their guests, from the saved guest list.</li>
+</ul>
+
+<h2 class="title" id="v0.2.58">0.2.58</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Speakers page: one name is one person again, and each meeting is counted once.</li>
+</ul>
+
+<h2 class="title" id="v0.2.57">0.2.57</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Older meetings get speaker names from known voices and the guest list. Every changed meeting is backed up first.</li>
+<li>Each meeting keeps its calendar event.</li>
+<li>Tasks get due dates: <code>sokki tasks --due-by 7d</code>.</li>
+</ul>
+
+<h2 class="title" id="v0.2.56">0.2.56</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Hooks can now run when a meeting or dictation starts.</li>
+<li>Sokki is fully translated in all 25 languages.</li>
+</ul>
+
+<h2 class="title" id="v0.2.55">0.2.55</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Phone meetings: the note is ready about 10 seconds sooner, because the summary model loads while you record.</li>
+</ul>
+
+<h2 class="title" id="v0.2.54">0.2.54</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Autocorrect keeps up with fast typing: it no longer misses typos when you type quickly.</li>
+<li><code>sokki sql</code>: a new <code>meeting_people</code> view lists the speakers of each meeting.</li>
+</ul>
+
+<h2 class="title" id="v0.2.53">0.2.53</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Speaker names and the Sent list are translated into all languages.</li>
+</ul>
+
+<h2 class="title" id="v0.2.52">0.2.52</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>The meeting reminder can record your screen too: the right half of its button joins and records with the screen.</li>
+<li>Speaker tests and design notes.</li>
+</ul>
+
+<h2 class="title" id="v0.2.51">0.2.51</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Meeting reminder: one minute before a calendar meeting, a small row appears. One click starts recording and opens the Zoom, Meet or Teams link.</li>
+<li>Speakers: type a name with suggestions from people you know, merge with one click, and undo it. A voice that sounds like someone else is merged but not learned.</li>
+<li>Sent: see who got the notes, and send them to people you named later.</li>
+<li>The transcript comes along as a .txt attachment.</li>
+<li>Setup is translated into all languages.</li>
+</ul>
+
+<h2 class="title" id="v0.2.50">0.2.50</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Slack huddles are found again right after Slack starts a new log, so the huddle summary gets posted.</li>
+</ul>
+
+<h2 class="title" id="v0.2.49">0.2.49</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Dictionary: an Add ↩ button next to both fields.</li>
+<li>The word pill’s key hints match the rest of Sokki.</li>
+</ul>
+
+<h2 class="title" id="v0.2.48">0.2.48</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>The word pill has Edit … (⌃⌥E): it opens the dictionary with the word ready to correct before you add it.</li>
+</ul>
+
+<h2 class="title" id="v0.2.47">0.2.47</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Abbreviations: type "eig" and Sokki writes "eigentlich" after a space or punctuation, capitals included. Backspace right after brings the short form back.</li>
+<li>The word pill can save a word as an abbreviation.</li>
+<li>Dictionary has an Abbreviations section and imports your macOS text replacements.</li>
+</ul>
+
+<h2 class="title" id="v0.2.46">0.2.46</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Fixing a typed word no longer removes the line break below it.</li>
+<li>The word pill stays 5 seconds, and stays open while your mouse is over it.</li>
+<li>Words you turn down aren’t offered again.</li>
+</ul>
+
+<h2 class="title" id="v0.2.45">0.2.45</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Empty meetings leave the list by themselves. A meeting with almost no speech saves no note, its audio goes to the Trash, and Sokki says "No speech, nothing saved."</li>
+<li>On first start, older empty meetings go to the Trash too. Meetings you named yourself stay.</li>
+<li>New: <code>sokki meeting delete ID</code> deletes a meeting from the command line.</li>
+</ul>
+
+<h2 class="title" id="v0.2.44">0.2.44</h2>
+<p class="caption">29 Nov 2026</p>
+<ul>
+<li>Add word to dictionary now offers a word only the second time you type it, so one-off spellings stay out.</li>
+<li>Shift slips like "LEsbar" are never offered.</li>
+</ul>
+
+<h2 class="title" id="v0.2.43">0.2.43</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Every point of a summary shows when it was said.</strong> Hover for the quote, listen from there, or click to jump into the transcript. Older notes get it too.</li>
+<li><strong>Summaries are more reliable.</strong> Sokki now writes each point from the lines that say it.</li>
+</ul>
+
+<h2 class="title" id="v0.2.42">0.2.42</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Fewer red underlines (try it out).</strong> Sokki can offer a word you typed and macOS underlined for the dictionary: a small pill asks, ⌃⌥W adds it. Off by default; turn it on with <code>sokki config autocorrect_add_words true</code>.</li>
+</ul>
+
+<h2 class="title" id="v0.2.41">0.2.41</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong><code>sokki ask</code> works out of the box.</strong> It uses Sokki’s built-in model; Ollama is no longer needed.</li>
+<li><strong>sokki.org reads well for AI agents,</strong> with llms.txt and a facts page.</li>
+</ul>
+
+<h2 class="title" id="v0.2.40">0.2.40</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Autocorrect keeps up when you type fast.</strong> In Chrome and Electron apps, a letter typed while Sokki fixed a word could land in the wrong place. Sokki now holds your keys for a few milliseconds during the fix and types them right after.</li>
+</ul>
+
+<h2 class="title" id="v0.2.39">0.2.39</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Your data, plain and open.</strong> The <code>sokki</code> command reads everything Sokki keeps, with no access setting in between. New: <code>sokki sql</code> runs read-only SQL on your meetings, tasks, decisions and notes, and <code>sokki db path</code> shows where the database is.</li>
+</ul>
+
+<h2 class="title" id="v0.2.38">0.2.38</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Hooks run without approval.</strong> On the Mac they run apart from Sokki and never get its microphone or Accessibility access.</li>
+<li><strong>Autocorrect keeps more of what you type.</strong></li>
+</ul>
+
+<h2 class="title" id="v0.2.37">0.2.37</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>One person, one name.</strong> Speakers who appeared under two names are joined into one, across all your meetings. Sokki keeps a backup first.</li>
+<li><strong>Email addresses are shown</strong> in the speaker list and on speaker chips.</li>
+</ul>
+
+<h2 class="title" id="v0.2.36">0.2.36</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Typing is not a meeting.</strong> A browser that holds the microphone but plays nothing no longer counts as a call, so Sokki stops asking while you just type.</li>
+</ul>
+
+<h2 class="title" id="v0.2.35">0.2.35</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>The call window shows who’s asking.</strong> Sokki’s icon and name now sit on top, and the title names the app: "Call in Zoom".</li>
+<li><strong>Autocorrect keeps every word,</strong> even when an app shows a key late or one key deletes a word.</li>
+</ul>
+
+<h2 class="title" id="v0.2.34">0.2.34</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Screen recordings are about 70 times smaller.</strong> "Meeting with screen" now records at up to 1080p and 2 frames a second, encoded while you record: around 0.4 MB a minute instead of 26.</li>
+<li><strong>Screen videos now have sound.</strong> They were silent before.</li>
+</ul>
+
+<h2 class="title" id="v0.2.33">0.2.33</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Sokki asks for every call.</strong> The "Record this call?" prompt appeared only for the first call after launch; now it shows for each one.</li>
+<li><strong>A recording ends with its call.</strong> Start recording during a call, and when the call ends Sokki asks whether to keep going. No answer, and it stops by itself.</li>
+</ul>
+
+<h2 class="title" id="v0.2.32">0.2.32</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Speakers keep their email addresses.</strong> An address you type in the speaker card is saved, and it’s there next time.</li>
+</ul>
+
+<h2 class="title" id="v0.2.31">0.2.31</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Summaries reach the huddle thread again.</strong> Connect Slack once in Settings › Meetings. A recording that’s already running picks up a huddle that starts later, too.</li>
+<li><strong>Live notes open at the latest line.</strong> A meeting in progress shows its newest words and follows along. Scroll up to read back; "Jump to latest" takes you down again.</li>
+<li><strong>The recording pill opens your meeting.</strong> Click it to see the live notes; drag it to move it.</li>
+<li><strong>No more meetings out of nowhere.</strong> Typing umlauts on a U.S. layout could trigger the meeting shortcut, Option+M. It now fires only when you press it on its own.</li>
+<li><strong>One data folder for the command line and hooks.</strong></li>
+</ul>
+
+<h2 class="title" id="v0.2.30">0.2.30</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Search everything from the command line.</strong> The <code>sokki</code> command now ships inside the app: <code>sokki search</code>, <code>get</code>, <code>meetings</code>, <code>tasks</code>, <code>decisions</code> and <code>people</code> find anything you said or typed, in a local index on your Mac. Other tools and agents can read it only if you turn on access. See CLI.md.</li>
+<li><strong>Hooks can write back.</strong> <code>sokki note append</code> and <code>sokki item add</code> let your hooks add to notes.</li>
+</ul>
+
+<h2 class="title" id="v0.2.29">0.2.29</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Hooks.</strong> Run your own commands when a meeting note is ready, speakers are named, a dictation is done, your notes are saved, or on a schedule. Write them in <code>~/.config/sokki/hooks.toml</code>; each runs only after you allow it once with <code>sokki hooks allow</code>, never during a recording. See HOOKS.md.</li>
+<li><strong>Safer phone link.</strong> Live phone meetings have size and rate limits on the Mac.</li>
+</ul>
+
+<h2 class="title" id="v0.2.28">0.2.28</h2>
+<p class="caption">27 Nov 2026</p>
+<ul>
+<li><strong>Phone meetings arrive while you record.</strong> With the Sokki app on Android paired to your Mac, the Mac transcribes the meeting as it happens: the transcript is ready seconds after you stop, the note shortly after. Older phones keep working as before.</li>
+</ul>
+
+<h2 class="title" id="v0.2.27">0.2.27</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Naming a speaker in a busy meeting.</strong> When the speaker chips wrap to a second row, the naming card now opens right under the chip you clicked.</li>
+</ul>
+
+<h2 class="title" id="v0.2.26">0.2.26</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Autocorrect fixes typos in your own words.</strong> Names and terms from your Vocabulary now count as fixes too.</li>
+<li><strong>Fewer missed typos</strong> in editors that add or drop spaces at the end of a field, like the Claude app.</li>
+<li><strong>Phone dictation gets its text faster.</strong> Through your Mac, the full text is in the field within a second of stopping; the cleaned version replaces the end in place.</li>
+</ul>
+
+<h2 class="title" id="v0.2.25">0.2.25</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Your own notes.</strong> During a meeting, type notes next to the live transcript. Afterwards Sokki fills them in from the conversation; see them on their own, combined, or next to the summary and transcript.</li>
+<li><strong>A cleaner note toolbar.</strong> Copy buttons with icons; "Send to everyone" stands out.</li>
+</ul>
+
+<h2 class="title" id="v0.2.24">0.2.24</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>How meetings start, in one place.</strong> Settings › Meetings opens with "Starting a recording": ask during calls, and record conversations by themselves. Below, your last three automatic starts and what became of each.</li>
+</ul>
+
+<h2 class="title" id="v0.2.23">0.2.23</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Phone dictations come out clean.</strong> Dictating on your Android phone through your Mac now gets the same cleanup and layout as on the Mac, live while you speak. Done one to three seconds after you stop.</li>
+</ul>
+
+<h2 class="title" id="v0.2.22">0.2.22</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Auto start waits for a real conversation.</strong> It listens in for the first minute, in memory only, and shows a meeting only once the talk goes on. Short exchanges are dropped; a meeting under two minutes is deleted when it stops.</li>
+<li><strong>Every setting from the command line.</strong> <code>sokki config</code> lists and changes any setting, with type checks. Details in CLI.md.</li>
+</ul>
+
+<h2 class="title" id="v0.2.21">0.2.21</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Phone dictation through your Mac holds steady.</strong> A busy Mac is no longer taken for a gone one: on a Pixel, text is done about half a second after you stop.</li>
+<li><strong>Autocorrect respects your Vocabulary.</strong> Words you added are never changed.</li>
+<li><strong>Learned words stay clean.</strong> A typo of a word you already have is no longer learned as a new word.</li>
+</ul>
+
+<h2 class="title" id="v0.2.20">0.2.20</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Meetings start by themselves.</strong> When you talk with someone in the room, Sokki starts taking notes and stops after two minutes of quiet. It only starts when it hears your own voice, never during calls, dictation or while sound plays, and keeps nothing until a meeting starts. Turn it off with the switch on its card. Until Sokki knows your voice, it doesn’t listen.</li>
+</ul>
+
+<h2 class="title" id="v0.2.19">0.2.19</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>The right number of speakers.</strong> Sokki joins voices that belong to the same person and recognises you by your voice, so notes no longer list one person twice.</li>
+<li><strong>Your phone dictates through your Mac.</strong> With the Sokki keyboard on Android and your Mac paired, dictation runs on the Mac’s larger model: first words in under a second, more accurate. Without the Mac, the phone dictates on its own as before.</li>
+<li><strong>Autocorrect keeps up with fast typing,</strong> in apps like T3 Code too.</li>
+<li><strong>What "Keep what I write" saves</strong> now opens right in its setting: "What gets saved? ›".</li>
+</ul>
+
+<h2 class="title" id="v0.2.18">0.2.18</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Dictations appear instantly.</strong> When you stop, your text is in the field right away; Sokki then tidies the end in place. A small pill shows while it’s cleaning. While you speak, words not yet cleaned are dimmed.</li>
+<li><strong>Learns your words, on by default.</strong> Sokki adds names and terms you type to your Vocabulary, on your Mac only, never from dictation or pasted text. Turn it off in Settings › Developer mode.</li>
+<li><strong>Autocorrect knows your keyboard.</strong> It uses your Mac’s layout for nearby-key typos, fixes more long words, and no longer loses a word you corrected with Backspace.</li>
+</ul>
+
+<h2 class="title" id="v0.2.17">0.2.17</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Notes go only to the people who were there.</strong> After a meeting, Sokki sends the summary to the speakers you named, using their address from the invite or their profile. Invitees who didn’t speak get nothing, and in-person meetings without an invite work too. This also fixes a bug where notes could reach the wrong people when colleagues’ calendars were visible on your Mac.</li>
+<li><strong>Clean dictations, on by default.</strong> A local model tidies each dictation while you speak; cleaned sentences replace the raw words in the live panel. Turn it off in Settings › Dictation. Macs with 8 GB keep pasting the raw text.</li>
+<li><strong>Faster meeting notes.</strong> Sokki loads the summary model during a meeting when there’s memory to spare, so the summary is ready about 4 seconds sooner.</li>
+<li><strong>Better typo fixes.</strong> Autocorrect now fixes the first word of a message, words you correct with Backspace, and long German compounds it used to change by a letter.</li>
+</ul>
+
+<h2 class="title" id="v0.2.16">0.2.16</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Keep what I write, on by default.</strong> Sokki now keeps the text you type on your Mac, never from password fields or terminals. Nothing leaves your Mac. See it, or delete all of it, in Settings › Developer mode. Learning words from it stays off for now.</li>
+<li><strong>Voices: asked once, at the end.</strong> Naming a speaker is one click; click a speaker to pick a suggestion or type a name, then press Enter. Once everyone has a name, Sokki asks once which voices to recognise from now on; nothing is kept unless you tick it.</li>
+<li><strong>Better typo fixes in English.</strong> Autocorrect no longer gives English words German capitals ("option" and "these" stay lower case), about half as many wrong capitals as before.</li>
+<li><strong>A list of fixes.</strong> Sokki keeps a short local list of the words it fixed and the fixes you undid, so it can get better. Only the word and its fix; it stays on your Mac.</li>
+</ul>
+
+<h2 class="title" id="v0.2.15">0.2.15</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Typo fixes in Chrome.</strong> Fixing typos as you type now works in Chrome too, in plain fields, text boxes and rich editors.</li>
+<li><strong>Names from the call.</strong> In Google Meet and Zoom, Sokki reads who is speaking and puts their names in the transcript and summary. In Meet it turns on Meet’s captions to do so. On by default; turn it off in Settings › Meetings.</li>
+<li><strong>A new summary model.</strong> Gemma 4 now writes the summaries and cleans up dictations: one 5.1 GB model instead of two. Sokki downloads it in the background and removes the old 5.7 GB model once Gemma is ready.</li>
+<li><strong>Clean-up you can watch.</strong> With "Clean up dictations" on, cleaned sentences appear in the live panel while you speak.</li>
+</ul>
+
+<h2 class="title" id="v0.2.14">0.2.14</h2>
+<p class="caption">26 Nov 2026</p>
+<ul>
+<li><strong>Speakers get names.</strong> A new Speakers page lists the voices from your meetings; play a line, name the person, and Sokki uses the name in every note and summary. Notes suggest names from the meeting’s guest list. Sokki keeps a voice only after you confirm the person agreed.</li>
+<li><strong>Notes go to everyone.</strong> After each meeting, Sokki sends the summary and tasks (never the transcript) to the people invited in your calendar. On by default; turn it off in Settings › Meetings.</li>
+<li><strong>"Sokki hears no speech."</strong> If your microphone or the call stays silent for 40 seconds, the recording bar tells you, with a switch to another microphone.</li>
+<li><strong>Learns your words.</strong> Optional developer mode "Keep what I write" lets Sokki learn names and terms you type, on your Mac only. Learned words show in Vocabulary, and dictation uses them.</li>
+<li><strong>Deleting what you shared</strong> now always completes; large shares finish within a few days.</li>
+</ul>
+
+<h2 class="title" id="v0.2.13">0.2.13</h2>
+<p class="caption">25 Nov 2026</p>
+<ul>
+<li><strong>Notarised by Apple.</strong> Sokki now opens without the malware warning. The new signature means macOS asks once more for Microphone and Accessibility after this update. If Sokki keeps waiting for Accessibility, remove Sokki from the list in System Settings › Privacy &amp; Security › Accessibility with –, then add it again with +.</li>
+<li><strong>Meetings by day.</strong> The list shows one heading per day with its date. A meeting where nobody spoke is no longer saved.</li>
+<li><strong>Call audio recovers by itself.</strong> If the other side of a call goes silent in the recording, Sokki rebuilds its capture within seconds. If that doesn’t help, the recording bar says "Sokki hears nothing from {app}".</li>
+<li><strong>Meetings start with ⌥M</strong> instead of ⌥⇧M, unless you picked your own shortcut. On German and most European keyboards ⌥M types "µ"; while Sokki runs, ⌥M starts a meeting instead (change it in Settings).</li>
+<li><strong>Send the notes to everyone.</strong> One click sends a meeting’s notes to its attendees from your own Mail account. Sokki finds them in your calendar. Off until you use it.</li>
+<li><strong>Notice in the meeting chat.</strong> Sokki can post a line in the call’s chat that it takes notes; anyone can write "stop". Off by default: Settings › Meetings.</li>
+<li><strong>Notes for your meetings in setup.</strong> Setup offers the summary model and a two-minute sample meeting.</li>
+<li><strong>Fix typos as you type.</strong> Sokki corrects typos in any app, in German and English, with the same model as its phone keyboard. Off by default: Settings › Typing.</li>
+<li><strong>Clean up dictations.</strong> A local model can tidy each dictation before it’s pasted. Off by default: Settings › Dictation.</li>
+<li><strong>A line at the end of summaries.</strong> Every summary ends with "Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org". Supporters can switch it off with their code; if you had the old footer switched off, it comes back.</li>
+<li><strong>Help improve Sokki</strong> now also shares which features you use, setup steps, speed and crashes, if you turned it on. Never text, never audio. Details: sokki.org/privacy.</li>
+</ul>
+
+<h2 class="title" id="v0.2.12">0.2.12</h2>
+<p class="caption">24 Nov 2026</p>
+<ul>
+<li><strong>Meetings get names.</strong> When the summary is done, the meeting is named after what it was about. Until then it reads like "Google Meet, 10:00". Click a name to change it; Sokki never overwrites yours.</li>
+<li><strong>Date first in the list.</strong> Each meeting shows date, time, app and length, and who spoke.</li>
+<li><strong>Setup asks what Sokki is for.</strong> Pick Dictation, Meetings or both, and Sokki asks only for the permissions those need.</li>
+<li><strong>Practice with your own shortcut.</strong> If you dictate, setup ends with a short practice round using the shortcut you actually use.</li>
+<li><strong>Meeting with screen.</strong> Record a meeting together with your screen, from the recording bar or Sokki’s own call window. If the screen can’t be captured, the meeting still records.</li>
+<li><strong>Sokki blue.</strong> Blue is now the default color.</li>
+</ul>
+
+<h2 class="title" id="v0.2.11">0.2.11</h2>
+<p class="caption">23 Nov 2026</p>
+<ul>
+<li><strong>A new main window.</strong> No more home screen: Sokki opens on Your data, with your totals and your latest meeting.</li>
+<li><strong>Meetings side by side.</strong> The list on the left, the note on the right.</li>
+<li><strong>Start a meeting from anywhere.</strong> One bar at the bottom of every view, with live levels and a warning when no sound comes in. New installs start meetings with ⌥M.</li>
+<li><strong>Important news in one window.</strong> Sokki shows an important message once, in a window you answer, and never again.</li>
+</ul>
+
+<h2 class="title" id="v0.2.10">0.2.10</h2>
+<p class="caption">23 Nov 2026</p>
+<ul>
+<li><strong>Meeting notes in seconds.</strong> Sokki now transcribes and recognizes speakers during the call, so the note is ready a few seconds after you hang up.</li>
+</ul>
+
+<h2 class="title" id="v0.2.9">0.2.9</h2>
+<p class="caption">23 Nov 2026</p>
+<ul>
+<li><strong>Sokki is fully Sokki now.</strong> The app has its own identity, so after this update macOS asks once more for Microphone, Accessibility, System Audio Recording and Screen Recording. Allow them once; your recordings, notes and settings move over by themselves.</li>
+</ul>
+
+<h2 class="title" id="v0.2.8">0.2.8</h2>
+<p class="caption">23 Nov 2026</p>
+<ul>
+<li><strong>Notes are ready sooner.</strong> Sokki now transcribes and recognizes speakers during the call, so the note is ready about twice as fast after you hang up.</li>
+<li><strong>The screen stays on while recording.</strong> Your Mac no longer dims and locks in the middle of a meeting.</li>
+<li><strong>The pill is always up to date.</strong> A new meeting shows its time and levels right away, even right after the last one.</li>
+<li><strong>In-person meetings line up.</strong> When nothing plays on the Mac at first, both tracks are still aligned correctly.</li>
+</ul>
+
+<h2 class="title" id="v0.2.7">0.2.7</h2>
+<p class="caption">20 Nov 2026</p>
+<ul>
+<li><strong>Summaries without Ollama.</strong> Sokki now writes your meeting summary with its own language model, on your Mac’s GPU. Nothing to install, nothing left running in the background. (Apple Silicon.)</li>
+<li><strong>Record the screen, not only the words.</strong> A meeting can now capture your screen and camera and save a video on your Mac, alongside the notes. First version; it asks for Screen Recording and Camera the first time.</li>
+<li><strong>A new recording pill.</strong> Frosted glass, seven live bars and the time. Stop works on the first click, even when another app is in front.</li>
+<li><strong>No setup screen when it’s already allowed.</strong> After an update, Sokki checks your permissions again and skips the screen when everything is granted.</li>
+</ul>
+
+<h2 class="title" id="v0.2.6">0.2.6</h2>
+<p class="caption">20 Nov 2026</p>
+<ul>
+<li><strong>Stop works on the first click.</strong> The meeting pill’s stop button no longer misses the click when another app is in front.</li>
+<li><strong>A new pill.</strong> Glass, seven bars and the time, nothing else.</li>
+<li><strong>Faster meeting notes.</strong> The separate correction pass is gone; names from your dictionary now go straight into the summary.</li>
+<li><strong>A failed summary comes back.</strong> If the language model is busy or off, the note is saved, and the summary follows by itself once the model is ready.</li>
+<li><strong>One code, one phone.</strong> Each pairing code now pairs exactly one phone.</li>
+</ul>
+
+<h2 class="title" id="v0.2.5">0.2.5</h2>
+<p class="caption">19 Nov 2026</p>
+<ul>
+<li><strong>Keyboard and mouse no longer freeze.</strong> Turning off Sokki’s Accessibility switch, or a setup step resetting it, could stall all input on the Mac. Sokki now stops listening to the keyboard the moment the switch goes off.</li>
+</ul>
+
+<h2 class="title" id="v0.2.4">0.2.4</h2>
+<p class="caption">19 Nov 2026</p>
+<ul>
+<li><strong>Speaker detection works again on new installs.</strong> A model Sokki downloads was replaced at its source, so first meetings fell back to one speaker per track. Sokki now gets its models from a fixed source and repairs a broken download by itself.</li>
+<li><strong>No summary lost when the language model is off.</strong> The note is saved right away. Sokki starts Ollama when it needs it, and a missing summary is added as soon as the model is ready, or with <em>Try again</em>.</li>
+<li><strong>Clear lines on the meeting card.</strong> One short sentence per problem instead of error logs.</li>
+<li><strong>The Mac stays awake while recording,</strong> so a meeting in front of the laptop isn’t cut off by sleep.</li>
+<li><strong>Live text for every speech model.</strong> With the Live panel on, Parakeet and Whisper show text while you speak.</li>
+<li><strong>Save a note as a web page:</strong> title, date and summary in one file that opens in any browser.</li>
+<li><strong>Sharing at the top of Settings.</strong> <em>Share all my recordings</em> now sends every recording and its transcript unchanged, voices and names included. <em>Ask me when there’s a buyer</em> keeps recordings on your Mac until you agree to a buyer.</li>
+<li><strong>Sokki no longer opens macOS’s Accessibility prompt by itself.</strong> Only setup asks.</li>
+<li><strong>Keyboard and mouse no longer freeze.</strong> Setup no longer resets Sokki’s macOS permissions; with a second copy of Sokki running, that reset could stall all input on the Mac.</li>
+<li><strong>The <code>sokki</code> command.</strong> Turn any audio or video file into text with <code>sokki transcribe FILE</code>, or ask Sokki’s local language model with <code>sokki ask</code>. Everything stays on your Mac. Run the install command above once to get it.</li>
+</ul>
+
+<h2 class="title" id="v0.2.3">0.2.3</h2>
+<p class="caption">19 Nov 2026</p>
+<ul>
+<li><strong>Notifications come from Sokki,</strong> with its name and icon, instead of Script Editor. macOS asks once whether Sokki may send them.</li>
+</ul>
+
+<h2 class="title" id="v0.2.2">0.2.2</h2>
+<p class="caption">19 Nov 2026</p>
+<ul>
+<li><strong>Sokki updates itself.</strong> New versions download in the background. <em>Update now</em> in the footer installs one right away; otherwise Sokki installs it after your first login of the day. Never while recording.</li>
+<li><strong>On 0.2.1 or earlier?</strong> Run the command above once more. From then on, Sokki updates itself.</li>
+</ul>
+
+<h2 class="title" id="v0.2.1">0.2.1</h2>
+<p class="caption">19 Nov 2026</p>
+<ul>
+<li><strong>Your data, simpler.</strong> At first start Sokki asks two things, both off: <em>Help improve Sokki</em> and <em>Support Sokki &amp; Open Source</em>.</li>
+<li><strong>Stricter check before sharing.</strong> Sokki also asks your local language model whether a recording names a person, company or place, and keeps it back if so. Never a cloud model.</li>
+<li><strong>"What’s shared" lists exactly what the daily report contains.</strong></li>
+<li>English dictations now count as English.</li>
+<li>Notes end with "Transcribed on my Mac with sokki.org".</li>
+</ul>
+
+<h2 class="title" id="v0.2.0">0.2.0</h2>
 <p class="caption">18 Nov 2026</p>
 <ul>
-<li>First release: meeting recording with call detection, speaker detection, local transcription, summary with decisions and tasks, Markdown notes, dictation.</li>
+<li><strong>Fewer phantom speakers on laptop calls.</strong> Without headphones, your microphone also picks up the other side from the speakers, which showed up as an extra speaker. Sokki now removes that echo from the microphone track first (WebRTC echo cancellation, on your Mac). On a real call: 3 speakers → the correct 2; your own words stayed the same.</li>
+<li><strong>Your data.</strong> Your own recordings (your voice and its transcript) are kept on your Mac until you delete them. Two choices, both off until you switch them on: <em>Help improve Sokki</em> (one daily anonymous usage report) and <em>Support Sokki &amp; Open Source</em>. Details in the app under <strong>Your data</strong>.</li>
+<li>New name, icon kept.</li>
+</ul>
+
+<h2 class="title" id="v0.1.0">0.1.0</h2>
+<p class="caption">18 Nov 2026</p>
+<ul>
+<li>Meeting recording (microphone + system audio), with a prompt when Zoom, Teams, Meet, Slack or FaceTime starts a call</li>
+<li>Speaker detection on the GPU, remembered voices</li>
+<li>Transcription with NVIDIA Parakeet (or Whisper and others from the Models page)</li>
+<li>Vocabulary correction and a summary with decisions and tasks, via Qwen 3.5 on your Mac (Ollama) or Claude / GPT with your own key</li>
+<li>Markdown notes in any folder; summary and transcript readable and copyable in the app</li>
+<li>Dictation from Handy, in a calmer, Superwhisper-like window</li>
 </ul>
 </main>
 

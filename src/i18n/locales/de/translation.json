@@ -1143,6 +1143,12 @@
     "reprocess": "Neu verarbeiten",
     "tryAgain": "Erneut versuchen",
     "delete": "Meeting und Audio löschen",
+    "deleteBlocked": {
+      "recording": "Erst die Aufnahme beenden",
+      "processing": "Geht, sobald die Verarbeitung fertig ist"
+    },
+    "deleteFailed": "Löschen fehlgeschlagen",
+    "rowMenu": "Aktionen",
     "stage": {
       "waiting": "Wartet auf Verarbeitung…",
       "diarizing": "Sprecher werden erkannt…",
@@ -1327,9 +1333,7 @@
       "enable": "Aufnahmen vom Telefon annehmen",
       "enableDescription": "Direkt und verschlüsselt, aus jedem Netz. Nichts wird dazwischen gespeichert: Ist dieser Mac aus, bleibt die Aufnahme auf dem Telefon, bis du sie erneut sendest.",
       "pair": "Telefon koppeln",
-      "pairDescription": "Scanne diesen Code in der Sokki-App auf deinem Telefon. Oder kopiere ihn und füge ihn dort ein.",
-      "copy": "Code kopieren",
-      "copied": "Kopiert",
+      "pairDescription": "Scanne diesen Code in der Sokki-App auf deinem Telefon.",
       "code": "Kopplungscode",
       "codeDescription": "Ein neuer Code verhindert, dass neue Telefone sich mit dem alten koppeln. Gekoppelte Telefone funktionieren weiter.",
       "renew": "Neuer Code",
@@ -1488,7 +1492,8 @@
       "startRecording": "Aufnahme starten",
       "hint": "Startest du hier eine Aufnahme, wird aus der Notiz ein Meeting; deine Zeilen bleiben oben.",
       "emptyNotes": "Noch keine Notizen. „+ Notiz“ beginnt eine.",
-      "placeholder": "Schreib los."
+      "placeholder": "Schreib los.",
+      "delete": "Notiz löschen"
     },
     "fixWord": {
       "fix": "Korrigieren",

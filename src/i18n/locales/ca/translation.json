@@ -1143,6 +1143,12 @@
     "reprocess": "Torna a processar",
     "tryAgain": "Torna-ho a provar",
     "delete": "Elimina la reunió i l’àudio",
+    "deleteBlocked": {
+      "recording": "Atura primer l’enregistrament",
+      "processing": "Possible quan acabi el processament"
+    },
+    "deleteFailed": "No s’ha pogut suprimir",
+    "rowMenu": "Accions",
     "stage": {
       "waiting": "Esperant per processar…",
       "diarizing": "Identificant els parlants…",
@@ -1327,9 +1333,7 @@
       "enable": "Accepta gravacions del meu mòbil",
       "enableDescription": "Directament i xifrat, des de qualsevol xarxa. No es desa res pel camí: si aquest Mac està apagat, la gravació es queda al mòbil fins que la tornis a enviar.",
       "pair": "Vincula un mòbil",
-      "pairDescription": "A l’app Sokki del mòbil, escaneja aquest codi. O copia’l i enganxa’l allà.",
-      "copy": "Copia el codi",
-      "copied": "Copiat",
+      "pairDescription": "A l’app Sokki del mòbil, escaneja aquest codi.",
       "code": "Codi de vinculació",
       "codeDescription": "Un codi nou impedeix que nous mòbils es vinculin amb l’antic. Els mòbils vinculats continuen funcionant.",
       "renew": "Codi nou",
@@ -1488,7 +1492,8 @@
       "startRecording": "Comença a gravar",
       "hint": "Si comences a gravar aquí, la nota es converteix en una reunió; les teves línies queden a dalt.",
       "emptyNotes": "Encara no hi ha notes. «+ Nota» en comença una.",
-      "placeholder": "Comença a escriure."
+      "placeholder": "Comença a escriure.",
+      "delete": "Suprimeix la nota"
     },
     "fixWord": {
       "fix": "Corregeix",

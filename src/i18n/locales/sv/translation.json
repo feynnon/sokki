@@ -1143,6 +1143,12 @@
     "reprocess": "Bearbeta igen",
     "tryAgain": "Försök igen",
     "delete": "Radera möte och ljud",
+    "deleteBlocked": {
+      "recording": "Stoppa inspelningen först",
+      "processing": "Möjligt när bearbetningen är klar"
+    },
+    "deleteFailed": "Kunde inte radera",
+    "rowMenu": "Åtgärder",
     "stage": {
       "waiting": "Väntar på bearbetning…",
       "diarizing": "Hittar talare…",
@@ -1327,9 +1333,7 @@
       "enable": "Ta emot inspelningar från min mobil",
       "enableDescription": "Direkt och krypterat, från vilket nätverk som helst. Inget lagras på vägen: om den här Macen är avstängd stannar inspelningen i mobilen tills du skickar den igen.",
       "pair": "Parkoppla en mobil",
-      "pairDescription": "Skanna den här koden i Sokki-appen i mobilen. Eller kopiera den och klistra in den där.",
-      "copy": "Kopiera kod",
-      "copied": "Kopierad",
+      "pairDescription": "Skanna den här koden i Sokki-appen i mobilen.",
       "code": "Parkopplingskod",
       "codeDescription": "En ny kod hindrar nya mobiler från att parkoppla med den gamla. Parkopplade mobiler fortsätter att fungera.",
       "renew": "Ny kod",
@@ -1488,7 +1492,8 @@
       "startRecording": "Starta inspelning",
       "hint": "Startar du en inspelning här blir anteckningen ett möte; dina rader stannar överst.",
       "emptyNotes": "Inga anteckningar än. ”+ Anteckning” börjar en.",
-      "placeholder": "Börja skriva."
+      "placeholder": "Börja skriva.",
+      "delete": "Radera anteckning"
     },
     "fixWord": {
       "fix": "Rätta",

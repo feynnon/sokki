@@ -1143,6 +1143,12 @@
     "reprocess": "Yeniden işle",
     "tryAgain": "Tekrar dene",
     "delete": "Toplantıyı ve sesi sil",
+    "deleteBlocked": {
+      "recording": "Önce kaydı durdurun",
+      "processing": "İşleme bitince mümkün"
+    },
+    "deleteFailed": "Silinemedi",
+    "rowMenu": "İşlemler",
     "stage": {
       "waiting": "İşlenmeyi bekliyor…",
       "diarizing": "Konuşmacılar bulunuyor…",
@@ -1327,9 +1333,7 @@
       "enable": "Telefonumdan kayıtları kabul et",
       "enableDescription": "Doğrudan ve şifreli, her ağdan. Arada hiçbir şey saklanmaz: bu Mac kapalıysa kayıt siz yeniden gönderene kadar telefonda kalır.",
       "pair": "Telefon eşle",
-      "pairDescription": "Telefonunuzdaki Sokki uygulamasında bu kodu tarayın. Ya da kopyalayıp oraya yapıştırın.",
-      "copy": "Kodu kopyala",
-      "copied": "Kopyalandı",
+      "pairDescription": "Telefonunuzdaki Sokki uygulamasında bu kodu tarayın.",
       "code": "Eşleme kodu",
       "codeDescription": "Yeni bir kod, yeni telefonların eski kodla eşlenmesini engeller. Eşlenmiş telefonlar çalışmaya devam eder.",
       "renew": "Yeni kod",
@@ -1488,7 +1492,8 @@
       "startRecording": "Kaydı başlat",
       "hint": "Burada kayıt başlatırsan not bir toplantıya dönüşür; satırların en üstte kalır.",
       "emptyNotes": "Henüz not yok. “+ Not” yeni bir not açar.",
-      "placeholder": "Yazmaya başla."
+      "placeholder": "Yazmaya başla.",
+      "delete": "Notu sil"
     },
     "fixWord": {
       "fix": "Düzelt",

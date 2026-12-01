@@ -1143,6 +1143,12 @@
     "reprocess": "Elabora di nuovo",
     "tryAgain": "Riprova",
     "delete": "Elimina riunione e audio",
+    "deleteBlocked": {
+      "recording": "Interrompi prima la registrazione",
+      "processing": "Possibile al termine dell’elaborazione"
+    },
+    "deleteFailed": "Impossibile eliminare",
+    "rowMenu": "Azioni",
     "stage": {
       "waiting": "In attesa di elaborazione…",
       "diarizing": "Riconoscimento interlocutori…",
@@ -1327,9 +1333,7 @@
       "enable": "Accetta registrazioni dal mio telefono",
       "enableDescription": "Diretto e cifrato, da qualsiasi rete. Nulla viene salvato nel mezzo: se questo Mac è spento, la registrazione resta sul telefono finché non la invii di nuovo.",
       "pair": "Abbina un telefono",
-      "pairDescription": "Nell’app Sokki sul telefono, scansiona questo codice. Oppure copialo e incollalo lì.",
-      "copy": "Copia codice",
-      "copied": "Copiato",
+      "pairDescription": "Nell’app Sokki sul telefono, scansiona questo codice.",
       "code": "Codice di abbinamento",
       "codeDescription": "Un nuovo codice impedisce ad altri telefoni di abbinarsi con quello vecchio. I telefoni abbinati continuano a funzionare.",
       "renew": "Nuovo codice",
@@ -1488,7 +1492,8 @@
       "startRecording": "Avvia registrazione",
       "hint": "Se avvii una registrazione qui, la nota diventa una riunione; le tue righe restano in alto.",
       "emptyNotes": "Ancora nessuna nota. «+ Nota» ne inizia una.",
-      "placeholder": "Inizia a scrivere."
+      "placeholder": "Inizia a scrivere.",
+      "delete": "Elimina nota"
     },
     "fixWord": {
       "fix": "Correggi",

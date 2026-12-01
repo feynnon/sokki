@@ -1143,6 +1143,12 @@
     "reprocess": "Opnieuw verwerken",
     "tryAgain": "Opnieuw proberen",
     "delete": "Meeting en audio verwijderen",
+    "deleteBlocked": {
+      "recording": "Stop eerst de opname",
+      "processing": "Mogelijk zodra de verwerking klaar is"
+    },
+    "deleteFailed": "Verwijderen mislukt",
+    "rowMenu": "Acties",
     "stage": {
       "waiting": "Wacht op verwerking…",
       "diarizing": "Sprekers herkennen…",
@@ -1327,9 +1333,7 @@
       "enable": "Opnamen van mijn telefoon accepteren",
       "enableDescription": "Rechtstreeks en versleuteld, vanaf elk netwerk. Er wordt onderweg niets opgeslagen: staat deze Mac uit, dan blijft de opname op de telefoon tot je hem opnieuw verstuurt.",
       "pair": "Telefoon koppelen",
-      "pairDescription": "Scan deze code in de Sokki-app op je telefoon. Of kopieer hem en plak hem daar.",
-      "copy": "Code kopiëren",
-      "copied": "Gekopieerd",
+      "pairDescription": "Scan deze code in de Sokki-app op je telefoon.",
       "code": "Koppelcode",
       "codeDescription": "Een nieuwe code voorkomt dat nieuwe telefoons met de oude koppelen. Gekoppelde telefoons blijven werken.",
       "renew": "Nieuwe code",
@@ -1488,7 +1492,8 @@
       "startRecording": "Opname starten",
       "hint": "Start je hier een opname, dan wordt de notitie een meeting; je regels blijven bovenaan.",
       "emptyNotes": "Nog geen notities. ‘+ Notitie’ begint er een.",
-      "placeholder": "Begin met typen."
+      "placeholder": "Begin met typen.",
+      "delete": "Notitie verwijderen"
     },
     "fixWord": {
       "fix": "Corrigeren",

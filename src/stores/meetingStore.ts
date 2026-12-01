@@ -24,6 +24,27 @@ export type NoteFolder = "all" | "meetings" | "notes";
 export const inFolder = (m: MeetingRecord, f: NoteFolder) =>
   f === "all" || (f === "notes") === !!m.note_only;
 
+/** A folder's records in the list's order: a running meeting first, then
+ * newest first. */
+export const listOrder = (meetings: MeetingRecord[], f: NoteFolder) =>
+  meetings
+    .filter((m) => inFolder(m, f))
+    .sort(
+      (a, b) =>
+        Number(b.status.kind === "recording") -
+          Number(a.status.kind === "recording") ||
+        Date.parse(b.started_at) - Date.parse(a.started_at),
+    );
+
+/** Why a record can't be deleted now, or null. Rust refuses the same
+ * (`delete_meeting`). */
+export const deleteBlock = (
+  m: MeetingRecord,
+): "recording" | "processing" | null =>
+  m.status.kind === "recording" || m.status.kind === "processing"
+    ? m.status.kind
+    : null;
+
 interface MeetingState {
   /** Newest first, as the app lists them. */
   meetings: MeetingRecord[];
@@ -67,6 +88,10 @@ interface MeetingState {
   newNote: () => Promise<void>;
   /** "Aufnahme starten" in a note: it becomes a meeting. */
   startFromNote: (id: string) => Promise<void>;
+  /** Deletes a meeting or note: gone from the list at once, the files
+   * follow. If it was open, the row below it opens (or the one above).
+   * Resolves to Rust's error, if it refused. */
+  remove: (id: string) => Promise<string | null>;
 }
 
 export const useMeetingStore = create<MeetingState>((set, get) => ({
@@ -161,6 +186,26 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     if (get().folder === "meetings") set({ folder: "all" });
     set({ selectedId: r.data });
     await get().reload();
+  },
+
+  remove: async (id) => {
+    const { meetings, folder, selectedId } = get();
+    const order = listOrder(meetings, folder);
+    // The reader shows the selected record, or the first one.
+    const shown = order.find((m) => m.id === selectedId) ?? order[0];
+    let next = selectedId;
+    if (shown?.id === id) {
+      const i = order.findIndex((m) => m.id === id);
+      next = (order[i + 1] ?? order[i - 1])?.id ?? null;
+    }
+    set({ meetings: meetings.filter((m) => m.id !== id), selectedId: next });
+    const r = await commands.deleteMeeting(id);
+    await get().reload();
+    if (r.status === "error") {
+      console.error(r.error);
+      return r.error;
+    }
+    return null;
   },
 
   startFromNote: async (id) => {

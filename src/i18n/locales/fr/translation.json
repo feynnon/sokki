@@ -1143,6 +1143,12 @@
     "reprocess": "Retraiter",
     "tryAgain": "Réessayer",
     "delete": "Supprimer la réunion et l’audio",
+    "deleteBlocked": {
+      "recording": "Arrêtez d’abord l’enregistrement",
+      "processing": "Possible une fois le traitement terminé"
+    },
+    "deleteFailed": "Suppression impossible",
+    "rowMenu": "Actions",
     "stage": {
       "waiting": "En attente de traitement…",
       "diarizing": "Recherche des intervenants…",
@@ -1327,9 +1333,7 @@
       "enable": "Accepter les enregistrements de mon téléphone",
       "enableDescription": "En direct et chiffré, depuis n’importe quel réseau. Rien n’est stocké entre les deux : si ce Mac est éteint, l’enregistrement reste sur le téléphone jusqu’à ce que vous le renvoyiez.",
       "pair": "Associer un téléphone",
-      "pairDescription": "Dans l’app Sokki de votre téléphone, scannez ce code. Ou copiez-le et collez-le là-bas.",
-      "copy": "Copier le code",
-      "copied": "Copié",
+      "pairDescription": "Dans l’app Sokki de votre téléphone, scannez ce code.",
       "code": "Code d’association",
       "codeDescription": "Un nouveau code empêche les nouveaux téléphones de s’associer avec l’ancien. Les téléphones associés continuent de fonctionner.",
       "renew": "Nouveau code",
@@ -1488,7 +1492,8 @@
       "startRecording": "Lancer l’enregistrement",
       "hint": "Lance un enregistrement ici et la note devient une réunion ; tes lignes restent en haut.",
       "emptyNotes": "Pas encore de notes. « + Note » en commence une.",
-      "placeholder": "Commence à écrire."
+      "placeholder": "Commence à écrire.",
+      "delete": "Supprimer la note"
     },
     "fixWord": {
       "fix": "Corriger",

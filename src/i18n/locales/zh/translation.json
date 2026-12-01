@@ -1143,6 +1143,12 @@
     "reprocess": "重新处理",
     "tryAgain": "重试",
     "delete": "删除会议和音频",
+    "deleteBlocked": {
+      "recording": "请先停止录音",
+      "processing": "处理完成后即可删除"
+    },
+    "deleteFailed": "无法删除",
+    "rowMenu": "操作",
     "stage": {
       "waiting": "等待处理…",
       "diarizing": "正在识别发言者…",
@@ -1327,9 +1333,7 @@
       "enable": "接收来自我手机的录音",
       "enableDescription": "直接传输且已加密，适用于任何网络。中途不存储任何内容：如果这台 Mac 处于关机状态，录音会留在手机上，直到您再次发送。",
       "pair": "配对手机",
-      "pairDescription": "在手机上的 Sokki 应用中扫描此代码。或者复制后粘贴到那里。",
-      "copy": "复制代码",
-      "copied": "已复制",
+      "pairDescription": "在手机上的 Sokki 应用中扫描此代码。",
       "code": "配对代码",
       "codeDescription": "新代码会阻止新手机用旧代码配对。已配对的手机可继续使用。",
       "renew": "新代码",
@@ -1488,7 +1492,8 @@
       "startRecording": "开始录音",
       "hint": "在这里开始录音，笔记就会变成会议；你写的行留在最上面。",
       "emptyNotes": "还没有笔记。点“+ 笔记”新建一条。",
-      "placeholder": "开始输入。"
+      "placeholder": "开始输入。",
+      "delete": "删除笔记"
     },
     "fixWord": {
       "fix": "更正",

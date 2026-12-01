@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Copy, Mail, RefreshCw, Trash2 } from "lucide-react";
+import { Mail, RefreshCw, Trash2 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { inviteMailto } from "../../../../shared/invite";
 import { commands, type MeetingSettings, type PhoneLinkInfo } from "@/bindings";
@@ -16,7 +16,6 @@ export const PhoneLink: React.FC<{
 }> = ({ meetingSettings, save }) => {
   const { t } = useTranslation();
   const [info, setInfo] = useState<PhoneLinkInfo | null>(null);
-  const [copied, setCopied] = useState(false);
   const load = async () => {
     const r = await commands.getPhoneLinkInfo();
     if (r.status === "ok") setInfo(r.data);
@@ -28,17 +27,6 @@ export const PhoneLink: React.FC<{
     const timer = setInterval(() => void load(), 3000);
     return () => clearInterval(timer);
   }, [meetingSettings.phone_link_enabled]);
-
-  const copy = async () => {
-    if (!info) return;
-    try {
-      await navigator.clipboard.writeText(info.ticket);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 1500);
-    } catch {
-      /* the code stays selectable */
-    }
-  };
 
   return (
     <SettingsGroup
@@ -83,17 +71,6 @@ export const PhoneLink: React.FC<{
                 dangerouslySetInnerHTML={{ __html: info.qr_svg }}
               />
               <div className="flex flex-col gap-2">
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  className="inline-flex items-center gap-1.5"
-                  onClick={() => void copy()}
-                >
-                  <Copy width={13} height={13} />
-                  {copied
-                    ? t("meetings.phone.copied")
-                    : t("meetings.phone.copy")}
-                </Button>
                 <span className="text-xs text-mid-gray">
                   {t("meetings.phone.code")}:{" "}
                   <span className="font-mono tracking-wider select-text">

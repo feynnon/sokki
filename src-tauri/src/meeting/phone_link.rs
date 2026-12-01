@@ -63,7 +63,7 @@ struct State {
 pub struct PhoneLinkInfo {
     pub enabled: bool,
     pub running: bool,
-    /// "sokki1:<this Mac's key>:<code>": what the phone scans or pastes.
+    /// "sokki1:<this Mac's key>:<code>": what the phone scans.
     pub ticket: String,
     /// The ticket as a QR code (SVG markup).
     pub qr_svg: String,

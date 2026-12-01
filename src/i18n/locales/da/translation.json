@@ -1143,6 +1143,12 @@
     "reprocess": "Behandl igen",
     "tryAgain": "Prøv igen",
     "delete": "Slet møde og lyd",
+    "deleteBlocked": {
+      "recording": "Stop optagelsen først",
+      "processing": "Muligt, når behandlingen er færdig"
+    },
+    "deleteFailed": "Kunne ikke slette",
+    "rowMenu": "Handlinger",
     "stage": {
       "waiting": "Venter på behandling…",
       "diarizing": "Finder talere…",
@@ -1327,9 +1333,7 @@
       "enable": "Modtag optagelser fra min telefon",
       "enableDescription": "Direkte og krypteret, fra ethvert netværk. Intet gemmes undervejs: Hvis denne Mac er slukket, bliver optagelsen på telefonen, indtil du sender den igen.",
       "pair": "Par en telefon",
-      "pairDescription": "Scan denne kode i Sokki-appen på din telefon. Eller kopiér den, og indsæt den der.",
-      "copy": "Kopiér kode",
-      "copied": "Kopieret",
+      "pairDescription": "Scan denne kode i Sokki-appen på din telefon.",
       "code": "Parringskode",
       "codeDescription": "En ny kode forhindrer nye telefoner i at parre med den gamle. Parrede telefoner virker fortsat.",
       "renew": "Ny kode",
@@ -1488,7 +1492,8 @@
       "startRecording": "Start optagelse",
       "hint": "Starter du en optagelse her, bliver noten til et møde; dine linjer bliver øverst.",
       "emptyNotes": "Ingen noter endnu. “+ Note” starter en.",
-      "placeholder": "Begynd at skrive."
+      "placeholder": "Begynd at skrive.",
+      "delete": "Slet note"
     },
     "fixWord": {
       "fix": "Ret",

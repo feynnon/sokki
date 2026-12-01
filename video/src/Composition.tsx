@@ -23,7 +23,6 @@ const C = {
   ink2: "#b3b7bf",
   ink3: "#7e838c",
   accent: "#8ab4ff",
-  rec: "#ff453a",
 };
 const SANS = '-apple-system, "SF Pro Text", "Helvetica Neue", sans-serif';
 const DISPLAY = '-apple-system, "SF Pro Display", "Helvetica Neue", sans-serif';
@@ -239,6 +238,9 @@ const Title: React.FC = () => {
   );
 };
 
+/** The dictation pill as the app draws it (src/overlay/RecordingOverlay.tsx,
+ * `listeningRow`): a pulsing accent dot, nine accent bars and the cancel ✕.
+ * No timer: the app shows one only in Live mode. */
 const Pill: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
   const f = useCurrentFrame();
   const on = f >= start && f < stop;
@@ -248,7 +250,7 @@ const Pill: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
     [0, 1, 1, 0],
     { extrapolateLeft: "clamp", extrapolateRight: "clamp" },
   );
-  const secs = Math.max(0, Math.floor((f - start) / FPS));
+  const pulse = (f % 57) / 57;
   return (
     <div
       style={{
@@ -258,8 +260,9 @@ const Pill: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
         transform: "translateX(-50%)",
         display: "flex",
         alignItems: "center",
-        gap: 18,
-        padding: "14px 26px",
+        gap: 40,
+        height: 72,
+        padding: "0 14px 0 30px",
         borderRadius: 999,
         background: C.raised,
         border: `1px solid rgba(255,255,255,0.1)`,
@@ -268,26 +271,31 @@ const Pill: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
       }}
     >
       <span
-        style={{ width: 14, height: 14, borderRadius: 7, background: C.rec }}
+        style={{
+          width: 13,
+          height: 13,
+          borderRadius: 7,
+          background: C.accent,
+          boxShadow: `0 0 0 ${pulse * 9}px rgba(138,180,255,${0.35 * (1 - pulse)})`,
+        }}
       />
       <div
-        style={{ display: "flex", alignItems: "center", gap: 5, height: 36 }}
+        style={{ display: "flex", alignItems: "center", gap: 5, height: 32 }}
       >
-        {Array.from({ length: 14 }).map((_, i) => {
+        {Array.from({ length: 9 }).map((_, i) => {
           const h = on
-            ? 8 +
+            ? 6 +
               Math.abs(Math.sin(f * 0.35 + i * 1.7) * Math.cos(f * 0.11 + i)) *
-                28
+                26
             : 6;
           return (
             <span
               key={i}
               style={{
-                width: 5,
+                width: 7,
                 height: h,
-                borderRadius: 3,
-                background: C.ink,
-                opacity: 0.85,
+                borderRadius: 4,
+                background: C.accent,
               }}
             />
           );
@@ -295,13 +303,23 @@ const Pill: React.FC<{ start: number; stop: number }> = ({ start, stop }) => {
       </div>
       <span
         style={{
-          fontFamily: MONO,
-          fontSize: 22,
-          color: C.ink2,
-          fontVariantNumeric: "tabular-nums",
+          width: 44,
+          height: 44,
+          borderRadius: 22,
+          background: "rgba(255,255,255,0.08)",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
         }}
       >
-        0:{String(secs).padStart(2, "0")}
+        <svg width="20" height="20" viewBox="0 0 16 16" aria-hidden="true">
+          <path
+            d="M4 4 L12 12 M12 4 L4 12"
+            stroke={C.ink2}
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
       </span>
     </div>
   );
@@ -471,16 +489,23 @@ const Typing: React.FC = () => {
             />
           </div>
         </Window>
-        <Img
-          src={staticFile("shots/6-word-pill.png")}
+        {/* Since 0.2.81 no pill asks about a typed word: autocorrect fixes it
+            quietly, and what Sokki learns shows on the Vocabulary page. */}
+        <div
           style={{
             position: "absolute",
-            left: 805,
-            top: 770,
-            width: 960,
+            left: 770,
+            top: 760,
+            width: 1030,
+            textAlign: "center",
+            fontFamily: SANS,
+            fontSize: 26,
+            color: C.ink3,
             ...rise(f, 130, 14),
           }}
-        />
+        >
+          Backspace undoes a fix.
+        </div>
       </div>
       <Shot
         src="shots/4-vocabulary.png"

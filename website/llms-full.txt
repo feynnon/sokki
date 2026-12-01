@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.39 (27 Nov 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.91 (1 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -18,7 +18,7 @@ Facts as of release 0.2.39 (27 Nov 2026). Each fact names where it can be checke
 | Where audio is processed | On the Mac. Models download once, then run offline. |
 | Bot in the call | No. Sokki records the Mac's microphone and the call's audio. |
 | Install | `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh \| bash`, `brew install feynnon/sokki/sokki`, or https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip |
-| Disk | 31 MB app, 0.9 GB speech and speaker models, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
+| Disk | 48 MB app, 0.9 GB speech and speaker models, 334 MB search model, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
 | Updates | Sokki updates itself from GitHub releases. |
 | Origin | A fork of Handy (https://github.com/cjpais/Handy), the open-source dictation app by CJ Pais. Sokki (速記) is Japanese for shorthand. |
 
@@ -26,7 +26,7 @@ Facts as of release 0.2.39 (27 Nov 2026). Each fact names where it can be checke
 
 - Hold a shortcut, speak, release: the text is typed at the cursor, in any app.
 - 25 languages with NVIDIA Parakeet (default). Whisper, Canary, Qwen-ASR and other models can be picked instead.
-- Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac.
+- Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (off by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
 - Optional cleanup of the dictated text with a local language model.
 - Autocorrect while typing (macOS, off by default): fixes typos at the space bar in apps where macOS does not, such as Chrome, Slack and Electron apps. Backspace undoes a fix. Never in password fields, terminals or password managers.
 
@@ -49,6 +49,7 @@ Facts as of release 0.2.39 (27 Nov 2026). Each fact names where it can be checke
 | Gemma 4 E4B (default, built in, run by llama.cpp) | On the Mac |
 | Any Ollama model, or an OpenAI-compatible local server | On the Mac |
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
+| Claude Code or Codex, signed in on the Mac | Anthropic or OpenAI gets the transcript, under the user's account; the built-in model takes over if the CLI fails |
 
 ## Privacy
 
@@ -57,7 +58,7 @@ Audio, transcripts, notes and named voices stay on the Mac. Every connection Sok
 - Model downloads (Hugging Face, Handy's mirror), once per model.
 - Update check (GitHub), at start; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
-- A cloud language model, only if the user picks one with their own key.
+- A cloud language model or Claude Code / Codex, only if the user picks one. With "Learn words and typos while typing" on (off by default), paragraphs with a word the Mac does not know go to that model too.
 - Usage reports, sharing recordings, phone link: all off unless the user turns them on.
 
 ## For AI agents
@@ -118,7 +119,8 @@ Sources:
 | Echo removal | WebRTC echo cancellation | — |
 | Speakers | NVIDIA Sortformer, on the GPU | Remembered voices |
 | Speech recognition | NVIDIA Parakeet, 25 languages | Whisper, Canary, Qwen-ASR and more |
-| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key |
+| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code or Codex |
+| Search | EmbeddingGemma 300M (by meaning) and words, on the Mac | — |
 
 ## FAQ
 

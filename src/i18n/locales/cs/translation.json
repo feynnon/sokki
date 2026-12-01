@@ -1143,6 +1143,12 @@
     "reprocess": "Zpracovat znovu",
     "tryAgain": "Zkusit znovu",
     "delete": "Smazat schůzku i zvuk",
+    "deleteBlocked": {
+      "recording": "Nejprve zastavte nahrávání",
+      "processing": "Možné po dokončení zpracování"
+    },
+    "deleteFailed": "Nelze smazat",
+    "rowMenu": "Akce",
     "stage": {
       "waiting": "Čeká na zpracování…",
       "diarizing": "Hledají se mluvčí…",
@@ -1327,9 +1333,7 @@
       "enable": "Přijímat nahrávky z mého telefonu",
       "enableDescription": "Přímo a šifrovaně, z jakékoli sítě. Nic se mezitím neukládá: když je tento Mac vypnutý, nahrávka zůstane v telefonu, dokud ji nepošleš znovu.",
       "pair": "Spárovat telefon",
-      "pairDescription": "Naskenuj tento kód v aplikaci Sokki v telefonu. Nebo ho zkopíruj a vlož tam.",
-      "copy": "Kopírovat kód",
-      "copied": "Zkopírováno",
+      "pairDescription": "Naskenuj tento kód v aplikaci Sokki v telefonu.",
       "code": "Párovací kód",
       "codeDescription": "Nový kód zabrání novým telefonům spárovat se starým. Spárované telefony fungují dál.",
       "renew": "Nový kód",
@@ -1488,7 +1492,8 @@
       "startRecording": "Spustit nahrávání",
       "hint": "Když tu spustíš nahrávání, z poznámky bude schůzka; tvé řádky zůstanou nahoře.",
       "emptyNotes": "Zatím žádné poznámky. „+ Poznámka“ začne novou.",
-      "placeholder": "Začni psát."
+      "placeholder": "Začni psát.",
+      "delete": "Smazat poznámku"
     },
     "fixWord": {
       "fix": "Opravit",

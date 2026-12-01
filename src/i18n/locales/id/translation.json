@@ -1143,6 +1143,12 @@
     "reprocess": "Proses lagi",
     "tryAgain": "Coba lagi",
     "delete": "Hapus rapat dan audio",
+    "deleteBlocked": {
+      "recording": "Hentikan rekaman dulu",
+      "processing": "Bisa setelah pemrosesan selesai"
+    },
+    "deleteFailed": "Gagal menghapus",
+    "rowMenu": "Tindakan",
     "stage": {
       "waiting": "Menunggu diproses…",
       "diarizing": "Mencari pembicara…",
@@ -1327,9 +1333,7 @@
       "enable": "Terima rekaman dari ponsel saya",
       "enableDescription": "Langsung dan terenkripsi, dari jaringan mana pun. Tidak ada yang disimpan di tengah jalan: jika Mac ini mati, rekaman tetap di ponsel sampai Anda mengirimnya lagi.",
       "pair": "Pasangkan ponsel",
-      "pairDescription": "Di aplikasi Sokki di ponsel Anda, pindai kode ini. Atau salin dan tempel di sana.",
-      "copy": "Salin kode",
-      "copied": "Disalin",
+      "pairDescription": "Di aplikasi Sokki di ponsel Anda, pindai kode ini.",
       "code": "Kode pemasangan",
       "codeDescription": "Kode baru mencegah ponsel baru dipasangkan dengan kode lama. Ponsel yang sudah dipasangkan tetap berfungsi.",
       "renew": "Kode baru",
@@ -1488,7 +1492,8 @@
       "startRecording": "Mulai rekam",
       "hint": "Mulai rekaman di sini dan catatan menjadi rapat; baris Anda tetap di atas.",
       "emptyNotes": "Belum ada catatan. “+ Catatan” memulai satu.",
-      "placeholder": "Mulai mengetik."
+      "placeholder": "Mulai mengetik.",
+      "delete": "Hapus catatan"
     },
     "fixWord": {
       "fix": "Koreksi",

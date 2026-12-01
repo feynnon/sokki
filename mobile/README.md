@@ -10,7 +10,7 @@ iroh finds it through n0's DNS, connects directly (hole punching) or
 forwards the encrypted bytes through one of n0's free public relays.
 Nothing is stored in between.
 
-- Pairing: on the Mac, Meetings → settings → Phone → switch on; scan the QR
+- Pairing: on the Mac, Notes → gear (Meeting settings) → Phone → switch on; scan the QR
   code with the phone (or paste it). The Mac then remembers the phone's key.
 - Deliberately manual: after recording, the phone tries once. If the Mac is
   off, the recording stays on the phone; **Check again** sends it and

@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { FixWordLayer } from "./FixWord";
 import { useTranslation } from "react-i18next";
 import {
@@ -40,7 +40,9 @@ import {
   readerWhen,
   time,
 } from "./meetingDates";
-import { inFolder, useMeetingStore } from "@/stores/meetingStore";
+import { deleteBlock, listOrder, useMeetingStore } from "@/stores/meetingStore";
+import { usePressAway } from "@/hooks/usePressAway";
+import { notify } from "@/stores/noticeStore";
 import { useFormatLocale } from "./useFormatLocale";
 import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
@@ -532,7 +534,8 @@ const ListItem: React.FC<{
   selected: boolean;
   userName: string;
   onSelect: () => void;
-}> = ({ record, selected, userName, onSelect }) => {
+  onMenu: (x: number, y: number) => void;
+}> = ({ record, selected, userName, onSelect, onMenu }) => {
   const { t, i18n } = useTranslation();
   const dates = useFormatLocale();
   const at = new Date(Date.parse(record.started_at));
@@ -556,6 +559,19 @@ const ListItem: React.FC<{
       type="button"
       aria-current={selected ? "true" : undefined}
       onClick={onSelect}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onMenu(e.clientX, e.clientY);
+      }}
+      onKeyDown={(e) => {
+        // The keyboard's way to the same menu.
+        if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+          e.preventDefault();
+          const r = e.currentTarget.getBoundingClientRect();
+          onMenu(r.left + 24, r.bottom - 4);
+        }
+      }}
+      data-meeting-row={record.id}
       data-kind={record.note_only ? "note" : "meeting"}
       className={`flex items-center gap-2 w-full px-2.5 py-2 rounded-lg text-start cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${selected ? "bg-line" : "hover:bg-wash"}`}
     >
@@ -752,6 +768,7 @@ const NoteReader: React.FC<{
   const recording = useMeetingStore((s) => s.recording);
   const busy = useMeetingStore((s) => s.busy);
   const startFromNote = useMeetingStore((s) => s.startFromNote);
+  const remove = useMeetingStore((s) => s.remove);
   const [error, setError] = useState<string | null>(null);
   const at = new Date(Date.parse(record.started_at));
   const meta = [
@@ -780,13 +797,7 @@ const NoteReader: React.FC<{
           type="button"
           title={t("meetings.delete")}
           aria-label={t("meetings.delete")}
-          onClick={() => {
-            // Gone from the list at once; the file follows.
-            useMeetingStore.setState((s) => ({
-              meetings: s.meetings.filter((m) => m.id !== record.id),
-            }));
-            void commands.deleteMeeting(record.id).then(onChanged);
-          }}
+          onClick={() => void remove(record.id)}
           className="size-7 flex items-center justify-center rounded-lg text-ink-2 hover:bg-wash hover:text-text cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
         >
           <Trash2 width={16} height={16} />
@@ -915,6 +926,85 @@ const NoteViews: React.FC<{
   );
 };
 
+/** A row's right-click menu, like Finder's: "Delete". A meeting that
+ * records or is processed can't go yet; the item says why. Deleting
+ * follows the "…" menu: no question, gone at once (Robin, 2026-12-01). */
+const RowMenu: React.FC<{
+  record: MeetingRecord | null;
+  x: number;
+  y: number;
+  onClose: () => void;
+}> = ({ record, x, y, onClose }) => {
+  const { t } = useTranslation();
+  const remove = useMeetingStore((s) => s.remove);
+  const ref = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState({ left: x, top: y });
+  usePressAway(true, ref, onClose);
+  useEffect(() => {
+    // Inside the window, as a native menu opens.
+    const el = ref.current;
+    if (el) {
+      const r = el.getBoundingClientRect();
+      setPos({
+        left: Math.max(4, Math.min(x, window.innerWidth - r.width - 4)),
+        top: Math.max(4, Math.min(y, window.innerHeight - r.height - 4)),
+      });
+      el.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    }
+    const close = (e: Event) => {
+      if (e.type === "keydown" && (e as KeyboardEvent).key !== "Escape") return;
+      onClose();
+    };
+    window.addEventListener("keydown", close);
+    window.addEventListener("blur", close);
+    window.addEventListener("resize", close);
+    document.addEventListener("scroll", close, true);
+    return () => {
+      window.removeEventListener("keydown", close);
+      window.removeEventListener("blur", close);
+      window.removeEventListener("resize", close);
+      document.removeEventListener("scroll", close, true);
+    };
+  }, [x, y, onClose]);
+  if (!record) return null;
+  const block = deleteBlock(record);
+  return (
+    <div
+      ref={ref}
+      role="menu"
+      aria-label={t("meetings.rowMenu")}
+      onContextMenu={(e) => e.preventDefault()}
+      className="fixed z-50 w-56 rounded-xl border border-line bg-background p-1 shadow-lg"
+      style={pos}
+    >
+      <button
+        type="button"
+        role="menuitem"
+        disabled={!!block}
+        aria-describedby={block ? "row-menu-why" : undefined}
+        onClick={() => {
+          onClose();
+          void remove(record.id).then((error) => {
+            if (error)
+              notify({ title: t("meetings.deleteFailed"), detail: error });
+          });
+        }}
+        className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-[13px] text-start text-error enabled:hover:bg-wash enabled:cursor-pointer disabled:text-ink-3 focus:outline-none focus-visible:bg-wash"
+      >
+        <Trash2 width={16} height={16} className="shrink-0 mt-px" />
+        <span className="flex flex-col gap-px">
+          {record.note_only ? t("meetings.note.delete") : t("meetings.delete")}
+          {block && (
+            <span id="row-menu-why" className="text-[12px] text-ink-3">
+              {t(`meetings.deleteBlocked.${block}`)}
+            </span>
+          )}
+        </span>
+      </button>
+    </div>
+  );
+};
+
 /** Meetings as a split view, like Mail: the list (288 px) grouped by day,
  * and the selected meeting beside it (design C1). Start and stop live in
  * the recording bar under every view. */
@@ -933,6 +1023,10 @@ export const MeetingsSettings: React.FC = () => {
     window.location.hash.includes(REMINDERS_ANCHOR) ? "settings" : "list",
   );
   const [llm, setLlm] = useState<LlmStatus | null>(null);
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(
+    null,
+  );
+  const closeMenu = useCallback(() => setMenu(null), []);
   const meetingSettings = settings?.meetings as MeetingSettingsType | undefined;
   // Opening a meeting (a click on the recording pill) leaves the settings.
   useEffect(() => {
@@ -991,14 +1085,7 @@ export const MeetingsSettings: React.FC = () => {
 
   const now = new Date();
   // A running meeting first, then newest first.
-  const ordered = meetings
-    .filter((m) => inFolder(m, folder))
-    .sort(
-      (a, b) =>
-        Number(b.status.kind === "recording") -
-          Number(a.status.kind === "recording") ||
-        Date.parse(b.started_at) - Date.parse(a.started_at),
-    );
+  const ordered = listOrder(meetings, folder);
   const selected =
     ordered.find((m) => m.id === selectedId) ?? ordered[0] ?? null;
   // One group per day, its header with the date (Robin, 2026-11-25).
@@ -1090,12 +1177,22 @@ export const MeetingsSettings: React.FC = () => {
                   userName={meetingSettings.user_name}
                   selected={selected?.id === m.id}
                   onSelect={() => select(m.id)}
+                  onMenu={(x, y) => setMenu({ id: m.id, x, y })}
                 />
               ))}
             </section>
           ))}
         </div>
       </div>
+      {menu && (
+        <RowMenu
+          key={`menu-${menu.id}`}
+          record={meetings.find((m) => m.id === menu.id) ?? null}
+          x={menu.x}
+          y={menu.y}
+          onClose={closeMenu}
+        />
+      )}
       {selected ? (
         <Reader
           key={selected.id}

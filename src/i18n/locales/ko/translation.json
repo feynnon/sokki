@@ -1143,6 +1143,12 @@
     "reprocess": "다시 처리",
     "tryAgain": "다시 시도",
     "delete": "회의 및 오디오 삭제",
+    "deleteBlocked": {
+      "recording": "먼저 녹음을 중지하세요",
+      "processing": "처리가 끝나면 가능"
+    },
+    "deleteFailed": "삭제하지 못했습니다",
+    "rowMenu": "작업",
     "stage": {
       "waiting": "처리 대기 중…",
       "diarizing": "화자 찾는 중…",
@@ -1327,9 +1333,7 @@
       "enable": "내 휴대폰에서 녹음 받기",
       "enableDescription": "어떤 네트워크에서든 직접, 암호화하여 전송됩니다. 중간에 저장되는 곳은 없습니다. 이 Mac이 꺼져 있으면 다시 보낼 때까지 녹음은 휴대폰에 남아 있습니다.",
       "pair": "휴대폰 페어링",
-      "pairDescription": "휴대폰의 Sokki 앱에서 이 코드를 스캔하세요. 또는 복사해서 그곳에 붙여넣으세요.",
-      "copy": "코드 복사",
-      "copied": "복사됨",
+      "pairDescription": "휴대폰의 Sokki 앱에서 이 코드를 스캔하세요.",
       "code": "페어링 코드",
       "codeDescription": "새 코드를 만들면 이전 코드로는 새 휴대폰을 페어링할 수 없습니다. 이미 페어링된 휴대폰은 계속 작동합니다.",
       "renew": "새 코드",
@@ -1488,7 +1492,8 @@
       "startRecording": "녹음 시작",
       "hint": "여기서 녹음을 시작하면 노트가 회의가 되고, 적은 줄은 맨 위에 남습니다.",
       "emptyNotes": "아직 노트가 없습니다. “+ 노트”로 시작하세요.",
-      "placeholder": "입력을 시작하세요."
+      "placeholder": "입력을 시작하세요.",
+      "delete": "메모 삭제"
     },
     "fixWord": {
       "fix": "수정",

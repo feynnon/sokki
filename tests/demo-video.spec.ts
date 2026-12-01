@@ -105,31 +105,20 @@ test("demo: vocabulary learned from typing and speaking", async ({ page }) => {
 });
 
 test("demo: your data", async ({ page }) => {
-  await open(page, { lang: "en", theme: "dark" });
+  // The English demo meeting as the latest one, not the fake app's German
+  // default ("Wochenplanung Produkt" showed in the video until 1.12.2026).
+  await open(page, {
+    lang: "en",
+    theme: "dark",
+    m1: {
+      title: "Launch plan for the spring campaign",
+      duration_s: 24 * 60,
+      speakers: ["Anna", "Ben", "You"],
+    },
+  });
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByText(/hours/i).first()).toBeVisible();
   await page.mouse.move(5, 795);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/5-your-data.png` });
-});
-
-test("demo: the word pill offers a new typed word", async ({ page }) => {
-  await open(page, {
-    lang: "en",
-    theme: "dark",
-    path: "/src/overlay/index.html",
-  });
-  await page.setViewportSize({ width: 640, height: 50 });
-  await page.evaluate(() => {
-    (window as any).__emit("overlay-word", { kind: "offer", word: "Quorbit" });
-    (window as any).__emit("show-overlay", "word");
-  });
-  await expect(page.getByTestId("word-pill")).toContainText(
-    "Add Quorbit to Vocabulary?",
-  );
-  await page.waitForTimeout(300);
-  await page.screenshot({
-    path: `${SHOTS}/6-word-pill.png`,
-    omitBackground: true,
-  });
 });

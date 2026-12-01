@@ -1143,6 +1143,12 @@
     "reprocess": "Process again",
     "tryAgain": "Try again",
     "delete": "Delete meeting and audio",
+    "deleteBlocked": {
+      "recording": "Stop the recording first",
+      "processing": "Possible once processing is done"
+    },
+    "deleteFailed": "Couldn't delete",
+    "rowMenu": "Meeting actions",
     "stage": {
       "waiting": "Waiting to be processed…",
       "diarizing": "Finding speakers…",
@@ -1327,9 +1333,7 @@
       "enable": "Accept recordings from my phone",
       "enableDescription": "Directly and encrypted, from any network. Nothing is stored in between: if this Mac is off, the recording stays on the phone until you send it again.",
       "pair": "Pair a phone",
-      "pairDescription": "In the Sokki app on your phone, scan this code. Or copy it and paste it there.",
-      "copy": "Copy code",
-      "copied": "Copied",
+      "pairDescription": "In the Sokki app on your phone, scan this code.",
       "code": "Pairing code",
       "codeDescription": "A new code stops new phones from pairing with the old one. Paired phones keep working.",
       "renew": "New code",
@@ -1488,7 +1492,8 @@
       "startRecording": "Start recording",
       "hint": "Start a recording here and the note becomes a meeting; your lines stay at the top.",
       "emptyNotes": "No notes yet. “+ Note” starts one.",
-      "placeholder": "Start typing."
+      "placeholder": "Start typing.",
+      "delete": "Delete note"
     },
     "fixWord": {
       "fix": "Correct",

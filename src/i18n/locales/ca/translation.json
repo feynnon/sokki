@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Compartir",
       "sharers": "{{people}}+ persones comparteixen les seves gravacions.",
-      "autocorrectAddWords": "Proposa paraules escrites per al Vocabulari",
-      "autocorrectAddWordsDescription": "Després d’una paraula que el Mac subratlla, una petita píndola proposa afegir-la (o prem ⌃⌥W). Les paraules del Vocabulari ja no se subratllen ni es canvien mai més, en cap app."
+      "autocorrectAddWords": "Aprèn paraules i errades mentre escrius",
+      "autocorrectAddWordsDescription": "Quan fas una pausa, el teu model de llenguatge revisa les paraules que el Mac no coneix: una errada es corregeix d'ara endavant, una paraula nova va al Vocabulari. No has de decidir res; el Vocabulari mostra el que ha après Sokki, amb Desfés."
     },
     "sound": {
       "title": "So",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Après mentre escrivies",
+      "judgedNote": "Quan fas una pausa, el model de llenguatge triat a Models revisa les paraules que Sokki no coneix, i Sokki en guarda la resposta: una errada es corregeix d'ara endavant, una paraula nova no es canvia mai. Desfés en treu una.",
+      "judgedTypo": "Errada",
+      "judgedNew": "Paraula nova",
+      "judgedPhone": "mòbil",
+      "judgedUndo": "Desfés"
     },
     "voice": {
       "title": "Les teves dades",

@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Teilen",
       "sharers": "{{people}}+ Personen teilen ihre Aufnahmen.",
-      "autocorrectAddWords": "Getippte Wörter fürs Wörterbuch anbieten",
-      "autocorrectAddWordsDescription": "Nach einem Wort, das der Mac unterringelt, bietet eine kleine Pille an, es aufzunehmen (oder ⌃⌥W). Wörter im Wörterbuch werden in keiner App mehr unterringelt oder geändert."
+      "autocorrectAddWords": "Wörter und Tippfehler beim Tippen lernen",
+      "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig."
     },
     "sound": {
       "title": "Ton",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Ab jetzt korrigieren",
       "typoFixed": "Wird automatisch korrigiert",
-      "typoStop": "{{word}} nicht mehr korrigieren"
+      "typoStop": "{{word}} nicht mehr korrigieren",
+      "judged": "Beim Tippen gelernt",
+      "judgedNote": "Wenn du eine Pause machst, prüft das Sprachmodell aus „Modelle“ Wörter, die Sokki nicht kennt, und Sokki übernimmt die Antwort: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort nie mehr geändert. Rückgängig nimmt eins zurück.",
+      "judgedTypo": "Tippfehler",
+      "judgedNew": "Neues Wort",
+      "judgedPhone": "Handy",
+      "judgedUndo": "Rückgängig"
     },
     "voice": {
       "title": "Deine Daten",

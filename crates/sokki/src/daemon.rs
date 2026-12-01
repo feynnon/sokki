@@ -403,6 +403,7 @@ impl Daemon {
             Request::MeetingStop => self.lifecycle_reply(Input::Stop),
             Request::MeetingToggle => self.lifecycle_reply(Input::Toggle),
             Request::MeetingAsk { .. } => Reply::error("meeting ask is macOS only"),
+            Request::WordTyped { .. } => Reply::error("the word judge is macOS only"),
             Request::DictationStart => self.dictation_start(),
             Request::DictationStop => self.dictation_stop(false),
             Request::DictationCancel => self.dictation_stop(true),

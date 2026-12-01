@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Sharing",
       "sharers": "{{people}}+ people share their recordings.",
-      "autocorrectAddWords": "Offer typed words for Vocabulary",
-      "autocorrectAddWordsDescription": "After a word the Mac underlines, a small pill offers to add it (or press ⌃⌥W). Words in Vocabulary are never underlined or changed again, in any app."
+      "autocorrectAddWords": "Learn words and typos while typing",
+      "autocorrectAddWordsDescription": "When you pause, your language model checks words the Mac doesn't know: a typo is fixed from now on, a new word goes into Vocabulary. Nothing to decide; Vocabulary lists what Sokki learned, with Undo."
     },
     "sound": {
       "title": "Sound",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Learned while you typed",
+      "judgedNote": "When you pause, the language model set under Models checks words Sokki doesn't know, and Sokki keeps its answer: a typo is fixed from now on, a new word is never changed. Undo takes one back.",
+      "judgedTypo": "Typo",
+      "judgedNew": "New word",
+      "judgedPhone": "phone",
+      "judgedUndo": "Undo"
     },
     "voice": {
       "title": "Your data",

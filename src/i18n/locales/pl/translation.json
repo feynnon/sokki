@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Udostępnianie",
       "sharers": "{{people}}+ osób udostępnia swoje nagrania.",
-      "autocorrectAddWords": "Proponuj wpisane słowa do Słownictwa",
-      "autocorrectAddWordsDescription": "Po słowie, które Mac podkreśla, mała pigułka proponuje jego dodanie (albo naciśnij ⌃⌥W). Słowa ze Słownictwa nigdy nie są już podkreślane ani zmieniane, w żadnej aplikacji."
+      "autocorrectAddWords": "Ucz się słów i literówek podczas pisania",
+      "autocorrectAddWordsDescription": "Gdy robisz przerwę, twój model językowy sprawdza słowa, których Mac nie zna: literówka jest odtąd poprawiana, nowe słowo trafia do Słownika. Nic do decydowania; Słownik pokazuje, czego Sokki się nauczył, z Cofnij."
     },
     "sound": {
       "title": "Dźwięk",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Nauczone podczas pisania",
+      "judgedNote": "Gdy robisz przerwę, model językowy wybrany w Modelach sprawdza słowa, których Sokki nie zna, a Sokki zapamiętuje odpowiedź: literówka jest odtąd poprawiana, nowe słowo nigdy nie jest zmieniane. Cofnij usuwa jedno.",
+      "judgedTypo": "Literówka",
+      "judgedNew": "Nowe słowo",
+      "judgedPhone": "telefon",
+      "judgedUndo": "Cofnij"
     },
     "voice": {
       "title": "Twoje dane",

@@ -24,6 +24,18 @@ export type Scenario = {
   heardAs?: { heard: string; word: string }[];
   /** Typos the user keeps typing (dictionary_repeated_typos). */
   typos?: { typed: string; fix: string; count: number; fixed: boolean }[];
+  /** What the word judge learned (word_judge_learned), newest first. */
+  judged?: {
+    t: number;
+    word: string;
+    verdict: "typo" | "misspelling" | "new_word" | "unsure";
+    correct: string;
+    action:
+      | { kind: "fix"; fix: string }
+      | { kind: "add"; word: string }
+      | { kind: "nothing" };
+    from?: string;
+  }[];
   /** How Sokki writes English (english_spelling). */
   english?: "american" | "british" | "both" | null;
   /** First start: setup instead of the main window, resuming from `saved`
@@ -1169,6 +1181,15 @@ export async function open(page: Page, s: Scenario) {
         },
         // Spelling (dictionary.rs): English spelling and repeated typos.
         dictionary_repeated_typos: () => s.typos ?? [],
+        word_judge_learned: () => s.judged ?? [],
+        word_judge_undo: (a: { word: string }) => {
+          s.judged = (s.judged ?? []).filter((j) => j.word !== a.word);
+          (window as any).__undone = [
+            ...((window as any).__undone ?? []),
+            a.word,
+          ];
+          return null;
+        },
         change_english_spelling_setting: (a) => {
           (data.settings as any).english_spelling = a.value;
           return null;

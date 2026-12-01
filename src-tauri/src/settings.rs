@@ -587,13 +587,17 @@ pub struct AppSettings {
     /// in the app data folder (typed word and fix only, stays on this Mac).
     #[serde(default)]
     pub autocorrect_enabled: bool,
-    /// After a word typed key by key that the Mac's spell checker doesn't
-    /// know and autocorrect leaves, a small pill offers to add it to the
-    /// Wörterbuch (click or ⌃⌥W while it shows; once per word). A fix undone
-    /// with Backspace goes to the Wörterbuch too. Wörterbuch words (the
-    /// meeting glossary) are also taught to the Mac's spell checker, so no
-    /// app underlines them. macOS only. Off by default: Robin tries it first
-    /// (27.11.2026), then it may go to everyone.
+    /// Learns words and typos while typing (word_judge.rs). A word typed key
+    /// by key that the Mac's spell checker doesn't know and autocorrect
+    /// leaves waits with its paragraph; when the user pauses, the language
+    /// model set for meetings (`meetings.llm_provider`) judges it once: a
+    /// typo becomes a typo fix (`typo_fixes`), a new word goes into the
+    /// Wörterbuch, unsure does nothing. Nothing shows while typing (until
+    /// 0.2.81 a pill asked); the Wörterbuch page lists what was learned, with
+    /// Undo. Words the paired phone's keyboard left go the same way. Wörterbuch
+    /// words are also taught to the Mac's spell checker, so no app underlines
+    /// them. macOS only. Off by default: Robin tries it first (27.11.2026),
+    /// then it may go to everyone.
     #[serde(default)]
     pub autocorrect_add_words: bool,
     /// The user's abbreviations: typed key by key and ended like a word, a

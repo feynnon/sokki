@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Partage",
       "sharers": "{{people}}+ personnes partagent leurs enregistrements.",
-      "autocorrectAddWords": "Proposer les mots tapés pour le Vocabulaire",
-      "autocorrectAddWordsDescription": "Après un mot que le Mac souligne, une petite pilule propose de l’ajouter (ou appuyez sur ⌃⌥W). Les mots du Vocabulaire ne sont plus jamais soulignés ni modifiés, dans aucune app."
+      "autocorrectAddWords": "Apprendre mots et fautes de frappe en tapant",
+      "autocorrectAddWordsDescription": "Quand vous faites une pause, votre modèle de langage vérifie les mots que le Mac ne connaît pas : une faute est corrigée désormais, un nouveau mot va dans le Vocabulaire. Rien à décider ; le Vocabulaire liste ce que Sokki a appris, avec Annuler."
     },
     "sound": {
       "title": "Son",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Appris pendant la saisie",
+      "judgedNote": "Quand vous faites une pause, le modèle de langage choisi dans Modèles vérifie les mots que Sokki ne connaît pas, et Sokki garde sa réponse : une faute de frappe est corrigée désormais, un nouveau mot n'est plus jamais modifié. Annuler en retire un.",
+      "judgedTypo": "Faute de frappe",
+      "judgedNew": "Nouveau mot",
+      "judgedPhone": "téléphone",
+      "judgedUndo": "Annuler"
     },
     "voice": {
       "title": "Vos données",

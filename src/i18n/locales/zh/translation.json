@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "共享",
       "sharers": "{{people}}+ 人分享了他们的录音。",
-      "autocorrectAddWords": "建议将输入的词语加入词汇表",
-      "autocorrectAddWordsDescription": "Mac 给某个词加下划线后，会弹出一个小提示，建议添加它（或按 ⌃⌥W）。词汇表中的词在任何应用中都不会再被加下划线或更改。"
+      "autocorrectAddWords": "输入时学习新词和错字",
+      "autocorrectAddWordsDescription": "你停下来时，你的语言模型会检查 Mac 不认识的词：错字从此自动更正，新词加入词汇表。无需做决定；词汇表会列出 Sokki 学到的内容，并可撤销。"
     },
     "sound": {
       "title": "声音",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "输入时学到的",
+      "judgedNote": "你停下来时，“模型”中选择的语言模型会检查 Sokki 不认识的词，Sokki 会保留它的答案：错字从此自动更正，新词不再被改动。“撤销”可撤回一项。",
+      "judgedTypo": "错字",
+      "judgedNew": "新词",
+      "judgedPhone": "手机",
+      "judgedUndo": "撤销"
     },
     "voice": {
       "title": "您的数据",

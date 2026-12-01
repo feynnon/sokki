@@ -97,6 +97,7 @@ object SokkiVoice {
     @JvmStatic private external fun nativeStop()
     @JvmStatic private external fun nativePoll(): String?
     @JvmStatic private external fun nativeLinkUp(modelPath: String)
+    @JvmStatic private external fun nativeWords(items: String): String?
 
     /** Where the Sokki app keeps the speech model (its Dictate tab downloads it). */
     fun modelFile(context: Context) =
@@ -128,6 +129,8 @@ object SokkiVoice {
         if (!model.exists()) return
         // The link to the Mac, every time (cheap when it's open).
         if (libraryLoaded) Thread { nativeLinkUp(model.path) }.start()
+        // words left as typed go to the Mac's word judge; its rules come back (WordJudge)
+        if (libraryLoaded) WordJudge.sync { nativeWords(it) }
         if (state != State.IDLE || (lastWarm != 0L && now - lastWarm < REWARM_AFTER_MS)) return
         lastWarm = now
         Thread {

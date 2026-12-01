@@ -49,6 +49,10 @@ const OK_OWN: &str = "Das ist works gut ";
 /// `web`: a swap the frequency table counted as a word until 30 Nov 2026
 const TYPED_WEB: &str = "Das geht nciht so ";
 const OK_WEB: &str = "Das geht nicht so ";
+// `judge`: a made-up word typed key by key is left as typed and reported with its paragraph,
+// for the word judge (Robin, 30 Nov 2026: "Send the whole section to an LLM")
+const TYPED_JUDGE: &str = "Ruf Quorbitzel morgen an ";
+const OK_JUDGE: &str = "Ruf Quorbitzel morgen an ";
 /// `url`: addresses, which must end as typed
 const TYPED_URL: &str = "Schau auf wroks.com und peec.ai an ";
 const OK: [&str; 4] = [
@@ -139,7 +143,10 @@ fn main() {
     let own = a.get(7).is_some_and(|x| x == "own");
     let url = a.get(7).is_some_and(|x| x == "url");
     let web = a.get(7).is_some_and(|x| x == "web");
-    let typed: &str = if abbr {
+    let judge = a.get(7).is_some_and(|x| x == "judge");
+    let typed: &str = if judge {
+        TYPED_JUDGE
+    } else if abbr {
         TYPED_ABBR
     } else if url {
         TYPED_URL
@@ -150,7 +157,9 @@ fn main() {
     } else {
         TYPED
     };
-    let ok_texts: Vec<&str> = if abbr {
+    let ok_texts: Vec<&str> = if judge {
+        vec![OK_JUDGE]
+    } else if abbr {
         vec![OK_ABBR]
     } else if url {
         vec![TYPED_URL]
@@ -239,6 +248,7 @@ fn main() {
         let mut ms: Vec<u128> = Vec::new();
         let mut done_at: Option<Instant> = None;
         let mut kept = false;
+        let mut reported = false;
         loop {
             std::thread::sleep(Duration::from_millis(15));
             if !typing.load(Ordering::SeqCst) {
@@ -271,6 +281,9 @@ fn main() {
                     kept = true;
                     say!(out, "run {run}: {o:?}");
                 }
+                Outcome::Typed { word, context } => {
+                    reported |= word == "Quorbitzel" && context == "Ruf Quorbitzel";
+                }
                 o => say!(out, "run {run}: {o:?}"),
             }
         }
@@ -284,7 +297,7 @@ fn main() {
         } else {
             ok_texts.contains(&text.as_str())
         };
-        let ok = ok && !(own && kept);
+        let ok = ok && !(own && kept) && (!judge || reported);
         wrong += usize::from(!ok);
         say!(
             out,

@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Sdílení",
       "sharers": "{{people}}+ lidí sdílí své nahrávky.",
-      "autocorrectAddWords": "Nabízet napsaná slova do slovníku",
-      "autocorrectAddWordsDescription": "Po slově, které Mac podtrhne, nabídne malá bublina jeho přidání (nebo stiskni ⌃⌥W). Slova ve slovníku se už nikdy nepodtrhnou ani nezmění, v žádné aplikaci."
+      "autocorrectAddWords": "Učit se slova a překlepy při psaní",
+      "autocorrectAddWordsDescription": "Když se zastavíte, váš jazykový model zkontroluje slova, která Mac nezná: překlep se odteď opravuje, nové slovo jde do Slovníku. Nic nerozhodujete; Slovník ukazuje, co se Sokki naučil, se Zpět."
     },
     "sound": {
       "title": "Zvuk",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Naučeno při psaní",
+      "judgedNote": "Když se zastavíte, jazykový model zvolený v Modelech zkontroluje slova, která Sokki nezná, a Sokki si odpověď ponechá: překlep se odteď opravuje, nové slovo se už nikdy nemění. Zpět jedno vrátí.",
+      "judgedTypo": "Překlep",
+      "judgedNew": "Nové slovo",
+      "judgedPhone": "telefon",
+      "judgedUndo": "Zpět"
     },
     "voice": {
       "title": "Tvoje data",

@@ -729,7 +729,7 @@ fn a_word_typed_key_by_key_with_no_fix_is_reported_for_the_dictionary_offer() {
     let mut typed = Vec::new();
     for c in "Ruf Quorbitzel an ".chars() {
         f.key(c);
-        if let Outcome::Typed { word } = ac.on_key(&f, &|| f.keys.get()) {
+        if let Outcome::Typed { word, .. } = ac.on_key(&f, &|| f.keys.get()) {
             typed.push(word);
         }
     }
@@ -742,6 +742,27 @@ fn a_word_typed_key_by_key_with_no_fix_is_reported_for_the_dictionary_offer() {
     ac.on_key(&g, &|| g.keys.get());
     g.key(' ');
     assert_eq!(ac.on_key(&g, &|| g.keys.get()), Outcome::Nothing);
+}
+
+/// The word judge (src-tauri word_judge.rs) needs the sentence a word stood in, not the word
+/// alone: the paragraph up to the word comes with it. Made-up text.
+#[test]
+fn a_typed_word_comes_with_its_paragraph() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.google.Chrome");
+    f.put("Erste Zeile\n");
+    f.keys.set(f.keys.get() + 1);
+    ac.on_key(&f, &|| f.keys.get());
+    let mut got = None;
+    for c in "Ruf Quorbitzel an ".chars() {
+        f.key(c);
+        if let Outcome::Typed { word, context } = ac.on_key(&f, &|| f.keys.get()) {
+            if word == "Quorbitzel" {
+                got = Some(context);
+            }
+        }
+    }
+    assert_eq!(got.as_deref(), Some("Ruf Quorbitzel"));
 }
 
 /// Robin, 29.11.2026: "eig automatisch zu eigentlich". Made-up sentences.
@@ -854,7 +875,7 @@ fn untouched(got: &[Outcome], words: &[&str]) {
     for o in got {
         let w = match o {
             Outcome::Fixed { typed, .. } if taken_back(typed) => continue,
-            Outcome::Typed { word } => word,
+            Outcome::Typed { word, .. } => word,
             Outcome::Fixed { typed, .. } | Outcome::Missed { typed, .. } => typed,
             _ => continue,
         };
@@ -926,7 +947,8 @@ fn a_typo_before_a_sentence_end_is_still_fixed_and_offers_wait_for_the_space() {
     let got = type_all(&mut ac, &f, "Das ist Zentrix. Dann");
     assert!(
         got.contains(&Outcome::Typed {
-            word: "Zentrix".into()
+            word: "Zentrix".into(),
+            context: "Das ist Zentrix".into()
         }),
         "{got:?}"
     );

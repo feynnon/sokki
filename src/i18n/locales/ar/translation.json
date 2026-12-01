@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "المشاركة",
       "sharers": "{{people}}+ شخص يشاركون تسجيلاتهم.",
-      "autocorrectAddWords": "اقتراح الكلمات المكتوبة للمفردات",
-      "autocorrectAddWordsDescription": "بعد كلمة يضع الـ Mac تحتها خطًا، تعرض شارة صغيرة إضافتها (أو اضغط ⌃⌥W). الكلمات الموجودة في المفردات لا يوضع تحتها خط ولا تُغيَّر مرة أخرى، في أي تطبيق."
+      "autocorrectAddWords": "تعلّم الكلمات والأخطاء أثناء الكتابة",
+      "autocorrectAddWordsDescription": "عندما تتوقف، يفحص نموذج اللغة الكلمات التي لا يعرفها الـMac: يُصحَّح الخطأ من الآن، وتُضاف الكلمة الجديدة إلى المفردات. لا شيء لتقرره؛ تعرض المفردات ما تعلّمه Sokki مع «تراجع»."
     },
     "sound": {
       "title": "الصوت",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "تعلّمه أثناء الكتابة",
+      "judgedNote": "عندما تتوقف، يفحص نموذج اللغة المحدد في «النماذج» الكلمات التي لا يعرفها Sokki، ويحتفظ Sokki بالإجابة: يُصحَّح الخطأ الإملائي من الآن، ولا تُغيَّر الكلمة الجديدة أبدًا. «تراجع» يلغي واحدة.",
+      "judgedTypo": "خطأ إملائي",
+      "judgedNew": "كلمة جديدة",
+      "judgedPhone": "الهاتف",
+      "judgedUndo": "تراجع"
     },
     "voice": {
       "title": "بياناتك",

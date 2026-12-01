@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Delning",
       "sharers": "{{people}}+ personer delar sina inspelningar.",
-      "autocorrectAddWords": "Föreslå skrivna ord för Ordförråd",
-      "autocorrectAddWordsDescription": "Efter ett ord som Macen stryker under erbjuder en liten ruta att lägga till det (eller tryck ⌃⌥W). Ord i Ordförråd stryks aldrig under eller ändras igen, i någon app."
+      "autocorrectAddWords": "Lär dig ord och stavfel medan du skriver",
+      "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra."
     },
     "sound": {
       "title": "Ljud",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Inlärt medan du skrev",
+      "judgedNote": "När du pausar kontrollerar språkmodellen från Modeller ord som Sokki inte känner till, och Sokki sparar svaret: ett stavfel rättas från och med nu, ett nytt ord ändras aldrig. Ångra tar tillbaka ett.",
+      "judgedTypo": "Stavfel",
+      "judgedNew": "Nytt ord",
+      "judgedPhone": "telefon",
+      "judgedUndo": "Ångra"
     },
     "voice": {
       "title": "Dina data",

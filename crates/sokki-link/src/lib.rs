@@ -93,6 +93,36 @@ pub enum Request {
     /// Live dictation: the Mac transcribes the phone's microphone as it
     /// comes and sends the text back (see the wire format above).
     Dictate,
+    /// The phone keyboard's words it didn't know and left as typed, each with
+    /// the text before it. The Mac judges them with its language model when
+    /// it has time (typo, new word, unsure; `word_judge.rs`) and answers at
+    /// once with every rule it has: [`WordRules`]. `items` may be empty (only
+    /// the rules). The items travel in the header, which stays under
+    /// `MAX_HEADER` (64 KB): at most [`WORDS_PER_CALL`] items with at most
+    /// [`WORD_CONTEXT`] characters of context each, and no body. A Mac without
+    /// this answers an error; the phone tries later.
+    Words { items: Vec<WordToJudge> },
+}
+
+/// At most this many words in one [`Request::Words`] (60 × 250 characters of 3-byte script is still under 64 KB).
+pub const WORDS_PER_CALL: usize = 60;
+/// At most this many characters of context per word in [`Request::Words`].
+pub const WORD_CONTEXT: usize = 250;
+
+/// A word the phone keyboard left as typed, for the Mac's word judge.
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct WordToJudge {
+    pub word: String,
+    /// the text before the word in its field, with the word (at most [`WORD_CONTEXT`] characters)
+    pub context: String,
+}
+
+/// The Mac's answer to [`Request::Words`]: the user's own words (never
+/// changed) and typo fixes (`typed` is written as `fix`).
+#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
+pub struct WordRules {
+    pub words: Vec<String>,
+    pub fixes: Vec<(String, String)>,
 }
 
 /// What the Mac sends back while the phone dictates.

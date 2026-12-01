@@ -93,6 +93,12 @@ pub enum Request {
     /// `MeetingDismiss`. For scripts and the night test of that row
     /// (`scripts/night/test-meeting-row.sh`). macOS only.
     MeetingAsk { app: String },
+    /// A word typed key by key that autocorrect left as it is, with the
+    /// paragraph up to it, as autocorrect reports it: it goes to the word
+    /// judge (`src-tauri/src/word_judge.rs`) if no dictionary knows it. Only
+    /// in test mode, for `scripts/test-word-judge.sh` (typing needs a
+    /// keyboard). macOS only.
+    WordTyped { word: String, context: String },
     /// Delete a meeting: its record and audio, as the app's Delete does. The
     /// note stays in the notes folder. Refused while it records or processes.
     MeetingDelete { meeting: String },

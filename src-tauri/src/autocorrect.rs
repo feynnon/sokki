@@ -126,8 +126,8 @@ pub fn start(app: &AppHandle) {
             report: Box::new(move |app, outcome, took| {
                 // the dictionary pill (dictionary.rs), when its switch is on
                 match outcome {
-                    Outcome::Typed { word } => {
-                        crate::dictionary::offer(&dict_app, word);
+                    Outcome::Typed { word, context } => {
+                        crate::dictionary::offer(&dict_app, word, context, app);
                         return;
                     }
                     Outcome::Undone { typed, .. } => crate::dictionary::kept(&dict_app, typed),

@@ -89,4 +89,6 @@ dependencies {
     implementation("com.github.skydoves:colorpicker-compose:1.1.3")
     // Sokki: plain JVM tests for Sokki's own logic (src/test), e.g. Spacing.
     testImplementation("junit:junit:4.13.2")
+    // the real org.json for WordJudgeTest (Android's is a stub in JVM tests)
+    testImplementation("org.json:json:20240303")
 }

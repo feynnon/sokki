@@ -60,6 +60,7 @@ mod utils;
 pub mod video;
 pub mod voice_data;
 pub mod webkit_renderer;
+mod word_judge;
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
@@ -1032,6 +1033,8 @@ pub fn run(cli_args: CliArgs) {
             dictionary::change_english_spelling_setting,
             dictionary::dictionary_fix_typo,
             dictionary::dictionary_add_typo_fix,
+            word_judge::word_judge_learned,
+            word_judge::word_judge_undo,
             dictionary::dictionary_remove_typo_fix,
             dictionary::dictionary_repeated_typos,
             dictionary::dictionary_abbreviation_suggestions,

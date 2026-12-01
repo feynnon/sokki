@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Delen",
       "sharers": "{{people}}+ mensen delen hun opnames.",
-      "autocorrectAddWords": "Getypte woorden voorstellen voor Woordenlijst",
-      "autocorrectAddWordsDescription": "Na een woord dat de Mac onderstreept, biedt een klein pilletje aan het toe te voegen (of druk op ⌃⌥W). Woorden in Woordenlijst worden nooit meer onderstreept of gewijzigd, in geen enkele app."
+      "autocorrectAddWords": "Woorden en typfouten leren tijdens het typen",
+      "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken."
     },
     "sound": {
       "title": "Geluid",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Geleerd tijdens het typen",
+      "judgedNote": "Als je pauzeert, controleert het taalmodel uit Modellen woorden die Sokki niet kent, en Sokki onthoudt het antwoord: een typfout wordt voortaan verbeterd, een nieuw woord nooit meer veranderd. Ongedaan maken draait er een terug.",
+      "judgedTypo": "Typfout",
+      "judgedNew": "Nieuw woord",
+      "judgedPhone": "telefoon",
+      "judgedUndo": "Ongedaan maken"
     },
     "voice": {
       "title": "Je gegevens",

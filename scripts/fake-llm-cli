@@ -13,6 +13,10 @@
 # The coach's prompt (sokki_engine::coach, "Kommunikationscoach") gets marks
 # instead (claude only): a real quote, the first words of turns [1] and [2],
 # and one made-up quote on turn [0] that the app must drop.
+# The word judge's prompt (src-tauri/src/word_judge_prompt.md) gets verdicts
+# (claude only): "morgne" and "Abstimmugn" are typos of "morgen" and
+# "Abstimmung", "Quorbitzel" is a new word, "Zelvanno" a new word spelled
+# differently (the app must not trust it), anything else unsure.
 # Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it.
 name=$(basename "$0")
 dir=$(cd "$(dirname "$0")" && pwd)
@@ -59,6 +63,19 @@ fi
 
 # claude
 case "$*" in
+  *"You check words in a person's own typing"*)
+    if [ "$mode" = ok ]; then
+      printf '%s' "$prompt" | python3 -I -c '
+import json, re, sys
+m = re.search(r"Words: (\[.*\])\s*$", sys.stdin.read(), re.S)
+words = json.loads(m.group(1)) if m else []
+known = {"morgne": ("typo", "morgen"), "Abstimmugn": ("typo", "Abstimmung"),
+         "Quorbitzel": ("new_word", "Quorbitzel"), "Zelvanno": ("new_word", "Zelvannoq")}
+out = {"words": [{"word": w, "verdict": known.get(w, ("unsure", w))[0], "correct": known.get(w, ("unsure", w))[1]} for w in words]}
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": json.dumps(out), "structured_output": out, "modelUsage": {"claude-fake-1": {}}}))
+'
+      exit 0
+    fi ;;
   *Kommunikationscoach*)
     if [ "$mode" = ok ]; then
       printf '%s' "$prompt" | python3 -I -c '

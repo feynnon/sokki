@@ -8,12 +8,11 @@
 //!   ([`sync`]). Only words Sokki taught are ever taken back: they are listed in
 //!   `spelling_taught_words.txt` in the app data folder. Learned words (`vocabulary_learned`)
 //!   are not taught: their precision isn't proven yet (`docs/research/word-learning-2026-11.md`).
-//! - After a word typed key by key that the spell checker doesn't know and autocorrect leaves,
-//!   a pill offers to add it (click, or ⌃⌥W while it shows), once per word, and only the
-//!   second time it is typed: a typo is rarely typed the same way twice (Robin, 29.11.2026:
-//!   "einige eindeutige typos dabei … ab dem Moment wo es ein 2. mal getippt wurde"). Words
-//!   seen once are kept only as hashes (`dictionary_seen_words.txt`). A fix undone with
-//!   Backspace adds the typed word right away, with an Undo on the pill.
+//! - A word typed key by key that the spell checker doesn't know and autocorrect leaves goes
+//!   to the word judge (`word_judge.rs`), which makes it a typo fix or a Wörterbuch word in the
+//!   background; nothing asks while typing (Robin, 30.11.2026). Words only the first letter's
+//!   case off from a known word stay autocorrect's job. A fix undone with Backspace goes to
+//!   the judge too. (0.2.44–0.2.80: a pill offered the word from its second typing.)
 //!
 //! All of it only with `autocorrect_add_words` on (off by default; Robin tries it first,
 //! 27.11.2026). Test mode never touches the real Mac's dictionary: it only lists the words.
@@ -36,12 +35,6 @@ const W_KEY: u16 = 13;
 /// such, that I can correct it before adding?"; picked version 4, "am klarsten").
 const E_KEY: u16 = 14;
 
-/// Words offered on the pill since Sokki started: each only once.
-static OFFERED: Mutex<Option<HashSet<String>>> = Mutex::new(None);
-
-/// How many first sightings `dictionary_seen_words.txt` keeps; the oldest go first.
-const SEEN_MAX: usize = 5000;
-
 fn taught_file(app: &AppHandle) -> Option<PathBuf> {
     Some(
         app.path()
@@ -58,56 +51,6 @@ fn declined_file(app: &AppHandle) -> Option<PathBuf> {
             .ok()?
             .join("dictionary_declined_words.txt"),
     )
-}
-
-fn seen_file(app: &AppHandle) -> Option<PathBuf> {
-    Some(
-        app.path()
-            .app_data_dir()
-            .ok()?
-            .join("dictionary_seen_words.txt"),
-    )
-}
-
-/// A stable hash of a word (FNV-1a, lower case), so words seen once never sit on disk.
-fn word_hash(word: &str) -> String {
-    let mut h: u64 = 0xcbf2_9ce4_8422_2325;
-    for b in word.to_lowercase().bytes() {
-        h ^= u64::from(b);
-        h = h.wrapping_mul(0x0100_0000_01b3);
-    }
-    format!("{h:016x}")
-}
-
-/// Whether `word` was seen before; a first sighting is noted (and returns false), a second
-/// one is taken off the list (and returns true).
-fn seen_before(seen: &mut Vec<String>, word: &str) -> bool {
-    let h = word_hash(word);
-    if let Some(i) = seen.iter().position(|s| *s == h) {
-        seen.remove(i);
-        return true;
-    }
-    seen.push(h);
-    if seen.len() > SEEN_MAX {
-        let extra = seen.len() - SEEN_MAX;
-        seen.drain(..extra);
-    }
-    false
-}
-
-fn second_sighting(app: &AppHandle, word: &str) -> bool {
-    let p = seen_file(app);
-    let mut seen: Vec<String> = p
-        .as_ref()
-        .and_then(|p| std::fs::read_to_string(p).ok())
-        .map(|s| s.lines().map(str::to_string).collect())
-        .unwrap_or_default();
-    let again = seen_before(&mut seen, word);
-    if let Some(p) = p {
-        let body: String = seen.iter().map(|h| format!("{h}\n")).collect();
-        let _ = std::fs::write(p, body);
-    }
-    again
 }
 
 /// The suggestions and what became of them, to improve the filter (Robin, 29.11.2026: "Wir
@@ -134,33 +77,14 @@ fn note_offer(app: &AppHandle, event: &str, word: Option<&str>, near: Option<&st
     }
 }
 
-/// Whether `word` is `known` with only a slip: two neighbouring letters swapped ("nihct",
-/// "wroks"), or only the case, if `known` is written normally (no capital inside). Measured on
-/// 29.11.2026 with the Mac's guesses (`docs/research/autocorrect-add-word-2026-11.md`): any one
-/// wrong, missing or extra letter also matched most new words (Tauri, Sokki, Gemma), a swap
-/// or the case matched 15 of 16 typos and 1 of 24 new words.
-fn slip_of(word: &str, known: &str) -> bool {
-    let a: Vec<char> = word.to_lowercase().chars().collect();
-    let b: Vec<char> = known.to_lowercase().chars().collect();
-    if a == b {
-        return word != known && !known.chars().skip(1).any(char::is_uppercase);
+/// `w` with its first letter's case flipped ("interesse" -> "Interesse").
+fn flip_first(w: &str) -> String {
+    let mut c = w.chars();
+    match c.next() {
+        Some(f) if f.is_lowercase() => f.to_uppercase().chain(c).collect(),
+        Some(f) => f.to_lowercase().chain(c).collect(),
+        None => String::new(),
     }
-    if a.len() != b.len() {
-        return false;
-    }
-    let diff: Vec<usize> = (0..a.len()).filter(|&i| a[i] != b[i]).collect();
-    diff.len() == 2
-        && diff[1] == diff[0] + 1
-        && a[diff[0]] == b[diff[1]]
-        && a[diff[1]] == b[diff[0]]
-}
-
-/// A known word `word` is a slip of: then it is a typo, not a new word.
-fn near_known<'a>(word: &str, guesses: &'a [String]) -> Option<&'a str> {
-    guesses
-        .iter()
-        .find(|g| !g.contains(' ') && slip_of(word, g))
-        .map(String::as_str)
 }
 
 /// "LEsbar": two capitals, then small letters, is a slip on Shift, not a word.
@@ -277,7 +201,7 @@ pub fn start(app: &AppHandle) {
         });
 }
 
-fn in_dictionary(s: &AppSettings, word: &str) -> bool {
+pub(crate) fn in_dictionary(s: &AppSettings, word: &str) -> bool {
     s.abbreviations
         .iter()
         .any(|a| a.short.to_lowercase() == word.to_lowercase())
@@ -329,14 +253,28 @@ pub fn remove_word(app: &AppHandle, word: &str) {
 
 /// Autocorrect left `word` as typed. Checked on the dictionary's own thread, so the spell
 /// checker's answers never hold up autocorrect's next key.
-pub fn offer(app: &AppHandle, word: &str) {
-    to_worker(app, Job::Typed(word.to_string()));
+pub fn offer(app: &AppHandle, word: &str, context: &str, in_app: &str) {
+    offer_from(app, word, context, in_app, "mac");
+}
+
+/// [`offer`] for a word typed on `from` ("mac", or "phone": the phone keyboard over the link).
+pub fn offer_from(app: &AppHandle, word: &str, context: &str, in_app: &str, from: &str) {
+    to_worker(
+        app,
+        Job::Typed(
+            word.to_string(),
+            context.to_string(),
+            in_app.to_string(),
+            from.to_string(),
+        ),
+    );
 }
 
 /// What the dictionary's thread looks at.
 enum Job {
-    /// a word autocorrect left as typed
-    Typed(String),
+    /// a word autocorrect left as typed, with the paragraph up to it, the app, and where
+    /// it was typed ("mac", "phone")
+    Typed(String, String, String, String),
     /// a word the user kept by undoing a fix
     Kept(String),
 }
@@ -352,7 +290,7 @@ fn to_worker(app: &AppHandle, job: Job) {
             .spawn(move || {
                 for job in rx {
                     match job {
-                        Job::Typed(w) => check_typed(&app, &w),
+                        Job::Typed(w, c, a, f) => check_typed(&app, &w, &c, &a, &f),
                         Job::Kept(w) => check_kept(&app, &w),
                     }
                 }
@@ -362,10 +300,12 @@ fn to_worker(app: &AppHandle, job: Job) {
     let _ = tx.lock().unwrap_or_else(|e| e.into_inner()).send(job);
 }
 
-/// Offers `word` on the pill if no dictionary of the user's languages knows it (British and
-/// American English both count), it isn't in the Wörterbuch, it wasn't offered or declined
-/// before, and this is the second time it is typed.
-fn check_typed(app: &AppHandle, word: &str) {
+/// Hands `word` to the word judge (word_judge.rs) if no dictionary of the user's languages
+/// knows it (British and American English both count), it isn't in the Wörterbuch and wasn't
+/// declined before. Nothing shows: Robin, 30.11.2026, "don't do anything live … the user
+/// needn't decide anything there". (Until 0.2.79 a pill asked about it, from the second
+/// time it was typed.)
+fn check_typed(app: &AppHandle, word: &str, context: &str, in_app: &str, from: &str) {
     let s = settings::get_settings(app);
     if !s.autocorrect_add_words
         || !plain_word(word, 3)
@@ -429,67 +369,16 @@ fn check_typed(app: &AppHandle, word: &str) {
         }
         Spelling::Unknown => {}
     }
-    let key = word.to_lowercase();
-    let near;
-    {
-        let mut o = OFFERED.lock().unwrap_or_else(|e| e.into_inner());
-        let o = o.get_or_insert_with(HashSet::new);
-        if o.contains(&key) {
-            return;
-        }
-        if read_set(declined_file(app)).contains(&key) {
-            o.insert(key);
-            return;
-        }
-        let all: Vec<String> = spoken.iter().flat_map(|l| guesses(word, l)).collect();
-        if let Some(g) = near_known(word, &all) {
-            note_offer(app, "typo", Some(word), Some(g));
-            return;
-        }
-        // one letter from a known word: maybe a typo, maybe a name (Sokki ~ Sokei); noted
-        // with the offer to measure which, not yet shown
-        near = one_letter_from(word, &all).map(str::to_string);
-        if !second_sighting(app, word) {
-            // only counted: a word seen once stays a hash
-            note_offer(app, "first_seen", None, None);
-            return;
-        }
-        o.insert(key);
+    if read_set(declined_file(app)).contains(&word.to_lowercase()) {
+        return;
     }
-    // A known word one letter away: maybe a typo, maybe a name. The pill asks, with the
-    // known word first (Robin, 30.11.2026: "known word: definitely … because I might be
-    // uncertain in some cases").
-    let shown = match &near {
-        Some(known_word) => overlay::show_word_pill(
-            app,
-            WordPill {
-                kind: "typo",
-                word: word.to_string(),
-                long: Some(known_word.clone()),
-                ..Default::default()
-            },
-        ),
-        None => overlay::show_word_pill(
-            app,
-            WordPill {
-                kind: "offer",
-                word: word.to_string(),
-                long: abbreviation_guess(&s, word),
-                ..Default::default()
-            },
-        ),
-    };
-    if shown {
-        let (a, w, n) = (app.clone(), word.to_string(), near.clone());
-        catch_w(move || match &n {
-            Some(fix) => fixed_typo(&a, &w, fix),
-            None => added(&a, &w),
-        });
-        let (a, w, typo) = (app.clone(), word.to_string(), near.is_some());
-        catch_e(move || if typo { added(&a, &w) } else { edit(&a, &w) });
-        log::info!("dictionary: offered a word");
-        note_offer(app, "offered", Some(word), near.as_deref());
+    // only the first letter's case is off ("interesse"): autocorrect's capitals decide that
+    // with the sentence, a rule for the word would not (537 of Robin's 1,564 flagged words,
+    // docs/research/llm-word-judge-2026-11.md)
+    if spelling(&flip_first(word), &spoken, &known) == Spelling::Known {
+        return;
     }
+    crate::word_judge::note(app, word, context, in_app, from);
 }
 
 /// ⌃⌥W does `f` while the pill shows. The pill may stay longer under the mouse; it ends
@@ -621,7 +510,7 @@ fn fixed_typo(app: &AppHandle, typed: &str, fix: &str) {
 }
 
 /// Sokki writes `typed` as `fix` from now on (the pill, the Wörterbuch page).
-fn add_typo_fix(app: &AppHandle, typed: &str, fix: &str) {
+pub(crate) fn add_typo_fix(app: &AppHandle, typed: &str, fix: &str) {
     let (typed, fix) = (typed.trim(), fix.trim());
     if typed.is_empty() || fix.is_empty() || typed == fix {
         return;
@@ -876,17 +765,6 @@ fn edit_distance(a: &str, b: &str) -> usize {
         }
     }
     row[b.len()]
-}
-
-/// A known word one letter away from `word` (added, dropped or changed, any case). Measured
-/// on 29.11.2026 it matches typos and new names alike (16 of 24 new words), so it only goes
-/// with the offer into the log, to count how often an offer with one is declined.
-fn one_letter_from<'a>(word: &str, guesses: &'a [String]) -> Option<&'a str> {
-    let w = word.to_lowercase();
-    guesses
-        .iter()
-        .find(|g| !g.contains(' ') && edit_distance(&g.to_lowercase(), &w) == 1)
-        .map(String::as_str)
 }
 
 fn two_ways_file(app: &AppHandle) -> Option<PathBuf> {
@@ -1160,28 +1038,6 @@ pub fn kept(app: &AppHandle, word: &str) {
     to_worker(app, Job::Kept(word.to_string()));
 }
 
-/// What to do with a word the user kept by undoing a fix, from the spell checker's answers:
-/// a known word needs no saving, one a letter from a known word may be a typo and is asked
-/// about, anything else is saved.
-#[derive(Debug, PartialEq)]
-enum KeptWord {
-    Known,
-    Ask,
-    Save,
-}
-
-fn kept_word(word: &str, spelling: Spelling, guesses: &[String]) -> KeptWord {
-    if spelling != Spelling::Unknown {
-        return KeptWord::Known;
-    }
-    // Robin, 30.11.2026: "… now saved" — a typo of his own went to the Wörterbuch. Of 22
-    // fixes undone with Backspace, 18 were no words, each a letter from the fix.
-    if near_known(word, guesses).is_some() || one_letter_from(word, guesses).is_some() {
-        return KeptWord::Ask;
-    }
-    KeptWord::Save
-}
-
 fn check_kept(app: &AppHandle, word: &str) {
     let s = settings::get_settings(app);
     if !s.autocorrect_add_words || !plain_word(word, 2) || in_dictionary(&s, word) {
@@ -1192,49 +1048,24 @@ fn check_kept(app: &AppHandle, word: &str) {
     } else {
         s.spoken_languages.clone()
     };
-    let what = kept_word(
-        word,
-        spelling(word, &spoken, &spell_known),
-        &spoken
-            .iter()
-            .flat_map(|l| spell_guesses(word, l))
-            .collect::<Vec<_>>(),
-    );
-    match what {
-        KeptWord::Known => note_offer(app, "kept_known", None, None),
-        KeptWord::Ask => {
-            note_offer(app, "kept_asked", Some(word), None);
-            let shown = overlay::show_word_pill(
-                app,
-                WordPill {
-                    kind: "offer",
-                    word: word.to_string(),
-                    long: None,
-                    ..Default::default()
-                },
-            );
-            if shown {
-                let (a, w) = (app.clone(), word.to_string());
-                catch_w(move || added(&a, &w));
-                let (a, w) = (app.clone(), word.to_string());
-                catch_e(move || edit(&a, &w));
-            }
-        }
-        KeptWord::Save => {
-            note_offer(app, "kept_saved", Some(word), None);
-            if add_word(app, word) {
-                overlay::show_word_pill(
-                    app,
-                    WordPill {
-                        kind: "kept",
-                        word: word.to_string(),
-                        long: None,
-                        ..Default::default()
-                    },
-                );
-            }
-        }
+    if spelling(word, &spoken, &spell_known) != Spelling::Unknown {
+        note_offer(app, "kept_known", None, None);
+        return;
     }
+    // no pill (Robin, 30.11.2026: "don't do anything live"): the judge decides, without a
+    // sentence, as the fix's undo comes with none
+    note_offer(app, "kept_judged", Some(word), None);
+    crate::word_judge::note(app, word, "", "", "mac");
+}
+
+/// Whether a dictionary of the user's languages (or their other spelling, en_GB) knows `w`.
+pub(crate) fn spell_known_any(s: &AppSettings, w: &str) -> bool {
+    let spoken: Vec<String> = if s.spoken_languages.is_empty() {
+        vec![String::new()]
+    } else {
+        s.spoken_languages.clone()
+    };
+    spelling(w, &spoken, &spell_known) != Spelling::Unknown
 }
 
 /// Whether the spell checker knows `w` in language `l` ("": the user's own languages).
@@ -1247,19 +1078,6 @@ fn spell_known(w: &str, l: &str) -> bool {
     {
         let _ = (w, l);
         false
-    }
-}
-
-/// The spell checker's guesses for `w` in language `l`.
-fn spell_guesses(w: &str, l: &str) -> Vec<String> {
-    #[cfg(target_os = "macos")]
-    {
-        sokki_journal::mac::spell_guesses(w, &spell_langs(l))
-    }
-    #[cfg(not(target_os = "macos"))]
-    {
-        let _ = (w, l);
-        Vec::new()
     }
 }
 
@@ -1371,77 +1189,10 @@ mod tests {
     }
 
     #[test]
-    fn offers_a_word_only_the_second_time_it_is_typed() {
-        let mut seen = Vec::new();
-        assert!(!seen_before(&mut seen, "Quorbit"), "first time: not yet");
-        assert!(!seen_before(&mut seen, "Tarnisio"));
-        assert!(seen_before(&mut seen, "quorbit"), "second time, any case");
-        assert!(
-            !seen.contains(&word_hash("Quorbit")),
-            "taken off once offered"
-        );
-        assert!(
-            seen.iter().all(|h| !h.contains("Tarnisio")),
-            "only hashes kept"
-        );
-        for i in 0..SEEN_MAX + 10 {
-            seen_before(&mut seen, &format!("w{i}"));
-        }
-        assert_eq!(seen.len(), SEEN_MAX);
-        assert!(!seen_before(&mut seen, "Tarnisio"), "the oldest went first");
-    }
-
-    #[test]
-    fn a_word_one_slip_from_a_known_one_is_a_typo() {
-        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(near_known("nihct", &g(&["nicht"])), Some("nicht"), "swap");
-        assert_eq!(
-            near_known("wahrscheinlihc", &g(&["wahrscheinlich"])),
-            Some("wahrscheinlich")
-        );
-        assert_eq!(
-            near_known("LEsbar", &g(&["lesbar"])),
-            Some("lesbar"),
-            "case"
-        );
-        assert_eq!(
-            near_known("Sokki", &g(&["Sokei"])),
-            None,
-            "one letter: a name"
-        );
-        assert_eq!(
-            near_known("Gemma", &g(&["Emma"])),
-            None,
-            "one missing: a name"
-        );
-        assert_eq!(near_known("Onboarding", &g(&["onbOarding"])), None);
-        assert_eq!(near_known("Kelvaro", &g(&[])), None, "no guess: a new word");
-    }
-
-    #[test]
-    fn a_kept_word_a_letter_from_a_known_one_is_asked_about_not_saved() {
-        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        // made-up words; the guesses stand in for the Mac's spell checker
-        assert_eq!(
-            kept_word("wrod", Spelling::Unknown, &g(&["word"])),
-            KeptWord::Ask,
-            "a letter short"
-        );
-        assert_eq!(
-            kept_word("wroks", Spelling::Unknown, &g(&["works"])),
-            KeptWord::Ask,
-            "two letters swapped"
-        );
-        assert_eq!(
-            kept_word("Quorbit", Spelling::Unknown, &g(&[])),
-            KeptWord::Save,
-            "a new word"
-        );
-        assert_eq!(
-            kept_word("hat", Spelling::Known, &g(&["hast"])),
-            KeptWord::Known,
-            "a word already: nothing to save"
-        );
+    fn the_first_letters_case_flips() {
+        assert_eq!(flip_first("interesse"), "Interesse");
+        assert_eq!(flip_first("Über"), "über");
+        assert_eq!(flip_first(""), "");
     }
 
     #[test]
@@ -1562,12 +1313,6 @@ mod tests {
         assert_eq!(edit_distance("optimising", "optimizing"), 1);
         assert_eq!(edit_distance("abc", "abc"), 0);
         assert_eq!(edit_distance("", "ab"), 2);
-        let g = |w: &[&str]| w.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(
-            one_letter_from("definately", &g(&["definitely"])),
-            Some("definitely")
-        );
-        assert_eq!(one_letter_from("Quorbit", &g(&["Orbit", "Quorum"])), None);
     }
 
     #[test]

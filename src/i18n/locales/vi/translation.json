@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Chia sẻ",
       "sharers": "{{people}}+ người chia sẻ bản ghi của họ.",
-      "autocorrectAddWords": "Đề xuất thêm từ đã gõ vào Từ vựng",
-      "autocorrectAddWordsDescription": "Sau một từ bị Mac gạch chân, một ô nhỏ đề nghị thêm từ đó (hoặc nhấn ⌃⌥W). Từ trong Từ vựng sẽ không bao giờ bị gạch chân hay sửa nữa, trong mọi ứng dụng."
+      "autocorrectAddWords": "Học từ và lỗi gõ khi đang gõ",
+      "autocorrectAddWordsDescription": "Khi bạn dừng lại, mô hình ngôn ngữ kiểm tra các từ Mac chưa biết: lỗi gõ được sửa từ nay về sau, từ mới vào Từ vựng. Không cần quyết định gì; Từ vựng liệt kê những gì Sokki đã học, kèm Hoàn tác."
     },
     "sound": {
       "title": "Âm thanh",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Đã học khi bạn gõ",
+      "judgedNote": "Khi bạn dừng lại, mô hình ngôn ngữ chọn trong Mô hình sẽ kiểm tra các từ Sokki chưa biết, và Sokki giữ câu trả lời: lỗi gõ được sửa từ nay về sau, từ mới không bao giờ bị đổi. Hoàn tác để bỏ một mục.",
+      "judgedTypo": "Lỗi gõ",
+      "judgedNew": "Từ mới",
+      "judgedPhone": "điện thoại",
+      "judgedUndo": "Hoàn tác"
     },
     "voice": {
       "title": "Dữ liệu của bạn",

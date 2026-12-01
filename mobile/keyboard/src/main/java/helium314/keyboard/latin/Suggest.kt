@@ -128,8 +128,10 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             val typedLangs = suggestionResults.filter { it.mWord == capitalizedTypedWord }.mapTo(HashSet()) { sokkiLanguage(it) ?: "user" }
             if (SokkiBench.on) SokkiBench.typedLangs = typedLangs
             Typos.useKeyboard(keyboard)
-            Typos.correction(typedWordString, suggestionsContainer.map { it.mWord to sokkiLanguage(it) }, typedLangs,
-                previousWords(ngramContext), null)
+            // a typo fix the Mac's word judge made (dev.verbatim.sokki.WordJudge) comes first
+            dev.verbatim.sokki.WordJudge.fixFor(typedWordString)
+                ?: Typos.correction(typedWordString, suggestionsContainer.map { it.mWord to sokkiLanguage(it) }, typedLangs,
+                    previousWords(ngramContext), null)
         }
         if (SokkiBench.on) SokkiBench.typosNanos = System.nanoTime() - typosStart
         if (sokkiFix != null) {

@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Deling",
       "sharers": "{{people}}+ personer deler deres optagelser.",
-      "autocorrectAddWords": "Foreslå skrevne ord til Ordforråd",
-      "autocorrectAddWordsDescription": "Efter et ord, som Mac'en understreger, tilbyder en lille pille at tilføje det (eller tryk ⌃⌥W). Ord i Ordforråd bliver aldrig understreget eller ændret igen, i nogen app."
+      "autocorrectAddWords": "Lær ord og tastefejl mens du skriver",
+      "autocorrectAddWordsDescription": "Når du holder pause, tjekker din sprogmodel ord, Mac'en ikke kender: en tastefejl rettes fremover, et nyt ord kommer i Ordforråd. Intet at beslutte; Ordforråd viser, hvad Sokki har lært, med Fortryd."
     },
     "sound": {
       "title": "Lyd",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Lært mens du skrev",
+      "judgedNote": "Når du holder pause, tjekker sprogmodellen fra Modeller ord, Sokki ikke kender, og Sokki gemmer svaret: en tastefejl rettes fremover, et nyt ord ændres aldrig. Fortryd tager et tilbage.",
+      "judgedTypo": "Tastefejl",
+      "judgedNew": "Nyt ord",
+      "judgedPhone": "telefon",
+      "judgedUndo": "Fortryd"
     },
     "voice": {
       "title": "Dine data",

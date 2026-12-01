@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Partilha",
       "sharers": "{{people}}+ pessoas partilham as suas gravações.",
-      "autocorrectAddWords": "Oferecer palavras digitadas para o Vocabulário",
-      "autocorrectAddWordsDescription": "Depois de uma palavra que o Mac sublinha, uma pequena pílula oferece adicioná-la (ou pressione ⌃⌥W). Palavras do Vocabulário nunca mais são sublinhadas nem alteradas, em nenhum app."
+      "autocorrectAddWords": "Aprender palavras e erros ao digitar",
+      "autocorrectAddWordsDescription": "Quando você faz uma pausa, seu modelo de linguagem verifica palavras que o Mac não conhece: um erro é corrigido daqui em diante, uma palavra nova vai para o Vocabulário. Nada a decidir; o Vocabulário mostra o que o Sokki aprendeu, com Desfazer."
     },
     "sound": {
       "title": "Som",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Aprendido enquanto digitava",
+      "judgedNote": "Quando você faz uma pausa, o modelo de linguagem escolhido em Modelos verifica palavras que o Sokki não conhece, e o Sokki guarda a resposta: um erro de digitação é corrigido daqui em diante, uma palavra nova nunca é alterada. Desfazer remove uma.",
+      "judgedTypo": "Erro de digitação",
+      "judgedNew": "Palavra nova",
+      "judgedPhone": "celular",
+      "judgedUndo": "Desfazer"
     },
     "voice": {
       "title": "Seus dados",

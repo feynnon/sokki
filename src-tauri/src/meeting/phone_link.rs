@@ -332,6 +332,12 @@ impl Handler for MacHandler {
                 super::phone_live::end(&self.app, &id, total).map_err(|e| format!("{e:#}"))
             }
             Request::Dictate => Err("Dictation is a stream.".into()),
+            Request::Words { items } => {
+                for i in items.iter().take(sokki_link::WORDS_PER_CALL) {
+                    crate::dictionary::offer_from(&self.app, &i.word, &i.context, "phone", "phone");
+                }
+                serde_json::to_value(crate::word_judge::rules(&self.app)).map_err(|e| e.to_string())
+            }
         }
     }
 

@@ -1791,6 +1791,24 @@ async dictionaryRepeatedTypos() : Promise<RepeatedTypo[]> {
     return await TAURI_INVOKE("dictionary_repeated_typos");
 },
 /**
+ * What Sokki learned, newest first, for the Wörterbuch page.
+ */
+async wordJudgeLearned() : Promise<Judged[]> {
+    return await TAURI_INVOKE("word_judge_learned");
+},
+/**
+ * Undo on the Wörterbuch page: the rule goes. A typo fix taken back means the word was
+ * right: it goes into the Wörterbuch. A new word taken back is never learned again.
+ */
+async wordJudgeUndo(word: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("word_judge_undo", { word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * The common short forms the Wörterbuch page suggests.
  */
 async dictionaryAbbreviationSuggestions() : Promise<Abbreviation[]> {
@@ -2834,6 +2852,46 @@ fix: string }
 /**
  * A typo the user keeps typing, for the Wörterbuch page.
  */
+/**
+ * What Sokki did with a verdict.
+ */
+export type Action = 
+/**
+ * `typed` is written as `fix` from now on
+ */
+{ kind: "fix"; fix: string } | 
+/**
+ * into the Wörterbuch, written as `word`
+ */
+{ kind: "add"; word: string } | 
+/**
+ * nothing (unsure, or an answer Sokki doesn't trust)
+ */
+{ kind: "nothing" }
+/**
+ * One line of `word_judge.jsonl`.
+ */
+/**
+ * What the model said about one word.
+ */
+export type Verdict = "typo" | "misspelling" | "new_word" | "unsure"
+export type Judged = { 
+/**
+ * when, ms since 1970
+ */
+t: number; word: string; verdict: Verdict; 
+/**
+ * the model's spelling of the word
+ */
+correct: string; action: Action; 
+/**
+ * the user took it back on the Wörterbuch page
+ */
+undone?: boolean; 
+/**
+ * where the word was typed: "mac" or "phone"
+ */
+from?: string }
 export type RepeatedTypo = { typed: string; fix: string; 
 /**
  * how often it was typed (from the offers log)

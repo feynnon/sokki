@@ -232,6 +232,13 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
             ),
             ..Reply::ok()
         },
+        Request::WordTyped { word, context } => {
+            if !crate::test_mic::active() {
+                return Reply::error("word_typed is for test mode only");
+            }
+            crate::dictionary::offer(app, &word, &context, "test");
+            Reply::ok()
+        }
         Request::MeetingDelete { meeting } => {
             if app.state::<Arc<MeetingStore>>().get(&meeting).is_none() {
                 return Reply::error(format!("no meeting {meeting}"));

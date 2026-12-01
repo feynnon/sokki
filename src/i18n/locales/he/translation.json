@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "שיתוף",
       "sharers": "{{people}}+ אנשים משתפים את ההקלטות שלהם.",
-      "autocorrectAddWords": "הצעה להוסיף מילים מוקלדות לאוצר המילים",
-      "autocorrectAddWordsDescription": "אחרי מילה שה-Mac מסמן בקו תחתון, בועה קטנה מציעה להוסיף אותה (או הקישו ⌃⌥W). מילים באוצר המילים לא יסומנו ולא ישונו שוב, בשום אפליקציה."
+      "autocorrectAddWords": "ללמוד מילים ושגיאות בזמן ההקלדה",
+      "autocorrectAddWordsDescription": "כשאתה עוצר, מודל השפה שלך בודק מילים שה-Mac לא מכיר: שגיאת הקלדה מתוקנת מעכשיו, מילה חדשה נכנסת לאוצר המילים. אין מה להחליט; אוצר המילים מציג מה Sokki למד, עם ״בטל״."
     },
     "sound": {
       "title": "צליל",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "נלמד בזמן ההקלדה",
+      "judgedNote": "כשאתה עוצר, מודל השפה שנבחר ב״מודלים״ בודק מילים ש-Sokki לא מכיר, ו-Sokki שומר את התשובה: שגיאת הקלדה מתוקנת מעכשיו, מילה חדשה לא משתנה לעולם. ״בטל״ מחזיר אחת.",
+      "judgedTypo": "שגיאת הקלדה",
+      "judgedNew": "מילה חדשה",
+      "judgedPhone": "טלפון",
+      "judgedUndo": "בטל"
     },
     "voice": {
       "title": "הנתונים שלך",

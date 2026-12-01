@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Condivisione",
       "sharers": "{{people}}+ persone condividono le loro registrazioni.",
-      "autocorrectAddWords": "Proponi parole digitate per il Vocabolario",
-      "autocorrectAddWordsDescription": "Dopo una parola che il Mac sottolinea, una piccola pillola propone di aggiungerla (o premi ⌃⌥W). Le parole nel Vocabolario non vengono più sottolineate né modificate, in nessuna app."
+      "autocorrectAddWords": "Impara parole e refusi mentre scrivi",
+      "autocorrectAddWordsDescription": "Quando fai una pausa, il tuo modello linguistico controlla le parole che il Mac non conosce: un refuso viene corretto da ora in poi, una parola nuova va nel Vocabolario. Niente da decidere; il Vocabolario mostra cosa ha imparato Sokki, con Annulla."
     },
     "sound": {
       "title": "Suono",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Imparato mentre scrivevi",
+      "judgedNote": "Quando fai una pausa, il modello linguistico scelto in Modelli controlla le parole che Sokki non conosce e Sokki ne tiene la risposta: un refuso viene corretto da ora in poi, una parola nuova non viene mai cambiata. Annulla ne toglie una.",
+      "judgedTypo": "Refuso",
+      "judgedNew": "Parola nuova",
+      "judgedPhone": "telefono",
+      "judgedUndo": "Annulla"
     },
     "voice": {
       "title": "I tuoi dati",

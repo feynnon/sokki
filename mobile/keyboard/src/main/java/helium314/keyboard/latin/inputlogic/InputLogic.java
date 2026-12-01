@@ -2503,6 +2503,10 @@ public final class InputLogic {
         if (stringToCommit != null) {
             final boolean isBatchMode = mWordComposer.isBatchMode();
             commitChosenWord(settingsValues, stringToCommit, LastComposedWord.COMMIT_TYPE_DECIDED_WORD, separator);
+            if (typedWord.equals(stringToCommit) && !isBatchMode) {
+                // left as typed: an unknown word waits for the Mac's word judge
+                dev.verbatim.sokki.WordJudge.left(typedWord, mConnection.getTextBeforeCursor(400, 0));
+            }
             if (!typedWord.equals(stringToCommit)) {
                 dev.verbatim.sokki.TapLog.logFix("word", typedWord, stringToCommit);
                 // This will make the correction flash for a short while as a visual clue

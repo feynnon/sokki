@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Berbagi",
       "sharers": "{{people}}+ orang membagikan rekaman mereka.",
-      "autocorrectAddWords": "Tawarkan kata yang diketik untuk Kosakata",
-      "autocorrectAddWordsDescription": "Setelah kata yang digarisbawahi Mac, sebuah pil kecil menawarkan untuk menambahkannya (atau tekan ⌃⌥W). Kata di Kosakata tidak pernah digarisbawahi atau diubah lagi, di aplikasi mana pun."
+      "autocorrectAddWords": "Pelajari kata dan salah ketik saat mengetik",
+      "autocorrectAddWordsDescription": "Saat Anda berhenti, model bahasa Anda memeriksa kata yang tidak dikenal Mac: salah ketik diperbaiki mulai sekarang, kata baru masuk ke Kosakata. Tidak ada yang perlu diputuskan; Kosakata menampilkan yang dipelajari Sokki, dengan Urungkan."
     },
     "sound": {
       "title": "Suara",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Dipelajari saat mengetik",
+      "judgedNote": "Saat Anda berhenti, model bahasa yang dipilih di Model memeriksa kata yang tidak dikenal Sokki, dan Sokki menyimpan jawabannya: salah ketik diperbaiki mulai sekarang, kata baru tidak pernah diubah. Urungkan membatalkan satu.",
+      "judgedTypo": "Salah ketik",
+      "judgedNew": "Kata baru",
+      "judgedPhone": "ponsel",
+      "judgedUndo": "Urungkan"
     },
     "voice": {
       "title": "Data Anda",

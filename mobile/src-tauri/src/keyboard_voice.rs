@@ -305,6 +305,26 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeLinkUp(
     }
 }
 
+/// The keyboard's words it left as typed (`items`: JSON `[{word, context}]`)
+/// go to the Mac's word judge; the answer is every rule the Mac has, as JSON
+/// `{words, fixes}` (`sokki_link::WordRules`), or null when the link isn't
+/// open or the Mac can't take them. Blocks for at most 10 s: call it off the
+/// keyboard's main thread.
+#[unsafe(no_mangle)]
+pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWords(
+    mut env: JNIEnv,
+    _class: JClass,
+    items: JString,
+) -> jstring {
+    let Ok(items) = env.get_string(&items).map(String::from) else {
+        return std::ptr::null_mut();
+    };
+    match mac::words(&items) {
+        Some(answer) => to_jstring(&mut env, &answer),
+        None => std::ptr::null_mut(),
+    }
+}
+
 /// The phone takes over a dictation the Mac didn't finish: the audio so far,
 /// then the rest as it comes.
 fn take_over(
@@ -488,6 +508,47 @@ mod mac {
             }
             CONNECTING.store(false, Ordering::SeqCst);
         });
+    }
+
+    /// [`Java_dev_verbatim_sokki_SokkiVoice_nativeWords`] over the open link.
+    pub(super) fn words(items: &str) -> Option<String> {
+        // the header stays under the link's 64 KB: at most 60 words, 250 characters each
+        let mut items: Vec<sokki_link::WordToJudge> = serde_json::from_str(items).ok()?;
+        items.truncate(sokki_link::WORDS_PER_CALL);
+        for i in &mut items {
+            let n = i.context.chars().count();
+            if n > sokki_link::WORD_CONTEXT {
+                let skip = n - sokki_link::WORD_CONTEXT;
+                i.context = i.context.chars().skip(skip).collect();
+            }
+        }
+        // the keyboard already sends at most ~56 KB (WordJudge.kt); a safety net for the header
+        while !items.is_empty() && serde_json::to_vec(&items).map_or(0, |v| v.len()) > 60_000 {
+            items.pop();
+        }
+        let conn = current()?;
+        let n = items.len();
+        let answer = rt().block_on(async move {
+            tokio::time::timeout(
+                Duration::from_secs(10),
+                sokki_link::call_on(&conn, &sokki_link::Request::Words { items }, &[]),
+            )
+            .await
+        });
+        match answer {
+            Ok(Ok(v)) => {
+                log(&format!("Mac word judge: {n} words sent, rules back"));
+                Some(v.to_string())
+            }
+            Ok(Err(e)) => {
+                log(&format!("Mac word judge: {e:#}"));
+                None
+            }
+            Err(_) => {
+                log("Mac word judge: no answer in 10 s");
+                None
+            }
+        }
     }
 
     const RUNNING: u8 = 0;

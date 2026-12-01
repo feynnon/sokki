@@ -95,6 +95,7 @@ out = evals.runs("typing", "loop-log.md")                    # outputs of a run
 | Set | Private? | What | Get it | Used by | Results |
 |---|---|---|---|---|---|
 | `maintainer-typing` | private | The maintainer's messages (~47k words, mostly typed on the Mac), every word the keyboard didn't know labelled typo or intended, phone tap log and journal | Only on the maintainer's Mac | `mobile/keyboard/tools/robin_eval.py`, `caps_truth.py`, `synth_typos.py`, `seed_personal_words.py`, `typo_pairs.py`, `typing_eval.py`; `crates/sokki-typos/tools/parity.py` | `research/mac-autocorrect-2026-11.md`, `research/word-learning-2026-11.md` |
+| `llm-word-judge` | private | Every word Sokki's word check flags in the maintainer's typing (Mac journal 26–30 Nov, `maintainer-typing` texts and phone journal), with its paragraph and the maintainer's own past decision where there is one (labels, Wörterbuch, pill answers, the kept-word cleanup); an 80-word hand-checked sample | `scripts/word-judge/build.py` from the maintainer's app data and `maintainer-typing` | `scripts/word-judge/judge.py`, `score.py`, `gemma.sh` | `research/llm-word-judge-2026-11.md` |
 | `maintainer-typing-synthetic` | private | Made-up German typos on the maintainer's words (each copies a real typing37k slip, QWERTZ), and the words as correct pairs | `synth_typos.py` (seed 1) from the two sets above | `score_context.py`, `score_small_lm.py`, `bench_device.py` | `research/mac-autocorrect-2026-11.md` |
 | `typing37k` | public | Phone typing, 37k people, English. Palin et al. 2019 | [userinterfaces.aalto.fi/typing37k](https://userinterfaces.aalto.fi/typing37k/), then `public_pairs.py typing37k` | `robin_eval.py`, `score_context.py`, `score_small_lm.py`, `synth_typos.py`, `bench_device.py`, `parity.py` | `research/mac-autocorrect-2026-11.md` |
 | `136m` | public | Physical keyboards, 168k people, English. Dhakal et al. 2018. Research and non-commercial use with attribution | [userinterfaces.aalto.fi/136Mkeystrokes](https://userinterfaces.aalto.fi/136Mkeystrokes/), then `public_pairs.py 136m` | `robin_eval.py`, `score_context.py`, `score_small_lm.py`, `parity.py` | `research/mac-autocorrect-2026-11.md` |
@@ -115,6 +116,7 @@ to `$SOKKI_EVALS/runs/typing` and stay private.
 | `typing37k`, `136m` | `parity.py`: 1,500 typos + 2,500 correct words each | `robin_eval.sample(path, 1500, 2500, seed=1)` |
 | `typing37k`, `136m` | `robin_eval.py` public score | `robin_eval.sample(..., seed=1)` |
 | `typing37k`, `136m`, synthetic | `score_context.py` | up to `CAP` = 10,000 typos and 10,000 correct words per file, `random.seed(1)` |
+| `llm-word-judge` | hand check `manual.json` | 80 unlabelled words, `random.Random(11).shuffle` of the unlabelled words in `items.jsonl` order (built 30 Nov 2026); judge order `random.Random(7)` |
 | `maintainer-typing` | `robin_eval.py` umlaut test | 1,500 umlaut words, `random.seed(2)`; everything else: every word |
 | `keyboard-device-bench` | 4,000 typing37k + 2,000 made-up typos + 2,000 correct words | `bench_device.py prepare`, `random.seed(1)` |
 

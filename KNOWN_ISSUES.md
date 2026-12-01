@@ -473,6 +473,17 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | L4 | Per-task choice (summaries vs. answers vs. analyses) isn't built: one provider writes everything that uses `llm::run_job` | design C was dropped for now | build when "ask" or analytics ship and someone wants them apart |
 | L5 | Dictation cleanup can't use a CLI | 3–6 s per short dictation (Haiku, Codex low) against < 1 s on the Mac | stays on the Mac by design |
 
+## Word judge (2026-11-30, `word_judge.rs`, `docs/research/llm-word-judge-2026-11.md`)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| WJ1 | Haiku harms real words: 7 of 198 (3.5 %) on Robin's typing, German chat short forms and rare words | made-up kind: "ieine" (irgendeine) → "eine" | the judge uses the person's model setting; with Claude Code, Sonnet or Opus (0.5 %). Warn when `cli_model` is Haiku, or give the judge its own model, if Haiku users show up |
+| WJ2 | The built-in Gemma isn't measured enough yet | first 48 paragraphs: 2 of 12 real words harmed | the 250-paragraph sample (`scripts/word-judge/gemma.sh 250`); if it harms more than Sonnet, turn `FIX_ONLY_TO_KNOWN` on for the built-in model, or judge only with a CLI/cloud model |
+| WJ3 | The phone sends its words only when the keyboard opens, the paired Mac is reachable and the dictation model is downloaded (`SokkiVoice.prepare` returns before the link without it) | a phone without the speech model never asks | open the link for the judge without the speech model |
+| WJ4 | An Undo on the Mac reaches the phone only partly: typo fixes are replaced with the Mac's list on the next call, but a personal word stays on the phone (`Typos.learn` only adds) | | send removed words in `WordRules` and forget them on the phone |
+| WJ5 | A word typed once is judged and learned at once; nothing asks. A wrong rule shows only in the Wörterbuch's list | a nickname spelled on purpose became the common name (1 of 198 with Sonnet and Opus) | the list with Undo (design A); watch `word_judge.jsonl` undos after a week |
+| WJ6 | Not tested with real typing yet (needs a keyboard): the queue after `Outcome::Typed`, the pause, a fix written out afterwards in a real app; the phone keyboard and the link on a real phone | | night run against a test app; Robin's phone |
+
 ## Coach (2026-11-30, MEETINGS.md "Coach")
 
 | # | Problem | Example | Fix idea |

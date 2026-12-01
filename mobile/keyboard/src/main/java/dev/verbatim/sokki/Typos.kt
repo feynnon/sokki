@@ -659,6 +659,12 @@ object Typos {
         return words.takeLast(LANG_CONTEXT)
     }
 
+    /** Whether the keyboard knows [w] (its tables or the user's words); true while the tables load. */
+    @JvmStatic fun isKnown(w: String): Boolean {
+        val t = bloom ?: return true
+        return known(t, w)
+    }
+
     /** Both tables are loaded (debug: SokkiBench waits for it). */
     @JvmStatic fun ready() = bloom != null && bigrams != null
 

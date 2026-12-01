@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "Paylaşım",
       "sharers": "{{people}}+ kişi kayıtlarını paylaşıyor.",
-      "autocorrectAddWords": "Yazılan kelimeleri Sözlük için öner",
-      "autocorrectAddWordsDescription": "Mac'in altını çizdiği bir kelimeden sonra küçük bir hap onu eklemeyi önerir (veya ⌃⌥W'ye basın). Sözlük'teki kelimelerin altı hiçbir uygulamada bir daha çizilmez veya değiştirilmez."
+      "autocorrectAddWords": "Yazarken kelime ve yazım hatalarını öğren",
+      "autocorrectAddWordsDescription": "Ara verdiğinizde dil modeliniz Mac'in bilmediği kelimeleri kontrol eder: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime Sözlük'e eklenir. Karar vermeniz gerekmez; Sözlük, Sokki'nin öğrendiklerini Geri al ile gösterir."
     },
     "sound": {
       "title": "Ses",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "Yazarken öğrenildi",
+      "judgedNote": "Ara verdiğinizde Modeller'de seçilen dil modeli Sokki'nin bilmediği kelimeleri kontrol eder ve Sokki cevabı saklar: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime asla değiştirilmez. Geri al birini geri alır.",
+      "judgedTypo": "Yazım hatası",
+      "judgedNew": "Yeni kelime",
+      "judgedPhone": "telefon",
+      "judgedUndo": "Geri al"
     },
     "voice": {
       "title": "Verileriniz",

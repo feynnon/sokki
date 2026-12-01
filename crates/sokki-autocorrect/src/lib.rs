@@ -149,9 +149,11 @@ pub enum Outcome {
     Expanded { short: String, long: String },
     /// Backspace right after an expansion: the short form is back, this once.
     Restored { short: String, long: String },
-    /// A word typed key by key that Sokki leaves as it is (no fix for it). The host may offer
-    /// to add it to the user's dictionary when the Mac's spell checker doesn't know it.
-    Typed { word: String },
+    /// A word typed key by key that Sokki leaves as it is (no fix for it). The host may judge
+    /// it (typo or new word) when the Mac's spell checker doesn't know it. `context`: the
+    /// field's paragraph up to and with the word (at most [`CONTEXT_CHARS`] characters), the
+    /// sentence a judge needs.
+    Typed { word: String, context: String },
     /// A word ended by "." or ":" went on with a letter, digit or "/" right after it: it is part
     /// of an address, a file name or a URL (peec.ai, notes.md, https://), never a word to fix or
     /// offer. `fix`: the fix made at the "." that was taken back, if any.
@@ -163,6 +165,25 @@ pub enum Outcome {
         fix: String,
         why: &'static str,
     },
+}
+
+/// How much of the paragraph before a typed word [`Outcome::Typed`] carries.
+pub const CONTEXT_CHARS: usize = 400;
+
+/// The paragraph of `text` up to `end` (UTF-16), its last [`CONTEXT_CHARS`] characters, cut at
+/// a space.
+fn context_before(text: &str, end: usize) -> String {
+    let head = text::prefix_u16(text, end);
+    let para = head.rsplit('\n').next().unwrap_or("");
+    let n = para.chars().count();
+    if n <= CONTEXT_CHARS {
+        return para.trim_start().to_string();
+    }
+    let tail: String = para.chars().skip(n - CONTEXT_CHARS).collect();
+    match tail.find(' ') {
+        Some(i) => tail[i + 1..].to_string(),
+        None => tail,
+    }
 }
 
 struct Last {
@@ -543,7 +564,10 @@ impl Autocorrect {
                 && same_text(&text, &text::remove_u16(&d.text, d.cursor - 1, 1));
             // anything else (a space, a line break, the message sent): it was the word's end
             if d.fix.is_none() && !deleted {
-                return Outcome::Typed { word: d.typed };
+                return Outcome::Typed {
+                    context: context_before(&d.text, d.start + text::u16_len(&d.typed)),
+                    word: d.typed,
+                };
             }
         }
         if sel != 0 {
@@ -628,7 +652,10 @@ impl Autocorrect {
                 return Outcome::Nothing;
             }
             return if typed_whole {
-                Outcome::Typed { word }
+                Outcome::Typed {
+                    context: context_before(&text, start + text::u16_len(&word)),
+                    word,
+                }
             } else {
                 Outcome::Nothing
             };

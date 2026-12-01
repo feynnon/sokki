@@ -5,6 +5,7 @@ import {
   commands,
   type Abbreviation,
   type EnglishSpelling,
+  type Judged,
   type MeetingSettings,
   type RepeatedTypo,
 } from "@/bindings";
@@ -13,6 +14,7 @@ import { Input } from "@/components/ui/Input";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { Page, PageHeader } from "./parts";
 import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
+import { listen } from "@tauri-apps/api/event";
 
 /** One list of names and terms for meetings and dictation. The summary
  * prompt lists them all. Dictation swaps in only words of 6+ letters
@@ -21,6 +23,89 @@ import { EDIT_WORD_EVENT, takePendingWord } from "@/lib/editWord";
  * writing ("Keep what I write") and how the speech model hears it.
  * Abbreviations: short forms written out while typing ("eig" -> "eigentlich",
  * Robin 29.11.2026); a short word in the list can become one. */
+
+/** What the word judge learned while the user typed (Robin, 30.11.2026: "don't do anything
+ * live … the user needn't decide anything there"): Sokki already uses each rule; Undo takes
+ * one back (src-tauri word_judge.rs). Design A on the canvas. */
+const LearnedCard: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const [list, setList] = useState<Judged[]>([]);
+  useEffect(() => {
+    const load = () =>
+      void commands.wordJudgeLearned().then((x) => setList(x ?? []));
+    load();
+    const off = listen("word-judge-changed", load);
+    return () => void off.then((f) => f());
+  }, []);
+  if (list.length === 0) return null;
+  const ago = (ms: number) => {
+    const rtf = new Intl.RelativeTimeFormat(i18n.language, { numeric: "auto" });
+    const min = Math.round((ms - Date.now()) / 60000);
+    if (min > -60) return rtf.format(min, "minute");
+    const h = Math.round(min / 60);
+    if (h > -24) return rtf.format(h, "hour");
+    return rtf.format(Math.round(h / 24), "day");
+  };
+  const undo = async (word: string) => {
+    setList((l) => l.filter((j) => j.word !== word));
+    await commands.wordJudgeUndo(word);
+  };
+  return (
+    <section
+      className="vb-card p-4 flex flex-col gap-2"
+      aria-label={t("sokki.vocabulary.judged")}
+    >
+      <h2 className="text-[13px] text-ink-3">{t("sokki.vocabulary.judged")}</h2>
+      <p className="text-[12px] text-ink-3">
+        {t("sokki.vocabulary.judgedNote")}
+      </p>
+      <ul className="flex flex-col">
+        {list.map((j) => (
+          <li
+            key={`${j.word}-${j.t}`}
+            data-testid="judged-row"
+            className="flex items-center gap-3 border-t border-line py-2 text-[13px]"
+          >
+            <span className="flex-1 flex items-center gap-2 min-w-0">
+              {j.action.kind === "fix" ? (
+                <>
+                  <span className="line-through decoration-error/70 text-ink-3">
+                    {j.word}
+                  </span>
+                  <span className="text-ink-3">→</span>
+                  <b>{j.action.fix}</b>
+                  <span className="rounded-full bg-warning-wash text-warning px-2 text-[10.5px] font-semibold">
+                    {t("sokki.vocabulary.judgedTypo")}
+                  </span>
+                </>
+              ) : j.action.kind === "add" ? (
+                <>
+                  <b>{j.action.word}</b>
+                  <span className="rounded-full bg-wash border border-logo-primary px-2 text-[10.5px] font-semibold">
+                    {t("sokki.vocabulary.judgedNew")}
+                  </span>
+                </>
+              ) : null}
+              <span className="text-ink-3 truncate">
+                · {ago(j.t)}
+                {j.from === "phone"
+                  ? ` · ${t("sokki.vocabulary.judgedPhone")}`
+                  : ""}
+              </span>
+            </span>
+            <button
+              type="button"
+              onClick={() => void undo(j.word)}
+              className="h-[26px] px-3 rounded-md bg-line text-[12px] cursor-pointer hover:bg-line-strong"
+            >
+              {t("sokki.vocabulary.judgedUndo")}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
 
 /** How Sokki writes English, and the typos the user keeps typing (Robin,
  * 30.11.2026: "ask whether to set US or british english, and keep that";
@@ -337,6 +422,7 @@ export const SokkiVocabularyPage: React.FC = () => {
           </ul>
         )}
       </div>
+      <LearnedCard />
       <section
         className="vb-card p-4 flex flex-col gap-3"
         aria-label={t("sokki.vocabulary.abbreviations")}

@@ -1568,8 +1568,8 @@
       "version": "Sokki {{version}}",
       "sharing": "共有",
       "sharers": "{{people}}+ 人が録音を共有しています。",
-      "autocorrectAddWords": "入力した単語を語彙に追加するか提案",
-      "autocorrectAddWordsDescription": "Mac が下線を引いた単語の後に、追加を提案する小さなピルが表示されます（または ⌃⌥W を押す）。語彙にある単語は、どのアプリでも下線や修正の対象になりません。"
+      "autocorrectAddWords": "入力中に単語と誤字を学習",
+      "autocorrectAddWordsDescription": "入力を止めると、言語モデルが Mac の知らない単語を確認します。誤字は今後自動で直り、新しい単語は語彙に入ります。決めることはありません。語彙ページに学習内容が「元に戻す」付きで表示されます。"
     },
     "sound": {
       "title": "サウンド",
@@ -1608,7 +1608,13 @@
       "typoCount": "{{count}}×",
       "typoFix": "Fix from now on",
       "typoFixed": "Fixed automatically",
-      "typoStop": "Stop fixing {{word}}"
+      "typoStop": "Stop fixing {{word}}",
+      "judged": "入力中に学習",
+      "judgedNote": "入力を止めると、「モデル」で選んだ言語モデルが Sokki の知らない単語を確認し、Sokki はその答えを保存します。誤字は今後自動で直り、新しい単語は二度と変更されません。「元に戻す」で取り消せます。",
+      "judgedTypo": "誤字",
+      "judgedNew": "新しい単語",
+      "judgedPhone": "スマホ",
+      "judgedUndo": "元に戻す"
     },
     "voice": {
       "title": "あなたのデータ",

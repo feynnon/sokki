@@ -363,6 +363,26 @@ impl LlmSummarizer {
         Ok(strip_fences(&strip_think(&reply)))
     }
 
+    /// A JSON answer in the shape of `schema` (structured output where the
+    /// provider has it, else the prompt alone), for small jobs such as the
+    /// word judge. Returns the reply text with `<think>` blocks and code
+    /// fences removed; the caller parses it.
+    pub fn chat_json(&self, system: &str, user: &str, schema: &Value) -> Result<String> {
+        let msgs = vec![
+            Msg {
+                role: "system",
+                content: system.to_string(),
+            },
+            Msg {
+                role: "user",
+                content: user.to_string(),
+            },
+        ];
+        let mut stats = SummaryStats::default();
+        let reply = self.chat(&msgs, &mut stats, schema)?;
+        Ok(strip_fences(&strip_think(&reply)))
+    }
+
     pub fn config(&self) -> &LlmConfig {
         &self.cfg
     }

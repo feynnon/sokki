@@ -559,6 +559,7 @@ public class LatinIME extends InputMethodService implements
             return kotlin.Unit.INSTANCE;
         });
         dev.verbatim.sokki.Typos.init(this);
+        dev.verbatim.sokki.WordJudge.init(this);
         dev.verbatim.sokki.KeyTargeting.textBefore = () -> mInputLogic.mConnection.getTextBeforeCursor(2, 0);
         // Sokki: autocorrect judges the text's language from its last words (Typos.LANG_CONTEXT)
         dev.verbatim.sokki.Typos.textBefore = () -> mInputLogic.mConnection.getTextBeforeCursor(400, 0);

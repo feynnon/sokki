@@ -99,5 +99,13 @@ line=$(grep "^result:" "$f" || echo "result: none (see $f)")
 echo "addresses: $line"
 echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
 
+# A made-up word typed key by key goes to the word judge with its paragraph (Robin, 30 Nov
+# 2026: "Send the whole section to an LLM"): left as typed, reported with "Ruf Quorbitzel"
+f="$out/judge.txt"
+zsh "$root/scripts/autocorrect-lab.sh" race "$pid" com.google.Chrome "$f" hold 12 10 judge
+line=$(grep "^result:" "$f" || echo "result: none (see $f)")
+echo "word judge: $line"
+echo "$line" | grep -q " 0 wrong" || fails=$((fails + 1))
+
 echo "details: $out"
 [ "$fails" -eq 0 ] && echo "PASS" || { echo "FAIL: runs ended wrong with the fix"; exit 1; }

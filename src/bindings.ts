@@ -2125,6 +2125,13 @@ async searchPeople() : Promise<Result<PersonOption[], string>> {
 }
 },
 /**
+ * Loads the embedding model now (the Search page opened), so the first
+ * question is searched by meaning too.
+ */
+async searchWarm() : Promise<void> {
+    await TAURI_INVOKE("search_warm");
+},
+/**
  * Your patterns over the last `days` (0: all), and who you share
  * meetings with.
  */

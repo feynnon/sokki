@@ -218,7 +218,7 @@ pub fn set_builtin_paths(paths: BuiltinPaths) {
     let _ = BUILTIN_PATHS.set(paths);
 }
 
-fn builtin_server() -> Option<PathBuf> {
+pub(crate) fn builtin_server() -> Option<PathBuf> {
     std::env::var_os("SOKKI_LLAMA_SERVER")
         .map(PathBuf::from)
         .or_else(|| BUILTIN_PATHS.get().and_then(|p| p.server.clone()))
@@ -230,7 +230,7 @@ pub fn builtin_model_path() -> Option<PathBuf> {
 }
 
 /// Where a model file belongs, whether or not it is there yet.
-fn file_path(file: &str) -> Option<PathBuf> {
+pub(crate) fn file_path(file: &str) -> Option<PathBuf> {
     BUILTIN_PATHS
         .get()
         .and_then(|p| p.models_dir.as_ref())
@@ -329,7 +329,7 @@ pub fn start_server(m: &BuiltinModel, background: bool) -> Result<Server> {
 /// How llama-server runs next to other work (macOS; elsewhere always
 /// [`Band::Normal`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum Band {
+pub(crate) enum Band {
     Normal,
     /// macOS's background band: efficiency cores, low GPU priority,
     /// throttled disk reads. It cannot be lifted later from outside (on
@@ -757,7 +757,7 @@ fn ollama_installed() -> bool {
     ollama_binaries().iter().any(|b| b.exists())
 }
 
-fn quick_agent(secs: u64) -> ureq::Agent {
+pub(crate) fn quick_agent(secs: u64) -> ureq::Agent {
     ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_secs(secs)))
         .build()
@@ -1326,9 +1326,35 @@ impl Server {
     }
 
     fn start(bin: &std::path::Path, m: &BuiltinModel, band: Band) -> Result<Server> {
-        use std::process::{Command, Stdio};
+        use std::ffi::OsString;
         let model = file_path(m.file).context("No folder for the model")?;
-        let context = m.context;
+        let mut args: Vec<OsString> = vec!["--model".into(), model.into()];
+        // One request at a time, with the model's context.
+        args.extend(["--ctx-size".into(), m.context.to_string().into(), "--parallel".into(), "1".into()]);
+        // The summary asks for JSON directly and a dictation is cleaned
+        // as it is spoken; both models would think first otherwise.
+        args.extend(["--jinja", "--reasoning", "off"].map(OsString::from));
+        // The model's own sampling defaults (see `BuiltinModel::sampling`).
+        args.extend(m.sampling.iter().map(OsString::from));
+        // No prompt cache in RAM (default 8 GB), no chat page.
+        args.extend(["--cache-ram", "0", "--no-ui"].map(OsString::from));
+        if let Some(draft) = m.draft {
+            let path = file_path(draft.file).context("No folder for the model")?;
+            args.extend(["--spec-type".into(), "draft-mtp".into(), "--model-draft".into(), path.into()]);
+        }
+        Server::spawn(bin, m.id, args, band)
+    }
+
+    /// Starts llama-server with `args` (a model and its options) behind the
+    /// watchdog, on a free port with a fresh key, and waits until it
+    /// answers.
+    pub(crate) fn spawn(
+        bin: &std::path::Path,
+        label: &str,
+        args: Vec<std::ffi::OsString>,
+        band: Band,
+    ) -> Result<Server> {
+        use std::process::{Command, Stdio};
         let port = std::net::TcpListener::bind("127.0.0.1:0")?
             .local_addr()?
             .port();
@@ -1348,24 +1374,9 @@ impl Server {
             }
         }
         cmd.arg(bin)
-            .arg("--model")
-            .arg(model)
+            .args(&args)
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
-            .args(["--api-key", &key])
-            // One request at a time, with the model's context.
-            .args(["--ctx-size", &context.to_string(), "--parallel", "1"])
-            // The summary asks for JSON directly and a dictation is cleaned
-            // as it is spoken; both models would think first otherwise.
-            .args(["--jinja", "--reasoning", "off"])
-            // The model's own sampling defaults (see `BuiltinModel::sampling`).
-            .args(m.sampling)
-            // No prompt cache in RAM (default 8 GB), no chat page.
-            .args(["--cache-ram", "0", "--no-ui"]);
-        if let Some(draft) = m.draft {
-            let path = file_path(draft.file).context("No folder for the model")?;
-            cmd.args(["--spec-type", "draft-mtp", "--model-draft"])
-                .arg(path);
-        }
+            .args(["--api-key", &key]);
         cmd.stdin(Stdio::piped())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
@@ -1419,8 +1430,7 @@ impl Server {
             std::thread::sleep(Duration::from_millis(250));
         }
         log::info!(
-            "Built-in language model {} loaded in {:.1} s",
-            m.id,
+            "Built-in model {label} loaded in {:.1} s",
             t0.elapsed().as_secs_f64()
         );
         Ok(server)
@@ -1468,7 +1478,7 @@ fn random_key() -> String {
 
 /// Downloads one model file to `dest`, resuming a partial download and
 /// checking its SHA-256 before it is used.
-fn download_file(
+pub(crate) fn download_file(
     m: &ModelFile,
     dest: &std::path::Path,
     progress: &mut dyn FnMut(PullProgress),
@@ -1504,7 +1514,14 @@ fn download_file(
         .open(&part)
         .with_context(|| format!("creating {}", part.display()))?;
     let mut done = if resumed { have } else { 0 };
-    let mut reader = resp.body_mut().with_config().limit(m.size).reader();
+    // ureq refuses a body that reaches its limit exactly ("larger than
+    // request limit" at 333,590,944 of 333,590,944 bytes, EmbeddingGemma,
+    // 30.11.): a little room, and the size check below still holds.
+    let mut reader = resp
+        .body_mut()
+        .with_config()
+        .limit(m.size + (1 << 20))
+        .reader();
     let mut buf = vec![0u8; 1 << 20];
     let mut last = std::time::Instant::now();
     loop {

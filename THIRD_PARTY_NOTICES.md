@@ -39,6 +39,13 @@ card:
   as stated on Google's model card google/gemma-4-E4B-it) by Google
   DeepMind, with its MTP draft model, as GGUF files quantized by Unsloth;
   optionally through [Ollama](https://ollama.com)
+- Search by meaning: EmbeddingGemma-300M by Google DeepMind
+  ([google/embeddinggemma-300m](https://huggingface.co/google/embeddinggemma-300m)),
+  as the Q8_0 GGUF file converted by ggml-org
+  ([ggml-org/embeddinggemma-300M-GGUF](https://huggingface.co/ggml-org/embeddinggemma-300M-GGUF)).
+  Not Apache-2.0: Gemma is provided under and subject to the Gemma Terms of
+  Use found at [ai.google.dev/gemma/terms](https://ai.google.dev/gemma/terms),
+  including the [Gemma Prohibited Use Policy](https://ai.google.dev/gemma/prohibited_use_policy)
 
 Optional cloud summaries (Anthropic, OpenAI, OpenRouter) are subject to each
 provider's terms.

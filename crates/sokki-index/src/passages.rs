@@ -34,6 +34,10 @@ pub struct PassageQuery {
     pub person: Option<String>,
     /// Results to return; 0 = 50.
     pub limit: usize,
+    /// The question's vector and the model that made it (from
+    /// [`crate::windows::query_text`]); without one the search is by words
+    /// only.
+    pub vector: Option<(String, Vec<f32>)>,
 }
 
 /// A piece of a passage's text: `hit` marks a matched word, so a wrong hit
@@ -149,10 +153,173 @@ fn where_for(
     w
 }
 
-/// Ranked hits: the word and trigram lists fused, as `sokki search` does.
+/// Ranked hits: the word and trigram lists fused, as `sokki search` does;
+/// with a question vector, the windows closest to it first and the word
+/// hits merged in at a third of the weight, so an exact name or number
+/// still comes up (search lab, 30.11.: vectors alone 83 % answer in the top
+/// 5 against 53 % for words; words at 0.3 kept that and keep exact hits).
 fn hits(ix: &Index, q: &PassageQuery) -> Result<Vec<i64>> {
     let w = where_for(q, q.person.as_deref(), q.since_ms, q.until_ms);
-    fused(ix, &q.query, Mode::Both, &w)
+    let query = searchable(&q.query);
+    if query.trim().is_empty() {
+        return Ok(vec![]);
+    }
+    let words = rerank(ix, fused(ix, &query, Mode::Both, &w)?, &q.query)?;
+    let Some((model, vector)) = q.vector.as_ref() else {
+        return Ok(words);
+    };
+    let dense = by_meaning(ix, model, vector, &q.query, &w)?;
+    if dense.is_empty() {
+        return Ok(words);
+    }
+    let mut score: HashMap<i64, f64> = HashMap::new();
+    for (weight, list) in [(1.0, &dense), (WORDS_WEIGHT, &words)] {
+        for (rank, id) in list.iter().take(200).enumerate() {
+            *score.entry(*id).or_default() += weight / (60.0 + rank as f64 + 1.0);
+        }
+    }
+    let mut ids: Vec<i64> = score.keys().copied().collect();
+    ids.sort_by(|a, b| score[b].total_cmp(&score[a]).then(a.cmp(b)));
+    // Word hits past the fused top stay findable, after it.
+    let seen: std::collections::HashSet<i64> = ids.iter().copied().collect();
+    ids.extend(words.into_iter().filter(|id| !seen.contains(id)));
+    Ok(ids)
+}
+
+/// The word list's weight next to the vector list.
+const WORDS_WEIGHT: f64 = 0.3;
+
+/// How many windows the vector search hands on.
+const NEAREST: usize = 150;
+
+/// Segments by meaning: the windows closest to the question, each as the
+/// turn in it with most of the question's words (its first turn when none),
+/// filtered like the word search.
+fn by_meaning(ix: &Index, model: &str, vector: &[f32], question: &str, w: &Where) -> Result<Vec<i64>> {
+    let near = crate::windows::nearest(ix, model, vector, NEAREST)?;
+    if near.is_empty() {
+        return Ok(vec![]);
+    }
+    let ids: Vec<i64> = near.iter().map(|n| n.window).collect();
+    let info = crate::windows::info(ix, &ids)?;
+    let words = terms(&searchable(question));
+    let mut segs: Vec<i64> = Vec::new();
+    let mut st = ix.conn.prepare(
+        "SELECT id, coalesce(speaker || ': ', '') || text FROM segments
+         WHERE source_id = ?1 AND id BETWEEN ?2 AND ?3 AND (section = 'transcript' OR ?2 = ?3) ORDER BY ord",
+    )?;
+    for id in &ids {
+        let Some(win) = info.get(id) else { continue };
+        let rows: Vec<(i64, String)> = st
+            .query_map(params![win.source_id, win.first_seg, win.last_seg], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .collect::<std::result::Result<Vec<_>, _>>()?;
+        let best = rows
+            .iter()
+            .enumerate()
+            .max_by_key(|(i, (_, text))| {
+                let found = mark(text, &words).iter().filter(|p| p.hit).count();
+                (found, std::cmp::Reverse(*i))
+            })
+            .map(|(_, (sid, _))| *sid);
+        if let Some(sid) = best {
+            if !segs.contains(&sid) {
+                segs.push(sid);
+            }
+        }
+    }
+    if segs.is_empty() {
+        return Ok(segs);
+    }
+    // The filters (kind, person, dates), as the word search applies them.
+    let list = segs.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    let sql = format!(
+        "SELECT s.id FROM segments s JOIN sources src ON src.id = s.source_id \
+         WHERE ?1 = ?1 AND s.id IN ({list}){}",
+        w.sql
+    );
+    let mut args = vec![Sql::Integer(1)];
+    args.extend(w.args.iter().cloned());
+    let mut stmt = ix.conn.prepare(&sql)?;
+    let allowed: std::collections::HashSet<i64> = stmt
+        .query_map(rusqlite::params_from_iter(args), |r| r.get::<_, i64>(0))?
+        .collect::<std::result::Result<_, _>>()?;
+    Ok(segs.into_iter().filter(|id| allowed.contains(id)).collect())
+}
+
+/// What goes to the word lists: no single letters ("L" of "L-Bank" would
+/// match every word starting with l; the eval's 503 hits, 30.11.).
+fn searchable(q: &str) -> String {
+    let words: Vec<&str> = q
+        .split(|c: char| !c.is_alphanumeric())
+        .filter(|t| t.chars().count() > 1)
+        .collect();
+    if words.is_empty() {
+        q.to_string()
+    } else {
+        words.join(" ")
+    }
+}
+
+/// How many of the top hits get looked at again.
+const RERANK: usize = 400;
+
+/// The fused lists rank by each word alone, so a turn with one word many
+/// times beats one with all of them. Re-sorts the top hits by how many of
+/// the different words they contain (a word of 3+ letters anywhere, as the
+/// marking does; a shorter one at a word's start), and puts a turn with
+/// the words as typed together ("L-Bank", "Tech Provider") first. Ties
+/// keep the fused order (ask eval, 30.11.).
+fn rerank(ix: &Index, ids: Vec<i64>, query: &str) -> Result<Vec<i64>> {
+    let words: Vec<String> = terms(&searchable(query))
+        .into_iter()
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .collect();
+    if words.len() < 2 && !query.contains(|c: char| !c.is_alphanumeric()) {
+        return Ok(ids);
+    }
+    let head: Vec<i64> = ids.iter().take(RERANK).copied().collect();
+    let texts = texts_of(ix, &head)?;
+    let phrase: String = query.trim().chars().map(fold).collect();
+    let mut scored: Vec<(usize, i64, usize)> = head
+        .iter()
+        .enumerate()
+        .map(|(rank, id)| {
+            let text = texts.get(id).map(String::as_str).unwrap_or("");
+            let parts = mark(text, &words);
+            let folded: String = text.chars().map(fold).collect();
+            let found = words
+                .iter()
+                .filter(|w| {
+                    let w: String = w.chars().map(fold).collect();
+                    parts.iter().any(|p| p.hit && p.text.chars().map(fold).collect::<String>().contains(&w))
+                })
+                .count();
+            let together = usize::from(phrase.chars().count() > 3 && folded.contains(&phrase));
+            (found + together * words.len(), *id, rank)
+        })
+        .collect();
+    scored.sort_by(|a, b| b.0.cmp(&a.0).then(a.2.cmp(&b.2)));
+    let mut out: Vec<i64> = scored.into_iter().map(|(_, id, _)| id).collect();
+    out.extend(ids.into_iter().skip(RERANK));
+    Ok(out)
+}
+
+/// Each segment's text, in one query.
+fn texts_of(ix: &Index, ids: &[i64]) -> Result<HashMap<i64, String>> {
+    if ids.is_empty() {
+        return Ok(HashMap::new());
+    }
+    let list = ids.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    // The speaker counts as part of the turn: "Was hielt Lena von …" finds
+    // Lena's turns (ask eval, 30.11.).
+    let mut st = ix.conn.prepare(&format!(
+        "SELECT id, coalesce(speaker || ': ', '') || text FROM segments WHERE id IN ({list})"
+    ))?;
+    let rows = st
+        .query_map([], |r| Ok((r.get::<_, i64>(0)?, r.get::<_, String>(1)?)))?
+        .collect::<std::result::Result<HashMap<_, _>, _>>()?;
+    Ok(rows)
 }
 
 /// Each segment's source, in one query.
@@ -187,7 +354,7 @@ pub fn search(ix: &Index, q: &PassageQuery) -> Result<Passages> {
     let ids = hits(ix, q)?;
     let total = ids.len();
     let limit = if q.limit == 0 { 50 } else { q.limit };
-    let words = terms(&q.query);
+    let words = terms(&searchable(&q.query));
     let sources = source_of(ix, &ids)?
         .into_values()
         .collect::<std::collections::HashSet<_>>();
@@ -477,7 +644,7 @@ const MAX_MEETINGS: usize = 12;
 /// One topic across meetings, oldest first.
 pub fn thread(ix: &Index, q: &PassageQuery) -> Result<Thread> {
     let t = std::time::Instant::now();
-    let words = terms(&q.query);
+    let words = terms(&searchable(&q.query));
     let mut steps: Vec<Step> = Vec::new();
     if words.is_empty() {
         return Ok(Thread {

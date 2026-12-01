@@ -1,7 +1,8 @@
 //! sokki-index: one SQLite file (`index.sqlite`) that makes everything Sokki
 //! recorded searchable for scripts, hooks and agents. Model-free: keyword
 //! search (FTS5 unicode61) plus a trigram table, so a German compound like
-//! "Rahmenvertrag" is found by "Vertrag".
+//! "Rahmenvertrag" is found by "Vertrag"; and [`windows`], which stores the
+//! vectors a host made (the app: EmbeddingGemma) and ranks by them.
 //!
 //! The index is derived. The truth stays where it is:
 //! - the meeting notes (Markdown in the person's notes folder),
@@ -35,6 +36,7 @@ pub mod query;
 pub mod sql;
 pub mod sync;
 pub mod time;
+pub mod windows;
 pub mod write;
 
 pub use db::Index;

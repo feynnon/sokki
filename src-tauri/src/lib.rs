@@ -32,6 +32,7 @@ mod llm_client;
 #[cfg(target_os = "macos")]
 mod local_api;
 mod local_index;
+mod meaning_index;
 mod managers;
 pub mod meeting;
 mod memory;
@@ -1065,6 +1066,7 @@ pub fn run(cli_args: CliArgs) {
             commands::search::search_passages,
             commands::search::search_thread,
             commands::search::search_people,
+            commands::search::search_warm,
             commands::coach::coach_overview,
             commands::coach::coach_person,
             commands::coach::meeting_coach_marks,

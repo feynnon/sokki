@@ -74,6 +74,37 @@ CREATE TRIGGER IF NOT EXISTS segments_ad AFTER DELETE ON segments BEGIN
     INSERT INTO segments_tri(segments_tri, rowid, text) VALUES ('delete', old.id, old.text);
 END;
 
+-- Search windows (windows.rs): a transcript cut into pieces of about 600
+-- characters (long turns at sentences, short turns merged), one per line of
+-- own notes or dictation. What the vector search ranks. `hash` names the
+-- exact text a vector was made from.
+CREATE TABLE IF NOT EXISTS windows (
+    id          INTEGER PRIMARY KEY,
+    source_id   TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
+    ord         INTEGER NOT NULL,
+    first_seg   INTEGER NOT NULL,      -- segments.id of its first and last turn
+    last_seg    INTEGER NOT NULL,
+    text        TEXT NOT NULL,         -- 'Speaker: text' lines
+    context     TEXT,                  -- a sentence a language model wrote about it, if any
+    hash        TEXT NOT NULL          -- of the text the vector is made from
+);
+CREATE INDEX IF NOT EXISTS windows_source ON windows(source_id, ord);
+CREATE INDEX IF NOT EXISTS windows_hash ON windows(hash);
+-- Which version of a source its windows were cut from.
+CREATE TABLE IF NOT EXISTS window_sources (
+    source_id   TEXT PRIMARY KEY REFERENCES sources(id) ON DELETE CASCADE,
+    indexed_ms  INTEGER NOT NULL
+);
+-- One vector per window text and model (int8, unit length × 127). Kept by
+-- hash, so a meeting indexed again keeps the vectors of unchanged windows;
+-- a vector no window uses any more is deleted with it.
+CREATE TABLE IF NOT EXISTS vectors (
+    hash        TEXT NOT NULL,
+    model       TEXT NOT NULL,
+    vec         BLOB NOT NULL,
+    PRIMARY KEY (hash, model)
+);
+
 -- Who spoke in which meeting.
 CREATE TABLE IF NOT EXISTS source_people (
     source_id      TEXT NOT NULL REFERENCES sources(id) ON DELETE CASCADE,
@@ -385,6 +416,9 @@ impl Index {
              DROP TABLE IF EXISTS dictations;
              DROP TABLE IF EXISTS people;
              DROP TABLE IF EXISTS source_people;
+             DROP TABLE IF EXISTS vectors;
+             DROP TABLE IF EXISTS window_sources;
+             DROP TABLE IF EXISTS windows;
              DROP TABLE IF EXISTS segments;
              DROP TABLE IF EXISTS sources;
              DROP TABLE IF EXISTS meta;",
@@ -435,6 +469,13 @@ impl Index {
         tx.execute("DELETE FROM coach_runs WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM source_people WHERE source_id=?1", params![id])?;
         tx.execute("DELETE FROM dictations WHERE source_id=?1", params![id])?;
+        tx.execute("DELETE FROM windows WHERE source_id=?1", params![id])?;
+        tx.execute("DELETE FROM window_sources WHERE source_id=?1", params![id])?;
+        // A vector is made from the text: it goes with its last window.
+        tx.execute(
+            "DELETE FROM vectors WHERE hash NOT IN (SELECT hash FROM windows)",
+            [],
+        )?;
         tx.execute("DELETE FROM sources WHERE id=?1", params![id])?;
         tx.commit()?;
         Ok(())

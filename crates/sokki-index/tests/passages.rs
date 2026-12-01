@@ -517,3 +517,29 @@ fn latency_on_a_large_archive() {
     println!("search: median {p50:.1} ms, max {max:.1} ms");
     assert!(max < 100.0, "a search took {max:.1} ms");
 }
+
+#[test]
+fn a_single_letter_does_not_match_every_word() {
+    let f = fixture("letter");
+    // "L-Bank" once matched every word starting with l (503 hits on a real
+    // archive): the "D" of "D-Fotos" must not find "Danke", "Dann", "Der".
+    let r = passages::search(&f.ix, &q("D-Fotos")).unwrap();
+    assert!(r.total > 0);
+    for p in &r.passages {
+        let text: String = p.parts.iter().map(|x| x.text.as_str()).collect();
+        assert!(text.to_lowercase().contains("foto"), "{text}");
+    }
+}
+
+#[test]
+fn turns_with_more_of_the_words_come_first() {
+    let f = fixture("rerank");
+    // "Fotos" alone is in two turns; "Fotos" and "Agentur" together only in
+    // Jonas's. The turn with both words ranks first.
+    let r = passages::search(&f.ix, &q("Fotos Agentur")).unwrap();
+    let first: String = r.passages[0].parts.iter().map(|x| x.text.as_str()).collect();
+    assert!(first.contains("Agentur") && first.contains("Fotos"), "{first}");
+    // The speaker counts as a word: Lena's turn about the photos first.
+    let r = passages::search(&f.ix, &q("Lena Fotos")).unwrap();
+    assert_eq!(r.passages[0].speaker.as_deref(), Some("Lena Muster"));
+}

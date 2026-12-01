@@ -44,7 +44,10 @@ pub fn sync_meeting(app: &AppHandle, id: &str) {
         sokki_index::Index::open(&p.index).and_then(|ix| sokki_index::sync_meeting(&ix, &p, id))
     }));
     match result {
-        Ok(Ok(())) => log::info!("Index: meeting {id} in {} ms", t.elapsed().as_millis()),
+        Ok(Ok(())) => {
+            log::info!("Index: meeting {id} in {} ms", t.elapsed().as_millis());
+            crate::meaning_index::kick(app);
+        }
         Ok(Err(e)) => log::warn!("Index: meeting {id} not indexed: {e:#}"),
         Err(_) => log::warn!("Index: meeting {id} not indexed: the indexer panicked"),
     }
@@ -89,6 +92,7 @@ pub fn refresh(app: &AppHandle) {
                     Err(e) => log::warn!("Index: not brought up to date: {e:#}"),
                 }
             }
+            crate::meaning_index::kick(&app);
             drop(running);
             // A call that came in between the last check and now.
             if AGAIN.load(Ordering::SeqCst) {

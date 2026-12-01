@@ -417,6 +417,9 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | IX22 | The search page lists the best 50 passages; the count says how many there are, with no way to see the rest | "120 Stellen, die besten 50 hier" | narrow with the filters; paging once a real search needs it |
 | IX23 | A search before the app's first index sync (a fresh install) finds nothing until the sync is done | – | the page could say "Sokki liest deine Meetings noch ein" while the index is empty |
 | IX24 | The test `sqlite_cli` (macOS `sqlite3` reading while another connection writes) fails about 1 run in 4 | 30.11.: 1 of 6 runs failed on the commit before the coach as well (line 88, a read during the writes) | make the reader retry on SQLITE_BUSY, or loosen the check |
+| IX25 | Asking about meetings: found by words alone, the answering line is missing for about a third of answerable questions | ask eval 30.11.: R@10 65 % with keywords; search by meaning (EmbeddingGemma, 6ae4cefe) 90 % (`docs/research/ask-meetings-eval-2026-11.md`); before its model is downloaded or loaded, the search is still by words | an LLM-written context sentence per window (+9 points with Claude; Gemma measured next) |
+| IX26 | Short recordings (1–2 min scraps, mic tests) get summaries with invented decisions and tasks, and they show up in search and answers | ask eval 30.11.: 4 of 4 scraps on one day had made-up points | no summary under a minimum of speech; mark tests as such |
+| IX27 | One name in many spellings across meetings (a product name in 6, a competitor in 7), so searching for it misses meetings | ask eval 30.11. | the Wörterbuch's words as hints for transcription; search the known spellings together |
 
 ## Hooks (2026-11-26, HOOKS.md)
 

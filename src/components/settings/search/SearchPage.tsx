@@ -83,7 +83,10 @@ export const SearchPage: React.FC = () => {
 
   useEffect(() => {
     field.current?.focus();
+    // Search by meaning needs the embedding model; it loads in ~1 s.
+    void commands.searchWarm();
     const focus = () => {
+      void commands.searchWarm();
       field.current?.focus();
       field.current?.select();
       if (pendingQuery !== null) {

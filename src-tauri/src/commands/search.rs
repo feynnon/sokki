@@ -49,7 +49,41 @@ fn query(
         until_ms: until_ms.map(|v| v as i64),
         person: person.filter(|p| !p.trim().is_empty()),
         limit: limit.unwrap_or(50) as usize,
+        vector: None,
     }
+}
+
+/// The question's vector when the embedding model is running (~11 ms);
+/// otherwise starts it for the next keystroke and the search is by words
+/// for now, so typing never waits for a model to load.
+fn question_vector(text: &str) -> Option<(String, Vec<f32>)> {
+    use sokki_engine::embed;
+    if text.trim().is_empty() {
+        return None;
+    }
+    if !embed::ready() {
+        embed::warm();
+        return None;
+    }
+    let t = std::time::Instant::now();
+    match embed::embed(&[sokki_index::windows::query_text(text)]) {
+        Ok(mut v) => {
+            log::debug!("Search: question embedded in {:.1} ms", t.elapsed().as_secs_f64() * 1000.0);
+            v.pop().map(|v| (embed::MODEL_ID.to_string(), v))
+        }
+        Err(e) => {
+            log::warn!("Search: no question vector: {e:#}");
+            None
+        }
+    }
+}
+
+/// Loads the embedding model now (the Search page opened), so the first
+/// question is searched by meaning too.
+#[tauri::command]
+#[specta::specta]
+pub fn search_warm() {
+    sokki_engine::embed::warm();
 }
 
 /// Passages for what was typed, best first.
@@ -64,8 +98,9 @@ pub async fn search_passages(
     person: Option<String>,
     limit: Option<u32>,
 ) -> Result<Passages, String> {
-    let q = query(query_text, kinds, since_ms, until_ms, person, limit);
+    let mut q = query(query_text, kinds, since_ms, until_ms, person, limit);
     tauri::async_runtime::spawn_blocking(move || {
+        q.vector = question_vector(&q.query);
         let r = with_index(&app, |ix| passages::search(ix, &q));
         if let Ok(p) = &r {
             log::debug!("Search: {} hits in {:.1} ms", p.total, p.took_ms);
@@ -173,5 +208,62 @@ pub fn test_on_start(app: &AppHandle) {
                 Ok(p) => log::info!("Test mode, people for the filter: {}", p.len()),
                 Err(e) => log::warn!("Test mode, people failed: {e}"),
             }
+            if let Ok(q) = std::env::var("SOKKI_TEST_MEANING") {
+                test_meaning(&app, &q);
+            }
         });
+}
+
+/// Test mode: waits until every window has a vector (the model downloads
+/// once, 334 MB), then searches `q` by meaning and logs the first hit and
+/// the time from question to passages, the question's vector included.
+fn test_meaning(app: &AppHandle, q: &str) {
+    use sokki_engine::embed;
+    crate::meaning_index::kick(app);
+    let t0 = std::time::Instant::now();
+    let mut cov = (0, 0);
+    while t0.elapsed().as_secs() < 600 {
+        cov = with_index(app, |ix| sokki_index::windows::coverage(ix, embed::MODEL_ID)).unwrap_or((0, 0));
+        if cov.0 > 0 && cov.0 == cov.1 {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_secs(1));
+    }
+    embed::warm();
+    for _ in 0..100 {
+        if embed::ready() {
+            break;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(100));
+    }
+    let mut times = Vec::new();
+    let mut first = String::from("-");
+    for _ in 0..5 {
+        let t = std::time::Instant::now();
+        let mut pq = query(q.to_string(), vec![], None, None, None, None);
+        pq.vector = question_vector(q);
+        let by_meaning = pq.vector.is_some();
+        match with_index(app, |ix| passages::search(ix, &pq)) {
+            Ok(p) => {
+                first = p
+                    .passages
+                    .first()
+                    .map(|x| format!("{} ({})", x.cite, x.title.clone().unwrap_or_default()))
+                    .unwrap_or_else(|| "-".into());
+                if !by_meaning {
+                    first = format!("{first} [by words: no vector]");
+                }
+            }
+            Err(e) => log::warn!("Test mode, meaning search failed: {e}"),
+        }
+        times.push(t.elapsed().as_secs_f64() * 1000.0);
+    }
+    let max = times.iter().cloned().fold(0.0, f64::max);
+    log::info!(
+        "Test mode, meaning \"{q}\": first {first}; {} of {} windows with a vector after {} s; per search {} ms (max {max:.1} ms)",
+        cov.1,
+        cov.0,
+        t0.elapsed().as_secs(),
+        times.iter().map(|t| format!("{t:.1}")).collect::<Vec<_>>().join(", ")
+    );
 }

@@ -67,7 +67,7 @@ afconvert -f WAVE -d LEI16@16000 -c 1 "$S/dict.aiff" "$S/dict.wav"
 echo "== start (open -g, test mode: dictates dict.wav 3 s after launch)"
 FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
 # SOKKI_TEST_SEARCH: the window's search (commands/search.rs) types these, one letter at a time.
-open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" --env SOKKI_TEST_SEARCH="Druckerei|Rahmenvertrag" -a "$TESTAPP"
+open -g --env SOKKI_TEST_MIC="$S/dict.wav" --env SOKKI_TEST_HOLD_S=6 --env SOKKI_TEST_CALENDAR="$DATA/test-calendar.json" --env SOKKI_TEST_SEARCH="Druckerei|Rahmenvertrag" --env SOKKI_TEST_MEANING="Wann endet der Vertrag mit dem Druckdienstleister?" -a "$TESTAPP"
 for _ in $(seq 1 60); do [[ -S "$DATA/sokki.sock" ]] && break; sleep 0.5; done
 check "the app listens on its socket" '[[ -S "$DATA/sokki.sock" ]]'
 check "socket only for this user (0600)" '[[ "$(stat -f %Lp "$DATA/sokki.sock")" == 600 ]]'
@@ -142,6 +142,15 @@ echo "  search: $(echo "$r" | jq -c '[.results[] | {cite, speaker, speaker_id, p
 check "found as Kim Beispiel, same speaker id s3" 'echo "$r" | jq -e ".results[0].speaker == \"Kim Beispiel\" and .results[0].speaker_id == \"s3\" and .results[0].person_id == \"kim-beispiel\"" >/dev/null'
 check "the note has the new name" 'grep -q "Kim Beispiel" "$DATA"/notes/*Rahmenvertrag*.md'
 check "the event stream got meeting.speakers_named" 'grep -q "\"event\":\"meeting.speakers_named\"" "$S/events.jsonl"'
+
+echo "== search by meaning (embedding model, downloaded once: 334 MB)"
+for _ in $(seq 1 1200); do tail -c +"$FROM" "$LOG" 2>/dev/null | grep -q "Test mode, meaning" && break; sleep 0.5; done
+mn=$(tail -c +"$FROM" "$LOG" | grep "Test mode, meaning" | tail -1 | sed 's/^.*Test mode/Test mode/')
+echo "  ${mn:0:300}"
+check "a question in other words finds the contract meeting first" 'echo "$mn" | grep -q "first m:.*Druckerei" && ! echo "$mn" | grep -q "by words"'
+check "every window has a vector" 'echo "$mn" | grep -qE "([1-9][0-9]*) of \1 windows with a vector"'
+mm=$(echo "$mn" | grep -o "(max [0-9.]* ms)" | grep -o "[0-9.]*")
+check "search by meaning under 100 ms, question vector included (max ${mm:-?} ms)" '[[ -n "$mm" ]] && awk -v m="$mm" "BEGIN{exit !(m < 100)}"'
 
 echo "== quit"
 kill "$EVENTS" 2>/dev/null

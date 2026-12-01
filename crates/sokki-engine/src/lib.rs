@@ -22,6 +22,7 @@
 pub mod asr;
 pub mod cleanup;
 pub mod coach;
+pub mod embed;
 pub mod hooks;
 pub mod lifecycle;
 pub mod live;

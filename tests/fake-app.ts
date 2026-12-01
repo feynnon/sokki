@@ -975,6 +975,7 @@ export async function open(page: Page, s: Scenario) {
           };
         },
         search_people: () => data.people,
+        search_warm: () => null,
         // The coach: "Trifft nicht zu" hides a moment from then on.
         coach_overview: () => {
           const hidden = (w.__coachHidden ??= {});

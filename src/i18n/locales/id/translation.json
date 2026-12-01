@@ -1322,9 +1322,9 @@
       "citeAt": "Diucapkan pada {{time}}",
       "playFrom": "Dengarkan dari {{time}}",
       "playStop": "Berhenti",
-      "keepAudio": "Simpan rekaman rapat ini",
-      "keepAudioHintNow": "Jika tidak, Sokki menghapusnya setelah diproses.",
-      "keepAudioHintDays": "Jika tidak, Sokki menghapusnya setelah {{count}} hari.",
+      "keepAudio": "Simpan audionya",
+      "keepAudioHintNow": "Jika tidak, Sokki menghapusnya setelah diproses. Catatan, ringkasan, dan transkrip tetap ada.",
+      "keepAudioHintDays": "Jika tidak, Sokki menghapusnya setelah {{count}} hari. Catatan, ringkasan, dan transkrip tetap ada.",
       "keepAudioKept": "Disimpan sampai kamu menghapus rapat."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Simpan rekaman selama",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Audio rapat lama dihapus; teksnya tetap ada. Dikte lama dihapus.",
       "days3": "3 hari",
       "weeks2": "2 minggu",
       "months3": "3 bulan",

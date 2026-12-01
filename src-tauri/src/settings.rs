@@ -768,11 +768,10 @@ pub struct MeetingSettings {
     /// (Settings › Meetings › Notes by mail). Shown only; the token is in
     /// the Keychain (`meeting/gmail_account.rs`). None: Apple Mail sends.
     pub gmail_address: Option<String>,
-    /// Offer Gmail before Google has reviewed Sokki (test mode: only the
-    /// Google project's test users can connect; everyone else would see
-    /// Google's "Access blocked"). For Robin's test Mac; set by hand in the
-    /// settings file. Off: Apple Mail only, until the review passes
-    /// (`meeting/gmail_account.rs`, `GOOGLE_VERIFIED`).
+    /// Offer Google features whose scope Google hasn't reviewed yet, for
+    /// the project's test users. Gmail passed review on 2026-12-01 and shows
+    /// for everyone; Google Calendar still needs this until its scope is
+    /// reviewed (`meeting/gcal_account.rs`, `CALENDAR_VERIFIED`).
     pub gmail_testing: bool,
     /// After a Slack huddle, post the summary (with the Sokki line) into the
     /// huddle's thread as the user, with the transcript as a file. Needs

@@ -1322,9 +1322,9 @@
       "citeAt": "Nói lúc {{time}}",
       "playFrom": "Nghe từ {{time}}",
       "playStop": "Dừng",
-      "keepAudio": "Giữ bản ghi của cuộc họp này",
-      "keepAudioHintNow": "Nếu không, Sokki sẽ xóa sau khi xử lý.",
-      "keepAudioHintDays": "Nếu không, Sokki sẽ xóa sau {{count}} ngày.",
+      "keepAudio": "Giữ âm thanh",
+      "keepAudioHintNow": "Nếu không, Sokki sẽ xóa sau khi xử lý. Ghi chú, tóm tắt và bản chép lời vẫn còn.",
+      "keepAudioHintDays": "Nếu không, Sokki sẽ xóa sau {{count}} ngày. Ghi chú, tóm tắt và bản chép lời vẫn còn.",
       "keepAudioKept": "Giữ đến khi bạn xóa cuộc họp."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Giữ bản ghi trong",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Cuộc họp cũ hơn bị xóa âm thanh, văn bản vẫn còn. Bản đọc chính tả cũ hơn bị xóa.",
       "days3": "3 ngày",
       "weeks2": "2 tuần",
       "months3": "3 tháng",

@@ -1322,9 +1322,9 @@
       "citeAt": "Sagt vid {{time}}",
       "playFrom": "Lyssna från {{time}}",
       "playStop": "Stopp",
-      "keepAudio": "Behåll inspelningen av det här mötet",
-      "keepAudioHintNow": "Annars raderar Sokki den efter bearbetningen.",
-      "keepAudioHintDays": "Annars raderar Sokki den efter {{count}} dagar.",
+      "keepAudio": "Behåll ljudet",
+      "keepAudioHintNow": "Annars raderar Sokki det efter bearbetningen. Anteckningar, sammanfattning och transkript finns kvar.",
+      "keepAudioHintDays": "Annars raderar Sokki det efter {{count}} dagar. Anteckningar, sammanfattning och transkript finns kvar.",
       "keepAudioKept": "Sparas tills du raderar mötet."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Behåll inspelningar i",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Äldre möten förlorar sitt ljud; texten finns kvar. Äldre dikteringar raderas.",
       "days3": "3 dagar",
       "weeks2": "2 veckor",
       "months3": "3 månader",

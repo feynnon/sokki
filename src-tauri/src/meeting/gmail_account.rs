@@ -16,12 +16,11 @@ const ACCOUNT: &str = "refresh_token";
 /// The scopes the stored token has, space-separated, next to it.
 const SCOPES_ACCOUNT: &str = "scopes";
 
-/// Whether Google has reviewed Sokki's Gmail access. Until it has, the
-/// Google project (sokki-515722) is in test mode and Google shows "Access
-/// blocked" to everyone but its test users, so the Gmail option shows only
-/// with `meetings.gmail_testing` on (Robin, the test user). Set this to
-/// true once Google's review passes (card privacy-google).
-pub const GOOGLE_VERIFIED: bool = false;
+/// Whether Google has reviewed Sokki's Gmail access. Google approved the
+/// verification of project sokki-515722 (gmail.send) on 2026-12-01, so
+/// Gmail is offered to everyone. `meetings.gmail_testing` only mattered
+/// before that, when the project was in test mode.
+pub const GOOGLE_VERIFIED: bool = true;
 
 /// Whether to offer Gmail at all: this build has the client, and Google
 /// has reviewed the app or this Mac is a test user's.

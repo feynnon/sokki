@@ -1322,9 +1322,9 @@
       "citeAt": "說於 {{time}}",
       "playFrom": "從 {{time}} 開始聽",
       "playStop": "停止",
-      "keepAudio": "保留此會議的錄音",
-      "keepAudioHintNow": "否則 Sokki 會在處理後刪除。",
-      "keepAudioHintDays": "否則 Sokki 會在 {{count}} 天後刪除。",
+      "keepAudio": "保留音訊",
+      "keepAudioHintNow": "否則 Sokki 會在處理後刪除。筆記、摘要和逐字稿會保留。",
+      "keepAudioHintDays": "否則 Sokki 會在 {{count}} 天後刪除。筆記、摘要和逐字稿會保留。",
       "keepAudioKept": "保留到你刪除該會議為止。"
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "錄音保留時間",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "較早會議的音訊會被刪除，文字保留。較早的聽寫會被刪除。",
       "days3": "3 天",
       "weeks2": "2 週",
       "months3": "3 個月",

@@ -1322,9 +1322,9 @@
       "citeAt": "Gezegd op {{time}}",
       "playFrom": "Luisteren vanaf {{time}}",
       "playStop": "Stop",
-      "keepAudio": "Opname van deze meeting bewaren",
-      "keepAudioHintNow": "Anders verwijdert Sokki hem na het verwerken.",
-      "keepAudioHintDays": "Anders verwijdert Sokki hem na {{count}} dagen.",
+      "keepAudio": "Audio bewaren",
+      "keepAudioHintNow": "Anders verwijdert Sokki het na verwerking. Notities, samenvatting en transcript blijven.",
+      "keepAudioHintDays": "Anders verwijdert Sokki het na {{count}} dagen. Notities, samenvatting en transcript blijven.",
       "keepAudioKept": "Blijft tot je de meeting verwijdert."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Opnamen bewaren",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Oudere meetings verliezen hun audio; de tekst blijft. Oudere dictaten worden verwijderd.",
       "days3": "3 dagen",
       "weeks2": "2 weken",
       "months3": "3 maanden",

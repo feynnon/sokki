@@ -1322,9 +1322,9 @@
       "citeAt": "נאמר ב-{{time}}",
       "playFrom": "האזנה מ־{{time}}",
       "playStop": "עצירה",
-      "keepAudio": "לשמור את ההקלטה של הפגישה הזו",
-      "keepAudioHintNow": "אחרת Sokki מוחקת אותה אחרי העיבוד.",
-      "keepAudioHintDays": "אחרת Sokki מוחקת אותה אחרי {{count}} ימים.",
+      "keepAudio": "לשמור את האודיו",
+      "keepAudioHintNow": "אחרת Sokki מוחקת אותו אחרי העיבוד. ההערות, הסיכום והתמליל נשארים.",
+      "keepAudioHintDays": "אחרת Sokki מוחקת אותו אחרי {{count}} ימים. ההערות, הסיכום והתמליל נשארים.",
       "keepAudioKept": "נשמרת עד שתמחק את הפגישה."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "שמירת הקלטות למשך",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "בפגישות ישנות יותר האודיו נמחק והטקסט נשאר. הכתבות ישנות יותר נמחקות.",
       "days3": "3 ימים",
       "weeks2": "שבועיים",
       "months3": "3 חודשים",

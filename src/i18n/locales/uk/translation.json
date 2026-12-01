@@ -1322,9 +1322,9 @@
       "citeAt": "Сказано о {{time}}",
       "playFrom": "Слухати з {{time}}",
       "playStop": "Стоп",
-      "keepAudio": "Зберегти запис цієї зустрічі",
-      "keepAudioHintNow": "Інакше Sokki видалить його після обробки.",
-      "keepAudioHintDays": "Інакше Sokki видалить його через {{count}} дн.",
+      "keepAudio": "Зберегти аудіо",
+      "keepAudioHintNow": "Інакше Sokki видалить його після обробки. Нотатки, підсумок і транскрипт залишаться.",
+      "keepAudioHintDays": "Інакше Sokki видалить його через {{count}} дн. Нотатки, підсумок і транскрипт залишаться.",
       "keepAudioKept": "Зберігається, доки ви не видалите зустріч."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Зберігати записи",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "У старих зустрічей видаляється аудіо, текст залишається. Старі диктовки видаляються.",
       "days3": "3 дні",
       "weeks2": "2 тижні",
       "months3": "3 місяці",

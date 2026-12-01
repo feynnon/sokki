@@ -1322,9 +1322,9 @@
       "citeAt": "{{time}} anında söylendi",
       "playFrom": "{{time}} itibarıyla dinle",
       "playStop": "Durdur",
-      "keepAudio": "Bu toplantının kaydını sakla",
-      "keepAudioHintNow": "Aksi halde Sokki işledikten sonra siler.",
-      "keepAudioHintDays": "Aksi halde Sokki {{count}} gün sonra siler.",
+      "keepAudio": "Sesi sakla",
+      "keepAudioHintNow": "Aksi halde Sokki işlendikten sonra siler. Notlar, özet ve transkript kalır.",
+      "keepAudioHintDays": "Aksi halde Sokki {{count}} gün sonra siler. Notlar, özet ve transkript kalır.",
       "keepAudioKept": "Toplantıyı silene kadar kalır."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Kayıtları saklama süresi",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Eski toplantıların sesi silinir, metin kalır. Eski dikteler silinir.",
       "days3": "3 gün",
       "weeks2": "2 hafta",
       "months3": "3 ay",

@@ -102,10 +102,19 @@ pub fn accounts(app: &AppHandle) -> Vec<String> {
         .collect()
 }
 
-/// Whether to offer Google Calendar: as for Gmail (client in this build,
-/// and Google's review passed or this Mac is a test user's).
+/// Whether Google has reviewed the `calendar.events.readonly` scope. The
+/// review approved on 2026-12-01 covered `gmail.send` only; the calendar
+/// scope isn't on the consent screen's data access yet
+/// (docs/research/google-calendar-2026-11.md). Until it is reviewed, others
+/// would see "Google hasn't verified this app".
+pub const CALENDAR_VERIFIED: bool = false;
+
+/// Whether to offer Google Calendar: this build has the client, and Google
+/// has reviewed the calendar scope or this Mac is a test user's.
 pub fn offered(app: &AppHandle) -> bool {
-    test_file().is_some() || gmail_account::offered(app)
+    test_file().is_some()
+        || (gmail_account::client().is_some()
+            && (CALENDAR_VERIFIED || crate::settings::get_settings(app).meetings.gmail_testing))
 }
 
 fn api(account: &str) -> Option<std::sync::Arc<Gmail<Keychain>>> {

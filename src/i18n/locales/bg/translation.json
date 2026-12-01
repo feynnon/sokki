@@ -1322,9 +1322,9 @@
       "citeAt": "Казано в {{time}}",
       "playFrom": "Слушай от {{time}}",
       "playStop": "Стоп",
-      "keepAudio": "Запази записа на тази среща",
-      "keepAudioHintNow": "Иначе Sokki го изтрива след обработката.",
-      "keepAudioHintDays": "Иначе Sokki го изтрива след {{count}} дни.",
+      "keepAudio": "Запази аудиото",
+      "keepAudioHintNow": "Иначе Sokki го изтрива след обработката. Бележките, обобщението и транскрипцията остават.",
+      "keepAudioHintDays": "Иначе Sokki го изтрива след {{count}} дни. Бележките, обобщението и транскрипцията остават.",
       "keepAudioKept": "Остава, докато не изтриеш срещата."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Пази записите",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "По-старите срещи губят аудиото си; текстът остава. По-старите диктовки се изтриват.",
       "days3": "3 дни",
       "weeks2": "2 седмици",
       "months3": "3 месеца",

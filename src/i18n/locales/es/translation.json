@@ -1322,9 +1322,9 @@
       "citeAt": "Dicho en {{time}}",
       "playFrom": "Escuchar desde {{time}}",
       "playStop": "Detener",
-      "keepAudio": "Conservar la grabación de esta reunión",
-      "keepAudioHintNow": "Si no, Sokki la borra tras procesarla.",
-      "keepAudioHintDays": "Si no, Sokki la borra a los {{count}} días.",
+      "keepAudio": "Conservar el audio",
+      "keepAudioHintNow": "Si no, Sokki lo borra tras procesarlo. Las notas, el resumen y la transcripción se quedan.",
+      "keepAudioHintDays": "Si no, Sokki lo borra a los {{count}} días. Las notas, el resumen y la transcripción se quedan.",
       "keepAudioKept": "Se conserva hasta que borres la reunión."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Conservar grabaciones",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Las reuniones más antiguas pierden su audio; el texto se queda. Los dictados más antiguos se borran.",
       "days3": "3 días",
       "weeks2": "2 semanas",
       "months3": "3 meses",

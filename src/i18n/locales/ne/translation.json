@@ -1322,9 +1322,9 @@
       "citeAt": "{{time}} मा भनिएको",
       "playFrom": "{{time}} देखि सुन्नुहोस्",
       "playStop": "रोक्नुहोस्",
-      "keepAudio": "यो बैठकको रेकर्डिङ राख्नुहोस्",
-      "keepAudioHintNow": "नत्र Sokki प्रशोधनपछि मेटाउँछ।",
-      "keepAudioHintDays": "नत्र Sokki {{count}} दिनपछि मेटाउँछ।",
+      "keepAudio": "अडियो राख्नुहोस्",
+      "keepAudioHintNow": "नत्र Sokki प्रशोधनपछि यसलाई मेटाउँछ। नोट, सारांश र ट्रान्सक्रिप्ट रहन्छन्।",
+      "keepAudioHintDays": "नत्र Sokki {{count}} दिनपछि यसलाई मेटाउँछ। नोट, सारांश र ट्रान्सक्रिप्ट रहन्छन्।",
       "keepAudioKept": "बैठक नमेटाएसम्म रहन्छ।"
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "रेकर्डिङहरू कति समय राख्ने",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "पुराना बैठकको अडियो मेटिन्छ, पाठ रहन्छ। पुराना डिक्टेसन मेटिन्छन्।",
       "days3": "३ दिन",
       "weeks2": "२ हप्ता",
       "months3": "३ महिना",

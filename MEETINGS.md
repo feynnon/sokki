@@ -772,9 +772,13 @@ behind an eval.
   (⌘O, a dropped file) opens it to show the file's progress and text, and
   a dictation search result opens it at that dictation, marked. The window
   never reopens on it. History storage is unchanged.
-- **Keep this meeting's recording:** a switch under the meeting's title
+- **Keep the audio:** a switch under the meeting's title
   (`keep_audio` in its record) keeps the audio when `keep_audio_days` would
-  delete it, also while it records.
+  delete it, also while it records. The cleanup (`process::apply_retention`)
+  deletes only `mic.wav` and `system.wav`; notes, summary, transcript and a
+  screen video (`~/Movies/Sokki`) stay, and the switch says so. Settings →
+  "Keep recordings for" sets both `keep_audio_days` and the dictation
+  retention, which deletes old dictations whole (text too).
 
 ## Tests
 

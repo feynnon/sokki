@@ -137,6 +137,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | X20 | **Fixed 2026-11-30:** a recording that belongs to a call stopped only ~41 s after the call ended (20 s `end_after` without any sign, then the "call ended" window for 20 s), so it looked as if nothing happened. Real cases on 2026-11-30 (0.2.60): a Google Meet ended (call track exact zeros, Chrome let go of the mic within ~1 s) and was stopped by hand 14 s later; a Slack huddle 4 s later. Both times `Ended` came 7 s and 17 s after the hand stop. Sokki's own capture did not keep the call app's mic busy (detection is per process; both apps let go while Sokki still recorded) | the watcher polls every 0.5 s during a call and reports `Released` on the first poll without the mic and `Resumed` if it comes back within 20 s. On `Released` the "call ended" card (a row like the reminder) comes at once ("Sokki stops in 4 s", counting down with a draining bar) and the recording stops after 4 s unless "Keep recording" is clicked; `Resumed` withdraws the window (a reconnect), and a call that takes the mic back after Sokki stopped is asked about again. Every end that doesn't stop logs why (`no stop: …`). Tests: `scripts/test-call-end.sh` (hand, prompt, keep, resume), `tests/call-ended.spec.ts`. Still open: not tuned on real reconnects (none in the logs so far) |
 | X21 | **Fixed 2026-11-30:** boxes that go away by themselves went away under the mouse. Robin: the dictionary pill ("Typo?", "Add to vocabulary") still disappeared while hovered. Causes: a new pill after a click ("saved", "kept" with Undo) started with the hover forgotten, and the pointer tracker only reports changes, so the mouse already on it never counted; its bar never stood still while another app was in front (the page gets no mouse moves); notices on the dictation pill, the meeting pill's "No speech" note, the reminder rows and the main window's toasts, "No speech" footer and "Fixed" bar didn't pause at all | one clock for all (`hover_timer.rs`, `src/lib/hoverTimer.ts`): the time stands still under the mouse and goes on from there, at least 1 s (`docs/design/disappearing.md`). Tests: `tests/hover-freezes.spec.ts`, `scripts/night/test-hover-freezes.sh` (real mouse, night). Still open: the main window's toasts pause only while the window is key (WKWebView tracks the mouse only in the key window); a toast under the mouse in a window that isn't in front still times out |
 | X22 | The quote of a cited summary point used German marks („…“) in every language (seen 30.11. in the English demo video) | fixed 30.11.: `meetings.details.citeQuoted` per language; `tests/demo-video.spec.ts` checks English, `summary-cites.spec.ts` German |
+| X23 | Settings → "Keep recordings for" said "Older audio is deleted. Text stays.", but it sets two cleanups that differ: meetings lose only `mic.wav`/`system.wav` (`process::apply_retention`; notes, summary, transcript and screen video stay), while dictations older than the period are deleted whole, text too (`history.rs` `cleanup_by_time`, every unsaved dictation; the Mac app has no Save button for one). The text says so since 1.12. ("Older meetings lose their audio; the text stays. Older dictations are deleted.") | if dictation text should stay: delete only the WAV and keep the row, like meetings |
 
 ## Found in the first real call (2026-11-17)
 
@@ -221,17 +222,15 @@ Chrome (posted in 2.1 s; "stop" → same).
 ## Notes to everyone (2026-11-24)
 
 - Sending needs Gmail connected or Apple Mail with an account; Outlook and
-  other mail apps don't work yet. Until Google's review (card
-  `privacy-google`) is through, the Gmail option is hidden
-  (`GOOGLE_VERIFIED = false`) except with `meetings.gmail_testing` on, for
-  the project's test users; they see "Google hasn't verified this app",
-  and their consent runs out after 7 days.
+  other mail apps don't work yet. Google approved Gmail (`gmail.send`) on
+  2026-12-01, so the Gmail option shows for everyone.
 - With Gmail, "stop" replies land in the person's inbox, but Sokki can't
   read them (`gmail.send` only; reading needs a restricted scope with a
   paid security audit): the person adds the sender under "No mail to".
 - Attendees come from the Mac calendar, or from a Google account connected
   directly (2026-11-30, `meeting/gcal_account.rs`; only with
-  `meetings.gmail_testing` until Google's review). A calendar that is in
+  `meetings.gmail_testing` until Google reviews the calendar scope,
+  `CALENDAR_VERIFIED`). A calendar that is in
   neither has no attendees for Sokki, and the button says "No calendar
   event".
 - Everyone invited gets the mail, also people who never joined; only a

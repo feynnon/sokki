@@ -1322,9 +1322,9 @@
       "citeAt": "{{time}} पर कहा गया",
       "playFrom": "{{time}} से सुनें",
       "playStop": "रोकें",
-      "keepAudio": "इस मीटिंग की रिकॉर्डिंग रखें",
-      "keepAudioHintNow": "नहीं तो Sokki प्रोसेसिंग के बाद इसे हटा देता है।",
-      "keepAudioHintDays": "नहीं तो Sokki इसे {{count}} दिन बाद हटा देता है।",
+      "keepAudio": "ऑडियो रखें",
+      "keepAudioHintNow": "नहीं तो Sokki इसे प्रोसेस होने के बाद हटा देता है। नोट्स, सारांश और ट्रांसक्रिप्ट बने रहते हैं।",
+      "keepAudioHintDays": "नहीं तो Sokki इसे {{count}} दिन बाद हटा देता है। नोट्स, सारांश और ट्रांसक्रिप्ट बने रहते हैं।",
       "keepAudioKept": "मीटिंग हटाने तक रहती है।"
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "रिकॉर्डिंग कितने समय रखें",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "पुरानी मीटिंग्स का ऑडियो हटता है, टेक्स्ट रहता है। पुराने डिक्टेशन हटा दिए जाते हैं।",
       "days3": "3 दिन",
       "weeks2": "2 हफ़्ते",
       "months3": "3 महीने",

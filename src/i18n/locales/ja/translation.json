@@ -1322,9 +1322,9 @@
       "citeAt": "{{time}} の発言",
       "playFrom": "{{time}} から聞く",
       "playStop": "停止",
-      "keepAudio": "この会議の録音を残す",
-      "keepAudioHintNow": "残さない場合、Sokki は処理後に削除します。",
-      "keepAudioHintDays": "残さない場合、Sokki は {{count}} 日後に削除します。",
+      "keepAudio": "音声を残す",
+      "keepAudioHintNow": "残さない場合、Sokki は処理後に削除します。メモ・要約・文字起こしは残ります。",
+      "keepAudioHintDays": "残さない場合、Sokki は {{count}} 日後に削除します。メモ・要約・文字起こしは残ります。",
       "keepAudioKept": "会議を削除するまで残ります。"
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "録音の保持期間",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "古い会議は音声だけが削除され、テキストは残ります。古い音声入力は削除されます。",
       "days3": "3日間",
       "weeks2": "2週間",
       "months3": "3か月",

@@ -1322,9 +1322,9 @@
       "citeAt": "Dit a {{time}}",
       "playFrom": "Escolta des de {{time}}",
       "playStop": "Atura",
-      "keepAudio": "Conserva l’enregistrament d’aquesta reunió",
-      "keepAudioHintNow": "Si no, Sokki l’esborra després de processar-lo.",
-      "keepAudioHintDays": "Si no, Sokki l’esborra al cap de {{count}} dies.",
+      "keepAudio": "Conserva l’àudio",
+      "keepAudioHintNow": "Si no, Sokki l’esborra després de processar-lo. Les notes, el resum i la transcripció es queden.",
+      "keepAudioHintDays": "Si no, Sokki l’esborra al cap de {{count}} dies. Les notes, el resum i la transcripció es queden.",
       "keepAudioKept": "Es conserva fins que esborris la reunió."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Conserva les gravacions durant",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Les reunions més antigues perden l’àudio; el text es queda. Els dictats més antics s’esborren.",
       "days3": "3 dies",
       "weeks2": "2 setmanes",
       "months3": "3 mesos",

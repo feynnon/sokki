@@ -1322,9 +1322,9 @@
       "citeAt": "Sagt ved {{time}}",
       "playFrom": "Lyt fra {{time}}",
       "playStop": "Stop",
-      "keepAudio": "Behold optagelsen af dette møde",
-      "keepAudioHintNow": "Ellers sletter Sokki den efter behandlingen.",
-      "keepAudioHintDays": "Ellers sletter Sokki den efter {{count}} dage.",
+      "keepAudio": "Behold lyden",
+      "keepAudioHintNow": "Ellers sletter Sokki den efter behandlingen. Noter, resumé og transskription bliver.",
+      "keepAudioHintDays": "Ellers sletter Sokki den efter {{count}} dage. Noter, resumé og transskription bliver.",
       "keepAudioKept": "Gemmes, til du sletter mødet."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Behold optagelser i",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "Ældre møder mister deres lyd; teksten bliver. Ældre dikteringer slettes.",
       "days3": "3 dage",
       "weeks2": "2 uger",
       "months3": "3 måneder",

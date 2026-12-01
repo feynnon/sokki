@@ -76,7 +76,7 @@ export const PlayFrom: React.FC<{
   );
 };
 
-/** "Keep this meeting's recording": a per-meeting exception to
+/** "Keep the audio": a per-meeting exception to
  * `meetings.keep_audio_days`, from the start of the recording until the
  * audio is gone. Hidden when recordings are kept anyway. */
 export const KeepRecording: React.FC<{
@@ -111,7 +111,7 @@ export const KeepRecording: React.FC<{
         <span id={`keep-${record.id}`} className="text-[13px] text-text">
           {t("meetings.details.keepAudio")}
         </span>
-        <span className="text-[12px] text-ink-3">{hint}</span>
+        <span className="text-[12px] text-ink-3 text-pretty">{hint}</span>
       </div>
     </div>
   );

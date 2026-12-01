@@ -1322,9 +1322,9 @@
       "citeAt": "{{time}}에 한 말",
       "playFrom": "{{time}}부터 듣기",
       "playStop": "정지",
-      "keepAudio": "이 회의 녹음 보관",
-      "keepAudioHintNow": "보관하지 않으면 Sokki가 처리 후 삭제합니다.",
-      "keepAudioHintDays": "보관하지 않으면 Sokki가 {{count}}일 후 삭제합니다.",
+      "keepAudio": "오디오 보관",
+      "keepAudioHintNow": "보관하지 않으면 Sokki가 처리 후 삭제합니다. 메모, 요약, 녹취록은 남습니다.",
+      "keepAudioHintDays": "보관하지 않으면 Sokki가 {{count}}일 후 삭제합니다. 메모, 요약, 녹취록은 남습니다.",
       "keepAudioKept": "회의를 삭제할 때까지 남아 있습니다."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "녹음 보관 기간",
-      "description": "Dictations and meeting audio older than this are deleted. Notes and transcripts stay.",
+      "description": "오래된 회의는 오디오만 삭제되고 텍스트는 남습니다. 오래된 받아쓰기는 삭제됩니다.",
       "days3": "3일",
       "weeks2": "2주",
       "months3": "3개월",

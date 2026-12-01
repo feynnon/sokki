@@ -1322,9 +1322,9 @@
       "citeAt": "Said at {{time}}",
       "playFrom": "Listen from {{time}}",
       "playStop": "Stop",
-      "keepAudio": "Keep this meeting's recording",
-      "keepAudioHintNow": "Otherwise Sokki deletes it after processing.",
-      "keepAudioHintDays": "Otherwise Sokki deletes it after {{count}} days.",
+      "keepAudio": "Keep the audio",
+      "keepAudioHintNow": "Otherwise Sokki deletes it after processing. Notes, summary and transcript stay.",
+      "keepAudioHintDays": "Otherwise Sokki deletes it after {{count}} days. Notes, summary and transcript stay.",
       "keepAudioKept": "Kept until you delete the meeting."
     },
     "phone": {
@@ -1531,7 +1531,7 @@
     },
     "keep": {
       "title": "Keep recordings for",
-      "description": "Older audio is deleted. Text stays.",
+      "description": "Older meetings lose their audio; the text stays. Older dictations are deleted.",
       "days3": "3 days",
       "weeks2": "2 weeks",
       "months3": "3 months",

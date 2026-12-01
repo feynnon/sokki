@@ -225,9 +225,14 @@ const VoiceDetail: React.FC<{
   );
   // Consent is the person's, so the box starts empty (GDPR Art. 7).
   const [consent, setConsent] = useState(false);
+  const [noMail, setNoMail] = useState(voice.no_mail);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    setNoMail(voice.no_mail);
+  }, [voice.no_mail]);
 
   const unnamedMembers = voice.members.filter((m) =>
     /^(Speaker|Sprecher|Sprecherin) \d+$/.test(m.speaker),
@@ -261,6 +266,19 @@ const VoiceDetail: React.FC<{
     const r = await commands.setPersonEmails(voice.name, parseEmails(emails));
     if (r.status !== "ok") setError(r.error);
     else onChanged();
+  };
+
+  const toggleMail = async (optOut: boolean) => {
+    if (!voice.name) return;
+    setNoMail(optOut);
+    setError(null);
+    const r = await commands.setPersonMailOptOut(voice.name, optOut);
+    if (r.status !== "ok") {
+      setNoMail(!optOut);
+      setError(r.error);
+    } else {
+      onChanged();
+    }
   };
 
   const forget = async () => {
@@ -353,6 +371,16 @@ const VoiceDetail: React.FC<{
               {t("speakers.emailsHint")}
             </span>
           </label>
+          {voice.name && (
+            <label className="flex items-center gap-2 text-[13px] text-text cursor-pointer">
+              <input
+                type="checkbox"
+                checked={!noMail}
+                onChange={(e) => void toggleMail(!e.target.checked)}
+              />
+              <span>{t("speakers.mailSummaries")}</span>
+            </label>
+          )}
           {voice.remembered ? (
             <div className="flex items-center justify-between gap-3 text-[12px] text-ink-2">
               <span>{t("speakers.remembered")}</span>

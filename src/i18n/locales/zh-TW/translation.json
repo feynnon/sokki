@@ -1452,7 +1452,10 @@
       "held": "摘要和待辦事項",
       "heldTranscript": "摘要、待辦事項、逐字稿（檔案）",
       "transcript": "附上逐字稿",
-      "transcriptHint": "以同一封郵件中的文字檔附上。"
+      "transcriptHint": "以同一封郵件中的文字檔附上。",
+      "autoInPerson": "也適用於實體會議",
+      "autoInPersonHint": "無通話應用程式、系統音訊或視訊連結。手動傳送始終可用。",
+      "sendHintInPerson": "實體會議 – 未自動傳送。點擊傳送給 {{names}}。"
     },
     "notes": {
       "label": "我的筆記",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "太短，無法學習。",
     "undo": "復原",
     "itsYou": "你",
-    "create": "新增"
+    "create": "新增",
+    "mailSummaries": "透過郵件接收會議摘要",
+    "noMailOptOut": "不接收筆記（已停用）"
   },
   "search": {
     "title": "搜尋",

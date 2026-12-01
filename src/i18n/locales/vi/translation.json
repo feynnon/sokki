@@ -1452,7 +1452,10 @@
       "held": "Bản tóm tắt và việc cần làm",
       "heldTranscript": "Bản tóm tắt, việc cần làm, bản ghi (tệp)",
       "transcript": "Đính kèm bản ghi",
-      "transcriptHint": "Dưới dạng tệp văn bản trong cùng email."
+      "transcriptHint": "Dưới dạng tệp văn bản trong cùng email.",
+      "autoInPerson": "Cả cho cuộc họp trực tiếp",
+      "autoInPersonHint": "Không có ứng dụng gọi, âm thanh hệ thống hay liên kết video. Gửi thủ công luôn hoạt động.",
+      "sendHintInPerson": "Cuộc họp trực tiếp – không gửi tự động. Nhấp để gửi cho {{names}}."
     },
     "notes": {
       "label": "Ghi chú của bạn",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Quá ngắn để học.",
     "undo": "Hoàn tác",
     "itsYou": "bạn",
-    "create": "Thêm"
+    "create": "Thêm",
+    "mailSummaries": "Nhận tóm tắt cuộc họp qua email",
+    "noMailOptOut": "Không nhận ghi chú (đã tắt)"
   },
   "search": {
     "title": "Tìm kiếm",

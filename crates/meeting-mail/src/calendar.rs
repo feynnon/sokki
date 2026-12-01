@@ -273,6 +273,40 @@ pub fn find_event<'a>(
         .max_by(|a, b| overlap(a).total_cmp(&overlap(b)))
 }
 
+/// Whether a meeting is an in-person meeting (as opposed to an online call).
+///
+/// Online if any of these hold:
+/// - someone spoke on the system audio track (`online == Some(true)`),
+/// - a call app was detected (`source_app` is set and not `"Phone"`),
+/// - the matching calendar event has a video-call link (Zoom, Meet, Teams, …)
+///   and the recording did not come from the phone app.
+///
+/// Everything else — a phone recording, a one-microphone Mac recording
+/// without a call app and without a video-call link in the calendar (e.g.
+/// an in-person calendar event with a physical location, or a spontaneous
+/// conversation) — is in-person.
+pub fn is_in_person(
+    online: Option<bool>,
+    source_app: Option<&str>,
+    event: Option<&CalendarEvent>,
+) -> bool {
+    if online == Some(true) {
+        return false;
+    }
+    if let Some(app) = source_app.map(str::trim).filter(|a| !a.is_empty()) {
+        if app.eq_ignore_ascii_case("phone") {
+            return true;
+        }
+        return false;
+    }
+    if let Some(ev) = event {
+        if !meeting_links(ev).is_empty() {
+            return false;
+        }
+    }
+    true
+}
+
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
@@ -464,5 +498,47 @@ pub(crate) mod tests {
         assert_eq!(events[0].attendees[0].status, Status::Tentative);
         assert_eq!(events[0].attendees[1].kind, Kind::Room);
         assert!(events[0].organizer.as_ref().unwrap().is_me);
+    }
+
+    #[test]
+    fn in_person_detection_handles_online_and_in_person_cases() {
+        let meet_event = event(
+            "Sync",
+            0.0,
+            1800.0,
+            Some("https://meet.google.com/abc-defg-hij"),
+        );
+        let mut teams_event = event("Standup", 0.0, 1800.0, None);
+        teams_event.notes = Some("Join: https://teams.microsoft.com/l/meetup-join/19".into());
+        let mut office_event = event("Kaffee", 0.0, 1800.0, None);
+        office_event.location = Some("Büro Raum 3".into());
+        let plain_event = event("1:1", 0.0, 1800.0, None);
+
+        // System audio speech → always online.
+        assert!(!is_in_person(Some(true), None, None));
+        assert!(!is_in_person(Some(true), None, Some(&office_event)));
+        assert!(!is_in_person(Some(true), Some("Phone"), None));
+
+        // Call app detected without system audio → online.
+        assert!(!is_in_person(Some(false), Some("Zoom"), None));
+        assert!(!is_in_person(None, Some("Google Meet"), Some(&plain_event)));
+        assert!(!is_in_person(Some(false), Some("Microsoft Teams"), None));
+
+        // Calendar event with video-call link, no system audio, no call app → online.
+        assert!(!is_in_person(Some(false), None, Some(&meet_event)));
+        assert!(!is_in_person(None, None, Some(&teams_event)));
+
+        // Phone recording → always in-person, even if a calendar event has a Meet link.
+        assert!(is_in_person(Some(false), Some("Phone"), Some(&meet_event)));
+        assert!(is_in_person(None, Some("phone"), None));
+
+        // In-person calendar event with physical location or without link, mic-only → in-person.
+        assert!(is_in_person(Some(false), None, Some(&office_event)));
+        assert!(is_in_person(Some(false), None, Some(&plain_event)));
+        assert!(is_in_person(None, None, Some(&office_event)));
+
+        // Spontaneous conversation (no event, no call app, no system audio) → in-person.
+        assert!(is_in_person(Some(false), None, None));
+        assert!(is_in_person(None, None, None));
     }
 }

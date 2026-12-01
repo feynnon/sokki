@@ -2124,6 +2124,23 @@ async setPersonEmails(name: string, emails: string[]) : Promise<Result<null, str
 }
 },
 /**
+ * Whether `name` is opted out of receiving meeting summaries by mail.
+ */
+async personMailOptOut(name: string) : Promise<boolean> {
+    return await TAURI_INVOKE("person_mail_opt_out", { name });
+},
+/**
+ * Sets whether `name` is opted out of receiving meeting summaries by mail.
+ */
+async setPersonMailOptOut(name: string, noMail: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_person_mail_opt_out", { name, noMail }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * A few seconds of a speaker, as a WAV data URL.
  */
 async speakerClip(id: string, speaker: string, startS: number | null) : Promise<Result<string, string>> {
@@ -3180,7 +3197,11 @@ mailed: Mailed | null;
 /**
  * Being sent right now.
  */
-sending: boolean }
+sending: boolean; 
+/**
+ * In-person meeting (automatic mail skipped by default; manual send works).
+ */
+in_person: boolean }
 /**
  * Where sending stands, for Settings: calendar access and Mail's accounts.
  */
@@ -3445,6 +3466,10 @@ mail_notes_auto: boolean;
  */
 mail_notes_auto_set: boolean; 
 /**
+ * Also send notes automatically after in-person meetings. Off by default; manual sending always works.
+ */
+mail_notes_in_person: boolean; 
+/**
  * Attach the transcript to the notes mail, as a text file.
  */
 mail_transcript: boolean; 
@@ -3646,7 +3671,11 @@ unnamed: number; last: string; members: VoiceMember[]; emails: string[];
 /**
  * Sokki keeps this voice (the person agreed) and recognises it.
  */
-remembered: boolean; suggestion: VoiceSuggestion | null; lines: VoiceLine[] }
+remembered: boolean; 
+/**
+ * When true, Sokki never sends meeting summaries by mail to this person.
+ */
+no_mail: boolean; suggestion: VoiceSuggestion | null; lines: VoiceLine[] }
 /**
  * Something a voice said, to recognise it by.
  */

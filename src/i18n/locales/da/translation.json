@@ -1452,7 +1452,10 @@
       "held": "Resumé og opgaver",
       "heldTranscript": "Resumé, opgaver, transskription (fil)",
       "transcript": "Vedhæft transskriptionen",
-      "transcriptHint": "Som tekstfil i samme mail."
+      "transcriptHint": "Som tekstfil i samme mail.",
+      "autoInPerson": "Også for fysiske møder",
+      "autoInPersonHint": "Uden opkaldsapp, systemlyd eller videolink. Manuel afsendelse virker altid.",
+      "sendHintInPerson": "Fysisk møde – ikke sendt automatisk. Klik for at sende til {{names}}."
     },
     "notes": {
       "label": "Dine noter",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "For kort til at lære af.",
     "undo": "Fortryd",
     "itsYou": "dig",
-    "create": "Tilføj"
+    "create": "Tilføj",
+    "mailSummaries": "Modtager møderesuméer via e-mail",
+    "noMailOptOut": "Modtager ingen noter (deaktiveret)"
   },
   "search": {
     "title": "Søg",

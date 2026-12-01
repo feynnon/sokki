@@ -1452,7 +1452,10 @@
       "held": "Resum i tasques",
       "heldTranscript": "Resum, tasques, transcripció (fitxer)",
       "transcript": "Adjunta la transcripció",
-      "transcriptHint": "Com a fitxer de text al mateix correu."
+      "transcriptHint": "Com a fitxer de text al mateix correu.",
+      "autoInPerson": "També per a reunions presencials",
+      "autoInPersonHint": "Sense aplicació de trucada, àudio del sistema ni enllaç de vídeo. L'enviament manual sempre funciona.",
+      "sendHintInPerson": "Reunió presencial – no enviada automàticament. Feu clic per enviar a {{names}}."
     },
     "notes": {
       "label": "Les teves notes",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Massa curt per aprendre’n.",
     "undo": "Desfés",
     "itsYou": "tu",
-    "create": "Afegeix"
+    "create": "Afegeix",
+    "mailSummaries": "Rep resums de reunions per correu",
+    "noMailOptOut": "No rep notes (desactivat)"
   },
   "search": {
     "title": "Cerca",

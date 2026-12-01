@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { Pause, Play, VolumeX } from "lucide-react";
 import {
   commands,
+  events,
   type MeetingRecord,
   type NameCandidate,
   type SpeakerProposal,
@@ -71,23 +72,39 @@ export const SpeakerChips: React.FC<{
   // Each named speaker's first address: a dot and a tooltip on the chip
   // show who gets the notes and where (Robin, 27 Nov: "I see no email").
   const [mail, setMail] = useState<Record<string, string>>({});
+  const [noMail, setNoMail] = useState<Record<string, boolean>>({});
   const key = `${record.id}|${record.speakers.join(",")}|${record.status.kind}`;
   useEffect(() => {
     if (record.status.kind !== "done" || editing) return;
     let live = true;
     const named = record.speakers.filter((s) => !PLACEHOLDER.test(s));
-    void Promise.all(
-      named.map((s) =>
-        commands
-          .personEmails(s)
-          .then((list) => [s, Array.isArray(list) ? (list[0] ?? "") : ""])
-          .catch(() => [s, ""]),
-      ),
-    ).then((pairs) => {
-      if (live) setMail(Object.fromEntries(pairs));
-    });
+    const load = () => {
+      void Promise.all(
+        named.map((s) =>
+          commands
+            .personEmails(s)
+            .then((list) => [s, Array.isArray(list) ? (list[0] ?? "") : ""])
+            .catch(() => [s, ""]),
+        ),
+      ).then((pairs) => {
+        if (live) setMail(Object.fromEntries(pairs));
+      });
+      void Promise.all(
+        named.map((s) =>
+          commands
+            .personMailOptOut(s)
+            .then((optOut) => [s, !!optOut] as const)
+            .catch(() => [s, false] as const),
+        ),
+      ).then((pairs) => {
+        if (live) setNoMail(Object.fromEntries(pairs));
+      });
+    };
+    load();
+    const unlisten = events.meetingChanged.listen(load);
     return () => {
       live = false;
+      void unlisten.then((fn) => fn());
     };
   }, [key, editing]);
 
@@ -164,13 +181,16 @@ export const SpeakerChips: React.FC<{
             const p = proposals.find((x) => x.speaker === sp);
             const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;
             const me = isMe(shown);
+            const optedOut = !!noMail[sp];
             const title = me
               ? t("meetings.renameSpeaker")
-              : mail[sp]
-                ? t("speakers.mailsTo", { email: mail[sp] })
-                : PLACEHOLDER.test(shown)
-                  ? t("speakers.noMailNoName")
-                  : t("speakers.noMailNoAddress");
+              : optedOut
+                ? t("speakers.noMailOptOut")
+                : mail[sp]
+                  ? t("speakers.mailsTo", { email: mail[sp] })
+                  : PLACEHOLDER.test(shown)
+                    ? t("speakers.noMailNoName")
+                    : t("speakers.noMailNoAddress");
             return (
               <button
                 key={sp}
@@ -195,7 +215,7 @@ export const SpeakerChips: React.FC<{
                 {!suggest && !me && (
                   <span
                     aria-hidden="true"
-                    className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] ? "bg-emerald-400" : "border border-ink-3"}`}
+                    className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] && !optedOut ? "bg-emerald-400" : "border border-ink-3"}`}
                   />
                 )}
                 {suggest ? guess(p.candidates, or) : shown}
@@ -273,6 +293,24 @@ export const SpeakerChips: React.FC<{
               ? () => void noSpeaker(editing)
               : undefined
           }
+          isMe={isMe(editing)}
+          noMail={!!noMail[editing]}
+          onNoMailChange={(optOut) => {
+            const target = editing;
+            setNoMail((prev) => ({ ...prev, [target]: optOut }));
+            void commands.setPersonMailOptOut(target, optOut).then((r) => {
+              if (r.status !== "ok") {
+                setNoMail((prev) => ({ ...prev, [target]: !optOut }));
+                notify({
+                  title: t("speakers.saveFailed"),
+                  detail: r.error,
+                  level: "error",
+                });
+              } else {
+                onDone();
+              }
+            });
+          }}
           onDone={onDone}
           onClose={() => setEditing(null)}
           at={at}
@@ -333,6 +371,9 @@ const NamePanel: React.FC<{
   onClose: () => void;
   /** "Kein Sprecher" (echo, noise); missing for the user and a lone speaker. */
   onNoSpeaker?: () => void;
+  isMe: boolean;
+  noMail: boolean;
+  onNoMailChange: (optOut: boolean) => void;
   at: { top: number; left: number; arrow: number };
 }> = ({
   record,
@@ -344,6 +385,9 @@ const NamePanel: React.FC<{
   onDone,
   onClose,
   onNoSpeaker,
+  isMe,
+  noMail,
+  onNoMailChange,
   at,
 }) => {
   const { t } = useTranslation();
@@ -635,6 +679,16 @@ const NamePanel: React.FC<{
         </div>
       )}
       {showMail && mailField}
+      {!placeholder && !isMe && !changed && (
+        <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={!noMail}
+            onChange={(e) => onNoMailChange(!e.target.checked)}
+          />
+          <span>{t("speakers.mailSummaries")}</span>
+        </label>
+      )}
       {onNoSpeaker && !changed && (
         <div className="flex flex-col pt-2 -mx-1 border-t border-line">
           <button

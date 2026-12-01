@@ -1261,6 +1261,22 @@ pub fn set_person_emails(app: AppHandle, name: String, emails: Vec<String>) -> R
     meeting::voices::set_emails(&app, &name, emails).map_err(|e| format!("{e:#}"))
 }
 
+/// Whether `name` is opted out of receiving meeting summaries by mail.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn person_mail_opt_out(app: AppHandle, name: String) -> bool {
+    meeting::voices::mail_opt_out(&app, &name)
+}
+
+/// Sets whether `name` is opted out of receiving meeting summaries by mail.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn set_person_mail_opt_out(app: AppHandle, name: String, no_mail: bool) -> Result<(), String> {
+    meeting::voices::set_mail_opt_out(&app, &name, no_mail).map_err(|e| format!("{e:#}"))
+}
+
 /// A few seconds of a speaker, as a WAV data URL.
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -1651,6 +1667,20 @@ pub fn person_emails(_name: String) -> Vec<String> {
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_emails(_name: String, _emails: Vec<String>) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn person_mail_opt_out(_name: String) -> bool {
+    false
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn set_person_mail_opt_out(_name: String, _no_mail: bool) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

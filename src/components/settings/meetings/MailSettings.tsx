@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { X } from "lucide-react";
 import {
   commands,
+  events,
   type GmailStatus,
   type MailSetup,
   type MeetingSettings,
@@ -150,6 +151,10 @@ const MailSettingsBox: React.FC<{
   };
   useEffect(() => {
     void loadObjections();
+    const unlisten = events.meetingChanged.listen(() => void loadObjections());
+    return () => {
+      void unlisten.then((fn) => fn());
+    };
   }, []);
 
   const toggle = async (v: boolean) => {
@@ -191,6 +196,16 @@ const MailSettingsBox: React.FC<{
       />
       {on && problem && (
         <p className="px-4 pb-3 text-[12.5px] text-error">{problem}</p>
+      )}
+      {on && (
+        <ToggleSwitch
+          checked={meetingSettings.mail_notes_in_person ?? false}
+          onChange={(v) => void save({ mail_notes_in_person: v })}
+          label={t("meetings.mail.autoInPerson")}
+          description={t("meetings.mail.autoInPersonHint")}
+          descriptionMode="inline"
+          grouped
+        />
       )}
       <ToggleSwitch
         checked={meetingSettings.mail_transcript ?? true}

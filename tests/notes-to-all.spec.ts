@@ -88,6 +88,23 @@ test.describe("notes to everyone, on by default", () => {
     expect(saved.join(" ")).toContain('"mail_notes_auto":false');
   });
 
+  test("in-person auto-mail is off by default and can be enabled", async ({
+    page,
+  }) => {
+    await settings(page);
+    const inPerson = page.getByRole("checkbox", {
+      name: "Auch bei Präsenz-Meetings",
+    });
+    await expect(inPerson).not.toBeChecked();
+    await inPerson.click({ force: true });
+    const saved = await page.evaluate(() =>
+      (window as any).__args
+        .map(([, a]: [string, any]) => JSON.stringify(a ?? {}))
+        .filter((a: string) => a.includes("mail_notes_in_person")),
+    );
+    expect(saved.join(" ")).toContain('"mail_notes_in_person":true');
+  });
+
   test("the Gmail notice asks for sending only", async ({ page }) => {
     await settings(page, {
       gmail_status: { available: true, connected: null },

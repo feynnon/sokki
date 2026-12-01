@@ -179,6 +179,7 @@ function fixtures(s: Scenario) {
     })),
     emails: [],
     remembered: false,
+    no_mail: false,
     suggestion: null,
     lines: [],
     ...extra,
@@ -297,6 +298,7 @@ function fixtures(s: Scenario) {
         // On by default since 2026-11-25 (meeting/mail.rs).
         mail_notes_auto: true,
         mail_notes_auto_set: false,
+        mail_notes_in_person: false,
         mail_transcript: true,
         silence_hint_enabled: true,
         // On by default since 2026-11-26 (meeting/auto.rs).
@@ -1121,6 +1123,16 @@ export async function open(page: Page, s: Scenario) {
           (w.__emails ??= {})[a.name as string] = a.emails;
           return null;
         },
+        person_mail_opt_out: (a) => !!(w.__noMail ??= {})[a.name as string],
+        set_person_mail_opt_out: (a) => {
+          const name = a.name as string;
+          const optOut = !!(a.noMail ?? a.no_mail);
+          (w.__noMail ??= {})[name] = optOut;
+          for (const v of data.voices) {
+            if (v.name === name) v.no_mail = optOut;
+          }
+          return null;
+        },
         // A tenth of a second of silence.
         speaker_clip: () =>
           "data:audio/wav;base64,UklGRkQGAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YSAGAAA=",
@@ -1155,6 +1167,7 @@ export async function open(page: Page, s: Scenario) {
           problem: "no_event",
           mailed: null,
           sending: false,
+          in_person: false,
         }),
         mail_objections: () => [],
         mail_setup: () => ({ calendar: "allowed", accounts: [], error: null }),

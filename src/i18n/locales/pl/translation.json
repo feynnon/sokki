@@ -1452,7 +1452,10 @@
       "held": "Podsumowanie i zadania",
       "heldTranscript": "Podsumowanie, zadania, transkrypcja (plik)",
       "transcript": "Dołącz transkrypcję",
-      "transcriptHint": "Jako plik tekstowy w tym samym mailu."
+      "transcriptHint": "Jako plik tekstowy w tym samym mailu.",
+      "autoInPerson": "Także dla spotkań na żywo",
+      "autoInPersonHint": "Bez aplikacji do połączeń, dźwięku systemowego i linku wideo. Ręczne wysyłanie działa zawsze.",
+      "sendHintInPerson": "Spotkanie na żywo – nie wysłano automatycznie. Kliknij, aby wysłać do {{names}}."
     },
     "notes": {
       "label": "Twoje notatki",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Za krótkie, by się nauczyć.",
     "undo": "Cofnij",
     "itsYou": "ty",
-    "create": "Dodaj"
+    "create": "Dodaj",
+    "mailSummaries": "Otrzymuje podsumowania spotkań e-mailem",
+    "noMailOptOut": "Nie otrzymuje notatek (wyłączone)"
   },
   "search": {
     "title": "Szukaj",

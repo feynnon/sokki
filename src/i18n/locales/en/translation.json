@@ -1452,7 +1452,10 @@
       "held": "Summary and action items",
       "heldTranscript": "Summary, action items, transcript (file)",
       "transcript": "Attach the transcript",
-      "transcriptHint": "As a text file on the same mail."
+      "transcriptHint": "As a text file on the same mail.",
+      "autoInPerson": "Also for in-person meetings",
+      "autoInPersonHint": "Without a call app, system audio, or video link. Manual sending always works.",
+      "sendHintInPerson": "In-person meeting – not sent automatically. Click to send to {{names}}."
     },
     "notes": {
       "label": "Your notes",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Too short to learn from.",
     "undo": "Undo",
     "itsYou": "you",
-    "create": "Add"
+    "create": "Add",
+    "mailSummaries": "Receives meeting summaries by email",
+    "noMailOptOut": "Receives no notes (disabled)"
   },
   "search": {
     "title": "Search",

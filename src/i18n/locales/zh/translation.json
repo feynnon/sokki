@@ -1452,7 +1452,10 @@
       "held": "摘要和待办事项",
       "heldTranscript": "摘要、待办事项、转录（文件）",
       "transcript": "附上转录",
-      "transcriptHint": "作为同一封邮件中的文本文件。"
+      "transcriptHint": "作为同一封邮件中的文本文件。",
+      "autoInPerson": "也适用于线下会议",
+      "autoInPersonHint": "无通话应用、系统音频或视频链接。手动发送始终可用。",
+      "sendHintInPerson": "线下会议 – 未自动发送。点击发送给 {{names}}。"
     },
     "notes": {
       "label": "我的笔记",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "太短，无法学习。",
     "undo": "撤销",
     "itsYou": "你",
-    "create": "添加"
+    "create": "添加",
+    "mailSummaries": "通过邮件接收会议摘要",
+    "noMailOptOut": "不接收笔记（已停用）"
   },
   "search": {
     "title": "搜索",

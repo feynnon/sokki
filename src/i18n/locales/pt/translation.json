@@ -1452,7 +1452,10 @@
       "held": "Resumo e tarefas",
       "heldTranscript": "Resumo, tarefas, transcrição (arquivo)",
       "transcript": "Anexar a transcrição",
-      "transcriptHint": "Como arquivo de texto no mesmo e-mail."
+      "transcriptHint": "Como arquivo de texto no mesmo e-mail.",
+      "autoInPerson": "Também para reuniões presenciais",
+      "autoInPersonHint": "Sem app de chamada, áudio do sistema ou link de vídeo. O envio manual sempre funciona.",
+      "sendHintInPerson": "Reunião presencial – não enviada automaticamente. Clique para enviar para {{names}}."
     },
     "notes": {
       "label": "Suas notas",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Curto demais para aprender.",
     "undo": "Desfazer",
     "itsYou": "você",
-    "create": "Adicionar"
+    "create": "Adicionar",
+    "mailSummaries": "Recebe resumos de reuniões por e-mail",
+    "noMailOptOut": "Não recebe notas (desativado)"
   },
   "search": {
     "title": "Buscar",

@@ -1452,7 +1452,10 @@
       "held": "Shrnutí a úkoly",
       "heldTranscript": "Shrnutí, úkoly, přepis (soubor)",
       "transcript": "Přiložit přepis",
-      "transcriptHint": "Jako textový soubor ve stejném e-mailu."
+      "transcriptHint": "Jako textový soubor ve stejném e-mailu.",
+      "autoInPerson": "I pro osobní schůzky",
+      "autoInPersonHint": "Bez aplikace pro hovory, systémového zvuku či odkazu na video. Ruční odeslání funguje vždy.",
+      "sendHintInPerson": "Osobní schůzka – neodesláno automaticky. Kliknutím odešlete pro {{names}}."
     },
     "notes": {
       "label": "Tvoje poznámky",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Příliš krátké na učení.",
     "undo": "Zpět",
     "itsYou": "vy",
-    "create": "Přidat"
+    "create": "Přidat",
+    "mailSummaries": "Dostává souhrny schůzek e-mailem",
+    "noMailOptOut": "Nedostává poznámky (vypnuto)"
   },
   "search": {
     "title": "Hledat",

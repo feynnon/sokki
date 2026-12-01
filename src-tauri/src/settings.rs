@@ -760,6 +760,11 @@ pub struct MeetingSettings {
     /// The person set `mail_notes_auto` themselves (Settings). Until then
     /// the default may change under them; after, never.
     pub mail_notes_auto_set: bool,
+    /// Also send notes automatically after in-person meetings (no system audio,
+    /// no call app, no video-call link in the calendar, or phone recording).
+    /// Off by default (Robin, 2026-12-01); manual sending always works
+    /// (`meeting/mail.rs`).
+    pub mail_notes_in_person: bool,
     /// Attach the meeting's transcript to the notes mail as a text file
     /// ("<title> <date> Transkript.txt"), automatic or by the button. On by
     /// default (Robin, 2026-11-29: "Das Transkript wäre evtl. auch cool zu
@@ -848,6 +853,7 @@ impl Default for MeetingSettings {
             call_names_enabled: true,
             mail_notes_auto: true,
             mail_notes_auto_set: false,
+            mail_notes_in_person: false,
             mail_transcript: true,
             gmail_address: None,
             gmail_testing: false,
@@ -2208,6 +2214,7 @@ mod tests {
         let m: MeetingSettings =
             serde_json::from_str(r#"{"mail_notes_auto": true}"#).expect("parses");
         assert!(m.mail_transcript);
+        assert!(!m.mail_notes_in_person);
     }
 
     #[test]

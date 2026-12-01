@@ -1452,7 +1452,10 @@
       "held": "要約とアクションアイテム",
       "heldTranscript": "要約、アクションアイテム、文字起こし（ファイル）",
       "transcript": "文字起こしを添付",
-      "transcriptHint": "同じメールにテキストファイルとして。"
+      "transcriptHint": "同じメールにテキストファイルとして。",
+      "autoInPerson": "対面ミーティングでも自動送信",
+      "autoInPersonHint": "通話アプリ・システム音声・ビデオリンクなし。手動送信はいつでも可能です。",
+      "sendHintInPerson": "対面ミーティング（自動送信されませんでした）。クリックして {{names}} に送信。"
     },
     "notes": {
       "label": "自分のメモ",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "短すぎて学習できません。",
     "undo": "元に戻す",
     "itsYou": "あなた",
-    "create": "追加"
+    "create": "追加",
+    "mailSummaries": "ミーティング要約をメールで受け取る",
+    "noMailOptOut": "ノートを受け取らない（オフ）"
   },
   "search": {
     "title": "検索",

@@ -118,10 +118,13 @@ pub struct MailPreview {
     pub mailed: Option<Mailed>,
     /// Being sent right now.
     pub sending: bool,
+    /// In-person meeting (automatic mail skipped by default; manual send works).
+    pub in_person: bool,
 }
 
 struct Plan {
     event: Option<CalendarEvent>,
+    speakers: Vec<(String, String)>,
     composed: Option<compose::Composed>,
     /// The transcript file, when `meetings.mail_transcript` is on.
     attachment: Option<Attachment>,
@@ -226,6 +229,7 @@ fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
     }
     let mut plan = Plan {
         event: None,
+        speakers: Vec::new(),
         composed,
         attachment,
         html,
@@ -248,13 +252,15 @@ fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
     let start = chrono::DateTime::parse_from_rfc3339(&r.started_at)
         .map(|t| t.timestamp() as f64)
         .unwrap_or(0.0);
+    let speakers = speaker_addresses(app, r, resolve);
     plan.event = with_speakers(
         huddle,
-        &speaker_addresses(app, r, resolve),
+        &speakers,
         r.title.as_deref().unwrap_or("Meeting"),
         start,
         start + r.duration_s.max(0.0),
     );
+    plan.speakers = speakers;
     if plan.event.is_none() {
         plan.problem = Some(match calendar::access() {
             CalendarAccess::NotDetermined => MailProblem::CalendarNotAsked,
@@ -332,11 +338,56 @@ fn is_sending(id: &str) -> bool {
         .is_some_and(|s| s.contains(id))
 }
 
+/// Whether automatic mail sending should be skipped because the meeting is
+/// an in-person meeting and `meetings.mail_notes_in_person` is off.
+pub(crate) fn should_skip_auto_in_person(
+    auto: bool,
+    mail_notes_in_person: bool,
+    has_huddle: bool,
+    online: Option<bool>,
+    source_app: Option<&str>,
+    cal_event: Option<&CalendarEvent>,
+) -> bool {
+    auto && !mail_notes_in_person
+        && !has_huddle
+        && meeting_mail::calendar::is_in_person(online, source_app, cal_event)
+}
+
+/// Combines the file-backed `objections` list with any speaker profiles marked
+/// `no_mail` (including addresses discovered from the calendar invite for
+/// opted-out speakers). Returns an in-memory `Objections` for recipient filtering.
+pub(crate) fn effective_objections(
+    base: &Objections,
+    profiles: &[diarize::VoiceProfile],
+    speakers: &[(String, String)],
+) -> Objections {
+    let mut combined = Objections::in_memory(base.list().to_vec());
+    for p in profiles.iter().filter(|p| p.no_mail) {
+        for email in &p.emails {
+            let _ = combined.add(email, "", Source::ByHand);
+        }
+    }
+    for (name, email) in speakers {
+        if profiles.iter().any(|p| p.no_mail && p.is_called(name)) {
+            let _ = combined.add(email, "", Source::ByHand);
+        }
+    }
+    combined
+}
+
 /// What "Send to everyone" would do. Never opens Mail.
 pub fn preview(app: &AppHandle, id: &str) -> Result<MailPreview, String> {
     let store = app.state::<Arc<MeetingStore>>();
     let r = store.get(id).ok_or("Meeting not found")?;
     let p = plan(app, &r, false);
+    let cal_event = super::voices::calendar_event(&store, &r);
+    let has_huddle = super::slack::huddle_event(app, &r, false).is_some();
+    let in_person = !has_huddle
+        && meeting_mail::calendar::is_in_person(
+            r.online,
+            r.source_app.as_deref(),
+            cal_event.as_ref(),
+        );
     let mut preview = MailPreview {
         event: p.event.as_ref().map(|e| e.title.clone()),
         to: Vec::new(),
@@ -346,9 +397,14 @@ pub fn preview(app: &AppHandle, id: &str) -> Result<MailPreview, String> {
         problem: p.problem,
         mailed: r.mailed.clone(),
         sending: is_sending(id),
+        in_person,
     };
     if let Some(event) = &p.event {
-        let list = recipients(event, &[], &objections(app));
+        let profiles = super::process::voice_profiles(app)
+            .map(|vp| vp.profiles().to_vec())
+            .unwrap_or_default();
+        let eff = effective_objections(&objections(app), &profiles, &p.speakers);
+        let list = recipients(event, &[], &eff);
         preview.to = list
             .to
             .into_iter()
@@ -545,9 +601,28 @@ fn send_inner(
             return Ok(m.clone());
         }
     }
-    if calendar::access() == CalendarAccess::NotDetermined
-        && super::slack::huddle_event(app, &r, false).is_none()
-    {
+    let has_huddle = super::slack::huddle_event(app, &r, false).is_some();
+    if auto {
+        let mail_notes_in_person = crate::settings::get_settings(app)
+            .meetings
+            .mail_notes_in_person;
+        let cal_event = super::voices::calendar_event(&store, &r);
+        if should_skip_auto_in_person(
+            auto,
+            mail_notes_in_person,
+            has_huddle,
+            r.online,
+            r.source_app.as_deref(),
+            cal_event.as_ref(),
+        ) {
+            return Err(Fail::skip(say(
+                app,
+                "Präsenz-Meeting (automatischer Versand übersprungen).",
+                "In-person meeting (automatic sending skipped).",
+            )));
+        }
+    }
+    if calendar::access() == CalendarAccess::NotDetermined && !has_huddle {
         // The button, or the first automatic send after a meeting (never
         // during one, see `after_note`): the moment to ask.
         calendar::request();
@@ -561,11 +636,15 @@ fn send_inner(
     };
     let attachments: Vec<Attachment> = p.attachment.into_iter().collect();
     let html = p.html;
+    let profiles = super::process::voice_profiles(app)
+        .map(|vp| vp.profiles().to_vec())
+        .unwrap_or_default();
 
     // Test mode, dry: who would get the notes (made-up addresses), no mail
     // app touched.
     if dry {
-        let mut list = recipients(&event, &[], &objections(app));
+        let eff = effective_objections(&objections(app), &profiles, &p.speakers);
+        let mut list = recipients(&event, &[], &eff);
         if let Some(only) = &only {
             list.to = only_these(list.to, only).map_err(|n| not_planned(app, n))?;
         }
@@ -619,7 +698,8 @@ fn send_inner(
             )
         }
     };
-    let mut list = recipients(&event, &own, &objections);
+    let eff = effective_objections(&objections, &profiles, &p.speakers);
+    let mut list = recipients(&event, &own, &eff);
     if list.to.is_empty() {
         return Err(Fail::skip(problem_text(app, MailProblem::NoRecipients)));
     }
@@ -825,14 +905,48 @@ pub fn setup(app: &AppHandle) -> MailSetup {
     }
 }
 
+/// Adds or removes an email in `mail_objections.json` without touching
+/// `VoiceProfiles` (used by `voices::set_mail_opt_out` to avoid recursion).
+pub(crate) fn set_email_objection(
+    app: &AppHandle,
+    email: &str,
+    blocked: bool,
+) -> Result<bool, String> {
+    if blocked {
+        objections(app)
+            .add(email, &today(), Source::ByHand)
+            .map_err(|e| e.to_string())
+    } else {
+        objections(app).remove(email).map_err(|e| e.to_string())
+    }
+}
+
 pub fn add_objection(app: &AppHandle, email: &str) -> Result<bool, String> {
-    objections(app)
+    let added = objections(app)
         .add(email, &today(), Source::ByHand)
-        .map_err(|e| e.to_string())
+        .map_err(|e| e.to_string())?;
+    if let Some(norm) = meeting_mail::normalize_email(email) {
+        if let Some(mut profiles) = super::process::voice_profiles(app) {
+            if let Some(name) = profiles.name_for_email(&norm).map(str::to_string) {
+                let _ = profiles.update(&name, |p| p.no_mail = true);
+            }
+        }
+    }
+    super::emit_changed(app, "");
+    Ok(added)
 }
 
 pub fn remove_objection(app: &AppHandle, email: &str) -> Result<bool, String> {
-    objections(app).remove(email).map_err(|e| e.to_string())
+    let removed = objections(app).remove(email).map_err(|e| e.to_string())?;
+    if let Some(norm) = meeting_mail::normalize_email(email) {
+        if let Some(mut profiles) = super::process::voice_profiles(app) {
+            if let Some(name) = profiles.name_for_email(&norm).map(str::to_string) {
+                let _ = profiles.update(&name, |p| p.no_mail = false);
+            }
+        }
+    }
+    super::emit_changed(app, "");
+    Ok(removed)
 }
 
 #[cfg(test)]
@@ -862,5 +976,153 @@ mod tests {
             ),
             Err(1)
         );
+    }
+
+    fn cal_event(title: &str, url: Option<&str>, location: Option<&str>) -> CalendarEvent {
+        CalendarEvent {
+            title: title.into(),
+            start: 0.0,
+            end: 1800.0,
+            all_day: false,
+            url: url.map(Into::into),
+            location: location.map(Into::into),
+            notes: None,
+            organizer: None,
+            attendees: Vec::new(),
+            account: None,
+            series_id: None,
+            calendar_owner: None,
+            calendar_self: None,
+            calendar: None,
+        }
+    }
+
+    #[test]
+    fn in_person_meeting_is_skipped_by_default_on_auto_mail_while_online_is_sent() {
+        let office = cal_event("Kaffee", None, Some("Büro Raum 2"));
+        let meet = cal_event("Sync", Some("https://meet.google.com/abc-defg-hij"), None);
+
+        // In-person meeting (no system audio, no call app, physical location): skipped on auto.
+        assert!(should_skip_auto_in_person(
+            true,
+            false,
+            false,
+            Some(false),
+            None,
+            Some(&office)
+        ));
+        // Phone recording: skipped on auto, even with a calendar Meet link.
+        assert!(should_skip_auto_in_person(
+            true,
+            false,
+            false,
+            Some(false),
+            Some("Phone"),
+            Some(&meet)
+        ));
+        // Manual send on in-person meeting: NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            false,
+            false,
+            false,
+            Some(false),
+            None,
+            Some(&office)
+        ));
+        // Setting `mail_notes_in_person = true`: auto-mail NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            true,
+            true,
+            false,
+            Some(false),
+            None,
+            Some(&office)
+        ));
+        // Online call (system audio speech): NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            true,
+            false,
+            false,
+            Some(true),
+            None,
+            None
+        ));
+        // Online call (call app detected): NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            true,
+            false,
+            false,
+            Some(false),
+            Some("Zoom"),
+            None
+        ));
+        // Online meeting in calendar with Meet link: NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            true,
+            false,
+            false,
+            Some(false),
+            None,
+            Some(&meet)
+        ));
+        // Slack huddle: NOT skipped.
+        assert!(!should_skip_auto_in_person(
+            true,
+            false,
+            true,
+            Some(false),
+            None,
+            None
+        ));
+    }
+
+    #[test]
+    fn opted_out_speaker_is_filtered_out_and_included_again_when_re_enabled() {
+        let mut profiles = vec![
+            // Opted-out speaker with no email on profile yet (email comes from calendar invite).
+            diarize::VoiceProfile {
+                name: "Olaf Kurz".into(),
+                embeddings: vec![],
+                emails: vec![],
+                consent_at: None,
+                last_heard: None,
+                aliases: vec!["Olaf".into()],
+                no_mail: true,
+            },
+            // Normal speaker.
+            diarize::VoiceProfile {
+                name: "Lea Brandt".into(),
+                embeddings: vec![],
+                emails: vec!["lea@example.com".into()],
+                consent_at: None,
+                last_heard: None,
+                aliases: vec![],
+                no_mail: false,
+            },
+        ];
+        let speakers = vec![
+            ("Olaf Kurz".to_string(), "olaf@kunde.example".to_string()),
+            ("Lea Brandt".to_string(), "lea@example.com".to_string()),
+        ];
+        let event = with_speakers(None, &speakers, "Sync", 0.0, 1800.0).unwrap();
+        let base = Objections::default();
+
+        // Opt-out active: Olaf is filtered out as Objected, Lea stays.
+        let eff = effective_objections(&base, &profiles, &speakers);
+        let list = recipients(&event, &[], &eff);
+        let to: Vec<&str> = list.to.iter().map(|r| r.email.as_str()).collect();
+        assert_eq!(to, ["lea@example.com"]);
+        assert_eq!(
+            list.skipped,
+            vec![("olaf@kunde.example".to_string(), Skipped::Objected)]
+        );
+
+        // Opt-out removed: Olaf is included again.
+        profiles[0].no_mail = false;
+        let eff = effective_objections(&base, &profiles, &speakers);
+        let list = recipients(&event, &[], &eff);
+        let to: Vec<&str> = list.to.iter().map(|r| r.email.as_str()).collect();
+        assert_eq!(to, ["olaf@kunde.example", "lea@example.com"]);
+        assert!(list.skipped.is_empty());
     }
 }

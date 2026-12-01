@@ -1452,7 +1452,10 @@
       "held": "Ringkasan dan tindak lanjut",
       "heldTranscript": "Ringkasan, tindak lanjut, transkrip (file)",
       "transcript": "Lampirkan transkrip",
-      "transcriptHint": "Sebagai file teks di email yang sama."
+      "transcriptHint": "Sebagai file teks di email yang sama.",
+      "autoInPerson": "Juga untuk rapat tatap muka",
+      "autoInPersonHint": "Tanpa aplikasi panggilan, audio sistem, atau tautan video. Pengiriman manual selalu berfungsi.",
+      "sendHintInPerson": "Rapat tatap muka – tidak dikirim otomatis. Klik untuk mengirim ke {{names}}."
     },
     "notes": {
       "label": "Catatanmu",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Terlalu pendek untuk dipelajari.",
     "undo": "Urungkan",
     "itsYou": "Anda",
-    "create": "Tambah"
+    "create": "Tambah",
+    "mailSummaries": "Menerima ringkasan rapat melalui email",
+    "noMailOptOut": "Tidak menerima catatan (nonaktif)"
   },
   "search": {
     "title": "Cari",

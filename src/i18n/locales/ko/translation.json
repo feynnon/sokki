@@ -1452,7 +1452,10 @@
       "held": "요약과 할 일",
       "heldTranscript": "요약, 할 일, 녹취록(파일)",
       "transcript": "녹취록 첨부",
-      "transcriptHint": "같은 메일에 텍스트 파일로."
+      "transcriptHint": "같은 메일에 텍스트 파일로.",
+      "autoInPerson": "대면 회의에도 자동 전송",
+      "autoInPersonHint": "통화 앱, 시스템 오디오 또는 화상 링크 없음. 수동 전송은 항상 가능합니다.",
+      "sendHintInPerson": "대면 회의 – 자동 전송되지 않음. 클릭하여 {{names}}에게 전송."
     },
     "notes": {
       "label": "내 메모",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "너무 짧아 학습할 수 없습니다.",
     "undo": "실행 취소",
     "itsYou": "나",
-    "create": "추가"
+    "create": "추가",
+    "mailSummaries": "이메일로 회의 요약 받기",
+    "noMailOptOut": "노트 받지 않음 (비활성화됨)"
   },
   "search": {
     "title": "검색",

@@ -1452,7 +1452,10 @@
       "held": "Samenvatting en actiepunten",
       "heldTranscript": "Samenvatting, actiepunten, transcript (bestand)",
       "transcript": "Transcript bijvoegen",
-      "transcriptHint": "Als tekstbestand bij dezelfde mail."
+      "transcriptHint": "Als tekstbestand bij dezelfde mail.",
+      "autoInPerson": "Ook voor fysieke vergaderingen",
+      "autoInPersonHint": "Zonder bel-app, systeemaudio of videolink. Handmatig verzenden werkt altijd.",
+      "sendHintInPerson": "Fysieke vergadering – niet automatisch verzonden. Klik om te verzenden naar {{names}}."
     },
     "notes": {
       "label": "Jouw notities",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Te kort om van te leren.",
     "undo": "Ongedaan maken",
     "itsYou": "jij",
-    "create": "Toevoegen"
+    "create": "Toevoegen",
+    "mailSummaries": "Ontvangt vergadersamenvattingen per e-mail",
+    "noMailOptOut": "Ontvangt geen notities (uitgeschakeld)"
   },
   "search": {
     "title": "Zoeken",

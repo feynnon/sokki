@@ -508,16 +508,21 @@ const useMailPreview = (record: MeetingRecord, done: boolean) => {
   useEffect(() => {
     if (!done) return setPreview(null);
     let live = true;
-    void commands
-      .meetingMailPreview(record.id)
-      .then((r) => {
-        if (live && r?.status === "ok") setPreview(r.data ?? null);
-      })
-      .catch(() => {
-        if (live) setPreview(null);
-      });
+    const load = () => {
+      void commands
+        .meetingMailPreview(record.id)
+        .then((r) => {
+          if (live && r?.status === "ok") setPreview(r.data ?? null);
+        })
+        .catch(() => {
+          if (live) setPreview(null);
+        });
+    };
+    load();
+    const unlisten = events.meetingChanged.listen(load);
     return () => {
       live = false;
+      void unlisten.then((fn) => fn());
     };
   }, [key, done]);
   return preview;
@@ -571,7 +576,12 @@ const SendToAll: React.FC<{
       })
     : preview.problem
       ? t(`meetings.mail.problem.${preview.problem}`)
-      : t("meetings.mail.sendHint", { names, count: preview.to.length });
+      : preview.in_person
+        ? t("meetings.mail.sendHintInPerson", {
+            names,
+            count: preview.to.length,
+          })
+        : t("meetings.mail.sendHint", { names, count: preview.to.length });
   const send = async (only?: string[]) => {
     setSending(true);
     try {

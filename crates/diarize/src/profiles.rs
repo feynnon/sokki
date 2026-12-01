@@ -46,6 +46,9 @@ pub struct VoiceProfile {
     /// speaker or a call name with one of them is this person.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub aliases: Vec<String>,
+    /// When true, Sokki never sends meeting summaries by mail to this person.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub no_mail: bool,
 }
 
 impl VoiceProfile {
@@ -57,6 +60,7 @@ impl VoiceProfile {
             consent_at: None,
             last_heard: None,
             aliases: Vec::new(),
+            no_mail: false,
         }
     }
 
@@ -230,6 +234,7 @@ impl VoiceProfiles {
                     (a, b) => a.or(b),
                 };
                 p.last_heard = p.last_heard.take().max(old.last_heard);
+                p.no_mail = p.no_mail || old.no_mail;
                 for a in std::iter::once(old.name).chain(old.aliases) {
                     if !p.is_called(&a) {
                         p.aliases.push(a);
@@ -587,5 +592,17 @@ mod tests {
         let q = VoiceProfiles::open(&path).unwrap();
         assert_eq!(q.canonical("Mara"), "Mara Lind");
         assert_eq!(q.canonical("jo"), "Jo Weber");
+    }
+
+    #[test]
+    fn no_mail_persists_and_survives_merge() {
+        let path = tmp_path("no-mail");
+        let mut p = VoiceProfiles::open(&path).unwrap();
+        p.update("Olaf", |v| v.no_mail = true).unwrap();
+        p.update("Olaf Kurz", |v| v.emails = vec!["olaf@example.com".into()])
+            .unwrap();
+        assert!(p.rename_person("Olaf", "Olaf Kurz").unwrap());
+        let q = VoiceProfiles::open(&path).unwrap();
+        assert!(q.person("Olaf Kurz").unwrap().no_mail);
     }
 }

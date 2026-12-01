@@ -93,6 +93,66 @@ test.describe("Sprecher page", () => {
     await shot(page, "sprecher-lea");
   });
 
+  test("mail summaries toggle works on Sprecher page and stays in sync with meeting speaker popover", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      section: "speakers",
+      emails: { "Lea Brandt": ["lea@example.com"] },
+      m1: { speakers: ["Du", "Lea Brandt", "Jonas Weber"] },
+    });
+    await page.getByRole("button", { name: /Lea Brandt/ }).click();
+    const box = page.getByRole("checkbox", {
+      name: "Bekommt Meeting-Summaries per Mail",
+    });
+    await expect(box).toBeChecked();
+    await box.uncheck();
+    await expect(box).not.toBeChecked();
+    expect((await args(page, "set_person_mail_opt_out")).at(-1)).toEqual({
+      name: "Lea Brandt",
+      noMail: true,
+    });
+
+    // Switch to Meetings, open m1, check Lea Brandt chip + popover.
+    await page.getByRole("button", { name: "Meetings", exact: true }).click();
+    await page.getByText("Wochenplanung Produkt").first().click();
+    const chip = page.getByRole("button", { name: "Lea Brandt", exact: true });
+    await expect(chip).toHaveAttribute(
+      "title",
+      "Bekommt keine Notizen (deaktiviert)",
+    );
+    await chip.click();
+    const dialog = page.getByRole("dialog", { name: "Lea Brandt ist …" });
+    const popBox = dialog.getByRole("checkbox", {
+      name: "Bekommt Meeting-Summaries per Mail",
+    });
+    await expect(popBox).not.toBeChecked();
+    await shot(page, "sprecher-popover-no-mail");
+
+    // Re-enable in the meeting popover and verify Sprecher page is in sync.
+    await popBox.check();
+    await expect(popBox).toBeChecked();
+    expect((await args(page, "set_person_mail_opt_out")).at(-1)).toEqual({
+      name: "Lea Brandt",
+      noMail: false,
+    });
+    await page.keyboard.press("Escape");
+    await expect(chip).toHaveAttribute(
+      "title",
+      "Bekommt die Notizen an lea@example.com",
+    );
+
+    await page.getByRole("button", { name: "Sprecher", exact: true }).click();
+    await page.getByRole("button", { name: /Lea Brandt/ }).click();
+    await expect(
+      page.getByRole("checkbox", {
+        name: "Bekommt Meeting-Summaries per Mail",
+      }),
+    ).toBeChecked();
+  });
+
   test("English", async ({ page }) => {
     await open(page, { lang: "en", theme: "dark", section: "speakers" });
     await expect(

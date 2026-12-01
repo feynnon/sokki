@@ -39,6 +39,8 @@ pub struct VoiceInfo {
     pub emails: Vec<String>,
     /// Sokki keeps this voice (the person agreed) and recognises it.
     pub remembered: bool,
+    /// When true, Sokki never sends meeting summaries by mail to this person.
+    pub no_mail: bool,
     pub suggestion: Option<VoiceSuggestion>,
     pub lines: Vec<VoiceLine>,
 }

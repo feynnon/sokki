@@ -1452,7 +1452,10 @@
       "held": "Riepilogo e attività",
       "heldTranscript": "Riepilogo, attività, trascrizione (file)",
       "transcript": "Allega la trascrizione",
-      "transcriptHint": "Come file di testo nella stessa email."
+      "transcriptHint": "Come file di testo nella stessa email.",
+      "autoInPerson": "Anche per riunioni di persona",
+      "autoInPersonHint": "Senza app di chiamata, audio di sistema o link video. L'invio manuale funziona sempre.",
+      "sendHintInPerson": "Riunione di persona – non inviata automaticamente. Fai clic per inviare a {{names}}."
     },
     "notes": {
       "label": "Le tue note",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Troppo breve per imparare.",
     "undo": "Annulla",
     "itsYou": "tu",
-    "create": "Aggiungi"
+    "create": "Aggiungi",
+    "mailSummaries": "Riceve i riepiloghi delle riunioni via email",
+    "noMailOptOut": "Non riceve note (disattivato)"
   },
   "search": {
     "title": "Cerca",

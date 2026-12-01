@@ -1452,7 +1452,10 @@
       "held": "Özet ve görevler",
       "heldTranscript": "Özet, görevler, transkript (dosya)",
       "transcript": "Transkripti ekle",
-      "transcriptHint": "Aynı e-postada metin dosyası olarak."
+      "transcriptHint": "Aynı e-postada metin dosyası olarak.",
+      "autoInPerson": "Yüz yüze toplantılar için de",
+      "autoInPersonHint": "Arama uygulaması, sistem sesi veya video bağlantısı olmadan. Manuel gönderim her zaman çalışır.",
+      "sendHintInPerson": "Yüz yüze toplantı – otomatik gönderilmedi. {{names}} kişisine göndermek için tıklayın."
     },
     "notes": {
       "label": "Notların",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Öğrenmek için çok kısa.",
     "undo": "Geri al",
     "itsYou": "siz",
-    "create": "Ekle"
+    "create": "Ekle",
+    "mailSummaries": "Toplantı özetlerini e-posta ile alır",
+    "noMailOptOut": "Not almıyor (devre dışı)"
   },
   "search": {
     "title": "Ara",

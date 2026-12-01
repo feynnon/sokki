@@ -1452,7 +1452,10 @@
       "held": "Zusammenfassung und Aufgaben",
       "heldTranscript": "Zusammenfassung, Aufgaben, Transkript (Datei)",
       "transcript": "Transkript anhängen",
-      "transcriptHint": "Als Textdatei an derselben Mail."
+      "transcriptHint": "Als Textdatei an derselben Mail.",
+      "autoInPerson": "Auch bei Präsenz-Meetings",
+      "autoInPersonHint": "Ohne Call-App, Systemton oder Video-Link. Manuelles Senden geht immer.",
+      "sendHintInPerson": "Präsenz-Meeting – nicht automatisch gesendet. Klick sendet an {{names}}."
     },
     "notes": {
       "label": "Deine Notizen",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "Zu kurz zum Dazulernen.",
     "undo": "Rückgängig",
     "itsYou": "du selbst",
-    "create": "Anlegen"
+    "create": "Anlegen",
+    "mailSummaries": "Bekommt Meeting-Summaries per Mail",
+    "noMailOptOut": "Bekommt keine Notizen (deaktiviert)"
   },
   "search": {
     "title": "Suchen",

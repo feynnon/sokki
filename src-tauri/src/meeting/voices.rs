@@ -453,6 +453,7 @@ fn has_audio(store: &MeetingStore, r: &MeetingRecord) -> bool {
 pub fn page(app: &AppHandle) -> VoicesPage {
     let store = store(app);
     let profiles = process::voice_profiles(app);
+    let objections = super::mail::objections(app);
     let user = person_name(app, &user_name(app));
     let (records, meetings) = all_speakers_named(&store, profiles.as_ref());
     let groups = voices::group(&meetings, &user, SAME_VOICE);
@@ -528,6 +529,8 @@ pub fn page(app: &AppHandle) -> VoicesPage {
                 .collect(),
             emails: profile.map(|p| p.emails.clone()).unwrap_or_default(),
             remembered: profile.is_some_and(|p| !p.embeddings.is_empty()),
+            no_mail: profile
+                .is_some_and(|p| p.no_mail || p.emails.iter().any(|e| objections.contains(e))),
             suggestion,
             lines,
         });
@@ -1019,7 +1022,43 @@ pub fn emails(app: &AppHandle, name: &str) -> Vec<String> {
 /// Sets a person's email addresses (all of them).
 pub fn set_emails(app: &AppHandle, name: &str, emails: Vec<String>) -> Result<()> {
     let mut profiles = process::voice_profiles(app).context("Voice profiles unavailable")?;
-    profiles.update(name, |p| p.emails = emails)
+    let canonical = profiles.canonical(name);
+    profiles.update(&canonical, |p| p.emails = emails)?;
+    if let Some(p) = profiles.person(&canonical).filter(|p| p.no_mail) {
+        for email in &p.emails {
+            if let Err(e) = super::mail::set_email_objection(app, email, true) {
+                log::warn!("Syncing mail opt-out for updated email failed: {e}");
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Whether `name` is opted out of receiving meeting summaries by mail.
+pub fn mail_opt_out(app: &AppHandle, name: &str) -> bool {
+    let objections = super::mail::objections(app);
+    process::voice_profiles(app)
+        .and_then(|p| p.person(name.trim()).cloned())
+        .is_some_and(|p| p.no_mail || p.emails.iter().any(|e| objections.contains(e)))
+}
+
+/// Sets whether `name` is opted out of receiving meeting summaries by mail.
+/// Kept on the person's profile and synced with the mail objection list.
+pub fn set_mail_opt_out(app: &AppHandle, name: &str, no_mail: bool) -> Result<()> {
+    let mut profiles = process::voice_profiles(app).context("Voice profiles unavailable")?;
+    let canonical = profiles.canonical(name);
+    profiles.update(&canonical, |p| p.no_mail = no_mail)?;
+    let emails = profiles
+        .person(&canonical)
+        .map(|p| p.emails.clone())
+        .unwrap_or_default();
+    for email in &emails {
+        if let Err(e) = super::mail::set_email_objection(app, email, no_mail) {
+            log::warn!("Syncing mail opt-out to objection list failed: {e}");
+        }
+    }
+    super::emit_changed(app, "");
+    Ok(())
 }
 
 // ------------------------------------------------------------ processing

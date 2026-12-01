@@ -1452,7 +1452,10 @@
       "held": "Sammanfattning och uppgifter",
       "heldTranscript": "Sammanfattning, uppgifter, transkript (fil)",
       "transcript": "Bifoga transkriptet",
-      "transcriptHint": "Som textfil i samma mejl."
+      "transcriptHint": "Som textfil i samma mejl.",
+      "autoInPerson": "Även för fysiska möten",
+      "autoInPersonHint": "Utan samtalsapp, systemljud eller videolänk. Manuell sändning fungerar alltid.",
+      "sendHintInPerson": "Fysiskt möte – skickades inte automatiskt. Klicka för att skicka till {{names}}."
     },
     "notes": {
       "label": "Dina anteckningar",
@@ -1847,7 +1850,9 @@
     "notLearnedShort": "För kort för att lära av.",
     "undo": "Ångra",
     "itsYou": "du",
-    "create": "Lägg till"
+    "create": "Lägg till",
+    "mailSummaries": "Får mötessammanfattningar via e-post",
+    "noMailOptOut": "Får inga anteckningar (inaktiverat)"
   },
   "search": {
     "title": "Sök",

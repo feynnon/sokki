@@ -590,7 +590,9 @@ pub struct AppSettings {
     /// Learns words and typos while typing (word_judge.rs). A word typed key
     /// by key that the Mac's spell checker doesn't know and autocorrect
     /// leaves waits with its paragraph; when the user pauses, the language
-    /// model set for meetings (`meetings.llm_provider`) judges it once: a
+    /// model set for meetings (`meetings.llm_provider`; Claude Code, Codex or
+    /// a cloud model only: the built-in Gemma changed too many real words)
+    /// judges it once: a
     /// typo becomes a typo fix (`typo_fixes`), a new word goes into the
     /// Wörterbuch, unsure does nothing. Nothing shows while typing (until
     /// 0.2.81 a pill asked); the Wörterbuch page lists what was learned, with

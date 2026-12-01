@@ -1569,7 +1569,7 @@
       "sharing": "Paylaşım",
       "sharers": "{{people}}+ kişi kayıtlarını paylaşıyor.",
       "autocorrectAddWords": "Yazarken kelime ve yazım hatalarını öğren",
-      "autocorrectAddWordsDescription": "Ara verdiğinizde dil modeliniz Mac'in bilmediği kelimeleri kontrol eder: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime Sözlük'e eklenir. Karar vermeniz gerekmez; Sözlük, Sokki'nin öğrendiklerini Geri al ile gösterir."
+      "autocorrectAddWordsDescription": "Ara verdiğinizde dil modeliniz Mac'in bilmediği kelimeleri kontrol eder: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime Sözlük'e eklenir. Karar vermeniz gerekmez; Sözlük, Sokki'nin öğrendiklerini Geri al ile gösterir. Dil modeli olarak Claude Code, Codex veya bir bulut modeli gerekir (Modeller): yerleşik model çok fazla doğru kelimeyi değiştirdi."
     },
     "sound": {
       "title": "Ses",

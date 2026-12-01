@@ -158,10 +158,25 @@ fn append(app: &AppHandle, j: &Judged) {
     }
 }
 
+/// Judge with a model on this Mac (the built-in Gemma, Ollama). Off: on Robin's typing
+/// (1.12.2026) Gemma 4 E4B harmed 15 of 58 real words ("iwas" -> "etwas") and put 7 of 83
+/// typos into the Wörterbuch; Sonnet harmed 1 of 198, Opus 1 of 198
+/// (docs/research/llm-word-judge-2026-11.md). With a local model the words are left as typed.
+const JUDGE_ON_DEVICE: bool = false;
+
+/// Whether the person's model may judge words: a cloud model or their CLI, or a local one
+/// once [`JUDGE_ON_DEVICE`] is on.
+pub fn may_judge(provider: &str) -> bool {
+    JUDGE_ON_DEVICE || sokki_engine::llm::leaves_device(provider)
+}
+
 /// A word Sokki's dictionaries don't know, typed key by key on the Mac (`context`: the
 /// paragraph up to it, `app`: the app it was typed in) or on the phone. It waits for the
 /// next batch, unless it was judged before.
 pub fn note(app: &AppHandle, word: &str, context: &str, in_app: &str, from: &str) {
+    if !may_judge(&settings::get_settings(app).meetings.llm_provider) {
+        return;
+    }
     {
         let mut guard = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
         let q = guard.get_or_insert_with(Queue::default);
@@ -382,13 +397,27 @@ fn due(app: &AppHandle) -> Option<Vec<Waiting>> {
     Some(batch)
 }
 
+/// A batch nobody judged waits again, first in line, for [`RETRY`].
+fn requeue(batch: Vec<Waiting>) {
+    let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(q) = q.as_mut() {
+        let mut back = batch;
+        back.append(&mut q.waiting);
+        q.waiting = back;
+        q.oldest.get_or_insert_with(Instant::now);
+        q.not_before = Some(Instant::now() + RETRY);
+    }
+}
+
 /// Judges one batch with the person's language model and makes the rules.
 fn judge(app: &AppHandle, batch: Vec<Waiting>) {
     let s = settings::get_settings(app);
     let llm = crate::meeting::process::engine_settings(&s).llm;
     let t0 = Instant::now();
     let secs = sections(&batch);
-    let result = sokki_engine::llm::run_job(&llm, &s.meetings.user_name, true, |m| {
+    // no fallback to the built-in model when the CLI fails (llm::run_job would): it may
+    // not judge (JUDGE_ON_DEVICE); the words wait and are tried again
+    let result = sokki_engine::llm::open_with(&llm, &s.meetings.user_name, true).map(|m| {
         let chat = meeting_core::summary::LlmSummarizer::new(m.config());
         let mut got = HashMap::new();
         for (text, words) in &secs {
@@ -397,23 +426,24 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
                 Err(e) => log::warn!("word judge: a paragraph failed: {e:#}"),
             }
         }
-        Ok(got)
+        got
     });
     let got = match result {
-        Ok((got, _)) => got,
+        Ok(got) if !got.is_empty() || secs.is_empty() => got,
+        Ok(_) => {
+            log::warn!(
+                "word judge: no paragraph answered; the {} words wait",
+                batch.len()
+            );
+            requeue(batch);
+            return;
+        }
         Err(e) => {
             log::warn!(
                 "word judge: no language model for {} words: {e:#}",
                 batch.len()
             );
-            let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
-            if let Some(q) = q.as_mut() {
-                let mut back = batch;
-                back.append(&mut q.waiting);
-                q.waiting = back;
-                q.oldest.get_or_insert_with(Instant::now);
-                q.not_before = Some(Instant::now() + RETRY);
-            }
+            requeue(batch);
             return;
         }
     };
@@ -551,6 +581,13 @@ mod tests {
             app: app.into(),
             from: "mac".into(),
         }
+    }
+
+    #[test]
+    fn only_a_cli_or_cloud_model_judges() {
+        assert!(may_judge("claude_cli"));
+        assert!(may_judge("codex_cli"));
+        assert!(!may_judge("builtin"), "Gemma harmed 15 of 58 real words");
     }
 
     #[test]

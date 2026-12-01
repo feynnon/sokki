@@ -1569,7 +1569,7 @@
       "sharing": "Compartir",
       "sharers": "{{people}}+ personas comparten sus grabaciones.",
       "autocorrectAddWords": "Aprender palabras y erratas al escribir",
-      "autocorrectAddWordsDescription": "Cuando haces una pausa, tu modelo de lenguaje revisa las palabras que el Mac no conoce: una errata se corrige desde ahora, una palabra nueva va al Vocabulario. No tienes que decidir nada; el Vocabulario muestra lo aprendido, con Deshacer."
+      "autocorrectAddWordsDescription": "Cuando haces una pausa, tu modelo de lenguaje revisa las palabras que el Mac no conoce: una errata se corrige desde ahora, una palabra nueva va al Vocabulario. No tienes que decidir nada; el Vocabulario muestra lo aprendido, con Deshacer. Necesita Claude Code, Codex o un modelo en la nube como modelo de lenguaje (Modelos): el integrado cambiaba demasiadas palabras correctas."
     },
     "sound": {
       "title": "Sonido",

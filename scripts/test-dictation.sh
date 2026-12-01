@@ -8,6 +8,8 @@
 #
 #   scripts/test-dictation.sh --build          # build the test app (once per code change)
 #   PROFILE=release scripts/test-dictation.sh --build  # … with the shipping profile
+#   SOKKI_SHARED_TARGET=1 scripts/test-dictation.sh --build  # … in the build folder all
+#                                               # checkouts share (scripts/target-dir.sh)
 #   scripts/test-dictation.sh                  # a German sentence spoken by `say` (to a file, silent)
 #   scripts/test-dictation.sh audio.wav [12]   # your own 16 kHz mono WAV, stop after 12 s
 #   OVERLAY=none scripts/test-dictation.sh ...  # the same run without live text (A/B)
@@ -67,6 +69,8 @@ if [[ "${1:-}" == "--build" ]]; then
     export APPLE_SIGNING_IDENTITY="-"
   fi
   source "$REPO/scripts/build-lock.sh"
+  source "$REPO/scripts/target-dir.sh"
+  sokki_target_dir
   build_lock_acquire
   "$REPO/scripts/build-llama-server.sh"
   # PROFILE: fastrelease (default; no LTO, see src-tauri/Cargo.toml) or
@@ -76,11 +80,13 @@ if [[ "${1:-}" == "--build" ]]; then
     --config src-tauri/brands/sokki/tauri.conf.json \
     --config "{\"identifier\":\"$ID\",\"productName\":\"$NAME\",\"bundle\":{\"createUpdaterArtifacts\":false}}" \
     -- --profile "$PROFILE")
-  build_lock_release
+  # Copy the app out before freeing the slot: in a shared build folder the
+  # next queued build overwrites the bundle.
   quit_test_app
   mkdir -p "$HOME/Applications"
   rm -rf "$TESTAPP"
-  cp -R "$REPO/src-tauri/target/$PROFILE/bundle/macos/$NAME.app" "$TESTAPP"
+  cp -R "$TARGET_DIR/$PROFILE/bundle/macos/$NAME.app" "$TESTAPP"
+  build_lock_release
   echo "Built $TESTAPP"
   exit 0
 fi

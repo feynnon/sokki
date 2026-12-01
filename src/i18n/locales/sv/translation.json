@@ -1569,7 +1569,7 @@
       "sharing": "Delning",
       "sharers": "{{people}}+ personer delar sina inspelningar.",
       "autocorrectAddWords": "Lär dig ord och stavfel medan du skriver",
-      "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra."
+      "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra. Kräver Claude Code, Codex eller en molnmodell som språkmodell (Modeller): den inbyggda ändrade för många rätta ord."
     },
     "sound": {
       "title": "Ljud",

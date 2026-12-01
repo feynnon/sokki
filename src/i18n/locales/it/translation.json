@@ -1569,7 +1569,7 @@
       "sharing": "Condivisione",
       "sharers": "{{people}}+ persone condividono le loro registrazioni.",
       "autocorrectAddWords": "Impara parole e refusi mentre scrivi",
-      "autocorrectAddWordsDescription": "Quando fai una pausa, il tuo modello linguistico controlla le parole che il Mac non conosce: un refuso viene corretto da ora in poi, una parola nuova va nel Vocabolario. Niente da decidere; il Vocabolario mostra cosa ha imparato Sokki, con Annulla."
+      "autocorrectAddWordsDescription": "Quando fai una pausa, il tuo modello linguistico controlla le parole che il Mac non conosce: un refuso viene corretto da ora in poi, una parola nuova va nel Vocabolario. Niente da decidere; il Vocabolario mostra cosa ha imparato Sokki, con Annulla. Richiede Claude Code, Codex o un modello cloud come modello linguistico (Modelli): quello integrato cambiava troppe parole giuste."
     },
     "sound": {
       "title": "Suono",

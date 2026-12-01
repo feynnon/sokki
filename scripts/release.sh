@@ -44,6 +44,9 @@ GH_REPO="feynnon/sokki"
 KEY="${SOKKI_UPDATER_KEY:-$HOME/.config/sokki/updater.key}"
 OUT="$REPO/src-tauri/target/release-files/$VERSION"
 BUNDLE_DIR="$REPO/src-tauri/target/release/bundle/macos"
+# Notarising and stapling work on the bundle after the build slot is freed,
+# so a release never builds in a shared folder (scripts/target-dir.sh).
+export CARGO_TARGET_DIR="$REPO/src-tauri/target"
 
 [[ -f "$NOTES" ]] || { echo "no notes file: $NOTES" >&2; exit 1; }
 [[ -f "$KEY" ]] || { echo "no updater key at $KEY" >&2; exit 1; }

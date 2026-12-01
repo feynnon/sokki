@@ -26,6 +26,8 @@ Then design and build it for the Mac and the phone keyboard. Numbers only; examp
   (Haiku); one call per paragraph, about 1.8 words per call.
 - **Words only the first letter's case off from a known word are left to autocorrect** (537 of
   1,564 flagged words, 34 %: "interesse"), as before.
+- **Gemma 4 E4B (the built-in model) can't do it:** 26 % of real words harmed, 8 % of typos
+  added as words (1 Dec). The judge runs only with Claude Code, Codex or a cloud model.
 - **Built:** no pill for typed words any more; the judge runs when the user pauses; its answer is
   a typo fix or a Wörterbuch word; the Wörterbuch lists what was learned with Undo (design A,
   pending Robin's pick); the phone keyboard sends its unknown words to the paired Mac and gets
@@ -113,11 +115,25 @@ prices. Robin types about 200 unknown words a day
 (500 in the 5-day journal, before the case-only filter), so Sonnet costs about $0.30 a day at API
 prices.
 
-### Gemma 4 E4B on the Mac (built-in model)
+### Gemma 4 E4B on the Mac (built-in model), 1 Dec 2026
 
-_Pending: a 250-paragraph sample runs in the build queue (`scripts/word-judge/gemma.sh 250`).
-A first 48-paragraph run: median 2.0 s per call, p90 17 s (with loading); 2 of 12 real words
-harmed, 11 of 12 typos fixed right. Too few to decide; filled in below when the sample is done._
+The first 250 paragraphs of the fixed order (`random.Random(7)`; 426 words, 141 of them labelled
+and sent), `scripts/word-judge/gemma.sh 250`: the installed 0.2.79's llama-server, Gemma 4 E4B
+Q4_K_M with its draft model, the model card's sampling, reasoning off; 4.4 GB at the end. The
+same paragraphs for the Claude models:
+
+| same 141 labelled words (58 real, 83 typos) | Gemma | Haiku | Sonnet | Opus |
+|---|---|---|---|---|
+| typos fixed to the meant word | 69 (83 %) | 77 | 81 | 82 |
+| typos fixed to another word | 7 | 1 | 0 | 1 |
+| typos added to the Wörterbuch | **7 (8 %)** | 2 | 0 | 0 |
+| real words changed against the label | **15 (26 %)** | 5 | 3 | 5 |
+| per call, median / p90 | 2.2 / 16.9 s | 3.8 / 6.3 s | 2.3 / 4.4 s | 3.5 / 6.1 s |
+
+Gemma rewrites style rather than fixing typos: chat short forms and anglicisms into standard
+German ("iwas" → "etwas", "upgedateten" → "aktualisierten", "prios" → "Prioritäten"), stretched
+words ("seeeeeehr" → "sehr"), and it "keeps" typos as new words. The fix-target guard only
+brings the 15 down to 11. Not usable as a judge.
 
 ## Decisions (measured)
 
@@ -133,6 +149,10 @@ harmed, 11 of 12 typos fixed right. Too few to decide; filled in below when the 
 - **Haiku is not good enough for this.** 3.5 % of real words harmed, and the harm repeats every
   time the word is typed. Sonnet and Opus: 0.5 %. The judge uses the person's own model setting
   (`meetings.cli_model`; Robin: Sonnet), no override.
+- **No judge on the Mac's own model.** With the built-in Gemma (or Ollama) the judge stays off and
+  words are left as typed (`JUDGE_ON_DEVICE` off): it harmed 26 % of real words. When Claude Code
+  or Codex fails, Sokki does not fall back to Gemma for the judge (summaries still do); the words
+  wait 15 minutes and are tried again.
 - **A new word keeps the model's capitals only.** If the model spells a "new word" with other
   letters, nothing happens (no case in the data; a guard against a made-up spelling).
 
@@ -147,9 +167,9 @@ harmed, 11 of 12 typos fixed right. Too few to decide; filled in below when the 
   contains an earlier word carries it).
 - **Caching.** Each word is judged once (`word_judge.jsonl` in the app data folder: verdict,
   rule, undo; never in Sokki's log). An unanswered word may come again.
-- **Privacy.** The judge uses the language model set for meetings (`meetings.llm_provider`): the
-  built-in Gemma on the Mac by default; a cloud model or the person's Claude Code / Codex only if
-  they picked it. A local model never loads next to a recording or another local job.
+- **Privacy.** The judge uses the language model set for meetings (`meetings.llm_provider`), and
+  only a cloud model or the person's Claude Code / Codex, which they picked themselves; with the
+  built-in Gemma (the default) nothing is sent and nothing is judged.
 - **Rules.** Typo or misspelling → `typo_fixes` (autocorrect writes it out like an abbreviation;
   Backspace right after keeps the typed word once). New word → Wörterbuch (also taught to the
   Mac's spell checker). Unsure → nothing.

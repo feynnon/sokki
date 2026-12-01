@@ -1569,7 +1569,7 @@
       "sharing": "Udostępnianie",
       "sharers": "{{people}}+ osób udostępnia swoje nagrania.",
       "autocorrectAddWords": "Ucz się słów i literówek podczas pisania",
-      "autocorrectAddWordsDescription": "Gdy robisz przerwę, twój model językowy sprawdza słowa, których Mac nie zna: literówka jest odtąd poprawiana, nowe słowo trafia do Słownika. Nic do decydowania; Słownik pokazuje, czego Sokki się nauczył, z Cofnij."
+      "autocorrectAddWordsDescription": "Gdy robisz przerwę, twój model językowy sprawdza słowa, których Mac nie zna: literówka jest odtąd poprawiana, nowe słowo trafia do Słownika. Nic do decydowania; Słownik pokazuje, czego Sokki się nauczył, z Cofnij. Wymaga Claude Code, Codex lub modelu w chmurze jako modelu językowego (Modele): wbudowany zmieniał zbyt wiele poprawnych słów."
     },
     "sound": {
       "title": "Dźwięk",

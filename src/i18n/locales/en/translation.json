@@ -1569,7 +1569,7 @@
       "sharing": "Sharing",
       "sharers": "{{people}}+ people share their recordings.",
       "autocorrectAddWords": "Learn words and typos while typing",
-      "autocorrectAddWordsDescription": "When you pause, your language model checks words the Mac doesn't know: a typo is fixed from now on, a new word goes into Vocabulary. Nothing to decide; Vocabulary lists what Sokki learned, with Undo."
+      "autocorrectAddWordsDescription": "When you pause, your language model checks words the Mac doesn't know: a typo is fixed from now on, a new word goes into Vocabulary. Nothing to decide; Vocabulary lists what Sokki learned, with Undo. Needs Claude Code, Codex or a cloud model as the language model (Models): the built-in one changed too many real words."
     },
     "sound": {
       "title": "Sound",

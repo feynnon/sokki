@@ -1569,7 +1569,7 @@
       "sharing": "Deling",
       "sharers": "{{people}}+ personer deler deres optagelser.",
       "autocorrectAddWords": "Lær ord og tastefejl mens du skriver",
-      "autocorrectAddWordsDescription": "Når du holder pause, tjekker din sprogmodel ord, Mac'en ikke kender: en tastefejl rettes fremover, et nyt ord kommer i Ordforråd. Intet at beslutte; Ordforråd viser, hvad Sokki har lært, med Fortryd."
+      "autocorrectAddWordsDescription": "Når du holder pause, tjekker din sprogmodel ord, Mac'en ikke kender: en tastefejl rettes fremover, et nyt ord kommer i Ordforråd. Intet at beslutte; Ordforråd viser, hvad Sokki har lært, med Fortryd. Kræver Claude Code, Codex eller en cloudmodel som sprogmodel (Modeller): den indbyggede ændrede for mange rigtige ord."
     },
     "sound": {
       "title": "Lyd",

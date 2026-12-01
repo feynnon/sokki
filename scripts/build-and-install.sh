@@ -45,7 +45,9 @@ IDENTITY="${IDENTITY:-Sokki Dev}"
 INSTALLED_PLIST="/Applications/Sokki.app/Contents/Info.plist"
 APP_ID="$(defaults read "$INSTALLED_PLIST" CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 INDEX="$HOME/Library/Application Support/$APP_ID/meetings/index.json"
-BUNDLE="$REPO/src-tauri/target/release/bundle/macos/$APP_NAME.app"
+source "$REPO/scripts/target-dir.sh"
+sokki_target_dir  # SOKKI_SHARED_TARGET=1: the shared build folder
+BUNDLE="$TARGET_DIR/release/bundle/macos/$APP_NAME.app"
 
 export PATH="/opt/homebrew/opt/rustup/bin:$HOME/.cargo/bin:$PATH"
 export CMAKE_POLICY_VERSION_MINIMUM=3.5
@@ -63,6 +65,13 @@ if [[ "$BUILD" == 1 ]]; then
   build_lock_acquire
   "$REPO/scripts/build-llama-server.sh"  # the built-in language model
   (cd "$REPO" && bun run tauri build --bundles app --config '{"bundle":{"createUpdaterArtifacts":false}}' --config src-tauri/brands/sokki/tauri.conf.json)
+  if [[ "$TARGET_DIR" != "$REPO/src-tauri/target" ]]; then
+    # The next queued build may overwrite a shared folder's bundle; keep a copy.
+    mkdir -p "$REPO/src-tauri/target/installed"
+    rm -rf "$REPO/src-tauri/target/installed/$APP_NAME.app"
+    cp -R "$BUNDLE" "$REPO/src-tauri/target/installed/"
+    BUNDLE="$REPO/src-tauri/target/installed/$APP_NAME.app"
+  fi
   build_lock_release
 fi
 

@@ -1569,7 +1569,7 @@
       "sharing": "Berbagi",
       "sharers": "{{people}}+ orang membagikan rekaman mereka.",
       "autocorrectAddWords": "Pelajari kata dan salah ketik saat mengetik",
-      "autocorrectAddWordsDescription": "Saat Anda berhenti, model bahasa Anda memeriksa kata yang tidak dikenal Mac: salah ketik diperbaiki mulai sekarang, kata baru masuk ke Kosakata. Tidak ada yang perlu diputuskan; Kosakata menampilkan yang dipelajari Sokki, dengan Urungkan."
+      "autocorrectAddWordsDescription": "Saat Anda berhenti, model bahasa Anda memeriksa kata yang tidak dikenal Mac: salah ketik diperbaiki mulai sekarang, kata baru masuk ke Kosakata. Tidak ada yang perlu diputuskan; Kosakata menampilkan yang dipelajari Sokki, dengan Urungkan. Memerlukan Claude Code, Codex, atau model cloud sebagai model bahasa (Model): model bawaan mengubah terlalu banyak kata yang benar."
     },
     "sound": {
       "title": "Suara",

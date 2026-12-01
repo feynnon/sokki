@@ -1569,7 +1569,7 @@
       "sharing": "分享",
       "sharers": "{{people}}+ 人分享了他們的錄音。",
       "autocorrectAddWords": "輸入時學習新詞與錯字",
-      "autocorrectAddWordsDescription": "你停下來時，你的語言模型會檢查 Mac 不認識的字詞：錯字從此自動更正，新詞加入詞彙表。無需做決定；詞彙表會列出 Sokki 學到的內容，並可復原。"
+      "autocorrectAddWordsDescription": "你停下來時，你的語言模型會檢查 Mac 不認識的字詞：錯字從此自動更正，新詞加入詞彙表。無需做決定；詞彙表會列出 Sokki 學到的內容，並可復原。 需要將 Claude Code、Codex 或雲端模型設為語言模型（模型）：內建模型更動了太多正確的字詞。"
     },
     "sound": {
       "title": "聲音",

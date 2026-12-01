@@ -1569,7 +1569,7 @@
       "sharing": "Teilen",
       "sharers": "{{people}}+ Personen teilen ihre Aufnahmen.",
       "autocorrectAddWords": "Wörter und Tippfehler beim Tippen lernen",
-      "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig."
+      "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig. Braucht Claude Code, Codex oder ein Cloud-Modell als Sprachmodell (Modelle): Das eingebaute hat zu viele echte Wörter verändert."
     },
     "sound": {
       "title": "Ton",

@@ -1569,7 +1569,7 @@
       "sharing": "Delen",
       "sharers": "{{people}}+ mensen delen hun opnames.",
       "autocorrectAddWords": "Woorden en typfouten leren tijdens het typen",
-      "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken."
+      "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken. Vereist Claude Code, Codex of een cloudmodel als taalmodel (Modellen): het ingebouwde veranderde te veel juiste woorden."
     },
     "sound": {
       "title": "Geluid",

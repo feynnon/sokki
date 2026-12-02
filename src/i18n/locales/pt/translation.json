@@ -1092,6 +1092,8 @@
     "transcribing": "Transcrevendo...",
     "processing": "Processando...",
     "loadingModel": "Carregando modelo...",
+    "discard": "Descartar gravação",
+    "skipProcessing": "Inserir sem processar",
     "wordOffer": "Adicionar <b>{{word}}</b> ao Vocabulário?",
     "wordAdded": "<b>{{word}}</b> está no Vocabulário",
     "wordKept": "<b>{{word}}</b> fica, agora no Vocabulário",
@@ -1910,7 +1912,8 @@
       "task": "Tarefa"
     },
     "pointer": "encontrado pelas palavras",
-    "pointerTip": "O Sokki encontrou este trecho comparando as palavras da decisão. Confira antes de confiar nele."
+    "pointerTip": "O Sokki encontrou este trecho comparando as palavras da decisão. Confira antes de confiar nele.",
+    "filters": "Filtros"
   },
   "coach": {
     "title": "Coach",

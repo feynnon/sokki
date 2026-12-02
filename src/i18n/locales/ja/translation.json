@@ -1092,6 +1092,8 @@
     "transcribing": "文字起こし中…",
     "processing": "処理中…",
     "loadingModel": "モデルを読み込み中…",
+    "discard": "録音を破棄",
+    "skipProcessing": "処理せずに挿入",
     "wordOffer": "<b>{{word}}</b> を語彙に追加しますか？",
     "wordAdded": "<b>{{word}}</b> は語彙にあります",
     "wordKept": "<b>{{word}}</b> はそのまま、語彙に追加しました",
@@ -1910,7 +1912,8 @@
       "task": "タスク"
     },
     "pointer": "言葉で検出",
-    "pointerTip": "Sokki は決定の言葉を照合してこの箇所を見つけました。頼る前に確認してください。"
+    "pointerTip": "Sokki は決定の言葉を照合してこの箇所を見つけました。頼る前に確認してください。",
+    "filters": "フィルター"
   },
   "coach": {
     "title": "コーチ",

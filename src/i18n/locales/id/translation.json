@@ -1092,6 +1092,8 @@
     "transcribing": "Mentranskripsikan...",
     "processing": "Memproses...",
     "loadingModel": "Memuat model...",
+    "discard": "Buang rekaman",
+    "skipProcessing": "Sisipkan tanpa diproses",
     "wordOffer": "Tambahkan <b>{{word}}</b> ke Kosakata?",
     "wordAdded": "<b>{{word}}</b> ada di Kosakata",
     "wordKept": "<b>{{word}}</b> tetap, kini di Kosakata",
@@ -1910,7 +1912,8 @@
       "task": "Tugas"
     },
     "pointer": "ditemukan dari katanya",
-    "pointerTip": "Sokki menemukan kutipan ini dengan mencocokkan kata-kata keputusan. Periksa dulu sebelum mengandalkannya."
+    "pointerTip": "Sokki menemukan kutipan ini dengan mencocokkan kata-kata keputusan. Periksa dulu sebelum mengandalkannya.",
+    "filters": "Filter"
   },
   "coach": {
     "title": "Coach",

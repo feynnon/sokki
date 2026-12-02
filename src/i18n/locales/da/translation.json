@@ -1092,6 +1092,8 @@
     "transcribing": "Transskriberer...",
     "processing": "Behandler...",
     "loadingModel": "Indlæser model...",
+    "discard": "Kassér optagelsen",
+    "skipProcessing": "Indsæt uden behandling",
     "wordOffer": "Føj <b>{{word}}</b> til Ordforråd?",
     "wordAdded": "<b>{{word}}</b> er i Ordforråd",
     "wordKept": "<b>{{word}}</b> bliver, nu i Ordforråd",
@@ -1910,7 +1912,8 @@
       "task": "Opgave"
     },
     "pointer": "fundet via ordene",
-    "pointerTip": "Sokki fandt denne passage ved at matche ordene i beslutningen. Tjek den, før du stoler på den."
+    "pointerTip": "Sokki fandt denne passage ved at matche ordene i beslutningen. Tjek den, før du stoler på den.",
+    "filters": "Filtre"
   },
   "coach": {
     "title": "Coach",

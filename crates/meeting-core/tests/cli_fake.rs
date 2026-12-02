@@ -24,7 +24,7 @@ impl Fake {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
-        for name in ["claude", "codex"] {
+        for name in ["claude", "codex", "opencode"] {
             std::fs::copy(&script, dir.join(name)).unwrap();
         }
         std::fs::write(dir.join("fake-cli-mode"), mode).unwrap();
@@ -64,6 +64,28 @@ fn now() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64
+}
+
+#[test]
+fn opencode_summarizes_with_its_own_config_and_every_tool_denied() {
+    let fake = Fake::new("opencode-ok", "ok");
+    let sum = LlmSummarizer::new(fake.cfg(CliKind::OpenCode))
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap();
+    assert_eq!(sum.title, "Fake meeting about the test");
+    let calls = fake.calls();
+    for part in [
+        "run --standalone --agent sokki --format json",
+        "--model opus",
+        r#""effect":"deny""#,
+        r#""mode":"primary""#,
+    ] {
+        assert!(calls.contains(part), "missing {part} in {calls}");
+    }
+    let e = LlmSummarizer::new(Fake::new("opencode-out", "logged_out").cfg(CliKind::OpenCode))
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap_err();
+    assert_eq!(failure(&e), CliFailure::Failed);
 }
 
 #[test]

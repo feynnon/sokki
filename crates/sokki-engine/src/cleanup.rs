@@ -21,6 +21,7 @@
 
 use crate::llm::{self, BuiltinModel, Server};
 use anyhow::{bail, Context, Result};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
@@ -536,6 +537,21 @@ impl Live {
         text: &str,
         on_draft: &mut dyn FnMut(Draft),
     ) -> Result<String> {
+        self.finish_until(model, text, on_draft, &mut |_| {}, &|| false)
+    }
+
+    /// Like [`finish_with_draft`](Self::finish_with_draft); after the draft
+    /// and after each step, `progress` gets the whole text as far as it is
+    /// cleaned (the paragraphs cleaned so far, the rest as transcribed). When
+    /// `stop` turns true, no further step starts and that text is returned.
+    pub fn finish_until(
+        &mut self,
+        model: &dyn Model,
+        text: &str,
+        on_draft: &mut dyn FnMut(Draft),
+        progress: &mut dyn FnMut(String),
+        stop: &dyn Fn() -> bool,
+    ) -> Result<String> {
         // Even when the live text wobbled, the final one may still start
         // with what was cleaned.
         let live_steps = self.steps;
@@ -555,7 +571,7 @@ impl Live {
                 "Dictation cleanup: {differ} words of the cleaned part differ in the final transcript; kept as cleaned"
             );
         }
-        on_draft(Draft {
+        let draft = Draft {
             fixed: self.committed.join("\n\n"),
             rest: [self.open.as_str(), rest.as_str()]
                 .iter()
@@ -563,7 +579,9 @@ impl Live {
                 .copied()
                 .collect::<Vec<_>>()
                 .join("\n\n"),
-        });
+        };
+        progress(draft.text());
+        on_draft(draft);
         let ps = pieces(&rest, PIECE_WORDS);
         log::info!(
             "Dictation cleanup at the stop: {} words left in {} steps, after {} live steps ({} words){}",
@@ -584,10 +602,28 @@ impl Live {
         } else {
             let n = ps.len();
             for (i, p) in ps.iter().enumerate() {
+                if stop() {
+                    log::info!("Dictation cleanup stopped with {} of {n} steps done", i);
+                    return Ok(self.so_far(&ps[i..]));
+                }
                 self.step(model, p, i + 1 == n)?;
+                progress(self.so_far(&ps[i + 1..]));
             }
         }
         Ok(self.committed.join("\n\n"))
+    }
+
+    /// The whole text as far as it is cleaned: the paragraphs cleaned so
+    /// far, then `raw`, the pieces not cleaned yet.
+    fn so_far(&self, raw: &[String]) -> String {
+        self.committed
+            .iter()
+            .chain(std::iter::once(&self.open))
+            .map(String::as_str)
+            .chain(raw.iter().map(String::as_str))
+            .filter(|p| !p.trim().is_empty())
+            .collect::<Vec<_>>()
+            .join("\n\n")
     }
 }
 
@@ -874,6 +910,24 @@ enum Msg {
 pub struct Session {
     tx: Option<mpsc::Sender<Msg>>,
     view: Arc<Mutex<View>>,
+    /// Set when the caller stops waiting: no further step starts.
+    stop: Arc<AtomicBool>,
+    /// The whole text as far as the last step cleaned it, once the final
+    /// transcript is in ([`Live::finish_until`]).
+    progress: Arc<Mutex<Option<String>>>,
+}
+
+/// How [`Session::finish_by`] ended.
+#[derive(Debug)]
+pub enum Finished {
+    /// Cleaned, all of it.
+    Cleaned(String),
+    /// The deadline came first: the paragraphs cleaned so far, the rest as
+    /// transcribed (the transcript itself when no step was done).
+    Late(String),
+    /// The caller asked to skip the cleanup.
+    Skipped,
+    Failed(anyhow::Error),
 }
 
 /// How long a step waits for the model to load.
@@ -884,6 +938,9 @@ impl Session {
         let (tx, rx) = mpsc::channel::<Msg>();
         let view = Arc::new(Mutex::new(View::default()));
         let shared = Arc::clone(&view);
+        let stop = Arc::new(AtomicBool::new(false));
+        let progress = Arc::new(Mutex::new(None));
+        let (stop_t, progress_t) = (Arc::clone(&stop), Arc::clone(&progress));
         engine.hold();
         let spawned = std::thread::Builder::new()
             .name("dictation-cleanup".into())
@@ -893,7 +950,7 @@ impl Session {
                 for msg in rx {
                     match msg {
                         Msg::Text(text) => {
-                            if failed.is_some() {
+                            if failed.is_some() || stop_t.load(Ordering::SeqCst) {
                                 continue;
                             }
                             let pieces = live.ready(&text);
@@ -919,8 +976,18 @@ impl Session {
                             };
                             let r = match failed.take() {
                                 Some(e) => Err(e),
-                                None => Self::model(&engine, &mut model)
-                                    .and_then(|m| live.finish_with_draft(m, &text, &mut hand)),
+                                None => Self::model(&engine, &mut model).and_then(|m| {
+                                    live.finish_until(
+                                        m,
+                                        &text,
+                                        &mut hand,
+                                        &mut |t| {
+                                            *progress_t.lock().unwrap_or_else(|e| e.into_inner()) =
+                                                Some(t)
+                                        },
+                                        &|| stop_t.load(Ordering::SeqCst),
+                                    )
+                                }),
                             };
                             let _ = reply.send(r);
                             break;
@@ -930,10 +997,20 @@ impl Session {
                 engine.release();
             });
         match spawned {
-            Ok(_) => Self { tx: Some(tx), view },
+            Ok(_) => Self {
+                tx: Some(tx),
+                view,
+                stop,
+                progress,
+            },
             Err(e) => {
                 log::error!("Dictation cleanup: no thread: {e}");
-                Self { tx: None, view }
+                Self {
+                    tx: None,
+                    view,
+                    stop,
+                    progress,
+                }
             }
         }
     }
@@ -984,6 +1061,64 @@ impl Session {
             }
             Err(mpsc::RecvTimeoutError::Disconnected) => bail!("the cleanup stopped"),
         }
+    }
+
+    /// The final transcript in; waits for the cleaned dictation until
+    /// `deadline` has passed or `skip` turns true, checking every 20 ms.
+    /// Either way no further step starts afterwards, so the model is free
+    /// for the next dictation. `on_draft` as in
+    /// [`finish_with_draft`](Self::finish_with_draft).
+    pub fn finish_by(
+        mut self,
+        text: &str,
+        deadline: Duration,
+        skip: &dyn Fn() -> bool,
+        on_draft: Option<Box<dyn FnOnce(Draft) + Send>>,
+    ) -> Finished {
+        let Some(tx) = self.tx.take() else {
+            return Finished::Failed(anyhow::anyhow!("the cleanup did not start"));
+        };
+        let (reply_tx, reply_rx) = mpsc::channel();
+        if tx
+            .send(Msg::Finish(text.to_string(), reply_tx, on_draft))
+            .is_err()
+        {
+            return Finished::Failed(anyhow::anyhow!("the cleanup stopped"));
+        }
+        let until = Instant::now() + deadline;
+        loop {
+            if skip() {
+                self.stop.store(true, Ordering::SeqCst);
+                return Finished::Skipped;
+            }
+            let now = Instant::now();
+            if now >= until {
+                self.stop.store(true, Ordering::SeqCst);
+                let so_far = self
+                    .progress
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .clone()
+                    .filter(|t| !t.trim().is_empty())
+                    .unwrap_or_else(|| text.trim().to_string());
+                return Finished::Late(so_far);
+            }
+            match reply_rx.recv_timeout((until - now).min(Duration::from_millis(20))) {
+                Ok(Ok(cleaned)) => return Finished::Cleaned(cleaned),
+                Ok(Err(e)) => return Finished::Failed(e),
+                Err(mpsc::RecvTimeoutError::Timeout) => {}
+                Err(mpsc::RecvTimeoutError::Disconnected) => {
+                    return Finished::Failed(anyhow::anyhow!("the cleanup stopped"))
+                }
+            }
+        }
+    }
+}
+
+impl Drop for Session {
+    /// A session dropped mid-step starts no further step.
+    fn drop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
     }
 }
 
@@ -1190,6 +1325,47 @@ mod tests {
         // The cleaned dictation keeps the fixed part as it is.
         assert!(out.starts_with(&format!("{}\n\n", draft.fixed)));
         assert_ne!(out, draft.text());
+    }
+
+    /// 2.12.2026: Robin waited 20 s for a 146 s dictation's last five steps.
+    /// A stop (deadline or skip) after the first step gives that step's
+    /// paragraphs and the rest as transcribed, and starts no more steps.
+    #[test]
+    fn a_stopped_finish_returns_what_is_cleaned_and_the_raw_rest() {
+        let model = Fake::new(|u| format!("<{}>", part(u)));
+        let mut live = Live::new(&[]);
+        let (s1, s2, s3) = (sentence("a", 61), sentence("b", 61), sentence("c", 61));
+        let text = format!("{s1} {s2} {s3}");
+        let done = std::cell::Cell::new(0);
+        let mut seen = Vec::new();
+        let out = live
+            .finish_until(
+                &model,
+                &text,
+                &mut |_| {},
+                &mut |t| {
+                    seen.push(t);
+                    done.set(done.get() + 1)
+                },
+                &|| done.get() >= 2,
+            )
+            .unwrap();
+        // One step ran (the draft counts as the first progress).
+        assert_eq!(model.calls.borrow().len(), 1);
+        assert_eq!(seen[0], text);
+        assert_eq!(out, format!("<{s1}>\n\n{s2}\n\n{s3}"));
+        assert_eq!(seen[1], out);
+    }
+
+    #[test]
+    fn an_unstopped_finish_is_the_same_as_before() {
+        let model = Fake::new(|u| format!("<{}>", part(u)));
+        let text = format!("{} {}", sentence("a", 61), sentence("b", 61));
+        let a = Live::new(&[]).finish(&model, &text).unwrap();
+        let b = Live::new(&[])
+            .finish_until(&model, &text, &mut |_| {}, &mut |_| {}, &|| false)
+            .unwrap();
+        assert_eq!(a, b);
     }
 
     #[test]

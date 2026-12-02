@@ -1092,6 +1092,8 @@
     "transcribing": "Transkribe ediliyor...",
     "processing": "İşleniyor...",
     "loadingModel": "Model yükleniyor...",
+    "discard": "Kaydı at",
+    "skipProcessing": "İşlemeden ekle",
     "wordOffer": "<b>{{word}}</b> Sözlük'e eklensin mi?",
     "wordAdded": "<b>{{word}}</b> Sözlük'te",
     "wordKept": "<b>{{word}}</b> kalıyor, artık Sözlük'te",
@@ -1910,7 +1912,8 @@
       "task": "Görev"
     },
     "pointer": "kelimelerinden bulundu",
-    "pointerTip": "Sokki bu pasajı kararın kelimelerini eşleştirerek buldu. Güvenmeden önce kontrol edin."
+    "pointerTip": "Sokki bu pasajı kararın kelimelerini eşleştirerek buldu. Güvenmeden önce kontrol edin.",
+    "filters": "Filtreler"
   },
   "coach": {
     "title": "Koç",

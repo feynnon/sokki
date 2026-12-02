@@ -1092,6 +1092,8 @@
     "transcribing": "S'està transcrivint...",
     "processing": "S'està processant...",
     "loadingModel": "S'està carregant el model...",
+    "discard": "Descarta la gravació",
+    "skipProcessing": "Insereix sense processar",
     "wordOffer": "Vols afegir <b>{{word}}</b> al Vocabulari?",
     "wordAdded": "<b>{{word}}</b> és al Vocabulari",
     "wordKept": "<b>{{word}}</b> es queda, ara al Vocabulari",
@@ -1910,7 +1912,8 @@
       "task": "Tasca"
     },
     "pointer": "trobat per les paraules",
-    "pointerTip": "Sokki ha trobat aquest fragment comparant les paraules de la decisió. Comprova'l abans de refiar-te'n."
+    "pointerTip": "Sokki ha trobat aquest fragment comparant les paraules de la decisió. Comprova'l abans de refiar-te'n.",
+    "filters": "Filtres"
   },
   "coach": {
     "title": "Coach",

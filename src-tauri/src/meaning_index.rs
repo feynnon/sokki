@@ -6,6 +6,11 @@
 //! It downloads the embedding model (334 MB) once if it is missing (Robin,
 //! 30.11.2026: yes to the download). It pauses while a meeting records or
 //! is processed, and stops when nothing is left.
+//!
+//! When the person's language model is a coding CLI, it then writes a
+//! context sentence for every window of each meeting, newest first
+//! (`sokki_engine::window_context`), and those windows are embedded again
+//! with their sentence. With only on-device models, no sentences.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
@@ -66,7 +71,62 @@ pub fn kick(app: &AppHandle) {
     }
 }
 
+/// The CLI that writes context sentences, if the person uses one.
+fn context_writer(app: &AppHandle) -> Option<sokki_engine::window_context::Writer> {
+    let all = crate::settings::get_settings(app);
+    let s = crate::meeting::process::llm_settings(&all.meetings, &all.post_process_api_keys);
+    sokki_engine::window_context::writer(&s)
+}
+
 fn run(app: &AppHandle) -> anyhow::Result<()> {
+    embed_pending(app)?;
+    let Some(writer) = context_writer(app) else {
+        return Ok(());
+    };
+    let Some(p) = crate::local_index::paths(app) else {
+        return Ok(());
+    };
+    // One meeting at a time, then its windows are embedded again, so the
+    // search gets better meeting by meeting.
+    loop {
+        while meeting_busy(app) {
+            std::thread::sleep(Duration::from_secs(10));
+        }
+        let Some(todo) = windows::needs_context(&sokki_index::Index::open(&p.index)?)? else {
+            break;
+        };
+        let texts: Vec<String> = todo.windows.iter().map(|(_, t)| t.clone()).collect();
+        let t = Instant::now();
+        let sentences = match writer.write(&todo.heading, &texts) {
+            Ok(s) => s,
+            Err(e) => {
+                // Tried again at the next index change; the search works
+                // without the sentences meanwhile.
+                log::warn!(
+                    "Search by meaning: {} wrote no context sentences: {e:#}",
+                    writer.kind.label()
+                );
+                break;
+            }
+        };
+        let ix = sokki_index::Index::open(&p.index)?;
+        let written = sentences.iter().flatten().count();
+        for ((id, _), sentence) in todo.windows.iter().zip(sentences) {
+            // An empty sentence marks the window as done.
+            windows::set_context(&ix, *id, sentence.as_deref().unwrap_or(""))?;
+        }
+        log::info!(
+            "Search by meaning: context for {written} of {} windows of {} in {:.1} s",
+            todo.windows.len(),
+            todo.source_id,
+            t.elapsed().as_secs_f64()
+        );
+        embed_pending(app)?;
+    }
+    Ok(())
+}
+
+fn embed_pending(app: &AppHandle) -> anyhow::Result<()> {
     if !embed::present() {
         let t = Instant::now();
         log::info!("Search by meaning: downloading the embedding model");

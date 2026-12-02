@@ -28,22 +28,31 @@ test("⌘K opens Search from anywhere, with the field focused", async ({
   await expect(page.locator("[data-search-field]")).toBeFocused();
 });
 
-test("a passage shows where it was said and opens there", async ({ page }) => {
+test("passages sit under their meeting, minute left, and open there", async ({
+  page,
+}) => {
+  // Robin, 2.12.2026: calm, text only, nothing to listen to (design B,
+  // filters hidden).
   await open(page, { lang: "de", theme: "dark", section: "search" });
+  await expect(page.locator("[data-search-filters]")).toBeVisible();
+  await expect(page.getByRole("radio", { name: "Diktate" })).toHaveCount(0);
   await typeQuery(page, "Export");
-  const first = page.locator("[data-hit]").first();
   await expect(page.locator("[data-search-count]")).toHaveText("5 Stellen");
-  // Newest first: the meeting from today, Jonas at 00:06, with context.
-  await expect(first).toContainText("Wochenplanung Produkt");
-  await expect(first).toContainText("00:06 · Jonas");
+  const groups = page.locator("[data-search-group]");
+  await expect(groups).toHaveCount(4);
+  // Newest first: the meeting from today, Jonas at 00:06.
+  await expect(groups.first()).toContainText("Wochenplanung Produkt");
+  const first = page.locator('[data-hit="0"]');
+  await expect(first).toContainText("00:06");
+  await expect(first).toContainText("Jonas: Ich würde den Export");
   await expect(first.locator("mark")).toHaveText("Export");
-  await expect(first).toContainText("Lea: Gut, dann fangen wir an.");
-  await expect(first).toContainText("Du: Einverstanden.");
-  await expect(first.locator("[data-play-from]")).toHaveAttribute(
-    "data-play-from",
-    "00:06",
+  // One meeting's two passages under one heading.
+  await expect(groups.nth(2).locator("[data-hit]")).toHaveCount(2);
+  await expect(page.locator("[data-search-page] [data-play-from]")).toHaveCount(
+    0,
   );
-  // ↩ opens the transcript at that turn, with the player there.
+  await page.screenshot({ path: "test-results/search/suchen-de.png" });
+  // ↩ opens the transcript at that turn.
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-section]")).toHaveAttribute(
     "data-section",
@@ -55,13 +64,20 @@ test("a passage shows where it was said and opens there", async ({ page }) => {
   );
 });
 
-test("↓ moves through the results", async ({ page }) => {
+test("↓ moves through the results in the order they're drawn", async ({
+  page,
+}) => {
   await open(page, { lang: "de", theme: "dark", section: "search" });
   await typeQuery(page, "Export");
   await page.keyboard.press("ArrowDown");
-  const second = page.locator('[data-hit="1"]');
-  await expect(second.locator("kbd")).toHaveCount(1);
-  await expect(second).toContainText("Eigene Notizen");
+  await expect(page.locator('[data-hit="1"]')).toHaveClass(/bg-wash/);
+  await expect(page.locator("[data-search-group]").nth(1)).toContainText(
+    "Eigene Notizen",
+  );
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("ArrowDown");
+  const third = page.locator("[data-search-group]").nth(2);
+  await expect(third.locator('[data-hit="3"]')).toHaveClass(/bg-wash/);
 });
 
 test("filters: kind, and a hint when a person hides everything", async ({
@@ -70,9 +86,10 @@ test("filters: kind, and a hint when a person hides everything", async ({
   await open(page, { lang: "de", theme: "dark", section: "search" });
   await typeQuery(page, "Freitag");
   await expect(page.locator("[data-search-count]")).toHaveText("2 Stellen");
+  await page.locator("[data-search-filters]").click();
   await page.getByRole("radio", { name: "Diktate" }).click();
   await expect(page.locator("[data-search-count]")).toHaveText("Eine Stelle");
-  await expect(page.locator("[data-hit]")).toContainText("Diktat");
+  await expect(page.locator("[data-search-group]")).toContainText("Diktat");
   await page.getByRole("radio", { name: "Alles" }).click();
   // Lea never said "Freitag": the page offers to drop the person.
   await page.getByRole("button", { name: "Alle Personen" }).click();
@@ -86,7 +103,9 @@ test("filters: kind, and a hint when a person hides everything", async ({
 test("a dictation opens in Dictations, marked", async ({ page }) => {
   await open(page, { lang: "de", theme: "dark", section: "search" });
   await typeQuery(page, "Folien");
-  await expect(page.locator("[data-hit]")).toContainText("Diktat in Mail");
+  await expect(page.locator("[data-search-group]")).toContainText(
+    "Diktat in Mail",
+  );
   await page.keyboard.press("Enter");
   await expect(page.locator("[data-section]")).toHaveAttribute(
     "data-section",

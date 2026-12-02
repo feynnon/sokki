@@ -101,8 +101,8 @@ def doc_text(u, c, gen=None):
 
 
 def gen_for(u, mode):
-    if mode == 'ctxg':  # the sentences Gemma 4 E4B wrote (gen-gemma)
-        p = os.path.join(GEN + '-gemma', u['ref'] + '.json')
+    if mode == 'ctxg' or mode.startswith('ctx-'):  # Gemma 4 E4B (gen-gemma) or a CLI with Sokki's prompt (gen-cli)
+        p = os.path.join(GEN + ('-gemma' if mode == 'ctxg' else mode[3:]), u['ref'] + '.json')
         g = json.load(open(p)) if os.path.exists(p) else {}
         x = g.get(str(u['segs'][0]) + ':' + u['text'][:40])
         return x and x.get('context')
@@ -504,6 +504,94 @@ def gen_meeting_gemma(ref, kind='win600', per_call=6):
     return ref, len(out), t['secs']
 
 
+# The prompt Sokki ships (sokki_engine::window_context), run through the person's CLI.
+CTX_SYS = ("You index meeting transcripts for search. For each numbered window of the transcript, write one sentence of "
+           "context in the window's language that situates the window in the meeting: who talks about what, and what it "
+           "refers to. Resolve pronouns and vague references, and name people, companies and products explicitly. "
+           "Only use what the transcript says.")
+CTX_SCHEMA = {'type': 'object', 'properties': {'windows': {'type': 'array', 'items': {'type': 'object', 'properties': {
+    'n': {'type': 'integer'}, 'context': {'type': 'string'}}, 'required': ['n', 'context'], 'additionalProperties': False}}},
+    'required': ['windows'], 'additionalProperties': False}
+
+
+def chat_cli(kind, model, system, user, schema):
+    import tempfile
+    t0 = time.time()
+    with tempfile.TemporaryDirectory() as d:
+        if kind == 'claude':
+            cmd = ['claude', '-p', '--model', model, '--output-format', 'json', '--tools', '', '--strict-mcp-config',
+                   '--setting-sources', '', '--no-session-persistence', '--system-prompt', system,
+                   '--json-schema', json.dumps(schema)]
+            p = subprocess.run(cmd, input=user, capture_output=True, text=True, cwd=d, timeout=900)
+            j = json.loads(p.stdout)
+            out = j.get('structured_output')
+            txt = json.dumps(out) if out is not None else j.get('result', '')
+        elif kind == 'opencode':  # as meeting_core::cli_llm runs it: own config, all tools denied
+            x = os.path.join(d, 'xdg', 'opencode'); os.makedirs(x); w = os.path.join(d, 'w'); os.makedirs(w)
+            sysp = (system + '\n\nAnswer with one JSON object only, no other text and no code fence, that follows '
+                    'this JSON schema:\n' + json.dumps(schema))
+            json.dump({'update': 'disable', 'permissions': [{'action': '*', 'resource': '*', 'effect': 'deny'}],
+                       'agents': {'sokki': {'mode': 'primary', 'system': sysp}}}, open(os.path.join(x, 'opencode.json'), 'w'))
+            env = dict(os.environ, XDG_CONFIG_HOME=os.path.join(d, 'xdg'), OPENCODE_DISABLE_PROJECT_CONFIG='1',
+                       OPENCODE_DISABLE_CLAUDE_CODE='1')
+            p = subprocess.run(['opencode', 'run', '--standalone', '--agent', 'sokki', '--format', 'json', '--archived',
+                                '--model', model], input=user, capture_output=True, text=True, cwd=w, env=env, timeout=900)
+            txt = ''
+            for line in p.stdout.splitlines():
+                try:
+                    e = json.loads(line)
+                except Exception:
+                    continue
+                if e.get('type') == 'step_start':
+                    txt = ''
+                elif e.get('type') == 'text':
+                    txt += e['part'].get('text', '')
+                elif e.get('type') == 'error':
+                    raise RuntimeError(json.dumps(e['error'])[:300])
+            txt = txt.strip()
+            if txt.startswith('```'):
+                txt = txt[3:].lstrip('json').strip().rstrip('`').strip()
+        else:
+            sf, of = os.path.join(d, 'schema.json'), os.path.join(d, 'out.txt')
+            json.dump(schema, open(sf, 'w'))
+            cmd = ['codex', 'exec', '--ephemeral', '--ignore-user-config', '--ignore-rules', '--skip-git-repo-check',
+                   '--sandbox', 'read-only', '--color', 'never', '-c', 'approval_policy="never"', '-c',
+                   'web_search="disabled"', '--cd', d, '--model', model, '--output-schema', sf, '-o', of, '-']
+            p = subprocess.run(cmd, input=system + '\n\n' + user, capture_output=True, text=True, timeout=900)
+            txt = open(of).read() if os.path.exists(of) else ''
+    return txt, round(time.time() - t0, 1)
+
+
+def gen_meeting_cli(ref, tag, kind, model, kindw='win600'):
+    d = GEN + '-' + tag
+    os.makedirs(d, exist_ok=True)
+    p = os.path.join(d, ref + '.json')
+    if os.path.exists(p):
+        return ref, 'cached', 0
+    us = [u for u in units(kindw) if u['ref'] == ref]
+    m = next(m for m in L.CORPUS if m['ref'] == ref)
+    head = f"Meeting: {m['title']} · {(m['started_at'] or '')[:10]}\n\n"
+    out, secs = {}, 0
+    for start in range(0, len(us), 40):
+        part = us[start:start + 40]
+        body = head + '\n\n'.join(f"[{j + 1}]\n{u['text'][:1500]}" for j, u in enumerate(part))
+        try:
+            txt, s_ = chat_cli(kind, model, CTX_SYS, body, CTX_SCHEMA)
+            ws = json.loads(txt).get('windows', [])
+        except Exception as e:
+            print(ref, start, 'FAIL', repr(e)[:200], flush=True); continue
+        secs += s_
+        for w in ws:
+            n = w['n'] - 1
+            if 0 <= n < len(part):
+                u = part[n]
+                out[str(u['segs'][0]) + ':' + u['text'][:40]] = {'context': w['context']}
+    json.dump(out, open(p, 'w'), ensure_ascii=False)
+    json.dump({'windows': len(us), 'written': len(out), 'secs': round(secs, 1), 'duration_min': m.get('duration_min')},
+              open(p + '.timing.json', 'w'))
+    return ref, len(out), round(secs, 1)
+
+
 # ------------------------------------------------------------- pooled relevance judgments (TREC style)
 JDIR = os.path.join(OUT, 'judged')
 os.makedirs(JDIR, exist_ok=True)
@@ -596,6 +684,12 @@ if __name__ == '__main__':
         refs = [m['ref'] for m in L.CORPUS] if sys.argv[2] == 'all' else sys.argv[2:]
         for ref in refs:
             print(*gen_meeting_gemma(ref), flush=True)
+    elif cmd == 'gen-cli':  # gen-cli <tag> <claude|codex> <model> all|refs…
+        tag, kind, model = sys.argv[2:5]
+        refs = [m['ref'] for m in L.CORPUS] if sys.argv[5] == 'all' else sys.argv[5:]
+        with ThreadPoolExecutor(int(os.environ.get('PAR', '2'))) as ex:
+            for r in ex.map(lambda r_: gen_meeting_cli(r_, tag, kind, model), refs):
+                print(*r, flush=True)
     elif cmd == 'dump':  # top 20 windows per question for an external reranker
         us, _, res = run(sys.argv[2])
         out = {q['id']: {'q': q['question'], 'c': [[int(i), L.ctx_line(us[i]) + '\n' + us[i]['text'][:2000]] for i in res[q['id']][:20]]}

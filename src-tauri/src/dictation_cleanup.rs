@@ -38,10 +38,19 @@ use tauri::AppHandle;
 /// dictation, so speaking hides most of it.
 pub const IDLE: Duration = Duration::from_secs(2 * 60);
 
-/// Longest wait after a dictation stops. Expected: about 1 s for 30–60
-/// words, 1.6–4.6 s for 140–484 words (M1 Pro, 24.11.2026); a model still
-/// loading adds a few seconds.
+/// Longest wait for a phone dictation's cleanup. Expected: about 1 s for
+/// 30–60 words, 1.6–4.6 s for 140–484 words (M1 Pro, 24.11.2026); a model
+/// still loading adds a few seconds.
 const FINISH_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// Longest wait for a Mac dictation's cleanup after its transcript. Then
+/// what is cleaned goes in, with the rest as transcribed. Robin (2.12.2026):
+/// "even for a two-minute dictation the message is there, fully done,
+/// within like two seconds max"; that day a 146 s dictation waited 20 s for
+/// five steps, and he pressed X. A step of 60 words takes 1.5–4.5 s, so 3 s
+/// lets most short dictations finish cleaned
+/// (docs/research/dictation-cancel-and-speed-2026-12.md).
+pub const STOP_DEADLINE: Duration = Duration::from_secs(3);
 
 static ENGINE: Lazy<Arc<Engine>> = Lazy::new(|| Engine::new(CLEANUP_MODEL, IDLE));
 
@@ -393,44 +402,67 @@ pub fn take() -> Option<Pending> {
     current().take().map(|c| Pending(c.session))
 }
 
+/// What became of a dictation's cleanup at the stop.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Cleanup {
+    Cleaned(String),
+    /// [`STOP_DEADLINE`] came first: the paragraphs cleaned so far, the rest
+    /// as transcribed.
+    Late(String),
+    /// The user pressed X: the transcript goes in as it is.
+    Skipped,
+    /// The model failed: the transcript goes in as it is.
+    Failed,
+}
+
 impl Pending {
-    /// The cleaned dictation for its final `transcript`, or `None` when the
-    /// model failed or took too long (the transcript is pasted as it is).
+    /// The cleaned dictation for its final `transcript`. Waits at most
+    /// [`STOP_DEADLINE`], and not at all once `skip` turns true (the X).
     /// `on_draft` gets the draft before the last steps (`instant_paste`).
     pub async fn finish(
         self,
         transcript: String,
         on_draft: Option<Box<dyn FnOnce(sokki_engine::cleanup::Draft) + Send>>,
-    ) -> Option<String> {
+        skip: impl Fn() -> bool + Send + 'static,
+    ) -> Cleanup {
         if transcript.trim().is_empty() {
-            return None;
+            return Cleanup::Failed;
         }
         let t0 = Instant::now();
         let words = transcript.split_whitespace().count();
         let result = tauri::async_runtime::spawn_blocking(move || {
             self.0
-                .finish_with_draft(&transcript, FINISH_TIMEOUT, on_draft)
+                .finish_by(&transcript, STOP_DEADLINE, &skip, on_draft)
         })
         .await;
+        let s = t0.elapsed().as_secs_f64();
+        use sokki_engine::cleanup::Finished;
         match result {
-            Ok(Ok(text)) if !text.trim().is_empty() => {
-                info!(
-                    "Dictation cleaned up ({words} words) {:.2} s after the transcript",
-                    t0.elapsed().as_secs_f64()
-                );
-                Some(text)
+            Ok(Finished::Cleaned(text)) if !text.trim().is_empty() => {
+                info!("Dictation cleaned up ({words} words) {s:.2} s after the transcript");
+                Cleanup::Cleaned(text)
             }
-            Ok(Ok(_)) => {
+            Ok(Finished::Cleaned(_)) => {
                 warn!("Dictation cleanup returned nothing; pasting the transcript");
-                None
+                Cleanup::Failed
             }
-            Ok(Err(e)) => {
+            Ok(Finished::Late(text)) => {
+                warn!(
+                    "Dictation cleanup not done {s:.2} s after the transcript ({words} words); pasting what is cleaned and the rest as transcribed"
+                );
+                Cleanup::Late(text)
+            }
+            Ok(Finished::Skipped) => {
+                info!("Dictation cleanup skipped by the user {s:.2} s after the transcript; pasting the transcript");
+                Cleanup::Skipped
+            }
+            Ok(Finished::Failed(e)) => {
                 warn!("Dictation cleanup failed ({e:#}); pasting the transcript");
-                None
+                Cleanup::Failed
             }
             Err(e) => {
                 warn!("Dictation cleanup task failed ({e}); pasting the transcript");
-                None
+                Cleanup::Failed
             }
         }
     }

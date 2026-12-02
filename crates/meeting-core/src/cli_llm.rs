@@ -1,5 +1,5 @@
 //! A coding CLI the person already has (Claude Code's `claude`, OpenAI's
-//! `codex`) as the language model: one headless call per request, run as a
+//! `codex`, `opencode`) as the language model: one headless call per request, run as a
 //! child process under the person's own login. Sokki never reads their
 //! credentials; the CLI signs in as it always does.
 //!
@@ -27,6 +27,9 @@ pub enum CliKind {
     Claude,
     /// OpenAI's Codex CLI (`codex exec`).
     Codex,
+    /// OpenCode (`opencode run`), signed in to whatever providers the
+    /// person set up there (Google, OpenAI, OpenCode Zen, …).
+    OpenCode,
 }
 
 impl CliKind {
@@ -35,6 +38,7 @@ impl CliKind {
         match self {
             CliKind::Claude => "claude",
             CliKind::Codex => "codex",
+            CliKind::OpenCode => "opencode",
         }
     }
 
@@ -43,6 +47,7 @@ impl CliKind {
         match self {
             CliKind::Claude => "Claude Code",
             CliKind::Codex => "Codex",
+            CliKind::OpenCode => "OpenCode",
         }
     }
 }
@@ -311,6 +316,41 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
             }
             cmd.arg("-");
         }
+        CliKind::OpenCode => {
+            // OpenCode reads its config from $XDG_CONFIG_HOME/opencode. Sokki
+            // points that at a config of its own: every tool denied, no MCP
+            // servers, plugins or instructions of the person's, and an agent
+            // whose prompt replaces OpenCode's. Sign-ins live in the data
+            // folder, which stays the person's. `--standalone`: a private
+            // server, not the person's background one with their config.
+            let xdg = scratch.join("xdg");
+            std::fs::create_dir_all(xdg.join("opencode"))?;
+            let mut model = req.model.trim().to_string();
+            if model.is_empty() {
+                model = opencode_default_model().unwrap_or_default();
+            }
+            let config = serde_json::json!({
+                "update": "disable",
+                "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
+                "agents": { "sokki": { "mode": "primary", "system": opencode_system(req) } },
+            });
+            std::fs::write(xdg.join("opencode/opencode.json"), config.to_string())?;
+            cmd.env("XDG_CONFIG_HOME", &xdg)
+                .env("OPENCODE_DISABLE_PROJECT_CONFIG", "1")
+                .env("OPENCODE_DISABLE_CLAUDE_CODE", "1")
+                .args([
+                    "run",
+                    "--standalone",
+                    "--agent",
+                    "sokki",
+                    "--format",
+                    "json",
+                    "--archived",
+                ]);
+            if !model.is_empty() {
+                cmd.args(["--model", &model]);
+            }
+        }
     }
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
@@ -329,11 +369,49 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
     Ok(cmd)
 }
 
+/// OpenCode's agent prompt: Sokki's, and the schema in words (`opencode
+/// run` has no schema option).
+fn opencode_system(req: &CliRequest) -> String {
+    match req.schema {
+        Some(schema) => format!(
+            "{}\n\nAnswer with one JSON object only, no other text and no code fence, that follows this JSON schema:\n{schema}",
+            req.system
+        ),
+        None => req.system.to_string(),
+    }
+}
+
+/// The model the person picked in their own OpenCode config, used when
+/// Sokki names none (its own config replaces theirs).
+fn opencode_default_model() -> Option<String> {
+    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let base = std::env::var_os("XDG_CONFIG_HOME")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home.join(".config"));
+    ["opencode.json", "opencode.jsonc", "config.json"]
+        .iter()
+        .find_map(|f| std::fs::read_to_string(base.join("opencode").join(f)).ok())
+        .and_then(|t| {
+            // A line that starts with `"model":` is enough; JSONC comments
+            // make a full parse unreliable.
+            t.lines().find_map(|l| {
+                let l = l.trim();
+                let rest = l
+                    .strip_prefix("\"model\"")?
+                    .trim_start()
+                    .strip_prefix(':')?;
+                let v = rest.trim().trim_end_matches(',').trim();
+                serde_json::from_str::<String>(v).ok()
+            })
+        })
+        .filter(|m| !m.trim().is_empty())
+}
+
 /// What goes in on stdin. Codex has no separate system prompt in `exec`,
-/// so the instructions come first.
+/// so the instructions come first; OpenCode gets its in the agent.
 fn stdin_text(req: &CliRequest) -> String {
     match req.kind {
-        CliKind::Claude => req.prompt.to_string(),
+        CliKind::Claude | CliKind::OpenCode => req.prompt.to_string(),
         CliKind::Codex => format!(
             "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
             req.system, req.prompt
@@ -670,6 +748,7 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
     let parsed = match req.kind {
         CliKind::Claude => parse_claude(&out, req.schema.is_some()),
         CliKind::Codex => parse_codex(&out),
+        CliKind::OpenCode => parse_opencode(&out, req.schema.is_some()),
     };
     match parsed {
         Ok((text, model)) => {
@@ -693,7 +772,7 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
             let all = format!("{detail}\n{errtext}");
             let event = match req.kind {
                 CliKind::Claude => claude_limit(&out),
-                CliKind::Codex => None,
+                CliKind::Codex | CliKind::OpenCode => None,
             };
             let failure = if event.is_some() {
                 CliFailure::Limit
@@ -821,6 +900,45 @@ fn parse_codex(out: &str) -> std::result::Result<(String, String), String> {
     }
 }
 
+/// OpenCode's `run --format json`: one event per line; the answer is the
+/// `text` parts after the last `step_start`, an error is an `error` event.
+fn parse_opencode(out: &str, structured: bool) -> std::result::Result<(String, String), String> {
+    let mut answer = String::new();
+    for line in out.lines() {
+        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else {
+            continue;
+        };
+        match v["type"].as_str().unwrap_or_default() {
+            "step_start" => answer.clear(),
+            "text" => answer.push_str(v["part"]["text"].as_str().unwrap_or_default()),
+            "error" => {
+                let e = &v["error"];
+                let msg = e["message"]
+                    .as_str()
+                    .or_else(|| e["data"]["message"].as_str())
+                    .unwrap_or("error");
+                return Err(match e["type"].as_str().or_else(|| e["name"].as_str()) {
+                    Some(t) => format!("{t}: {msg}"),
+                    None => msg.to_string(),
+                });
+            }
+            _ => {}
+        }
+    }
+    let mut a = answer.trim();
+    if structured {
+        // A model without a schema option may still fence its JSON.
+        if let Some(inner) = a.strip_prefix("```") {
+            let inner = inner.trim_start_matches("json");
+            a = inner.trim().trim_end_matches("```").trim();
+        }
+    }
+    if a.is_empty() {
+        return Err(first_line(out));
+    }
+    Ok((a.to_string(), String::new()))
+}
+
 fn first_line(s: &str) -> String {
     s.lines()
         .find(|l| !l.trim().is_empty())
@@ -836,6 +954,8 @@ pub fn logged_in(kind: CliKind, binary: &Path) -> Option<bool> {
     match kind {
         CliKind::Claude => cmd.args(["auth", "status", "--json"]),
         CliKind::Codex => cmd.args(["login", "status"]),
+        // Many providers, each signed in its own way: no one answer.
+        CliKind::OpenCode => return None,
     };
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
@@ -871,6 +991,7 @@ pub fn logged_in(kind: CliKind, binary: &Path) -> Option<bool> {
             .and_then(|v| v["loggedIn"].as_bool())
             .or(Some(status.success())),
         CliKind::Codex => Some(status.success()),
+        CliKind::OpenCode => None,
     }
 }
 
@@ -1032,6 +1153,38 @@ mod tests {
             }
         }
         assert_eq!(limited_until(bin), None);
+    }
+
+    #[test]
+    fn opencode_events_give_the_last_steps_text_or_the_error() {
+        let ok = r#"{"type":"step_start","part":{}}
+{"type":"text","part":{"type":"text","text":"```json\n{\"a\":1}\n```"}}
+{"type":"step_finish","part":{"reason":"stop"}}"#;
+        assert_eq!(parse_opencode(ok, true).unwrap().0, r#"{"a":1}"#);
+        let bad = r#"{"type":"error","error":{"type":"provider.no-route","message":"Model unavailable: google/x"}}"#;
+        assert_eq!(
+            parse_opencode(bad, false).unwrap_err(),
+            "provider.no-route: Model unavailable: google/x"
+        );
+        assert!(parse_opencode("", false).is_err());
+    }
+
+    #[test]
+    fn a_missing_opencode_fails_cleanly() {
+        let e = run(&CliRequest {
+            kind: CliKind::OpenCode,
+            binary: Path::new("/nonexistent/opencode"),
+            model: "google/gemini-4-neon",
+            system: "s",
+            prompt: "p",
+            schema: None,
+            timeout: Duration::from_secs(5),
+            background: false,
+        })
+        .unwrap_err();
+        let c = e.downcast_ref::<CliError>().unwrap();
+        assert_eq!(c.failure, CliFailure::Missing);
+        assert_eq!(c.kind, CliKind::OpenCode);
     }
 
     #[test]

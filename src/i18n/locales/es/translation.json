@@ -1092,6 +1092,8 @@
     "transcribing": "Transcribiendo...",
     "processing": "Procesando...",
     "loadingModel": "Cargando modelo...",
+    "discard": "Descartar grabación",
+    "skipProcessing": "Insertar sin procesar",
     "wordOffer": "¿Añadir <b>{{word}}</b> al Vocabulario?",
     "wordAdded": "<b>{{word}}</b> está en el Vocabulario",
     "wordKept": "<b>{{word}}</b> se queda, ahora en el Vocabulario",
@@ -1910,7 +1912,8 @@
       "task": "Tarea"
     },
     "pointer": "encontrado por sus palabras",
-    "pointerTip": "Sokki encontró este pasaje comparando las palabras de la decisión. Revísalo antes de fiarte de él."
+    "pointerTip": "Sokki encontró este pasaje comparando las palabras de la decisión. Revísalo antes de fiarte de él.",
+    "filters": "Filtros"
   },
   "coach": {
     "title": "Coach",

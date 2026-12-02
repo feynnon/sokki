@@ -72,6 +72,26 @@ Codex 0.172.0:
 | `--model …` | empty: Codex's built-in default |
 | `--output-schema <file>` | the summary's schema |
 
+OpenCode 2.4.1 (added 1 Dec 2026, provider id `opencode_cli`, no row in the settings window yet;
+Robin asked for it for the context sentences of search by meaning, with Gemini):
+
+| Flag or setting | Why |
+|---|---|
+| `run --format json` | events as JSON lines (`step_start`, `text`, `step_finish`, `error`); the answer is the `text` parts after the last `step_start` |
+| `XDG_CONFIG_HOME=<scratch>/xdg` with Sokki's own `opencode/opencode.json` | the person's config (plugins, MCP servers, instructions, agents) is never read; sign-ins live in the data folder and stay the person's |
+| `"permissions": [{"action":"*","resource":"*","effect":"deny"}]` | every tool denied ([permissions](https://opencode.ai/docs/permissions/): "configured `deny` rules always remain enforced") |
+| agent `sokki` with `system` = Sokki's prompt, `--agent sokki` | "A non-empty value replaces the provider's base prompt" ([agents](https://opencode.ai/docs/agents/)); measured: 371 prompt tokens instead of ~20,000 with OpenCode's own agent |
+| `--standalone` | a private server, not the person's background one, which runs with their config |
+| `OPENCODE_DISABLE_PROJECT_CONFIG=1`, `OPENCODE_DISABLE_CLAUDE_CODE=1` | no `AGENTS.md`, `CLAUDE.md` or `.claude` skills ([instructions](https://opencode.ai/docs/instructions/)) |
+| `--archived` | the run stays out of the person's session list |
+| `--model provider/model` | empty: the `"model"` line of the person's own config |
+| no schema option | the schema goes into the agent prompt in words; a fenced answer is unwrapped |
+
+A missing sign-in shows as `{"type":"error","error":{"type":"provider.no-route","message":"Model
+unavailable: …"}}` with exit code 0; Sokki reads it as a failure. `logged_in` answers "unknown"
+for OpenCode (many providers, each signed in its own way). Cost: OpenCode bills the provider's API
+(Google: pay per token), not a subscription.
+
 Both: Sokki removes the `CLAUDECODE` / `CLAUDE_CODE_*` variables a Claude Code session sets (so a
 Sokki started from a terminal inside Claude Code doesn't start a child session of it), and builds
 `PATH` from the CLI's own folder first (Homebrew's `codex` is a Node script and needs the `node`

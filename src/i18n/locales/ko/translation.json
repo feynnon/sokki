@@ -1092,6 +1092,8 @@
     "transcribing": "텍스트로 변환 중...",
     "processing": "처리 중...",
     "loadingModel": "모델 로딩 중...",
+    "discard": "녹음 취소",
+    "skipProcessing": "처리 없이 삽입",
     "wordOffer": "<b>{{word}}</b>을(를) 어휘에 추가할까요?",
     "wordAdded": "<b>{{word}}</b>이(가) 어휘에 있습니다",
     "wordKept": "<b>{{word}}</b> 그대로 두고 어휘에 추가함",
@@ -1910,7 +1912,8 @@
       "task": "할 일"
     },
     "pointer": "단어로 찾음",
-    "pointerTip": "Sokki가 결정의 단어를 맞춰 이 구절을 찾았습니다. 믿기 전에 확인하세요."
+    "pointerTip": "Sokki가 결정의 단어를 맞춰 이 구절을 찾았습니다. 믿기 전에 확인하세요.",
+    "filters": "필터"
   },
   "coach": {
     "title": "코치",

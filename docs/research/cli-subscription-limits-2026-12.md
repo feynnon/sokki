@@ -70,9 +70,12 @@ was hit on this Mac; the first one will log "usage limit: resting until".
   18:00 schreibt Gemma auf diesem Mac." with "Jetzt versuchen" (same warning
   box as "abgemeldet").
 
-**Not built, open:** falling back to the other signed-in CLI instead of
-Gemma (sends the transcript to a second vendor; Robin decides, board card);
-a hook event for the limit; keeping the rest across restarts.
+**Decided (Robin, 2 Dec 2026):** a full subscription falls back to Gemma,
+not to the other signed-in CLI. Dropped: "the other subscription first,
+then Gemma", because it sends the transcript to a second vendor the person
+never picked for this.
+
+**Not built, open:** a hook event for the limit; keeping the rest across restarts.
 
 ## Tests
 

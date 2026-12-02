@@ -44,10 +44,13 @@ quit_app
 echo "== made-up data in $DATA"
 rm -rf "$DATA"
 mkdir -p "$DATA"
+# A fake Claude Code as the language model (scripts/fake-llm-cli): it writes the context sentences
+# for search by meaning ("Testkontext <n>: …") without a model or tokens.
+mkdir -p "$S/cli" && cp "$W/scripts/fake-llm-cli" "$S/cli/claude" && chmod +x "$S/cli/claude"
 (cd "$W/crates/sokki-index" && CARGO_TARGET_DIR="$W/target/cli" cargo run -q --example make_fixture --features fixtures -- "$DATA")
 # The app's settings: the installed Sokki's, minus everything that reaches outside it (as test-dictation.sh),
 # plus agent access and a notes folder inside the test data.
-jq --arg notes "$DATA/notes" '.settings.onboarding_completed = true
+jq --arg notes "$DATA/notes" --arg cli "$S/cli/claude" '.settings.onboarding_completed = true
   | .settings.dictation_cleanup_enabled = false
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
@@ -60,6 +63,8 @@ jq --arg notes "$DATA/notes" '.settings.onboarding_completed = true
   | .settings.meetings.mail_notes_auto = false
   | .settings.meetings.slack_post_huddles = false
   | .settings.meetings.user_name = "Ich"
+  | .settings.meetings.llm_provider = "claude_cli"
+  | .settings.meetings.cli_path = $cli
   | .settings.meetings.notes_dir = $notes' "$REAL" > "$DATA/settings_store.json"
 say -v Anna -o "$S/dict.aiff" "Bitte die Reisekostenabrechnung bis Donnerstag an die Buchhaltung schicken."
 afconvert -f WAVE -d LEI16@16000 -c 1 "$S/dict.aiff" "$S/dict.wav"
@@ -151,6 +156,21 @@ check "a question in other words finds the contract meeting first" 'echo "$mn" |
 check "every window has a vector" 'echo "$mn" | grep -qE "([1-9][0-9]*) of \1 windows with a vector"'
 mm=$(echo "$mn" | grep -o "(max [0-9.]* ms)" | grep -o "[0-9.]*")
 check "search by meaning under 100 ms, question vector included (max ${mm:-?} ms)" '[[ -n "$mm" ]] && awk -v m="$mm" "BEGIN{exit !(m < 100)}"'
+
+echo "== context sentences by the person's CLI (fake Claude Code), windows embedded again"
+q() { sqlite3 -readonly "$DATA/index.sqlite" "$1" 2>/dev/null; }
+for _ in $(seq 1 240); do
+  open=$(q "SELECT count(*) FROM windows w JOIN sources s ON s.id = w.source_id WHERE s.kind = 'meeting' AND w.context IS NULL")
+  novec=$(q "SELECT count(*) FROM windows w WHERE NOT EXISTS (SELECT 1 FROM vectors v WHERE v.hash = w.hash)")
+  [[ "$open" == 0 && "$novec" == 0 ]] && break; sleep 0.5
+done
+nctx=$(q "SELECT count(*) FROM windows WHERE context LIKE 'Testkontext %'")
+nmw=$(q "SELECT count(*) FROM windows w JOIN sources s ON s.id = w.source_id WHERE s.kind = 'meeting'")
+echo "  $(tail -c +"$FROM" "$LOG" | grep "wrote context for" | tail -1 | sed 's/^.*Search by meaning/Search by meaning/')"
+check "every meeting window got its sentence ($nctx of $nmw)" '[[ -n "$nctx" && "$nctx" -gt 0 && "$nctx" == "$nmw" ]]'
+check "and every window has its vector again (${novec:-?} without)" '[[ "$novec" == 0 ]]'
+check "dictations got no sentence" '[[ "$(q "SELECT count(*) FROM windows w JOIN sources s ON s.id = w.source_id WHERE s.kind <> '"'"'meeting'"'"' AND w.context IS NOT NULL")" == 0 ]]'
+check "the sentences came from sonnet" 'grep -q "claude -p .*--model sonnet" "$S/cli/calls.log"'
 
 echo "== quit"
 kill "$EVENTS" 2>/dev/null

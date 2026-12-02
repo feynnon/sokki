@@ -1092,6 +1092,8 @@
     "transcribing": "Přepisuji...",
     "processing": "Zpracovávám...",
     "loadingModel": "Načítání modelu...",
+    "discard": "Zahodit nahrávku",
+    "skipProcessing": "Vložit bez zpracování",
     "wordOffer": "Přidat <b>{{word}}</b> do slovníku?",
     "wordAdded": "<b>{{word}}</b> je ve slovníku",
     "wordKept": "<b>{{word}}</b> zůstává, teď ve slovníku",
@@ -1910,7 +1912,8 @@
       "task": "Úkol"
     },
     "pointer": "nalezeno podle slov",
-    "pointerTip": "Sokki našel tento úryvek podle slov rozhodnutí. Než se na něj spolehnete, zkontrolujte ho."
+    "pointerTip": "Sokki našel tento úryvek podle slov rozhodnutí. Než se na něj spolehnete, zkontrolujte ho.",
+    "filters": "Filtry"
   },
   "coach": {
     "title": "Kouč",

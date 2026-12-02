@@ -1092,6 +1092,8 @@
     "transcribing": "正在轉錄...",
     "processing": "處理中...",
     "loadingModel": "正在載入模型...",
+    "discard": "捨棄錄音",
+    "skipProcessing": "略過處理，直接插入",
     "wordOffer": "要將 <b>{{word}}</b> 加入詞彙表嗎？",
     "wordAdded": "<b>{{word}}</b> 已在詞彙表中",
     "wordKept": "<b>{{word}}</b> 已保留，現已在詞彙表中",
@@ -1910,7 +1912,8 @@
       "task": "任務"
     },
     "pointer": "依詞語找到",
-    "pointerTip": "Sokki 透過比對決定中的詞語找到了這個片段。依賴它之前請先核對。"
+    "pointerTip": "Sokki 透過比對決定中的詞語找到了這個片段。依賴它之前請先核對。",
+    "filters": "篩選"
   },
   "coach": {
     "title": "教練",

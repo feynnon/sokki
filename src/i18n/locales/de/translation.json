@@ -1092,6 +1092,8 @@
     "transcribing": "Transkribiere...",
     "processing": "Verarbeite...",
     "loadingModel": "Modell wird geladen...",
+    "discard": "Aufnahme verwerfen",
+    "skipProcessing": "Ohne Aufbereitung einfügen",
     "wordOffer": "<b>{{word}}</b> ins Wörterbuch?",
     "wordAdded": "<b>{{word}}</b> im Wörterbuch",
     "wordKept": "<b>{{word}}</b> bleibt so, im Wörterbuch",
@@ -1910,7 +1912,8 @@
       "task": "Aufgabe"
     },
     "pointer": "über die Wörter gefunden",
-    "pointerTip": "Sokki hat diese Stelle über die Wörter der Entscheidung gefunden. Prüf sie, bevor du dich darauf verlässt."
+    "pointerTip": "Sokki hat diese Stelle über die Wörter der Entscheidung gefunden. Prüf sie, bevor du dich darauf verlässt.",
+    "filters": "Filter"
   },
   "coach": {
     "title": "Coach",

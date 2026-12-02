@@ -19,7 +19,7 @@
 //! [`crate::Index::delete_source`]): it was made from the person's words.
 
 use anyhow::Result;
-use rusqlite::params;
+use rusqlite::{params, OptionalExtension};
 use std::collections::HashMap;
 use std::sync::Mutex;
 
@@ -341,6 +341,50 @@ pub fn store(ix: &Index, model: &str, items: &[(String, Vec<f32>)]) -> Result<()
     bump(ix)
 }
 
+/// A meeting whose windows have no context sentence yet ([`needs_context`]).
+#[derive(Debug, Clone)]
+pub struct NeedsContext {
+    pub source_id: String,
+    /// "title · date", for the model's prompt.
+    pub heading: String,
+    /// Every window of the meeting in order: id and text.
+    pub windows: Vec<(i64, String)>,
+}
+
+/// The newest meeting with a window nobody wrote a context sentence for
+/// yet (`context IS NULL`; an empty sentence counts as written), with all
+/// its windows. Only meeting transcripts: that is what the sentences were
+/// measured on (`docs/research/ask-meetings-eval-2026-11.md`), and a
+/// dictation or note line would cost one model call each.
+pub fn needs_context(ix: &Index) -> Result<Option<NeedsContext>> {
+    let found: Option<(String, Option<String>, Option<String>)> = ix
+        .conn
+        .query_row(
+            "SELECT s.id, s.title, s.started_at FROM sources s
+             WHERE s.kind = 'meeting'
+               AND EXISTS (SELECT 1 FROM windows w WHERE w.source_id = s.id AND w.context IS NULL)
+             ORDER BY s.started_ms DESC LIMIT 1",
+            [],
+            |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
+        )
+        .optional()?;
+    let Some((source_id, title, started)) = found else {
+        return Ok(None);
+    };
+    let mut st = ix
+        .conn
+        .prepare("SELECT id, text FROM windows WHERE source_id=?1 ORDER BY ord")?;
+    let windows = st
+        .query_map(params![source_id], |r| Ok((r.get(0)?, r.get(1)?)))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    let date: String = started.unwrap_or_default().chars().take(10).collect();
+    Ok(Some(NeedsContext {
+        heading: format!("{} · {}", title.unwrap_or_default(), date),
+        source_id,
+        windows,
+    }))
+}
+
 /// Sets the sentence a language model wrote about a window; its vector is
 /// made again (the hash changes).
 pub fn set_context(ix: &Index, window_id: i64, context: &str) -> Result<()> {
@@ -577,6 +621,47 @@ mod tests {
             .query_row("SELECT count(*) FROM vectors", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 0);
+    }
+
+    #[test]
+    fn needs_context_gives_the_newest_meeting_until_every_window_has_one() {
+        let ix = Index::in_memory().unwrap();
+        ix.conn
+            .execute_batch(
+                "INSERT INTO sources(id, kind, ref, title, started_at, started_ms, fingerprint, indexed_ms) VALUES
+                   ('m:old', 'meeting', 'old', 'Alt', '2026-11-01T10:00:00+01:00', 1, 'x', 1),
+                   ('m:new', 'meeting', 'new', 'Neu', '2026-11-20T10:00:00+01:00', 2, 'x', 1),
+                   ('d:1', 'dictation', '1', NULL, '2026-11-21T10:00:00+01:00', 3, 'x', 1);
+                 INSERT INTO segments(id, source_id, ord, section, speaker, text) VALUES
+                   (1, 'm:old', 0, 'transcript', 'Lena', 'Der Vertrag endet im März.'),
+                   (2, 'm:new', 0, 'transcript', 'Ben', 'Wir kündigen ihn.'),
+                   (3, 'd:1', 0, 'transcript', NULL, 'Einkaufen gehen.');",
+            )
+            .unwrap();
+        refresh(&ix).unwrap();
+        let n = needs_context(&ix).unwrap().unwrap();
+        assert_eq!(n.source_id, "m:new");
+        assert_eq!(n.heading, "Neu · 2026-11-20");
+        assert_eq!(n.windows.len(), 1);
+        let before = pending(&ix, "t", 10).unwrap();
+        store(&ix, "t", &[(before[0].hash.clone(), vec![1.0, 0.0])]).unwrap();
+        set_context(&ix, n.windows[0].0, "Ben will den Vertrag kündigen.").unwrap();
+        // The sentence goes into the embedded text, so the window is embedded again.
+        let again = pending(&ix, "t", 10).unwrap();
+        assert!(again
+            .iter()
+            .any(|p| p.doc.ends_with("\nBen will den Vertrag kündigen.")));
+        // An empty sentence counts as done; dictations never need one.
+        let old = needs_context(&ix).unwrap().unwrap();
+        assert_eq!(old.source_id, "m:old");
+        set_context(&ix, old.windows[0].0, "").unwrap();
+        assert!(needs_context(&ix).unwrap().is_none());
+        // A meeting cut again keeps its sentences.
+        ix.conn
+            .execute("UPDATE sources SET indexed_ms = 99 WHERE id = 'm:new'", [])
+            .unwrap();
+        refresh(&ix).unwrap();
+        assert!(needs_context(&ix).unwrap().is_none());
     }
 
     #[test]

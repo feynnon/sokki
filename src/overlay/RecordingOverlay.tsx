@@ -397,10 +397,14 @@ const RecordingOverlay: React.FC = () => {
     </div>
   );
 
-  const cancelBtn = (
+  // While recording the X discards; once the recording has stopped it only
+  // skips the processing, and the text goes in as transcribed (Robin,
+  // 2.12.2026). The backend decides (`skip_processing`); the label says it.
+  const cancelBtn = (working: boolean) => (
     <button
       className="sx"
-      aria-label="cancel"
+      aria-label={working ? t("overlay.skipProcessing") : t("overlay.discard")}
+      title={working ? t("overlay.skipProcessing") : t("overlay.discard")}
       onClick={() => commands.cancelOperation()}
     >
       <svg viewBox="0 0 16 16" aria-hidden="true">
@@ -424,7 +428,7 @@ const RecordingOverlay: React.FC = () => {
       {waveform}
       <div className="sbase-r">
         {showTimer && <span className="stimer">{fmtTime(elapsed)}</span>}
-        {showCancel && cancelBtn}
+        {showCancel && cancelBtn(false)}
       </div>
     </div>
   );
@@ -437,7 +441,7 @@ const RecordingOverlay: React.FC = () => {
         <span className="sspinner" />
       </div>
       <span className="swork-label">{label}</span>
-      <div className="sbase-r">{showCancel && cancelBtn}</div>
+      <div className="sbase-r">{showCancel && cancelBtn(true)}</div>
     </div>
   );
 

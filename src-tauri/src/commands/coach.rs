@@ -28,6 +28,8 @@ fn sends_to(provider: &str) -> Option<String> {
         "anthropic" | "claude_cli" => "Anthropic",
         "openai" | "codex_cli" => "OpenAI",
         "openrouter" => "OpenRouter",
+        // Whichever provider the person signed in to in OpenCode.
+        "opencode_cli" => "OpenCode",
         _ => return None,
     };
     Some(name.to_string())

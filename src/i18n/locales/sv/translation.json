@@ -1092,6 +1092,8 @@
     "transcribing": "Transkriberar...",
     "processing": "Bearbetar...",
     "loadingModel": "Laddar modell...",
+    "discard": "Kasta inspelningen",
+    "skipProcessing": "Infoga utan bearbetning",
     "wordOffer": "Lägg till <b>{{word}}</b> i Ordförråd?",
     "wordAdded": "<b>{{word}}</b> finns i Ordförråd",
     "wordKept": "<b>{{word}}</b> står kvar, nu i Ordförråd",
@@ -1910,7 +1912,8 @@
       "task": "Uppgift"
     },
     "pointer": "hittat via orden",
-    "pointerTip": "Sokki hittade det här avsnittet genom att matcha orden i beslutet. Kontrollera det innan du litar på det."
+    "pointerTip": "Sokki hittade det här avsnittet genom att matcha orden i beslutet. Kontrollera det innan du litar på det.",
+    "filters": "Filter"
   },
   "coach": {
     "title": "Coach",

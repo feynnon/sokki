@@ -1092,6 +1092,8 @@
     "transcribing": "Transkrypcja...",
     "processing": "Przetwarzanie...",
     "loadingModel": "Wczytywanie modelu...",
+    "discard": "Odrzuć nagranie",
+    "skipProcessing": "Wstaw bez przetwarzania",
     "wordOffer": "Dodać <b>{{word}}</b> do Słownictwa?",
     "wordAdded": "<b>{{word}}</b> jest w Słownictwie",
     "wordKept": "<b>{{word}}</b> zostaje, teraz w Słownictwie",
@@ -1910,7 +1912,8 @@
       "task": "Zadanie"
     },
     "pointer": "znalezione po słowach",
-    "pointerTip": "Sokki znalazł ten fragment, dopasowując słowa decyzji. Sprawdź go, zanim na nim polegasz."
+    "pointerTip": "Sokki znalazł ten fragment, dopasowując słowa decyzji. Sprawdź go, zanim na nim polegasz.",
+    "filters": "Filtry"
   },
   "coach": {
     "title": "Coach",

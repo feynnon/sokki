@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Search } from "lucide-react";
+import { Search, SlidersHorizontal } from "lucide-react";
 import {
   commands,
   type Passage,
@@ -14,7 +14,6 @@ import { openMeetingAt } from "@/stores/meetingStore";
 import { openDictation } from "../history/HistorySettings";
 import { Page, PageHeader, Segmented } from "../sokki/parts";
 import { formatStamp } from "../meetings/MeetingDetails";
-import { PlayFrom } from "../meetings/PlayFrom";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 
 /** Search over meetings, own notes and dictations (card ask-meetings,
@@ -77,6 +76,7 @@ export const SearchPage: React.FC = () => {
   const [thread, setThread] = useState<Thread | null>(null);
   const [sel, setSel] = useState(0);
   const [failed, setFailed] = useState(false);
+  const [showFilters, setShowFilters] = useState(false);
   const field = useRef<HTMLInputElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const seq = useRef(0);
@@ -144,7 +144,13 @@ export const SearchPage: React.FC = () => {
     }
   }, [q, kind, range, person, tab]);
 
-  const list = tab === "passages" ? (result?.passages ?? []) : [];
+  // Passages of one meeting stay together, in the order their meeting
+  // first comes up, so ↑ ↓ walk the list as it is drawn.
+  const list = useMemo(
+    () => (tab === "passages" ? bySource(result?.passages ?? []) : []),
+    [tab, result],
+  );
+  const filtered = kind !== "all" || range !== "all" || person !== "";
   const steps = tab === "thread" ? (thread?.steps ?? []) : [];
   const count = tab === "passages" ? list.length : steps.length;
 
@@ -188,10 +194,7 @@ export const SearchPage: React.FC = () => {
   return (
     <div ref={root} data-search-page className="w-full">
       <Page>
-        <PageHeader
-          title={t("search.title")}
-          description={t("search.description")}
-        >
+        <PageHeader title={t("search.title")}>
           <div className="shrink-0 pt-1">
             <Segmented<Tab>
               label={t("search.view")}
@@ -219,41 +222,54 @@ export const SearchPage: React.FC = () => {
               className="flex-1 min-w-0 bg-transparent text-[16px] text-text placeholder:text-ink-3 focus:outline-none select-text"
             />
             {query && <Kbd>{keys.esc}</Kbd>}
+            <button
+              type="button"
+              data-search-filters
+              aria-label={t("search.filters")}
+              title={t("search.filters")}
+              aria-pressed={showFilters}
+              onClick={() => setShowFilters((x) => !x)}
+              className={`shrink-0 p-1 rounded-md cursor-pointer ${filtered || showFilters ? "text-text bg-line" : "text-ink-3 hover:text-text"}`}
+            >
+              <SlidersHorizontal width={15} height={15} />
+            </button>
           </label>
-          <div
-            className="flex flex-wrap items-center gap-2"
-            style={{ "--vb-control-w": "140px" } as React.CSSProperties}
-          >
-            {tab === "passages" && (
-              <Segmented<Kind>
-                label={t("search.kind")}
-                value={kind}
-                onChange={setKind}
-                options={[
-                  { value: "all", label: t("search.kinds.all") },
-                  { value: "meeting", label: t("search.kinds.meeting") },
-                  { value: "notes", label: t("search.kinds.notes") },
-                  { value: "dictation", label: t("search.kinds.dictation") },
-                ]}
-              />
-            )}
-            <Dropdown
-              tone="neutral"
-              selectedValue={range}
-              onSelect={(v) => setRange(v as Range)}
-              options={(["all", "week", "month", "year"] as Range[]).map(
-                (r) => ({ value: r, label: t(`search.range.${r}`) }),
+          {showFilters && (
+            <div
+              className="flex flex-wrap items-center gap-2"
+              style={{ "--vb-control-w": "140px" } as React.CSSProperties}
+            >
+              {tab === "passages" && (
+                <Segmented<Kind>
+                  label={t("search.kind")}
+                  value={kind}
+                  onChange={setKind}
+                  options={[
+                    { value: "all", label: t("search.kinds.all") },
+                    { value: "meeting", label: t("search.kinds.meeting") },
+                    { value: "notes", label: t("search.kinds.notes") },
+                    { value: "dictation", label: t("search.kinds.dictation") },
+                  ]}
+                />
               )}
-            />
-            {people.length > 0 && (
               <Dropdown
                 tone="neutral"
-                selectedValue={person}
-                onSelect={setPerson}
-                options={personOptions}
+                selectedValue={range}
+                onSelect={(v) => setRange(v as Range)}
+                options={(["all", "week", "month", "year"] as Range[]).map(
+                  (r) => ({ value: r, label: t(`search.range.${r}`) }),
+                )}
               />
-            )}
-          </div>
+              {people.length > 0 && (
+                <Dropdown
+                  tone="neutral"
+                  selectedValue={person}
+                  onSelect={setPerson}
+                  options={personOptions}
+                />
+              )}
+            </div>
+          )}
         </div>
         {q.length < 2 ? (
           <Intro />
@@ -263,6 +279,7 @@ export const SearchPage: React.FC = () => {
           result && (
             <PassageList
               result={result}
+              list={list}
               sel={sel}
               onHover={setSel}
               onRelax={(what) => {
@@ -274,19 +291,6 @@ export const SearchPage: React.FC = () => {
           )
         ) : (
           thread && <ThreadView thread={thread} sel={sel} onHover={setSel} />
-        )}
-        {count > 0 && (
-          <div className="flex gap-4 text-[12px] text-ink-3">
-            <span className="flex items-center gap-1.5">
-              <Kbd>{keys.enter}</Kbd>
-              {t("search.openHint")}
-            </span>
-            <span className="flex items-center gap-1.5">
-              <Kbd>↑</Kbd>
-              <Kbd>↓</Kbd>
-              {t("search.moveHint")}
-            </span>
-          </div>
         )}
       </Page>
     </div>
@@ -306,32 +310,102 @@ const Intro: React.FC = () => {
 
 const PassageList: React.FC<{
   result: Passages;
+  list: Passage[];
   sel: number;
   onHover: (i: number) => void;
   onRelax: (what: "person" | "date" | "kind") => void;
-}> = ({ result, sel, onHover, onRelax }) => {
+}> = ({ result, list, sel, onHover, onRelax }) => {
   const { t } = useTranslation();
-  if (!result.passages.length)
-    return <NoHits hint={result.hint} onRelax={onRelax} />;
+  if (!list.length) return <NoHits hint={result.hint} onRelax={onRelax} />;
   return (
     <div className="flex flex-col gap-2.5">
       <p className="text-[12px] text-ink-3" data-search-count>
-        {result.total > result.passages.length
-          ? t("search.countMore", {
-              n: result.total,
-              shown: result.passages.length,
-            })
+        {result.total > list.length
+          ? t("search.countMore", { n: result.total, shown: list.length })
           : t("search.count", { count: result.total })}
       </p>
-      {result.passages.map((p, i) => (
-        <PassageCard
-          key={p.cite + i}
-          p={p}
-          index={i}
-          selected={i === sel}
-          onHover={() => onHover(i)}
-        />
-      ))}
+      <Grouped list={list} sel={sel} onHover={onHover} />
+    </div>
+  );
+};
+
+const sourceKey = (p: Passage) => `${p.kind}:${p.source_ref}`;
+
+/** Groups passages by meeting (or dictation), keeping the best first. */
+function bySource(list: Passage[]): Passage[] {
+  const order = new Map<string, number>();
+  list.forEach((p) => {
+    if (!order.has(sourceKey(p))) order.set(sourceKey(p), order.size);
+  });
+  return list
+    .map((p, i) => ({ p, i }))
+    .sort(
+      (a, b) =>
+        order.get(sourceKey(a.p))! - order.get(sourceKey(b.p))! || a.i - b.i,
+    )
+    .map((x) => x.p);
+}
+
+/** Robin picked this on 2.12.2026 ("zu noisy"; B with the filters
+ * hidden): one heading per meeting, its passages below with the minute on
+ * the left. No frames, no play button; a click opens the transcript there. */
+const Grouped: React.FC<{
+  list: Passage[];
+  sel: number;
+  onHover: (i: number) => void;
+}> = ({ list, sel, onHover }) => {
+  const name = useSourceName();
+  const day = useDay();
+  const { t } = useTranslation();
+  const groups: { key: string; items: [Passage, number][] }[] = [];
+  list.forEach((p, i) => {
+    const last = groups[groups.length - 1];
+    if (last?.key === sourceKey(p)) last.items.push([p, i]);
+    else groups.push({ key: sourceKey(p), items: [[p, i]] });
+  });
+  return (
+    <div className="flex flex-col gap-4">
+      {groups.map((g) => {
+        const first = g.items[0][0];
+        return (
+          <div key={g.key} className="flex flex-col" data-search-group>
+            <div className="flex items-baseline gap-2 pb-1 border-b border-line mb-1 min-w-0">
+              <span className="text-[13px] font-semibold truncate">
+                {name(first)}
+              </span>
+              <span className="text-[12px] text-ink-3 shrink-0">
+                {day(first)}
+              </span>
+            </div>
+            {g.items.map(([p, i]) => (
+              <div
+                key={p.cite + i}
+                data-hit={i}
+                data-cite={p.cite}
+                onMouseEnter={() => onHover(i)}
+                onClick={() => openPassage(p)}
+                className={`grid grid-cols-[48px_1fr] gap-3 rounded-lg px-2 py-1.5 -mx-2 cursor-pointer ${i === sel ? "bg-wash" : ""}`}
+              >
+                <span
+                  className="text-[12px] text-ink-3 tabular-nums pt-[3px]"
+                  title={p.approx_time ? t("search.approxTip") : undefined}
+                >
+                  {p.start_ms !== null && p.kind !== "dictation"
+                    ? (p.approx_time ? "~" : "") +
+                      formatStamp(p.start_ms / 1000)
+                    : ""}
+                </span>
+                <span className="text-[15px] leading-[22px]">
+                  {p.speaker && (
+                    <span className="text-ink-3">{p.speaker}: </span>
+                  )}
+                  <Quote p={p} className="text-text select-text" />
+                </span>
+              </div>
+            ))}
+          </div>
+        );
+      })}
     </div>
   );
 };
@@ -418,82 +492,6 @@ const Quote: React.FC<{ p: Passage; className?: string }> = ({
     )}
   </span>
 );
-
-const Context: React.FC<{ near: Passage["before"] }> = ({ near }) =>
-  near ? (
-    <p className="text-[13px] leading-[19px] text-ink-3 line-clamp-2">
-      {near.speaker && <span>{near.speaker}: </span>}
-      {near.text}
-    </p>
-  ) : null;
-
-const PassageCard: React.FC<{
-  p: Passage;
-  index: number;
-  selected: boolean;
-  onHover: () => void;
-}> = ({ p, index, selected, onHover }) => {
-  const { t } = useTranslation();
-  const keys = useKeyNames();
-  const day = useDay();
-  const name = useSourceName();
-  const at =
-    p.start_ms !== null && p.kind !== "dictation"
-      ? formatStamp(p.start_ms / 1000)
-      : null;
-  const meta = [day(p), at, p.speaker].filter(Boolean).join(" · ");
-  const canPlay = p.kind === "meeting" && p.has_audio && p.start_ms !== null;
-  return (
-    <div
-      data-hit={index}
-      data-cite={p.cite}
-      onMouseEnter={onHover}
-      onClick={(e) => {
-        // The buttons inside act on their own.
-        if ((e.target as HTMLElement).closest("button")) return;
-        openPassage(p);
-      }}
-      className={`flex flex-col gap-1.5 rounded-[10px] border px-3.5 py-3 cursor-pointer transition-colors ${
-        selected ? "border-logo-primary/50 bg-wash" : "border-line"
-      }`}
-    >
-      <div className="flex items-baseline gap-2 min-w-0">
-        <span className="text-[13px] font-semibold truncate">{name(p)}</span>
-        <span className="text-[12px] text-ink-3 truncate">{meta}</span>
-        {p.approx_time && (
-          <span
-            className="text-[11px] text-ink-3"
-            title={t("search.approxTip")}
-          >
-            {t("search.approx")}
-          </span>
-        )}
-        <span className="flex-1" />
-        {canPlay && (
-          <PlayFrom
-            meetingId={p.source_ref}
-            startS={p.start_ms! / 1000}
-            className="h-7 text-[12px] self-center shrink-0"
-          />
-        )}
-        <button
-          type="button"
-          onClick={() => openPassage(p)}
-          className="h-7 inline-flex items-center gap-1.5 rounded-lg bg-wash px-2.5 text-[12px] font-medium text-text hover:bg-line cursor-pointer self-center shrink-0 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-        >
-          {t("search.open")}
-          {selected && <Kbd>{keys.enter}</Kbd>}
-        </button>
-      </div>
-      <Context near={p.before} />
-      <Quote
-        p={p}
-        className="text-[15px] leading-[22px] text-text select-text"
-      />
-      <Context near={p.after} />
-    </div>
-  );
-};
 
 /** One topic across meetings, oldest first: where it came up, what was
  * decided, each with its passage. Roles come from the meeting's lists

@@ -153,6 +153,45 @@ Why:
 
 ---
 
+## 6. Decision (2 Dec 2026): Paddle
+
+Robin picked **Paddle** for the supporter licences ("ok, überzeugt, paddle it is").
+Ko-fi is dropped (Robin, 2 Dec 2026: "ko fi streichen"): Paddle already offers
+PayPal, so one checkout is enough. Prices are re-examined from scratch in
+`supporter-pricing-2026-12.md`.
+
+### Why Stripe itself doesn't cover tax and invoicing (task: answer Robin's "Stripe is huge, how can it not do this?")
+
+- Stripe's default role is **payment processor / payment facilitator**: it moves
+  money for the seller. The business stays the seller ("merchant of record"),
+  so tax, invoices, consumer law and dispute losses stay with the business.
+  Stripe: "By default, you remain the sole Merchant of Record on all your Stripe
+  activities." That's a deliberate model: Stripe's large customers want to be
+  the seller themselves (own customer relationship, own tax setup, lower fee).
+- Being the merchant of record means legally reselling every sale: registering
+  for VAT/sales tax in many countries, carrying fraud and chargeback losses, and
+  answering to consumer-protection law. That's a different, riskier business with
+  higher fees (Paddle/Polar charge ~5 % for it), which Stripe only entered recently.
+- Stripe did enter it: it bought **Lemon Squeezy** (a merchant of record that ran
+  on Stripe) in July 2024, and offers it as **Stripe Managed Payments** (merchant of
+  record = Stripe; customers see "sold through Link"). Lemon Squeezy is being
+  wound down and its users moved there.
+- Managed Payments payment methods (docs read 2 Dec 2026): cards, Apple Pay,
+  Google Pay, Link, plus country-limited ones (Klarna, Bancontact, …). **No PayPal.**
+  Germany is an eligible seller location; access goes through Stripe's
+  qualification review; digital products only.
+- So for Sokki: Stripe's merchant-of-record product exists but lacks PayPal,
+  Robin's own default way to pay. Paddle has it. That, plus Paddle's 14 years as
+  a merchant of record, decided it.
+
+Sources (2 Dec 2026):
+- https://docs.stripe.com/managed-payments
+- https://docs.stripe.com/payments/managed-payments/how-it-works
+- https://docs.stripe.com/payments/managed-payments/eligibility
+- https://stripe.com/resources/more/merchant-of-record-vs-payment-facilitator
+- https://techcrunch.com/2024/07/26/stripe-acquires-payment-processing-startup-lemon-squeezy/
+- https://www.lemonsqueezy.com/blog/2026-update
+
 ## Sources
 
 1. Polar — Payment methods (confirms Apple Pay, Google Pay, Link, local EU methods; "PayPal is the most common request. There's no timeline to share."): https://polar.sh/docs/features/checkout/payment-methods

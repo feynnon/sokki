@@ -62,6 +62,21 @@ Found by the test app (fixed in 4f825afe): a decision with no time (its
 turn not found) sorted as minute 0 and opened its meeting's thread before
 the first mention; it now closes it.
 
+## Calmer results (2 Dec 2026)
+
+Robin, on the built page before release: "zu noisy, rein visuell. Ich will
+mir die Stellen gar nicht anhören, nur den Text finden." Four versions, all
+without "Ab … anhören", frames, the line under the title and the key hints:
+A the sentence with its source below, filters behind a button; B grouped by
+meeting with the minute on the left; C the sentence with the one before and
+after, no frame; D a list with a reading pane. Robin picked B with A's
+hidden filters. Dropped: A's flat list (the meeting repeats on every row),
+C (the sentences before and after were the noise), D (two columns for what
+one list does). That also drops the sentence before and after from
+Trullemans 2018 below: Robin finds by text alone and opens the transcript
+for the context. A click or ↩ opens the transcript at the passage; the
+filter button lights up while a filter is set.
+
 ## Sources
 
 - Vemuri 2004: narrowing by time helped people find half-remembered

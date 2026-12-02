@@ -238,3 +238,46 @@ is done except the Gemma-written context (running) and two items that need new q
   per window, int8 vectors, dense only for "ask". Dev answer@5 93.5 %, test 95.7 % (Claude-written sentences).
   Gemma-written sentences: first try wrote English for German windows and broke its JSON in 1 of 4 calls
   (22-minute meeting: 34 of 47 windows, 180 s); prompt fixed (German, plain lines), re-run queued.
+
+## Shipped, and the context sentence written by Gemma (1 Dec 2026)
+
+**Shipped in 0.2.87** (6ae4cefe, merged as 3a2c826e): 600-character windows with the context line, EmbeddingGemma-300M
+int8 vectors (`crates/sokki-index/src/windows.rs`, `crates/sokki-engine/src/embed.rs`, `src-tauri/src/meaning_index.rs`),
+words merged in at 0.3 (RRF). Run through the shipped code on the real meetings (`crates/sokki/examples/meaning_eval.rs`,
+question as typed, 45 s window scoring): R@10 42 % (words) → 90 %; per search 47 ms median, 68 ms p90 including the
+question's vector, measured while a release build ran. On Robin's Mac after the update: model download 25 s, 1,952
+windows embedded in 38.5 s, ~420 MB RSS, stopped after 10 min idle. Test app (test-cli): 18–26 ms per search.
+
+**Gemma 4 E4B writing the context sentence** (on-device, Sokki's flags, plain "[n] sentence" lines, 6 windows per
+call with the 3 before as reference; JSON output broke in 1 of 4 calls and the first prompt wrote English for German
+windows): 1,887 of 1,888 windows, 1.1 s per window, ~2.6 min per hour of meeting, peak 5.5 GB.
+
+| EmbeddingGemma int8, dense only | answer@5 dev | answer@5 test | nDCG@10 dev | nDCG@10 test |
+|---|---|---|---|---|
+| no context sentence (shipped, apart from the words list) | 80.5 % | 91.5 % | 0.62 | 0.64 |
+| context sentence by Gemma 4 E4B | 89.6 % | 85.1 % | 0.65 | 0.68 |
+| context sentence by Claude Sonnet | 93.5 % | 95.7 % | 0.70 | 0.73 |
+
+Gemma's sentences bring about half of Claude's gain on dev (+7 questions) but lose 3 on test; by the loop's rule
+(no test loss of ≥ 2 questions) they are not shipped yet. Its sentences are vaguer and sometimes wrong ("inzusparen"
+for "in-housen"). To try: a better prompt (one window at a time with the turn before and after), or the sentence only
+for windows that name nobody and nothing.
+
+## Context sentence by the person's CLI (1 Dec 2026)
+
+Task (Robin, 1 Dec): write the context sentence with the coding CLI the person already uses as Sokki's language model,
+a fast model per CLI, and never with only on-device models. Shipped in `crates/sokki-engine/src/window_context.rs`:
+40 windows per call, the shipped prompt and JSON schema, each CLI run headless as for summaries. Same set and
+sample as above (45 meetings, 1,888 windows; EmbeddingGemma int8, dense only), all calls one at a time.
+
+| CLI, model | sentences | CLI time per meeting hour | answer@5 dev | answer@5 test | nDCG@10 dev | nDCG@10 test |
+|---|---|---|---|---|---|---|
+| none (shipped before) | – | – | 80.5 % | 91.5 % | 0.61 | 0.63 |
+| Claude Code, `sonnet` | 1,856 | 98 s | 89.6 % | 100.0 % | 0.69 | 0.76 |
+| Codex, `gpt-6-luna` | 1,888 | 313 s | 89.6 % | 95.7 % | 0.69 | 0.73 |
+| OpenCode, `google/gemini-4-neon` | 1,888 | 433 s | 89.6 % | 97.9 % | 0.70 | 0.75 |
+
+All three gain on dev (+7 questions) and lose nothing on test, so all three ship. Sonnet is the fastest by 3–4×.
+A full archive of ~13 meeting hours costs Sonnet ~22 min of CLI time in ~50 calls. The earlier "Claude Sonnet" row
+(93.5 % dev) used a per-meeting prompt from the lab; the shipped batch prompt gives 2 dev questions less, 2 test more.
+Script: `scripts/ask-eval/search_lab2.py gen-cli <tag> <kind> <model> all`, then `fill`/`eval` with `gen=ctx-<tag>`.

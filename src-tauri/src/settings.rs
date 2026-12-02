@@ -709,8 +709,9 @@ pub struct MeetingSettings {
     /// provider gets the transcript; its API key is the one stored for
     /// that provider under `post_process_api_keys`. Or a coding CLI the
     /// person already has, signed in to their own subscription:
-    /// "claude_cli" (Claude Code) or "codex_cli" (OpenAI Codex). The
-    /// transcript then goes to Anthropic or OpenAI under their account; if
+    /// "claude_cli" (Claude Code), "codex_cli" (OpenAI Codex) or
+    /// "opencode_cli" (OpenCode; no row in the settings window yet). The
+    /// transcript then goes to that vendor under their account; if
     /// the CLI fails, the built-in model takes over and a notice says so
     /// (`sokki_engine::llm::run_job`). Summaries, titles and answers use
     /// it; dictation cleanup and word learning never do.

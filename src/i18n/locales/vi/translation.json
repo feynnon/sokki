@@ -1092,6 +1092,8 @@
     "transcribing": "Đang chuyển đổi...",
     "processing": "Đang xử lý...",
     "loadingModel": "Đang tải mô hình...",
+    "discard": "Bỏ bản ghi",
+    "skipProcessing": "Chèn không xử lý",
     "wordOffer": "Thêm <b>{{word}}</b> vào Từ vựng?",
     "wordAdded": "<b>{{word}}</b> đã có trong Từ vựng",
     "wordKept": "Giữ nguyên <b>{{word}}</b>, đã thêm vào Từ vựng",
@@ -1910,7 +1912,8 @@
       "task": "Việc cần làm"
     },
     "pointer": "tìm theo từ ngữ",
-    "pointerTip": "Sokki tìm thấy đoạn này bằng cách khớp từ ngữ của quyết định. Hãy kiểm tra trước khi dựa vào nó."
+    "pointerTip": "Sokki tìm thấy đoạn này bằng cách khớp từ ngữ của quyết định. Hãy kiểm tra trước khi dựa vào nó.",
+    "filters": "Bộ lọc"
   },
   "coach": {
     "title": "Huấn luyện",

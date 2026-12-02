@@ -411,13 +411,17 @@ pub const CLOUD_PROVIDERS: [&str; 3] = ["anthropic", "openai", "openrouter"];
 /// Provider ids of the coding CLIs Sokki can use as its language model: the
 /// person's own `claude` or `codex`, signed in to their subscription
 /// (`meeting_core::cli_llm`). The transcript goes to Anthropic or OpenAI.
-pub const CLI_PROVIDERS: [&str; 2] = ["claude_cli", "codex_cli"];
+/// `opencode_cli` (the person's `opencode`, with whatever provider they
+/// signed in to there) has no row in the settings yet; set it with
+/// `sokki config`.
+pub const CLI_PROVIDERS: [&str; 3] = ["claude_cli", "codex_cli", "opencode_cli"];
 
 /// The CLI behind a provider id, if it is one.
 pub fn cli_kind(provider: &str) -> Option<CliKind> {
     match provider.trim() {
         "claude_cli" => Some(CliKind::Claude),
         "codex_cli" => Some(CliKind::Codex),
+        "opencode_cli" => Some(CliKind::OpenCode),
         _ => None,
     }
 }
@@ -427,6 +431,7 @@ pub fn cli_provider(kind: CliKind) -> &'static str {
     match kind {
         CliKind::Claude => "claude_cli",
         CliKind::Codex => "codex_cli",
+        CliKind::OpenCode => "opencode_cli",
     }
 }
 
@@ -444,6 +449,8 @@ pub fn default_cli_model(kind: CliKind) -> &'static str {
         // Empty: Codex's own default (Sokki ignores the person's
         // config.toml, so this is Codex's built-in choice).
         CliKind::Codex => "",
+        // Empty: the model in the person's own OpenCode config.
+        CliKind::OpenCode => "",
     }
 }
 
@@ -569,6 +576,7 @@ fn app_bundled_cli(kind: CliKind, home: &std::path::Path) -> Option<PathBuf> {
         .into_iter()
         .map(PathBuf::from)
         .find(|p| is_executable(p)),
+        CliKind::OpenCode => None,
     }
 }
 

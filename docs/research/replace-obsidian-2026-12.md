@@ -2,7 +2,7 @@
 
 **Task (Robin, 2026-12-01):** "Ich fänds an sich ganz nice wenn ich mein Obsidian mit Sokki ersetzen könnte. Was bräuchte es dafür? Wofür holen sich leute Obsidian am meisten? ich selber habs eigentlich weil..... folder structure rund um Notizen."
 
-Research only, nothing built. Checked against Sokki's current code (`MEETINGS.md`, `src/components/Sidebar.tsx`, `src/components/settings/meetings/OwnNotes.tsx`, `src-tauri/src/meeting/own_notes.rs`) and existing research (`own-notes-2026-11.md`, `second-brain-2026-11.md`, `memory-layer-2026-11.md`).
+Research only, nothing built. The same research as a designed HTML report for reading: `replace-obsidian-2026-12.html` (next to this file). Checked against Sokki's current code (`MEETINGS.md`, `src/components/Sidebar.tsx`, `src/components/settings/meetings/OwnNotes.tsx`, `src-tauri/src/meeting/own_notes.rs`) and existing research (`own-notes-2026-11.md`, `second-brain-2026-11.md`, `memory-layer-2026-11.md`).
 
 **Result in short:** Replacing Obsidian for folder-centric note-taking is very realistic and fits Sokki's local-first architecture cleanly. The key design rule is **"File over app"**: Sokki opens and edits a normal folder of plain `.md` files (with subfolders) directly, keeping `index.sqlite` purely as a rebuildable search index. That keeps Obsidian, Git and coding agents 100% parallel-compatible with zero lock-in. Sokki should build a clean folder tree + live-preview Markdown editor + `⌘K` file/content search first, add lightweight `[[wikilinks]]`/backlinks and project-folder filing for meetings second, and stay strictly away from plugins, Graph View, Canvas and database views.
 
@@ -74,6 +74,29 @@ Inspection of a real folder-centric vault (pure counts, no names or contents):
 - **No Global Graph View:** High UI complexity for minimal daily utility (15, 18).
 - **No Canvas / Excalidraw / Kanban / Dataview-Bases engine:** Power-user niches that dilute Sokki's focus.
 - **No custom cloud sync backend in v1:** Storing plain `.md` files in a user-chosen folder gives iCloud Drive, Dropbox, Git and Syncthing support for free.
+
+---
+
+## Stage 1 designs (2026-12-02)
+
+Four versions on the canvas "Sokki app", page "Offen" (boards `Ordner-A`…`Ordner-D`). All four share the Stage 1 scope (a normal folder of `.md` files, live-preview editor, `⌘K` file jump, clickable `[[links]]`, Obsidian in parallel). They differ in where the folder tree lives:
+
+- **B, tree in the middle column, like Obsidian (recommended):** folders and notes in one tree at any depth, an "Ordner | Zeitlich" switch keeps today's list by day, sidebar unchanged. Fits a vault of ~19 folders at depth 4 without crowding the sidebar.
+- **A, folders in the sidebar, like Apple Notes:** tree under "Notizen", the middle column lists the chosen folder's contents.
+- **C, click-through, like the Files app:** one level at a time with a breadcrumb; moving via "Verschieben nach …".
+- **D, no tree:** today's list by day stays, each row shows its folder as a chip, a filter picks one folder; folders are created in Finder.
+
+**Decision (Robin, 2026-12-02): B**, with one change: "Zeitlich" (today's list by day) is the default view and sits left in the switch, "Ordner" (the tree) right. Robin: "der default view sollte die bekannte Zeitleiste sein … links, weil links mehr default sagt". In "Zeitlich" each row shows its folder as a chip.
+
+Dropped: A (the sidebar would grow with every folder; ~19 folders at depth 4 push Sprecher, Wörterbuch and the rest down), C (deep folders take several clicks; moving only via a dialog), D (no place to tidy folders inside Sokki). Their boards are deleted from the canvas.
+
+**How meetings are filed (board B, 2026-12-02):**
+- A new meeting lands in `Meetings/` in the notes folder and shows at the top of "Zeitlich" as usual.
+- The folder chip at the top of the meeting ("Meetings ▾") opens "Ablegen in": a folder tree with search and "Neuer Ordner …". The file moves in the notes folder.
+- First entry: a suggestion, the folder that holds the last meeting with the same people (from the attendee list; no language model).
+- A meeting started from a note ("Aufnahme starten") stays in that note's folder, as the note becomes the meeting.
+- Dragging in the tree also moves.
+- Open: whether Sokki files a meeting itself when the suggestion is clear (CLAUDE.md "Sokki does the step itself"), showing "Abgelegt in Gartenhaus · ändern". Per "As few rules as possible" this stays a suggestion until real meetings show the suggestion is right most of the time.
 
 ---
 

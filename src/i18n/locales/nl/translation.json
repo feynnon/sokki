@@ -1092,6 +1092,8 @@
     "transcribing": "Transcriberen...",
     "processing": "Verwerken...",
     "loadingModel": "Model laden...",
+    "discard": "Opname verwerpen",
+    "skipProcessing": "Invoegen zonder verwerking",
     "wordOffer": "<b>{{word}}</b> aan Woordenlijst toevoegen?",
     "wordAdded": "<b>{{word}}</b> staat in Woordenlijst",
     "wordKept": "<b>{{word}}</b> blijft, nu in Woordenlijst",
@@ -1910,7 +1912,8 @@
       "task": "Taak"
     },
     "pointer": "gevonden via de woorden",
-    "pointerTip": "Sokki vond deze passage via de woorden van het besluit. Controleer haar voordat je erop vertrouwt."
+    "pointerTip": "Sokki vond deze passage via de woorden van het besluit. Controleer haar voordat je erop vertrouwt.",
+    "filters": "Filters"
   },
   "coach": {
     "title": "Coach",

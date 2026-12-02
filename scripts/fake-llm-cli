@@ -1,5 +1,5 @@
 #!/bin/sh
-# A stand-in for `claude` and `codex` that answers like them without a model
+# A stand-in for `claude`, `codex` and `opencode` that answers like them without a model
 # or tokens, for Sokki's tests (crates/meeting-core/tests/cli_fake.rs,
 # crates/sokki-engine) and for trying the CLI provider in a test app.
 #
@@ -21,11 +21,21 @@
 # (claude only): "morgne" and "Abstimmugn" are typos of "morgen" and
 # "Abstimmung", "Quorbitzel" is a new word, "Zelvanno" a new word spelled
 # differently (the app must not trust it), anything else unsure.
+# The context prompt for search by meaning (sokki_engine::window_context,
+# "You index meeting transcripts for search") gets "Testkontext <n>: <the
+# window's first words>" for every numbered window, from every CLI.
+# opencode: its system prompt is in the config Sokki writes to
+# $XDG_CONFIG_HOME/opencode/opencode.json; that config goes to the log too.
 # Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it.
 name=$(basename "$0")
 dir=$(cd "$(dirname "$0")" && pwd)
 mode=${FAKE_CLI_MODE:-$(cat "$dir/fake-cli-mode" 2>/dev/null || echo ok)}
 echo "$name $*" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
+config=""
+if [ "$name" = opencode ] && [ -n "${XDG_CONFIG_HOME:-}" ]; then
+  config=$(cat "$XDG_CONFIG_HOME/opencode/opencode.json" 2>/dev/null)
+  echo "opencode config $config" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
+fi
 
 # Login checks spend no tokens and answer at once.
 case "$*" in
@@ -47,6 +57,32 @@ case "$mode" in
   garbage) echo "Segmentation fault (core dumped)" >&2; echo "not json"; exit 139 ;;
 esac
 
+# The context sentences, as JSON {"windows":[{"n","context"}]}.
+context_json() {
+  printf '%s' "$prompt" | python3 -I -c '
+import json, re, sys
+ws = re.findall(r"^\[(\d+)\]\n(.*)$", sys.stdin.read(), re.M)
+print(json.dumps({"windows": [{"n": int(n), "context": "Testkontext %s: %s" % (n, " ".join(t.split()[:4]))} for n, t in ws]}, ensure_ascii=False))
+'
+}
+case "$* $config $prompt" in
+  *"You index meeting transcripts for search"*) context=yes ;;
+  *) context=no ;;
+esac
+
+if [ "$name" = opencode ]; then
+  echo '{"type":"step_start","part":{"type":"step-start"}}'
+  case "$mode" in
+    logged_out|limit)
+      echo '{"type":"error","error":{"type":"provider.no-route","message":"Model unavailable: google/gemini-4-neon"}}'
+      exit 0 ;;
+  esac
+  if [ "$context" = yes ]; then text=$(context_json); else text="$summary"; fi
+  printf '%s' "$text" | python3 -I -c 'import json,sys; print(json.dumps({"type":"text","part":{"type":"text","text":"```json\n" + sys.stdin.read() + "\n```"}}))'
+  echo '{"type":"step_finish","part":{"type":"step-finish","reason":"stop"}}'
+  exit 0
+fi
+
 if [ "$name" = codex ]; then
   echo '{"type":"thread.started","thread_id":"00000000-fake"}'
   echo '{"type":"turn.started"}'
@@ -63,7 +99,8 @@ if [ "$name" = codex ]; then
       echo '{"type":"turn.failed","error":{"message":"You’ve hit your usage limit. Upgrade to Plus to continue using Codex (https://chatgpt.com/explore/plus), or try again later."}}'
       exit 1 ;;
   esac
-  if [ "$schema" = yes ]; then text=$(printf '%s' "$summary" | sed 's/"/\\"/g'); else text="Fake meeting about the test"; fi
+  if [ "$context" = yes ]; then text=$(context_json | sed 's/"/\\"/g')
+  elif [ "$schema" = yes ]; then text=$(printf '%s' "$summary" | sed 's/"/\\"/g'); else text="Fake meeting about the test"; fi
   echo "{\"type\":\"item.completed\",\"item\":{\"id\":\"item_0\",\"type\":\"agent_message\",\"text\":\"$text\"}}"
   echo '{"type":"turn.completed","usage":{"input_tokens":1,"output_tokens":1}}'
   exit 0
@@ -114,7 +151,11 @@ case "$mode" in
     echo '{"type":"result","subtype":"success","is_error":true,"result":"API Error: Rate limit reached","api_error_status":429}'
     exit 1 ;;
 esac
-if [ "$schema" = yes ]; then
+if [ "$context" = yes ]; then
+  out=$(context_json)
+  inner=$(printf '%s' "$out" | sed 's/"/\\"/g')
+  echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"$inner\",\"structured_output\":$out,\"modelUsage\":{\"claude-fake-1\":{}}}"
+elif [ "$schema" = yes ]; then
   inner=$(printf '%s' "$summary" | sed 's/"/\\"/g')
   echo "{\"type\":\"result\",\"subtype\":\"success\",\"is_error\":false,\"result\":\"$inner\",\"structured_output\":$summary,\"modelUsage\":{\"claude-fake-1\":{}}}"
 else

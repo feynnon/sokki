@@ -1092,6 +1092,8 @@
     "transcribing": "Trascrizione...",
     "processing": "Elaborazione...",
     "loadingModel": "Caricamento del modello...",
+    "discard": "Scarta registrazione",
+    "skipProcessing": "Inserisci senza elaborazione",
     "wordOffer": "Aggiungere <b>{{word}}</b> al Vocabolario?",
     "wordAdded": "<b>{{word}}</b> è nel Vocabolario",
     "wordKept": "<b>{{word}}</b> resta, ora nel Vocabolario",
@@ -1910,7 +1912,8 @@
       "task": "Attività"
     },
     "pointer": "trovato dalle parole",
-    "pointerTip": "Sokki ha trovato questo passaggio confrontando le parole della decisione. Controllalo prima di fidarti."
+    "pointerTip": "Sokki ha trovato questo passaggio confrontando le parole della decisione. Controllalo prima di fidarti.",
+    "filters": "Filtri"
   },
   "coach": {
     "title": "Coach",

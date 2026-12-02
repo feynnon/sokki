@@ -111,6 +111,11 @@
       "shots": ["main-window/a2-diktate-menue.png"],
       "caption": "Diktate: nicht mehr in der Seitenleiste (Robin 30.11.); öffnet sich nur nach „Datei transkribieren“ (⌘O, Datei ablegen) oder beim Klick auf ein Diktat in der Suche"
     },
+    "S-Suchen.dc.html": {
+      "title": "Suchen (⌘K): Treffer nach Meeting, Minute links, Filter hinter dem Regler",
+      "shots": ["search/suchen-de.png"],
+      "caption": "Suchen: ruhig, nur Text (Robin 2.12.: Version B, Filter versteckt); Klick öffnet das Transkript an der Minute"
+    },
     "S-Woerterbuch.dc.html": {
       "title": "Wörterbuch mit Abkürzungen",
       "shots": ["abbreviations/1-page.png"]

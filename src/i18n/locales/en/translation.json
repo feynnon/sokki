@@ -1092,6 +1092,8 @@
     "transcribing": "Transcribing...",
     "processing": "Processing...",
     "loadingModel": "Loading model...",
+    "discard": "Discard recording",
+    "skipProcessing": "Insert without processing",
     "wordOffer": "Add <b>{{word}}</b> to Vocabulary?",
     "wordAdded": "<b>{{word}}</b> is in Vocabulary",
     "wordKept": "<b>{{word}}</b> stays, now in Vocabulary",
@@ -1910,7 +1912,8 @@
       "task": "Task"
     },
     "pointer": "found by its words",
-    "pointerTip": "Sokki found this passage by matching the words of the decision. Check it before you rely on it."
+    "pointerTip": "Sokki found this passage by matching the words of the decision. Check it before you rely on it.",
+    "filters": "Filters"
   },
   "coach": {
     "title": "Coach",

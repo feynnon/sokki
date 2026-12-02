@@ -818,6 +818,7 @@ pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), Stri
     let login = match kind {
         meeting_core::cli_llm::CliKind::Claude => "auth login",
         meeting_core::cli_llm::CliKind::Codex => "login",
+        meeting_core::cli_llm::CliKind::OpenCode => "auth login",
     };
     // Quoted for the shell inside Terminal, then for AppleScript.
     let cmd = format!(

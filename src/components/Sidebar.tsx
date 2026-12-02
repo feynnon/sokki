@@ -34,7 +34,7 @@ import {
   CoachPage,
 } from "./settings";
 
-/** Sokki's "Sponsor" entry: sokki.org/sponsor/ shows Ko-fi and GitHub Sponsors. */
+/** Sokki's "Sponsor" entry: sokki.org/sponsor/ sells the supporter licences (Paddle). */
 const SPONSOR_URL = "https://sokki.org/sponsor/?s=sidebar";
 
 export type SidebarSection = keyof typeof SECTIONS_CONFIG;

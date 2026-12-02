@@ -12,6 +12,8 @@
 //! - [`cleanup`]: cleaning up a dictation with a local model while it is
 //!   spoken.
 //! - [`hooks`]: the person's own commands, run on events (HOOKS.md).
+//! - [`profile`], [`vocab`]: the coach's weekly profile of the person and
+//!   their vocabulary, counted without a model.
 //! - [`supporter`]: supporter codes (who may switch off the Sokki line).
 //! - [`tracks`], [`speakers`]: small shared pieces (track alignment, the
 //!   speakers file).
@@ -28,9 +30,11 @@ pub mod lifecycle;
 pub mod live;
 pub mod llm;
 pub mod process;
+pub mod profile;
 pub mod speakers;
 pub mod supporter;
 pub mod tracks;
+pub mod vocab;
 pub mod voices;
 pub mod window_context;
 

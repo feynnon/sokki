@@ -1088,6 +1088,7 @@ mod tests {
                 last_heard: None,
                 aliases: vec!["Olaf".into()],
                 no_mail: true,
+                tags: vec![],
             },
             // Normal speaker.
             diarize::VoiceProfile {
@@ -1098,6 +1099,7 @@ mod tests {
                 last_heard: None,
                 aliases: vec![],
                 no_mail: false,
+                tags: vec![],
             },
         ];
         let speakers = vec![

@@ -6,6 +6,7 @@ import {
   events,
   type CoachMoment,
   type CoachPage as CoachPageData,
+  type CoachProfilePage,
   type CoachPattern,
   type CoachPersonView,
   type MeetingSettings,
@@ -15,12 +16,16 @@ import { openMeetingAt } from "@/stores/meetingStore";
 import { formatStamp } from "../meetings/MeetingDetails";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { peekCoachTarget, takeCoachTarget, type CoachTarget } from "./open";
+import { ProfileDetail } from "./ProfileView";
 
-/** The Coach (designs A and B, Robin 2026-11-30): patterns from the
- * person's meetings over 30 days, each with quoted moments, and "you and
- * one person". Text only; every moment's quote was checked against the
- * transcript (`sokki_engine::coach`). Nothing here waits for a model: the
- * page reads what the coach already wrote. */
+/** The Coach (designs A and B, Robin 2026-11-30; the profile, design
+ * "Profil A", 2026-12-02): first "Profil · Du", the weekly profile the
+ * language model writes as free HTML (`ProfileView.tsx`), then the
+ * patterns from the person's meetings over 30 days as "Belege", each with
+ * quoted moments, and "you and one person". Text only; every quote was
+ * checked against the transcript (`sokki_engine::coach`, `::profile`).
+ * Nothing here waits for a model: the page reads what the coach already
+ * wrote. */
 
 const DAYS = 30;
 
@@ -57,6 +62,14 @@ const ListItem: React.FC<{
 export const CoachPage: React.FC = () => {
   const { t } = useTranslation();
   const [data, setData] = useState<CoachPageData | null>(null);
+  const [profile, setProfile] = useState<CoachProfilePage | null>(null);
+  const locale = useFormatLocale();
+  const shortDay = (ms: number, weekday = false) =>
+    new Intl.DateTimeFormat(locale, {
+      ...(weekday ? { weekday: "short" } : {}),
+      day: "numeric",
+      month: "short",
+    }).format(new Date(ms));
   const [sel, setSel] = useState<Selection | null>(peekCoachTarget);
   const [person, setPerson] = useState<CoachPersonView | null>(null);
   const [feedback, setFeedback] = useState<Record<string, string>>({});
@@ -65,7 +78,17 @@ export const CoachPage: React.FC = () => {
     void commands.coachOverview(DAYS).then((r) => {
       if (r.status === "ok") setData(r.data);
     });
+    void commands.coachProfile().then((r) => {
+      if (r.status === "ok") setProfile(r.data);
+    });
   }, []);
+  const rewrite = () => {
+    // The button turns to "Wird geschrieben …" at once.
+    setProfile((p) => (p ? { ...p, running: true, error: null } : p));
+    void commands.coachProfileRewrite().then((r) => {
+      if (r.status === "ok") setProfile(r.data);
+    });
+  };
 
   useEffect(() => {
     load();
@@ -82,12 +105,13 @@ export const CoachPage: React.FC = () => {
     };
   }, [load]);
 
-  // While older meetings are read, the page follows along.
+  // While older meetings are read or the profile is written, the page
+  // follows along.
   useEffect(() => {
-    if (!data?.backfill.running) return;
+    if (!data?.backfill.running && !profile?.running) return;
     const id = window.setInterval(load, 2000);
     return () => window.clearInterval(id);
-  }, [data?.backfill.running, load]);
+  }, [data?.backfill.running, profile?.running, load]);
 
   const personId = sel?.kind === "person" ? sel.id : null;
   useEffect(() => {
@@ -107,9 +131,16 @@ export const CoachPage: React.FC = () => {
   const strong = shown.filter((p) => p.positive);
   const few = patterns.filter((p) => !p.shown);
   const people = data?.overview.people ?? [];
-  // The first pattern is open until the person picks something.
+  // The profile (or else the first pattern) is open until the person picks
+  // something.
+  const hasProfile = !!profile?.profile || !!profile?.running;
   const current: Selection | null =
-    sel ?? (shown[0] ? { kind: "pattern", code: shown[0].code } : null);
+    sel ??
+    (hasProfile
+      ? { kind: "profile" }
+      : shown[0]
+        ? { kind: "pattern", code: shown[0].code }
+        : null);
   const pattern =
     current?.kind === "pattern"
       ? (patterns.find((p) => p.code === current.code) ?? null)
@@ -180,19 +211,35 @@ export const CoachPage: React.FC = () => {
               </button>
             </div>
           )}
-          {weak.length > 0 && (
-            <section aria-label={t("coach.patterns")}>
+          {(data?.enabled || profile?.profile) && (
+            <section aria-label={t("coach.profile.title")} data-coach-profiles>
               <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
-                {t("coach.patterns")}
+                {t("coach.profile.title")}
               </h2>
-              {weak.map((p) => patternItem(p))}
+              <ListItem
+                on={current?.kind === "profile"}
+                title={t("coach.you")}
+                sub={
+                  profile?.running
+                    ? t("coach.profile.writing")
+                    : profile?.profile
+                      ? t("coach.profile.sub", {
+                          date: shortDay(profile.profile.created_ms),
+                          count: profile.profile.meetings,
+                        })
+                      : t("coach.profile.none")
+                }
+                data={{ "data-coach-profile-item": "me" }}
+                onClick={() => setSel({ kind: "profile" })}
+              />
             </section>
           )}
-          {strong.length > 0 && (
-            <section aria-label={t("coach.strengths")}>
-              <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
-                {t("coach.strengths")}
+          {shown.length > 0 && (
+            <section aria-label={t("coach.evidence")} data-coach-evidence>
+              <h2 className="px-2 pt-4 pb-1 text-[12px] font-medium text-ink-3">
+                {t("coach.evidence")}
               </h2>
+              {weak.map((p) => patternItem(p))}
               {strong.map((p) => patternItem(p))}
             </section>
           )}
@@ -225,6 +272,13 @@ export const CoachPage: React.FC = () => {
             {data && (
               <span data-coach-read>
                 {t("coach.read", { count: data.overview.meetings_read })}
+              </span>
+            )}
+            {profile?.next_ms != null && data?.enabled && (
+              <span data-coach-profile-next>
+                {t("coach.profile.next", {
+                  date: shortDay(profile.next_ms, true),
+                })}
               </span>
             )}
             {backfill?.running ? (
@@ -269,7 +323,9 @@ export const CoachPage: React.FC = () => {
         </div>
       </div>
       <div className="flex-1 min-w-0 overflow-y-auto px-12 pt-[52px] pb-6">
-        {current?.kind === "person" ? (
+        {current?.kind === "profile" ? (
+          <ProfileDetail page={profile} onRewrite={rewrite} />
+        ) : current?.kind === "person" ? (
           person && person.person_id === current.id ? (
             <PersonDetail view={person} fb={fb} />
           ) : null

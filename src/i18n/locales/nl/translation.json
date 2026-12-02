@@ -1188,7 +1188,7 @@
       "slackFailed": "Verbinden mislukt: {{error}}",
       "footer": "Voettekst",
       "footerDescription": "Staat onder elke samenvatting:",
-      "footerSupporters": "Vanaf 20 € steun kun je hem uitzetten.",
+      "footerSupporters": "Vanaf 15 € steun kun je hem uitzetten.",
       "supporterEnter": "Code invoeren",
       "supporterCodeInvalid": "Deze code klopt niet. Kopieer hem helemaal, vanaf ‘sokki-’.",
       "supporterThanks": "Bedankt voor je steun.",
@@ -1857,7 +1857,32 @@
     "itsYou": "jij",
     "create": "Toevoegen",
     "mailSummaries": "Ontvangt vergadersamenvattingen per e-mail",
-    "noMailOptOut": "Ontvangt geen notities (uitgeschakeld)"
+    "noMailOptOut": "Ontvangt geen notities (uitgeschakeld)",
+    "tags": {
+      "label": "Tags",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "intern",
+      "external": "extern",
+      "autoTitle": "Sokki leidt dit af uit het e-mailadres. Klik om om te zetten.",
+      "autoHintInternal": "‘intern’ zet Sokki zelf: {{domain}} is een van je domeinen. Klik om om te zetten.",
+      "autoHintExternal": "‘extern’ zet Sokki zelf: {{domain}} is geen van je domeinen. Klik om om te zetten.",
+      "remove": "{{tag}} verwijderen",
+      "removeDomain": "{{tag}} voor iedereen @{{domain}} verwijderen",
+      "people_one": "1 persoon",
+      "people_other": "{{count}} personen",
+      "create": "‘{{tag}}’ aanmaken",
+      "filter": "Filteren op tag",
+      "filterAll": "Alle",
+      "askLabel": "Voor het hele domein?",
+      "askTag": "‘{{tag}}’ voor iedereen bij @{{domain}}?",
+      "askInternal": "@{{domain}} aan je domeinen toevoegen?",
+      "askOthers": "{{names}} en iedereen die later komt. Aan te passen onder Sprekers.",
+      "askNew": "Ook voor iedereen die later komt. Aan te passen onder Sprekers.",
+      "askInternalWhy": "Dan is iedereen van daar intern, nieuwe mensen ook.",
+      "yesAll": "Ja, heel @{{domain}}",
+      "noOnly": "Nee, alleen {{name}}"
+    }
   },
   "search": {
     "title": "Zoeken",
@@ -2034,6 +2059,29 @@
         "short": "Herstelpoging",
         "tip": "Ga zo door: een ‘je hebt gelijk’ of een lach op het juiste moment helpt het hele gesprek."
       }
+    },
+    "evidence": "Bewijs",
+    "profile": {
+      "title": "Profiel",
+      "sub_one": "{{date}} · uit {{count}} meeting",
+      "sub_other": "{{date}} · uit {{count}} meetings",
+      "none": "Nog niet geschreven",
+      "writing": "Wordt geschreven …",
+      "writingLong": "Wordt nu geschreven. Dat duurt een paar minuten; werk gerust verder.",
+      "heading": "Jouw profiel",
+      "meta_one": "Uit {{count}} meeting, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Uit {{count}} meetings, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Opnieuw schrijven",
+      "write": "Profiel schrijven",
+      "empty": "Eén keer per week leest je taalmodel je laatste 20 meetings en schrijft hoe je overkomt: in het kort, drie dingen om deze week te proberen, Big Five, Gottman en je woordenschat. Elke uitspraak heeft een citaat dat je kunt controleren.",
+      "cannot": "Voor het profiel moet de coach aan staan, met een taalmodel voor samenvattingen.",
+      "error": "Kon niet worden geschreven: {{error}}",
+      "unverified_one": "{{count}} citaat stond niet in het transcript en is doorgestreept.",
+      "unverified_other": "{{count}} citaten stonden niet in het transcript en zijn doorgestreept.",
+      "unverifiedTitle": "Niet gevonden in het transcript",
+      "next": "Volgend profiel: {{date}}",
+      "privacy": "Alleen voor jou, blijft op deze Mac. Geschreven door je taalmodel uit de transcripten, niet uit stemmen. Elk citaat is gecontroleerd.",
+      "privacyCloud": "Alleen voor jou. {{provider}} leest hiervoor de transcripten, net als bij je samenvattingen; niet de stemmen. Elk citaat is gecontroleerd."
     }
   }
 }

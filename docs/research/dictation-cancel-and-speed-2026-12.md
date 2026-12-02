@@ -64,7 +64,20 @@ the ~2 s it used to.
 
 ## Sokki Test
 
-(filled in below by the run)
+2.12.2026, 21:25–21:31, Sokki Test headless (`scripts/test-dictation.sh`,
+`CLEANUP=1`), made-up 179 s German text spoken by `say` (480 words). The Mac
+was busy (other sessions' Gemma benchmarks and builds), so the second
+transcription ran at 17–23× real time instead of the usual 35–50×.
+
+| Run | Setup                                                                       | Stop → text out | What happened                                                                                                                                                                                                                     |
+| --- | --------------------------------------------------------------------------- | --------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | 179 s, live cleanup                                                         | 5.94 s          | 23 live steps; 16 words left at the stop, cleaned 1.73 s after the transcript (transcript ~4 s)                                                                                                                                   |
+| 2   | 60 s, no live steps (`PIECE=1000`), `dictation_cancel` 0.3 s after the stop | 3.71 s          | X logged as skip; raw transcript (158 words) out 0.09 s after the transcript (3.62 s)                                                                                                                                             |
+| 3   | 179 s, no live steps, no X                                                  | 10.92 s         | 471 words in 7 steps left; deadline hit at 3.00 s after the transcript (7.88 s), raw rest pasted; the step in flight ended, no further step started ("stopped with 1 of 7 steps done"). Before: 7 steps of ~4.3 s, the 20 s limit |
+
+Not tested in the background: the real paste into a field and the click on
+the pill's X. Night test `scripts/night/test-dictation-x.sh` (TextEdit,
+speakers), announced for the night of 2–3 Dec 2026.
 
 ## Open
 

@@ -51,7 +51,7 @@ run  = "./weekly-retro.sh"
 | `on` | One event from the table below. |
 | `run` | A command for `/bin/sh -c`, run in the hooks folder. `PATH` also has `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. |
 | `cron` | `on = "schedule"` only: five fields in local time (`minute hour day month weekday`), with `*`, `1-5`, `1,15`, `*/10`, names (`fri`, `jan`), or `@hourly`, `@daily`, `@weekly` (Monday 00:00), `@monthly`. |
-| `match` | Optional. `app`: the call app, any of a list. `person`: a participant, any of a list; `"*"` means anyone. Every filter given must match. Case doesn't matter. |
+| `match` | Optional. `app`: the call app, any of a list. `person`: a participant, any of a list; `"*"` means anyone. `tag`: a meeting tag, any of a list; `"*"` means any tag. A meeting has every participant's tags: `internal`/`external` from the email domain, tags set on the person (Sprecher page or the speaker card), and tags set on their whole domain. Every filter given must match. Case doesn't matter. |
 | `scope` | Optional. Without it the hook gets everything on stdin. With it, only what it names: `summary` (summary and decisions), `tasks`, `transcript`, `dictations`, `own_notes`. Handy for a hook that passes its input on to a cloud model. |
 | `timeout` | `"30s"`, `"5m"`, `"1h"` or seconds. Default 5 minutes. |
 | `enabled` | `false` switches a hook off without deleting it. |
@@ -87,7 +87,11 @@ On stdin, one line of JSON:
  "note_path": "/Users/you/Documents/Sokki/2026-11-26 1403 Planung Herbstfest.md",
  "meta": {"title": "Planung Herbstfest", "started_at": "2026-11-26T14:03:00+01:00",
           "duration_s": 2040.0, "app": "Zoom",
-          "participants": ["Ich", "Anna Beispiel"], "language": "de"},
+          "participants": ["Ich", "Anna Beispiel"],
+          "tags": ["internal", "external", "customer"],
+          "people": [{"name": "Ich", "tags": ["internal"]},
+                     {"name": "Anna Beispiel", "emails": ["anna@example.com"], "tags": ["external", "customer"]}],
+          "language": "de"},
  "content": {"tasks": [{"text": "Halle reservieren", "owner": "Anna Beispiel", "done": false}]}}
 ```
 
@@ -102,6 +106,15 @@ On stdin, one line of JSON:
   | `dictations` | `text` of a `dictation.done` (cleaned, when the cleanup ran) |
   | `own_notes` | `text` of an `own_notes.saved` |
 
+- `meta.tags` are the meeting's tags: every participant's, in order
+  (`people` has each person's own). A person's tags are `internal` or
+  `external` (their email domain is or isn't one of yours: connected
+  accounts plus `meetings.internal_domains`; a freemail address counts as
+  external), the tags set on them, and the tags set on their whole email
+  domain (`meetings.domain_tags`). The note's frontmatter carries the same
+  tags (`tags: [meeting, internal, customer]`), written before
+  `meeting.note_ready` and `meeting.speakers_named` run and whenever a tag
+  changes.
 - Meeting content is read from the note when the hook runs, so a hook sees
   your edits and a summary added later.
 - `schedule` events also carry `schedule`: `cron`, `due`, and `previous`

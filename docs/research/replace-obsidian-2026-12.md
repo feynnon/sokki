@@ -98,6 +98,41 @@ Dropped: A (the sidebar would grow with every folder; ~19 folders at depth 4 pus
 - Dragging in the tree also moves.
 - Open: whether Sokki files a meeting itself when the suggestion is clear (CLAUDE.md "Sokki does the step itself"), showing "Abgelegt in Gartenhaus · ändern". Per "As few rules as possible" this stays a suggestion until real meetings show the suggestion is right most of the time.
 
+**Meeting tags, folder as primary tag (Robin, 2026-12-02):** "jedes Meeting [soll] schon tags vorgeschlagen bekommen, basierend auf 1. Speaker die dabei waren 2. Themen die angesprochen wurden … leicht umzutaggen … der Ordner selber ist sowas wie das primäre tag". This replaces the separate open question "suggest or file automatically".
+
+- Tags live in the note's YAML `tags:` (meeting notes already write `tags: [meeting]`), so Obsidian sees them. The folder is the primary tag: the one place the file lives.
+- Sources: (1) the speakers' person tags (customer, vip, intern/extern; built on branch `people-tags-and-hooks`) and where earlier meetings with the same people were filed or tagged; (2) topics: the local model picks from the user's existing tags and folder names only, at most one new tag, marked "neu". Prior art: Obsidian plugins restrict an LLM to existing vault tags because free tagging floods the tag list (LLM Auto Tagger, Tag Match; forum request "not overload my tag system with unapproved labels"). Cloud meeting tools (Fathom, Fireflies, Teams Copilot, Webex) detect topics per meeting; Krisp added manual meeting tags, auto-suggestion not yet shipped at launch.
+- Four versions on the canvas, page "Offen" (`Meeting-Tags-A`…`D`): A tag row under the title, folder first, suggestions dashed (recommended, same dashed language as the person tags); B one suggestion box after the meeting; C a third view "Tags" with a review queue; D Sokki files and tags itself, with undo.
+
+Sources for this part:
+- https://community.obsidian.md/plugins/llm-auto-tagger
+- https://community.obsidian.md/plugins/tag-match
+- https://forum.obsidian.md/t/automatic-tag-generation/14574?page=2
+- https://www.techtarget.com/enterprise-software/tip/8-AI-meeting-assistants-to-consider-in-2026
+- https://www.producthunt.com/p/krisp/meeting-tags-in-krisp-meeting-assistant?page=2
+- https://www.webex.com/us/en/articles/ai-meeting-notes.html
+
+**Turn: a quiet notes space (Robin, 2026-12-02):** Robin doubts meeting tags ("ICH hatte den use case noch nicht") and does not want to write in Sokki's main window: "In Obsidian fühlt sich das aufgeräumter an … puristisch, simpel, clean." His idea: a notes space inside Sokki where much is hidden, "wie wenn man innerhalb von Sokki in Obsidian reinschlüpft", with folders and what Obsidian users know. Meeting tags and folder board B are parked until then; notes and meetings stay separate places that link to each other.
+
+- Prior art: focus modes in writing apps hide the interface and leave the text (iA Writer dims all but the current sentence or paragraph; Bear's focus mode hides the sidebar per one guide; Ulysses composes full-screen on iPhone).
+- Four versions on the canvas, page "Offen" (`Notizraum-A`…`D`): A slip in, the same window turns into folder tree + text, "‹ Sokki" or Esc leads back (recommended, Robin's own words); B its own window "Notizen"; C text only, tree slides in from the left edge; D like A plus a column "Aus Sokki" with matching meeting passages and the live transcript during a call.
+- Every version keeps recording one keystroke away (⌥M); a running meeting shows only a small red dot with its time.
+- Smallest alternative still open: Sokki only reads the vault (index, ⌘K, questions) and Robin keeps writing in Obsidian.
+
+Sources for this part:
+- https://apple.co/4alwP2N
+- https://www.slashgear.com/1545094/mac-writing-apps-level-up-your-writing
+- https://selfpublishing.com/distraction-free-writing-apps/
+- https://tech.yahoo.com/general/articles/ulysses-180000799.html
+
+**Decision (Robin, 2026-12-02): notes space A, "reinschlüpfen"**, with changes:
+- Nothing about recordings shows inside the notes space, not even a dot: "das weiß man ja selber … wir haben ja auch die Pille."
+- Two worlds of notes stay: the notes space (own files in folders) and notes inside a meeting (the meeting's "Notizen" tab, live and afterwards, as shipped). Robin: "2 Parallelwelten von Notizen".
+- Dropped: B own window, C text only, D context column (D's column "Aus Sokki" could come back later as an option of A). Also dropped from the canvas: folder board B in the main window and meeting tags A–D (Robin had no use case yet; the person tags underneath are built, bd6c530cf).
+- **Entry decided (Robin, 2026-12-02): A**, a sidebar row "Notizen ⇧⌘N" like "Suchen ⌘K" ("gerne Eingang A - gerne so umsetzen"). Dropped: B switch at the top (costs the logo), C tile at the bottom (takes room, a second place to look), D top-right button (competes with each page's own buttons). The four versions were on the canvas (`Eingang-A`…`D`): A a sidebar row "Notizen ⇧⌘N" like "Suchen ⌘K" (recommended), B a switch "Sokki | Notizen" at the top, C a tile at the bottom "weiter bei …", D a button at the top right of every page. In all four the sidebar's "Notizen" group becomes "Meetings".
+
+**Build scope (handed to the release manager, 2026-12-02):** the notes folder as source (any folder, also an Obsidian vault; files stay plain `.md`, the index is rebuildable, external edits show live); the sidebar row "Notizen ⇧⌘N" opens the notes space in the same window (sidebar, list and record bar slide away; back via "‹ Sokki", Esc or ⇧⌘N); folder tree (create, rename, move, delete); live-preview Markdown editor; ⌘K jumps to files and finds text; `[[links]]` open on click; no recording hint inside the room. The meeting list and each meeting's "Notizen" tab stay as they are; the sidebar group "Notizen" is renamed "Meetings". Boards: canvas "Sokki app", page "Offen", `Notizraum-A-Reinschluepfen` and `Eingang-A-Seitenleiste`.
+
 ---
 
 ## Sources

@@ -349,6 +349,15 @@ impl Lexicon {
         out
     }
 
+    /// Every spelling the dictionaries have for a word, in any case ("Montag" for "montag"):
+    /// none means it isn't a word they know.
+    pub fn spellings(&self, word: &str) -> Vec<String> {
+        self.forms(&fold(word))
+            .into_iter()
+            .map(|(w, _)| w)
+            .collect()
+    }
+
     /// Folded words with the same first letter and at most `d` letters more or fewer.
     fn near_words(&self, folded: &str, d: usize) -> Vec<String> {
         let first: String = folded.chars().take(1).collect();

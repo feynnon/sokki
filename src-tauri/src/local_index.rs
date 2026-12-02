@@ -12,20 +12,25 @@ use tauri::{AppHandle, Manager};
 
 pub(crate) fn paths(app: &AppHandle) -> Option<sokki_index::Paths> {
     let data = app.path().app_data_dir().ok()?;
-    let user_name = crate::settings::get_settings(app)
-        .meetings
-        .user_name
-        .clone();
+    let meetings = crate::settings::get_settings(app).meetings;
+    let user_name = if meetings.user_name.trim().is_empty() {
+        "Ich".into()
+    } else {
+        meetings.user_name.clone()
+    };
+    let voice_path = data.join("voice-profiles.json");
+    let user_emails = diarize::VoiceProfiles::open(&voice_path)
+        .ok()
+        .and_then(|p| p.person(&user_name).map(|u| u.emails.clone()))
+        .unwrap_or_default();
+    let tag_rules = meetings.tag_rules(&user_emails);
     Some(sokki_index::Paths {
         index: data.join("index.sqlite"),
         meetings_dir: data.join("meetings"),
         history_db: Some(data.join("history.db")),
-        user_name: if user_name.trim().is_empty() {
-            "Ich".into()
-        } else {
-            user_name
-        },
-        voice_profiles: Some(data.join("voice-profiles.json")),
+        user_name,
+        voice_profiles: Some(voice_path),
+        tag_rules,
     })
 }
 

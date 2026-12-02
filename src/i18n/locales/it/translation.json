@@ -1188,7 +1188,7 @@
       "slackFailed": "Impossibile collegarsi: {{error}}",
       "footer": "Piè di pagina",
       "footerDescription": "Compare sotto ogni riepilogo:",
-      "footerSupporters": "Con un sostegno di almeno 20 € puoi disattivarla.",
+      "footerSupporters": "Con un sostegno di almeno 15 € puoi disattivarla.",
       "supporterEnter": "Inserisci codice",
       "supporterCodeInvalid": "Questo codice non corrisponde. Copialo tutto, da «sokki-».",
       "supporterThanks": "Grazie per il tuo sostegno.",
@@ -1857,7 +1857,32 @@
     "itsYou": "tu",
     "create": "Aggiungi",
     "mailSummaries": "Riceve i riepiloghi delle riunioni via email",
-    "noMailOptOut": "Non riceve note (disattivato)"
+    "noMailOptOut": "Non riceve note (disattivato)",
+    "tags": {
+      "label": "Tag",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "interno",
+      "external": "esterno",
+      "autoTitle": "Sokki lo ricava dall’indirizzo e-mail. Fai clic per cambiarlo.",
+      "autoHintInternal": "«interno» lo imposta Sokki: {{domain}} è uno dei tuoi domini. Fai clic per cambiarlo.",
+      "autoHintExternal": "«esterno» lo imposta Sokki: {{domain}} non è uno dei tuoi domini. Fai clic per cambiarlo.",
+      "remove": "Rimuovi {{tag}}",
+      "removeDomain": "Rimuovi {{tag}} per tutto @{{domain}}",
+      "people_one": "1 persona",
+      "people_other": "{{count}} persone",
+      "create": "Crea «{{tag}}»",
+      "filter": "Filtra per tag",
+      "filterAll": "Tutti",
+      "askLabel": "Per tutto il dominio?",
+      "askTag": "«{{tag}}» per tutti in @{{domain}}?",
+      "askInternal": "Aggiungere @{{domain}} ai tuoi domini?",
+      "askOthers": "{{names}} e chiunque arrivi dopo. Modificabile in Interlocutori.",
+      "askNew": "Anche per chiunque arrivi dopo. Modificabile in Interlocutori.",
+      "askInternalWhy": "Allora tutti da lì sono interni, anche i nuovi.",
+      "yesAll": "Sì, tutto @{{domain}}",
+      "noOnly": "No, solo {{name}}"
+    }
   },
   "search": {
     "title": "Cerca",
@@ -2034,6 +2059,29 @@
         "short": "Tentativo di riparazione",
         "tip": "Continua così: un «hai ragione» o una risata al momento giusto aiuta tutta la conversazione."
       }
+    },
+    "evidence": "Prove",
+    "profile": {
+      "title": "Profilo",
+      "sub_one": "{{date}} · da {{count}} riunione",
+      "sub_other": "{{date}} · da {{count}} riunioni",
+      "none": "Non ancora scritto",
+      "writing": "In scrittura …",
+      "writingLong": "Lo sto scrivendo. Ci vogliono alcuni minuti; continua pure a lavorare.",
+      "heading": "Il tuo profilo",
+      "meta_one": "Da {{count}} riunione, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Da {{count}} riunioni, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Riscrivi",
+      "write": "Scrivi il profilo",
+      "empty": "Una volta alla settimana il tuo modello linguistico legge le tue ultime 20 riunioni e scrive come appari: in breve, tre cose da provare questa settimana, Big Five, Gottman e il tuo vocabolario. Ogni affermazione ha una citazione verificabile.",
+      "cannot": "Il profilo richiede il coach attivo e un modello linguistico per i riassunti.",
+      "error": "Impossibile scriverlo: {{error}}",
+      "unverified_one": "{{count}} citazione non era nella trascrizione ed è barrata.",
+      "unverified_other": "{{count}} citazioni non erano nella trascrizione e sono barrate.",
+      "unverifiedTitle": "Non trovata nella trascrizione",
+      "next": "Prossimo profilo: {{date}}",
+      "privacy": "Solo per te, resta su questo Mac. Scritto dal tuo modello linguistico dalle trascrizioni, non dalle voci. Ogni citazione è verificata.",
+      "privacyCloud": "Solo per te. {{provider}} legge le trascrizioni per scriverlo, come per i tuoi riassunti; non le voci. Ogni citazione è verificata."
     }
   }
 }

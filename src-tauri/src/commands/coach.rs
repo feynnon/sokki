@@ -23,7 +23,7 @@ pub struct CoachPage {
 }
 
 /// The company a provider sends transcripts to, if it leaves the Mac.
-fn sends_to(provider: &str) -> Option<String> {
+pub(crate) fn sends_to(provider: &str) -> Option<String> {
     let name = match provider.trim() {
         "anthropic" | "claude_cli" => "Anthropic",
         "openai" | "codex_cli" => "OpenAI",
@@ -123,6 +123,88 @@ pub async fn coach_feedback(
 #[specta::specta]
 pub fn coach_backfill(app: AppHandle) -> CoachProgress {
     crate::coach::backfill(&app)
+}
+
+/// The person's newest profile, as the page shows it.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CoachProfileView {
+    /// The fragment, cleaned when it was written; the page cleans it again
+    /// and shows it without JavaScript.
+    pub html: String,
+    pub created_ms: f64,
+    pub model: String,
+    pub meetings: u32,
+    /// The oldest and newest meeting it read (Unix ms).
+    pub from_ms: Option<f64>,
+    pub to_ms: Option<f64>,
+    pub cites_kept: u32,
+    /// Quotes the model gave that aren't in the transcript (shown struck).
+    pub cites_unverified: u32,
+}
+
+/// "Profil · Du" on the Coach page.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct CoachProfilePage {
+    pub profile: Option<CoachProfileView>,
+    /// A profile is being written now.
+    pub running: bool,
+    /// The coach is on and the language model ready, so one can be written.
+    pub can_write: bool,
+    /// Why the last one couldn't be written, until one is.
+    pub error: Option<String>,
+    /// When the next one is written on its own (Unix ms).
+    pub next_ms: Option<f64>,
+    /// Who reads the meetings for it, as on the page's privacy line.
+    pub sends_to: Option<String>,
+}
+
+fn profile_page(app: &AppHandle) -> CoachProfilePage {
+    let latest = crate::coach::profile_dir(app).and_then(|d| sokki_engine::profile::latest(&d));
+    let settings = crate::settings::get_settings(app);
+    CoachProfilePage {
+        next_ms: latest
+            .as_ref()
+            .map(|p| (p.created_ms + sokki_engine::profile::EVERY_DAYS * 86_400_000) as f64),
+        profile: latest.map(|p| CoachProfileView {
+            html: p.html,
+            created_ms: p.created_ms as f64,
+            model: p.model,
+            meetings: p.meeting_ids.len() as u32,
+            from_ms: p.from_ms.map(|v| v as f64),
+            to_ms: p.to_ms.map(|v| v as f64),
+            cites_kept: (p.cites.kept + p.cites.moved) as u32,
+            cites_unverified: p.cites.unverified as u32,
+        }),
+        running: crate::coach::profile_running(),
+        can_write: crate::coach::can_read(app),
+        error: crate::coach::profile_error(),
+        sends_to: sends_to(&settings.meetings.llm_provider),
+    }
+}
+
+/// The person's profile. Starts the weekly one in the background when it
+/// is due; never waits for it.
+#[tauri::command]
+#[specta::specta]
+pub async fn coach_profile(app: AppHandle) -> Result<CoachProfilePage, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::coach::profile_start(&app, true);
+        profile_page(&app)
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
+/// "Neu schreiben": writes a new profile in the background; returns at once.
+#[tauri::command]
+#[specta::specta]
+pub async fn coach_profile_rewrite(app: AppHandle) -> Result<CoachProfilePage, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        crate::coach::profile_start(&app, false);
+        profile_page(&app)
+    })
+    .await
+    .map_err(|e| e.to_string())
 }
 
 #[cfg(test)]

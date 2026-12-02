@@ -20,13 +20,19 @@ fn fixture(name: &str) -> (PathBuf, Paths) {
         history_db: Some(root.join("history.db")),
         user_name: "Ich".into(),
         voice_profiles: Some(root.join("voice-profiles.json")),
+        tag_rules: Default::default(),
     };
     (root, paths)
 }
 
 /// `sqlite3 -readonly DB SQL`: (exit ok, stdout, stderr).
 fn sqlite3(db: &Path, sql: &str) -> (bool, String, String) {
-    let o = Command::new(SQLITE).arg("-readonly").arg(db).arg(sql).output().unwrap();
+    let o = Command::new(SQLITE)
+        .arg("-readonly")
+        .arg(db)
+        .arg(sql)
+        .output()
+        .unwrap();
     (
         o.status.success(),
         String::from_utf8_lossy(&o.stdout).trim().to_string(),
@@ -34,7 +40,8 @@ fn sqlite3(db: &Path, sql: &str) -> (bool, String, String) {
     )
 }
 
-const TRIGRAM: &str = "SELECT t.cite FROM segments_tri JOIN turns t ON t.segment_id = segments_tri.rowid \
+const TRIGRAM: &str =
+    "SELECT t.cite FROM segments_tri JOIN turns t ON t.segment_id = segments_tri.rowid \
                        WHERE segments_tri MATCH 'vertrag' ORDER BY bm25(segments_tri) LIMIT 1";
 const WORDS: &str = "SELECT count(*) FROM segments_fts WHERE segments_fts MATCH 'kundigungsfrist'";
 
@@ -53,10 +60,16 @@ fn macos_sqlite3_reads_the_index_while_it_is_written() {
     // No connection open: WAL files may be gone; reading still works.
     let (ok, out, err) = sqlite3(&paths.index, TRIGRAM);
     assert!(ok, "{err}");
-    assert_eq!(out, "m:meeting-20261103-100000-001@00:05", "trigram finds the compound");
+    assert_eq!(
+        out, "m:meeting-20261103-100000-001@00:05",
+        "trigram finds the compound"
+    );
     let (ok, out, err) = sqlite3(&paths.index, WORDS);
     assert!(ok, "{err}");
-    assert_eq!(out, "2", "accents folded: Kündigungsfrist in a turn and the summary");
+    assert_eq!(
+        out, "2",
+        "accents folded: Kündigungsfrist in a turn and the summary"
+    );
 
     // Writes are refused.
     let (ok, _, err) = sqlite3(&paths.index, "DELETE FROM sources");
@@ -92,7 +105,11 @@ fn macos_sqlite3_reads_the_index_while_it_is_written() {
             "SELECT count(*) FROM meetings; SELECT count(*) FROM tasks; SELECT count(*) FROM dictations",
         );
         assert!(ok, "{err}");
-        assert_eq!(out.lines().collect::<Vec<_>>(), vec!["3", "4", "2"], "views stay whole during writes");
+        assert_eq!(
+            out.lines().collect::<Vec<_>>(),
+            vec!["3", "4", "2"],
+            "views stay whole during writes"
+        );
         reads += 1;
     }
     writer.join().unwrap();

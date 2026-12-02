@@ -1742,10 +1742,13 @@ fn post_process_transcription_text(
             &settings.meetings.glossary,
             &settings.vocabulary_learned,
         );
-        let corrected = if !swap.is_empty() && !custom_words_already_prompted {
-            apply_custom_words(&raw, &swap, settings.word_correction_threshold)
-        } else {
-            raw
+        // The swap needs the word lists as its guard; without them it would
+        // overwrite real words, so it waits for them (word_lists.rs).
+        let corrected = match crate::word_lists::get() {
+            Some(lists) if !swap.is_empty() && !custom_words_already_prompted => {
+                apply_custom_words(&raw, &swap, settings.word_correction_threshold, &lists)
+            }
+            _ => raw,
         };
 
         let without_fillers = remove_filler_words(

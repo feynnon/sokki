@@ -49,6 +49,9 @@ pub struct VoiceProfile {
     /// When true, Sokki never sends meeting summaries by mail to this person.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub no_mail: bool,
+    /// User-assigned tags / groups for this person (e.g. "customer", "partner", "vip").
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
 }
 
 impl VoiceProfile {
@@ -61,6 +64,7 @@ impl VoiceProfile {
             last_heard: None,
             aliases: Vec::new(),
             no_mail: false,
+            tags: Vec::new(),
         }
     }
 
@@ -235,6 +239,12 @@ impl VoiceProfiles {
                 };
                 p.last_heard = p.last_heard.take().max(old.last_heard);
                 p.no_mail = p.no_mail || old.no_mail;
+                for t in old.tags {
+                    if !p.tags.contains(&t) {
+                        p.tags.push(t);
+                    }
+                }
+                p.tags = meeting_core::tags::normalize_tags(&p.tags);
                 for a in std::iter::once(old.name).chain(old.aliases) {
                     if !p.is_called(&a) {
                         p.aliases.push(a);
@@ -278,6 +288,7 @@ impl VoiceProfiles {
         }
         self.profiles[i].emails.retain(|e| e.contains('@'));
         self.profiles[i].emails.dedup();
+        self.profiles[i].tags = meeting_core::tags::normalize_tags(&self.profiles[i].tags);
         self.save()
     }
 
@@ -604,5 +615,26 @@ mod tests {
         assert!(p.rename_person("Olaf", "Olaf Kurz").unwrap());
         let q = VoiceProfiles::open(&path).unwrap();
         assert!(q.person("Olaf Kurz").unwrap().no_mail);
+    }
+
+    #[test]
+    fn tags_normalize_persist_and_survive_merge() {
+        let path = tmp_path("tags");
+        let mut p = VoiceProfiles::open(&path).unwrap();
+        p.update("Mara", |v| {
+            v.tags = vec![" #Customer ".into(), "VIP".into(), "customer".into()];
+        })
+        .unwrap();
+        assert_eq!(p.person("Mara").unwrap().tags, vec!["customer", "vip"]);
+        p.update("Mara Lind", |v| {
+            v.tags = vec!["partner".into(), "vip".into()];
+        })
+        .unwrap();
+        assert!(p.rename_person("Mara", "Mara Lind").unwrap());
+        let q = VoiceProfiles::open(&path).unwrap();
+        assert_eq!(
+            q.person("Mara Lind").unwrap().tags,
+            vec!["partner", "vip", "customer"]
+        );
     }
 }

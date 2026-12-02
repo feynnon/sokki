@@ -160,12 +160,22 @@ mod meetings {
     use tauri::Manager;
 
     pub fn meta(r: &MeetingRecord) -> Meta {
+        meta_for(None, r)
+    }
+
+    pub fn meta_for(app: Option<&AppHandle>, r: &MeetingRecord) -> Meta {
+        let (tags, people) = match app {
+            Some(app) => crate::meeting::people_tags::ctx(app).meeting(r),
+            None => (Vec::new(), Vec::new()),
+        };
         Meta {
             title: r.title.clone(),
             started_at: Some(r.started_at.clone()),
             duration_s: (r.duration_s > 0.0).then_some(r.duration_s),
             app: r.source_app.clone(),
             participants: r.speakers.clone(),
+            tags,
+            people,
             language: None,
         }
     }
@@ -173,14 +183,26 @@ mod meetings {
     /// Emits `kind` for the meeting as it is now. The sample meeting
     /// (invented people, the onboarding demo) fires nothing.
     pub fn meeting_event_for(kind: &str, r: &MeetingRecord) {
+        meeting_event_with(None, kind, r);
+    }
+
+    fn meeting_event_with(app: Option<&AppHandle>, kind: &str, r: &MeetingRecord) {
         if r.sample {
             return;
+        }
+        let meta = meta_for(app, r);
+        // The note carries the meeting's tags too (`tags: [meeting, …]`),
+        // written before a hook reads it.
+        if app.is_some()
+            && (kind == event::MEETING_NOTE_READY || kind == event::MEETING_SPEAKERS_NAMED)
+        {
+            crate::meeting::people_tags::sync_note(r, &meta.tags);
         }
         hooks::emit(HookEvent::meeting(
             kind,
             &r.id,
             r.note_path.as_deref().map(Path::new),
-            meta(r),
+            meta,
         ));
     }
 
@@ -189,7 +211,7 @@ mod meetings {
             return;
         };
         if let Some(r) = store.get(id) {
-            meeting_event_for(kind, &r);
+            meeting_event_with(Some(app), kind, &r);
         }
     }
 
@@ -223,6 +245,6 @@ mod meetings {
         if r.note_path.is_none() || r.summary_missing == Some(SummaryMissing::Waiting) {
             return;
         }
-        meeting_event_for(event::MEETING_NOTE_READY, &r);
+        meeting_event_with(Some(app), event::MEETING_NOTE_READY, &r);
     }
 }

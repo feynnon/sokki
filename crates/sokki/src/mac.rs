@@ -78,6 +78,49 @@ fn meeting_setting(s: &Value, key: &str, default: &str) -> String {
         .to_string()
 }
 
+/// The app's tag rules, as Sokki's settings hold them.
+fn tag_rules_from_settings(s: &Value) -> meeting_core::tags::TagRules {
+    let mut domain_tags = std::collections::BTreeMap::new();
+    if let Some(map) = s["meetings"]["domain_tags"].as_object() {
+        for (d, v) in map {
+            let tags: Vec<String> = v
+                .as_array()
+                .into_iter()
+                .flatten()
+                .filter_map(|t| t.as_str().map(str::to_string))
+                .collect();
+            if let Some(d) = meeting_core::tags::normalize_domain(d) {
+                domain_tags.insert(d, meeting_core::tags::normalize_tags(&tags));
+            }
+        }
+    }
+    meeting_core::tags::TagRules {
+        internal_domains: internal_domains_from_settings(s),
+        domain_tags,
+    }
+}
+
+fn internal_domains_from_settings(s: &Value) -> Vec<String> {
+    let mut accounts = Vec::new();
+    if let Some(a) = s["meetings"]["gmail_address"].as_str() {
+        accounts.push(a.to_string());
+    }
+    if let Some(arr) = s["meetings"]["google_calendars"].as_array() {
+        for v in arr {
+            if let Some(a) = v.as_str() {
+                accounts.push(a.to_string());
+            }
+        }
+    }
+    let configured: Vec<String> = s["meetings"]["internal_domains"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|v| v.as_str().map(str::to_string))
+        .collect();
+    meeting_core::tags::derive_internal_domains(&accounts, &configured)
+}
+
 pub fn memory_env() -> Result<crate::memory::Env> {
     let data = data_dir();
     let s = settings();
@@ -88,6 +131,7 @@ pub fn memory_env() -> Result<crate::memory::Env> {
             history_db: Some(data.join("history.db")),
             user_name: meeting_setting(&s, "user_name", "Ich"),
             voice_profiles: Some(data.join("voice-profiles.json")),
+            tag_rules: tag_rules_from_settings(&s),
         },
         audit_log: data.join("agent-access.log"),
     })

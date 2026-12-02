@@ -1,13 +1,14 @@
-//! Supporter codes. Whoever paid Sokki at least €20 in total may switch off
-//! the Sokki line under summaries (Robin, 2026-11-24). Sokki has no
-//! accounts, so the proof is a code signed with Sokki's key and checked
-//! here, offline: `scripts/supporter-code.mjs` makes them, and so will the
-//! counter Worker once a payment provider is live.
+//! Supporter codes. Whoever bought a supporter licence (€15, €29 or €59 on
+//! sokki.org/sponsor/ through Paddle; Robin, 2026-12-02) may switch off the
+//! Sokki line under summaries, and Sokki stops asking them for support.
+//! Sokki has no accounts, so the proof is a code signed with Sokki's key and
+//! checked here, offline: the website Worker (`website-counter/src/supporter.js`)
+//! signs one after a paid checkout, `scripts/supporter-code.mjs` by hand.
 //!
 //! Format: `sokki-<base64url JSON>.<base64url Ed25519 signature over the
-//! base64url JSON text>`; the JSON is `{"v":1,"via":"github","at":"2026-11-24"}`.
-//! No name, no mail address, no amount: the signer only signs for people
-//! who reached €20.
+//! base64url JSON text>`; the JSON is `{"v":1,"via":"paddle","at":"2026-12-02"}`,
+//! from the Worker also `"tier":"supporter"|"community"|"patron"` (ignored
+//! here). No name, no mail address, no amount.
 
 use base64::engine::general_purpose::URL_SAFE_NO_PAD;
 use base64::Engine;
@@ -87,6 +88,26 @@ mod tests {
         // Pasted with a line break and spaces.
         let pasted = format!("  {}\n{}  ", &CODE[..40], &CODE[40..]);
         assert!(verify_with(&pasted, &key()).is_some());
+    }
+
+    /// A code from the website Worker (`website-counter/src/supporter.js`,
+    /// another throwaway key), which adds a `tier` field.
+    #[test]
+    fn a_code_from_the_worker_is_valid() {
+        const WORKER_KEY: [u8; 32] = [
+            0x83, 0x9b, 0xbc, 0x71, 0x0d, 0x60, 0xb0, 0xd9, 0xda, 0x84, 0x08, 0x5e, 0xde, 0xfb,
+            0xa8, 0x8a, 0xa5, 0xdc, 0xff, 0x33, 0xed, 0x2e, 0x40, 0x34, 0x9d, 0x60, 0x11, 0xcd,
+            0x14, 0x46, 0x8b, 0xce,
+        ];
+        let code = "sokki-eyJ2IjoxLCJ2aWEiOiJwYWRkbGUiLCJhdCI6IjIwMjYtMTItMDIiLCJ0aWVyIjoiY29tbXVuaXR5In0.pFkL4Z3uduQEfmbjb2B0KrIHQbL03A7pFfly6eJU9ALM4cbHYJS7OEqohggA_3hPIfFPCdrZnSPwP3K-5WcWAw";
+        let key = VerifyingKey::from_bytes(&WORKER_KEY).unwrap();
+        assert_eq!(
+            verify_with(code, &key),
+            Some(Supporter {
+                via: "paddle".into(),
+                at: "2026-12-02".into()
+            })
+        );
     }
 
     #[test]

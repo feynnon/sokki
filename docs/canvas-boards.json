@@ -61,6 +61,20 @@
       "title": "Sprecher",
       "shots": ["canvas/S-Sprecher.png"]
     },
+    "S-Sprecher-Tags.dc.html": {
+      "title": "Sprecher › Tags",
+      "caption": "Tags je Person: „extern“/„intern“ gestrichelt aus der E-Mail-Domain (Klick stellt um), eigene Tags blau mit ×, „+ Tag“; Filter über der Liste; nach einem neuen Tag einmal „Für alle von @domain?“ (nie bei Gmail & Co.)",
+      "intro": "Oben: Mara Lind mit Auto-Tag, eigenen Tags und Filter. Unten: Tom Akers bekommt „customer“, Sokki fragt einmal für die ganze Domain. Erfundene Personen und Domains.",
+      "shots": [
+        "people-tags/sprecher-mara.png",
+        "people-tags/domain-frage.png"
+      ]
+    },
+    "S-Sprecher-Tags-Meeting.dc.html": {
+      "title": "Sprecher-Karte im Meeting › Tags",
+      "caption": "Dieselbe Tag-Zeile in der Karte am Sprecher: Tag tippen, Vorschlag mit Zahl der Personen, Enter setzt; danach die Domain-Frage. Meetings erben die Tags ihrer Teilnehmer.",
+      "shots": ["people-tags/meeting-karte-domain.png"]
+    },
     "S-Sprecher-im-Meeting.dc.html": {
       "title": "Sprecher im Meeting: Vorschlag aus der Einladung",
       "shots": ["speakers/huddle-vorschlag.png"]
@@ -348,9 +362,14 @@
       "scale": 0.75,
       "shots": ["fix-word/bar-de.png", "fix-word/card-de.png", "fix-word/done-de.png"]
     },
+    "Coach-Profil.dc.html": {
+      "title": "Coach › Profil · Du",
+      "caption": "Dein Profil, einmal pro Woche vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, drei Dinge für diese Woche, Big Five, Gottman, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen. Ohne JavaScript, im eigenen Schatten-DOM, in den Farben der App.",
+      "shots": ["coach/coach-profil.png"]
+    },
     "Coach-Muster.dc.html": {
-      "title": "Coach › Muster",
-      "caption": "Coach: deine Muster der letzten 30 Tage (Muster, Stärken, noch zu wenig gesehen), rechts ein Muster mit „So klang das“, „Einmal anders“, „Probier mal“ und „Trifft zu / Trifft nicht zu“",
+      "title": "Coach › Belege › Muster",
+      "caption": "Coach: unter „Profil“ deine Belege der letzten 30 Tage (Muster und Stärken, noch zu wenig gesehen), rechts ein Muster mit „So klang das“, „Einmal anders“, „Probier mal“ und „Trifft zu / Trifft nicht zu“",
       "shots": ["coach/coach-muster.png"]
     },
     "Coach-Leer.dc.html": {

@@ -36,6 +36,9 @@ pub struct Paths {
     /// The known people with their addresses (macOS
     /// `voice-profiles.json`), if there are any.
     pub voice_profiles: Option<PathBuf>,
+    /// Own domains (`internal`) and tags set on whole email domains, for
+    /// people's and meetings' tags.
+    pub tag_rules: meeting_core::tags::TagRules,
 }
 
 /// The meeting's calendar event, next to its audio (the Mac app writes it).
@@ -93,7 +96,10 @@ fn record_from(v: &serde_json::Value) -> Option<Record> {
         source_app: s("source_app").filter(|a| !a.is_empty()),
         title: s("title").filter(|t| !t.is_empty()),
         note_path: s("note_path").filter(|p| !p.is_empty()),
-        audio_deleted: v.get("audio_deleted").and_then(|b| b.as_bool()).unwrap_or(false),
+        audio_deleted: v
+            .get("audio_deleted")
+            .and_then(|b| b.as_bool())
+            .unwrap_or(false),
         sample: v.get("sample").and_then(|b| b.as_bool()).unwrap_or(false),
         private: v.get("private").and_then(|b| b.as_bool()).unwrap_or(false),
         online: v.get("online").and_then(|b| b.as_bool()),
@@ -336,7 +342,11 @@ pub struct HookItem {
 
 pub fn read_items(dir: &Path) -> Vec<HookItem> {
     std::fs::read_to_string(dir.join(ITEMS_FILE))
-        .map(|t| t.lines().filter_map(|l| serde_json::from_str(l).ok()).collect())
+        .map(|t| {
+            t.lines()
+                .filter_map(|l| serde_json::from_str(l).ok())
+                .collect()
+        })
         .unwrap_or_default()
 }
 
@@ -355,14 +365,31 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
     let dir = p.meetings_dir.join(&r.id);
     let turns = pair(&note.transcript(), &read_sidecar(&dir));
     let tx = ix.conn.unchecked_transaction()?;
-    for t in ["segments", "items", "source_people", "events", "invitees", "coach_marks", "coach_runs"] {
-        tx.execute(&format!("DELETE FROM {t} WHERE source_id=?1"), params![source])?;
+    for t in [
+        "segments",
+        "items",
+        "source_people",
+        "events",
+        "invitees",
+        "coach_marks",
+        "coach_runs",
+    ] {
+        tx.execute(
+            &format!("DELETE FROM {t} WHERE source_id=?1"),
+            params![source],
+        )?;
     }
     let title = note.title.clone().or_else(|| r.title.clone());
-    let app = r.source_app.clone().or_else(|| note.front.source_app.clone());
-    let online = r
-        .online
-        .or_else(|| turns.iter().any(|t| t.channel == Some("system")).then_some(true));
+    let app = r
+        .source_app
+        .clone()
+        .or_else(|| note.front.source_app.clone());
+    let online = r.online.or_else(|| {
+        turns
+            .iter()
+            .any(|t| t.channel == Some("system"))
+            .then_some(true)
+    });
     tx.execute(
         "INSERT OR REPLACE INTO sources(id, kind, ref, title, started_at, started_ms, duration_s, app, path, has_audio, online, fingerprint, indexed_ms)
          VALUES (?1, 'meeting', ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
@@ -458,7 +485,10 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                             end_ms: None,
                             speaker: None,
                             speaker_id: None,
-                            person_id: task.owner.as_deref().and_then(|o| person_id(o, &p.user_name)),
+                            person_id: task
+                                .owner
+                                .as_deref()
+                                .and_then(|o| person_id(o, &p.user_name)),
                             confirmed: None,
                             channel: None,
                             text: &shown,
@@ -472,7 +502,10 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                             kind: "task",
                             text: &task.text,
                             owner: task.owner.as_deref(),
-                            owner_person_id: task.owner.as_deref().and_then(|o| person_id(o, &p.user_name)),
+                            owner_person_id: task
+                                .owner
+                                .as_deref()
+                                .and_then(|o| person_id(o, &p.user_name)),
                             status: Some(if task.done { "done" } else { "open" }),
                             evidence: ev,
                             added_by: "summary",
@@ -566,7 +599,10 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                 text: &item.text,
             },
         )?;
-        let owner_pid = item.owner.as_deref().and_then(|o| person_id(o, &p.user_name));
+        let owner_pid = item
+            .owner
+            .as_deref()
+            .and_then(|o| person_id(o, &p.user_name));
         insert_item(
             &tx,
             &source,
@@ -644,7 +680,13 @@ fn insert_item(tx: &rusqlite::Transaction, source: &str, ord: &mut i64, i: ItemR
 }
 
 /// Indexes a meeting's own notes (`notes.md`) as source `n:<id>`.
-fn index_own_notes(ix: &Index, id: &str, path: &Path, fp: &str, started: Option<&Record>) -> Result<()> {
+fn index_own_notes(
+    ix: &Index,
+    id: &str,
+    path: &Path,
+    fp: &str,
+    started: Option<&Record>,
+) -> Result<()> {
     let md = std::fs::read_to_string(path)?;
     let (front, title, lines) = parse::own_notes(&md);
     let source = format!("n:{id}");
@@ -750,9 +792,13 @@ fn dictations(path: &Path) -> Result<Vec<Dictation>> {
                 id: r.get(0)?,
                 at_ms: r.get::<_, i64>(1)? * 1000,
                 raw: r.get(2)?,
-                cleaned: r.get::<_, Option<String>>(3)?.filter(|c| !c.trim().is_empty()),
+                cleaned: r
+                    .get::<_, Option<String>>(3)?
+                    .filter(|c| !c.trim().is_empty()),
                 language: r.get(4)?,
-                target_app: r.get::<_, Option<String>>(5)?.filter(|a| !a.trim().is_empty()),
+                target_app: r
+                    .get::<_, Option<String>>(5)?
+                    .filter(|a| !a.trim().is_empty()),
             })
         })?
         .flatten()
@@ -950,15 +996,19 @@ fn own_notes_private(path: &Path) -> bool {
 /// deleted), so hooks that run next find it. Removes it when it is gone.
 pub fn sync_meeting(ix: &Index, p: &Paths, meeting_id: &str) -> Result<()> {
     let id = format!("m:{meeting_id}");
-    let found = wanted_meetings(p).into_iter().find(|(r, _)| r.id == meeting_id);
+    let found = wanted_meetings(p)
+        .into_iter()
+        .find(|(r, _)| r.id == meeting_id);
     match found {
         Some((r, note)) => {
             let fp = meeting_fingerprint(p, &r, &note);
             let before: Option<String> = ix
                 .conn
-                .query_row("SELECT fingerprint FROM sources WHERE id=?1", params![id], |r| {
-                    r.get(0)
-                })
+                .query_row(
+                    "SELECT fingerprint FROM sources WHERE id=?1",
+                    params![id],
+                    |r| r.get(0),
+                )
                 .optional()?;
             if before.as_deref() != Some(fp.as_str()) && !index_meeting(ix, p, &r, &note, &fp)? {
                 ix.vacuum();
@@ -993,7 +1043,11 @@ fn read_event(dir: &Path) -> Option<serde_json::Value> {
 /// "mailto:Mara@Example.com" → "mara@example.com".
 fn address(v: &serde_json::Value) -> Option<String> {
     let raw = v.get("email")?.as_str()?.trim();
-    let a = raw.strip_prefix("mailto:").unwrap_or(raw).trim().to_lowercase();
+    let a = raw
+        .strip_prefix("mailto:")
+        .unwrap_or(raw)
+        .trim()
+        .to_lowercase();
     a.contains('@').then_some(a)
 }
 
@@ -1004,8 +1058,16 @@ fn index_event(
     e: &serde_json::Value,
     user_name: &str,
 ) -> Result<()> {
-    let text = |k: &str| e.get(k).and_then(|v| v.as_str()).filter(|s| !s.trim().is_empty());
-    let ms = |k: &str| e.get(k).and_then(|v| v.as_f64()).map(|s| (s * 1000.0).round() as i64);
+    let text = |k: &str| {
+        e.get(k)
+            .and_then(|v| v.as_str())
+            .filter(|s| !s.trim().is_empty())
+    };
+    let ms = |k: &str| {
+        e.get(k)
+            .and_then(|v| v.as_f64())
+            .map(|s| (s * 1000.0).round() as i64)
+    };
     let organizer = e.get("organizer").filter(|o| o.is_object());
     let organizer_email = organizer.and_then(address);
     tx.execute(
@@ -1098,11 +1160,17 @@ fn index_guests(
     Ok(())
 }
 
-/// Rebuilds `person_emails` from the voice profiles when they changed.
-/// Returns whether it did.
+/// Rebuilds `person_emails` and `person_tags` from the voice profiles when
+/// they or `internal_domains` changed. Returns whether it did.
 fn refresh_person_emails(ix: &Index, p: &Paths) -> Result<bool> {
     let path = p.voice_profiles.as_deref();
-    let now = format!("{}|{}", path.map(stamp).unwrap_or_default(), p.user_name);
+    let domains_key = p.tag_rules.key();
+    let now = format!(
+        "{}|{}|{}",
+        path.map(stamp).unwrap_or_default(),
+        p.user_name,
+        domains_key
+    );
     if ix.meta("person_emails_stamp").as_deref() == Some(now.as_str()) {
         return Ok(false);
     }
@@ -1113,6 +1181,8 @@ fn refresh_person_emails(ix: &Index, p: &Paths) -> Result<bool> {
         .unwrap_or_default();
     let tx = ix.conn.unchecked_transaction()?;
     tx.execute("DELETE FROM person_emails", [])?;
+    tx.execute("DELETE FROM person_tags", [])?;
+    let mut saw_me = false;
     for prof in &profiles {
         let Some(name) = prof.get("name").and_then(|n| n.as_str()) else {
             continue;
@@ -1120,14 +1190,48 @@ fn refresh_person_emails(ix: &Index, p: &Paths) -> Result<bool> {
         let Some(pid) = person_id(name, &p.user_name) else {
             continue;
         };
-        for e in prof.get("emails").and_then(|e| e.as_array()).into_iter().flatten() {
-            if let Some(a) = e.as_str().map(|a| a.trim().to_lowercase()).filter(|a| a.contains('@')) {
+        let is_me = pid == "me";
+        if is_me {
+            saw_me = true;
+        }
+        let mut emails = Vec::new();
+        for e in prof
+            .get("emails")
+            .and_then(|e| e.as_array())
+            .into_iter()
+            .flatten()
+        {
+            if let Some(a) = e
+                .as_str()
+                .map(|a| a.trim().to_lowercase())
+                .filter(|a| a.contains('@'))
+            {
                 tx.execute(
                     "INSERT OR IGNORE INTO person_emails(person_id, email) VALUES (?1, ?2)",
                     params![pid, a],
                 )?;
+                emails.push(a);
             }
         }
+        let manual_raw: Vec<String> = prof
+            .get("tags")
+            .and_then(|t| t.as_array())
+            .into_iter()
+            .flatten()
+            .filter_map(|v| v.as_str().map(str::to_string))
+            .collect();
+        for t in p.tag_rules.person_tags(&emails, &manual_raw, is_me) {
+            tx.execute(
+                "INSERT OR IGNORE INTO person_tags(person_id, tag, source) VALUES (?1, ?2, ?3)",
+                params![pid, t.tag, t.source.as_str()],
+            )?;
+        }
+    }
+    if !saw_me {
+        tx.execute(
+            "INSERT OR IGNORE INTO person_tags(person_id, tag, source) VALUES ('me', ?1, 'auto')",
+            params![meeting_core::tags::TAG_INTERNAL],
+        )?;
     }
     tx.commit()?;
     ix.set_meta("person_emails_stamp", &now)?;
@@ -1170,7 +1274,10 @@ mod tests {
         assert_eq!(person_id("Ich", "Ich").as_deref(), Some("me"));
         assert_eq!(person_id("Alex", "Alex").as_deref(), Some("me"));
         assert_eq!(person_id("Speaker 2", "Ich"), None);
-        assert_eq!(person_id("Jörg Müller-Groß", "Ich").as_deref(), Some("joerg-mueller-gross"));
+        assert_eq!(
+            person_id("Jörg Müller-Groß", "Ich").as_deref(),
+            Some("joerg-mueller-gross")
+        );
         assert!(is_placeholder("Sprecher 12"));
         assert!(!is_placeholder("Speaker"));
     }
@@ -1178,8 +1285,16 @@ mod tests {
     #[test]
     fn paragraphs_pair_with_the_sidecar_by_time_after_edits() {
         let paras = vec![
-            parse::Para { start_ms: 0, speaker: "Ich".into(), text: "a".into() },
-            parse::Para { start_ms: 65_000, speaker: "Anna".into(), text: "b".into() },
+            parse::Para {
+                start_ms: 0,
+                speaker: "Ich".into(),
+                text: "a".into(),
+            },
+            parse::Para {
+                start_ms: 65_000,
+                speaker: "Anna".into(),
+                text: "b".into(),
+            },
         ];
         let line = |s: u64, e: u64, t: TrackKind, id: &str| SegmentLine {
             start_ms: s,

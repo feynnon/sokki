@@ -300,6 +300,22 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
             },
             Err(e) => Reply::error(format!("{e:#}")),
         },
+        Request::CoachProfile { again } => match crate::coach::profile_now(app, again) {
+            Ok((p, dir, fresh)) => Reply {
+                profile: Some(sokki_api::ProfileReport {
+                    dir: dir.display().to_string(),
+                    created_at: p.created_at,
+                    model: p.model,
+                    meetings: p.meeting_ids.len(),
+                    cites_kept: p.cites.kept + p.cites.moved,
+                    cites_unverified: p.cites.unverified,
+                    fresh,
+                    html: p.html,
+                }),
+                ..Reply::ok()
+            },
+            Err(e) => Reply::error(format!("{e:#}")),
+        },
     }
 }
 

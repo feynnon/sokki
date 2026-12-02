@@ -6,6 +6,7 @@ import {
   events,
   type MeetingRecord,
   type NameCandidate,
+  type PersonTagInfo,
   type SpeakerProposal,
   type VoiceSampleCheck,
 } from "@/bindings";
@@ -14,6 +15,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { Input } from "@/components/ui/Input";
 import { parseEmails, useVoiceClip } from "../speakers/voiceClip";
+import { PersonTags } from "../speakers/PersonTags";
 import { notify } from "@/stores/noticeStore";
 
 const PLACEHOLDER = /^(Speaker|Sprecher|Sprecherin) \d+$/;
@@ -400,6 +402,21 @@ const NamePanel: React.FC<{
   // The person's saved addresses, so the field shows them and a save only
   // happens when they changed.
   const saved = useRef<string[]>([]);
+  // The person's tags (design B): shown and edited in the card too.
+  const [tags, setTags] = useState<PersonTagInfo[] | null>(null);
+  useEffect(() => {
+    if (placeholder || isMe) return;
+    let live = true;
+    void commands
+      .personTags(speaker)
+      .then((list) => {
+        if (live && Array.isArray(list)) setTags(list);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [speaker, placeholder, isMe]);
   useEffect(() => {
     if (placeholder) return;
     let live = true;
@@ -679,6 +696,9 @@ const NamePanel: React.FC<{
         </div>
       )}
       {showMail && mailField}
+      {!placeholder && !isMe && !changed && tags && (
+        <PersonTags name={speaker} tags={tags} compact onChange={setTags} />
+      )}
       {!placeholder && !isMe && !changed && (
         <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
           <input

@@ -85,6 +85,12 @@ Dropped option: a mandatory price for the signed build (VoiceInk model, $25–49
 market would bear it, but it contradicts "free and complete" and the earlier
 monetisation research (`monetisation-2026-11.md`).
 
+## Decision (2 Dec 2026)
+
+Robin: "top hört sich gut an - dann nehmen wir deine Beträge und paddle!" The
+tiers are €15 / €29 / €59 as recommended above. Implementation and go-live
+steps: `docs/supporter-licences.md`.
+
 ## Sources
 
 Tool prices: https://tryvoiceink.com/pricing · https://spokenly.app/ · https://macwhisper.com/ ·

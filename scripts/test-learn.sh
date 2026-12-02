@@ -85,14 +85,14 @@ jq '.settings.onboarding_completed = true
   | .settings.vocabulary_rejected = []
   | .settings.learn_words_last_run = 0
   | .settings.spoken_languages = ["de", "en"]
-  | .settings.meetings.glossary = []
+  | .settings.meetings.glossary = ["Zylotrix", "Brennqvist"]
   | .settings.meetings.llm_provider = "builtin"
   | .settings.meetings.detection_enabled = false
   | .settings.meetings.phone_link_enabled = false' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
 # A made-up journal: names typed twice, a typo twice, code, a fixed dictation.
 J="$DATA/typing_log"
-rm -rf "$J"; mkdir -p "$J"
+rm -rf "$J"; mkdir -p "$J"; rm -f "$DATA/hear_tested.txt"
 NOW=$(($(date +%s) * 1000))
 # typed: the whole text was typed key by key.
 line() { jq -cn --arg t "$1" --argjson w "$NOW" '{t:"entry",opened:$w,written:$w,app:"com.example.chat",hint:"",prefill:"",text:$t,typed:[[0,($t|length)]]}'; }
@@ -144,5 +144,7 @@ check "a typo is not learned" '! learned Freiatg'
 check "code is not learned" '! learned useEffect'
 check "pasted names are not learned" '! learned Kelvaro && ! learned Mendtz'
 check "a fixed dictation is learned as a pair" 'echo "$S" | jq -e ".vocabulary_heard_as[] | select(.heard == \"Fassel\" and .word == \"Vercel\" and .source == \"correction\")" >/dev/null'
+check "Wörterbuch words get the hear test once" 'grep -qx zylotrix "$DATA/hear_tested.txt" && grep -qx brennqvist "$DATA/hear_tested.txt"'
+echo "     Wörterbuch pairs: $(echo "$S" | jq -c '[.vocabulary_heard_as[] | select(.source == "dictionary")]')"
 check "the language model is gone" '! pgrep -f "^$TESTAPP/Contents/Resources/resources/llm/llama-server" >/dev/null'
 exit $fail

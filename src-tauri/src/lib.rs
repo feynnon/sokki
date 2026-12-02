@@ -62,6 +62,7 @@ pub mod voice_data;
 pub mod webkit_renderer;
 mod window_frame;
 mod word_judge;
+mod word_lists;
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]
@@ -267,6 +268,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // Initialize the managers. The audio recorder receives the streaming router
     // explicitly, so always-on microphone startup can wire live-preview frames
     // even before Tauri state is populated.
+    // The vocabulary swap's guard; loads in the background.
+    word_lists::start(app_handle);
     let model_manager =
         Arc::new(ModelManager::new(app_handle).expect("Failed to initialize model manager"));
     let transcription_manager = Arc::new(
@@ -1072,6 +1075,11 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::set_person_emails,
             commands::meeting::person_mail_opt_out,
             commands::meeting::set_person_mail_opt_out,
+            commands::meeting::person_tags,
+            commands::meeting::known_tags,
+            commands::meeting::set_person_tags,
+            commands::meeting::answer_domain_tag,
+            commands::meeting::remove_domain_tag,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,
             commands::search::search_passages,
@@ -1083,6 +1091,8 @@ pub fn run(cli_args: CliArgs) {
             commands::coach::meeting_coach_marks,
             commands::coach::coach_feedback,
             commands::coach::coach_backfill,
+            commands::coach::coach_profile,
+            commands::coach::coach_profile_rewrite,
             commands::audio::get_microphone_mode,
             commands::audio::get_windows_microphone_permission_status,
             commands::audio::open_microphone_privacy_settings,

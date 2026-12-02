@@ -33,6 +33,7 @@ fn main() -> anyhow::Result<()> {
         history_db: Some(data.join("history.db")).filter(|p| p.exists()),
         user_name: std::env::var("SOKKI_USER_NAME").unwrap_or_else(|_| "Ich".into()),
         voice_profiles: Some(data.join("voice-profiles.json")).filter(|p| p.exists()),
+        tag_rules: Default::default(),
     };
     let ix = sokki_index::Index::open(&index)?;
     let t = Instant::now();

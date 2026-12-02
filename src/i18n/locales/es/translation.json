@@ -1188,7 +1188,7 @@
       "slackFailed": "No se pudo conectar: {{error}}",
       "footer": "Pie de página",
       "footerDescription": "Aparece debajo de cada resumen:",
-      "footerSupporters": "Con un apoyo de 20 € o más puedes desactivarla.",
+      "footerSupporters": "Con un apoyo de 15 € o más puedes desactivarla.",
       "supporterEnter": "Introducir código",
       "supporterCodeInvalid": "Este código no coincide. Cópialo entero, desde «sokki-».",
       "supporterThanks": "Gracias por tu apoyo.",
@@ -1857,7 +1857,32 @@
     "itsYou": "tú",
     "create": "Agregar",
     "mailSummaries": "Recibe resúmenes de reuniones por correo",
-    "noMailOptOut": "No recibe notas (desactivado)"
+    "noMailOptOut": "No recibe notas (desactivado)",
+    "tags": {
+      "label": "Etiquetas",
+      "add": "+ Etiqueta",
+      "placeholder": "Etiqueta",
+      "internal": "interno",
+      "external": "externo",
+      "autoTitle": "Sokki lo deduce del correo. Haz clic para cambiarlo.",
+      "autoHintInternal": "«interno» lo pone Sokki: {{domain}} es uno de tus dominios. Haz clic para cambiarlo.",
+      "autoHintExternal": "«externo» lo pone Sokki: {{domain}} no es uno de tus dominios. Haz clic para cambiarlo.",
+      "remove": "Quitar {{tag}}",
+      "removeDomain": "Quitar {{tag}} para todo @{{domain}}",
+      "people_one": "1 persona",
+      "people_other": "{{count}} personas",
+      "create": "Crear «{{tag}}»",
+      "filter": "Filtrar por etiqueta",
+      "filterAll": "Todos",
+      "askLabel": "¿Para todo el dominio?",
+      "askTag": "¿«{{tag}}» para todos en @{{domain}}?",
+      "askInternal": "¿Añadir @{{domain}} a tus dominios?",
+      "askOthers": "{{names}} y todos los que lleguen después. Se puede cambiar en Hablantes.",
+      "askNew": "También para todos los que lleguen después. Se puede cambiar en Hablantes.",
+      "askInternalWhy": "Entonces todos los de allí son internos, también los nuevos.",
+      "yesAll": "Sí, todo @{{domain}}",
+      "noOnly": "No, solo {{name}}"
+    }
   },
   "search": {
     "title": "Buscar",
@@ -2034,6 +2059,29 @@
         "short": "Intento de reparación",
         "tip": "Sigue así: un «tienes razón» o una risa en el momento justo ayuda a toda la conversación."
       }
+    },
+    "evidence": "Pruebas",
+    "profile": {
+      "title": "Perfil",
+      "sub_one": "{{date}} · de {{count}} reunión",
+      "sub_other": "{{date}} · de {{count}} reuniones",
+      "none": "Aún no escrito",
+      "writing": "Escribiendo …",
+      "writingLong": "Escribiéndolo ahora. Tarda unos minutos; puedes seguir trabajando.",
+      "heading": "Tu perfil",
+      "meta_one": "De {{count}} reunión, {{range}} · {{model}} · {{date}}",
+      "meta_other": "De {{count}} reuniones, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Reescribir",
+      "write": "Escribir perfil",
+      "empty": "Una vez por semana, tu modelo de lenguaje lee tus últimas 20 reuniones y escribe cómo te perciben: en resumen, tres cosas para probar esta semana, Big Five, Gottman y tu vocabulario. Cada afirmación tiene una cita que puedes comprobar.",
+      "cannot": "El perfil necesita el coach activado y un modelo de lenguaje para los resúmenes.",
+      "error": "No se pudo escribir: {{error}}",
+      "unverified_one": "{{count}} cita no estaba en la transcripción y aparece tachada.",
+      "unverified_other": "{{count}} citas no estaban en la transcripción y aparecen tachadas.",
+      "unverifiedTitle": "No encontrada en la transcripción",
+      "next": "Próximo perfil: {{date}}",
+      "privacy": "Solo para ti, se queda en este Mac. Lo escribe tu modelo de lenguaje a partir de las transcripciones, no de las voces. Cada cita está comprobada.",
+      "privacyCloud": "Solo para ti. {{provider}} lee las transcripciones para escribirlo, como con tus resúmenes; no las voces. Cada cita está comprobada."
     }
   }
 }

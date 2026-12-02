@@ -37,6 +37,8 @@ pub mod mic;
 #[cfg(target_os = "macos")]
 pub(crate) mod notify_macos;
 pub mod own_notes;
+#[cfg(target_os = "macos")]
+pub mod people_tags;
 pub mod phone_link;
 pub mod phone_live;
 pub mod preload;

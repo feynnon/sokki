@@ -13,6 +13,9 @@
 //!    is only learned. Heard wrong: "heard as" pairs too, unless the heard
 //!    form is all normal words ("get up" for GitHub), which would overwrite
 //!    real speech.
+//! 4. Wörterbuch words (typed in, or added by the word judge, `word_judge.rs`)
+//!    get the same hear test once, up to 40 a run; the tested ones are listed
+//!    in `hear_tested.txt` next to `typing_log`.
 //!
 //! Results go to `vocabulary_learned` / `vocabulary_heard_as` (Vocabulary
 //! page). Removed ones go to `vocabulary_rejected` and never come back.
@@ -54,6 +57,31 @@ const HEAR: &[(&str, &str)] = &[
     ("Anna", "Ich habe heute mit {} gesprochen."),
     ("Samantha", "I talked to {} today."),
 ];
+
+/// Wörterbuch words hear-tested per run at most (each takes two `say` and two
+/// transcriptions, about a second).
+const HEAR_PER_RUN: usize = 40;
+/// The Wörterbuch words already hear-tested, one match key per line, next to
+/// `typing_log` (no settings field: it only grows and nobody edits it).
+const HEAR_TESTED_FILE: &str = "hear_tested.txt";
+
+fn read_tested(path: &std::path::Path) -> std::collections::HashSet<String> {
+    std::fs::read_to_string(path)
+        .unwrap_or_default()
+        .lines()
+        .map(str::to_string)
+        .filter(|l| !l.is_empty())
+        .collect()
+}
+
+fn append_tested(path: &std::path::Path, key: &str) -> std::io::Result<()> {
+    use std::io::Write;
+    let mut f = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path)?;
+    writeln!(f, "{key}")
+}
 
 fn test_run() -> bool {
     crate::test_mic::active() && std::env::var_os("SOKKI_TEST_LEARN").is_some()
@@ -118,8 +146,9 @@ fn log_run(app: &AppHandle) {
     let t0 = Instant::now();
     match run(app) {
         Ok(r) => log::info!(
-            "Word learning: {} candidates, {} learned, {} heard-as pairs ({} from your fixes) in {:.1}s",
+            "Word learning: {} candidates, {} Wörterbuch words heard, {} learned, {} heard-as pairs ({} from your fixes) in {:.1}s",
             r.candidates,
+            r.dictionary_tested,
             r.learned,
             r.pairs,
             r.fixes,
@@ -158,6 +187,8 @@ fn dictating(app: &AppHandle) -> bool {
 #[derive(Default)]
 struct Outcome {
     candidates: usize,
+    /// Wörterbuch words hear-tested in this run.
+    dictionary_tested: usize,
     learned: usize,
     pairs: usize,
     fixes: usize,
@@ -228,6 +259,48 @@ fn run(app: &AppHandle) -> Result<Outcome> {
             word: p.word,
             source: "correction".into(),
         });
+    }
+
+    // Wörterbuch words (typed into it, or added by the word judge) get the hear test
+    // once: a new word in the Wörterbuch is fixed by sound in dictations, but a form the
+    // speech model hears instead is fixed exactly (Robin, 2.12.2026: for dictation what
+    // matters is "dass ein Wort gehört wird und was es dann wirklich ist").
+    let tested_file = dir.with_file_name(HEAR_TESTED_FILE);
+    let mut tested = read_tested(&tested_file);
+    for w in s.custom_words.iter().chain(&s.meetings.glossary) {
+        if out.dictionary_tested >= HEAR_PER_RUN {
+            break;
+        }
+        let k = key(w);
+        if k.is_empty() || tested.contains(&k) || rejected.contains(&w.to_lowercase()) {
+            continue;
+        }
+        if busy() || dictating(app) {
+            log::info!("Word learning: paused for a recording; the rest waits for the next run");
+            break;
+        }
+        match hear_test(app, w, &langs) {
+            Ok(heard) => {
+                for h in heard {
+                    if !rejected.contains(&h.to_lowercase()) {
+                        pairs.push(HeardAs {
+                            heard: h,
+                            word: w.clone(),
+                            source: "dictionary".into(),
+                        });
+                    }
+                }
+            }
+            Err(e) => {
+                log::warn!("Word learning: hear test failed: {e:#}");
+                break;
+            }
+        }
+        out.dictionary_tested += 1;
+        tested.insert(k.clone());
+        if let Err(e) = append_tested(&tested_file, &k) {
+            log::warn!("Word learning: can't note a tested word: {e}");
+        }
     }
 
     let report_to = report_path();

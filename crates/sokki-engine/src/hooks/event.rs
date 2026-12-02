@@ -92,6 +92,16 @@ pub struct HookEvent {
     pub schedule: Option<ScheduleInfo>,
 }
 
+/// One participant with their known addresses and effective tags.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct PersonMeta {
+    pub name: String,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub emails: Vec<String>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+}
+
 /// Facts every hook gets, whatever its scope.
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 pub struct Meta {
@@ -109,6 +119,12 @@ pub struct Meta {
     /// Speakers as the note names them ("Ich", "Anna", "Speaker 2").
     #[serde(default)]
     pub participants: Vec<String>,
+    /// Union of all participants' effective tags (auto `internal`/`external` + manual tags).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub tags: Vec<String>,
+    /// Structured participant metadata (name, known emails, effective tags).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub people: Vec<PersonMeta>,
     /// "de", "en", … when known.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub language: Option<String>,

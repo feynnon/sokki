@@ -136,6 +136,13 @@ pub enum Request {
         #[serde(default)]
         again: bool,
     },
+    /// The coach's profile of the person: the newest one, or a new one
+    /// written now when there is none, it is a week old, or `again`.
+    /// Answers when done (a few minutes with a CLI model).
+    CoachProfile {
+        #[serde(default)]
+        again: bool,
+    },
 }
 
 fn default_limit() -> usize {
@@ -160,6 +167,26 @@ pub struct Reply {
     pub speakers: Option<Vec<SpeakerInfo>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub coach: Option<CoachReport>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub profile: Option<ProfileReport>,
+}
+
+/// The coach's profile ([`Request::CoachProfile`]).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct ProfileReport {
+    /// The folder with every version (one JSON file each, `html` inside).
+    pub dir: String,
+    /// RFC 3339.
+    pub created_at: String,
+    pub model: String,
+    pub meetings: usize,
+    /// Quotes found in the transcript (moved to where they are, if needed).
+    pub cites_kept: usize,
+    /// Quotes not in the transcript, shown struck through.
+    pub cites_unverified: usize,
+    /// Written now (false: the newest one, less than a week old).
+    pub fresh: bool,
+    pub html: String,
 }
 
 /// What a coach run did ([`Request::CoachRun`]).
@@ -184,6 +211,7 @@ impl Reply {
             notes: None,
             speakers: None,
             coach: None,
+            profile: None,
         }
     }
 

@@ -46,6 +46,7 @@ impl Mode {
 #[derive(Debug, Clone, Default)]
 pub struct ListOpts {
     pub person: Option<String>,
+    pub tag: Option<String>,
     pub since_ms: Option<i64>,
     pub until_ms: Option<i64>,
     pub app: Option<String>,
@@ -164,6 +165,7 @@ pub(crate) fn person_value(p: &str) -> (String, String) {
 
 pub(crate) struct Filters<'a> {
     pub(crate) person: Option<&'a str>,
+    pub(crate) tag: Option<&'a str>,
     pub(crate) since: Option<i64>,
     pub(crate) until: Option<i64>,
     pub(crate) app: Option<&'a str>,
@@ -187,6 +189,12 @@ pub(crate) fn search_where(f: &Filters) -> Where {
                 Sql::Text(id),
                 Sql::Text(like),
             ],
+        );
+    }
+    if let Some(tag) = f.tag.and_then(meeting_core::tags::normalize_tag) {
+        w.add(
+            "s.source_id IN (SELECT sp.source_id FROM source_people sp JOIN person_tags pt ON pt.person_id = sp.person_id WHERE pt.tag = ?)",
+            vec![Sql::Text(tag)],
         );
     }
     if let Some(t) = f.since {
@@ -291,8 +299,23 @@ fn segment_json(ix: &Index, id: i64) -> Result<Option<Value>> {
             ))
         },
     )?;
-    let (source, kind, rf, section, start, end, speaker, speaker_id, pid, confirmed, channel, text, title, started_at, app) =
-        row;
+    let (
+        source,
+        kind,
+        rf,
+        section,
+        start,
+        end,
+        speaker,
+        speaker_id,
+        pid,
+        confirmed,
+        channel,
+        text,
+        title,
+        started_at,
+        app,
+    ) = row;
     Ok(Some(json!({
         "cite": unit_cite(&kind, &rf, &section, start),
         "source": source,
@@ -367,7 +390,11 @@ fn page(
     (out, next_cursor, truncated, tokens)
 }
 
-fn envelope(query: Value, shown: &[(String, String)], page: (Vec<Value>, Option<String>, bool, usize)) -> Value {
+fn envelope(
+    query: Value,
+    shown: &[(String, String)],
+    page: (Vec<Value>, Option<String>, bool, usize),
+) -> Value {
     let (results, next_cursor, truncated, est) = page;
     json!({
         "query": query,
@@ -386,6 +413,7 @@ pub fn search(ix: &Index, o: &SearchOpts) -> Result<Value> {
     }
     let f = Filters {
         person: o.list.person.as_deref(),
+        tag: o.list.tag.as_deref(),
         since: o.list.since_ms,
         until: o.list.until_ms,
         app: o.list.app.as_deref(),
@@ -415,16 +443,24 @@ pub fn search(ix: &Index, o: &SearchOpts) -> Result<Value> {
 /// alone would give back.
 fn zero_hint(ix: &Index, o: &SearchOpts, f: &Filters) -> Result<String> {
     let mut tips = Vec::new();
-    let tries: [(&str, Filters); 6] = [
+    let tries: [(&str, Filters); 7] = [
         ("--person", Filters { person: None, ..*f }),
+        ("--tag", Filters { tag: None, ..*f }),
         ("--since", Filters { since: None, ..*f }),
         ("--until", Filters { until: None, ..*f }),
         ("--app", Filters { app: None, ..*f }),
         ("--kind", Filters { kind: None, ..*f }),
-        ("--section", Filters { section: None, ..*f }),
+        (
+            "--section",
+            Filters {
+                section: None,
+                ..*f
+            },
+        ),
     ];
     let set = [
         f.person.is_some(),
+        f.tag.is_some(),
         f.since.is_some(),
         f.until.is_some(),
         f.app.is_some(),
@@ -441,11 +477,15 @@ fn zero_hint(ix: &Index, o: &SearchOpts, f: &Filters) -> Result<String> {
         }
     }
     if !tips.is_empty() {
-        return Ok(format!("No results with these filters. Relax one: {}.", tips.join(", ")));
+        return Ok(format!(
+            "No results with these filters. Relax one: {}.",
+            tips.join(", ")
+        ));
     }
     let short = terms(&o.query).iter().any(|t| t.chars().count() < 3);
     Ok(if short {
-        "No results. Words under three letters only match whole words; try longer or fewer words.".into()
+        "No results. Words under three letters only match whole words; try longer or fewer words."
+            .into()
     } else {
         "No results for any of these words. Try fewer, other or shorter words (a part of a compound works: 'vertrag').".into()
     })
@@ -563,7 +603,9 @@ fn item_row(r: &rusqlite::Row) -> rusqlite::Result<Value> {
 }
 
 fn section_lines(ix: &Index, source: &str) -> Result<Vec<(String, Value)>> {
-    let mut stmt = ix.conn.prepare("SELECT id, section FROM segments WHERE source_id = ?1 ORDER BY ord")?;
+    let mut stmt = ix
+        .conn
+        .prepare("SELECT id, section FROM segments WHERE source_id = ?1 ORDER BY ord")?;
     let ids: Vec<(i64, String)> = stmt
         .query_map(params![source], |r| Ok((r.get(0)?, r.get(1)?)))?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -624,7 +666,8 @@ pub fn get(ix: &Index, id: &str, o: &GetOpts) -> Result<Value> {
         return Ok(out);
     }
     let lines = section_lines(ix, &source)?;
-    let (transcript, rest): (Vec<_>, Vec<_>) = lines.into_iter().partition(|(s, _)| s == "transcript");
+    let (transcript, rest): (Vec<_>, Vec<_>) =
+        lines.into_iter().partition(|(s, _)| s == "transcript");
     let mut transcript: Vec<Value> = transcript.into_iter().map(|(_, v)| slim(v)).collect();
     if let Some(t) = at {
         let w = o.window_ms;
@@ -633,7 +676,8 @@ pub fn get(ix: &Index, id: &str, o: &GetOpts) -> Result<Value> {
             let e = v["end_ms"].as_i64().unwrap_or(s);
             s <= t + w && e >= t - w
         });
-        out["filters_applied"] = json!({ "at": crate::mmss(t), "window": format!("{}s", w / 1000) });
+        out["filters_applied"] =
+            json!({ "at": crate::mmss(t), "window": format!("{}s", w / 1000) });
     }
     let mut sections: Map<String, Value> = Map::new();
     for (section, v) in rest {
@@ -673,6 +717,12 @@ fn list_where(o: &ListOpts) -> Where {
             vec![Sql::Text(id), Sql::Text(like)],
         );
     }
+    if let Some(tag) = o.tag.as_deref().and_then(meeting_core::tags::normalize_tag) {
+        w.add(
+            "src.id IN (SELECT sp.source_id FROM source_people sp JOIN person_tags pt ON pt.person_id = sp.person_id WHERE pt.tag = ?)",
+            vec![Sql::Text(tag)],
+        );
+    }
     if let Some(t) = o.since_ms {
         w.add("src.started_ms >= ?", vec![Sql::Integer(t)]);
     }
@@ -680,14 +730,22 @@ fn list_where(o: &ListOpts) -> Where {
         w.add("src.started_ms <= ?", vec![Sql::Integer(t)]);
     }
     if let Some(a) = &o.app {
-        w.add("lower(src.app) LIKE ?", vec![Sql::Text(format!("%{}%", a.to_lowercase()))]);
+        w.add(
+            "lower(src.app) LIKE ?",
+            vec![Sql::Text(format!("%{}%", a.to_lowercase()))],
+        );
     }
     w
 }
 
 fn zero_list_hint(o: &ListOpts, what: &str) -> Option<String> {
     let set: Vec<&str> = o.shown.iter().map(|(k, _)| k.as_str()).collect();
-    (!set.is_empty()).then(|| format!("No {what} with {}. Drop or widen one of them.", set.join(", ")))
+    (!set.is_empty()).then(|| {
+        format!(
+            "No {what} with {}. Drop or widen one of them.",
+            set.join(", ")
+        )
+    })
 }
 
 /// `sokki meetings`: metadata only, newest first.
@@ -703,12 +761,29 @@ pub fn meetings(ix: &Index, o: &ListOpts) -> Result<Value> {
         .collect::<std::result::Result<Vec<_>, _>>()?;
     let mut items = Vec::new();
     for id in ids {
-        let Some(mut m) = source_json(ix, &id)? else { continue };
+        let Some(mut m) = source_json(ix, &id)? else {
+            continue;
+        };
+        let mut meeting_tags: Vec<String> = Vec::new();
         let people: Vec<Value> = people_of(ix, &id)?
             .into_iter()
-            .map(|p| json!({"name": p["speaker"], "person_id": p["person_id"], "name_confirmed": p["name_confirmed"]}))
+            .map(|p| {
+                let tags = p["person_id"]
+                    .as_str()
+                    .map(|pid| tags_of_person(ix, pid))
+                    .transpose()
+                    .unwrap_or(None)
+                    .unwrap_or_default();
+                for t in &tags {
+                    if !meeting_tags.contains(t) {
+                        meeting_tags.push(t.clone());
+                    }
+                }
+                json!({"name": p["speaker"], "person_id": p["person_id"], "name_confirmed": p["name_confirmed"], "tags": tags})
+            })
             .collect();
         m["people"] = json!(people);
+        m["tags"] = json!(meeting_tags);
         let (open, all): (i64, i64) = ix.conn.query_row(
             "SELECT count(*) FILTER (WHERE status = 'open'), count(*) FROM items WHERE source_id = ?1 AND kind = 'task'",
             params![id],
@@ -724,9 +799,15 @@ pub fn meetings(ix: &Index, o: &ListOpts) -> Result<Value> {
         m["tasks"] = json!(all);
         items.push(m);
     }
-    let mut out = envelope(Value::Null, &o.shown, page(items, o.cursor, o.n, o.max_tokens));
+    let mut out = envelope(
+        Value::Null,
+        &o.shown,
+        page(items, o.cursor, o.n, o.max_tokens),
+    );
     if out["results"].as_array().is_some_and(|r| r.is_empty()) {
-        out["hint"] = json!(zero_list_hint(o, "meetings").unwrap_or_else(|| "No meetings indexed yet.".into()));
+        out["hint"] = json!(
+            zero_list_hint(o, "meetings").unwrap_or_else(|| "No meetings indexed yet.".into())
+        );
     }
     Ok(out)
 }
@@ -758,7 +839,10 @@ pub fn items(
         );
     }
     if let Some(t) = text {
-        w.add("lower(i.text) LIKE ?", vec![Sql::Text(format!("%{}%", t.to_lowercase()))]);
+        w.add(
+            "lower(i.text) LIKE ?",
+            vec![Sql::Text(format!("%{}%", t.to_lowercase()))],
+        );
     }
     let sql = format!(
         "SELECT i.kind, i.text, i.owner, i.owner_person_id, i.status, i.evidence_ms, i.evidence_quote,
@@ -779,10 +863,21 @@ pub fn items(
             Ok(v)
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
-    let what = if kind == "task" { "tasks" } else if kind == "decision" { "decisions" } else { "items" };
-    let mut out = envelope(Value::Null, &o.shown, page(rows, o.cursor, o.n, o.max_tokens));
+    let what = if kind == "task" {
+        "tasks"
+    } else if kind == "decision" {
+        "decisions"
+    } else {
+        "items"
+    };
+    let mut out = envelope(
+        Value::Null,
+        &o.shown,
+        page(rows, o.cursor, o.n, o.max_tokens),
+    );
     if out["results"].as_array().is_some_and(|r| r.is_empty()) {
-        out["hint"] = json!(zero_list_hint(o, what).unwrap_or_else(|| format!("No {what} indexed.")));
+        out["hint"] =
+            json!(zero_list_hint(o, what).unwrap_or_else(|| format!("No {what} indexed.")));
     }
     Ok(out)
 }
@@ -808,26 +903,60 @@ fn shift(sql: &str) -> String {
     out
 }
 
+fn tags_of_person(ix: &Index, person_id: &str) -> Result<Vec<String>> {
+    let mut stmt = ix.conn.prepare(
+        "SELECT tag FROM person_tags WHERE person_id = ?1 ORDER BY CASE source WHEN 'auto' THEN 0 ELSE 1 END, rowid",
+    )?;
+    let tags = stmt
+        .query_map(params![person_id], |r| r.get::<_, String>(0))?
+        .collect::<std::result::Result<Vec<_>, _>>()?;
+    Ok(tags)
+}
+
 /// `sokki people`.
 pub fn people(ix: &Index, o: &ListOpts) -> Result<Value> {
+    let tag_filter = o.tag.as_deref().and_then(meeting_core::tags::normalize_tag);
     let mut stmt = ix.conn.prepare(
         "SELECT person_id, name, is_me, meetings, talk_ms, first_ms, last_ms, email FROM people ORDER BY is_me DESC, meetings DESC, name",
     )?;
-    let rows: Vec<Value> = stmt
-        .query_map([], |r| {
-            Ok(json!({
-                "person_id": r.get::<_, String>(0)?,
-                "name": r.get::<_, String>(1)?,
-                "is_me": r.get::<_, bool>(2)?,
-                "meetings": r.get::<_, i64>(3)?,
-                "talk_min": (r.get::<_, i64>(4)? as f64 / 60_000.0 * 10.0).round() / 10.0,
-                "first_seen": r.get::<_, Option<i64>>(5)?.map(crate::time::local_rfc3339),
-                "last_seen": r.get::<_, Option<i64>>(6)?.map(crate::time::local_rfc3339),
-                "email": r.get::<_, Option<String>>(7)?,
-            }))
-        })?
-        .collect::<std::result::Result<Vec<_>, _>>()?;
-    Ok(envelope(Value::Null, &o.shown, page(rows, o.cursor, o.n, o.max_tokens)))
+    let mut rows: Vec<Value> = Vec::new();
+    let raw = stmt.query_map([], |r| {
+        Ok((
+            r.get::<_, String>(0)?,
+            r.get::<_, String>(1)?,
+            r.get::<_, bool>(2)?,
+            r.get::<_, i64>(3)?,
+            r.get::<_, i64>(4)?,
+            r.get::<_, Option<i64>>(5)?,
+            r.get::<_, Option<i64>>(6)?,
+            r.get::<_, Option<String>>(7)?,
+        ))
+    })?;
+    for item in raw {
+        let (pid, name, is_me, meetings, talk_ms, first_ms, last_ms, email) = item?;
+        let tags = tags_of_person(ix, &pid)?;
+        if let Some(ref want) = tag_filter {
+            if !tags.iter().any(|t| t == want) {
+                continue;
+            }
+        }
+        rows.push(json!({
+            "person_id": pid,
+            "name": name,
+            "is_me": is_me,
+            "meetings": meetings,
+            "talk_min": (talk_ms as f64 / 60_000.0 * 10.0).round() / 10.0,
+            "first_seen": first_ms.map(crate::time::local_rfc3339),
+            "last_seen": last_ms.map(crate::time::local_rfc3339),
+            "email": email,
+            "tags": tags,
+        }));
+    }
+    Ok(envelope(
+        Value::Null,
+        &o.shown,
+        page(rows, o.cursor, o.n, o.max_tokens),
+    ))
 }
 
 /// `sokki index status`.

@@ -25,15 +25,17 @@ pub struct Env {
 
 pub const HELP: &str = "\
 Searching what Sokki recorded (everything, transcripts and dictations included):
-  sokki search QUERY [--person P] [--since 14d|DATE] [--until DATE] [--kind meeting|notes|dictation]
+  sokki search QUERY [--person P] [--tag TAG] [--since 14d|DATE] [--until DATE] [--kind meeting|notes|dictation]
                      [--app APP] [--section transcript|summary|decisions|tasks|notes|NAME]
                      [--mode both|words|trigram] [-n 10] [--max-tokens 4000] [--cursor C] [--json]
   sokki get ID[@mm:ss] [--window 2m] [--max-tokens 4000] [--cursor C] [--json]
                      ID: m:<meeting>, n:<meeting> (own notes), d:<dictation>
-  sokki meetings [--person P] [--since …] [--until …] [--app APP] [-n 20] [--json]
-  sokki tasks [--owner me|NAME] [--status open|done|all] [--due-by DATE|today|7d] [--person P] [--since …] [--json]
-  sokki decisions [--since …] [--query TEXT] [--person P] [--json]
-  sokki people [--json]
+  sokki meetings [--person P] [--tag TAG] [--since …] [--until …] [--app APP] [-n 20] [--json]
+  sokki tasks [--owner me|NAME] [--status open|done|all] [--due-by DATE|today|7d] [--person P] [--tag TAG] [--since …] [--json]
+  sokki decisions [--since …] [--query TEXT] [--person P] [--tag TAG] [--json]
+  sokki people [--tag TAG] [--json]
+  sokki tag PERSON TAG [TAG…] [--json]                        add tag(s) to a person
+  sokki untag PERSON TAG [TAG…] [--json]                      remove manual tag(s) from a person
   sokki index status|rebuild [--json]
   sokki db path|schema [--json]                               the SQLite file, its tables and views
   sokki sql \"SELECT …\" [--max-rows 500] [--json]            read-only SQL on it
@@ -42,7 +44,16 @@ Writing back (for hooks):
   sokki item add ID --kind custom:NAME --text T --quote \"…\" --at mm:ss [--owner NAME] [--json]
 ";
 
-const LIST_FLAGS: [&str; 7] = ["--person", "--since", "--until", "--app", "-n", "--cursor", "--max-tokens"];
+const LIST_FLAGS: [&str; 8] = [
+    "--person",
+    "--tag",
+    "--since",
+    "--until",
+    "--app",
+    "-n",
+    "--cursor",
+    "--max-tokens",
+];
 
 fn open(env: &Env) -> Result<Index> {
     let ix = Index::open(&env.paths.index)?;
@@ -61,8 +72,15 @@ fn list_opts(a: &Args, n: usize) -> Result<ListOpts> {
     let now = sokki_index::time::now_ms();
     Ok(ListOpts {
         person: a.get("--person").map(str::to_string),
-        since_ms: a.get("--since").map(|s| sokki_index::time::parse_since(s, now)).transpose()?,
-        until_ms: a.get("--until").map(|s| sokki_index::time::parse_until(s, now)).transpose()?,
+        tag: a.get("--tag").map(str::to_string),
+        since_ms: a
+            .get("--since")
+            .map(|s| sokki_index::time::parse_since(s, now))
+            .transpose()?,
+        until_ms: a
+            .get("--until")
+            .map(|s| sokki_index::time::parse_until(s, now))
+            .transpose()?,
         app: a.get("--app").map(str::to_string),
         n: a.number("-n", n)?,
         cursor: a.number("--cursor", 0)?,
@@ -151,6 +169,8 @@ pub fn run(env: &Env, words: &[&str]) -> Result<()> {
         "tasks" => items(env, rest, "task"),
         "decisions" => items(env, rest, "decision"),
         "people" => people(env, rest),
+        "tag" => edit_tags(env, rest, true),
+        "untag" => edit_tags(env, rest, false),
         "index" => index(env, rest),
         "db" => db(env, rest),
         "sql" => sql(env, rest),
@@ -178,7 +198,11 @@ fn search(env: &Env, words: &[&str]) -> Result<()> {
         query,
         kind,
         section: a.get("--section").map(str::to_string),
-        mode: a.get("--mode").map(Mode::parse).transpose()?.unwrap_or(Mode::Both),
+        mode: a
+            .get("--mode")
+            .map(Mode::parse)
+            .transpose()?
+            .unwrap_or(Mode::Both),
         list: list_opts(&a, 10)?,
     };
     let ix = open(env)?;
@@ -192,20 +216,35 @@ fn search(env: &Env, words: &[&str]) -> Result<()> {
             Some(s) => format!("{s}: "),
             None => format!("[{}] ", str_of(&r["section"])),
         };
-        println!("{}  {who}{}", str_of(&r["cite"]), one_line(str_of(&r["text"]), 220));
+        println!(
+            "{}  {who}{}",
+            str_of(&r["cite"]),
+            one_line(str_of(&r["text"]), 220)
+        );
     }
     footer(&out);
     Ok(())
 }
 
 fn get(env: &Env, words: &[&str]) -> Result<()> {
-    let a = Args::parse("get", words, &["--window", "--max-tokens", "--cursor"], &["--json"])?;
+    let a = Args::parse(
+        "get",
+        words,
+        &["--window", "--max-tokens", "--cursor"],
+        &["--json"],
+    )?;
     let [id] = a.pos.as_slice() else {
-        bail!("usage: sokki get ID[@mm:ss] [--window 2m]   (ID from sokki search or sokki meetings)");
+        bail!(
+            "usage: sokki get ID[@mm:ss] [--window 2m]   (ID from sokki search or sokki meetings)"
+        );
     };
     let o = GetOpts {
         at_ms: None,
-        window_ms: a.get("--window").map(sokki_index::time::parse_span).transpose()?.unwrap_or(120_000),
+        window_ms: a
+            .get("--window")
+            .map(sokki_index::time::parse_span)
+            .transpose()?
+            .unwrap_or(120_000),
         max_tokens: a.number("--max-tokens", 4000)?,
         cursor: a.number("--cursor", 0)?,
     };
@@ -234,12 +273,22 @@ fn get(env: &Env, words: &[&str]) -> Result<()> {
             }
         }
     }
-    for (title, key) in [("Decisions", "decisions"), ("Tasks", "tasks"), ("Items", "items")] {
+    for (title, key) in [
+        ("Decisions", "decisions"),
+        ("Tasks", "tasks"),
+        ("Items", "items"),
+    ] {
         if let Some(list) = out[key].as_array().filter(|l| !l.is_empty()) {
             println!("\n## {title}");
             for i in list {
-                let owner = i["owner"].as_str().map(|o| format!("{o}: ")).unwrap_or_default();
-                let cite = i["evidence"]["cite"].as_str().map(|c| format!("  ({c})")).unwrap_or_default();
+                let owner = i["owner"]
+                    .as_str()
+                    .map(|o| format!("{o}: "))
+                    .unwrap_or_default();
+                let cite = i["evidence"]["cite"]
+                    .as_str()
+                    .map(|c| format!("  ({c})"))
+                    .unwrap_or_default();
                 println!("- {owner}{}{cite}", str_of(&i["text"]));
             }
         }
@@ -251,7 +300,12 @@ fn get(env: &Env, words: &[&str]) -> Result<()> {
         } else {
             println!("\n## Transcript");
             for t in d {
-                println!("[{}] {}: {}", str_of(&t["at"]), str_of(&t["speaker"]), str_of(&t["text"]));
+                println!(
+                    "[{}] {}: {}",
+                    str_of(&t["at"]),
+                    str_of(&t["speaker"]),
+                    str_of(&t["text"])
+                );
             }
         }
     }
@@ -265,7 +319,10 @@ fn get(env: &Env, words: &[&str]) -> Result<()> {
 fn meetings(env: &Env, words: &[&str]) -> Result<()> {
     let a = Args::parse("meetings", words, &LIST_FLAGS, &["--json"])?;
     if !a.pos.is_empty() {
-        bail!("sokki meetings takes no words; to search: sokki search {}", a.pos.join(" "));
+        bail!(
+            "sokki meetings takes no words; to search: sokki search {}",
+            a.pos.join(" ")
+        );
     }
     let ix = open(env)?;
     let out = query::meetings(&ix, &list_opts(&a, 20)?)?;
@@ -333,10 +390,20 @@ fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
             Some(_) => "[ ] ",
             None => "- ",
         };
-        let owner = i["owner"].as_str().map(|o| format!("{o}: ")).unwrap_or_default();
+        let owner = i["owner"]
+            .as_str()
+            .map(|o| format!("{o}: "))
+            .unwrap_or_default();
         let cite = i["evidence"]["cite"].as_str().unwrap_or(str_of(&i["cite"]));
-        let due = i["due"].as_str().map(|d| format!("due {d}, ")).unwrap_or_default();
-        println!("{mark}{owner}{}  ({due}{cite}, {})", str_of(&i["text"]), str_of(&i["date"]).get(..10).unwrap_or(""));
+        let due = i["due"]
+            .as_str()
+            .map(|d| format!("due {d}, "))
+            .unwrap_or_default();
+        println!(
+            "{mark}{owner}{}  ({due}{cite}, {})",
+            str_of(&i["text"]),
+            str_of(&i["date"]).get(..10).unwrap_or("")
+        );
     }
     footer(&out);
     Ok(())
@@ -353,14 +420,21 @@ fn due_day(s: &str) -> Result<String> {
             today + chrono::Duration::days(d[..d.len() - 1].parse::<i64>()?)
         }
         d => chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").map_err(|_| {
-            anyhow::anyhow!("--due-by is YYYY-MM-DD, today, tomorrow or a number of days (7d), not {d:?}")
+            anyhow::anyhow!(
+                "--due-by is YYYY-MM-DD, today, tomorrow or a number of days (7d), not {d:?}"
+            )
         })?,
     };
     Ok(day.to_string())
 }
 
 fn people(env: &Env, words: &[&str]) -> Result<()> {
-    let a = Args::parse("people", words, &["-n", "--cursor", "--max-tokens"], &["--json"])?;
+    let a = Args::parse(
+        "people",
+        words,
+        &["--tag", "-n", "--cursor", "--max-tokens"],
+        &["--json"],
+    )?;
     let ix = open(env)?;
     let out = query::people(&ix, &list_opts(&a, 200)?)?;
     audit(env, "people", &out);
@@ -368,8 +442,19 @@ fn people(env: &Env, words: &[&str]) -> Result<()> {
         return print_json(&out);
     }
     for p in out["results"].as_array().into_iter().flatten() {
+        let tags: Vec<&str> = p["tags"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .collect();
+        let tag_str = if tags.is_empty() {
+            String::new()
+        } else {
+            format!("  [{}]", tags.join(", "))
+        };
         println!(
-            "{:<24} {:<24} {:>3} meetings  {:>6} min",
+            "{:<24} {:<24} {:>3} meetings  {:>6} min{tag_str}",
             str_of(&p["person_id"]),
             str_of(&p["name"]),
             p["meetings"],
@@ -377,6 +462,124 @@ fn people(env: &Env, words: &[&str]) -> Result<()> {
         );
     }
     footer(&out);
+    Ok(())
+}
+
+fn norm_person_name(name: &str) -> String {
+    name.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+fn edit_tags(env: &Env, words: &[&str], add: bool) -> Result<()> {
+    let cmd = if add { "tag" } else { "untag" };
+    let a = Args::parse(cmd, words, &[], &["--json"])?;
+    if a.pos.len() < 2 {
+        bail!("usage: sokki {cmd} PERSON TAG [TAG…] [--json]");
+    }
+    let person = a.pos[0].trim();
+    if person.is_empty() {
+        bail!("person name is empty");
+    }
+    let delta = meeting_core::tags::normalize_tags(&a.pos[1..]);
+    if delta.is_empty() {
+        bail!("at least one non-empty tag is required");
+    }
+    let path = env
+        .paths
+        .voice_profiles
+        .as_ref()
+        .context("voice-profiles.json path is not configured")?;
+    let mut doc: Value = match std::fs::read_to_string(path) {
+        Ok(text) => {
+            serde_json::from_str(&text).with_context(|| format!("parse {}", path.display()))?
+        }
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => {
+            json!({ "version": 1, "profiles": [] })
+        }
+        Err(e) => return Err(e).with_context(|| format!("read {}", path.display())),
+    };
+    let profiles = doc["profiles"]
+        .as_array_mut()
+        .context("voice-profiles.json has no profiles array")?;
+    let want = norm_person_name(person);
+    let idx = profiles.iter().position(|p| {
+        let name_hit = p["name"]
+            .as_str()
+            .is_some_and(|n| norm_person_name(n) == want);
+        let alias_hit = p["aliases"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_str)
+            .any(|al| norm_person_name(al) == want);
+        name_hit || alias_hit
+    });
+    let idx = match idx {
+        Some(i) => i,
+        None if add => {
+            profiles.push(json!({ "name": person, "embeddings": [], "tags": [] }));
+            profiles.len() - 1
+        }
+        None => bail!("unknown person {person:?}"),
+    };
+    let prof = &mut profiles[idx];
+    let canonical = prof["name"].as_str().unwrap_or(person).to_string();
+    let mut tags: Vec<String> = prof["tags"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    if add {
+        tags.extend(delta);
+        tags = meeting_core::tags::normalize_tags(&tags);
+    } else {
+        tags = meeting_core::tags::normalize_tags(&tags);
+        tags.retain(|t| !delta.contains(t));
+    }
+    let emails: Vec<String> = prof["emails"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_string)
+        .collect();
+    if let Some(obj) = prof.as_object_mut() {
+        if tags.is_empty() {
+            obj.remove("tags");
+        } else {
+            obj.insert("tags".into(), json!(tags));
+        }
+    }
+    if let Some(dir) = path.parent().filter(|d| !d.as_os_str().is_empty()) {
+        std::fs::create_dir_all(dir)?;
+    }
+    let tmp = path.with_extension("json.tmp");
+    std::fs::write(&tmp, serde_json::to_vec_pretty(&doc)?)?;
+    std::fs::rename(&tmp, path)?;
+
+    let is_user = norm_person_name(&canonical) == norm_person_name(&env.paths.user_name);
+    let effective = env.paths.tag_rules.effective(&emails, &tags, is_user);
+    let out = json!({
+        "person": canonical,
+        "manual_tags": tags,
+        "tags": effective,
+    });
+    if a.on("--json") {
+        return print_json(&out);
+    }
+    println!(
+        "{}: {}",
+        canonical,
+        if effective.is_empty() {
+            "(no tags)".to_string()
+        } else {
+            effective.join(", ")
+        }
+    );
     Ok(())
 }
 
@@ -399,12 +602,21 @@ fn index(env: &Env, words: &[&str]) -> Result<()> {
             if k == "sync" {
                 continue;
             }
-            println!("{k}: {}", v.as_str().map(str::to_string).unwrap_or_else(|| v.to_string()));
+            println!(
+                "{k}: {}",
+                v.as_str()
+                    .map(str::to_string)
+                    .unwrap_or_else(|| v.to_string())
+            );
         }
     }
     println!(
         "{}: {} added, {} updated, {} removed, {} unchanged, {} private left out, in {} ms",
-        if what == "rebuild" { "rebuilt" } else { "synced" },
+        if what == "rebuild" {
+            "rebuilt"
+        } else {
+            "synced"
+        },
         report.added,
         report.updated,
         report.removed,
@@ -440,10 +652,24 @@ fn db(env: &Env, words: &[&str]) -> Result<()> {
             if a.on("--json") {
                 return print_json(&out);
             }
-            println!("{}  (schema {})", str_of(&out["path"]), str_of(&out["schema"]));
+            println!(
+                "{}  (schema {})",
+                str_of(&out["path"]),
+                str_of(&out["schema"])
+            );
             for o in out["objects"].as_array().into_iter().flatten() {
-                let cols: Vec<&str> = o["columns"].as_array().into_iter().flatten().map(str_of).collect();
-                println!("{:<5} {:<14} {}", str_of(&o["type"]), str_of(&o["name"]), cols.join(", "));
+                let cols: Vec<&str> = o["columns"]
+                    .as_array()
+                    .into_iter()
+                    .flatten()
+                    .map(str_of)
+                    .collect();
+                println!(
+                    "{:<5} {:<14} {}",
+                    str_of(&o["type"]),
+                    str_of(&o["name"]),
+                    cols.join(", ")
+                );
             }
             Ok(())
         }
@@ -456,15 +682,26 @@ fn sql(env: &Env, words: &[&str]) -> Result<()> {
     let a = Args::parse("sql", words, &["--max-rows"], &["--json"])?;
     let query = a.pos.join(" ");
     if query.trim().is_empty() {
-        bail!("usage: sokki sql \"SELECT …\" [--json]   (sokki db schema lists the tables and views)");
+        bail!(
+            "usage: sokki sql \"SELECT …\" [--json]   (sokki db schema lists the tables and views)"
+        );
     }
     drop(open(env)?);
     let out = sokki_index::sql::run(&env.paths.index, &query, a.number("--max-rows", 500)?)?;
-    audit(env, "sql", &json!({ "query": query, "filters_applied": {}, "results": [] }));
+    audit(
+        env,
+        "sql",
+        &json!({ "query": query, "filters_applied": {}, "results": [] }),
+    );
     if a.on("--json") {
         return print_json(&out);
     }
-    let cols: Vec<&str> = out["columns"].as_array().into_iter().flatten().map(str_of).collect();
+    let cols: Vec<&str> = out["columns"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(str_of)
+        .collect();
     println!("{}", cols.join("\t"));
     for r in out["rows"].as_array().into_iter().flatten() {
         let cells: Vec<String> = cols
@@ -500,7 +737,12 @@ fn hook_name() -> String {
 }
 
 fn note(env: &Env, words: &[&str]) -> Result<()> {
-    let a = Args::parse("note append", words, &["--section"], &["--replace", "--json"])?;
+    let a = Args::parse(
+        "note append",
+        words,
+        &["--section"],
+        &["--replace", "--json"],
+    )?;
     let pos: Vec<&str> = a.pos.iter().map(String::as_str).collect();
     let ["append", id] = pos.as_slice() else {
         bail!("usage: echo TEXT | sokki note append ID --section NAME [--replace]");
@@ -508,7 +750,8 @@ fn note(env: &Env, words: &[&str]) -> Result<()> {
     let section = a.get("--section").context("--section NAME is needed")?;
     let text = stdin_text()?;
     let ix = Index::open(&env.paths.index)?;
-    let path = sokki_index::write::note_append(&ix, &env.paths, id, section, &text, a.on("--replace"))?;
+    let path =
+        sokki_index::write::note_append(&ix, &env.paths, id, section, &text, a.on("--replace"))?;
     let out = json!({ "ok": true, "note": path.to_string_lossy(), "section": section, "by": hook_name() });
     if a.on("--json") {
         return print_json(&out);
@@ -529,9 +772,16 @@ fn item(env: &Env, words: &[&str]) -> Result<()> {
         bail!("usage: sokki item add ID --kind custom:NAME --text T --quote \"…\" --at mm:ss");
     };
     let kind = a.get("--kind").context("--kind custom:NAME is needed")?;
-    let text = a.get("--text").context("--text is needed: the item in your own words (the quote stays its evidence)")?;
-    let quote = a.get("--quote").context("--quote is needed: the words from the transcript that back the item")?;
-    let at = sokki_index::time::parse_mmss(a.get("--at").context("--at mm:ss is needed: where the quote is")?)?;
+    let text = a
+        .get("--text")
+        .context("--text is needed: the item in your own words (the quote stays its evidence)")?;
+    let quote = a
+        .get("--quote")
+        .context("--quote is needed: the words from the transcript that back the item")?;
+    let at = sokki_index::time::parse_mmss(
+        a.get("--at")
+            .context("--at mm:ss is needed: where the quote is")?,
+    )?;
     let ix = Index::open(&env.paths.index)?;
     let added = sokki_index::write::item_add(
         &ix,
@@ -547,6 +797,9 @@ fn item(env: &Env, words: &[&str]) -> Result<()> {
     if a.on("--json") {
         return print_json(&serde_json::to_value(&added)?);
     }
-    println!("Added {} at {} (quote checked)", added.item.kind, added.cite);
+    println!(
+        "Added {} at {} (quote checked)",
+        added.item.kind, added.cite
+    );
     Ok(())
 }

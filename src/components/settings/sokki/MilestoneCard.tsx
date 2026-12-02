@@ -6,15 +6,16 @@ import { commands, type Milestone } from "@/bindings";
 import { useCardStore } from "@/stores/cardStore";
 
 /**
- * Where "Donate tokens" leads: sokki.org/sponsor/, with Ko-fi and GitHub
- * Sponsors. `?s=stats` tags the visit so the counter tells the card's clicks
+ * Where "Donate tokens" leads: sokki.org/sponsor/, with the supporter
+ * licences (Paddle). `?s=stats` tags the visit so the counter tells the card's clicks
  * from the sidebar's (`?s=sidebar`).
  */
 const SPONSOR_URL = "https://sokki.org/sponsor/?s=stats";
 
 /**
- * Off until a payment link works: the Ko-fi page or a public GitHub Sponsors
- * listing, switched on in sokki.org/sponsor/'s `data-live`.
+ * Off until the supporter checkout works: Paddle's client token in
+ * sokki.org/sponsor/'s `data-paddle-token`. Supporters never see the card
+ * (`milestones::due`).
  * While off, the card never shows, so no milestone is marked as shown and
  * users who pass 100 hours meanwhile still see it once it's on.
  */

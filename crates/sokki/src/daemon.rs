@@ -474,7 +474,9 @@ impl Daemon {
                 Err(e) => Reply::error(format!("{e:#}")),
             },
             // The coach runs in the Mac app only so far (KNOWN_ISSUES.md).
-            Request::CoachRun { .. } => Reply::error("the coach is not on Linux yet"),
+            Request::CoachRun { .. } | Request::CoachProfile { .. } => {
+                Reply::error("the coach is not on Linux yet")
+            }
         }
     }
 

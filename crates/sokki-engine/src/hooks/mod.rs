@@ -34,7 +34,7 @@ pub mod store;
 pub mod tools;
 
 pub use config::{Config, Hook, Match, Scope, CONFIG_FILE};
-pub use event::{Content, HookEvent, Meta, ScheduleInfo, Task, EVENTS};
+pub use event::{Content, HookEvent, Meta, PersonMeta, ScheduleInfo, Task, EVENTS};
 pub use exec::Outcome;
 
 use std::collections::{HashMap, VecDeque};

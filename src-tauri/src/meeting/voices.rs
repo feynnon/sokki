@@ -460,6 +460,7 @@ pub fn page(app: &AppHandle) -> VoicesPage {
     let people = people(app);
     let by_id: HashMap<&str, &MeetingRecord> = records.iter().map(|r| (r.id.as_str(), r)).collect();
     let mut invitee_cache: HashMap<String, Vec<Invitee>> = HashMap::new();
+    let tag_ctx = super::people_tags::ctx(app);
     let mut out = Vec::new();
     let mut once = 0;
     for g in &groups {
@@ -533,6 +534,19 @@ pub fn page(app: &AppHandle) -> VoicesPage {
                 .is_some_and(|p| p.no_mail || p.emails.iter().any(|e| objections.contains(e))),
             suggestion,
             lines,
+            tags: match g.name.as_deref() {
+                Some(n) => tag_ctx
+                    .person(n)
+                    .into_iter()
+                    .map(super::people_tags::info)
+                    .collect(),
+                None if g.is_user => tag_ctx
+                    .person(&user)
+                    .into_iter()
+                    .map(super::people_tags::info)
+                    .collect(),
+                None => Vec::new(),
+            },
         });
     }
     VoicesPage { voices: out, once }

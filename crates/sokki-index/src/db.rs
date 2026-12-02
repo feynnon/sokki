@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Bump when a table changes; older indexes are rebuilt.
-pub const SCHEMA: i64 = 4;
+pub const SCHEMA: i64 = 5;
 
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
@@ -137,6 +137,17 @@ CREATE TABLE IF NOT EXISTS person_emails (
     PRIMARY KEY (person_id, email)
 );
 CREATE INDEX IF NOT EXISTS person_emails_email ON person_emails(email);
+
+-- Every tag Sokki knows per person: manual tags from voice-profiles.json
+-- (`source = 'manual'`) and auto-derived `internal`/`external` from email
+-- domains (`source = 'auto'`).
+CREATE TABLE IF NOT EXISTS person_tags (
+    person_id     TEXT NOT NULL,
+    tag           TEXT NOT NULL,
+    source        TEXT NOT NULL,       -- manual | auto
+    PRIMARY KEY (person_id, tag)
+);
+CREATE INDEX IF NOT EXISTS person_tags_tag ON person_tags(tag);
 
 -- The meeting's calendar event (`event.json` next to its audio).
 CREATE TABLE IF NOT EXISTS events (
@@ -295,6 +306,14 @@ SELECT src.ref AS meeting_id, src.title AS meeting_title, src.started_at AS meet
                                     i.name_person_id) END) AS spoke
   FROM invitees i JOIN sources src ON src.id = i.source_id
  WHERE src.kind = 'meeting';
+
+-- Effective tags per meeting (union of all participants' tags).
+CREATE VIEW IF NOT EXISTS meeting_tags AS
+SELECT DISTINCT src.ref AS meeting_id, pt.tag
+  FROM source_people sp
+  JOIN sources src ON src.id = sp.source_id
+  JOIN person_tags pt ON pt.person_id = sp.person_id
+ WHERE src.kind = 'meeting';
 "#;
 
 /// Keeps the `-wal` and `-shm` files when the last connection closes.
@@ -382,10 +401,12 @@ impl Index {
             self.drop_all()?;
         }
         self.conn.execute_batch(TABLES)?;
-        self.conn
-            .execute_batch("INSERT INTO segments_fts(segments_fts, rank) VALUES('secure-delete', 1);")?;
-        self.conn
-            .execute_batch("INSERT INTO segments_tri(segments_tri, rank) VALUES('secure-delete', 1);")?;
+        self.conn.execute_batch(
+            "INSERT INTO segments_fts(segments_fts, rank) VALUES('secure-delete', 1);",
+        )?;
+        self.conn.execute_batch(
+            "INSERT INTO segments_tri(segments_tri, rank) VALUES('secure-delete', 1);",
+        )?;
         self.conn.execute(
             "INSERT OR REPLACE INTO meta(key, value) VALUES ('schema', ?1)",
             params![SCHEMA.to_string()],
@@ -511,7 +532,11 @@ mod tests {
                 .unwrap()
         };
         assert_eq!(hits("segments_fts", "rahmenvertrag"), 1);
-        assert_eq!(hits("segments_fts", "vertrag"), 0, "words don't match inside compounds");
+        assert_eq!(
+            hits("segments_fts", "vertrag"),
+            0,
+            "words don't match inside compounds"
+        );
         assert_eq!(hits("segments_tri", "vertrag"), 1, "trigrams do");
         assert_eq!(hits("segments_fts", "lauft"), 1, "accents folded");
         ix.delete_source("m:a").unwrap();
@@ -545,7 +570,10 @@ mod tests {
             .query_row("SELECT count(*) FROM sources", [], |r| r.get(0))
             .unwrap();
         assert_eq!(n, 0);
-        assert_eq!(ix.meta("schema").as_deref(), Some(SCHEMA.to_string().as_str()));
+        assert_eq!(
+            ix.meta("schema").as_deref(),
+            Some(SCHEMA.to_string().as_str())
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

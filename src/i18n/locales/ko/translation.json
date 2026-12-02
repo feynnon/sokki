@@ -1188,7 +1188,7 @@
       "slackFailed": "연결하지 못했습니다: {{error}}",
       "footer": "바닥글",
       "footerDescription": "모든 요약 아래에 표시됩니다:",
-      "footerSupporters": "20 € 이상 후원하면 끌 수 있습니다.",
+      "footerSupporters": "15 € 이상 후원하면 끌 수 있습니다.",
       "supporterEnter": "코드 입력",
       "supporterCodeInvalid": "이 코드가 맞지 않습니다. “sokki-”부터 전체를 복사하세요.",
       "supporterThanks": "후원해 주셔서 감사합니다.",
@@ -1857,7 +1857,32 @@
     "itsYou": "나",
     "create": "추가",
     "mailSummaries": "이메일로 회의 요약 받기",
-    "noMailOptOut": "노트 받지 않음 (비활성화됨)"
+    "noMailOptOut": "노트 받지 않음 (비활성화됨)",
+    "tags": {
+      "label": "태그",
+      "add": "+ 태그",
+      "placeholder": "태그",
+      "internal": "내부",
+      "external": "외부",
+      "autoTitle": "Sokki가 이메일 주소로 판단합니다. 클릭해 전환하세요.",
+      "autoHintInternal": "“내부”는 Sokki가 설정: {{domain}}은(는) 내 도메인입니다. 클릭해 전환하세요.",
+      "autoHintExternal": "“외부”는 Sokki가 설정: {{domain}}은(는) 내 도메인이 아닙니다. 클릭해 전환하세요.",
+      "remove": "{{tag}} 제거",
+      "removeDomain": "@{{domain}} 전체에서 {{tag}} 제거",
+      "people_one": "1명",
+      "people_other": "{{count}}명",
+      "create": "“{{tag}}” 만들기",
+      "filter": "태그로 필터",
+      "filterAll": "전체",
+      "askLabel": "도메인 전체에?",
+      "askTag": "@{{domain}}의 모두에게 “{{tag}}”?",
+      "askInternal": "@{{domain}}을(를) 내 도메인에 추가할까요?",
+      "askOthers": "{{names}} 및 나중에 합류하는 모두. 화자에서 변경할 수 있어요.",
+      "askNew": "나중에 합류하는 모두에게도. 화자에서 변경할 수 있어요.",
+      "askInternalWhy": "그러면 그곳의 모두가 내부가 됩니다. 새로 온 사람도요.",
+      "yesAll": "예, @{{domain}} 전체",
+      "noOnly": "아니요, {{name}}만"
+    }
   },
   "search": {
     "title": "검색",
@@ -2034,6 +2059,29 @@
         "short": "회복 시도",
         "tip": "계속 그렇게: 적절한 때의 “맞아요” 한마디나 웃음이 대화 전체에 도움이 됩니다."
       }
+    },
+    "evidence": "근거",
+    "profile": {
+      "title": "프로필",
+      "sub_one": "{{date}} · 회의 {{count}}개 기준",
+      "sub_other": "{{date}} · 회의 {{count}}개 기준",
+      "none": "아직 작성되지 않음",
+      "writing": "작성 중 …",
+      "writingLong": "지금 작성 중입니다. 몇 분 걸리니 계속 작업하세요.",
+      "heading": "내 프로필",
+      "meta_one": "회의 {{count}}개, {{range}} · {{model}} · {{date}}",
+      "meta_other": "회의 {{count}}개, {{range}} · {{model}} · {{date}}",
+      "rewrite": "다시 작성",
+      "write": "프로필 작성",
+      "empty": "일주일에 한 번 언어 모델이 최근 회의 20개를 읽고 내가 어떻게 보이는지 씁니다. 요약, 이번 주에 해 볼 세 가지, Big Five, 가트맨, 그리고 내 어휘. 모든 내용에는 확인할 수 있는 인용이 붙습니다.",
+      "cannot": "프로필을 쓰려면 코치를 켜고 요약용 언어 모델이 있어야 합니다.",
+      "error": "작성하지 못했습니다: {{error}}",
+      "unverified_one": "인용 {{count}}개가 전사본에 없어 취소선으로 표시했습니다.",
+      "unverified_other": "인용 {{count}}개가 전사본에 없어 취소선으로 표시했습니다.",
+      "unverifiedTitle": "전사본에서 찾을 수 없음",
+      "next": "다음 프로필: {{date}}",
+      "privacy": "나만 볼 수 있고 이 Mac에 남습니다. 목소리가 아니라 전사본을 바탕으로 언어 모델이 씁니다. 모든 인용은 확인되었습니다.",
+      "privacyCloud": "나만 볼 수 있습니다. 요약과 마찬가지로 {{provider}}가 전사본을 읽고 씁니다. 목소리는 쓰지 않습니다. 모든 인용은 확인되었습니다."
     }
   }
 }

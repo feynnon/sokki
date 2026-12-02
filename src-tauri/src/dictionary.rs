@@ -14,8 +14,8 @@
 //!   case off from a known word stay autocorrect's job. A fix undone with Backspace goes to
 //!   the judge too. (0.2.44–0.2.80: a pill offered the word from its second typing.)
 //!
-//! All of it only with `autocorrect_add_words` on (off by default; Robin tries it first,
-//! 27.11.2026). Test mode never touches the real Mac's dictionary: it only lists the words.
+//! All of it only with `autocorrect_add_words` on (on by default since schema 13,
+//! 2.12.2026). Test mode never touches the real Mac's dictionary: it only lists the words.
 //! Sokki's log never holds the words.
 //! SPDX-License-Identifier: GPL-3.0-only
 
@@ -1182,6 +1182,7 @@ mod tests {
             "x".into(),
         ];
         s.vocabulary_learned = vec!["Nuvexa".into()];
+        s.autocorrect_add_words = false;
         assert!(spelling_words(&s).is_empty(), "off: nothing taught");
         s.autocorrect_add_words = true;
         assert_eq!(

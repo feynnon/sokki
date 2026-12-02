@@ -1188,7 +1188,7 @@
       "slackFailed": "Nie udało się połączyć: {{error}}",
       "footer": "Stopka",
       "footerDescription": "Pojawia się pod każdym podsumowaniem:",
-      "footerSupporters": "Przy wsparciu od 20 € możesz ją wyłączyć.",
+      "footerSupporters": "Przy wsparciu od 15 € możesz ją wyłączyć.",
       "supporterEnter": "Wpisz kod",
       "supporterCodeInvalid": "Ten kod nie pasuje. Skopiuj go w całości, od „sokki-”.",
       "supporterThanks": "Dziękujemy za wsparcie.",
@@ -1857,7 +1857,32 @@
     "itsYou": "ty",
     "create": "Dodaj",
     "mailSummaries": "Otrzymuje podsumowania spotkań e-mailem",
-    "noMailOptOut": "Nie otrzymuje notatek (wyłączone)"
+    "noMailOptOut": "Nie otrzymuje notatek (wyłączone)",
+    "tags": {
+      "label": "Tagi",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "wewnętrzny",
+      "external": "zewnętrzny",
+      "autoTitle": "Sokki ustala to z adresu e-mail. Kliknij, aby zmienić.",
+      "autoHintInternal": "„wewnętrzny” ustawia Sokki: {{domain}} to jedna z twoich domen. Kliknij, aby zmienić.",
+      "autoHintExternal": "„zewnętrzny” ustawia Sokki: {{domain}} nie jest twoją domeną. Kliknij, aby zmienić.",
+      "remove": "Usuń {{tag}}",
+      "removeDomain": "Usuń {{tag}} dla całej @{{domain}}",
+      "people_one": "1 osoba",
+      "people_other": "{{count}} osób",
+      "create": "Utwórz „{{tag}}”",
+      "filter": "Filtruj po tagu",
+      "filterAll": "Wszyscy",
+      "askLabel": "Dla całej domeny?",
+      "askTag": "„{{tag}}” dla wszystkich z @{{domain}}?",
+      "askInternal": "Dodać @{{domain}} do twoich domen?",
+      "askOthers": "{{names}} i wszyscy, którzy dojdą później. Zmienisz to w Mówcach.",
+      "askNew": "Także dla wszystkich, którzy dojdą później. Zmienisz to w Mówcach.",
+      "askInternalWhy": "Wtedy każdy stamtąd jest wewnętrzny, nowi też.",
+      "yesAll": "Tak, cała @{{domain}}",
+      "noOnly": "Nie, tylko {{name}}"
+    }
   },
   "search": {
     "title": "Szukaj",
@@ -2034,6 +2059,29 @@
         "short": "Próba naprawy",
         "tip": "Tak trzymaj: „masz rację” albo śmiech we właściwym momencie pomaga całej rozmowie."
       }
+    },
+    "evidence": "Dowody",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · z {{count}} spotkania",
+      "sub_other": "{{date}} · ze spotkań: {{count}}",
+      "none": "Jeszcze nie napisany",
+      "writing": "Piszę …",
+      "writingLong": "Trwa pisanie. To potrwa kilka minut; możesz dalej pracować.",
+      "heading": "Twój profil",
+      "meta_one": "Z {{count}} spotkania, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Ze spotkań: {{count}}, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Napisz od nowa",
+      "write": "Napisz profil",
+      "empty": "Raz w tygodniu Twój model językowy czyta 20 ostatnich spotkań i opisuje, jak wypadasz: w skrócie, trzy rzeczy do wypróbowania w tym tygodniu, Big Five, Gottman i Twoje słownictwo. Każde stwierdzenie ma cytat, który możesz sprawdzić.",
+      "cannot": "Profil wymaga włączonego coacha i modelu językowego do podsumowań.",
+      "error": "Nie udało się napisać: {{error}}",
+      "unverified_one": "{{count}} cytatu nie było w transkrypcji; jest przekreślony.",
+      "unverified_other": "Cytaty spoza transkrypcji ({{count}}) są przekreślone.",
+      "unverifiedTitle": "Nie znaleziono w transkrypcji",
+      "next": "Następny profil: {{date}}",
+      "privacy": "Tylko dla Ciebie, zostaje na tym Macu. Pisze go Twój model językowy z transkrypcji, nie z głosów. Każdy cytat jest sprawdzony.",
+      "privacyCloud": "Tylko dla Ciebie. {{provider}} czyta transkrypcje, żeby go napisać, jak przy podsumowaniach; nie głosy. Każdy cytat jest sprawdzony."
     }
   }
 }

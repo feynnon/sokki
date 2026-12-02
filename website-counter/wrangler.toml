@@ -11,6 +11,14 @@ workers_dev = false
 routes = [{ pattern = "sokki.org/*", zone_name = "sokki.org" }]
 
 [vars]
+# Supporter licences through Paddle (src/supporter.js). PADDLE_ENV "sandbox"
+# until the live account is approved. The price ids map to tiers; secrets:
+# `wrangler secret put PADDLE_API_KEY` and `SUPPORTER_SIGNING_JWK`.
+PADDLE_ENV = "sandbox"
+PADDLE_PRICES = "{}"
+# Private repo the Community and Patron tiers are invited to (secret
+# GITHUB_INVITE_TOKEN: fine-grained, Administration write on this repo only).
+SUPPORTERS_REPO = "feynnon/sokki-supporters"
 POSTHOG_HOST = "https://eu.i.posthog.com"
 # PostHog's project key: public by design (it can only send events).
 POSTHOG_KEY = "phc_vmeSsQgxZs8aeprLvJCpdxLvNVYCzZUmtXHYYehcJ379"

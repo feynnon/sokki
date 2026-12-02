@@ -1188,7 +1188,7 @@
       "slackFailed": "Không thể kết nối: {{error}}",
       "footer": "Chân trang",
       "footerDescription": "Xuất hiện dưới mỗi bản tóm tắt:",
-      "footerSupporters": "Ủng hộ từ 20 € trở lên là bạn có thể tắt nó.",
+      "footerSupporters": "Ủng hộ từ 15 € trở lên là bạn có thể tắt nó.",
       "supporterEnter": "Nhập mã",
       "supporterCodeInvalid": "Mã này không khớp. Hãy sao chép toàn bộ, bắt đầu từ “sokki-”.",
       "supporterThanks": "Cảm ơn bạn đã ủng hộ.",
@@ -1857,7 +1857,32 @@
     "itsYou": "bạn",
     "create": "Thêm",
     "mailSummaries": "Nhận tóm tắt cuộc họp qua email",
-    "noMailOptOut": "Không nhận ghi chú (đã tắt)"
+    "noMailOptOut": "Không nhận ghi chú (đã tắt)",
+    "tags": {
+      "label": "Thẻ",
+      "add": "+ Thẻ",
+      "placeholder": "Thẻ",
+      "internal": "nội bộ",
+      "external": "bên ngoài",
+      "autoTitle": "Sokki xác định từ địa chỉ email. Nhấp để đổi.",
+      "autoHintInternal": "Sokki tự gắn “nội bộ”: {{domain}} là một tên miền của bạn. Nhấp để đổi.",
+      "autoHintExternal": "Sokki tự gắn “bên ngoài”: {{domain}} không phải tên miền của bạn. Nhấp để đổi.",
+      "remove": "Gỡ {{tag}}",
+      "removeDomain": "Gỡ {{tag}} cho mọi @{{domain}}",
+      "people_one": "1 người",
+      "people_other": "{{count}} người",
+      "create": "Tạo “{{tag}}”",
+      "filter": "Lọc theo thẻ",
+      "filterAll": "Tất cả",
+      "askLabel": "Cho cả tên miền?",
+      "askTag": "“{{tag}}” cho mọi người ở @{{domain}}?",
+      "askInternal": "Thêm @{{domain}} vào tên miền của bạn?",
+      "askOthers": "{{names}} và mọi người tham gia sau. Có thể đổi trong Người nói.",
+      "askNew": "Cũng cho mọi người tham gia sau. Có thể đổi trong Người nói.",
+      "askInternalWhy": "Khi đó mọi người từ đó là nội bộ, người mới cũng vậy.",
+      "yesAll": "Có, cả @{{domain}}",
+      "noOnly": "Không, chỉ {{name}}"
+    }
   },
   "search": {
     "title": "Tìm kiếm",
@@ -2034,6 +2059,29 @@
         "short": "Nỗ lực hàn gắn",
         "tip": "Cứ tiếp tục: một câu “bạn nói đúng” hay một tiếng cười đúng lúc giúp cả cuộc trò chuyện."
       }
+    },
+    "evidence": "Bằng chứng",
+    "profile": {
+      "title": "Hồ sơ",
+      "sub_one": "{{date}} · từ {{count}} cuộc họp",
+      "sub_other": "{{date}} · từ {{count}} cuộc họp",
+      "none": "Chưa được viết",
+      "writing": "Đang viết …",
+      "writingLong": "Đang viết. Mất vài phút; bạn cứ tiếp tục làm việc.",
+      "heading": "Hồ sơ của bạn",
+      "meta_one": "Từ {{count}} cuộc họp, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Từ {{count}} cuộc họp, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Viết lại",
+      "write": "Viết hồ sơ",
+      "empty": "Mỗi tuần một lần, mô hình ngôn ngữ của bạn đọc 20 cuộc họp gần nhất và viết về ấn tượng bạn tạo ra: tóm tắt, ba điều nên thử tuần này, Big Five, Gottman và vốn từ của bạn. Mỗi nhận định đều có trích dẫn để bạn kiểm tra.",
+      "cannot": "Hồ sơ cần bật huấn luyện viên và một mô hình ngôn ngữ cho phần tóm tắt.",
+      "error": "Không viết được: {{error}}",
+      "unverified_one": "{{count}} trích dẫn không có trong bản ghi và bị gạch ngang.",
+      "unverified_other": "{{count}} trích dẫn không có trong bản ghi và bị gạch ngang.",
+      "unverifiedTitle": "Không tìm thấy trong bản ghi",
+      "next": "Hồ sơ tiếp theo: {{date}}",
+      "privacy": "Chỉ dành cho bạn, ở lại trên Mac này. Do mô hình ngôn ngữ của bạn viết từ bản ghi, không phải từ giọng nói. Mọi trích dẫn đều được kiểm tra.",
+      "privacyCloud": "Chỉ dành cho bạn. {{provider}} đọc bản ghi để viết nó, như với các bản tóm tắt; không phải giọng nói. Mọi trích dẫn đều được kiểm tra."
     }
   }
 }

@@ -1188,7 +1188,7 @@
       "slackFailed": "接続できませんでした：{{error}}",
       "footer": "フッター",
       "footerDescription": "すべての要約の下に表示されます：",
-      "footerSupporters": "20 € 以上の支援でオフにできます。",
+      "footerSupporters": "15 € 以上の支援でオフにできます。",
       "supporterEnter": "コードを入力",
       "supporterCodeInvalid": "このコードは一致しません。「sokki-」から全体をコピーしてください。",
       "supporterThanks": "ご支援ありがとうございます。",
@@ -1857,7 +1857,32 @@
     "itsYou": "あなた",
     "create": "追加",
     "mailSummaries": "ミーティング要約をメールで受け取る",
-    "noMailOptOut": "ノートを受け取らない（オフ）"
+    "noMailOptOut": "ノートを受け取らない（オフ）",
+    "tags": {
+      "label": "タグ",
+      "add": "+ タグ",
+      "placeholder": "タグ",
+      "internal": "社内",
+      "external": "社外",
+      "autoTitle": "Sokki がメールアドレスから判断します。クリックで切り替え。",
+      "autoHintInternal": "「社内」は Sokki が設定：{{domain}} はあなたのドメインです。クリックで切り替え。",
+      "autoHintExternal": "「社外」は Sokki が設定：{{domain}} はあなたのドメインではありません。クリックで切り替え。",
+      "remove": "{{tag}} を外す",
+      "removeDomain": "@{{domain}} 全員の {{tag}} を外す",
+      "people_one": "1人",
+      "people_other": "{{count}}人",
+      "create": "「{{tag}}」を作成",
+      "filter": "タグで絞り込む",
+      "filterAll": "すべて",
+      "askLabel": "ドメイン全体に？",
+      "askTag": "@{{domain}} の全員に「{{tag}}」を付けますか？",
+      "askInternal": "@{{domain}} をあなたのドメインに追加しますか？",
+      "askOthers": "{{names}} と今後加わる全員。話者で変更できます。",
+      "askNew": "今後加わる全員にも。話者で変更できます。",
+      "askInternalWhy": "そこからの全員が社内になります。新しい人も。",
+      "yesAll": "はい、@{{domain}} 全員",
+      "noOnly": "いいえ、{{name}} だけ"
+    }
   },
   "search": {
     "title": "検索",
@@ -2034,6 +2059,29 @@
         "short": "修復の試み",
         "tip": "この調子で：ちょうど良いときの「その通りですね」や笑いが、会話全体を助けます。"
       }
+    },
+    "evidence": "根拠",
+    "profile": {
+      "title": "プロフィール",
+      "sub_one": "{{date}} · {{count}} 件のミーティングから",
+      "sub_other": "{{date}} · {{count}} 件のミーティングから",
+      "none": "まだ作成されていません",
+      "writing": "作成中 …",
+      "writingLong": "作成中です。数分かかります。そのまま作業を続けてください。",
+      "heading": "あなたのプロフィール",
+      "meta_one": "{{count}} 件のミーティングから、{{range}} · {{model}} · {{date}}",
+      "meta_other": "{{count}} 件のミーティングから、{{range}} · {{model}} · {{date}}",
+      "rewrite": "書き直す",
+      "write": "プロフィールを作成",
+      "empty": "週に一度、言語モデルが直近 20 件のミーティングを読み、あなたがどう見えるかを書きます。要点、今週試す 3 つのこと、ビッグファイブ、ゴットマン、あなたの語彙。どの記述にも確認できる引用が付きます。",
+      "cannot": "プロフィールにはコーチをオンにし、要約用の言語モデルが必要です。",
+      "error": "作成できませんでした: {{error}}",
+      "unverified_one": "{{count}} 件の引用は文字起こしになく、取り消し線で示しています。",
+      "unverified_other": "{{count}} 件の引用は文字起こしになく、取り消し線で示しています。",
+      "unverifiedTitle": "文字起こしに見つかりません",
+      "next": "次のプロフィール: {{date}}",
+      "privacy": "あなただけのもので、この Mac に保存されます。声ではなく文字起こしから言語モデルが書きます。引用はすべて確認済みです。",
+      "privacyCloud": "あなただけのものです。要約と同じく {{provider}} が文字起こしを読んで書きます。声は使いません。引用はすべて確認済みです。"
     }
   }
 }

@@ -107,6 +107,40 @@ if [ "$name" = codex ]; then
 fi
 
 # claude
+# The coach's profile (sokki_engine::profile; its transcripts mark the
+# person's turns "ICH"): an HTML fragment with one real quote (the first
+# words of the first ICH turn), one made-up quote the app must mark, and
+# what a participant might slip in (a script, a handler, an outside image,
+# a javascript: link), which the app must drop.
+case "$prompt" in
+  *"] ICH: "*)
+    if [ "$mode" = ok ]; then
+      printf '%s' "$prompt" | python3 -I -c '
+import json, re, sys
+text = sys.stdin.read()
+mid, at, quote = "", "00:00", ""
+for line in text.splitlines():
+    m = re.match(r"^=== (\S+) · ", line)
+    if m and not quote:
+        mid = m.group(1)
+    m = re.match(r"^\[([\d:]+)\] ICH: (.*)$", line)
+    if m and not quote:
+        at, quote = m.group(1), " ".join(m.group(2).split()[:4])
+html = (
+    "<style>.card{background:var(--sk-card);border-radius:12px;padding:12px} .x{background:url(https://evil.example/p.png)}</style>"
+    "<h2 onclick=\"alert(1)\">Kurz gesagt</h2>"
+    f"<div class=\"card\"><p>Du gehst Dinge selbst an: <a data-cite=\"{mid}@{at}\">{quote}</a></p>"
+    f"<p>Und erfunden: <a data-cite=\"{mid}@00:01\">Das hat hier niemand gesagt</a></p></div>"
+    "<script>alert(2)</script><img src=\"https://evil.example/i.png\" onerror=\"alert(3)\">"
+    "<a href=\"javascript:alert(4)\">klick</a>"
+    "<svg viewBox=\"0 0 100 8\" width=\"100\" height=\"8\"><rect width=\"70\" height=\"8\" fill=\"var(--sk-accent)\"/></svg>"
+)
+answer = "Hier ist das Profil:\n```html\n" + html + "\n```"
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": answer, "modelUsage": {"claude-fake-1": {}}}, ensure_ascii=False))
+'
+      exit 0
+    fi ;;
+esac
 case "$*" in
   *"You check words in a person's own typing"*)
     if [ "$mode" = ok ]; then

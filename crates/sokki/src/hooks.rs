@@ -254,7 +254,7 @@ fn mac_meeting(id: &str, kind: &str) -> Result<HookEvent> {
                     .collect()
             })
             .unwrap_or_default(),
-        language: None,
+        ..Default::default()
     };
     let note = s("note_path").map(PathBuf::from);
     Ok(HookEvent::meeting(kind, id, note.as_deref(), meta))

@@ -65,7 +65,7 @@ test.describe("Sokki line setting", () => {
       row.getByText(LINE_DE.replace(" sokki.org", ""), { exact: false }),
     ).toBeVisible();
     await expect(
-      row.getByText("Ab 20 € Unterstützung kannst du sie ausschalten."),
+      row.getByText("Ab 15 € Unterstützung kannst du sie ausschalten."),
     ).toBeVisible();
     await expect(row.getByRole("checkbox")).toHaveCount(0);
     await expect(row.getByRole("textbox")).toHaveCount(0);
@@ -134,7 +134,7 @@ test.describe("Sokki line setting", () => {
     await expect(
       row.getByRole("checkbox", { name: "Sokki-Zeile" }),
     ).toBeVisible();
-    await expect(row.getByText("Ab 20 €", { exact: false })).toHaveCount(0);
+    await expect(row.getByText("Ab 15 €", { exact: false })).toHaveCount(0);
     await shot(page, row, "5-supporter");
   });
 });

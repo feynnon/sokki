@@ -22,6 +22,22 @@ Sokki</a>
 <p class="eyebrow">Changelog</p>
 <h1 class="display">What changed.</h1>
 
+<h2 class="title" id="v0.2.99">0.2.99</h2>
+<p class="caption">2 Dec 2026</p>
+<ul>
+<li>The ✕ after you stop a dictation no longer throws your words away: it skips the cleanup and types the raw text at once. Only the ✕ while you’re still recording discards. Hover it to see which one it does.</li>
+<li>Dictation cleanup gets at most 3 seconds after the transcript. Whatever isn’t cleaned by then goes in as spoken, so a long dictation never hangs on “Processing”.</li>
+<li>A calmer search (⌘K): results sit under their meeting with the minute on the left, filters hide behind the slider button, and a click or ↩ opens the transcript at that minute.</li>
+<li>Search by meaning finds the right passage more often if you use Claude Code, Codex or OpenCode as your language model: it writes a short context line for each part of a meeting.</li>
+</ul>
+
+<h2 class="title" id="v0.2.98">0.2.98</h2>
+<p class="caption">2 Dec 2026</p>
+<ul>
+<li>When Claude Code or Codex hits its usage limit, Sokki notices the limit and when it resets, uses your local model until then, pauses word learning and Coach, and says so. <strong>Try now</strong> in Settings › Models checks early.</li>
+<li>sokki.org matches the latest releases again: demo video, privacy, facts and changelog.</li>
+</ul>
+
 <h2 class="title" id="v0.2.97">0.2.97</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>

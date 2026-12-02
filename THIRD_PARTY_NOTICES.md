@@ -63,6 +63,21 @@ were spoken by [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
   `llama-server` ships inside the app and runs the summary and dictation
   cleanup models on the GPU.
 
+- [ammonia](https://github.com/rust-ammonia/ammonia) (MIT/Apache-2.0)
+  and [DOMPurify](https://github.com/cure53/DOMPurify) (Apache-2.0/MPL-2.0)
+  clean the coach's profile HTML before it is stored and shown.
+
+## Data
+
+- `crates/sokki-engine/data/common-de.txt.gz` and `common-en.txt.gz`: word
+  forms with a Zipf frequency of at least 3 from
+  [wordfreq](https://github.com/rspeer/wordfreq) 3.1.1 by Robyn Speer and
+  contributors, whose data is licensed
+  [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (built
+  from Wikipedia, OpenSubtitles, SUBTLEX and other sources). The two lists
+  are a derived work under the same licence; they tell the coach which
+  words are rare (`crates/sokki-engine/src/vocab.rs`).
+
 The Rust crates and npm packages Sokki depends on are listed in
 `Cargo.lock` and `bun.lock`, each under its own license.
 

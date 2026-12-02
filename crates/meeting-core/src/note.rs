@@ -77,7 +77,8 @@ const EN: Labels = Labels {
     transcript: "Transcript",
     no_summary: "_No summary was created._",
     no_speech: "_No speech detected._",
-    footer: "Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org",
+    footer:
+        "Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org",
     footer_cloud: "Summarized by AI. Open source. Dictation app and meeting notetaker: sokki.org",
 };
 
@@ -521,7 +522,14 @@ fn render_transcript(t: &Transcript, l: &Labels) -> String {
     }
     paras
         .into_iter()
-        .map(|p| format!("**[{}] {}:** {}\n", format_mmss(p.start_s), p.speaker, p.text))
+        .map(|p| {
+            format!(
+                "**[{}] {}:** {}\n",
+                format_mmss(p.start_s),
+                p.speaker,
+                p.text
+            )
+        })
         .collect::<Vec<_>>()
         .join("\n")
 }
@@ -886,7 +894,10 @@ mod tests {
         assert!(!text.contains("Hallo"), "no transcript text in the sidecar");
         // A rename reaches the sidecar; the speaker id stays.
         let who = back[1].speaker.clone();
-        assert_eq!(rename_in_segment_lines(&dir, &who, "Lena Probe").unwrap(), 1);
+        assert_eq!(
+            rename_in_segment_lines(&dir, &who, "Lena Probe").unwrap(),
+            1
+        );
         let renamed: Vec<SegmentLine> = std::fs::read_to_string(dir.join(SEGMENTS_FILE))
             .unwrap()
             .lines()
@@ -915,7 +926,11 @@ mod tests {
         let mut n = note(None);
         n.transcript.segments = vec![
             seg(0.0, "Me", "Good morning, can you all hear me?"),
-            seg(3.0, "Speaker 2", "Yes, we can hear you. Let us start with the update."),
+            seg(
+                3.0,
+                "Speaker 2",
+                "Yes, we can hear you. Let us start with the update.",
+            ),
         ];
         assert_eq!(note_language(&n), Language::English);
     }
@@ -1125,7 +1140,9 @@ mod tests {
         // The very last line.
         assert!(md.ends_with(&format!("\n\n{line}\n")));
         let p = split_note(&md);
-        assert!(p.summary.ends_with(&format!("We move the launch.\n\n{line}")));
+        assert!(p
+            .summary
+            .ends_with(&format!("We move the launch.\n\n{line}")));
         assert!(!p.transcript.contains("sokki.org"));
 
         // A cloud model made the summary: not "local, free".
@@ -1136,8 +1153,12 @@ mod tests {
                 ..Default::default()
             },
         );
-        assert!(md.ends_with("\n\nSummarized by AI. Open source. Dictation app and meeting notetaker: sokki.org\n"));
-        assert!(split_note(&md).summary.ends_with("meeting notetaker: sokki.org"));
+        assert!(md.ends_with(
+            "\n\nSummarized by AI. Open source. Dictation app and meeting notetaker: sokki.org\n"
+        ));
+        assert!(split_note(&md)
+            .summary
+            .ends_with("meeting notetaker: sokki.org"));
 
         // Off: no footer anywhere.
         let md = render_note(
@@ -1157,10 +1178,7 @@ mod tests {
 
     #[test]
     fn the_line_for_mails_is_the_notes_line() {
-        let md = render_note(
-            &note(Some(german_summary())),
-            &NoteOptions::default(),
-        );
+        let md = render_note(&note(Some(german_summary())), &NoteOptions::default());
         assert!(md.ends_with(&format!("\n{}\n", sokki_line(Language::German, false))));
         assert!(sokki_line(Language::English, true).starts_with("Summarized by AI. "));
     }
@@ -1169,7 +1187,10 @@ mod tests {
     fn old_footers_still_split_off() {
         let md = "---\ntype: meeting\n---\n\n# T\n\n## Summary\n\nDone.\n\n## Transcript\n\n**[00:01] Ich:** Hi.\n\nTranscribed on my Mac with sokki.org\n";
         let p = split_note(md);
-        assert_eq!(p.summary, "## Summary\n\nDone.\n\nTranscribed on my Mac with sokki.org");
+        assert_eq!(
+            p.summary,
+            "## Summary\n\nDone.\n\nTranscribed on my Mac with sokki.org"
+        );
         assert_eq!(p.transcript, "[00:01] Ich: Hi.");
     }
 }
@@ -1311,9 +1332,72 @@ fn replace_whole(text: &str, from: &str, to: &str) -> String {
     out
 }
 
+/// Updates the frontmatter `tags:` line of a meeting note, always keeping
+/// `meeting` first and appending any unique, normalized participant tags.
+/// Leaves notes without YAML frontmatter unchanged.
+pub fn set_frontmatter_tags(md: &str, tags: &[String]) -> String {
+    let Some(rest) = md.strip_prefix("---\n") else {
+        return md.to_string();
+    };
+    let Some(end) = rest.find("\n---") else {
+        return md.to_string();
+    };
+    let fm = &rest[..end];
+    let after = &rest[end..];
+    let mut all = vec!["meeting".to_string()];
+    for t in crate::tags::normalize_tags(tags) {
+        if !all.contains(&t) {
+            all.push(t);
+        }
+    }
+    let line = format!(
+        "tags: [{}]",
+        all.iter()
+            .map(|t| yaml_scalar(t))
+            .collect::<Vec<_>>()
+            .join(", ")
+    );
+    let mut out_lines: Vec<String> = Vec::new();
+    let mut replaced = false;
+    let mut skip_list = false;
+    for l in fm.lines() {
+        if skip_list {
+            if l.starts_with("  - ") || l.starts_with("- ") {
+                continue;
+            }
+            skip_list = false;
+        }
+        if l.starts_with("tags:") {
+            out_lines.push(line.clone());
+            replaced = true;
+            if l.trim() == "tags:" {
+                skip_list = true;
+            }
+        } else {
+            out_lines.push(l.to_string());
+        }
+    }
+    if !replaced {
+        out_lines.push(line);
+    }
+    format!("---\n{}{}", out_lines.join("\n"), after)
+}
+
 #[cfg(test)]
 mod rename_tests {
     use super::rename_speaker_in_markdown as rename;
+
+    #[test]
+    fn frontmatter_tags_keeps_meeting_first_and_updates_in_place() {
+        let md = "---\ntype: meeting\ndate: 2026-12-02\ntags: [meeting]\n---\n\n# Sync\n";
+        let updated = crate::note::set_frontmatter_tags(
+            md,
+            &["external".into(), "customer".into(), "meeting".into()],
+        );
+        assert!(updated.contains("tags: [meeting, external, customer]\n---"));
+        let cleared = crate::note::set_frontmatter_tags(&updated, &[]);
+        assert!(cleared.contains("tags: [meeting]\n---"));
+    }
 
     #[test]
     fn split_note_gives_summary_and_plain_transcript() {

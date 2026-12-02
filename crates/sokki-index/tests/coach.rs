@@ -18,6 +18,7 @@ fn fixture(name: &str) -> (PathBuf, Paths) {
         history_db: Some(root.join("history.db")),
         user_name: "Ich".into(),
         voice_profiles: Some(root.join("voice-profiles.json")),
+        tag_rules: Default::default(),
     };
     (root, paths)
 }
@@ -177,4 +178,22 @@ fn a_speaker_named_later_takes_the_marks_along() {
         1
     );
     let _ = std::fs::remove_dir_all(&root);
+}
+
+#[test]
+fn the_profile_reads_the_newest_meetings_the_person_spoke_in() {
+    let (root, p) = fixture("recent");
+    let ix = Index::open(&p.index).unwrap();
+    sync(&ix, &p).unwrap();
+    let all = coach::recent_meetings(&ix, 20).unwrap();
+    assert!(!all.is_empty());
+    // Newest first, each with the person's own turns.
+    let starts: Vec<i64> = all.iter().filter_map(|m| m.started_ms).collect();
+    assert!(starts.windows(2).all(|w| w[0] >= w[1]), "{starts:?}");
+    for m in &all {
+        let turns = coach::meeting_turns(&ix, &m.id).unwrap();
+        assert!(turns.iter().any(|t| t.person_id.as_deref() == Some("me")), "{}", m.id);
+    }
+    assert_eq!(coach::recent_meetings(&ix, 1).unwrap(), all[..1].to_vec());
+    let _ = std::fs::remove_dir_all(root);
 }

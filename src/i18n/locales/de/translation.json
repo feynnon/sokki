@@ -1188,7 +1188,7 @@
       "slackFailed": "Verbinden ging nicht: {{error}}",
       "footer": "Sokki-Zeile",
       "footerDescription": "Steht unter jeder Zusammenfassung:",
-      "footerSupporters": "Ab 20 € Unterstützung kannst du sie ausschalten.",
+      "footerSupporters": "Ab 15 € Unterstützung kannst du sie ausschalten.",
       "supporterEnter": "Code eingeben",
       "supporterCodeInvalid": "Dieser Code passt nicht. Kopiere ihn ganz, ab „sokki-“.",
       "supporterThanks": "Danke für deine Unterstützung.",
@@ -1857,7 +1857,32 @@
     "itsYou": "du selbst",
     "create": "Anlegen",
     "mailSummaries": "Bekommt Meeting-Summaries per Mail",
-    "noMailOptOut": "Bekommt keine Notizen (deaktiviert)"
+    "noMailOptOut": "Bekommt keine Notizen (deaktiviert)",
+    "tags": {
+      "label": "Tags",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "intern",
+      "external": "extern",
+      "autoTitle": "Sokki setzt das aus der E-Mail-Adresse. Klick stellt es um.",
+      "autoHintInternal": "„intern“ setzt Sokki selbst: {{domain}} ist eine deiner Domains. Klick darauf stellt es um.",
+      "autoHintExternal": "„extern“ setzt Sokki selbst: {{domain}} ist keine deiner Domains. Klick darauf stellt es um.",
+      "remove": "{{tag}} entfernen",
+      "removeDomain": "{{tag}} für alle @{{domain}} entfernen",
+      "people_one": "1 Person",
+      "people_other": "{{count}} Personen",
+      "create": "„{{tag}}“ neu anlegen",
+      "filter": "Nach Tag filtern",
+      "filterAll": "Alle",
+      "askLabel": "Für die ganze Domain?",
+      "askTag": "„{{tag}}“ für alle von @{{domain}}?",
+      "askInternal": "@{{domain}} zu deinen Domains?",
+      "askOthers": "{{names}} und alle, die neu dazukommen. Später unter Sprecher änderbar.",
+      "askNew": "Auch für alle, die neu dazukommen. Später unter Sprecher änderbar.",
+      "askInternalWhy": "Dann ist jeder von dort intern, auch wer neu dazukommt.",
+      "yesAll": "Ja, alle @{{domain}}",
+      "noOnly": "Nein, nur {{name}}"
+    }
   },
   "search": {
     "title": "Suchen",
@@ -2034,6 +2059,29 @@
         "short": "Reparaturversuch",
         "tip": "Weiter so. Laut Gottman entscheiden gelungene Reparaturversuche, ob ein Streit kippt."
       }
+    },
+    "evidence": "Belege",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · aus {{count}} Meeting",
+      "sub_other": "{{date}} · aus {{count}} Meetings",
+      "none": "Noch nicht geschrieben",
+      "writing": "Wird geschrieben …",
+      "writingLong": "Wird gerade geschrieben. Das dauert ein paar Minuten; arbeite ruhig weiter.",
+      "heading": "Dein Profil",
+      "meta_one": "Aus {{count}} Meeting, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Aus {{count}} Meetings, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Neu schreiben",
+      "write": "Profil schreiben",
+      "empty": "Einmal pro Woche liest dein Sprachmodell deine letzten 20 Meetings und schreibt, wie du wirkst: kurz gesagt, drei Dinge für diese Woche, Big Five, Gottman und dein Vokabular. Jede Aussage hat ein Zitat, das du prüfen kannst.",
+      "cannot": "Für das Profil braucht der Coach ein Sprachmodell: Coach und Zusammenfassungen an.",
+      "error": "Konnte nicht geschrieben werden: {{error}}",
+      "unverified_one": "{{count}} Zitat stand nicht im Transkript und ist durchgestrichen.",
+      "unverified_other": "{{count}} Zitate standen nicht im Transkript und sind durchgestrichen.",
+      "unverifiedTitle": "Nicht im Transkript gefunden",
+      "next": "Nächstes Profil: {{date}}",
+      "privacy": "Nur für dich, bleibt auf diesem Mac. Geschrieben von deinem Sprachmodell aus den Transkripten, nicht aus der Stimme. Jedes Zitat ist geprüft.",
+      "privacyCloud": "Nur für dich. {{provider}} liest dafür die Transkripte, wie bei deinen Zusammenfassungen; nicht die Stimme. Jedes Zitat ist geprüft."
     }
   }
 }

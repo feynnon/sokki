@@ -1188,7 +1188,7 @@
       "slackFailed": "Bağlanılamadı: {{error}}",
       "footer": "Alt bilgi",
       "footerDescription": "Her özetin altında yer alır:",
-      "footerSupporters": "20 € veya daha fazla destek verenler kapatabilir.",
+      "footerSupporters": "15 € veya daha fazla destek verenler kapatabilir.",
       "supporterEnter": "Kodu gir",
       "supporterCodeInvalid": "Bu kod eşleşmiyor. “sokki-” ile başlayarak tamamını kopyala.",
       "supporterThanks": "Desteğin için teşekkürler.",
@@ -1857,7 +1857,32 @@
     "itsYou": "siz",
     "create": "Ekle",
     "mailSummaries": "Toplantı özetlerini e-posta ile alır",
-    "noMailOptOut": "Not almıyor (devre dışı)"
+    "noMailOptOut": "Not almıyor (devre dışı)",
+    "tags": {
+      "label": "Etiketler",
+      "add": "+ Etiket",
+      "placeholder": "Etiket",
+      "internal": "dahili",
+      "external": "harici",
+      "autoTitle": "Sokki bunu e-posta adresinden belirler. Değiştirmek için tıklayın.",
+      "autoHintInternal": "“dahili”yi Sokki koyar: {{domain}} alan adlarınızdan biri. Değiştirmek için tıklayın.",
+      "autoHintExternal": "“harici”yi Sokki koyar: {{domain}} alan adlarınızdan biri değil. Değiştirmek için tıklayın.",
+      "remove": "{{tag}} kaldır",
+      "removeDomain": "{{tag}} etiketini tüm @{{domain}} için kaldır",
+      "people_one": "1 kişi",
+      "people_other": "{{count}} kişi",
+      "create": "“{{tag}}” oluştur",
+      "filter": "Etikete göre filtrele",
+      "filterAll": "Tümü",
+      "askLabel": "Tüm alan adı için mi?",
+      "askTag": "@{{domain}} adresindeki herkes için “{{tag}}”?",
+      "askInternal": "@{{domain}} alan adlarınıza eklensin mi?",
+      "askOthers": "{{names}} ve sonradan gelen herkes. Konuşmacılar’dan değiştirilebilir.",
+      "askNew": "Sonradan gelen herkes için de. Konuşmacılar’dan değiştirilebilir.",
+      "askInternalWhy": "O zaman oradan herkes dahili olur, yeniler de.",
+      "yesAll": "Evet, tüm @{{domain}}",
+      "noOnly": "Hayır, yalnızca {{name}}"
+    }
   },
   "search": {
     "title": "Ara",
@@ -2034,6 +2059,29 @@
         "short": "Onarım girişimi",
         "tip": "Böyle devam: doğru anda bir “haklısın” ya da bir gülüş tüm konuşmaya yardımcı olur."
       }
+    },
+    "evidence": "Kanıtlar",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · {{count}} toplantıdan",
+      "sub_other": "{{date}} · {{count}} toplantıdan",
+      "none": "Henüz yazılmadı",
+      "writing": "Yazılıyor …",
+      "writingLong": "Şu an yazılıyor. Birkaç dakika sürer; çalışmaya devam edebilirsin.",
+      "heading": "Profilin",
+      "meta_one": "{{count}} toplantıdan, {{range}} · {{model}} · {{date}}",
+      "meta_other": "{{count}} toplantıdan, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Yeniden yaz",
+      "write": "Profili yaz",
+      "empty": "Haftada bir kez dil modelin son 20 toplantını okur ve nasıl göründüğünü yazar: kısaca, bu hafta denenecek üç şey, Big Five, Gottman ve kelime dağarcığın. Her ifadenin kontrol edebileceğin bir alıntısı vardır.",
+      "cannot": "Profil için koçun açık olması ve özetler için bir dil modeli gerekir.",
+      "error": "Yazılamadı: {{error}}",
+      "unverified_one": "{{count}} alıntı transkriptte yoktu ve üstü çizildi.",
+      "unverified_other": "{{count}} alıntı transkriptte yoktu ve üstleri çizildi.",
+      "unverifiedTitle": "Transkriptte bulunamadı",
+      "next": "Sonraki profil: {{date}}",
+      "privacy": "Yalnızca senin için, bu Mac’te kalır. Dil modelin tarafından sesten değil transkriptlerden yazılır. Her alıntı kontrol edilir.",
+      "privacyCloud": "Yalnızca senin için. {{provider}}, özetlerinde olduğu gibi yazmak için transkriptleri okur; sesleri değil. Her alıntı kontrol edilir."
     }
   }
 }

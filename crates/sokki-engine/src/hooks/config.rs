@@ -77,11 +77,13 @@ pub struct Match {
     pub app: Vec<String>,
     /// A participant, any of these; `"*"` means anyone at all.
     pub person: Vec<String>,
+    /// A participant/meeting tag, any of these; `"*"` means any tag at all.
+    pub tag: Vec<String>,
 }
 
 impl Match {
     pub fn is_empty(&self) -> bool {
-        self.app.is_empty() && self.person.is_empty()
+        self.app.is_empty() && self.person.is_empty() && self.tag.is_empty()
     }
 
     pub fn matches(&self, meta: &Meta) -> bool {
@@ -99,7 +101,15 @@ impl Match {
                     meta.participants.iter().any(|q| same(p, q))
                 }
             });
-        app_ok && person_ok
+        let tag_ok = self.tag.is_empty()
+            || self.tag.iter().any(|t| {
+                if t.trim() == "*" {
+                    !meta.tags.is_empty()
+                } else {
+                    meta.tags.iter().any(|q| same(t, q))
+                }
+            });
+        app_ok && person_ok && tag_ok
     }
 }
 
@@ -178,6 +188,7 @@ impl OneOrMany {
 struct RawMatch {
     app: Option<OneOrMany>,
     person: Option<OneOrMany>,
+    tag: Option<OneOrMany>,
 }
 
 #[derive(Deserialize)]
@@ -292,6 +303,7 @@ pub fn parse(text: &str, dir: &Path) -> Result<Config> {
             .map(|m| Match {
                 app: m.app.map(OneOrMany::into_vec).unwrap_or_default(),
                 person: m.person.map(OneOrMany::into_vec).unwrap_or_default(),
+                tag: m.tag.map(OneOrMany::into_vec).unwrap_or_default(),
             })
             .unwrap_or_default();
         hooks.push(Hook {
@@ -404,6 +416,39 @@ enabled = false
     }
 
     #[test]
+    fn matches_tag_filter() {
+        let toml = r#"
+[[hook]]
+name = "customer-hook"
+on = "meeting.note_ready"
+run = "./customer.sh"
+match = { tag = ["Customer", "partner"] }
+
+[[hook]]
+name = "any-tag"
+on = "meeting.note_ready"
+run = "./any.sh"
+match = { tag = "*" }
+"#;
+        let c = parse(toml, Path::new("/h")).unwrap();
+        let cust = Meta {
+            tags: vec!["external".into(), "customer".into()],
+            ..Default::default()
+        };
+        let internal = Meta {
+            tags: vec!["internal".into()],
+            ..Default::default()
+        };
+        let empty = Meta::default();
+        assert!(c.hooks[0].matches.matches(&cust));
+        assert!(!c.hooks[0].matches.matches(&internal));
+        assert!(!c.hooks[0].matches.matches(&empty));
+        assert!(c.hooks[1].matches.matches(&cust));
+        assert!(c.hooks[1].matches.matches(&internal));
+        assert!(!c.hooks[1].matches.matches(&empty));
+    }
+
+    #[test]
     fn no_file_means_no_hooks() {
         let dir = std::env::temp_dir().join(format!("sokki-hooks-none-{}", std::process::id()));
         let c = load(&dir).unwrap();
@@ -433,6 +478,7 @@ enabled = false
         let m = Match {
             app: vec!["Zoom".into(), "Google Meet".into()],
             person: vec!["Anna".into()],
+            ..Default::default()
         };
         assert!(m.matches(&meta(Some("zoom"), &["Ich", "anna"])));
         assert!(!m.matches(&meta(Some("Teams"), &["Anna"])));

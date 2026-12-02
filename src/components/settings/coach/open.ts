@@ -1,6 +1,7 @@
-/** What the Coach page should show when it opens: a pattern of yours, or
- * you and one person. */
+/** What the Coach page should show when it opens: your profile, a pattern
+ * of yours, or you and one person. */
 export type CoachTarget =
+  | { kind: "profile" }
   | { kind: "pattern"; code: string }
   | { kind: "person"; id: string };
 

@@ -1,11 +1,17 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, Pause, Play } from "lucide-react";
-import { commands, events, type VoiceInfo } from "@/bindings";
+import {
+  commands,
+  events,
+  type PersonTagInfo,
+  type VoiceInfo,
+} from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { parseEmails, useVoiceClip } from "./voiceClip";
+import { PersonTags, rowTag, TagChip, useTagLabel } from "./PersonTags";
 
 /** Voice A, B, … for voices without a name, in list order. */
 function letters(voices: VoiceInfo[]): Map<string, string> {
@@ -65,10 +71,31 @@ export const SpeakersPage: React.FC = () => {
   const locale = useFormatLocale();
   const { voices, once, load, setVoices } = useVoices();
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<string | null>(null);
+  const tagLabel = useTagLabel();
   const letterOf = useMemo(() => letters(voices ?? []), [voices]);
 
+  // The tags people have, most used first: the filter pills over the list
+  // (shown once there are tags besides the automatic ones).
+  const filterTags = useMemo(() => {
+    const count = new Map<string, number>();
+    let own = false;
+    for (const v of voices ?? [])
+      for (const x of v.tags) {
+        count.set(x.tag, (count.get(x.tag) ?? 0) + 1);
+        if (x.source !== "auto") own = true;
+      }
+    if (!own) return [];
+    return [...count.entries()]
+      .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
+      .map(([tag]) => tag);
+  }, [voices]);
+  const activeFilter = filter && filterTags.includes(filter) ? filter : null;
+
   const ordered = useMemo(() => {
-    const v = voices ?? [];
+    const v = (voices ?? []).filter(
+      (x) => !activeFilter || x.tags.some((tg) => tg.tag === activeFilter),
+    );
     const unnamed = v.filter((x) => !x.name);
     const named = v.filter((x) => x.name);
     named.sort(
@@ -77,7 +104,7 @@ export const SpeakersPage: React.FC = () => {
         (a.name ?? "").localeCompare(b.name ?? ""),
     );
     return { unnamed, named };
-  }, [voices]);
+  }, [voices, activeFilter]);
   const selected =
     (voices ?? []).find((v) => v.id === selectedId) ??
     ordered.unnamed[0] ??
@@ -95,6 +122,8 @@ export const SpeakersPage: React.FC = () => {
 
   const Row: React.FC<{ v: VoiceInfo }> = ({ v }) => {
     const on = selected?.id === v.id;
+    // "Du" is always internal: no chip.
+    const tag = v.is_user ? null : rowTag(v.tags);
     return (
       <button
         type="button"
@@ -111,6 +140,7 @@ export const SpeakersPage: React.FC = () => {
               : t("speakers.meetings", { count: v.meetings })}
           </span>
         </span>
+        {tag && !v.suggestion && <TagChip tag={tag} />}
         {v.suggestion && (
           <span className="text-[12px] text-accent-ink truncate max-w-[84px]">
             {v.suggestion.name.split(" ")[0]}?
@@ -137,6 +167,32 @@ export const SpeakersPage: React.FC = () => {
             {t("speakers.title")}
           </h1>
         </div>
+        {filterTags.length > 0 && (
+          <div
+            role="group"
+            aria-label={t("speakers.tags.filter")}
+            className="flex flex-wrap gap-1.5 px-3 pb-2"
+          >
+            {[null, ...filterTags].map((tag) => {
+              const on = activeFilter === tag;
+              return (
+                <button
+                  key={tag ?? ""}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setFilter(tag)}
+                  className={`h-6 px-2.5 rounded-full text-[12px] cursor-pointer ${
+                    on
+                      ? "bg-text text-background font-semibold"
+                      : "border border-line-strong text-ink-2 hover:bg-wash"
+                  }`}
+                >
+                  {tag ? tagLabel(tag) : t("speakers.tags.filterAll")}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3">
           {voices && voices.length === 0 && (
             <p className="px-2 py-3 text-[13px] text-ink-3">
@@ -193,6 +249,13 @@ export const SpeakersPage: React.FC = () => {
               void load();
             }}
             onChanged={() => void load()}
+            onTags={(tags) =>
+              setVoices(
+                (vs) =>
+                  vs?.map((x) => (x.id === selected.id ? { ...x, tags } : x)) ??
+                  vs,
+              )
+            }
           />
         ) : (
           <p className="max-w-[560px] text-[15px] text-ink-2">
@@ -211,7 +274,8 @@ const VoiceDetail: React.FC<{
   locale: string;
   onNamed: (name: string) => void;
   onChanged: () => void;
-}> = ({ voice, title, initial, locale, onNamed, onChanged }) => {
+  onTags: (tags: PersonTagInfo[]) => void;
+}> = ({ voice, title, initial, locale, onNamed, onChanged, onTags }) => {
   const { t } = useTranslation();
   const clip = useVoiceClip();
   const [name, setName] = useState(voice.name ?? voice.suggestion?.name ?? "");
@@ -371,6 +435,20 @@ const VoiceDetail: React.FC<{
               {t("speakers.emailsHint")}
             </span>
           </label>
+          {voice.name && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[12px] text-ink-3">
+                {t("speakers.tags.label")}
+              </span>
+              <PersonTags
+                name={voice.name}
+                tags={voice.tags}
+                hint
+                // The page reloads on its own (meeting-changed).
+                onChange={onTags}
+              />
+            </div>
+          )}
           {voice.name && (
             <label className="flex items-center gap-2 text-[13px] text-text cursor-pointer">
               <input

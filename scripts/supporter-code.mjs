@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Supporter codes: proof that someone paid Sokki at least €20 in total, so
-// they may switch off the Sokki line under summaries. Sokki has no accounts;
+// Supporter codes: proof that someone bought a supporter licence (from €15),
+// so they may switch off the Sokki line under summaries. Sokki has no accounts;
 // the app checks the code offline against the public key in
 // crates/sokki-engine/src/supporter.rs.
 //

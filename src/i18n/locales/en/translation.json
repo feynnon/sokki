@@ -1188,7 +1188,7 @@
       "slackFailed": "Couldn’t connect: {{error}}",
       "footer": "Sokki line",
       "footerDescription": "Appears under every summary:",
-      "footerSupporters": "Supporters who gave €20 or more can switch it off.",
+      "footerSupporters": "Supporters who gave €15 or more can switch it off.",
       "supporterEnter": "Enter code",
       "supporterCodeInvalid": "This code doesn’t match. Copy all of it, starting with “sokki-”.",
       "supporterThanks": "Thanks for your support.",
@@ -1857,7 +1857,32 @@
     "itsYou": "you",
     "create": "Add",
     "mailSummaries": "Receives meeting summaries by email",
-    "noMailOptOut": "Receives no notes (disabled)"
+    "noMailOptOut": "Receives no notes (disabled)",
+    "tags": {
+      "label": "Tags",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "internal",
+      "external": "external",
+      "autoTitle": "Sokki sets this from the email address. Click to switch it.",
+      "autoHintInternal": "“internal” is set by Sokki: {{domain}} is one of your domains. Click it to switch.",
+      "autoHintExternal": "“external” is set by Sokki: {{domain}} isn’t one of your domains. Click it to switch.",
+      "remove": "Remove {{tag}}",
+      "removeDomain": "Remove {{tag}} for everyone @{{domain}}",
+      "people_one": "1 person",
+      "people_other": "{{count}} people",
+      "create": "Create “{{tag}}”",
+      "filter": "Filter by tag",
+      "filterAll": "All",
+      "askLabel": "For the whole domain?",
+      "askTag": "“{{tag}}” for everyone at @{{domain}}?",
+      "askInternal": "Add @{{domain}} to your domains?",
+      "askOthers": "{{names}} and everyone who joins later. You can change it under Speakers.",
+      "askNew": "Also for everyone who joins later. You can change it under Speakers.",
+      "askInternalWhy": "Then everyone from there is internal, new people too.",
+      "yesAll": "Yes, all @{{domain}}",
+      "noOnly": "No, only {{name}}"
+    }
   },
   "search": {
     "title": "Search",
@@ -2034,6 +2059,29 @@
         "short": "Repair attempt",
         "tip": "Keep it up. According to Gottman, successful repair attempts decide whether a conflict tips over."
       }
+    },
+    "evidence": "Evidence",
+    "profile": {
+      "title": "Profile",
+      "sub_one": "{{date}} · from {{count}} meeting",
+      "sub_other": "{{date}} · from {{count}} meetings",
+      "none": "Not written yet",
+      "writing": "Writing …",
+      "writingLong": "Writing it now. This takes a few minutes; keep working.",
+      "heading": "Your profile",
+      "meta_one": "From {{count}} meeting, {{range}} · {{model}} · {{date}}",
+      "meta_other": "From {{count}} meetings, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Write again",
+      "write": "Write profile",
+      "empty": "Once a week your language model reads your last 20 meetings and writes how you come across: in short, three things to try this week, Big Five, Gottman and your vocabulary. Every statement has a quote you can check.",
+      "cannot": "The profile needs the coach on and a language model for summaries.",
+      "error": "Couldn't write it: {{error}}",
+      "unverified_one": "{{count}} quote wasn't in the transcript and is struck through.",
+      "unverified_other": "{{count}} quotes weren't in the transcript and are struck through.",
+      "unverifiedTitle": "Not found in the transcript",
+      "next": "Next profile: {{date}}",
+      "privacy": "Only for you, stays on this Mac. Written by your language model from the transcripts, not from voices. Every quote is checked.",
+      "privacyCloud": "Only for you. {{provider}} reads the transcripts to write it, as with your summaries; not the voices. Every quote is checked."
     }
   }
 }

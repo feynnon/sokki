@@ -62,3 +62,116 @@ A fifth agent wrote the full report. That report is not in the repo: it sits at 
 14. https://nlnet.nl/restack/
 15. https://nlnet.nl/news/2026/20261020-AI-policy.html
 16. https://web.archive.org/web/20260723125027/https://www.prototypefund.de/en/blog/ai-at-prototype-fund
+
+## Update, 2 Dec 2026: decisions and second research round
+
+**Task:** Robin asked for every way Sokki could make money (store, downstream data and integrations, voice data), then reacted. Seven research agents in total, three in this round: voice-data revenue share, integration and affiliate programmes, a realism check of grants.
+
+**Decided by Robin (2 Dec 2026):**
+- **Product-led growth is the preference, not a ban.** Robin (2 Dec 2026): "Meine PRÄFERENZ ist product led growth. Wenn wir hier wirklich Kohle machen können, bin ich offen dafür! Also tritt mir da gerne in den Arsch." So: self-serve first (a company licence people buy themselves, Obsidian model), and any sales or B2B path that shows real money with numbers, sources and effort goes to Robin openly.
+- **Grants: dropped** (Robin: only if really promising; they aren't, see below). Watch Mozilla's next local-AI round; add `funding.json` for FLOSS/fund once Sokki has real users.
+- **Data and integrations: keep exploring.**
+- **Supporter tiers: €15 Unterstützer / €29 Community (pre-selected) / €59 Förderer, one-time, sold through Paddle** (Apple Pay, Google Pay, PayPal). Ko-fi and Polar are dropped. This replaces rank 1 of the 26 Nov list and the earlier €10/€25/€39 and €9.90/€29/€49 ladders. Details and reasoning: `supporter-pricing-2026-12.md`, `frictionless-checkout-2026-12.md`.
+- **Voice programme with 50% revenue share for users: open.** Robin's idea: members of the community tier opt in, Sokki sells their own voice data, they get 50%.
+
+**Voice programme: result.**
+- Cutting a user's own segments out of meetings is not viable as a first version. Diarization leaks other voices at overlaps. What the user says contains colleagues' and clients' names and company internals, which their consent can't cover. Employees can't license employer secrets (GeschGehG) [17]. Neon, a paid call-recording app, went offline after a data leak in Sep 2025 [18].
+- Workable: prompted recordings (read sentences, answer set questions), and dictations after name scrubbing and a check by the user before each upload.
+- Prices: ready-made conversational sets $60–95/h; German stock sets from $35/h; marketplaces from about $25/h [19][20]. German is not scarce: Shaip lists 16,905 h [21]. This corrects the 30 Nov report.
+- Sales channel: Mozilla Data Collective, where the owner keeps 100% of the price; paid listings since 30 Jul 2026 [22]. Sales happen in pools of thousands of hours, often once.
+- Estimate: about €0–5 per contributor per month at a 50% share. The value is the story, not the income.
+- Conditions: explicit consent under GDPR Art. 9; on withdrawal, past sales stay lawful but data must be erased and buyers told (Art. 7(3), 17, 19). Sokki becomes a controller (DPIA, notice, buyer contracts with a deletion clause). Paddle, the merchant of record, pays out only to Sokki, and Polar forbids marketplaces and revenue share [23], so payouts to users need Stripe Connect with KYC per recipient [24]. Whether DAC7 platform reporting applies is unverified: probably not for existing data, possibly for recordings made on request. Tax adviser, Robin-only.
+
+**Sales and B2B paths, re-checked (2 Dec 2026):**
+- **Law firms: the strongest sales case.** 167,547 admitted lawyers in Germany on 1 Jan 2026 [38]. Dictation is daily work there, and firms pay for it: Philips SpeechLive's legal/professional AI bundle costs €49 per user per month in its 2026 introductory price, €68.80 from 2027 (Sweden page), A$70.90 in Australia [39][40]. A cloud provider that hears client secrets needs a § 43e BRAO confidentiality contract plus a GDPR processing agreement; whether a given cloud setup qualifies "cannot be answered" in general, says the BRAK [41][42]. Sokki processes on the Mac, so no provider gets access (our reading, to be confirmed by a lawyer). Scenario (estimate): a firm licence at €15 per seat per month; 0.1% of lawyers = 168 seats ≈ €30k a year, 1% ≈ €300k. Effort: dictation-device support (SpeechMike, foot pedal), a typist hand-off, export to law-firm software, and sales through trade fairs or dictation resellers. Cheap first test: a "Sokki für Kanzleien" page with an interest form at launch, and count sign-ups before building anything.
+- **Works councils: weaker than reported on 30 Nov.** § 40(2) BetrVG gives the council a claim that the employer *provide* necessary IT, not money to buy it, and only as far as "erforderlich" [43]. With a free Sokki, a paid edition is hard to call necessary, and the employer's procurement is a sales cycle.
+- **Team licence (self-serve):** the market evidence is still the largest: Otter $100M ARR, Fathom $30M, tl;dv ~$10M, all per seat (see the 30 Nov report). Fits product-led growth if checkout, invoice and licence keys are self-serve.
+
+**Integrations: result.**
+- A "Send to X" click from someone who already pays for X earns nothing (ClickUp excludes existing users explicitly [25]). Money comes only from "Connect X" for someone who doesn't have the tool yet, so a disclosed link belongs in the setup step.
+- Self-serve programmes: Make 35% / 12 months [26], HubSpot 30% up to 12 months, 180-day cookie [27], Pipedrive 20–30% / 12 months [28], folk 30% / 24 months [29], Reclaim 25–40% [30], Readwise 33% [31], n8n 30% cloud only [32], Todoist up to 25%, Cal.com 20%. Notion is closed to new affiliates; Zapier, Linear, Obsidian and the LLM providers have no cash programme.
+- Estimate: 10,000 users × 5% connect × 4% pay ≈ 20 customers ≈ $1,800 a year. CRM seats (HubSpot, Pipedrive) are the only lever to low five figures.
+- Marketplace listings (HubSpot, Pipedrive, Zapier, Make, n8n) are free distribution, no revenue share: fits product-led growth. A paid default integration (Mozilla model) only works at browser scale: out.
+- Risk: MIT forks can strip referral codes; no programme explicitly allows links in desktop apps, so check each one's terms.
+
+**Grants: result.** Not realistic now.
+- NLnet: "Work which is (mostly) generated by LLMs … is not eligible", and the policy is being tightened; about 10% acceptance (60 of 599); favours building blocks over apps [33][34].
+- FLOSS/fund: "very new projects, or those with minimal usage, are not currently considered" [35].
+- Mozilla Human-Scale AI (up to $500k, local AI) closed 20 Nov 2026 [36].
+- Open Technology Fund: only for people under censorship or surveillance [37].
+- Sovereign Tech Agency, GitHub funds, netidee, Media Lab Bayern: infrastructure only, Austrian residence, or deadline passed.
+
+17. https://kanzlei-herfurtner.de/ki-trainingsdaten/
+18. https://9to5mac.com/2025/09/25/viral-call-recording-app-taken-offline-after-exposing-call-recordings-transcripts-more/
+19. https://www.spirelight.ai/guides/speech-data-collection-cost
+20. https://www.speechdata.ai/blog/speech-data-collection-guide
+21. https://www.shaip.com/offerings/speech-data-catalog/german-dataset/
+22. https://www.mozillafoundation.org/en/meet-mozilla/press-center/mozilla-data-collective-launches
+23. https://docs.polar.sh/merchant-of-record/acceptable-use
+24. https://docs.stripe.com/docs/connect/identity-verification
+25. https://clickup.com/affiliates
+26. https://www.make.com/en/affiliate
+27. https://www.hubspot.com/partners/affiliates
+28. https://www.pipedrive.com/en/affiliate-partnership
+29. https://market.partnerstack.com/page/folkapp
+30. https://reclaim.ai/affiliate-program
+31. https://docs.readwise.io/affiliates
+32. https://n8n.io/affiliates
+33. https://nlnet.nl/news/2026/20260903-call.html
+34. https://nlnet.nl/news/2026/20260808-60-new-projects.html
+35. https://floss.fund/faq/
+36. https://www.mozillafoundation.org/de/meet-mozilla/press-center/mozilla-foundation-opens-funding-call-for-ai-built-around-communities/
+37. https://www.opentech.fund/funds/internet-freedom-fund/
+38. https://www.brak.de/fileadmin/04_fuer_journalisten/presseerklaerungen/2026-brak-pe-nr-7-Mitglieder-und-Fachanwaltsstatistik-zum-01.01.2026.pdf
+39. https://www.speechlive.com/se/pricing-2/more-industries/
+40. https://www.speechlive.com/au/pricing/
+41. https://www.gesetze-im-internet.de/brao/__43e.html
+42. https://WWW.BRAK.DE/fileadmin/service/publikationen/Handlungshinweise/Hinweise_zum_Umgang_mit_Office_365_Cloud_Stand_2023-01-18.pdf
+43. https://www.haufe.de/id/beitrag/betriebsrat-5-kosten-der-betriebsratstaetigkeit-HI664524.html
+
+## Update, 2 Dec 2026 (evening): voice data dropped, company licence, ad profile
+
+**Task:** Robin (2 Dec 2026) dropped the voice-data programme ("zu aufwendig, zu wenig wert"), put partner links on the plan (board card `partner-links`), and asked two new questions: can companies be required to buy a licence by size band (e.g. €500 one-time), possibly detected by e-mail domain, or nudged to contribute with perks (company Slack, prioritised feedback)? And could Sokki derive an ad profile from what users work on and talk about, to show useful ads or sell the profile? Two research agents.
+
+**Decided by Robin:** voice-data sale is out. Partner links and marketplace listings go into the plan.
+
+**Mandatory company licence: not workable while Sokki is MIT.**
+- Releases already out under MIT stay free for any use forever; only new own code could be relicensed, Handy's code stays MIT, and outside contributions stay MIT without a CLA [44][45]. Whether a stricter licence may cover the combined work is disputed (lawyer).
+- Licences that would make company *users* pay (PolyForm Small Business: free under 100 people and $1M revenue [46]) are not open source; FSL/Fair Core only stop competitors [47].
+- Terms on the official build only (VS Code model) are bypassed by a rebuilt fork, as VSCodium does [48].
+- Precedents: Docker Desktop made companies with 250+ staff or $10M+ revenue pay; about 10% of users affected [49], revenue estimated from ~$11M to $135M a year 2020–22 [50], but Docker enforces sign-in [51]. Obsidian, the closest model, made its mandatory $50/user/year company licence optional on 20 Feb 2025 because it was "confusing and added unnecessary complexity"; over 10,000 organisations use it at work; buyers of 25+ seats are listed on its site [52]. Licence changes at HashiCorp, Redis and Elastic produced forks, and Redis and Elastic returned to AGPL [53][54].
+- No published one-time fee per size band found; all precedents charge per seat per year.
+- Detecting work use from calendar or mail domains on the device is legally untested (ePrivacy Art. 5(3) / § 25 TDDDG read broadly [55]) and clashes with the privacy story. Asking once ("Nutzt du Sokki für die Arbeit?") gets the same signal. Buyer e-mail domains from Paddle checkouts are data Sokki already has and may use to offer the company tier.
+- Recommendation: a voluntary company tier, yearly, with perks (logo on the site, shared Slack channel, feedback calls, rollout help), plus an occasional friendly in-app reminder for people who said they use it at work (Sublime Text / WinRAR style). If payment must be forced later: a paid feature only companies need (admin, rollout), Sidekiq model. Robin decides.
+
+**Ad profile from meeting content: recommended against, except on-device contextual tips.**
+- Data from which health, politics etc. can be deduced is special-category data, and accepting terms is not consent (CJEU C-252/21) [56]; other meeting participants never consented; users can always object to marketing profiling (Art. 21) [57]. DSA ad-profiling bans don't apply to a desktop app, GDPR does [58].
+- Fines for selling data: Avast/Jumpshot CZK 351M plus $16.5M FTC [59][60]; Grindr NOK 65M [61]; GoodRx $1.5M [62]. Backlash: Zoom's 2023 AI-training terms [63], Audacity telemetry 2021 → Tenacity fork [64], Mozilla dropping "we don't sell your data" in 2025 [65].
+- Estimates for 10,000 active users: selling profiles ≈ €0 (no buyer at this scale); server-side profiled ads ≈ $600–900/month and breaks "nothing leaves your Mac"; on-device contextual tips (affiliate links matched locally to the meeting's tools, labelled, opt-out, never on health/politics/HR/legal content) ≈ $40–450/month. Reference CPMs: EthicalAds $2.00–2.75 [66], Carbon $1.50–2.30 [67]; Brave users report ~$1–2/month [68].
+- Recommendation: no profile, no data sale. On-device contextual tips could later feed the partner-links card. Robin decides.
+
+44. https://writing.kemitchell.com/2022/03/07/Switching-Open-Software-Terms
+45. https://github.com/vcr/vcr/issues/804
+46. https://polyformproject.org/licenses/small-business/1.0.0
+47. https://blog.sentry.io/introducing-the-functional-source-license-freedom-without-free-riding
+48. https://vscodium.com/
+49. https://www.techtarget.com/news/Docker-Desktop-pricing-changes-in-bid-to-boost-revenue/862194/
+50. https://sacra.com/p/docker-plg-pivot/
+51. https://docs.docker.com/desktop/enterprise/enforce-sign-in/
+52. https://obsidian.md/blog/free-for-work/
+53. https://www.theregister.com/2025/05/01/redis_returns_to_open_source/
+54. https://www.elastic.co/blog/elasticsearch-is-open-source-again
+55. https://edpb.europa.eu/system/files/2024-10/edpb_guidelines_202302_technical_scope_art_53_eprivacydirective_v2_en_0.pdf
+56. https://dlapiper.com/insights/publications/2023/07/cjeus-landmark-decision-in-meta-vs-bundeskartellamt
+57. https://gdpr-info.eu/art-21-gdpr/
+58. https://dsa-observatory.eu/?p=2231
+59. https://uoou.gov.cz/en/news/business-communication/czech-dpa-imposed-fine-of-351-million-czk-for-gdpr-infringement
+60. https://www.ftc.gov/news-events/news/press-releases/2024/06/ftc-finalizes-order-avast-banning-it-selling-or-licensing-web-browsing-data-advertising-requiring-it
+61. https://www.forbrukerradet.no/news-in-english/grindr-loses-appeal/
+62. https://advocacy.consumerreports.org/press_release/goodrx-fined-1-5m-by-ftc-following-consumer-reports-investigation/
+63. https://www.axios.com/2023/08/09/zooms-terms-service-changes-ai-fears
+64. https://itsfoss.com/news/audacity-fiasco-fork/
+65. https://techcrunch.com/2025/03/03/mozilla-rewrites-firefoxs-terms-of-use-after-user-backlash/
+66. https://www.ethicalads.io/publishers/faq/
+67. https://www.carbonads.net/join
+68. https://community.brave.app/t/saoirays-discussion-about-rewards-payout-amounts/591472

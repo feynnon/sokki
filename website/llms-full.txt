@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.97 (1 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -26,9 +26,10 @@ Facts as of release 0.2.97 (1 Dec 2026). Each fact names where it can be checked
 
 - Hold a shortcut, speak, release: the text is typed at the cursor, in any app.
 - 25 languages with NVIDIA Parakeet (default). Whisper, Canary, Qwen-ASR and other models can be picked instead.
-- Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (off by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
-- Optional cleanup of the dictated text with a local language model.
-- Autocorrect while typing (macOS, off by default): fixes typos at the space bar in apps where macOS does not, such as Chrome, Slack and Electron apps. Backspace undoes a fix. Never in password fields, terminals or password managers.
+- Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (on by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
+- Optional cleanup of the dictated text with a local language model. Cleanup gets at most 3 seconds after the transcript; what isn't cleaned by then is typed as spoken.
+- The ✕ on the dictation pill discards while recording; after the stop it skips cleanup and types the raw transcript.
+- Autocorrect while typing (macOS, on by default): fixes typos at the space bar in apps where macOS does not, such as Chrome, Slack and Electron apps. Backspace undoes a fix. Never in password fields, terminals or password managers.
 
 ## Meetings
 
@@ -50,7 +51,7 @@ Facts as of release 0.2.97 (1 Dec 2026). Each fact names where it can be checked
 | Gemma 4 E4B (default, built in, run by llama.cpp) | On the Mac |
 | Any Ollama model, or an OpenAI-compatible local server | On the Mac |
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
-| Claude Code or Codex, signed in on the Mac | Anthropic or OpenAI gets the transcript, under the user's account; the built-in model takes over if the CLI fails |
+| Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; the built-in model takes over if the CLI fails or is at its usage limit, until the limit resets |
 
 ## Privacy
 
@@ -59,7 +60,7 @@ Audio, transcripts, notes and named voices stay on the Mac. Every connection Sok
 - Model downloads (Hugging Face, Handy's mirror), once per model.
 - Update check (GitHub), at start; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
-- A cloud language model or Claude Code / Codex, only if the user picks one. With "Learn words and typos while typing" on (off by default), paragraphs with a word the Mac does not know go to that model too.
+- A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. With "Learn words and typos while typing" on (the default), paragraphs with a word the Mac does not know go to that model too.
 - Usage reports, sharing recordings, phone link: all off unless the user turns them on.
 
 ## For AI agents
@@ -120,8 +121,8 @@ Sources:
 | Echo removal | WebRTC echo cancellation | — |
 | Speakers | NVIDIA Sortformer, on the GPU | Remembered voices |
 | Speech recognition | NVIDIA Parakeet, 25 languages | Whisper, Canary, Qwen-ASR and more |
-| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code or Codex |
-| Search | EmbeddingGemma 300M (by meaning) and words, on the Mac | — |
+| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code, Codex or OpenCode |
+| Search | EmbeddingGemma 300M (by meaning) and words, on the Mac | Context lines per meeting part from Claude Code, Codex or OpenCode, if one is the language model |
 
 ## FAQ
 

@@ -1188,7 +1188,7 @@
       "slackFailed": "Nepodařilo se připojit: {{error}}",
       "footer": "Zápatí",
       "footerDescription": "Je pod každým shrnutím:",
-      "footerSupporters": "S podporou od 20 € ho můžete vypnout.",
+      "footerSupporters": "S podporou od 15 € ho můžete vypnout.",
       "supporterEnter": "Zadat kód",
       "supporterCodeInvalid": "Tento kód nesedí. Zkopírujte ho celý, od „sokki-“.",
       "supporterThanks": "Děkujeme za vaši podporu.",
@@ -1857,7 +1857,32 @@
     "itsYou": "vy",
     "create": "Přidat",
     "mailSummaries": "Dostává souhrny schůzek e-mailem",
-    "noMailOptOut": "Nedostává poznámky (vypnuto)"
+    "noMailOptOut": "Nedostává poznámky (vypnuto)",
+    "tags": {
+      "label": "Štítky",
+      "add": "+ Štítek",
+      "placeholder": "Štítek",
+      "internal": "interní",
+      "external": "externí",
+      "autoTitle": "Sokki to určí z e-mailové adresy. Kliknutím přepnete.",
+      "autoHintInternal": "„interní“ nastavuje Sokki: {{domain}} je jedna z vašich domén. Kliknutím přepnete.",
+      "autoHintExternal": "„externí“ nastavuje Sokki: {{domain}} není vaše doména. Kliknutím přepnete.",
+      "remove": "Odebrat {{tag}}",
+      "removeDomain": "Odebrat {{tag}} pro celou @{{domain}}",
+      "people_one": "1 osoba",
+      "people_other": "{{count}} osob",
+      "create": "Vytvořit „{{tag}}“",
+      "filter": "Filtrovat podle štítku",
+      "filterAll": "Vše",
+      "askLabel": "Pro celou doménu?",
+      "askTag": "„{{tag}}“ pro všechny z @{{domain}}?",
+      "askInternal": "Přidat @{{domain}} k vašim doménám?",
+      "askOthers": "{{names}} a všichni, kdo přibudou. Lze změnit v Mluvčích.",
+      "askNew": "I pro všechny, kdo přibudou. Lze změnit v Mluvčích.",
+      "askInternalWhy": "Pak je každý odtud interní, i noví.",
+      "yesAll": "Ano, celá @{{domain}}",
+      "noOnly": "Ne, jen {{name}}"
+    }
   },
   "search": {
     "title": "Hledat",
@@ -2034,6 +2059,29 @@
         "short": "Pokus o nápravu",
         "tip": "Jen tak dál: „máš pravdu“ nebo smích ve správnou chvíli pomůže celému rozhovoru."
       }
+    },
+    "evidence": "Doklady",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · z {{count}} schůzky",
+      "sub_other": "{{date}} · ze schůzek: {{count}}",
+      "none": "Zatím nenapsán",
+      "writing": "Píše se …",
+      "writingLong": "Právě se píše. Trvá to pár minut; klidně pracuj dál.",
+      "heading": "Tvůj profil",
+      "meta_one": "Z {{count}} schůzky, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Ze schůzek: {{count}}, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Napsat znovu",
+      "write": "Napsat profil",
+      "empty": "Jednou týdně tvůj jazykový model přečte tvých posledních 20 schůzek a napíše, jak působíš: stručně, tři věci na tento týden, Big Five, Gottman a tvoje slovní zásoba. Každé tvrzení má citát, který si můžeš ověřit.",
+      "cannot": "Profil potřebuje zapnutého kouče a jazykový model pro shrnutí.",
+      "error": "Nepodařilo se napsat: {{error}}",
+      "unverified_one": "{{count}} citát nebyl v přepisu a je přeškrtnutý.",
+      "unverified_other": "Citáty mimo přepis ({{count}}) jsou přeškrtnuté.",
+      "unverifiedTitle": "V přepisu nenalezeno",
+      "next": "Další profil: {{date}}",
+      "privacy": "Jen pro tebe, zůstává na tomto Macu. Píše ho tvůj jazykový model z přepisů, ne z hlasů. Každý citát je ověřený.",
+      "privacyCloud": "Jen pro tebe. {{provider}} k tomu čte přepisy, stejně jako u shrnutí; ne hlasy. Každý citát je ověřený."
     }
   }
 }

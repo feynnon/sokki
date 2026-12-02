@@ -68,11 +68,24 @@ Usage:
   sokki events                               Stream state and hook events as JSON lines
   sokki hooks list|allow|run|test|log        Your own commands on events (HOOKS.md)
   sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
+  sokki coach profile [--again] [--html]     The coach's profile of you (a new one when due or --again)
 ";
 
 /// The commands that read or write the index.
-const MEMORY: [&str; 11] = [
-    "search", "get", "meetings", "tasks", "decisions", "people", "index", "db", "sql", "note", "item",
+const MEMORY: [&str; 13] = [
+    "search",
+    "get",
+    "meetings",
+    "tasks",
+    "decisions",
+    "people",
+    "tag",
+    "untag",
+    "index",
+    "db",
+    "sql",
+    "note",
+    "item",
 ];
 
 fn print_help() {
@@ -94,6 +107,7 @@ fn memory_env() -> Result<memory::Env> {
             history_db: None,
             user_name: cfg.meetings.user_name.clone(),
             voice_profiles: Some(paths::voice_profiles()),
+            tag_rules: Default::default(),
         },
         audit_log: paths::data_dir().join("agent-access.log"),
     })
@@ -132,7 +146,11 @@ fn run(words: &[&str]) -> Result<()> {
         }
     }
     let json = flag(words, "--json");
-    let plain: Vec<&str> = words.iter().copied().filter(|w| !w.starts_with("--")).collect();
+    let plain: Vec<&str> = words
+        .iter()
+        .copied()
+        .filter(|w| !w.starts_with("--"))
+        .collect();
     let simple = |req: Request| -> Result<()> {
         client::request(&req)?;
         Ok(())
@@ -140,7 +158,9 @@ fn run(words: &[&str]) -> Result<()> {
     match plain.as_slice() {
         #[cfg(target_os = "linux")]
         ["daemon"] => daemon::main(),
-        ["hooks", ..] => hooks::main(&words[words.iter().position(|w| *w == "hooks").unwrap_or(0) + 1..]),
+        ["hooks", ..] => {
+            hooks::main(&words[words.iter().position(|w| *w == "hooks").unwrap_or(0) + 1..])
+        }
         ["events"] => client::events(),
         ["meeting", "record" | "start"] => simple(Request::MeetingRecord),
         ["meeting", "stop"] => simple(Request::MeetingStop),
@@ -159,6 +179,7 @@ fn run(words: &[&str]) -> Result<()> {
         ["reload"] => simple(Request::Reload),
         ["coach", "run"] if flag(words, "--all") => coach_run(None, flag(words, "--again"), json),
         ["coach", "run", id] => coach_run(Some(id), flag(words, "--again"), json),
+        ["coach", "profile"] => coach_profile(flag(words, "--again"), flag(words, "--html"), json),
         ["status"] => status(json),
         ["notes"] | ["notes", "-n", _] => {
             let limit = match plain.as_slice() {
@@ -189,7 +210,11 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "macos")]
         ["ask", ..] => {
             // The prompt keeps words that start with "--" except --think.
-            let prompt: Vec<&str> = words[1..].iter().copied().filter(|w| *w != "--think").collect();
+            let prompt: Vec<&str> = words[1..]
+                .iter()
+                .copied()
+                .filter(|w| *w != "--think")
+                .collect();
             mac::ask(&prompt, flag(words, "--think"))
         }
         #[cfg(target_os = "macos")]
@@ -236,6 +261,29 @@ fn coach_run(meeting: Option<&str>, again: bool, json: bool) -> Result<()> {
     Ok(())
 }
 
+/// `sokki coach profile`: the newest profile, or a new one written now.
+fn coach_profile(again: bool, html: bool, json: bool) -> Result<()> {
+    let reply = client::request(&Request::CoachProfile { again })?;
+    let p = reply.profile.unwrap_or_default();
+    if json {
+        println!("{}", serde_json::to_string(&p)?);
+    } else if html {
+        println!("{}", p.html);
+    } else {
+        println!(
+            "Coach profile {} ({}, {} meetings, {}): {} quotes checked, {} not in the transcript",
+            if p.fresh { "written now" } else { "from" },
+            p.created_at,
+            p.meetings,
+            p.model,
+            p.cites_kept,
+            p.cites_unverified
+        );
+        println!("  every version: {}", p.dir);
+    }
+    Ok(())
+}
+
 fn status(json: bool) -> Result<()> {
     let reply = client::request(&Request::Status)?;
     if json {
@@ -247,7 +295,8 @@ fn status(json: bool) -> Result<()> {
         MeetingState::Idle => println!("Meeting: idle"),
         MeetingState::Asking { app, .. } => println!("Meeting: asking whether to record {app}"),
         MeetingState::Recording { app, since_ms, .. } => {
-            let secs = (chrono::Utc::now().timestamp_millis() as u64).saturating_sub(*since_ms) / 1000;
+            let secs =
+                (chrono::Utc::now().timestamp_millis() as u64).saturating_sub(*since_ms) / 1000;
             println!(
                 "Meeting: recording {}for {}:{:02}",
                 app.as_ref().map(|a| format!("{a} ")).unwrap_or_default(),
@@ -352,11 +401,7 @@ fn speakers(id: &str, json: bool) -> Result<()> {
     }
     let speakers = reply.speakers.unwrap_or_default();
     for s in speakers {
-        println!(
-            "{}{}",
-            s.name,
-            if s.unnamed { "  (unnamed)" } else { "" }
-        );
+        println!("{}{}", s.name, if s.unnamed { "  (unnamed)" } else { "" });
     }
     Ok(())
 }
@@ -449,15 +494,27 @@ fn doctor() -> Result<()> {
         }
     };
     println!("Sokki {}", env!("CARGO_PKG_VERSION"));
-    line(have("pw-record") && have("pw-dump"), "PipeWire tools", "install pipewire");
+    line(
+        have("pw-record") && have("pw-dump"),
+        "PipeWire tools",
+        "install pipewire",
+    );
     line(have("wtype"), "typing (wtype)", "sudo pacman -S wtype");
-    line(have("wl-copy"), "clipboard (wl-copy)", "sudo pacman -S wl-clipboard");
+    line(
+        have("wl-copy"),
+        "clipboard (wl-copy)",
+        "sudo pacman -S wl-clipboard",
+    );
     line(
         client::request(&Request::Status).is_ok(),
         "service running",
         "systemctl --user enable --now sokki",
     );
-    line(models::all_present(), "speech models", "sokki models install");
+    line(
+        models::all_present(),
+        "speech models",
+        "sokki models install",
+    );
     let cfg = config::Config::load(&paths::config_file())?;
     let llm = sokki_engine::llm::check(&cfg.llm, &cfg.meetings.user_name, false);
     line(
@@ -475,7 +532,11 @@ fn doctor() -> Result<()> {
     if llm.state == "ready" {
         match sokki_engine::llm::ollama_on_gpu(&cfg.llm) {
             Some(true) => line(true, "language model runs on the GPU", ""),
-            Some(false) => line(false, "language model runs on the CPU (summaries take minutes)", &gpu_hint()),
+            Some(false) => line(
+                false,
+                "language model runs on the CPU (summaries take minutes)",
+                &gpu_hint(),
+            ),
             None => {}
         }
     }

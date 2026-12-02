@@ -17,7 +17,7 @@ export const Autocorrect: React.FC<AutocorrectProps> = React.memo(
     const { getSetting, updateSetting, isUpdating } = useSettings();
     const os = useOsType();
     if (os !== "macos") return null;
-    const on = getSetting("autocorrect_enabled") ?? false;
+    const on = getSetting("autocorrect_enabled") ?? true;
     return (
       <>
         <ToggleSwitch
@@ -33,7 +33,7 @@ export const Autocorrect: React.FC<AutocorrectProps> = React.memo(
             autocorrect on, which tells it which words were typed. */}
         {on && (
           <ToggleSwitch
-            checked={getSetting("autocorrect_add_words") ?? false}
+            checked={getSetting("autocorrect_add_words") ?? true}
             onChange={(next) => updateSetting("autocorrect_add_words", next)}
             isUpdating={isUpdating("autocorrect_add_words")}
             label={t("sokki.settings.autocorrectAddWords")}

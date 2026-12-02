@@ -63,6 +63,144 @@ fn supports_soundex(key: &str) -> bool {
     !key.is_empty() && key.chars().all(|c| c.is_ascii_alphabetic())
 }
 
+/// Kölner Phonetik, the German counterpart of Soundex. Unlike Soundex it
+/// codes the first letter too, so "Colvoran" and "Kalvoran" sound alike (both
+/// 45376). Takes lower-case ASCII letters; anything else is skipped.
+fn koelner(key: &str) -> String {
+    let letters: Vec<char> = key.chars().filter(|c| c.is_ascii_lowercase()).collect();
+    let mut digits = String::new();
+    for (i, &c) in letters.iter().enumerate() {
+        let prev = if i > 0 { letters[i - 1] } else { ' ' };
+        let next = letters.get(i + 1).copied().unwrap_or(' ');
+        let code = match c {
+            'a' | 'e' | 'i' | 'j' | 'o' | 'u' | 'y' => "0",
+            'h' => "",
+            'b' => "1",
+            'p' => {
+                if next == 'h' {
+                    "3"
+                } else {
+                    "1"
+                }
+            }
+            'd' | 't' => {
+                if "csz".contains(next) {
+                    "8"
+                } else {
+                    "2"
+                }
+            }
+            'f' | 'v' | 'w' => "3",
+            'g' | 'k' | 'q' => "4",
+            'c' if i == 0 => {
+                if "ahkloqrux".contains(next) {
+                    "4"
+                } else {
+                    "8"
+                }
+            }
+            'c' => {
+                if "sz".contains(prev) || !"ahkoqux".contains(next) {
+                    "8"
+                } else {
+                    "4"
+                }
+            }
+            'x' => {
+                if "ckq".contains(prev) {
+                    "8"
+                } else {
+                    "48"
+                }
+            }
+            'l' => "5",
+            'm' | 'n' => "6",
+            'r' => "7",
+            's' | 'z' => "8",
+            _ => "",
+        };
+        digits.push_str(code);
+    }
+    let mut out = String::new();
+    for d in digits.chars() {
+        if !out.ends_with(d) {
+            out.push(d);
+        }
+    }
+    let mut chars = out.chars();
+    match chars.next() {
+        Some(first) => std::iter::once(first)
+            .chain(chars.filter(|&d| d != '0'))
+            .collect(),
+        None => out,
+    }
+}
+
+/// How much shorter or longer a heard word may be than the vocabulary word
+/// that replaces it (the research's guard, 1 Dec 2026).
+const MIN_LENGTH_RATIO: f64 = 0.65;
+const MAX_LENGTH_RATIO: f64 = 1.5;
+
+/// What the swap by sound and spelling asks of the user's dictionaries
+/// (German and English, `crates/sokki-typos/data`).
+pub trait Dictionary {
+    /// Every spelling the dictionaries have for `word`, in any case. Empty
+    /// means it isn't a word they know.
+    fn spellings(&self, word: &str) -> Vec<String>;
+}
+
+fn is_known(dictionary: &dyn Dictionary, word: &str) -> bool {
+    let key = build_match_key(word);
+    !key.is_empty() && !dictionary.spellings(&key).is_empty()
+}
+
+/// A word the dictionaries spell in lower case: an ordinary word, not a name
+/// ("performance", but not "Paris").
+fn is_ordinary(dictionary: &dyn Dictionary, word: &str) -> bool {
+    dictionary
+        .spellings(word)
+        .iter()
+        .any(|s| s.chars().next().is_some_and(char::is_lowercase))
+}
+
+/// Endings that turn a dictionary word into another form of it
+/// (Lehrer -> Lehrerin, Transkript -> Transkripts).
+const INFLECTIONS: [&str; 10] = ["s", "es", "n", "en", "e", "er", "in", "innen", "t", "et"];
+
+/// Whether a vocabulary entry may replace other words by sound and spelling:
+/// only names and terms do. An ordinary or inflected word as a target
+/// overwrites the words it sounds like: on 50 real meetings such entries
+/// caused most of 595 wrong swaps (1 Dec 2026,
+/// docs/research/vocabulary-auto-fix-2026-12.md).
+///
+/// Not a target: an entry all in lower case ("uploads", "gepusht"), one
+/// whose words are all ordinary dictionary words ("Performance Marketing"),
+/// and an unknown entry that is a known word plus an ending ("Lehrerin").
+fn is_swap_target(dictionary: &dyn Dictionary, entry: &str) -> bool {
+    if !entry.chars().any(char::is_uppercase) {
+        return false;
+    }
+    let parts: Vec<&str> = entry
+        .split(|c: char| c.is_whitespace() || c == '-')
+        .filter(|p| !p.is_empty())
+        .collect();
+    if !parts.is_empty() && parts.iter().all(|p| is_ordinary(dictionary, p)) {
+        return false;
+    }
+    if parts.len() == 1 && dictionary.spellings(entry).is_empty() {
+        let lower = entry.to_lowercase();
+        let inflected = INFLECTIONS.iter().any(|ending| {
+            lower.strip_suffix(ending).is_some_and(|stem| {
+                stem.chars().count() >= 4 && !dictionary.spellings(stem).is_empty()
+            })
+        });
+        if inflected {
+            return false;
+        }
+    }
+    true
+}
+
 /// Finds the best matching custom word for a candidate string
 ///
 /// Uses Levenshtein distance and Soundex phonetic matching to find
@@ -70,6 +208,7 @@ fn supports_soundex(key: &str) -> bool {
 ///
 /// # Arguments
 /// * `candidate` - The cleaned/lowercased candidate string to match
+/// * `single_word` - Whether the candidate is one heard word (not an n-gram)
 /// * `custom_words` - Original custom words (for returning the replacement)
 /// * `custom_word_match_keys` - Normalized custom-word keys for comparison
 /// * `threshold` - Maximum similarity score to accept
@@ -78,6 +217,7 @@ fn supports_soundex(key: &str) -> bool {
 /// The best matching custom word and its score, if any match was found
 fn find_best_match<'a>(
     candidate: &str,
+    single_word: bool,
     custom_words: &'a [String],
     custom_word_match_keys: &[CustomWordMatchKey],
     threshold: f64,
@@ -101,6 +241,12 @@ fn find_best_match<'a>(
         if len_diff > max_allowed_diff {
             continue;
         }
+        // Nor much shorter or longer than the word it would become: a short
+        // word isn't a long name, a compound isn't a name it starts with.
+        let ratio = candidate_len as f64 / custom_word_len.max(1) as f64;
+        if !(MIN_LENGTH_RATIO..=MAX_LENGTH_RATIO).contains(&ratio) {
+            continue;
+        }
 
         // Calculate Levenshtein distance (normalized by length)
         let levenshtein_dist = levenshtein(candidate, &custom_word_key.key);
@@ -112,9 +258,18 @@ fn find_best_match<'a>(
 
         // Soundex is an English/ASCII phonetic algorithm. Numeric terms can
         // still use edit distance, but must not receive a phonetic boost.
-        let phonetic_match = supports_soundex(candidate)
-            && supports_soundex(&custom_word_key.key)
-            && soundex(candidate, &custom_word_key.key);
+        let both_letters = supports_soundex(candidate) && supports_soundex(&custom_word_key.key);
+        let phonetic_match = both_letters
+            && (soundex(candidate, &custom_word_key.key)
+                // Soundex keeps the first letter as it is, so K/C, S/Z and
+                // the like never match. One heard word may also match by
+                // Kölner Phonetik: on 50 real meetings that fixed 3 more
+                // misheard forms of a name (16 places), while across several
+                // words it only added wrong swaps (1 Dec 2026).
+                || (single_word && {
+                    let code = koelner(&custom_word_key.key);
+                    code.chars().count() >= 3 && koelner(candidate) == code
+                }));
 
         // Combine scores: favor phonetic matches, but also consider string similarity
         let combined_score = if phonetic_match {
@@ -145,10 +300,23 @@ fn find_best_match<'a>(
 /// * `text` - The input text to correct
 /// * `custom_words` - List of custom words to match against
 /// * `threshold` - Maximum similarity score to accept (0.0 = exact match, 1.0 = any match)
+/// * `dictionary` - The German and English word lists: a heard word they know
+///   is never replaced, and an ordinary word is never a replacement
 ///
 /// # Returns
 /// The corrected text with custom words applied
-pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -> String {
+pub fn apply_custom_words(
+    text: &str,
+    custom_words: &[String],
+    threshold: f64,
+    dictionary: &dyn Dictionary,
+) -> String {
+    let custom_words: Vec<String> = custom_words
+        .iter()
+        .filter(|w| is_swap_target(dictionary, w))
+        .cloned()
+        .collect();
+    let custom_words = custom_words.as_slice();
     if custom_words.is_empty() {
         return text.to_string();
     }
@@ -187,9 +355,13 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
             }
             let ngram = build_ngram(ngram_words);
 
-            if let Some((replacement, score)) =
-                find_best_match(&ngram, custom_words, &custom_word_match_keys, threshold)
-            {
+            if let Some((replacement, score)) = find_best_match(
+                &ngram,
+                n == 1,
+                custom_words,
+                &custom_word_match_keys,
+                threshold,
+            ) {
                 // A correct word must not swallow its neighbour: "to
                 // Kubernetes" holds "Kubernetes" already, so it stays two
                 // words (measured 2026-11-24, scratch replay of TTS dictations).
@@ -197,6 +369,16 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
                 if n > 1
                     && (build_ngram(&ngram_words[1..]) == key
                         || build_ngram(&ngram_words[..n - 1]) == key)
+                {
+                    continue;
+                }
+                // A real word stays: "Kolibri" is not a misheard "Kolibrix".
+                // Only its spelling may change ("claude code" -> "Claude
+                // Code"), or a name of several words whose other words are
+                // right ("Cloud Code" -> "Claude Code").
+                if ngram != key
+                    && ngram_words.iter().all(|w| is_known(dictionary, w))
+                    && !keeps_a_word(ngram_words, replacement)
                 {
                     continue;
                 }
@@ -229,11 +411,30 @@ pub fn apply_custom_words(text: &str, custom_words: &[String], threshold: f64) -
     result.join(" ")
 }
 
+/// Whether `words` stand for the name `replacement` word by word: at least
+/// one of them already right, the others sounding like theirs ("Cloud Code"
+/// for "Claude Code", but not "Claude kann").
+fn keeps_a_word(words: &[&str], replacement: &str) -> bool {
+    let parts: Vec<String> = replacement
+        .split_whitespace()
+        .map(build_match_key)
+        .collect();
+    let heard: Vec<String> = words.iter().map(|w| build_match_key(w)).collect();
+    parts.len() > 1
+        && parts.len() == heard.len()
+        && heard.iter().zip(&parts).any(|(h, p)| h == p)
+        && heard
+            .iter()
+            .zip(&parts)
+            .all(|(h, p)| h == p || (supports_soundex(h) && supports_soundex(p) && soundex(h, p)))
+}
+
 /// Words the user's vocabulary may swap into a dictation by sound and
 /// spelling. Vocabulary and learned words count only from 6 letters: shorter
 /// ones overwrite normal words (a 4-letter word turned "mit" into "Meta" 28
 /// times in 36 real dictations, 2026-11-24). `custom_words` (Advanced) are
-/// taken as they are.
+/// taken as they are. `apply_custom_words` then drops ordinary and inflected
+/// words from the list (`is_swap_target`).
 pub fn swap_words(custom: &[String], vocabulary: &[String], learned: &[String]) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     let mut push = |w: &str| {
@@ -573,6 +774,123 @@ pub fn normalize_transcription_output(text: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::collections::HashMap;
+
+    /// Knows no words: only the swap's own rules apply.
+    struct NoWords;
+    impl Dictionary for NoWords {
+        fn spellings(&self, _: &str) -> Vec<String> {
+            Vec::new()
+        }
+    }
+
+    /// A made-up dictionary: lower-case key -> spellings.
+    struct Words(HashMap<String, Vec<String>>);
+    impl Words {
+        fn of(spellings: &[&str]) -> Words {
+            let mut map: HashMap<String, Vec<String>> = HashMap::new();
+            for s in spellings {
+                map.entry(s.to_lowercase()).or_default().push(s.to_string());
+            }
+            Words(map)
+        }
+    }
+    impl Dictionary for Words {
+        fn spellings(&self, word: &str) -> Vec<String> {
+            self.0
+                .get(&word.to_lowercase())
+                .cloned()
+                .unwrap_or_default()
+        }
+    }
+
+    #[test]
+    fn swap_never_replaces_a_real_word() {
+        let words = vec!["Kolibrix".to_string()];
+        let dictionary = Words::of(&["Kolibri", "der", "fliegt"]);
+        // Without the dictionary the real word goes too (the bug).
+        assert_eq!(
+            apply_custom_words("der Kolibri fliegt, Colibrix kommt", &words, 0.18, &NoWords),
+            "der Kolibrix fliegt, Kolibrix kommt"
+        );
+        assert_eq!(
+            apply_custom_words(
+                "der Kolibri fliegt, Colibrix kommt",
+                &words,
+                0.18,
+                &dictionary
+            ),
+            "der Kolibri fliegt, Kolibrix kommt"
+        );
+        // Its spelling may still change.
+        assert_eq!(
+            apply_custom_words("ein kolibrix", &words, 0.18, &dictionary),
+            "ein Kolibrix"
+        );
+    }
+
+    #[test]
+    fn swap_fixes_a_name_of_several_words_by_its_wrong_word() {
+        let words = vec!["Tarnis Kode".to_string()];
+        let dictionary = Words::of(&["Tarnes", "kode", "the", "session"]);
+        assert_eq!(
+            apply_custom_words("the Tarnes Kode session", &words, 0.18, &dictionary),
+            "the Tarnis Kode session"
+        );
+    }
+
+    #[test]
+    fn ordinary_and_inflected_entries_replace_nothing() {
+        let dictionary = Words::of(&["Brannwicker", "zelt", "marke", "zelte", "marken"]);
+        for entry in ["onboardingz", "Brannwickerin", "Zelt Marke", "Zelt-Marke"] {
+            assert!(!is_swap_target(&dictionary, entry), "{entry}");
+        }
+        assert!(is_swap_target(&dictionary, "Tarnisio"));
+        assert!(is_swap_target(&dictionary, "iPhone"));
+        let words: Vec<String> = ["onboardingz", "Brannwickerin", "Zelt Marke"]
+            .iter()
+            .map(|w| w.to_string())
+            .collect();
+        let text = "das onboarding mit Brannwickern und Zelte Marken";
+        assert_eq!(apply_custom_words(text, &words, 0.18, &dictionary), text);
+    }
+
+    #[test]
+    fn koelner_codes_like_soundex_cannot() {
+        assert_eq!(koelner("kalvoran"), "45376");
+        assert_eq!(koelner("colvoran"), "45376");
+        assert_eq!(koelner("muller"), koelner("mueller"));
+        assert_eq!(koelner(""), "");
+        let words = vec!["Kalvoran".to_string()];
+        // C/K: Soundex alone misses it (C416 vs K416), and 2 of 8 letters
+        // differ.
+        assert_eq!(
+            apply_custom_words("mit Colvoran", &words, 0.18, &NoWords),
+            "mit Kalvoran"
+        );
+    }
+
+    #[test]
+    fn name_of_several_words_does_not_take_a_neighbour() {
+        let words = vec!["Tarnis Kode".to_string()];
+        let dictionary = Words::of(&["Tarnis", "kann", "das"]);
+        let text = "Tarnis kann das";
+        assert_eq!(apply_custom_words(text, &words, 0.18, &dictionary), text);
+    }
+
+    #[test]
+    fn swap_keeps_much_shorter_words() {
+        // "ski" sounds like "Sokki" (Soundex S200) but is 3 of its 5 letters.
+        let words = vec!["Sokki".to_string()];
+        assert_eq!(
+            apply_custom_words("we go ski today", &words, 0.18, &NoWords),
+            "we go ski today"
+        );
+        assert_eq!(
+            apply_custom_words("we use Sokky today", &words, 0.18, &NoWords),
+            "we use Sokki today"
+        );
+    }
 
     /// Exercise the complete cleanup sequence with an explicitly selected
     /// language. Individual tests below predate the split between filler
@@ -591,16 +909,16 @@ mod tests {
     fn test_apply_custom_words_exact_match() {
         let text = "hello world";
         let custom_words = vec!["Hello".to_string(), "World".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert_eq!(result, "Hello World");
     }
 
     #[test]
     fn test_apply_custom_words_fuzzy_match() {
         let text = "helo wrold";
-        let custom_words = vec!["hello".to_string(), "world".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
-        assert_eq!(result, "hello world");
+        let custom_words = vec!["Hello".to_string(), "World".to_string()];
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
+        assert_eq!(result, "Hello World");
     }
 
     #[test]
@@ -628,7 +946,7 @@ mod tests {
     fn test_empty_custom_words() {
         let text = "hello world";
         let custom_words = vec![];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert_eq!(result, "hello world");
     }
 
@@ -886,14 +1204,15 @@ mod tests {
             apply_custom_words(
                 "We moved the pipeline to Kubernetes last week.",
                 &words,
-                0.18
+                0.18,
+                &NoWords
             ),
             "We moved the pipeline to Kubernetes last week."
         );
         // A real two-word mishearing still joins.
         let words = vec!["Claude Code".to_string()];
         assert_eq!(
-            apply_custom_words("The Claude code session", &words, 0.18),
+            apply_custom_words("The Claude code session", &words, 0.18, &NoWords),
             "The Claude Code session"
         );
     }
@@ -939,7 +1258,7 @@ mod tests {
     fn test_apply_custom_words_ngram_two_words() {
         let text = "il cui nome è Charge B, che permette";
         let custom_words = vec!["ChargeBee".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert!(result.contains("ChargeBee,"), "unexpected result: {result}");
         assert!(!result.contains("Charge B"));
     }
@@ -948,7 +1267,7 @@ mod tests {
     fn test_apply_custom_words_ngram_three_words() {
         let text = "use Chat G P T for this";
         let custom_words = vec!["ChatGPT".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert!(result.contains("ChatGPT"));
     }
 
@@ -956,7 +1275,7 @@ mod tests {
     fn test_apply_custom_words_prefers_longer_ngram() {
         let text = "Open AI GPT model";
         let custom_words = vec!["OpenAI".to_string(), "GPT".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert_eq!(result, "OpenAI GPT model");
     }
 
@@ -964,7 +1283,7 @@ mod tests {
     fn test_apply_custom_words_ngram_preserves_case() {
         let text = "CHARGE B is great";
         let custom_words = vec!["ChargeBee".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert!(result.contains("CHARGEBEE"));
     }
 
@@ -973,7 +1292,7 @@ mod tests {
         // Custom word with space should also match against split words
         let text = "using Mac Book Pro";
         let custom_words = vec!["MacBook Pro".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert_eq!(result, "using MacBook Pro");
     }
 
@@ -983,7 +1302,7 @@ mod tests {
         // between build_ngram stripping them and extract_punctuation capturing them
         let text = "use GPT4 for this";
         let custom_words = vec!["GPT-4".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         // Should NOT produce "GPT-44" (double-counting the trailing 4)
         assert!(
             !result.contains("GPT-44"),
@@ -996,7 +1315,7 @@ mod tests {
     fn test_apply_custom_words_matches_ampersand_word() {
         let text = "send it to RD for review";
         let custom_words = vec!["R&D".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.18);
+        let result = apply_custom_words(text, &custom_words, 0.18, &NoWords);
         assert_eq!(result, "send it to R&D for review");
     }
 
@@ -1004,7 +1323,7 @@ mod tests {
     fn test_apply_custom_words_matches_spoken_ampersand_word() {
         let text = "send it to R and D for review";
         let custom_words = vec!["R&D".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.18);
+        let result = apply_custom_words(text, &custom_words, 0.18, &NoWords);
         assert_eq!(result, "send it to R&D for review");
     }
 
@@ -1012,7 +1331,7 @@ mod tests {
     fn test_apply_custom_words_preserves_ampersand_word() {
         let text = "send it to R&D for review";
         let custom_words = vec!["R&D".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.18);
+        let result = apply_custom_words(text, &custom_words, 0.18, &NoWords);
         assert_eq!(result, "send it to R&D for review");
     }
 
@@ -1020,7 +1339,7 @@ mod tests {
     fn test_apply_custom_words_handles_unicode_punctuation() {
         let text = "「Sokky。」";
         let custom_words = vec!["Sokki".to_string()];
-        let result = apply_custom_words(text, &custom_words, 0.5);
+        let result = apply_custom_words(text, &custom_words, 0.5, &NoWords);
         assert_eq!(result, "「Sokki。」");
     }
 
@@ -1028,7 +1347,7 @@ mod tests {
     fn test_apply_custom_words_skips_cjk_fuzzy_matching() {
         let text = "你好。";
         let custom_words = vec!["你号".to_string()];
-        let result = apply_custom_words(text, &custom_words, 1.0);
+        let result = apply_custom_words(text, &custom_words, 1.0, &NoWords);
         assert_eq!(result, text);
     }
 }

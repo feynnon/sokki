@@ -1307,6 +1307,58 @@ pub fn set_person_mail_opt_out(app: AppHandle, name: String, no_mail: bool) -> R
     meeting::voices::set_mail_opt_out(&app, &name, no_mail).map_err(|e| format!("{e:#}"))
 }
 
+/// A person's tags (automatic, their own, their domain's).
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn person_tags(
+    app: AppHandle,
+    name: String,
+) -> Vec<crate::meeting::voice_types::PersonTagInfo> {
+    meeting::people_tags::person(&app, &name)
+}
+
+/// Every tag in use, most used first.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn known_tags(app: AppHandle) -> Vec<crate::meeting::voice_types::KnownTag> {
+    meeting::people_tags::known(&app)
+}
+
+/// Sets the tags the user gave a person; asks about their domain for a new one.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn set_person_tags(
+    app: AppHandle,
+    name: String,
+    tags: Vec<String>,
+) -> Result<crate::meeting::voice_types::TagChange, String> {
+    meeting::people_tags::set_person_tags(&app, &name, tags).map_err(|e| format!("{e:#}"))
+}
+
+/// The answer to "`tag` for everyone @`domain`?".
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn answer_domain_tag(
+    app: AppHandle,
+    domain: String,
+    tag: String,
+    yes: bool,
+) -> Result<(), String> {
+    meeting::people_tags::answer_domain(&app, &domain, &tag, yes).map_err(|e| format!("{e:#}"))
+}
+
+/// Takes a tag off a whole domain.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn remove_domain_tag(app: AppHandle, domain: String, tag: String) -> Result<(), String> {
+    meeting::people_tags::remove_domain_tag(&app, &domain, &tag).map_err(|e| format!("{e:#}"))
+}
+
 /// A few seconds of a speaker, as a WAV data URL.
 #[cfg(target_os = "macos")]
 #[tauri::command]
@@ -1710,6 +1762,44 @@ pub fn person_mail_opt_out(_name: String) -> bool {
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
 #[specta::specta]
+pub fn person_tags(_name: String) -> Vec<crate::meeting::voice_types::PersonTagInfo> {
+    Vec::new()
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn known_tags() -> Vec<crate::meeting::voice_types::KnownTag> {
+    Vec::new()
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn set_person_tags(
+    _name: String,
+    _tags: Vec<String>,
+) -> Result<crate::meeting::voice_types::TagChange, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn answer_domain_tag(_domain: String, _tag: String, _yes: bool) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn remove_domain_tag(_domain: String, _tag: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
 pub fn set_person_mail_opt_out(_name: String, _no_mail: bool) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
@@ -1749,7 +1839,7 @@ mod tests {
     }
 }
 
-/// Whether `code` is a valid supporter code (at least €20 paid), so the
+/// Whether `code` is a valid supporter code (a supporter licence, from €15), so the
 /// settings can unlock the Sokki line's switch. Processing checks the
 /// stored code again on its own.
 #[tauri::command]

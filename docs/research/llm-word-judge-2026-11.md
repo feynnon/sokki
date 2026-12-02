@@ -135,6 +135,34 @@ German ("iwas" → "etwas", "upgedateten" → "aktualisierten", "prios" → "Pri
 words ("seeeeeehr" → "sehr"), and it "keeps" typos as new words. The fix-target guard only
 brings the 15 down to 11. Not usable as a judge.
 
+## First real use (0.2.91–0.2.98, 1–2 Dec 2026)
+
+Task: read Robin's first real batches (log and `word_judge.jsonl`), counts only.
+
+- 39 batches judged, 136 words: 66 new words added, 47 fixed (43 typos, 4
+  misspellings), 21 unsure, 2 judged but left alone. 0 undone so far.
+- 34 pills shown. Speed: most batches 3–8 s; a few 60–600 s (40-word batches
+  of many paragraphs).
+- From 08:00 on 2 Dec Claude Code answered "You've hit your weekly limit"
+  (reset 20:00). Every 15-minute retry still sent all ~26 paragraphs: 1005
+  failed calls in a day, 38 batches waiting. Fixed: a batch now stops at its
+  first failed paragraph when nothing answered yet and waits for the next try.
+  Whether the judge's own calls helped reach the limit isn't measurable from
+  the log (no token counts).
+
+### Learned words in dictation (2 Dec 2026)
+
+Robin asked whether dictation uses what the judge learns. It does, in part:
+new words go into the Wörterbuch (`meetings.glossary`), and dictation swaps a
+word that sounds like one of them (6+ letters; Parakeet takes no word list,
+log: `vocabulary_terms=0`). Typo fixes don't matter for dictation. The
+cleanup model gets only `custom_words`, not the Wörterbuch (not changed:
+that is a prompt change and needs its own measurement). New: the daily word
+learning (`learn_words.rs`) also hear-tests each Wörterbuch word once (40 a
+run), so a form Parakeet hears instead becomes an exact heard-as pair. Test
+app (`scripts/test-learn.sh`, made-up words): 3 words heard in the run,
+"Zylotrix" heard as "Xyletrix" and kept as a pair.
+
 ## Decisions (measured)
 
 - **Case-only words stay autocorrect's job.** A word whose first letter's case flipped is a

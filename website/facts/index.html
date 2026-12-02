@@ -52,7 +52,7 @@
         "Meeting notes for Zoom, Microsoft Teams, Google Meet, Slack and FaceTime, without a bot",
         "Speaker detection on the Mac; name a voice once and it is recognised later",
         "Summary, decisions and tasks with owners, as Markdown",
-        "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code or Codex",
+        "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code, Codex or OpenCode",
         "Search by meaning, on the Mac",
         "Command line: sokki transcribe, ask, search, sql, config",
         "Claude Code skill for AI agents",
@@ -87,7 +87,7 @@ Sokki</a>
 <main class="wrap facts-wide prose" style="padding-top: 96px">
 <p class="eyebrow">Facts</p>
 <h1 class="display">Sokki, plainly.</h1>
-<p class="lead">Free, open-source dictation and meeting notes that run on your Mac. As of version 0.2.97, 1 December 2026.</p>
+<p class="lead">Free, open-source dictation and meeting notes that run on your Mac. As of version 0.2.99, 2 December 2026.</p>
 <p>The same facts as plain text, for AI assistants: <a href="/llms.txt">llms.txt</a> and <a href="/llms-full.txt">llms-full.txt</a>.</p>
 
 <h2 class="title">At a glance</h2>
@@ -108,10 +108,10 @@ Sokki</a>
 <li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo.</li>
 <li><strong>Speaker names.</strong> Speakers are detected on the Apple GPU. Name a voice once; Sokki knows it next time.</li>
 <li><strong>The note.</strong> Summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
-<li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your Mac. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code or Codex, if one is signed in on your Mac.</li>
-<li><strong>Search.</strong> ⌘K finds a meeting by meaning, even in other words than were said. The search model runs on your Mac.</li>
+<li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your Mac. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code or Codex (OpenCode through <code>sokki config</code> for now), if one is signed in on your Mac. If it hits its usage limit, your Mac’s model takes over until it resets.</li>
+<li><strong>Search.</strong> ⌘K finds a meeting by meaning, even in other words than were said. The search model runs on your Mac. With Claude Code, Codex or OpenCode as your model, it also writes a short context line for each part of a meeting, so the right passage comes up more often.</li>
 <li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account. In-person meetings only when you send them or turn that on.</li>
-<li><strong>Autocorrect.</strong> Fixes typos as you type in apps where macOS doesn’t, such as Chrome and Slack. Off until you turn it on.</li>
+<li><strong>Autocorrect.</strong> Fixes typos as you type in apps where macOS doesn’t, such as Chrome and Slack. On from the start; one switch turns it off.</li>
 <li><strong>Command line.</strong> <code>sokki transcribe</code>, <code>ask</code>, <code>search</code>, <code>sql</code>, <code>config</code> and more, with JSON output. <a href="https://github.com/feynnon/sokki/blob/main/CLI.md">CLI.md</a></li>
 <li><strong>For AI agents.</strong> A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> lets an agent search your meetings, transcribe files and ask the local model. No MCP server yet.</li>
 </ul>

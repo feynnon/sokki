@@ -1,6 +1,6 @@
 //! Fixes typos as you type, in the apps where macOS doesn't (`crates/sokki-autocorrect`).
 //!
-//! Off until the user switches it on (`autocorrect_enabled`). No new keyboard hook: the
+//! On by default since schema 13 (`autocorrect_enabled`). No new keyboard hook: the
 //! existing one only counts key presses (`sokki_keys::key_downs`), and the autocorrect thread
 //! reads the focused field on its own, so typing never waits for it. The thread does nothing
 //! while Accessibility isn't granted, and the hook itself stays in step with that permission

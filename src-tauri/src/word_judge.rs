@@ -439,7 +439,15 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
         for (text, words) in &secs {
             match chat.chat_json(PROMPT, &user_message(text, words), &schema()) {
                 Ok(reply) => got.extend(parse(&reply, words)),
-                Err(e) => log::warn!("word judge: a paragraph failed: {e:#}"),
+                Err(e) => {
+                    log::warn!("word judge: a paragraph failed: {e:#}");
+                    // the first paragraph failing means the model is down (2 Dec 2026: a
+                    // Claude usage limit made every paragraph of every retry fail, ~1000
+                    // calls in a day); the whole batch waits for the next try
+                    if got.is_empty() {
+                        break;
+                    }
+                }
             }
         }
         got

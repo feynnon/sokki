@@ -1188,7 +1188,7 @@
       "slackFailed": "Kunne ikke forbinde: {{error}}",
       "footer": "Sidefod",
       "footerDescription": "Står under hvert resumé:",
-      "footerSupporters": "Med en støtte på 20 € eller mere kan du slå den fra.",
+      "footerSupporters": "Med en støtte på 15 € eller mere kan du slå den fra.",
       "supporterEnter": "Indtast kode",
       "supporterCodeInvalid": "Koden passer ikke. Kopiér hele koden, fra »sokki-«.",
       "supporterThanks": "Tak for din støtte.",
@@ -1857,7 +1857,32 @@
     "itsYou": "dig",
     "create": "Tilføj",
     "mailSummaries": "Modtager møderesuméer via e-mail",
-    "noMailOptOut": "Modtager ingen noter (deaktiveret)"
+    "noMailOptOut": "Modtager ingen noter (deaktiveret)",
+    "tags": {
+      "label": "Tags",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "intern",
+      "external": "ekstern",
+      "autoTitle": "Sokki sætter dette ud fra e-mailadressen. Klik for at skifte.",
+      "autoHintInternal": "“intern” sætter Sokki selv: {{domain}} er et af dine domæner. Klik for at skifte.",
+      "autoHintExternal": "“ekstern” sætter Sokki selv: {{domain}} er ikke et af dine domæner. Klik for at skifte.",
+      "remove": "Fjern {{tag}}",
+      "removeDomain": "Fjern {{tag}} for alle @{{domain}}",
+      "people_one": "1 person",
+      "people_other": "{{count}} personer",
+      "create": "Opret “{{tag}}”",
+      "filter": "Filtrér efter tag",
+      "filterAll": "Alle",
+      "askLabel": "For hele domænet?",
+      "askTag": "“{{tag}}” for alle hos @{{domain}}?",
+      "askInternal": "Føj @{{domain}} til dine domæner?",
+      "askOthers": "{{names}} og alle, der kommer til senere. Kan ændres under Talere.",
+      "askNew": "Også for alle, der kommer til senere. Kan ændres under Talere.",
+      "askInternalWhy": "Så er alle derfra interne, også nye.",
+      "yesAll": "Ja, hele @{{domain}}",
+      "noOnly": "Nej, kun {{name}}"
+    }
   },
   "search": {
     "title": "Søg",
@@ -2034,6 +2059,29 @@
         "short": "Reparationsforsøg",
         "tip": "Bliv ved: et »du har ret« eller et grin på det rigtige tidspunkt hjælper hele samtalen."
       }
+    },
+    "evidence": "Belæg",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · fra {{count}} møde",
+      "sub_other": "{{date}} · fra {{count}} møder",
+      "none": "Ikke skrevet endnu",
+      "writing": "Skrives …",
+      "writingLong": "Skrives nu. Det tager et par minutter; arbejd bare videre.",
+      "heading": "Din profil",
+      "meta_one": "Fra {{count}} møde, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Fra {{count}} møder, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Skriv igen",
+      "write": "Skriv profil",
+      "empty": "En gang om ugen læser din sprogmodel dine seneste 20 møder og skriver, hvordan du virker: kort sagt, tre ting at prøve i denne uge, Big Five, Gottman og dit ordforråd. Hvert udsagn har et citat, du kan tjekke.",
+      "cannot": "Profilen kræver, at coachen er slået til, og en sprogmodel til resuméer.",
+      "error": "Kunne ikke skrives: {{error}}",
+      "unverified_one": "{{count}} citat stod ikke i transskriptionen og er overstreget.",
+      "unverified_other": "{{count}} citater stod ikke i transskriptionen og er overstreget.",
+      "unverifiedTitle": "Ikke fundet i transskriptionen",
+      "next": "Næste profil: {{date}}",
+      "privacy": "Kun for dig, bliver på denne Mac. Skrevet af din sprogmodel ud fra transskriptionerne, ikke stemmerne. Hvert citat er tjekket.",
+      "privacyCloud": "Kun for dig. {{provider}} læser transskriptionerne for at skrive den, som ved dine resuméer; ikke stemmerne. Hvert citat er tjekket."
     }
   }
 }

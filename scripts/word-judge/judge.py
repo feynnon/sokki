@@ -7,6 +7,11 @@ section, with the words flagged in it, as Sokki would send them.
     judge.py gemma                 # the built-in Gemma 4 E4B through llama-server (heavy job:
                                    # run it through ~/.local/bin/build-slot)
     judge.py ollama:<model>
+    judge.py gemma:hints [LIMIT [OFFSET]]   # variants for a small model (VARIANTS below); gemma.sh
+                                   # sets REASONING=on|off for the server
+
+Variants (only for the small local model, Dec 2026): `hints` adds each word's spell-checker
+suggestions to the message and a paragraph on casual writing to the prompt (HINTS).
 
 Answers go to $SOKKI_EVALS/runs/llm-word-judge/<model>.jsonl (one line per section, with
 latency and cost); a rerun skips sections already judged. At most 3 Claude calls run at once,
@@ -53,9 +58,24 @@ SCHEMA = {
 }
 
 
-def user_message(sec):
+# For a small model: the spell checker's suggestions narrow a fix down, and casual forms are
+# named as the person's style. Made-up examples only (no word from the eval set).
+HINTS = """
+
+You also get, for each word, the suggestions of the person's spell checker. The word they meant is almost always among them. If the word you would correct it to is not a suggestion and the slip is not obvious letter by letter, answer "new_word" or "unsure".
+
+The person writes casually. These are their style, not mistakes, so answer "new_word" and keep them as typed: spoken and chat forms ("haste", "kannste", "gibts", "nen", "nochma"), German-English mixes ("gefixt", "deployen", "upgeloadet"), short forms ("Prio", "Doku", "Konfi"), letters stretched for emphasis ("neeein"), and how a person spells a brand or tool. Never replace a word with a synonym or a more formal word; a typo fix changes only a few letters."""
+
+ITEMS = {}
+
+
+def user_message(sec, hints=False):
     text = "\n---\n".join(dict.fromkeys(sec["contexts"]))
-    return f"Text:\n<<<\n{text}\n>>>\n\nWords: " + json.dumps(sec["words"], ensure_ascii=False)
+    msg = f"Text:\n<<<\n{text}\n>>>\n\nWords: " + json.dumps(sec["words"], ensure_ascii=False)
+    if hints:
+        sug = {w: ITEMS.get(w, {}).get("guesses", [])[:5] for w in sec["words"]}
+        msg += "\n\nSpell checker suggestions: " + json.dumps(sug, ensure_ascii=False)
+    return msg
 
 
 def claude(model, sec):
@@ -86,9 +106,9 @@ def claude(model, sec):
             "error": out.get("result") if out.get("is_error") else None}
 
 
-def openai_chat(url, model, sec, key=None):
-    body = {"model": model, "messages": [{"role": "system", "content": PROMPT},
-                                         {"role": "user", "content": user_message(sec)}],
+def openai_chat(url, model, sec, key=None, hints=False):
+    body = {"model": model, "messages": [{"role": "system", "content": PROMPT + (HINTS if hints else "")},
+                                         {"role": "user", "content": user_message(sec, hints)}],
             "response_format": {"type": "json_schema", "json_schema": {"name": "verdicts", "schema": SCHEMA}}}
     req = urllib.request.Request(url, json.dumps(body).encode(), {"Content-Type": "application/json",
                                                                   **({"Authorization": f"Bearer {key}"} if key else {})})
@@ -111,11 +131,15 @@ def openai_chat(url, model, sec, key=None):
 def main():
     which = sys.argv[1]
     limit = int(sys.argv[2]) if len(sys.argv) > 2 else None
+    offset = int(sys.argv[3]) if len(sys.argv) > 3 else 0
     secs = [json.loads(l) for l in open(os.path.join(DATA, "sections.jsonl"), encoding="utf-8")]
     random.Random(7).shuffle(secs)  # the fixed order: a partial run is a random sample
-    if limit:
-        secs = secs[:limit]
-    out_path = evals.runs("llm-word-judge", which.replace(":", "-").replace("/", "_") + ".jsonl")
+    secs = secs[offset:offset + limit] if limit else secs[offset:]
+    for l in open(os.path.join(DATA, "items.jsonl"), encoding="utf-8"):
+        d = json.loads(l)
+        ITEMS[d["word"]] = d
+    name = which + (f"-r{os.environ['REASONING']}" if which.startswith("gemma") and os.environ.get("REASONING") == "on" else "")
+    out_path = evals.runs("llm-word-judge", name.replace(":", "-").replace("/", "_") + ".jsonl")
     done = set()
     if os.path.exists(out_path):
         for l in open(out_path, encoding="utf-8"):
@@ -127,9 +151,10 @@ def main():
 
     if which.startswith("claude:"):
         fn, workers = (lambda s: claude(which.split(":", 1)[1], s)), 3
-    elif which == "gemma":
+    elif which == "gemma" or which.startswith("gemma:"):
         url = os.environ.get("GEMMA_URL", "http://127.0.0.1:8765/v1/chat/completions")
-        fn, workers = (lambda s: openai_chat(url, "gemma", s, os.environ.get("GEMMA_KEY"))), 1
+        hints = which == "gemma:hints"
+        fn, workers = (lambda s: openai_chat(url, "gemma", s, os.environ.get("GEMMA_KEY"), hints)), 1
     elif which.startswith("ollama:"):
         fn, workers = (lambda s: openai_chat("http://127.0.0.1:11434/v1/chat/completions", which.split(":", 1)[1], s)), 1
     else:

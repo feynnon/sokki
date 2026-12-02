@@ -1188,7 +1188,7 @@
       "slackFailed": "No s’ha pogut connectar: {{error}}",
       "footer": "Peu de pàgina",
       "footerDescription": "Apareix sota cada resum:",
-      "footerSupporters": "Amb un suport de 20 € o més la pots desactivar.",
+      "footerSupporters": "Amb un suport de 15 € o més la pots desactivar.",
       "supporterEnter": "Introdueix el codi",
       "supporterCodeInvalid": "Aquest codi no coincideix. Copia’l sencer, des de «sokki-».",
       "supporterThanks": "Gràcies pel teu suport.",
@@ -1857,7 +1857,32 @@
     "itsYou": "tu",
     "create": "Afegeix",
     "mailSummaries": "Rep resums de reunions per correu",
-    "noMailOptOut": "No rep notes (desactivat)"
+    "noMailOptOut": "No rep notes (desactivat)",
+    "tags": {
+      "label": "Etiquetes",
+      "add": "+ Etiqueta",
+      "placeholder": "Etiqueta",
+      "internal": "intern",
+      "external": "extern",
+      "autoTitle": "Sokki ho dedueix de l’adreça electrònica. Feu clic per canviar-ho.",
+      "autoHintInternal": "«intern» el posa Sokki: {{domain}} és un dels vostres dominis. Feu clic per canviar-ho.",
+      "autoHintExternal": "«extern» el posa Sokki: {{domain}} no és un dels vostres dominis. Feu clic per canviar-ho.",
+      "remove": "Treu {{tag}}",
+      "removeDomain": "Treu {{tag}} per a tot @{{domain}}",
+      "people_one": "1 persona",
+      "people_other": "{{count}} persones",
+      "create": "Crea «{{tag}}»",
+      "filter": "Filtra per etiqueta",
+      "filterAll": "Tots",
+      "askLabel": "Per a tot el domini?",
+      "askTag": "«{{tag}}» per a tothom a @{{domain}}?",
+      "askInternal": "Afegir @{{domain}} als vostres dominis?",
+      "askOthers": "{{names}} i tothom qui arribi després. Es pot canviar a Parlants.",
+      "askNew": "També per a tothom qui arribi després. Es pot canviar a Parlants.",
+      "askInternalWhy": "Llavors tothom d’allà és intern, també els nous.",
+      "yesAll": "Sí, tot @{{domain}}",
+      "noOnly": "No, només {{name}}"
+    }
   },
   "search": {
     "title": "Cerca",
@@ -2034,6 +2059,29 @@
         "short": "Intent de reparació",
         "tip": "Continua així: un «tens raó» o una rialla al moment just ajuda tota la conversa."
       }
+    },
+    "evidence": "Proves",
+    "profile": {
+      "title": "Perfil",
+      "sub_one": "{{date}} · de {{count}} reunió",
+      "sub_other": "{{date}} · de {{count}} reunions",
+      "none": "Encara no escrit",
+      "writing": "S’està escrivint …",
+      "writingLong": "S’està escrivint ara. Triga uns minuts; pots continuar treballant.",
+      "heading": "El teu perfil",
+      "meta_one": "De {{count}} reunió, {{range}} · {{model}} · {{date}}",
+      "meta_other": "De {{count}} reunions, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Torna a escriure",
+      "write": "Escriu el perfil",
+      "empty": "Un cop per setmana, el teu model de llenguatge llegeix les teves últimes 20 reunions i escriu com et perceben: en resum, tres coses per provar aquesta setmana, Big Five, Gottman i el teu vocabulari. Cada afirmació té una cita que pots comprovar.",
+      "cannot": "El perfil necessita el coach activat i un model de llenguatge per als resums.",
+      "error": "No s’ha pogut escriure: {{error}}",
+      "unverified_one": "{{count}} cita no era a la transcripció i està ratllada.",
+      "unverified_other": "{{count}} cites no eren a la transcripció i estan ratllades.",
+      "unverifiedTitle": "No s’ha trobat a la transcripció",
+      "next": "Proper perfil: {{date}}",
+      "privacy": "Només per a tu, es queda en aquest Mac. L’escriu el teu model de llenguatge a partir de les transcripcions, no de les veus. Cada cita està comprovada.",
+      "privacyCloud": "Només per a tu. {{provider}} llegeix les transcripcions per escriure’l, com amb els teus resums; no les veus. Cada cita està comprovada."
     }
   }
 }

@@ -34,10 +34,11 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |
-| `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `index` | Search what Sokki recorded (below). Work while Sokki is closed. |
+| `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `tag`, `untag`, `index` | Search what Sokki recorded and manage people tags (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
+| `sokki coach profile [--again] [--html] [--json]` | The coach's profile of you (below): the newest, or a new one when none is there, it's a week old, or `--again`. Needs Sokki running (macOS). |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -67,6 +68,7 @@ sokki index status        # what is indexed; `rebuild` builds it again from the 
 | Flag | For | Meaning |
 |---|---|---|
 | `--person P` | search, meetings, tasks, decisions | `me`, a name, or a person id. In search: turns that person said (in a summary: meetings they were in). |
+| `--tag TAG` | search, meetings, tasks, decisions, people | a tag: `internal`/`external` (from the email domain), a person's own tag like `customer`, or a domain's tag. A meeting has every participant's tags. |
 | `--since`, `--until` | all lists | `3h`, `14d`, `2w`, `6mo`, `1y`, `today`, `yesterday`, a date (`2026-11-20`) or an RFC 3339 time |
 | `--kind` | search | `meeting`, `notes` (own notes), `dictation` |
 | `--app APP` | search, meetings | the call app (`Zoom`) or, for dictations, the app the text went into |
@@ -138,6 +140,8 @@ version may add some.
 | `coach_runs` (table) | meeting the coach read | `source_id`, `marks`, `model` |
 | `events` (table) | a meeting's calendar event | `source_id` (`m:<id>`), `title`, `start_ms`, `end_ms`, `series_id`, `url`, `location`, `agenda`, `organizer`, `account` |
 | `person_emails` (table) | address of a person | `person_id`, `email` (from the voice profiles) |
+| `person_tags` (table) | tag of a person | `person_id`, `tag`, `source` (`auto`: `internal`/`external` from the email domain; `manual`: set on the person; `domain`: set on their whole email domain) |
+| `meeting_tags` (view) | tag of a meeting | `meeting_id`, `tag`: every participant's tags (a meeting inherits them) |
 | `sources`, `segments`, `items`, `source_people`, `invitees` (tables) | the rows behind the views | `sokki db schema` |
 
 Due dates come from the task's own words and the meeting's day
@@ -226,6 +230,23 @@ for `coach_marks`); `--again` reads it anew and replaces its marks, the
 person's feedback included. It waits while a meeting records and after any
 meeting being processed, like the app's own run after each note. Off with
 `sokki config meetings.coach_enabled false`; it needs summaries on.
+
+### The coach's profile: `sokki coach profile`
+
+```bash
+sokki coach profile            # the newest profile (a new one if none, or a week old)
+sokki coach profile --again    # write a new one now
+sokki coach profile --html     # print its HTML
+sokki coach profile --json     # dir, created_at, model, meetings, cites_kept, cites_unverified, fresh, html
+```
+
+Once a week the app has the summary's language model write a profile of
+you from your last 20 meetings, as free HTML (MEETINGS.md, "Profil · Du").
+This command answers when it is written (a few minutes with a CLI model).
+Every version stays in `<app data>/coach/profiles/me/` as JSON. The prompt
+is `meetings.coach_profile_prompt` (empty: Sokki's own); the app adds the
+meetings and the vocabulary numbers after it. Off with
+`meetings.coach_enabled`.
 
 ### Settings: `sokki config`
 

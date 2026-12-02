@@ -1188,7 +1188,7 @@
       "slackFailed": "Kunde inte ansluta: {{error}}",
       "footer": "Sidfot",
       "footerDescription": "Står under varje sammanfattning:",
-      "footerSupporters": "Med ett stöd på 20 € eller mer kan du stänga av den.",
+      "footerSupporters": "Med ett stöd på 15 € eller mer kan du stänga av den.",
       "supporterEnter": "Ange kod",
       "supporterCodeInvalid": "Koden stämmer inte. Kopiera hela, från ”sokki-”.",
       "supporterThanks": "Tack för ditt stöd.",
@@ -1857,7 +1857,32 @@
     "itsYou": "du",
     "create": "Lägg till",
     "mailSummaries": "Får mötessammanfattningar via e-post",
-    "noMailOptOut": "Får inga anteckningar (inaktiverat)"
+    "noMailOptOut": "Får inga anteckningar (inaktiverat)",
+    "tags": {
+      "label": "Taggar",
+      "add": "+ Tagg",
+      "placeholder": "Tagg",
+      "internal": "intern",
+      "external": "extern",
+      "autoTitle": "Sokki sätter detta från e-postadressen. Klicka för att byta.",
+      "autoHintInternal": "”intern” sätter Sokki själv: {{domain}} är en av dina domäner. Klicka för att byta.",
+      "autoHintExternal": "”extern” sätter Sokki själv: {{domain}} är inte en av dina domäner. Klicka för att byta.",
+      "remove": "Ta bort {{tag}}",
+      "removeDomain": "Ta bort {{tag}} för alla @{{domain}}",
+      "people_one": "1 person",
+      "people_other": "{{count}} personer",
+      "create": "Skapa ”{{tag}}”",
+      "filter": "Filtrera på tagg",
+      "filterAll": "Alla",
+      "askLabel": "För hela domänen?",
+      "askTag": "”{{tag}}” för alla på @{{domain}}?",
+      "askInternal": "Lägga till @{{domain}} bland dina domäner?",
+      "askOthers": "{{names}} och alla som tillkommer. Kan ändras under Talare.",
+      "askNew": "Även för alla som tillkommer. Kan ändras under Talare.",
+      "askInternalWhy": "Då är alla därifrån interna, även nya.",
+      "yesAll": "Ja, hela @{{domain}}",
+      "noOnly": "Nej, bara {{name}}"
+    }
   },
   "search": {
     "title": "Sök",
@@ -2034,6 +2059,29 @@
         "short": "Reparationsförsök",
         "tip": "Fortsätt så: ett ”du har rätt” eller ett skratt i rätt ögonblick hjälper hela samtalet."
       }
+    },
+    "evidence": "Belägg",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · från {{count}} möte",
+      "sub_other": "{{date}} · från {{count}} möten",
+      "none": "Inte skriven än",
+      "writing": "Skrivs …",
+      "writingLong": "Skrivs nu. Det tar några minuter; jobba gärna vidare.",
+      "heading": "Din profil",
+      "meta_one": "Från {{count}} möte, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Från {{count}} möten, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Skriv om",
+      "write": "Skriv profil",
+      "empty": "En gång i veckan läser din språkmodell dina senaste 20 möten och skriver hur du uppfattas: i korthet, tre saker att testa den här veckan, Big Five, Gottman och ditt ordförråd. Varje påstående har ett citat som du kan kontrollera.",
+      "cannot": "Profilen kräver att coachen är på och en språkmodell för sammanfattningar.",
+      "error": "Kunde inte skrivas: {{error}}",
+      "unverified_one": "{{count}} citat fanns inte i transkriptionen och är överstruket.",
+      "unverified_other": "{{count}} citat fanns inte i transkriptionen och är överstrukna.",
+      "unverifiedTitle": "Hittades inte i transkriptionen",
+      "next": "Nästa profil: {{date}}",
+      "privacy": "Bara för dig, stannar på den här Macen. Skriven av din språkmodell utifrån transkriptionerna, inte rösterna. Varje citat är kontrollerat.",
+      "privacyCloud": "Bara för dig. {{provider}} läser transkriptionerna för att skriva den, som med dina sammanfattningar; inte rösterna. Varje citat är kontrollerat."
     }
   }
 }

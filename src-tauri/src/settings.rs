@@ -581,11 +581,13 @@ pub struct AppSettings {
     /// Fix typos as you type, in the apps where macOS doesn't (Chrome, Slack,
     /// Claude …), with the phone keyboard's model (`autocorrect`). Backspace
     /// right after a fix undoes it. Never in Apple's apps, terminals, code
-    /// editors, password managers or password fields. macOS only. Off until
-    /// the user turns it on (Robin, 25.11.2026: for everyone, off by default).
+    /// editors, password managers or password fields. macOS only. On by
+    /// default since schema 13 (Robin, 2.12.2026: "Wir sind weit genug um
+    /// autocorrect und auch das Feature zum Wörter lernen per default bei
+    /// allen Nutzern an zu haben"); off by default before.
     /// Each fix, undo and skipped fix is listed in `autocorrect_fixes.jsonl`
     /// in the app data folder (typed word and fix only, stays on this Mac).
-    #[serde(default)]
+    #[serde(default = "default_true")]
     pub autocorrect_enabled: bool,
     /// Learns words and typos while typing (word_judge.rs). A word typed key
     /// by key that the Mac's spell checker doesn't know and autocorrect
@@ -598,9 +600,11 @@ pub struct AppSettings {
     /// 0.2.81 a pill asked); the Wörterbuch page lists what was learned, with
     /// Undo. Words the paired phone's keyboard left go the same way. Wörterbuch
     /// words are also taught to the Mac's spell checker, so no app underlines
-    /// them. macOS only. Off by default: Robin tries it first (27.11.2026),
-    /// then it may go to everyone.
-    #[serde(default)]
+    /// them. macOS only. On by default since schema 13, with autocorrect
+    /// (Robin, 2.12.2026: new words also help dictation, which knows the
+    /// Wörterbuch). Without Claude Code, Codex or a cloud model nothing is
+    /// judged, so it only learns for people who have one.
+    #[serde(default = "default_true")]
     pub autocorrect_add_words: bool,
     /// The user's abbreviations: typed key by key and ended like a word, a
     /// short form is written out ("eig" -> "eigentlich"), wherever
@@ -693,12 +697,20 @@ pub struct MeetingSettings {
     /// the transcript, for the Coach page. Text only, on this Mac's files;
     /// needs `summary_enabled`.
     pub coach_enabled: bool,
+    /// The prompt of the coach's weekly profile ("Profil · Du"): what the
+    /// summary's language model writes about the person from their last 20
+    /// meetings, as free HTML. Empty: Sokki's own prompt
+    /// (`sokki_engine::profile::DEFAULT_PROMPT`: short version, three things
+    /// for this week, Big Five, Gottman, vocabulary, MBTI/DISC/Enneagram for
+    /// fun). The app adds the meetings and the vocabulary numbers after it.
+    #[serde(default)]
+    pub coach_profile_prompt: String,
     /// End every summary (note, app, phone, copy) with the Sokki line
     /// ("Summarized by AI. Local, free, open source. Dictation app and
     /// meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
     /// without a valid code the line stays even when this is false.
     pub footer_enabled: bool,
-    /// Supporter code: proof of at least €20 paid for Sokki, checked offline
+    /// Supporter code: proof of a supporter licence bought for Sokki (from €15), checked offline
     /// (`sokki_engine::supporter`). Empty: none.
     pub supporter_code: String,
     /// Which language model summarises: "builtin" (Gemma 4
@@ -828,6 +840,50 @@ pub struct MeetingSettings {
     /// (`meeting_mail::calendar::own_events`). Reminders and the meeting's
     /// guests come only from these.
     pub own_calendars: Vec<String>,
+    /// Extra email domains treated as `internal` when classifying meeting
+    /// participants (in addition to non-freemail domains derived from
+    /// connected mail/calendar accounts).
+    #[serde(default)]
+    pub internal_domains: Vec<String>,
+    /// Tags set on whole email domains ("everyone @acme.com is a
+    /// customer"): domain -> tags. Asked once when a person gets a tag.
+    #[serde(default)]
+    pub domain_tags: std::collections::BTreeMap<String, Vec<String>>,
+    /// "<domain> <tag>" pairs the user said no to; Sokki doesn't ask again.
+    #[serde(default)]
+    pub domain_tags_declined: Vec<String>,
+}
+
+impl MeetingSettings {
+    /// Effective internal email domains: non-freemail domains derived from
+    /// connected mail/calendar accounts and `user_emails`, plus any domains
+    /// explicitly configured in `internal_domains`.
+    pub fn effective_internal_domains(&self, user_emails: &[String]) -> Vec<String> {
+        let mut accounts = Vec::new();
+        if let Some(a) = &self.gmail_address {
+            accounts.push(a.clone());
+        }
+        accounts.extend(self.google_calendars.iter().cloned());
+        accounts.extend(user_emails.iter().cloned());
+        meeting_core::tags::derive_internal_domains(&accounts, &self.internal_domains)
+    }
+
+    /// Own domains and domain tags, for people's and meetings' tags.
+    pub fn tag_rules(&self, user_emails: &[String]) -> meeting_core::tags::TagRules {
+        meeting_core::tags::TagRules {
+            internal_domains: self.effective_internal_domains(user_emails),
+            domain_tags: self
+                .domain_tags
+                .iter()
+                .filter_map(|(d, t)| {
+                    Some((
+                        meeting_core::tags::normalize_domain(d)?,
+                        meeting_core::tags::normalize_tags(t),
+                    ))
+                })
+                .collect(),
+        }
+    }
 }
 
 impl Default for MeetingSettings {
@@ -839,6 +895,7 @@ impl Default for MeetingSettings {
             glossary: Vec::new(),
             summary_enabled: true,
             coach_enabled: true,
+            coach_profile_prompt: String::new(),
             footer_enabled: true,
             supporter_code: String::new(),
             llm_provider: sokki_engine::llm::DEFAULT_PROVIDER.to_string(),
@@ -868,6 +925,9 @@ impl Default for MeetingSettings {
             reminders_enabled: true,
             google_calendars: Vec::new(),
             own_calendars: Vec::new(),
+            internal_domains: Vec::new(),
+            domain_tags: Default::default(),
+            domain_tags_declined: Vec::new(),
         }
     }
 }
@@ -914,7 +974,7 @@ fn default_model() -> String {
     "".to_string()
 }
 
-const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 12;
+const CURRENT_SETTINGS_SCHEMA_VERSION: u32 = 13;
 
 fn default_custom_words() -> Vec<String> {
     vec!["Sokki".to_string()]
@@ -962,6 +1022,10 @@ fn default_keep_what_i_write() -> bool {
 /// off a day earlier, so it turns on once for everyone; a switch set after
 /// that stays as set. Word learning turns off once until the words it would
 /// learn have been checked on real writing.
+fn default_true() -> bool {
+    true
+}
+
 fn default_dictation_cleanup_enabled() -> bool {
     true
 }
@@ -984,6 +1048,15 @@ fn journal_on_by_default(settings: &mut AppSettings) {
 /// after that stays as set.
 fn learning_on_by_default(settings: &mut AppSettings) {
     settings.learn_words = true;
+}
+
+/// Autocorrect and learning words while typing became on by default
+/// (schema 13, Robin, 2026-12-02: "per default bei allen Nutzern an"). Both
+/// were off by default and nobody's choice was recorded, so they turn on once
+/// for everyone; from now on a switch the person sets stays as set.
+fn autocorrect_on_by_default(settings: &mut AppSettings) {
+    settings.autocorrect_enabled = true;
+    settings.autocorrect_add_words = true;
 }
 
 /// One abbreviation: `short` is written out as `long` while typing.
@@ -1023,8 +1096,9 @@ pub struct HeardAs {
     pub heard: String,
     /// The word meant, e.g. "Vercel".
     pub word: String,
-    /// "hear_test" (Sokki spoke it to itself) or "correction" (the user
-    /// fixed a dictation).
+    /// "hear_test" (Sokki spoke a learned word to itself), "dictionary" (the
+    /// same for a Wörterbuch word, also those the word judge added) or
+    /// "correction" (the user fixed a dictation).
     pub source: String,
 }
 
@@ -1559,8 +1633,8 @@ pub fn get_default_settings() -> AppSettings {
         external_script_path: None,
         filler_word_removal_enabled: default_filler_word_removal_enabled(),
         dictation_cleanup_enabled: default_dictation_cleanup_enabled(),
-        autocorrect_enabled: false,
-        autocorrect_add_words: false,
+        autocorrect_enabled: true,
+        autocorrect_add_words: true,
         abbreviations: Vec::new(),
         english_spelling: None,
         typo_fixes: Vec::new(),
@@ -1939,6 +2013,11 @@ fn apply_settings_migrations(
         settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
         updated = true;
     }
+    if stored_schema_version < 13 {
+        autocorrect_on_by_default(settings);
+        settings.settings_schema_version = CURRENT_SETTINGS_SCHEMA_VERSION;
+        updated = true;
+    }
 
     // The generic GPU choice was removed in favor of Auto or an exact device.
     // Normalize settings created by builds that exposed that short-lived option.
@@ -2225,6 +2304,25 @@ mod tests {
         let once = serde_json::to_value(get_default_settings()).unwrap();
         let parsed: AppSettings = serde_json::from_value(once.clone()).unwrap();
         assert_eq!(serde_json::to_value(parsed).unwrap(), once);
+    }
+
+    #[test]
+    fn autocorrect_and_learning_turn_on_once() {
+        let mut s = AppSettings {
+            autocorrect_enabled: false,
+            autocorrect_add_words: false,
+            ..get_default_settings()
+        };
+        let mut raw = serde_json::to_value(&s).unwrap();
+        raw["settings_schema_version"] = serde_json::json!(12);
+        assert!(apply_settings_migrations(&mut s, &raw));
+        assert!(s.autocorrect_enabled && s.autocorrect_add_words, "schema 12 turns on");
+        s.autocorrect_enabled = false;
+        let raw = serde_json::to_value(&s).unwrap();
+        apply_settings_migrations(&mut s, &raw);
+        assert!(!s.autocorrect_enabled, "a switch set after that stays off");
+        let fresh = get_default_settings();
+        assert!(fresh.autocorrect_enabled && fresh.autocorrect_add_words, "new installs: on");
     }
 
     #[test]

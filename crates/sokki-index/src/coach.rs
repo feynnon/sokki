@@ -222,6 +222,34 @@ pub fn meeting_turns(ix: &Index, meeting_id: &str) -> Result<Vec<TurnLine>> {
     Ok(rows.collect::<rusqlite::Result<_>>()?)
 }
 
+/// A meeting the profile reads (`sokki_engine::profile`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct RecentMeeting {
+    pub id: String,
+    pub title: Option<String>,
+    pub started_ms: Option<i64>,
+}
+
+/// The newest `limit` indexed meetings in which the person ('me') spoke,
+/// newest first. The index leaves the sample meeting out.
+pub fn recent_meetings(ix: &Index, limit: usize) -> Result<Vec<RecentMeeting>> {
+    let mut st = ix.conn.prepare(
+        "SELECT src.ref, src.title, src.started_ms FROM sources src
+          WHERE src.kind = 'meeting'
+            AND EXISTS (SELECT 1 FROM segments s WHERE s.source_id = src.id
+                         AND s.section = 'transcript' AND s.person_id = 'me')
+          ORDER BY src.started_ms DESC LIMIT ?1",
+    )?;
+    let rows = st.query_map(params![limit as i64], |r| {
+        Ok(RecentMeeting {
+            id: r.get(0)?,
+            title: r.get(1)?,
+            started_ms: r.get(2)?,
+        })
+    })?;
+    Ok(rows.collect::<rusqlite::Result<_>>()?)
+}
+
 /// Indexed meetings the coach has not read yet, newest first.
 pub fn unread_meetings(ix: &Index) -> Result<Vec<String>> {
     let mut st = ix.conn.prepare(

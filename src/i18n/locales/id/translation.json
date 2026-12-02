@@ -1188,7 +1188,7 @@
       "slackFailed": "Tidak bisa terhubung: {{error}}",
       "footer": "Footer",
       "footerDescription": "Muncul di bawah setiap ringkasan:",
-      "footerSupporters": "Dengan dukungan 20 € atau lebih, kamu bisa mematikannya.",
+      "footerSupporters": "Dengan dukungan 15 € atau lebih, kamu bisa mematikannya.",
       "supporterEnter": "Masukkan kode",
       "supporterCodeInvalid": "Kode ini tidak cocok. Salin seluruhnya, mulai dari “sokki-”.",
       "supporterThanks": "Terima kasih atas dukunganmu.",
@@ -1857,7 +1857,32 @@
     "itsYou": "Anda",
     "create": "Tambah",
     "mailSummaries": "Menerima ringkasan rapat melalui email",
-    "noMailOptOut": "Tidak menerima catatan (nonaktif)"
+    "noMailOptOut": "Tidak menerima catatan (nonaktif)",
+    "tags": {
+      "label": "Tag",
+      "add": "+ Tag",
+      "placeholder": "Tag",
+      "internal": "internal",
+      "external": "eksternal",
+      "autoTitle": "Sokki menentukannya dari alamat email. Klik untuk mengubah.",
+      "autoHintInternal": "“internal” dipasang Sokki: {{domain}} adalah salah satu domain Anda. Klik untuk mengubah.",
+      "autoHintExternal": "“eksternal” dipasang Sokki: {{domain}} bukan domain Anda. Klik untuk mengubah.",
+      "remove": "Hapus {{tag}}",
+      "removeDomain": "Hapus {{tag}} untuk semua @{{domain}}",
+      "people_one": "1 orang",
+      "people_other": "{{count}} orang",
+      "create": "Buat “{{tag}}”",
+      "filter": "Saring menurut tag",
+      "filterAll": "Semua",
+      "askLabel": "Untuk seluruh domain?",
+      "askTag": "“{{tag}}” untuk semua di @{{domain}}?",
+      "askInternal": "Tambahkan @{{domain}} ke domain Anda?",
+      "askOthers": "{{names}} dan semua yang bergabung nanti. Bisa diubah di Pembicara.",
+      "askNew": "Juga untuk semua yang bergabung nanti. Bisa diubah di Pembicara.",
+      "askInternalWhy": "Maka semua dari sana internal, yang baru juga.",
+      "yesAll": "Ya, semua @{{domain}}",
+      "noOnly": "Tidak, hanya {{name}}"
+    }
   },
   "search": {
     "title": "Cari",
@@ -2034,6 +2059,29 @@
         "short": "Upaya perbaikan",
         "tip": "Pertahankan: “kamu benar” atau tawa di saat yang tepat membantu seluruh percakapan."
       }
+    },
+    "evidence": "Bukti",
+    "profile": {
+      "title": "Profil",
+      "sub_one": "{{date}} · dari {{count}} rapat",
+      "sub_other": "{{date}} · dari {{count}} rapat",
+      "none": "Belum ditulis",
+      "writing": "Sedang ditulis …",
+      "writingLong": "Sedang ditulis. Butuh beberapa menit; silakan lanjut bekerja.",
+      "heading": "Profil kamu",
+      "meta_one": "Dari {{count}} rapat, {{range}} · {{model}} · {{date}}",
+      "meta_other": "Dari {{count}} rapat, {{range}} · {{model}} · {{date}}",
+      "rewrite": "Tulis ulang",
+      "write": "Tulis profil",
+      "empty": "Seminggu sekali model bahasamu membaca 20 rapat terakhirmu dan menulis kesan yang kamu berikan: singkatnya, tiga hal untuk dicoba minggu ini, Big Five, Gottman, dan kosakatamu. Setiap pernyataan punya kutipan yang bisa kamu periksa.",
+      "cannot": "Profil membutuhkan coach yang aktif dan model bahasa untuk ringkasan.",
+      "error": "Tidak bisa ditulis: {{error}}",
+      "unverified_one": "{{count}} kutipan tidak ada di transkrip dan dicoret.",
+      "unverified_other": "{{count}} kutipan tidak ada di transkrip dan dicoret.",
+      "unverifiedTitle": "Tidak ditemukan di transkrip",
+      "next": "Profil berikutnya: {{date}}",
+      "privacy": "Hanya untukmu, tetap di Mac ini. Ditulis oleh model bahasamu dari transkrip, bukan dari suara. Setiap kutipan diperiksa.",
+      "privacyCloud": "Hanya untukmu. {{provider}} membaca transkrip untuk menulisnya, seperti ringkasanmu; bukan suaranya. Setiap kutipan diperiksa."
     }
   }
 }

@@ -82,6 +82,7 @@ fn fixture(name: &str) -> F {
         history_db: Some(root.join("data/history.db")),
         user_name: "Ich".into(),
         voice_profiles: None,
+        tag_rules: Default::default(),
     };
     use TrackKind::{Mic, System};
     let m1 = note(
@@ -400,6 +401,7 @@ fn latency_on_a_large_archive() {
         history_db: None,
         user_name: "Ich".into(),
         voice_profiles: None,
+        tag_rules: Default::default(),
     };
     let words = [
         "Angebot",
@@ -537,8 +539,15 @@ fn turns_with_more_of_the_words_come_first() {
     // "Fotos" alone is in two turns; "Fotos" and "Agentur" together only in
     // Jonas's. The turn with both words ranks first.
     let r = passages::search(&f.ix, &q("Fotos Agentur")).unwrap();
-    let first: String = r.passages[0].parts.iter().map(|x| x.text.as_str()).collect();
-    assert!(first.contains("Agentur") && first.contains("Fotos"), "{first}");
+    let first: String = r.passages[0]
+        .parts
+        .iter()
+        .map(|x| x.text.as_str())
+        .collect();
+    assert!(
+        first.contains("Agentur") && first.contains("Fotos"),
+        "{first}"
+    );
     // The speaker counts as a word: Lena's turn about the photos first.
     let r = passages::search(&f.ix, &q("Lena Fotos")).unwrap();
     assert_eq!(r.passages[0].speaker.as_deref(), Some("Lena Muster"));

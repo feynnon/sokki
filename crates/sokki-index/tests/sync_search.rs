@@ -2,7 +2,9 @@
 //! get, lists, write-back, privacy and deletes. All names are invented.
 
 use meeting_core::note::{render_note, write_segment_lines, NoteOptions};
-use meeting_core::{ActionItem, MeetingMeta, MeetingNote, MeetingSummary, Segment, TrackKind, Transcript};
+use meeting_core::{
+    ActionItem, MeetingMeta, MeetingNote, MeetingSummary, Segment, TrackKind, Transcript,
+};
 use serde_json::Value;
 use sokki_index::query::{self, GetOpts, ListOpts, Mode, SearchOpts};
 use sokki_index::{sync, Index, Paths};
@@ -30,7 +32,13 @@ fn temp(name: &str) -> PathBuf {
     d
 }
 
-fn write_meeting(f: &Fixture, id: &str, started_at: &str, note: MeetingNote, sidecar: bool) -> PathBuf {
+fn write_meeting(
+    f: &Fixture,
+    id: &str,
+    started_at: &str,
+    note: MeetingNote,
+    sidecar: bool,
+) -> PathBuf {
     let notes = f.root.join("notes");
     std::fs::create_dir_all(&notes).unwrap();
     let mut note = note;
@@ -99,11 +107,41 @@ fn druckerei() -> MeetingNote {
         },
         transcript: Transcript {
             segments: vec![
-                seg(0.0, 4.0, TrackKind::Mic, "Ich", "Hallo zusammen, heute geht es um die Druckerei."),
-                seg(5.0, 30.0, TrackKind::System, "Jana Beispiel", "Der Rahmenvertrag mit der Druckerei läuft im März aus."),
-                seg(31.0, 50.0, TrackKind::System, "Jana Beispiel", "Die Kündigungsfrist beträgt drei Monate."),
-                seg(65.0, 80.0, TrackKind::Mic, "Ich", "Dann prüfe ich bis Freitag das neue Angebot der Druckerei."),
-                seg(81.0, 95.0, TrackKind::System, "Speaker 3", "Und ich schicke die Datenschutzerklärung an die Rechtsabteilung."),
+                seg(
+                    0.0,
+                    4.0,
+                    TrackKind::Mic,
+                    "Ich",
+                    "Hallo zusammen, heute geht es um die Druckerei.",
+                ),
+                seg(
+                    5.0,
+                    30.0,
+                    TrackKind::System,
+                    "Jana Beispiel",
+                    "Der Rahmenvertrag mit der Druckerei läuft im März aus.",
+                ),
+                seg(
+                    31.0,
+                    50.0,
+                    TrackKind::System,
+                    "Jana Beispiel",
+                    "Die Kündigungsfrist beträgt drei Monate.",
+                ),
+                seg(
+                    65.0,
+                    80.0,
+                    TrackKind::Mic,
+                    "Ich",
+                    "Dann prüfe ich bis Freitag das neue Angebot der Druckerei.",
+                ),
+                seg(
+                    81.0,
+                    95.0,
+                    TrackKind::System,
+                    "Speaker 3",
+                    "Und ich schicke die Datenschutzerklärung an die Rechtsabteilung.",
+                ),
             ],
         },
         summary: Some(MeetingSummary {
@@ -111,8 +149,14 @@ fn druckerei() -> MeetingNote {
             summary: "- Der Rahmenvertrag mit der Druckerei läuft im März aus.".into(),
             decisions: vec!["Wir verlängern den Rahmenvertrag nicht automatisch.".into()],
             action_items: vec![
-                ActionItem { owner: Some("Ich".into()), text: "Angebot der Druckerei prüfen".into() },
-                ActionItem { owner: Some("Speaker 3".into()), text: "Datenschutzerklärung an die Rechtsabteilung schicken".into() },
+                ActionItem {
+                    owner: Some("Ich".into()),
+                    text: "Angebot der Druckerei prüfen".into(),
+                },
+                ActionItem {
+                    owner: Some("Speaker 3".into()),
+                    text: "Datenschutzerklärung an die Rechtsabteilung schicken".into(),
+                },
             ],
         }),
     }
@@ -120,11 +164,28 @@ fn druckerei() -> MeetingNote {
 
 fn budget() -> MeetingNote {
     MeetingNote {
-        meta: MeetingMeta { id: None, started_at: String::new(), duration_s: 300.0, source_app: Some("Google Meet".into()) },
+        meta: MeetingMeta {
+            id: None,
+            started_at: String::new(),
+            duration_s: 300.0,
+            source_app: Some("Google Meet".into()),
+        },
         transcript: Transcript {
             segments: vec![
-                seg(0.0, 10.0, TrackKind::Mic, "Ich", "Das Budget für die Herbstaktion steht."),
-                seg(12.0, 30.0, TrackKind::System, "Tom Muster", "Die Landingpage bauen wir erst nach dem Launch."),
+                seg(
+                    0.0,
+                    10.0,
+                    TrackKind::Mic,
+                    "Ich",
+                    "Das Budget für die Herbstaktion steht.",
+                ),
+                seg(
+                    12.0,
+                    30.0,
+                    TrackKind::System,
+                    "Tom Muster",
+                    "Die Landingpage bauen wir erst nach dem Launch.",
+                ),
             ],
         },
         summary: None,
@@ -139,10 +200,17 @@ fn fixture(name: &str) -> Fixture {
         history_db: Some(root.join("data/history.db")),
         user_name: "Ich".into(),
         voice_profiles: Some(root.join("voice-profiles.json")),
+        tag_rules: Default::default(),
     };
     std::fs::create_dir_all(root.join("data")).unwrap();
     let f = Fixture { root, paths };
-    let a = write_meeting(&f, "meeting-20261103-100000-001", "2026-11-03T10:00:00+01:00", druckerei(), true);
+    let a = write_meeting(
+        &f,
+        "meeting-20261103-100000-001",
+        "2026-11-03T10:00:00+01:00",
+        druckerei(),
+        true,
+    );
     // The note's own-notes section (own-notes session): the person's line,
     // and Sokki's addition under it.
     let md = std::fs::read_to_string(&a).unwrap();
@@ -153,16 +221,54 @@ fn fixture(name: &str) -> Fixture {
     );
     std::fs::write(&a, md).unwrap();
     // Written before the id and the sidecar existed: no exact times.
-    let b = write_meeting(&f, "meeting-20261110-140000-002", "2026-11-10T14:00:00+01:00", budget(), false);
-    let p = write_meeting(&f, "meeting-20261112-090000-003", "2026-11-12T09:00:00+01:00", budget(), true);
-    let s = write_meeting(&f, "meeting-20261113-090000-004", "2026-11-13T09:00:00+01:00", budget(), true);
+    let b = write_meeting(
+        &f,
+        "meeting-20261110-140000-002",
+        "2026-11-10T14:00:00+01:00",
+        budget(),
+        false,
+    );
+    let p = write_meeting(
+        &f,
+        "meeting-20261112-090000-003",
+        "2026-11-12T09:00:00+01:00",
+        budget(),
+        true,
+    );
+    let s = write_meeting(
+        &f,
+        "meeting-20261113-090000-004",
+        "2026-11-13T09:00:00+01:00",
+        budget(),
+        true,
+    );
     records(
         &f,
         &[
-            rec("meeting-20261103-100000-001", "2026-11-03T10:00:00+01:00", &a, serde_json::json!({})),
-            rec("meeting-20261110-140000-002", "2026-11-10T14:00:00+01:00", &b, serde_json::json!({"source_app": "Google Meet"})),
-            rec("meeting-20261112-090000-003", "2026-11-12T09:00:00+01:00", &p, serde_json::json!({"private": true})),
-            rec("meeting-20261113-090000-004", "2026-11-13T09:00:00+01:00", &s, serde_json::json!({"sample": true})),
+            rec(
+                "meeting-20261103-100000-001",
+                "2026-11-03T10:00:00+01:00",
+                &a,
+                serde_json::json!({}),
+            ),
+            rec(
+                "meeting-20261110-140000-002",
+                "2026-11-10T14:00:00+01:00",
+                &b,
+                serde_json::json!({"source_app": "Google Meet"}),
+            ),
+            rec(
+                "meeting-20261112-090000-003",
+                "2026-11-12T09:00:00+01:00",
+                &p,
+                serde_json::json!({"private": true}),
+            ),
+            rec(
+                "meeting-20261113-090000-004",
+                "2026-11-13T09:00:00+01:00",
+                &s,
+                serde_json::json!({"sample": true}),
+            ),
         ],
     );
     // Own notes for the first meeting.
@@ -176,19 +282,34 @@ fn fixture(name: &str) -> Fixture {
 }
 
 fn opts(n: usize) -> ListOpts {
-    ListOpts { n, max_tokens: 4000, ..Default::default() }
+    ListOpts {
+        n,
+        max_tokens: 4000,
+        ..Default::default()
+    }
 }
 
 fn search(ix: &Index, q: &str, mode: Mode) -> Value {
     query::search(
         ix,
-        &SearchOpts { query: q.into(), kind: None, section: None, mode, list: opts(10) },
+        &SearchOpts {
+            query: q.into(),
+            kind: None,
+            section: None,
+            mode,
+            list: opts(10),
+        },
     )
     .unwrap()
 }
 
 fn cites(v: &Value) -> Vec<String> {
-    v["results"].as_array().unwrap().iter().map(|r| r["cite"].as_str().unwrap().to_string()).collect()
+    v["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["cite"].as_str().unwrap().to_string())
+        .collect()
 }
 
 #[test]
@@ -202,19 +323,37 @@ fn everything_end_to_end() {
     assert_eq!(r.added, 2 + 1 + 2, "{r:?}");
     assert_eq!(r.private, 1);
     let again = sync(&ix, &f.paths).unwrap();
-    assert_eq!((again.added, again.updated, again.removed, again.unchanged), (0, 0, 0, 5));
+    assert_eq!(
+        (again.added, again.updated, again.removed, again.unchanged),
+        (0, 0, 0, 5)
+    );
 
     // A German compound: whole words miss it, trigrams find it.
     let words = search(&ix, "Vertrag", Mode::Words);
     assert!(cites(&words).is_empty(), "{words}");
     let both = search(&ix, "Vertrag", Mode::Both);
     let c = cites(&both);
-    assert!(c.contains(&"m:meeting-20261103-100000-001@00:05".to_string()), "{c:?}");
+    assert!(
+        c.contains(&"m:meeting-20261103-100000-001@00:05".to_string()),
+        "{c:?}"
+    );
     // The JSON shape.
-    for k in ["query", "filters_applied", "results", "next_cursor", "truncated", "est_tokens"] {
+    for k in [
+        "query",
+        "filters_applied",
+        "results",
+        "next_cursor",
+        "truncated",
+        "est_tokens",
+    ] {
         assert!(both.get(k).is_some(), "missing {k}");
     }
-    let turn = both["results"].as_array().unwrap().iter().find(|r| r["section"] == "transcript").unwrap();
+    let turn = both["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["section"] == "transcript")
+        .unwrap();
     assert_eq!(turn["speaker"], "Jana Beispiel");
     assert_eq!(turn["person_id"], "jana-beispiel");
     assert_eq!(turn["name_confirmed"], true);
@@ -227,10 +366,28 @@ fn everything_end_to_end() {
 
     // Everything is searchable: summaries, transcripts and dictations.
     let s = search(&ix, "Druckerei", Mode::Both);
-    assert!(s["results"].as_array().unwrap().iter().any(|r| r["section"] == "transcript"), "{s}");
-    assert!(s["results"].as_array().unwrap().iter().any(|r| r["section"] == "summary"), "{s}");
+    assert!(
+        s["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["section"] == "transcript"),
+        "{s}"
+    );
+    assert!(
+        s["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["section"] == "summary"),
+        "{s}"
+    );
     let d = search(&ix, "Steuererklärung", Mode::Both);
-    assert_eq!(cites(&d), vec!["d:1"], "only the dictation, not the file or the meeting piece: {d}");
+    assert_eq!(
+        cites(&d),
+        vec!["d:1"],
+        "only the dictation, not the file or the meeting piece: {d}"
+    );
     assert_eq!(d["results"][0]["app"], "Notes");
 
     // Filters, and a zero result that says which one to relax.
@@ -241,11 +398,21 @@ fn everything_end_to_end() {
             kind: None,
             section: Some("transcript".into()),
             mode: Mode::Both,
-            list: ListOpts { person: Some("me".into()), ..opts(10) },
+            list: ListOpts {
+                person: Some("me".into()),
+                ..opts(10)
+            },
         },
     )
     .unwrap();
-    assert!(p["results"].as_array().unwrap().iter().all(|r| r["person_id"] == "me"), "{p}");
+    assert!(
+        p["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|r| r["person_id"] == "me"),
+        "{p}"
+    );
     assert_eq!(p["results"].as_array().unwrap().len(), 2);
     let z = query::search(
         &ix,
@@ -254,102 +421,252 @@ fn everything_end_to_end() {
             kind: None,
             section: None,
             mode: Mode::Both,
-            list: ListOpts { app: Some("Zoom".into()), shown: vec![("app".into(), "Zoom".into())], ..opts(10) },
+            list: ListOpts {
+                app: Some("Zoom".into()),
+                shown: vec![("app".into(), "Zoom".into())],
+                ..opts(10)
+            },
         },
     )
     .unwrap();
     assert!(cites(&z).is_empty());
-    assert!(z["hint"].as_str().unwrap().contains("without --app: 1"), "{}", z["hint"]);
+    assert!(
+        z["hint"].as_str().unwrap().contains("without --app: 1"),
+        "{}",
+        z["hint"]
+    );
 
     // get around a moment, with a window.
     let g = query::get(
         &ix,
         "m:meeting-20261103-100000-001@01:05",
-        &GetOpts { window_ms: 10_000, max_tokens: 4000, ..Default::default() },
+        &GetOpts {
+            window_ms: 10_000,
+            max_tokens: 4000,
+            ..Default::default()
+        },
     )
     .unwrap();
     let at = |g: &Value| -> Vec<String> {
-        g["results"].as_array().unwrap().iter().map(|r| r["at"].as_str().unwrap().to_string()).collect()
+        g["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["at"].as_str().unwrap().to_string())
+            .collect()
     };
-    assert_eq!(at(&g), vec!["01:05"], "±10 s: only the turn at 01:05 (65–80 s): {g}");
+    assert_eq!(
+        at(&g),
+        vec!["01:05"],
+        "±10 s: only the turn at 01:05 (65–80 s): {g}"
+    );
     let g = query::get(
         &ix,
         "m:meeting-20261103-100000-001@01:05",
-        &GetOpts { window_ms: 20_000, max_tokens: 4000, ..Default::default() },
+        &GetOpts {
+            window_ms: 20_000,
+            max_tokens: 4000,
+            ..Default::default()
+        },
     )
     .unwrap();
-    assert_eq!(at(&g), vec!["00:05", "01:05", "01:21"], "±20 s reaches Jana's turn (5–50 s) and 01:21");
-    let whole = query::get(&ix, "meeting-20261103-100000-001", &GetOpts { window_ms: 0, max_tokens: 4000, ..Default::default() }).unwrap();
-    assert_eq!(whole["results"].as_array().unwrap().len(), 4, "the whole transcript");
+    assert_eq!(
+        at(&g),
+        vec!["00:05", "01:05", "01:21"],
+        "±20 s reaches Jana's turn (5–50 s) and 01:21"
+    );
+    let whole = query::get(
+        &ix,
+        "meeting-20261103-100000-001",
+        &GetOpts {
+            window_ms: 0,
+            max_tokens: 4000,
+            ..Default::default()
+        },
+    )
+    .unwrap();
+    assert_eq!(
+        whole["results"].as_array().unwrap().len(),
+        4,
+        "the whole transcript"
+    );
     assert_eq!(whole["tasks"].as_array().unwrap().len(), 2);
-    assert!(whole["tasks"][0]["evidence"]["quote"].is_string(), "with its quote");
+    assert!(
+        whole["tasks"][0]["evidence"]["quote"].is_string(),
+        "with its quote"
+    );
     assert_eq!(whole["sections"]["summary"].as_array().unwrap().len(), 1);
 
     // Tasks with code-checked evidence.
     let t = query::items(&ix, "task", Some("me"), Some("open"), None, None, &opts(10)).unwrap();
     let task = &t["results"][0];
     assert_eq!(task["text"], "Angebot der Druckerei prüfen");
-    assert_eq!(task["evidence"]["cite"], "m:meeting-20261103-100000-001@01:05");
+    assert_eq!(
+        task["evidence"]["cite"],
+        "m:meeting-20261103-100000-001@01:05"
+    );
     assert_eq!(task["evidence"]["verified"], true);
     assert_eq!(task["evidence"]["origin"], "match");
-    assert!(task["evidence"]["quote"].as_str().unwrap().contains("Angebot der Druckerei"));
+    assert!(task["evidence"]["quote"]
+        .as_str()
+        .unwrap()
+        .contains("Angebot der Druckerei"));
     let other = query::items(&ix, "task", None, Some("open"), None, None, &opts(10)).unwrap();
     assert_eq!(other["results"].as_array().unwrap().len(), 2);
     let dec = query::items(&ix, "decision", None, None, None, None, &opts(10)).unwrap();
     assert_eq!(dec["results"].as_array().unwrap().len(), 1);
 
     // Meetings and people.
-    let m = query::meetings(&ix, &ListOpts { person: Some("Tom".into()), ..opts(10) }).unwrap();
+    let m = query::meetings(
+        &ix,
+        &ListOpts {
+            person: Some("Tom".into()),
+            ..opts(10)
+        },
+    )
+    .unwrap();
     assert_eq!(m["results"].as_array().unwrap().len(), 1);
     assert_eq!(m["results"][0]["id"], "meeting-20261110-140000-002");
     let all = query::meetings(&ix, &opts(10)).unwrap();
-    assert_eq!(all["results"][0]["id"], "meeting-20261110-140000-002", "newest first");
+    assert_eq!(
+        all["results"][0]["id"], "meeting-20261110-140000-002",
+        "newest first"
+    );
     let people = query::people(&ix, &opts(50)).unwrap();
-    let ids: Vec<&str> = people["results"].as_array().unwrap().iter().map(|p| p["person_id"].as_str().unwrap()).collect();
+    let ids: Vec<&str> = people["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|p| p["person_id"].as_str().unwrap())
+        .collect();
     assert_eq!(ids[0], "me");
     assert!(ids.contains(&"jana-beispiel") && ids.contains(&"tom-muster"));
-    assert!(!ids.iter().any(|i| i.contains("speaker")), "placeholders are no people");
+    assert!(
+        !ids.iter().any(|i| i.contains("speaker")),
+        "placeholders are no people"
+    );
 
     // Own notes.
     let n = search(&ix, "Einschreiben", Mode::Both);
     assert_eq!(cites(&n), vec!["n:meeting-20261103-100000-001"]);
     let n = search(&ix, "schriftlich", Mode::Both);
-    assert_eq!(cites(&n), vec!["n:meeting-20261103-100000-001@00:40"], "the typed line once, from notes.md");
+    assert_eq!(
+        cites(&n),
+        vec!["n:meeting-20261103-100000-001@00:40"],
+        "the typed line once, from notes.md"
+    );
     let fax = search(&ix, "Fax", Mode::Both);
-    assert_eq!(cites(&fax), vec!["m:meeting-20261103-100000-001@00:31"], "Sokki's addition, from the note");
+    assert_eq!(
+        cites(&fax),
+        vec!["m:meeting-20261103-100000-001@00:31"],
+        "Sokki's addition, from the note"
+    );
 
     // Write-back: a section and a checked item.
-    sokki_index::write::note_append(&ix, &f.paths, "m:meeting-20261103-100000-001", "CRM", "Kunde: Druckerei Muster", true).unwrap();
+    sokki_index::write::note_append(
+        &ix,
+        &f.paths,
+        "m:meeting-20261103-100000-001",
+        "CRM",
+        "Kunde: Druckerei Muster",
+        true,
+    )
+    .unwrap();
     let crm = search(&ix, "Druckerei Muster", Mode::Both);
-    assert!(crm["results"].as_array().unwrap().iter().any(|r| r["section"] == "crm"), "{crm}");
-    assert!(sokki_index::write::note_append(&ix, &f.paths, "m:meeting-20261103-100000-001", "Transkript", "x", false).is_err());
     assert!(
-        sokki_index::write::note_append(&ix, &f.paths, "m:meeting-20261103-100000-001", "CRM", "a\n## Details\nb", true).is_err(),
+        crm["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|r| r["section"] == "crm"),
+        "{crm}"
+    );
+    assert!(sokki_index::write::note_append(
+        &ix,
+        &f.paths,
+        "m:meeting-20261103-100000-001",
+        "Transkript",
+        "x",
+        false
+    )
+    .is_err());
+    assert!(
+        sokki_index::write::note_append(
+            &ix,
+            &f.paths,
+            "m:meeting-20261103-100000-001",
+            "CRM",
+            "a\n## Details\nb",
+            true
+        )
+        .is_err(),
         "a ## heading in the text would end the section"
     );
     let added = sokki_index::write::item_add(
-        &ix, &f.paths, "m:meeting-20261103-100000-001", "custom:risk", "Vertrag läuft aus",
-        "läuft im März aus", 10_000, None, "test-hook",
+        &ix,
+        &f.paths,
+        "m:meeting-20261103-100000-001",
+        "custom:risk",
+        "Vertrag läuft aus",
+        "läuft im März aus",
+        10_000,
+        None,
+        "test-hook",
     )
     .unwrap();
     // Stored where the quote is: the turn at 00:05, as search cites it.
     assert_eq!(added.cite, "m:meeting-20261103-100000-001@00:05");
+    assert!(
+        sokki_index::write::item_add(
+            &ix,
+            &f.paths,
+            "m:meeting-20261103-100000-001",
+            "custom:risk",
+            "  ",
+            "läuft im März aus",
+            10_000,
+            None,
+            "test-hook",
+        )
+        .is_err(),
+        "the item needs its own text"
+    );
     assert!(sokki_index::write::item_add(
-        &ix, &f.paths, "m:meeting-20261103-100000-001", "custom:risk", "  ",
-        "läuft im März aus", 10_000, None, "test-hook",
-    )
-    .is_err(), "the item needs its own text");
-    assert!(sokki_index::write::item_add(
-        &ix, &f.paths, "m:meeting-20261103-100000-001", "custom:risk", "x",
-        "das hat niemand gesagt", 10_000, None, "test-hook",
+        &ix,
+        &f.paths,
+        "m:meeting-20261103-100000-001",
+        "custom:risk",
+        "x",
+        "das hat niemand gesagt",
+        10_000,
+        None,
+        "test-hook",
     )
     .is_err());
-    let got = query::get(&ix, "m:meeting-20261103-100000-001", &GetOpts { window_ms: 0, max_tokens: 8000, ..Default::default() }).unwrap();
+    let got = query::get(
+        &ix,
+        "m:meeting-20261103-100000-001",
+        &GetOpts {
+            window_ms: 0,
+            max_tokens: 8000,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(got["items"][0]["kind"], "custom:risk");
     assert_eq!(got["items"][0]["evidence"]["verified"], true);
     // A rebuild keeps the hook's item: it lives next to the meeting.
     sokki_index::rebuild(&ix, &f.paths).unwrap();
-    let got = query::get(&ix, "m:meeting-20261103-100000-001", &GetOpts { window_ms: 0, max_tokens: 8000, ..Default::default() }).unwrap();
+    let got = query::get(
+        &ix,
+        "m:meeting-20261103-100000-001",
+        &GetOpts {
+            window_ms: 0,
+            max_tokens: 8000,
+            ..Default::default()
+        },
+    )
+    .unwrap();
     assert_eq!(got["items"].as_array().unwrap().len(), 1);
 
     // An edit in Obsidian is picked up; marking a meeting private removes it.
@@ -360,13 +677,21 @@ fn everything_end_to_end() {
     assert_eq!(r.updated, 1, "{r:?}");
     assert!(!cites(&search(&ix, "Zielseite", Mode::Both)).is_empty());
     let md = std::fs::read_to_string(&note).unwrap();
-    std::fs::write(&note, md.replacen("type: meeting\n", "type: meeting\nprivate: true\n", 1)).unwrap();
+    std::fs::write(
+        &note,
+        md.replacen("type: meeting\n", "type: meeting\nprivate: true\n", 1),
+    )
+    .unwrap();
     let r = sync(&ix, &f.paths).unwrap();
     assert_eq!(r.private, 2, "{r:?}");
     assert!(cites(&search(&ix, "Zielseite", Mode::Both)).is_empty());
     let people = query::people(&ix, &opts(50)).unwrap();
     assert!(
-        people["results"].as_array().unwrap().iter().all(|p| p["person_id"] != "tom-muster"),
+        people["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|p| p["person_id"] != "tom-muster"),
         "a meeting made private leaves people too: {people}"
     );
 
@@ -395,7 +720,11 @@ fn the_token_budget_cuts_and_pages() {
                 kind: None,
                 section: None,
                 mode: Mode::Both,
-                list: ListOpts { cursor, max_tokens: max, ..opts(10) },
+                list: ListOpts {
+                    cursor,
+                    max_tokens: max,
+                    ..opts(10)
+                },
             },
         )
         .unwrap()
@@ -409,4 +738,87 @@ fn the_token_budget_cuts_and_pages() {
     let b = cites(&rest);
     assert!(a.iter().all(|c| !b.contains(c)), "pages don't repeat");
     let _ = std::fs::remove_dir_all(&f.root);
+}
+
+#[test]
+fn meetings_inherit_their_participants_tags() {
+    let mut f = fixture("tags");
+    // Jana has an address at a customer's domain; Tom is tagged by hand.
+    std::fs::write(
+        f.root.join("voice-profiles.json"),
+        r#"{"profiles":[
+            {"name":"Jana Beispiel","embeddings":[],"emails":["jana@harbor.example"]},
+            {"name":"Tom Muster","embeddings":[],"emails":["tom@acme.example"],"tags":["Partner"]}
+        ]}"#,
+    )
+    .unwrap();
+    f.paths.tag_rules.internal_domains = vec!["acme.example".into()];
+    f.paths
+        .tag_rules
+        .domain_tags
+        .insert("harbor.example".into(), vec!["customer".into()]);
+    let ix = Index::open(&f.paths.index).unwrap();
+    sync(&ix, &f.paths).unwrap();
+
+    let by_tag = |tag: &str| -> Vec<String> {
+        let v = query::meetings(
+            &ix,
+            &ListOpts {
+                tag: Some(tag.into()),
+                ..opts(10)
+            },
+        )
+        .unwrap();
+        v["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|m| m["id"].as_str().unwrap().to_string())
+            .collect()
+    };
+    assert_eq!(by_tag("customer"), vec!["meeting-20261103-100000-001"]);
+    assert_eq!(by_tag("partner"), vec!["meeting-20261110-140000-002"]);
+    // Everyone's meetings are internal: the user takes part in both.
+    assert_eq!(by_tag("internal").len(), 2);
+
+    let all = query::meetings(&ix, &opts(10)).unwrap();
+    let druckerei = all["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|m| m["id"] == "meeting-20261103-100000-001")
+        .unwrap();
+    let mut tags: Vec<&str> = druckerei["tags"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|t| t.as_str().unwrap())
+        .collect();
+    tags.sort_unstable();
+    assert_eq!(tags, vec!["customer", "external", "internal"]);
+
+    // The view for `sokki sql`, and the source of each person's tag.
+    let n: i64 = ix
+        .conn
+        .query_row(
+            "SELECT count(*) FROM meeting_tags WHERE meeting_id = 'meeting-20261103-100000-001' AND tag = 'customer'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(n, 1);
+    let src: String = ix
+        .conn
+        .query_row(
+            "SELECT source FROM person_tags WHERE person_id = 'jana-beispiel' AND tag = 'customer'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(src, "domain");
+
+    // A rule change alone rebuilds the tags.
+    f.paths.tag_rules.domain_tags.clear();
+    sync(&ix, &f.paths).unwrap();
+    assert!(by_tag("customer").is_empty());
 }

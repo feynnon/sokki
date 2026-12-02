@@ -121,6 +121,7 @@ fn where_for(
 ) -> Where {
     let f = Filters {
         person,
+        tag: None,
         since,
         until,
         app: None,
@@ -195,7 +196,13 @@ const NEAREST: usize = 150;
 /// Segments by meaning: the windows closest to the question, each as the
 /// turn in it with most of the question's words (its first turn when none),
 /// filtered like the word search.
-fn by_meaning(ix: &Index, model: &str, vector: &[f32], question: &str, w: &Where) -> Result<Vec<i64>> {
+fn by_meaning(
+    ix: &Index,
+    model: &str,
+    vector: &[f32],
+    question: &str,
+    w: &Where,
+) -> Result<Vec<i64>> {
     let near = crate::windows::nearest(ix, model, vector, NEAREST)?;
     if near.is_empty() {
         return Ok(vec![]);
@@ -211,7 +218,9 @@ fn by_meaning(ix: &Index, model: &str, vector: &[f32], question: &str, w: &Where
     for id in &ids {
         let Some(win) = info.get(id) else { continue };
         let rows: Vec<(i64, String)> = st
-            .query_map(params![win.source_id, win.first_seg, win.last_seg], |r| Ok((r.get(0)?, r.get(1)?)))?
+            .query_map(params![win.source_id, win.first_seg, win.last_seg], |r| {
+                Ok((r.get(0)?, r.get(1)?))
+            })?
             .collect::<std::result::Result<Vec<_>, _>>()?;
         let best = rows
             .iter()
@@ -231,7 +240,11 @@ fn by_meaning(ix: &Index, model: &str, vector: &[f32], question: &str, w: &Where
         return Ok(segs);
     }
     // The filters (kind, person, dates), as the word search applies them.
-    let list = segs.iter().map(i64::to_string).collect::<Vec<_>>().join(",");
+    let list = segs
+        .iter()
+        .map(i64::to_string)
+        .collect::<Vec<_>>()
+        .join(",");
     let sql = format!(
         "SELECT s.id FROM segments s JOIN sources src ON src.id = s.source_id \
          WHERE ?1 = ?1 AND s.id IN ({list}){}",
@@ -292,7 +305,9 @@ fn rerank(ix: &Index, ids: Vec<i64>, query: &str) -> Result<Vec<i64>> {
                 .iter()
                 .filter(|w| {
                     let w: String = w.chars().map(fold).collect();
-                    parts.iter().any(|p| p.hit && p.text.chars().map(fold).collect::<String>().contains(&w))
+                    parts
+                        .iter()
+                        .any(|p| p.hit && p.text.chars().map(fold).collect::<String>().contains(&w))
                 })
                 .count();
             let together = usize::from(phrase.chars().count() > 3 && folded.contains(&phrase));

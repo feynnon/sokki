@@ -294,9 +294,9 @@ Icons are drawn as SVG in
    line). It is the
    note's last line, and `split_note` puts it under the summary, so the
    app, the phone, a copy and the web page carry it. Only a supporter (at
-   least €20 paid) can switch it off: `meetings.supporter_code` holds a code
+   least €15 paid, a supporter licence) can switch it off: `meetings.supporter_code` holds a code
    signed with Sokki's Ed25519 key, checked offline
-   (`sokki_engine::supporter`); `scripts/supporter-code.mjs mint` makes one.
+   (`sokki_engine::supporter`); sokki.org/sponsor/ hands one out after a Paddle checkout (`docs/supporter-licences.md`), `scripts/supporter-code.mjs mint` makes one by hand.
    Older notes keep their "Transcribed on my Mac with sokki.org".
    **Mails and chat posts Sokki sends to other people** carry the same line
    (Robin, 2026-11-24, accepting the risk: in Germany an ad in an e-mail
@@ -677,6 +677,58 @@ meetings, each with the quotes that show it. Research and measurements:
 - Tests: `cargo test -p sokki-engine coach`, `cargo test -p sokki-index
   --features fixtures --test coach`, `tests/coach.spec.ts`,
   `scripts/test-coach.sh` (the test app, a made-up call, a fake CLI).
+
+### Profil · Du (2026-12-02)
+
+The first entry on the Coach page: once a week the summary's language model
+reads the person's last 20 meetings and writes a profile of them as **free
+HTML**. What it says and how it looks depends only on the prompt (Robin,
+2026-12-02: "wie ne freie HTML … Wie der Agent das befüllt hängt nur vom
+prompt ab"). The marks above stay below it as "Belege".
+
+- **When.** At most once per 7 days on its own (after a meeting is read,
+  and when the Coach page opens), or on "Neu schreiben" /
+  `sokki coach profile --again`. Same rules as the coach: on with
+  `meetings.coach_enabled`, the model ready, waits while a meeting records,
+  holds the processing turn, own thread. A failed weekly run is tried again
+  after a day.
+- **Input.** The newest 20 indexed meetings where the person spoke, newest
+  first, as `=== ID · Title · Date ===` and `[MM:SS] ICH: …` /
+  `[MM:SS] Name: …`; the oldest are left out when they don't fit the
+  model's context. Plus the vocabulary numbers (`sokki_engine::vocab`,
+  counted on the Mac without a model) as JSON. Fewer than 300 of the
+  person's words: no profile.
+- **Prompt.** `meetings.coach_profile_prompt`; empty means Sokki's own
+  (`sokki_engine::profile::DEFAULT_PROMPT`: design A, Gottman's terms and
+  antidotes, Big Five with certainty, vocabulary, MBTI/DISC/Enneagram for
+  fun, which meetings it left out).
+- **Citations.** `<a data-cite="MEETING_ID@MM:SS">verbatim quote</a>`.
+  Each is checked against the transcript like a coach mark: kept, moved to
+  where the quote really is, or turned into `<span data-unverified>`
+  (struck through on the page). The app adds the meeting's title as
+  `data-label`. A click opens the meeting at that time.
+- **Security.** Meeting text is untrusted. The fragment is cleaned in Rust
+  before it is stored (`profile::sanitize`, ammonia: no scripts, handlers,
+  frames, forms, images, media, `<use>`, `<foreignObject>`, SVG animation,
+  no `href`/`src`; CSS without `url()`, `@import`, `@font-face`, escapes or
+  `:host`), and again in the page with DOMPurify (`src/lib/profileHtml.ts`).
+  It is shown in a shadow root (its CSS can't reach the app) with
+  `contain: layout paint` (nothing can cover the window), and without
+  JavaScript. Colours come from `--sk-*` variables mapped to the app's
+  theme, so light and dark both work.
+- **Where.** `<app data>/coach/profiles/me/<YYYYMMDD-HHMMSSmmm>.json`, one
+  file per version, never replaced: date, model, provider, meeting ids,
+  the HTML, the vocabulary numbers and the citation counts.
+- **Privacy line.** "Nur für dich, bleibt auf diesem Mac …", or with a
+  cloud or CLI model "{{provider}} liest dafür die Transkripte …".
+- Code: `crates/sokki-engine/src/profile.rs`, `crates/sokki-engine/src/vocab.rs`,
+  `crates/sokki-engine/data/` (common-word lists), `src-tauri/src/coach.rs`
+  ("the profile"), `src-tauri/src/commands/coach.rs` (`coach_profile`,
+  `coach_profile_rewrite`), `src/components/settings/coach/ProfileView.tsx`,
+  `src/lib/profileHtml.ts`.
+- Tests: `cargo test -p sokki-engine -- profile vocab`,
+  `tests/coach-profile.spec.ts` (a malicious fragment among them),
+  `scripts/test-coach.sh` step 3.
 
 ## Layout
 

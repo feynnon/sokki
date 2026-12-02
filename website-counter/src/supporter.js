@@ -1,0 +1,146 @@
+// Supporter licences (Robin, 2026-12-02): €15 / €29 / €59 once, sold by
+// Paddle (merchant of record) on sokki.org/sponsor/. After the checkout the
+// page sends the Paddle transaction id here; the Worker asks Paddle whether
+// that transaction is paid and for one of our prices, then signs a supporter
+// code that the app checks offline (crates/sokki-engine/src/supporter.rs).
+//
+//   POST /api/supporter/claim   {"txn":"txn_…"} -> {"code":"sokki-…","tier":"community"}
+//   POST /api/supporter/perks   {"txn","github"?,"credit"?} -> {"invited":bool}
+//       Community and Patron: a GitHub name for the supporters' repo (invited
+//       at once when GITHUB_INVITE_TOKEN is set); Patron: a name for the
+//       credits. Kept in KV (SALTS) under "perk:<txn>", read by
+//       scripts/perks.sh.
+//
+// Codes aren't stored: the same transaction id always gives a valid code, so a
+// lost code comes back by entering the id from Paddle's receipt mail.
+// No name, mail address or amount goes into the code.
+//
+// Settings (wrangler.toml [vars] and secrets):
+//   PADDLE_ENV           "sandbox" or "live"
+//   PADDLE_PRICES        JSON {"pri_…":"supporter","pri_…":"community","pri_…":"patron"}
+//   PADDLE_API_KEY       secret, needs transaction.read
+//   SUPPORTER_SIGNING_JWK secret, the Ed25519 private key as JWK
+//                        (~/.config/sokki/supporter-signing-key.jwk)
+//   SUPPORTERS_REPO      "owner/repo" of the private supporters' repo
+//   GITHUB_INVITE_TOKEN  secret, optional: fine-grained token with
+//                        Administration write on that repo only
+
+export const CLAIM_PATH = "/api/supporter/claim";
+export const PERKS_PATH = "/api/supporter/perks";
+const TXN = /^txn_[a-z0-9]{26}$/;
+const PAID = new Set(["paid", "completed"]);
+// Tiers from lowest to highest: a transaction with several items gets the highest.
+const TIERS = ["supporter", "community", "patron"];
+
+const json = (body, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+
+const b64url = (bytes) => {
+  let s = "";
+  for (const b of new Uint8Array(bytes)) s += String.fromCharCode(b);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+};
+
+/** The code the app accepts: "sokki-" + payload + "." + Ed25519 signature over the payload text. */
+export async function sign(jwk, payload) {
+  const key = await crypto.subtle.importKey("jwk", jwk, { name: "Ed25519" }, false, ["sign"]);
+  const p = b64url(new TextEncoder().encode(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign({ name: "Ed25519" }, key, new TextEncoder().encode(p));
+  return `sokki-${p}.${b64url(sig)}`;
+}
+
+/** The tier a transaction bought, or null when it isn't a paid supporter purchase. */
+export function tierOf(txn, prices) {
+  if (!txn || !PAID.has(txn.status)) return null;
+  let best = -1;
+  for (const item of txn.items || []) {
+    const t = TIERS.indexOf(prices[item?.price?.id]);
+    if (t > best) best = t;
+  }
+  return best < 0 ? null : TIERS[best];
+}
+
+/** The request's transaction, looked up at Paddle: {txn, data, tier} or {error: Response}. */
+async function paidTransaction(req, env) {
+  if (req.method !== "POST") return { error: json({ error: "method" }, 405) };
+  if (!env.PADDLE_API_KEY || !env.SUPPORTER_SIGNING_JWK || !env.PADDLE_PRICES) {
+    return { error: json({ error: "not_live" }, 503) };
+  }
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return { error: json({ error: "bad_request" }, 400) };
+  }
+  const txn = String(body?.txn || "").trim();
+  if (!TXN.test(txn)) return { error: json({ error: "bad_id" }, 400) };
+
+  const api = env.PADDLE_ENV === "live" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
+  const res = await fetch(`${api}/transactions/${txn}`, {
+    headers: { authorization: `Bearer ${env.PADDLE_API_KEY}`, "paddle-version": "1" },
+  });
+  if (res.status === 404) return { error: json({ error: "unknown" }, 404) };
+  if (!res.ok) {
+    console.log("paddle", res.status, await res.text().catch(() => ""));
+    return { error: json({ error: "paddle" }, 502) };
+  }
+  const data = (await res.json()).data;
+  const tier = tierOf(data, JSON.parse(env.PADDLE_PRICES));
+  if (!tier) {
+    // Paid a moment ago but not processed yet: the page tries again.
+    const pending = data && ["ready", "billed", "draft"].includes(data.status);
+    return { error: json({ error: pending ? "pending" : "not_paid" }, pending ? 409 : 402) };
+  }
+  return { txn, data, tier, body };
+}
+
+export async function claim(req, env) {
+  const t = await paidTransaction(req, env);
+  if (t.error) return t.error;
+  const at = String(t.data.billed_at || t.data.created_at || new Date().toISOString()).slice(0, 10);
+  const code = await sign(JSON.parse(env.SUPPORTER_SIGNING_JWK), { v: 1, via: "paddle", at, tier: t.tier });
+  return json({ code, tier: t.tier });
+}
+
+const GITHUB_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;
+
+export async function perks(req, env) {
+  const t = await paidTransaction(req, env);
+  if (t.error) return t.error;
+  const github = String(t.body.github || "").trim().replace(/^@/, "");
+  const credit = String(t.body.credit || "").trim().slice(0, 60);
+  if (github && (t.tier === "supporter" || !GITHUB_NAME.test(github))) {
+    return json({ error: "bad_github" }, 400);
+  }
+  if (credit && t.tier !== "patron") return json({ error: "bad_credit" }, 400);
+  if (!github && !credit) return json({ error: "empty" }, 400);
+
+  const key = `perk:${t.txn}`;
+  const old = JSON.parse((await env.SALTS.get(key)) || "{}");
+  const perk = { ...old, tier: t.tier, at: new Date().toISOString().slice(0, 10) };
+  if (github) perk.github = github;
+  if (credit) perk.credit = credit;
+
+  let invited = false;
+  if (github && env.GITHUB_INVITE_TOKEN && env.SUPPORTERS_REPO) {
+    const r = await fetch(`https://api.github.com/repos/${env.SUPPORTERS_REPO}/collaborators/${github}`, {
+      method: "PUT",
+      headers: {
+        authorization: `Bearer ${env.GITHUB_INVITE_TOKEN}`,
+        accept: "application/vnd.github+json",
+        "user-agent": "sokki-website",
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({ permission: "triage" }),
+    });
+    invited = r.status === 201 || r.status === 204;
+    if (r.status === 404) return json({ error: "no_such_github" }, 400);
+    if (!invited) console.log("github invite", r.status, await r.text().catch(() => ""));
+  }
+  perk.invited = invited || !!old.invited;
+  await env.SALTS.put(key, JSON.stringify(perk));
+  return json({ invited: perk.invited, tier: t.tier });
+}

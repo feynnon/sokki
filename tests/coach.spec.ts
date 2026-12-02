@@ -34,7 +34,10 @@ test("the Coach lists patterns and strengths with quoted moments", async ({
   await expect(page.locator("[data-coach-few]")).toContainText(
     "Noch zu wenig gesehen",
   );
-  // The first pattern is open: three moments, the other way, one tip.
+  // The profile is open first (coach-profile.spec.ts); a pattern shows
+  // three moments, the other way, one tip.
+  await expect(page.locator("[data-coach-profile]")).toBeVisible();
+  await page.locator("[data-coach-pattern='takes_task']").click();
   const detail = page.locator("[data-coach-detail='takes_task']");
   await expect(detail.getByRole("heading", { level: 2 })).toHaveText(
     "Du nimmst Aufgaben an dich",
@@ -74,6 +77,7 @@ test("the Coach lists patterns and strengths with quoted moments", async ({
 
 test("“Trifft nicht zu” hides a moment for good", async ({ page }) => {
   await open(page, de);
+  await page.locator("[data-coach-pattern='takes_task']").click();
   const detail = page.locator("[data-coach-detail='takes_task']");
   const moment = detail.locator("[data-coach-moment='m3@748000']");
   await expect(moment).toBeVisible();

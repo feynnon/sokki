@@ -25,10 +25,13 @@ fn evals() -> PathBuf {
 #[ignore = "needs $SOKKI_EVALS/memory-search-de"]
 fn recall_by_mode() {
     let set = evals().join("memory-search-de");
-    let corpus: Vec<Value> =
-        serde_json::from_str(&std::fs::read_to_string(set.join("data/corpus.json")).expect("corpus.json")).unwrap();
+    let corpus: Vec<Value> = serde_json::from_str(
+        &std::fs::read_to_string(set.join("data/corpus.json")).expect("corpus.json"),
+    )
+    .unwrap();
     let questions: Vec<Value> =
-        serde_json::from_str(&std::fs::read_to_string(set.join("data/questions.json")).unwrap()).unwrap();
+        serde_json::from_str(&std::fs::read_to_string(set.join("data/questions.json")).unwrap())
+            .unwrap();
 
     let root = std::env::temp_dir().join(format!("sokki-recall-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&root);
@@ -38,6 +41,7 @@ fn recall_by_mode() {
         history_db: None,
         user_name: "Ich".into(),
         voice_profiles: None,
+        tag_rules: Default::default(),
     };
     std::fs::create_dir_all(root.join("notes")).unwrap();
     std::fs::create_dir_all(&paths.meetings_dir).unwrap();
@@ -55,7 +59,11 @@ fn recall_by_mode() {
                     // One turn every 10 s, so turn i is at i*10 s.
                     start_s: i as f64 * 10.0,
                     end_s: i as f64 * 10.0 + 9.0,
-                    track: if speaker == "Ich" { TrackKind::Mic } else { TrackKind::System },
+                    track: if speaker == "Ich" {
+                        TrackKind::Mic
+                    } else {
+                        TrackKind::System
+                    },
                     speaker: speaker.into(),
                     text: t["text"].as_str().unwrap().into(),
                 }
@@ -77,7 +85,11 @@ fn recall_by_mode() {
         records.push(json!({"id": id, "started_at": m["started_at"], "duration_s": 60.0,
             "status": {"kind": "done"}, "source_app": m["app"], "note_path": path.to_string_lossy()}));
     }
-    std::fs::write(paths.meetings_dir.join("index.json"), serde_json::to_string(&records).unwrap()).unwrap();
+    std::fs::write(
+        paths.meetings_dir.join("index.json"),
+        serde_json::to_string(&records).unwrap(),
+    )
+    .unwrap();
     let ix = Index::open(&paths.index).unwrap();
     let r = sync(&ix, &paths).unwrap();
     assert!(r.errors.is_empty(), "{:?}", r.errors);
@@ -124,7 +136,11 @@ fn recall_by_mode() {
                     kind: None,
                     section: Some("transcript".into()),
                     mode,
-                    list: ListOpts { n: 10, max_tokens: 100_000, ..Default::default() },
+                    list: ListOpts {
+                        n: 10,
+                        max_tokens: 100_000,
+                        ..Default::default()
+                    },
                 },
             )
             .unwrap();
@@ -135,7 +151,11 @@ fn recall_by_mode() {
                 .map(|r| r["cite"].as_str().unwrap())
                 .collect();
             let rank = cites.iter().position(|c| expect.iter().any(|e| e == c));
-            let e = table.entry(mode.as_str()).or_default().entry(cat.clone()).or_default();
+            let e = table
+                .entry(mode.as_str())
+                .or_default()
+                .entry(cat.clone())
+                .or_default();
             e.0 += 1;
             e.1 += (rank == Some(0)) as usize;
             e.2 += rank.is_some_and(|r| r < 5) as usize;
@@ -146,10 +166,16 @@ fn recall_by_mode() {
     }
 
     let mut out = json!({"set": "memory-search-de", "questions": questions.len(), "modes": {}, "per_question": per_question});
-    println!("\nrecall on memory-search-de ({} questions, {} meetings)", questions.len(), corpus.len());
+    println!(
+        "\nrecall on memory-search-de ({} questions, {} meetings)",
+        questions.len(),
+        corpus.len()
+    );
     for mode in modes {
         let cats = &table[mode.as_str()];
-        let total = cats.values().fold((0, 0, 0, 0.0), |a, c| (a.0 + c.0, a.1 + c.1, a.2 + c.2, a.3 + c.3));
+        let total = cats.values().fold((0, 0, 0, 0.0), |a, c| {
+            (a.0 + c.0, a.1 + c.1, a.2 + c.2, a.3 + c.3)
+        });
         println!(
             "{:8} recall@1 {:.2}  recall@5 {:.2}  MRR {:.2}",
             mode.as_str(),
@@ -159,7 +185,12 @@ fn recall_by_mode() {
         );
         let mut m = json!({"recall_at_1": total.1 as f64 / total.0 as f64, "recall_at_5": total.2 as f64 / total.0 as f64, "mrr": total.3 / total.0 as f64, "by_category": {}});
         for (cat, c) in cats {
-            println!("    {:15} {:>2} q  recall@5 {:.2}", cat, c.0, c.2 as f64 / c.0 as f64);
+            println!(
+                "    {:15} {:>2} q  recall@5 {:.2}",
+                cat,
+                c.0,
+                c.2 as f64 / c.0 as f64
+            );
             m["by_category"][cat] = json!({"questions": c.0, "recall_at_5": c.2 as f64 / c.0 as f64, "recall_at_1": c.1 as f64 / c.0 as f64});
         }
         out["modes"][mode.as_str()] = m;

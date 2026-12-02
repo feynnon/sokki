@@ -134,6 +134,39 @@ Four full-window versions per key screen (12 full-app mockups total, dark theme,
 - **Screen 2 (Chat-Vorschau, Bestätigung & Rückgängig):** **A (Empfehlung)** Zweigeteilte Prüfkarte (Sicher + Regel vs. Echte Wörter nur im Kontext) mit 1-Klick-Übernahme und Rückgängig; B Meeting-für-Meeting Diff; C Sofort anwenden + Rückgängig-Protokoll; D Zweispaltiger Tabellen-Konfigurator.
 - **Screen 3 (Automatischer Hintergrund-Flow):** **A (Empfehlung)** Zweistufige Karte im Wörterbuch („Automatisch bereinigt“ mit Rückgängig + „Bitte kurz prüfen“ mit 1-Klick); B Reiner Posteingang (nichts automatisch); C Inline-Banner im Meeting + Log; D Wöchentlicher Bericht.
 
+## 9. Built: the guarded swap (Recommendation step 1, 1–2 Dec 2026)
+
+**Task:** stop `apply_custom_words` from corrupting real words (section 1, point 3) without a new feature: guard it with the DE/EN lexicon, exclude ordinary or inflected entries as targets, add a token length-ratio guard, keep the name fixes. Check where it runs.
+
+**Where it runs:** dictation and meetings alike. Both go through `post_process_transcription_text` (`managers/transcription.rs`): dictation via `transcribe_recording`, meetings via `transcribe_in_chunks` and the word-timed `Polisher` (`managers/transcription/job.rs`). One fix covers both.
+
+**What changed (`audio_toolkit/text.rs`, `word_lists.rs`):**
+
+- A heard word (or every word of an n-gram) that the DE/EN word lists (`crates/sokki-typos/data`, 370k entries) know is never replaced. Two exceptions: only its spelling changes (same letters), or a name of several words where one word is already right and the others sound alike by Soundex ("Cloud Code" → "Claude Code", not "Claude kann").
+- No swap target: an entry all in lower case, an entry whose words are all ordinary dictionary words (spelled lower case there), and an unknown entry that is a known word plus an ending (`-s -es -n -en -e -er -in -innen -t -et`). 16 of the 31 swap words in this corpus stayed targets.
+- Length ratio: a heard key must be 0.65–1.5× the target's length.
+- Kölner Phonetik as a second phonetic match, for single heard words only (Soundex keeps the first letter, so K/C never matched). Across n-grams it only added wrong swaps (harness: +4 wrong, +0 right), so it is off there.
+- The word lists load once in the background at start (163 ms, under 50 MB peak for the whole test process). Until then, or if they can't be read, the fuzzy swap is skipped; exact `heard_as` pairs still apply.
+
+**Results, 50 real meetings, same ground truth (63 variants, 227 occurrences):**
+
+| Measurement | Before | After |
+|---|---:|---:|
+| Research token harness (`eval_part1_local.py` + `eval_guard.py`): wrong swaps (variants / occurrences) | 244 / 595 | **8 / 8** |
+| … right fixes (variants / occurrences) | 18 / 68 | 18 / **82** |
+| … precision (occurrences) | 10.3 % | **91.1 %** |
+| Replay of the real Rust function over all transcript, summary and title lines (`replay`, `replay_score.py`): wrong swaps (variants / occurrences) | 198 / 413 | **6 / 7** |
+| … right fixes (variants / occurrences) | 17 / 64 | 16 / **75** |
+| … Tier A (non-dictionary) right fixes (variants / occurrences) | 13 / 28 | **15 / 43** |
+| … precision (occurrences) | 13.4 % | **91.5 %** |
+
+- The replay runs on the stored notes, which already went through the old swap, so its "before" is lower than the token harness's.
+- Fixes lost on purpose: two real-word mishearings (Tier B forms, 3 places), one compound brand form whose entry is all ordinary words (1 place), one two-word form with no word right (1 place). Tier B forms are real words and belong to the reviewed tiers of Approaches 2–4, never to a blind swap.
+- The 7 remaining wrong swaps: unknown inflected or slang forms near a 6-letter name (4), a plural of a brand (1), a three-word span ending in a short name (2 places).
+- Run time of the swap on all 50 meetings: well under a second either way; loading the word lists takes 163 ms once, off the main thread.
+
+**Sources:** vault `reports/Sokki eval data/vocabulary-fixes/guard-2026-12-02/` (`eval_guard.py`, `replay_score.py`, the replay crate, results JSON; no transcript text here). Unit tests in `text.rs` use made-up words.
+
 ## Sources
 
 1. Own measurements on read-only copy of 50 real meetings (1 Dec 2026), scripts and raw JSON in vault `reports/Sokki eval data/vocabulary-fixes/` (`eval_part1_local.py`, `eval_part2_llm.py`, `eval_part3_fulltext.py`).

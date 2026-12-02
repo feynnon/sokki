@@ -4,31 +4,46 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sponsor Sokki</title>
-<meta name="description" content="Sokki is free, with no limits. Grant it a few tokens on Ko-fi or GitHub Sponsors.">
+<meta name="description" content="Sokki is free, with no limits. Support it once with €15, €29 or €59: card, PayPal, Apple Pay or Google Pay.">
 <link rel="canonical" href="https://sokki.org/sponsor/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <style>
 .sponsor { padding-top: 96px; }
 .sponsor .mark { display: block; margin: 0 auto 28px; }
-.ways { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 40px; text-align: left; }
-.way { display: flex; flex-direction: column; gap: 14px; padding: 22px; }
-.way p { margin: 0; font-size: 14px; color: var(--ink-2); }
-.way .btn { justify-content: center; }
-/* Going live is one line: list the accounts that exist in <body data-live>,
-   e.g. data-live="kofi github". Each button shows once its account is listed;
-   the "opens soon" line shows while none is. */
-.way { display: none; }
-[data-live~="kofi"] .way.kofi, [data-live~="github"] .way.github { display: flex; }
-[data-live~="kofi"] .soon, [data-live~="github"] .soon { display: none; }
-[data-live~="kofi"]:not([data-live~="github"]) .ways,
-[data-live~="github"]:not([data-live~="kofi"]) .ways { grid-template-columns: 1fr; max-width: 360px; margin-inline: auto; }
-@media (max-width: 700px) { .ways { grid-template-columns: 1fr; } }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; text-align: left; }
+.tier { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.tier.pick { border-color: var(--accent); }
+.tier .name { margin: 0; font-weight: 600; }
+.tier .price { margin: 0; font: 700 34px var(--display); letter-spacing: -0.03em; }
+.tier ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; flex: 1; }
+.tier li { margin: 4px 0; }
+.tier .btn { justify-content: center; }
+.tier .tag { margin: 0; font-size: 12px; font-weight: 600; color: var(--accent); }
+.how { margin-top: 18px; }
+.done, .restore { margin-top: 32px; padding: 22px; text-align: left; }
+.done h2 { margin: 0 0 8px; font-size: 20px; }
+.done p, .restore p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.code { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+.act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.restore input, .perks input { flex: 1 1 260px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 14px ui-monospace, Menlo, monospace; }
+.msg { min-height: 1.4em; }
+/* Live once Paddle's client token is in <body data-paddle-token>; until then the
+   "opens soon" text shows. */
+.tiers, .how, .restore-link { display: none; }
+body[data-paddle-token^="live_"] .tiers, body[data-paddle-token^="test_"] .tiers { display: grid; }
+body[data-paddle-token^="live_"] .how, body[data-paddle-token^="test_"] .how,
+body[data-paddle-token^="live_"] .restore-link, body[data-paddle-token^="test_"] .restore-link { display: block; }
+body[data-paddle-token^="live_"] .soon, body[data-paddle-token^="test_"] .soon { display: none; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { .tiers { grid-template-columns: 1fr; } body[data-paddle-token] .tiers { grid-template-columns: 1fr; } }
 </style>
 </head>
-<!-- Links go through the counter (website-counter/): /kofi -> ko-fi.com/sokkiapp,
-     /sponsor/github -> github.com/sponsors/feynnon. ?s= tags the button. -->
-<body data-live="">
+<!-- Supporter licences (Robin, 2026-12-02), sold by Paddle. Going live: put
+     Paddle's client-side token (live_… or test_… for the sandbox) and the three
+     price ids into the body's data attributes. After a paid checkout the page
+     asks the Worker (website-counter/src/supporter.js) for the supporter code. -->
+<body data-paddle-token="" data-paddle-prices='{"supporter":"","community":"","patron":""}'>
 <header class="wrap nav">
 <a href="/" class="brand" aria-label="Sokki home">
 <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
@@ -38,22 +53,56 @@ Sokki</a>
 
 <main class="wrap narrow center sponsor">
 <svg class="mark" width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
-<h1 class="display">Grant Sokki a few tokens.</h1>
-<p class="lead">Sokki is free, with no limits, and stays that way. It runs on your Mac, so there are no servers to pay for. I build it with AI, and the AI runs on tokens. If Sokki saves you time, grant me a few to keep building.</p>
+<h1 class="display">Support Sokki.</h1>
+<p class="lead">Sokki is free, with no limits, and stays that way. It runs on your Mac, so there are no servers to pay for. I build it with AI, and the AI runs on tokens. If Sokki saves you time, support it once and keep it growing.</p>
 
-<div class="ways">
-<div class="way card kofi">
-<a class="btn primary" href="/kofi?s=sponsor-page">Donate on Ko-fi</a>
-<p>No account needed. Once or monthly, by card, Apple Pay or PayPal.</p>
+<div class="tiers">
+<div class="tier card">
+<p class="name">Supporter</p>
+<p class="price">€15</p>
+<ul><li>Switch off the Sokki line under your meeting summaries</li><li>Sokki never asks you again</li></ul>
+<button class="btn" data-tier="supporter">Choose €15</button>
 </div>
-<div class="way card github">
-<a class="btn" href="/sponsor/github?s=sponsor-page">Sponsor on GitHub</a>
-<p>For developers and companies with a GitHub account.</p>
+<div class="tier card pick">
+<p class="tag">Most pick this</p>
+<p class="name">Community</p>
+<p class="price">€29</p>
+<ul><li>Everything in Supporter</li><li>The supporters' space on GitHub</li><li>Early builds</li><li>A vote on what comes next</li></ul>
+<button class="btn primary" data-tier="community">Choose €29</button>
 </div>
+<div class="tier card">
+<p class="name">Patron</p>
+<p class="price">€59</p>
+<ul><li>Everything in Community</li><li>Your name in Sokki's credits</li></ul>
+<button class="btn" data-tier="patron">Choose €59</button>
+</div>
+</div>
+<p class="caption how">Once, no subscription, no account. Card, PayPal, Apple Pay or Google Pay. Paddle sells it for me and sends the receipt; VAT is included. 14 days to change your mind. <a href="/terms/">Terms</a></p>
+
+<div class="done card" hidden>
+<h2>Thank you!</h2>
+<p class="msg">Getting your supporter code…</p>
+<code class="code" hidden></code>
+<div class="act" hidden><button class="btn primary copy">Copy code</button></div>
+<p class="where" hidden>In Sokki: Notes › Sokki line › Enter code, then paste it. Keep it: the order ID in Paddle's receipt mail gets it back.</p>
+<div class="perks" hidden>
+<p>Your GitHub name, for the supporters' space (an invite arrives from GitHub):</p>
+<div class="act"><input class="github" placeholder="GitHub name" autocomplete="off" spellcheck="false" aria-label="GitHub name"></div>
+<div class="credit-row" hidden><p style="margin-top:12px">Your name as it should appear in Sokki's credits:</p>
+<div class="act"><input class="credit" placeholder="Name" maxlength="60" aria-label="Name for the credits"></div></div>
+<div class="act"><button class="btn send-perks">Send</button></div>
+<p class="perks-msg msg"></p>
+</div>
+</div>
+
+<p class="caption restore-link"><a href="#restore" class="open-restore">Lost your code?</a></p>
+<div class="restore card" id="restore" hidden>
+<p>Enter the order ID from Paddle's receipt mail (it starts with “txn_”).</p>
+<div class="act"><input class="txn" placeholder="txn_…" autocomplete="off" spellcheck="false" aria-label="Order ID"><button class="btn get">Get my code</button></div>
 </div>
 
 <div class="soon">
-<p>Donating opens in a few days. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
+<p>Supporting opens in a few days. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
 <div class="buttons" style="margin-top: 24px">
 <a class="btn primary" href="/github?s=sponsor-page">Star Sokki on GitHub</a>
 </div>
@@ -64,8 +113,10 @@ Sokki</a>
 <footer class="footer">
 <div class="wrap">
 <span>Sokki (速記): Japanese for shorthand. Built on <a href="https://github.com/cjpais/Handy">Handy</a>.</span>
-<nav aria-label="Footer"><a href="/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
+<nav aria-label="Footer"><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
 </div>
 </footer>
+<script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+<script src="/sponsor/sponsor.js"></script>
 </body>
 </html>

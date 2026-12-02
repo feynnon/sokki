@@ -2143,6 +2143,51 @@ async personMailOptOut(name: string) : Promise<boolean> {
     return await TAURI_INVOKE("person_mail_opt_out", { name });
 },
 /**
+ * A person's tags (automatic, their own, their domain's).
+ */
+async personTags(name: string) : Promise<PersonTagInfo[]> {
+    return await TAURI_INVOKE("person_tags", { name });
+},
+/**
+ * Every tag in use, most used first.
+ */
+async knownTags() : Promise<KnownTag[]> {
+    return await TAURI_INVOKE("known_tags");
+},
+/**
+ * Sets the tags the user gave a person; asks about their domain for a new one.
+ */
+async setPersonTags(name: string, tags: string[]) : Promise<Result<TagChange, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_person_tags", { name, tags }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The answer to "`tag` for everyone @`domain`?".
+ */
+async answerDomainTag(domain: string, tag: string, yes: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("answer_domain_tag", { domain, tag, yes }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a tag off a whole domain.
+ */
+async removeDomainTag(domain: string, tag: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_domain_tag", { domain, tag }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Sets whether `name` is opted out of receiving meeting summaries by mail.
  */
 async setPersonMailOptOut(name: string, noMail: boolean) : Promise<Result<null, string>> {
@@ -2259,6 +2304,29 @@ async coachFeedback(meetingId: string, atMs: number, code: string, feedback: str
  */
 async coachBackfill() : Promise<CoachProgress> {
     return await TAURI_INVOKE("coach_backfill");
+},
+/**
+ * The person's profile. Starts the weekly one in the background when it
+ * is due; never waits for it.
+ */
+async coachProfile() : Promise<Result<CoachProfilePage, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("coach_profile") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Neu schreiben": writes a new profile in the background; returns at once.
+ */
+async coachProfileRewrite() : Promise<Result<CoachProfilePage, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("coach_profile_rewrite") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 async deleteVoiceProfile(name: string) : Promise<Result<null, string>> {
     try {
@@ -2646,6 +2714,47 @@ theirs: CoachPattern[] }
  */
 export type CoachProgress = { running: boolean; done: number; total: number }
 /**
+ * "Profil · Du" on the Coach page.
+ */
+export type CoachProfilePage = { profile: CoachProfileView | null; 
+/**
+ * A profile is being written now.
+ */
+running: boolean; 
+/**
+ * The coach is on and the language model ready, so one can be written.
+ */
+can_write: boolean; 
+/**
+ * Why the last one couldn't be written, until one is.
+ */
+error: string | null; 
+/**
+ * When the next one is written on its own (Unix ms).
+ */
+next_ms: number | null; 
+/**
+ * Who reads the meetings for it, as on the page's privacy line.
+ */
+sends_to: string | null }
+/**
+ * The person's newest profile, as the page shows it.
+ */
+export type CoachProfileView = { 
+/**
+ * The fragment, cleaned when it was written; the page cleans it again
+ * and shows it without JavaScript.
+ */
+html: string; created_ms: number; model: string; meetings: number; 
+/**
+ * The oldest and newest meeting it read (Unix ms).
+ */
+from_ms: number | null; to_ms: number | null; cites_kept: number; 
+/**
+ * Quotes the model gave that aren't in the transcript (shown struck).
+ */
+cites_unverified: number }
+/**
  * The container-level `serde(default)` (backed by the `Default` impl below)
  * guarantees every field — including ones added in the future — falls back to
  * its `get_default_settings()` value when missing from a stored settings
@@ -2995,7 +3104,9 @@ heard: string;
  */
 word: string; 
 /**
- * "hear_test" (Sokki spoke it to itself) or "correction" (the user
+ * "hear_test" (Sokki spoke a learned word to itself), "dictionary" (the
+ * same for a Wörterbuch word, also those the word judge added) or
+ * "correction" (the user
  * fixed a dictation).
  */
 source: string }
@@ -3390,6 +3501,15 @@ summary_enabled: boolean;
  */
 coach_enabled: boolean; 
 /**
+ * The prompt of the coach's weekly profile ("Profil · Du"): what the
+ * summary's language model writes about the person from their last 20
+ * meetings, as free HTML. Empty: Sokki's own prompt
+ * (`sokki_engine::profile::DEFAULT_PROMPT`: short version, three things
+ * for this week, Big Five, Gottman, vocabulary, MBTI/DISC/Enneagram for
+ * fun). The app adds the meetings and the vocabulary numbers after it.
+ */
+coach_profile_prompt?: string; 
+/**
  * End every summary (note, app, phone, copy) with the Sokki line
  * ("Summarized by AI. Local, free, open source. Dictation app and
  * meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
@@ -3565,7 +3685,22 @@ google_calendars: string[];
  * (`meeting_mail::calendar::own_events`). Reminders and the meeting's
  * guests come only from these.
  */
-own_calendars: string[] }
+own_calendars: string[]; 
+/**
+ * Extra email domains treated as `internal` when classifying meeting
+ * participants (in addition to non-freemail domains derived from
+ * connected mail/calendar accounts).
+ */
+internal_domains?: string[]; 
+/**
+ * Tags set on whole email domains ("everyone @acme.com is a
+ * customer"): domain -> tags. Asked once when a person gets a tag.
+ */
+domain_tags?: Partial<{ [key in string]: string[] }>; 
+/**
+ * "<domain> <tag>" pairs the user said no to; Sokki doesn't ask again.
+ */
+domain_tags_declined?: string[] }
 /**
  * Where a meeting is in its life.
  */
@@ -3688,7 +3823,43 @@ remembered: boolean;
 /**
  * When true, Sokki never sends meeting summaries by mail to this person.
  */
-no_mail: boolean; suggestion: VoiceSuggestion | null; lines: VoiceLine[] }
+no_mail: boolean; suggestion: VoiceSuggestion | null; lines: VoiceLine[]; 
+/**
+ * The person's tags: automatic, their own, and their domain's.
+ */
+tags: PersonTagInfo[] }
+/**
+ * One tag of a person.
+ */
+export type PersonTagInfo = { tag: string; 
+/**
+ * "auto" (`internal`/`external` from the domain), "manual" or "domain".
+ */
+source: string; 
+/**
+ * The email domain behind an "auto" or "domain" tag.
+ */
+domain: string | null }
+/**
+ * A tag in use, for suggestions and the filter.
+ */
+export type KnownTag = { tag: string; 
+/**
+ * How many known people have it.
+ */
+people: number }
+/**
+ * "`tag` for everyone @`domain`?", asked after a person got a tag.
+ */
+export type DomainAsk = { domain: string; tag: string; 
+/**
+ * Other known people with an address there.
+ */
+others: string[] }
+/**
+ * A person's tags after a change, and the domain question if any.
+ */
+export type TagChange = { tags: PersonTagInfo[]; ask: DomainAsk | null }
 /**
  * Something a voice said, to recognise it by.
  */

@@ -123,7 +123,7 @@ const SUPPORT_URL = "https://sokki.org/sponsor/?s=line";
 
 /**
  * The Sokki line under every summary, shown as it will read. On for
- * everyone; only a supporter (at least €20 paid, proven by a code) gets a
+ * everyone; only a supporter (a supporter licence from €15, proven by a code) gets a
  * switch. Processing checks the stored code itself, so this only shows it.
  */
 const SokkiLine: React.FC<{

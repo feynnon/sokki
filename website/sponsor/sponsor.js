@@ -1,0 +1,133 @@
+// sokki.org/sponsor/: buy a supporter licence through Paddle's overlay
+// checkout, then fetch the supporter code from the Worker
+// (website-counter/src/supporter.js). Config lives in <body data-…>.
+(() => {
+  const body = document.body;
+  const token = body.dataset.paddleToken || "";
+  if (!token || !window.Paddle) return;
+  let prices = {};
+  try {
+    prices = JSON.parse(body.dataset.paddlePrices || "{}");
+  } catch {}
+
+  const done = document.querySelector(".done");
+  const msg = done.querySelector(".msg");
+  const code = done.querySelector(".code");
+  const row = done.querySelector(".act");
+  const where = done.querySelector(".where");
+  const perks = done.querySelector(".perks");
+  let lastTxn = "";
+
+  const say = (text) => {
+    msg.hidden = false;
+    msg.textContent = text;
+  };
+
+  // The transaction may still be processing for a few seconds after paying.
+  async function fetchCode(txn) {
+    done.hidden = false;
+    code.hidden = row.hidden = where.hidden = perks.hidden = true;
+    say("Getting your supporter code…");
+    done.scrollIntoView({ behavior: "smooth", block: "center" });
+    for (let i = 0; i < 10; i++) {
+      let r;
+      try {
+        r = await fetch("/api/supporter/claim", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ txn }),
+        });
+      } catch {
+        r = null;
+      }
+      if (r && r.ok) {
+        const d = await r.json();
+        code.textContent = d.code;
+        code.hidden = row.hidden = where.hidden = false;
+        lastTxn = txn;
+        perks.hidden = d.tier === "supporter";
+        perks.querySelector(".credit-row").hidden = d.tier !== "patron";
+        say("Here is your supporter code:");
+        return;
+      }
+      const err = r ? (await r.json().catch(() => ({}))).error : "network";
+      if (err !== "pending" && err !== "network" && err !== "paddle") {
+        say(
+          err === "unknown" || err === "bad_id"
+            ? "This order ID isn't known. Copy it from Paddle's receipt mail, starting with “txn_”."
+            : "This order isn't paid (yet). If it is, write to hello@sokki.org with the order ID.",
+        );
+        return;
+      }
+      await new Promise((ok) => setTimeout(ok, 2000));
+    }
+    say(`Paddle is still processing the payment. Try again in a minute below, with this order ID: ${txn}`);
+  }
+
+  if (token.startsWith("test_")) Paddle.Environment.set("sandbox");
+  Paddle.Initialize({
+    token,
+    eventCallback(e) {
+      if (e.name === "checkout.completed" && e.data && e.data.transaction_id) {
+        Paddle.Checkout.close();
+        fetchCode(e.data.transaction_id);
+      }
+    },
+  });
+
+  document.querySelectorAll("[data-tier]").forEach((b) => {
+    const priceId = prices[b.dataset.tier];
+    if (!priceId) {
+      b.disabled = true;
+      return;
+    }
+    b.addEventListener("click", () =>
+      Paddle.Checkout.open({
+        items: [{ priceId, quantity: 1 }],
+        settings: { displayMode: "overlay", theme: "dark", locale: navigator.language.slice(0, 2) },
+      }),
+    );
+  });
+
+  row.querySelector(".copy").addEventListener("click", async (e) => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      e.target.textContent = "Copied";
+      setTimeout(() => (e.target.textContent = "Copy code"), 1600);
+    } catch {}
+  });
+
+  perks.querySelector(".send-perks").addEventListener("click", async () => {
+    const out = perks.querySelector(".perks-msg");
+    const github = perks.querySelector(".github").value.trim();
+    const credit = perks.querySelector(".credit").value.trim();
+    if (!github && !credit) return;
+    out.textContent = "Sending…";
+    const r = await fetch("/api/supporter/perks", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ txn: lastTxn, github, credit }),
+    }).catch(() => null);
+    const d = r ? await r.json().catch(() => ({})) : {};
+    out.textContent = r && r.ok
+      ? !github
+        ? "Got it, thank you!"
+        : d.invited
+          ? "Done. GitHub sends you the invite by mail."
+          : "Got it. I'll send the invite within a day."
+      : d.error === "no_such_github" || d.error === "bad_github"
+        ? "That GitHub name doesn't exist. Check the spelling."
+        : "That didn't work. Write to hello@sokki.org with your order ID.";
+  });
+
+  const restore = document.querySelector(".restore");
+  document.querySelector(".open-restore").addEventListener("click", (e) => {
+    e.preventDefault();
+    restore.hidden = false;
+    restore.querySelector(".txn").focus();
+  });
+  restore.querySelector(".get").addEventListener("click", () => {
+    const txn = restore.querySelector(".txn").value.trim();
+    if (txn) fetchCode(txn);
+  });
+})();

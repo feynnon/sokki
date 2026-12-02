@@ -258,7 +258,7 @@ pub fn verify(
 }
 
 /// Where in the turn the quote starts, if it is there word for word.
-fn quote_at(turn: &Turn, quote: &str) -> Option<i64> {
+pub(crate) fn quote_at(turn: &Turn, quote: &str) -> Option<i64> {
     let q = normalize(quote);
     if q.is_empty() || !normalize(&turn.text()).contains(&q) {
         return None;

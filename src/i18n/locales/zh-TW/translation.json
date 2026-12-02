@@ -1188,7 +1188,7 @@
       "slackFailed": "無法連結：{{error}}",
       "footer": "頁尾",
       "footerDescription": "顯示在每份摘要下方：",
-      "footerSupporters": "支持 20 € 以上即可關閉。",
+      "footerSupporters": "支持 15 € 以上即可關閉。",
       "supporterEnter": "輸入代碼",
       "supporterCodeInvalid": "此代碼不符。請從「sokki-」開始完整複製。",
       "supporterThanks": "感謝你的支持。",
@@ -1857,7 +1857,32 @@
     "itsYou": "你",
     "create": "新增",
     "mailSummaries": "透過郵件接收會議摘要",
-    "noMailOptOut": "不接收筆記（已停用）"
+    "noMailOptOut": "不接收筆記（已停用）",
+    "tags": {
+      "label": "標籤",
+      "add": "+ 標籤",
+      "placeholder": "標籤",
+      "internal": "內部",
+      "external": "外部",
+      "autoTitle": "Sokki 依電子郵件地址判斷。點按以切換。",
+      "autoHintInternal": "「內部」由 Sokki 設定：{{domain}} 是你的網域之一。點按以切換。",
+      "autoHintExternal": "「外部」由 Sokki 設定：{{domain}} 不是你的網域。點按以切換。",
+      "remove": "移除 {{tag}}",
+      "removeDomain": "為所有 @{{domain}} 移除 {{tag}}",
+      "people_one": "1 人",
+      "people_other": "{{count}} 人",
+      "create": "新增「{{tag}}」",
+      "filter": "依標籤篩選",
+      "filterAll": "全部",
+      "askLabel": "套用到整個網域？",
+      "askTag": "為 @{{domain}} 的所有人加上「{{tag}}」？",
+      "askInternal": "將 @{{domain}} 加入你的網域？",
+      "askOthers": "{{names}} 以及之後加入的所有人。可在「說話者」中修改。",
+      "askNew": "也包括之後加入的所有人。可在「說話者」中修改。",
+      "askInternalWhy": "這樣來自那裡的所有人都是內部，新來的也是。",
+      "yesAll": "是，全部 @{{domain}}",
+      "noOnly": "否，只有 {{name}}"
+    }
   },
   "search": {
     "title": "搜尋",
@@ -2034,6 +2059,29 @@
         "short": "修復嘗試",
         "tip": "繼續保持：恰當時候的一句「你說得對」或一聲笑，對整場對話都有幫助。"
       }
+    },
+    "evidence": "依據",
+    "profile": {
+      "title": "側寫",
+      "sub_one": "{{date}} · 來自 {{count}} 場會議",
+      "sub_other": "{{date}} · 來自 {{count}} 場會議",
+      "none": "尚未產生",
+      "writing": "正在撰寫 …",
+      "writingLong": "正在撰寫，需要幾分鐘；你可以繼續工作。",
+      "heading": "你的側寫",
+      "meta_one": "來自 {{count}} 場會議，{{range}} · {{model}} · {{date}}",
+      "meta_other": "來自 {{count}} 場會議，{{range}} · {{model}} · {{date}}",
+      "rewrite": "重新撰寫",
+      "write": "撰寫側寫",
+      "empty": "每週一次，你的語言模型會閱讀你最近 20 場會議，寫下你給人的印象：簡述、本週可嘗試的三件事、五大人格、高特曼和你的詞彙。每項說法都附有可查核的引文。",
+      "cannot": "側寫需要開啟教練，並有用於摘要的語言模型。",
+      "error": "無法撰寫：{{error}}",
+      "unverified_one": "有 {{count}} 則引文不在逐字稿中，已加刪除線。",
+      "unverified_other": "有 {{count}} 則引文不在逐字稿中，已加刪除線。",
+      "unverifiedTitle": "在逐字稿中找不到",
+      "next": "下一份側寫：{{date}}",
+      "privacy": "只有你看得到，保存在這台 Mac 上。由你的語言模型根據逐字稿撰寫，不使用聲音。每則引文都經過查核。",
+      "privacyCloud": "只有你看得到。和摘要一樣，{{provider}} 會讀取逐字稿來撰寫；不使用聲音。每則引文都經過查核。"
     }
   }
 }

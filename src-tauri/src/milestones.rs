@@ -260,6 +260,11 @@ pub struct Milestone {
 
 /// The highest milestone reached whose card wasn't closed yet.
 pub fn due(app: &AppHandle) -> Option<Milestone> {
+    // A supporter is never asked again (Robin, 2026-12-02).
+    let code = crate::settings::get_settings(app).meetings.supporter_code;
+    if sokki_engine::supporter::verify(&code).is_some() {
+        return None;
+    }
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let state = load(app);
     pick(hours(&state), &state.shown, state.star_closed)

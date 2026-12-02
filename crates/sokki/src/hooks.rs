@@ -290,6 +290,18 @@ fn host_env(notes: &Path) -> Vec<(String, String)> {
             "SOKKI_NOTES_DIR".to_string(),
             notes.to_string_lossy().into_owned(),
         ),
+        // As the app sets them: this `sokki` (Sokki's own hooks run
+        // "$SOKKI_BIN" workflow …) and whose tasks are the person's.
+        (
+            "SOKKI_BIN".to_string(),
+            std::env::current_exe()
+                .map(|p| p.to_string_lossy().into_owned())
+                .unwrap_or_else(|_| "sokki".to_string()),
+        ),
+        (
+            "SOKKI_USER_NAME".to_string(),
+            std::env::var("SOKKI_USER_NAME").unwrap_or_default(),
+        ),
     ]
 }
 

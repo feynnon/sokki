@@ -8,6 +8,7 @@ pub mod search;
 pub mod transcription;
 pub mod video;
 pub mod voice;
+pub mod workflows;
 
 use crate::settings::{
     get_settings, update_checks_forced_disabled, write_settings, AppSettings, LogLevel,

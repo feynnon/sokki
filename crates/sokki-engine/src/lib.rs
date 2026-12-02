@@ -37,6 +37,7 @@ pub mod tracks;
 pub mod vocab;
 pub mod voices;
 pub mod window_context;
+pub mod workflows;
 
 pub use process::{
     provisional_title, run, summarize_note, Deps, Input, NoSpeech, Output, MIN_WORDS, OwnNotes, Settings,

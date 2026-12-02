@@ -11,6 +11,7 @@ mod memory;
 mod paths;
 // Plain files (meeting.json), also read by `sokki hooks` on the Mac.
 mod store;
+mod workflow;
 
 #[cfg(target_os = "macos")]
 mod mac;
@@ -67,6 +68,7 @@ Usage:
   sokki name ID SPEAKER NAME [--forget]      Name a speaker (remembers the voice)
   sokki events                               Stream state and hook events as JSON lines
   sokki hooks list|allow|run|test|log        Your own commands on events (HOOKS.md)
+  sokki workflow tasks|waiting|new           Workflows Sokki runs itself (HOOKS.md, Workflows page)
   sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
   sokki coach profile [--again] [--html]     The coach's profile of you (a new one when due or --again)
 ";
@@ -161,6 +163,9 @@ fn run(words: &[&str]) -> Result<()> {
         ["hooks", ..] => {
             hooks::main(&words[words.iter().position(|w| *w == "hooks").unwrap_or(0) + 1..])
         }
+        ["workflow", ..] => workflow::main(
+            &words[words.iter().position(|w| *w == "workflow").unwrap_or(0) + 1..],
+        ),
         ["events"] => client::events(),
         ["meeting", "record" | "start"] => simple(Request::MeetingRecord),
         ["meeting", "stop"] => simple(Request::MeetingStop),

@@ -1375,6 +1375,147 @@ export async function open(page: Page, s: Scenario) {
         }),
         mail_objections: () => [],
         mail_setup: () => ({ calendar: "allowed", accounts: [], error: null }),
+        // Workflows (commands/workflows.rs): the default on with Claude
+        // Code, three own hooks, two prepared things waiting. Invented.
+        workflows_view: () => {
+          const wf = (w.__wf ??= {
+            tasks: {
+              on: true,
+              agent: "claude",
+              last_status: "ok",
+              last_at: Date.now() - 3600e3,
+            },
+            hooks: [
+              {
+                name: "notes-to-git",
+                on: "meeting.note_ready",
+                cron: null,
+                run: "./notes-to-git.sh",
+                enabled: true,
+                last_status: "ok",
+                last_at: Date.now() - 2 * 3600e3,
+              },
+              {
+                name: "slack-status-on",
+                on: "meeting.started",
+                cron: null,
+                run: "./slack-status.sh in-a-call",
+                enabled: true,
+                last_status: "ok",
+                last_at: Date.now() - 5 * 3600e3,
+              },
+              {
+                name: "weekly-retro",
+                on: "schedule",
+                cron: "0 17 * * fri",
+                run: "./weekly-retro.sh",
+                enabled: true,
+                last_status: null,
+                last_at: null,
+              },
+            ],
+            waiting: [
+              {
+                meeting_id: "m-herbst",
+                meeting_title: "Herbstaktion planen",
+                item_id: "1",
+                kind: "mail",
+                task: "Angebot für 500 Plakate anfragen",
+                title: "Angebotsanfrage an Druckerei Kranich",
+                summary:
+                  "Anfrage für 500 Plakate A2 bis 15. Januar, mit Preis für 1.000 Stück.",
+                to: ["angebote@druckerei-kranich.example"],
+                subject: "Angebot: 500 Plakate A2",
+                body: "Guten Tag,\n\nfür unsere Herbstaktion bitten wir um ein Angebot für 500 Plakate in A2, Lieferung bis 15. Januar. Bitte nennen Sie auch den Preis für 1.000 Stück.\n\nViele Grüße",
+                file_path: null,
+                agent: "Claude Code",
+                at: new Date().toISOString(),
+              },
+              {
+                meeting_id: "m-herbst",
+                meeting_title: "Herbstaktion planen",
+                item_id: "2",
+                kind: "file",
+                task: "Budget-Übersicht für Lena",
+                title: "Budget-Übersicht Herbstaktion",
+                summary:
+                  "Tabelle mit zwei Varianten (500 und 1.000 Plakate). Lenas Adresse fehlt noch.",
+                to: [],
+                subject: "",
+                body: "",
+                file_path: "/tmp/budget.md",
+                agent: "Claude Code",
+                at: new Date().toISOString(),
+              },
+            ],
+          });
+          return {
+            tasks: wf.tasks,
+            hooks: wf.hooks,
+            hooks_error: null,
+            hooks_file: "~/.config/sokki/hooks.toml",
+            waiting: wf.waiting,
+            agents: [
+              { id: "claude", label: "Claude Code", installed: true },
+              { id: "codex", label: "Codex", installed: false },
+            ],
+            slack_available: true,
+            slack_connected: false,
+            gmail: null,
+          };
+        },
+        workflows_set_hook: (a) => {
+          answers.workflows_view({});
+          for (const h of w.__wf.hooks) if (h.name === a.name) h.enabled = a.on;
+          return answers.workflows_view({});
+        },
+        workflows_set_tasks: (a) => {
+          answers.workflows_view({});
+          w.__wf.tasks = { ...w.__wf.tasks, on: a.on, agent: a.agent };
+          return answers.workflows_view({});
+        },
+        workflows_item: (a) => {
+          answers.workflows_view({});
+          (w.__wfActions ??= []).push(`${a.action}:${a.itemId}`);
+          if (a.action !== "open")
+            w.__wf.waiting = w.__wf.waiting.filter(
+              (x: any) =>
+                !(x.meeting_id === a.meetingId && x.item_id === a.itemId),
+            );
+          return answers.workflows_view({});
+        },
+        workflows_chat: async (a) => {
+          answers.workflows_view({});
+          await new Promise((r) => setTimeout(r, 300));
+          w.__wfChat = a.messages;
+          if (!w.__wf.hooks.some((h: any) => h.name === "aufgaben-csv"))
+            w.__wf.hooks.push({
+              name: "aufgaben-csv",
+              on: "meeting.note_ready",
+              cron: null,
+              run: "python3 ./aufgaben-csv.py",
+              enabled: false,
+              last_status: null,
+              last_at: null,
+            });
+          return {
+            text: "Ich habe den Hook „aufgaben-csv“ angelegt und an einem erfundenen Meeting getestet. Er ist noch aus.",
+            card: {
+              name: "aufgaben-csv",
+              title: "Offene Aufgaben in eine CSV",
+              when: "Wenn die Notiz eines Meetings fertig ist",
+              then: "Datum, Titel und deine offenen Aufgaben als Zeile in ~/Documents/aufgaben-log.csv",
+              data_to: [],
+              tested: true,
+              test_summary:
+                "Lief ohne Fehler, hat nur angezeigt, nichts geschrieben.",
+              on: "meeting.note_ready",
+            },
+            agent: "Claude Code",
+            seconds: 31,
+          };
+        },
+        workflows_install_skill: () => ["~/.claude/skills/sokki/SKILL.md"],
         gmail_status: () => ({ available: false, connected: null }),
         sokki_line: (a) =>
           a.german

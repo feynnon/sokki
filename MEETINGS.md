@@ -625,6 +625,22 @@ checker knows ("Kosten") starts with "only this place" and no Wörterbuch.
   Measured: `docs/research/fix-word-in-meeting-2026-11.md`.
 - Tests: `cargo test -p meeting-core fix_word`, `tests/fix-word.spec.ts`.
 
+## Workflows (design E2, Robin 2026-12-02)
+
+Sidebar "Workflows", under Coach: what Sokki does by itself after a meeting,
+when one starts, after a dictation or on a schedule, as a flow with a switch
+per step. Built-in steps (notes by mail, the Slack huddle, the chat notice)
+switch the same meeting settings as Settings › Meetings; everything else is
+a hook ([HOOKS.md](HOOKS.md), "The Workflows page"): the person's own hooks,
+"Aufgaben abarbeiten lassen" (their Claude Code or Codex prepares their own
+tasks after each note, sends nothing; they approve under "Du gibst frei")
+and "Neuer Workflow" (described in the panel on the right, written and
+tested by their agent, switched on by them). Code: `src-tauri/src/commands/workflows.rs`,
+`crates/sokki-engine/src/workflows/`, `src/components/settings/workflows/`.
+Tests: `tests/workflows.spec.ts` (fake app), the engine's unit tests. Design
+and research: `docs/research/workflows-page-2026-12.md`. Website:
+sokki.org/workflows.
+
 ## Coach (designs A, B and D, Robin 2026-11-30)
 
 A sidebar page "Coach": patterns in how people talk in the person's

@@ -518,6 +518,75 @@ pub fn send_to(app: &AppHandle, id: &str, emails: &[String]) -> Result<Mailed, S
     send_inner(app, id, false, Some(emails)).map_err(|f| f.text)
 }
 
+/// Sends one mail the person approved on the Workflows page (a draft the
+/// "Aufgaben abarbeiten lassen" agent prepared), from their Gmail when
+/// connected, else Apple Mail, as the notes mail does. Test mode: only to
+/// `SOKKI_TEST_MAIL_TO`, or nowhere with `SOKKI_TEST_MAIL_DRY`. Returns
+/// how it went out ("Gmail", "Apple Mail"). Blocks: call it off the main
+/// thread.
+pub fn send_prepared(
+    app: &AppHandle,
+    to: &[String],
+    subject: &str,
+    body: &str,
+) -> Result<String, String> {
+    let mut recipients: Vec<Recipient> = Vec::new();
+    for t in to {
+        let Some(email) = meeting_mail::normalize_email(t) else {
+            return Err(say(
+                app,
+                "Das ist keine Mailadresse.",
+                "That is not an e-mail address.",
+            ));
+        };
+        recipients.push(Recipient { name: None, email });
+    }
+    if recipients.is_empty() {
+        return Err(say(app, "Niemand als Empfänger.", "No recipient."));
+    }
+    let test = crate::test_mic::active() || std::env::var_os("SOKKI_TEST_CALENDAR").is_some();
+    if test {
+        if std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some() {
+            log::info!(
+                "Test mode: prepared mail to {} address(es), dry",
+                recipients.len()
+            );
+            return Ok("test".into());
+        }
+        let Some(addr) = test_mail_to() else {
+            return Err("Test mode: set SOKKI_TEST_MAIL_TO to send".into());
+        };
+        recipients = vec![Recipient {
+            name: None,
+            email: addr,
+        }];
+    }
+    let mail = Mail {
+        from: None,
+        to: recipients,
+        subject: subject.to_string(),
+        body: body.to_string(),
+        html: None,
+        attachments: Vec::new(),
+    };
+    let gmail = super::gmail_account::sender(app);
+    let via = if gmail.is_some() {
+        "Gmail"
+    } else {
+        "Apple Mail"
+    };
+    match &gmail {
+        Some(g) => g.send(&mail),
+        None => AppleMail.send(&mail),
+    }
+    .map_err(|e| send_error_text(app, &e))?;
+    log::info!(
+        "Workflows: prepared mail sent through {via} to {} address(es)",
+        mail.to.len()
+    );
+    Ok(via.into())
+}
+
 /// Why a send didn't happen. `skip`: nothing to send or not allowed (a
 /// declined prompt, no event); quiet for the automatic send.
 struct Fail {

@@ -36,6 +36,7 @@ Facts as of release 0.2.99 (2 Dec 2026). Everything below describes the current 
 ## Optional
 
 - [Why Sokki is free](https://sokki.org/why-free/)
+- [Workflows](https://sokki.org/workflows/): what Sokki sets off after a meeting, and how to set up your own
 - [Hooks](https://github.com/feynnon/sokki/blob/main/HOOKS.md): run your own commands after a meeting
 - [Meeting pipeline](https://github.com/feynnon/sokki/blob/main/MEETINGS.md)
 - [Source code](https://github.com/feynnon/sokki)

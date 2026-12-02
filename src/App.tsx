@@ -64,7 +64,11 @@ function restoredSection(): SidebarSection {
 
 // flow is first-run onboarding; the rest are single screens for returning users.
 type OnboardingStep =
-  "flow" | "permissions" | "migration" | "replaceModel" | "done";
+  | "flow"
+  | "permissions"
+  | "migration"
+  | "replaceModel"
+  | "done";
 
 const renderSettingsContent = (
   section: SidebarSection,
@@ -421,7 +425,8 @@ function App() {
           >
             {currentSection === "meetings" ||
             currentSection === "speakers" ||
-            currentSection === "coach" ? (
+            currentSection === "coach" ||
+            currentSection === "workflows" ? (
               // Meetings, Speakers and Coach are split views: list and
               // reader scroll apart.
               <div className="flex-1 min-h-0 flex flex-col">

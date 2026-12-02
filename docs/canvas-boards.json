@@ -385,6 +385,12 @@
       "title": "Randnotizen im Transkript",
       "caption": "Notizen vom Coach am Rand des Transkripts; ein Klick zeigt Zitat, Probier mal, Trifft zu / Trifft nicht zu und „Im Coach ansehen“",
       "shots": ["coach/coach-randnotizen.png", "coach/coach-randnotiz-offen.png"]
+    },
+    "Workflows.dc.html": {
+      "title": "Workflows",
+      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Rechts die Leiste: „Neuer Workflow“ per Chat (der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet) oder „Du gibst frei“.",
+      "scale": 0.75,
+      "shots": ["workflows/uebersicht.png", "workflows/neu-ergebnis.png", "workflows/freigabe.png"]
     }
   }
 }

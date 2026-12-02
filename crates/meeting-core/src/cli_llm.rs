@@ -138,6 +138,42 @@ pub struct CliRequest<'a> {
     /// Run in macOS's background band (`taskpolicy -b`): work done while a
     /// meeting records.
     pub background: bool,
+    /// Agent mode (workflows): the CLI works in a folder with tools. `None`:
+    /// no tools at all, in an empty scratch folder (summaries, answers).
+    pub agent: Option<Agent<'a>>,
+}
+
+/// What a CLI may do in agent mode: read and write files in `dir` (its
+/// working folder) and run the commands in `commands`, nothing else. No
+/// web, no MCP servers, none of the person's settings, hooks or skills.
+/// Claude Code and Codex only; OpenCode refuses agent mode.
+#[derive(Debug, Clone, Copy)]
+pub struct Agent<'a> {
+    pub dir: &'a Path,
+    /// Command prefixes the agent may run, e.g. `"sokki search"`.
+    pub commands: &'a [&'a str],
+    /// A folder put first on the child's PATH (where `sokki` is).
+    pub path_first: Option<&'a Path>,
+}
+
+/// Claude Code's flags for agent mode: its file tools and Bash, each
+/// limited by an allow rule; `dontAsk` refuses everything else without
+/// asking (nobody is there to answer).
+pub fn claude_agent_args(agent: &Agent) -> Vec<String> {
+    let dir = agent.dir.to_string_lossy();
+    let dir = dir.trim_end_matches('/');
+    let mut allowed = vec![format!("Read(/{dir}/**)"), format!("Edit(/{dir}/**)")];
+    for c in agent.commands {
+        allowed.push(format!("Bash({c}:*)"));
+    }
+    vec![
+        "--tools".into(),
+        "Read,Edit,Write,Bash".into(),
+        "--permission-mode".into(),
+        "dontAsk".into(),
+        "--allowedTools".into(),
+        allowed.join(","),
+    ]
 }
 
 /// What a CLI answered.
@@ -263,13 +299,16 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
             // stream-json (needs --verbose in -p): the same result object
             // as the last line, and before it a `rate_limit_event` that
             // says when a used-up limit resets (`claude_limit`).
+            cmd.args(["-p", "--output-format", "stream-json", "--verbose"]);
+            match &req.agent {
+                Some(a) => {
+                    cmd.args(claude_agent_args(a));
+                }
+                None => {
+                    cmd.args(["--tools", ""]);
+                }
+            }
             cmd.args([
-                "-p",
-                "--output-format",
-                "stream-json",
-                "--verbose",
-                "--tools",
-                "",
                 "--strict-mcp-config",
                 "--setting-sources",
                 "",
@@ -295,7 +334,11 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
                 "--ignore-rules",
                 "--skip-git-repo-check",
                 "--sandbox",
-                "read-only",
+                if req.agent.is_some() {
+                    "workspace-write"
+                } else {
+                    "read-only"
+                },
                 "--color",
                 "never",
                 "--json",
@@ -305,7 +348,7 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
                 "web_search=\"disabled\"",
                 "--cd",
             ]);
-            cmd.arg(scratch);
+            cmd.arg(req.agent.as_ref().map_or(scratch, |a| a.dir));
             if !req.model.trim().is_empty() {
                 cmd.args(["--model", req.model.trim()]);
             }
@@ -315,6 +358,13 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
                 cmd.arg("--output-schema").arg(f);
             }
             cmd.arg("-");
+        }
+        CliKind::OpenCode if req.agent.is_some() => {
+            return Err(err(
+                req.kind,
+                CliFailure::Failed,
+                "OpenCode can't run workflows; use Claude Code or Codex",
+            ));
         }
         CliKind::OpenCode => {
             // OpenCode reads its config from $XDG_CONFIG_HOME/opencode. Sokki
@@ -355,8 +405,12 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
     }
-    cmd.env("PATH", child_path(req.binary))
-        .current_dir(scratch)
+    let mut path = child_path(req.binary);
+    if let Some(first) = req.agent.as_ref().and_then(|a| a.path_first) {
+        path = format!("{}:{path}", first.display());
+    }
+    cmd.env("PATH", path)
+        .current_dir(req.agent.as_ref().map_or(scratch, |a| a.dir))
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -412,6 +466,7 @@ fn opencode_default_model() -> Option<String> {
 fn stdin_text(req: &CliRequest) -> String {
     match req.kind {
         CliKind::Claude | CliKind::OpenCode => req.prompt.to_string(),
+        CliKind::Codex if req.agent.is_some() => format!("{}\n\n{}", req.system, req.prompt),
         CliKind::Codex => format!(
             "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
             req.system, req.prompt
@@ -1000,6 +1055,39 @@ mod tests {
     use super::*;
 
     #[test]
+    fn agent_mode_allows_its_folder_and_named_commands_only() {
+        let dir = Path::new("/tmp/sokki-ws");
+        let a = Agent {
+            dir,
+            commands: &["sokki search", "sokki get"],
+            path_first: None,
+        };
+        let args = claude_agent_args(&a);
+        let allowed = &args[args.iter().position(|x| x == "--allowedTools").unwrap() + 1];
+        assert_eq!(
+            allowed,
+            "Read(//tmp/sokki-ws/**),Edit(//tmp/sokki-ws/**),Bash(sokki search:*),Bash(sokki get:*)"
+        );
+        let mode = &args[args.iter().position(|x| x == "--permission-mode").unwrap() + 1];
+        assert_eq!(
+            mode, "dontAsk",
+            "anything not allowed is refused, never asked"
+        );
+        let req = CliRequest {
+            kind: CliKind::OpenCode,
+            binary: Path::new("/bin/true"),
+            model: "",
+            system: "",
+            prompt: "",
+            schema: None,
+            timeout: Duration::from_secs(1),
+            background: false,
+            agent: Some(a),
+        };
+        assert!(command(&req, dir).is_err(), "OpenCode has no agent mode");
+    }
+
+    #[test]
     fn errors_are_sorted_by_what_the_person_can_do() {
         assert_eq!(
             classify("Not logged in · Please run /login"),
@@ -1180,6 +1268,7 @@ mod tests {
             schema: None,
             timeout: Duration::from_secs(5),
             background: false,
+            agent: None,
         })
         .unwrap_err();
         let c = e.downcast_ref::<CliError>().unwrap();

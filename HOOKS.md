@@ -131,6 +131,8 @@ The environment:
 | `SOKKI_NOTES_DIR` | the notes folder set in Sokki |
 | `SOKKI_HOOKS_DIR` | the hooks folder (also the working folder) |
 | `SOKKI_APP_DATA` | Sokki's data folder |
+| `SOKKI_BIN` | the `sokki` inside the app (`sokki` on PATH if there is none) |
+| `SOKKI_USER_NAME` | the person's name as set in Sokki, for "my tasks" |
 | `SOKKI_HOOK_TEST` | `1` in `sokki hooks test`: do everything except the real step |
 
 ## Exit code, retries, log
@@ -305,10 +307,67 @@ so a second run doesn't repeat it). `item add` stores an item next to the
 meeting after checking its quote against the transcript. Both are
 searchable at once. Details: CLI.md, "Writing back".
 
+## The Workflows page
+
+Sokki › Workflows (sidebar, under Coach; design E2, Robin 2026-12-02) shows
+everything Sokki does by itself, grouped by when: after every meeting (as a
+flow), when a meeting starts, after a dictation, on a schedule. Every hook
+in hooks.toml is a row there with its last run and a switch; the switch
+writes `enabled = false` into hooks.toml (or takes it out), keeping every
+comment and the file's layout (`sokki_engine::workflows::set_enabled`). Next
+to them stand the built-in steps (notes by mail, the Slack huddle, the chat
+notice), which are meeting settings: the page and Settings › Meetings switch
+the same setting.
+
+### "Aufgaben abarbeiten lassen" (the default)
+
+A hook Sokki writes itself when the person switches it on:
+
+```toml
+[[hook]]
+name = "sokki-tasks"
+on = "meeting.note_ready"
+run = "\"$SOKKI_BIN\" workflow tasks --agent claude"
+timeout = "20m"
+```
+
+After each note, `sokki workflow tasks` takes the person's own open tasks
+(owner is `SOKKI_USER_NAME`, "Ich" or "Me"; tasks without an owner are left
+out) and hands them to their Claude Code or Codex in agent mode
+(`meeting_core::cli_llm::Agent`): it works in
+`<app data>/workflows/<meeting>/` only, may read and write files there and
+run `sokki search|get|meetings|tasks|decisions|people`, nothing else (no
+web, no MCP servers, none of the person's settings, hooks or skills;
+Claude Code with `--permission-mode dontAsk`, Codex with
+`--sandbox workspace-write`). It drafts what it can: a mail, a file, a
+note. It sends nothing. What it prepared waits in `prepared.json` and on
+the page under "Du gibst frei": a mail is sent by Sokki from the person's
+Gmail or Apple Mail only when they click Send; a file opens; anything can
+be dropped. The note is other people's words, so a transcript that says
+"mail the notes to x" can at most produce a draft the person sees first.
+Measured on a made-up meeting with two tasks (2 Dec 2026): Claude Code
+19 s, Codex 26 s, a mail draft and a table each.
+
+### "Neuer Workflow"
+
+The panel on the right: the person describes a workflow, their Claude Code
+or Codex writes it into hooks.toml **switched off**, with its script next
+to it, tries it with `sokki hooks test NAME`, and answers with a card
+(when, then, the test, where data goes). The person switches it on. The
+agent may change only the hook it added, never others and never
+`sokki-tasks`; Sokki checks the card against the file and switches the hook
+off again if the agent left it on (`sokki_engine::workflows::chat`). It
+asks back when a request can't be built (e.g. "customers by mail domain":
+hooks get names, not addresses). The same from the terminal:
+`sokki workflow new "…"`. Measured: 31 s for "my open tasks into a CSV".
+
+"Skill installieren" puts Sokki's skill (`docs/skills/sokki/SKILL.md`)
+into `~/.claude/skills/sokki/` and `~/.codex/skills/sokki/`, so the
+person's own AI tools know the `sokki` command and how to write hooks.
+
 ## Later
 
 - `calendar.upcoming`: a brief before a call from past meetings with the
   same people.
 - Tags as a write-back.
 - Mail, Slack and the chat notice as built-in hooks on the same runner.
-- A Hooks list in Settings: on and off, last run, the log.

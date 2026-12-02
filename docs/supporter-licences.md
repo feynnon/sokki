@@ -38,8 +38,12 @@ Tests: `node --test website-counter/test/*.test.mjs`,
 
 ## Going live (checklist)
 
-Robin only: sign up at Paddle (live and sandbox), accept the terms, pass the
-business verification (RD Holding UG), add the payout bank account.
+Seller: Robin as a sole trader (decided 2 Dec 2026; details private). The
+website's Impressum, privacy and terms switch to him on go-live day (branch
+`t3/sokki-sole-trader-website`), after the trade registration is through.
+
+Robin only: sign up at Paddle (live and sandbox), set the password, pass the
+identity verification, add the payout bank account.
 
 Then, by an agent, in Robin's logged-in Chrome:
 1. Sandbox first: catalog › product "Sokki supporter licence" (tax category

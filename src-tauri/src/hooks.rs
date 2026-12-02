@@ -86,6 +86,18 @@ fn env(app: &AppHandle) -> Vec<(String, String)> {
             dir.to_string_lossy().into_owned(),
         ));
     }
+    // The `sokki` inside the app (Sokki's own hooks run "$SOKKI_BIN"
+    // workflow …), else the one on PATH; and whose tasks are the person's.
+    out.push((
+        "SOKKI_BIN".to_string(),
+        crate::commands::workflows::sokki_bin(app)
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "sokki".to_string()),
+    ));
+    out.push((
+        "SOKKI_USER_NAME".to_string(),
+        settings.meetings.user_name.clone(),
+    ));
     out
 }
 

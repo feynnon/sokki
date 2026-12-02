@@ -2328,6 +2328,76 @@ async coachProfileRewrite() : Promise<Result<CoachProfilePage, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Everything the page shows.
+ */
+async workflowsView() : Promise<Result<WorkflowsView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_view") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Switches one of the person's hooks on or off in hooks.toml.
+ */
+async workflowsSetHook(name: string, on: boolean) : Promise<Result<WorkflowsView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_set_hook", { name, on }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Aufgaben abarbeiten lassen" on or off, with `agent` ("claude", "codex").
+ */
+async workflowsSetTasks(on: boolean, agent: string) : Promise<Result<WorkflowsView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_set_tasks", { on, agent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * What happens to a prepared item: "send" (a mail: Sokki sends it),
+ * "open" (a file: opened, stays waiting), "done", "drop".
+ */
+async workflowsItem(meetingId: string, itemId: string, action: string) : Promise<Result<WorkflowsView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_item", { meetingId, itemId, action }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * One turn of "Neuer Workflow": the agent writes or changes one hook
+ * (switched off) and tests it.
+ */
+async workflowsChat(messages: ChatMsg[], agent: string) : Promise<Result<ChatReply, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_chat", { messages, agent }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts Sokki's skill where the person's AI tools look for skills
+ * (Claude Code: ~/.claude/skills, Codex: ~/.codex/skills), so they know
+ * the `sokki` command and how to write hooks. Returns where it went.
+ */
+async workflowsInstallSkill() : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_install_skill") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async deleteVoiceProfile(name: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("delete_voice_profile", { name }) };
@@ -2713,6 +2783,14 @@ theirs: CoachPattern[] }
  * "Ältere Meetings auswerten": how far it is.
  */
 export type CoachProgress = { running: boolean; done: number; total: number }
+export type AgentChoice = { id: string; label: string; installed: boolean }
+export type ChatMsg = { role: string; text: string }
+export type ChatReply = { text: string; card: WorkflowCard | null; agent: string; seconds: number }
+export type HookRow = { name: string; on: string; cron: string | null; run: string; enabled: boolean; last_status: string | null; last_at: number | null }
+export type TasksRow = { on: boolean; agent: string; last_status: string | null; last_at: number | null }
+export type WaitingItem = { meeting_id: string; meeting_title: string; item_id: string; kind: string; task: string; title: string; summary: string; to: string[]; subject: string; body: string; file_path: string | null; agent: string; at: string }
+export type WorkflowCard = { name: string; title: string; when: string; then: string; data_to: string[]; tested: boolean; test_summary: string; on: string }
+export type WorkflowsView = { tasks: TasksRow; hooks: HookRow[]; hooks_error: string | null; hooks_file: string; waiting: WaitingItem[]; agents: AgentChoice[]; slack_available: boolean; slack_connected: boolean; gmail: string | null }
 /**
  * "Profil · Du" on the Coach page.
  */

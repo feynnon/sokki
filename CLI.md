@@ -37,6 +37,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `tag`, `untag`, `index` | Search what Sokki recorded and manage people tags (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
+| `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki coach profile [--again] [--html] [--json]` | The coach's profile of you (below): the newest, or a new one when none is there, it's a week old, or `--again`. Needs Sokki running (macOS). |
 | `sokki help` | The list. |
@@ -213,6 +214,20 @@ sokki item add m:ID --kind custom:crm --text "Vertrag läuft aus" --quote "läuf
   the item in the hook's own words; the quote is its evidence. Items are
   kept in `items.jsonl` in the meeting's folder, so a rebuild keeps them.
   `SOKKI_HOOK` names the hook in `added_by`.
+
+### Workflows: `sokki workflow`
+
+```bash
+sokki workflow new "Nach jedem Meeting meine offenen Aufgaben in eine CSV schreiben"
+sokki workflow waiting [--json]
+```
+
+- `new [--agent claude|codex] TEXT`: the person's Claude Code or Codex writes
+  the workflow as a hook into hooks.toml, switched off, and tests it
+  (HOOKS.md, "Neuer Workflow"). Switch it on in Sokki › Workflows.
+- `waiting`: what "Aufgaben abarbeiten lassen" prepared and waits for approval.
+- `tasks [--agent claude|codex]`: run by the `sokki-tasks` hook with a
+  `meeting.note_ready` event on stdin; not for typing by hand.
 
 ### The coach: `sokki coach run`
 

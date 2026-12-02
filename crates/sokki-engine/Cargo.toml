@@ -29,6 +29,8 @@ base64 = "0.22"
 # Hooks (hooks/): hooks.toml, the run queue in SQLite (the same version as
 # src-tauri, so one SQLite is linked), local time for schedules.
 toml = "0.9"
+# Switching hooks on and off in hooks.toml, keeping its comments (workflows/).
+toml_edit = "0.23"
 rusqlite = { version = "0.37", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # The coach's profile (profile.rs): cleaning the model's HTML, finding its

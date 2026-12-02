@@ -13,6 +13,7 @@ import {
   Users,
   Search,
   Compass,
+  Workflow,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
@@ -32,6 +33,7 @@ import {
   SpeakersPage,
   SearchPage,
   CoachPage,
+  WorkflowsPage,
 } from "./settings";
 
 /** Sokki's "Sponsor" entry: sokki.org/sponsor/ sells the supporter licences (Paddle). */
@@ -46,7 +48,16 @@ const SOKKI_ORDER: SidebarSection[][] = [
   // left the sidebar (Robin 2026-11-30: never used, Search finds them);
   // its page stays for transcribed files and dictation search results.
   // Coach after Wörterbuch (designs A and B, Robin 2026-11-30).
-  ["search", "voice", "meetings", "speakers", "vocabulary", "coach"],
+  // Workflows under Coach (design E2, Robin 2026-12-02).
+  [
+    "search",
+    "voice",
+    "meetings",
+    "speakers",
+    "vocabulary",
+    "coach",
+    "workflows",
+  ],
   // Sound lives on the Settings page; Models keeps its own place.
   ["settings", "models"],
   ["debug"],
@@ -107,6 +118,14 @@ export const SECTIONS_CONFIG = {
     icon: Compass,
     component: CoachPage,
     enabled: () => platform() === "macos",
+  },
+  // What Sokki does by itself after a meeting, a dictation or on a
+  // schedule (card workflows-page, design E2, Robin 2026-12-02).
+  workflows: {
+    labelKey: "workflows.title",
+    icon: Workflow,
+    component: WorkflowsPage,
+    enabled: () => true,
   },
   models: {
     labelKey: "sidebar.models",

@@ -1,0 +1,897 @@
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import {
+  ArrowUp,
+  Bot,
+  Lock,
+  Check,
+  FileText,
+  Loader2,
+  Mail,
+  MessageSquare,
+  Mic,
+  NotebookPen,
+  Plus,
+  Sparkles,
+  SquareTerminal,
+  UserCheck,
+  X,
+} from "lucide-react";
+import {
+  commands,
+  type ChatMsg,
+  type ChatReply,
+  type HookRow,
+  type MeetingSettings,
+  type WaitingItem,
+  type WorkflowsView,
+} from "@/bindings";
+import { useSettings } from "@/hooks/useSettings";
+import { notify } from "@/stores/noticeStore";
+import { Button } from "../../ui/Button";
+import { Switch } from "../../ui/Switch";
+
+/** Workflows (card workflows-page, design E2, Robin 2026-12-02): on the
+ * left everything Sokki does by itself, grouped by when, as a flow with a
+ * switch per step: the built-in steps (the same meeting settings as
+ * Settings › Meetings), "Aufgaben abarbeiten lassen", and the person's own
+ * hooks from hooks.toml. On the right, a panel: "Neuer Workflow" (the
+ * person's Claude Code or Codex writes a hook, switched off, and tests it;
+ * the person switches it on) or what waits for approval. */
+
+type Panel = { kind: "chat" } | { kind: "waiting" } | null;
+
+const AFTER_MEETING = [
+  "meeting.note_ready",
+  "meeting.recorded",
+  "meeting.speakers_named",
+];
+const AT_START = ["meeting.started"];
+const DICTATION = ["dictation.started", "dictation.done"];
+
+const POLL_MS = 4000;
+
+/** A dot on the rail and the card next to it. */
+const Step: React.FC<{
+  dot: "on" | "off" | "me" | "draft";
+  last?: boolean;
+  hero?: boolean;
+  draft?: boolean;
+  icon: React.ReactNode;
+  title: React.ReactNode;
+  tag?: React.ReactNode;
+  sub: React.ReactNode;
+  right?: React.ReactNode;
+  testId?: string;
+}> = ({ dot, last, hero, draft, icon, title, tag, sub, right, testId }) => {
+  const dotClass =
+    dot === "on"
+      ? "bg-logo-primary border-logo-primary"
+      : dot === "me"
+        ? "bg-[#9fe0b4] border-[#9fe0b4]"
+        : dot === "draft"
+          ? "border-dashed border-logo-primary bg-transparent"
+          : "border-ink-3 bg-transparent";
+  return (
+    <div className="grid grid-cols-[22px_1fr] gap-3" data-workflow={testId}>
+      <div className="flex flex-col items-center">
+        <span
+          className={`mt-[19px] size-3 rounded-full border-2 shrink-0 ${dotClass}`}
+        />
+        {!last && <span className="flex-1 w-0.5 bg-line mt-1" />}
+      </div>
+      <div className="pb-2 min-w-0">
+        <div
+          className={`flex items-center gap-3 rounded-xl px-3 py-2 border ${
+            draft
+              ? "border-dashed border-logo-primary/70 bg-logo-primary/5"
+              : hero
+                ? "border-logo-primary/45 bg-logo-primary/10"
+                : "border-line bg-wash"
+          }`}
+        >
+          <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
+            {icon}
+          </span>
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[13.5px] font-semibold truncate">
+                {title}
+              </span>
+              {tag}
+            </div>
+            <div className="text-[12px] text-ink-3 truncate">{sub}</div>
+          </div>
+          {right && (
+            <div className="flex items-center gap-2 shrink-0">{right}</div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+};
+
+const Tag: React.FC<{ blue?: boolean; children: React.ReactNode }> = ({
+  blue,
+  children,
+}) => (
+  <span
+    className={`inline-flex items-center h-[18px] px-1.5 rounded-full text-[11px] shrink-0 ${
+      blue ? "bg-logo-primary/15 text-[#bcd3ff]" : "bg-wash text-ink-2"
+    }`}
+  >
+    {children}
+  </span>
+);
+
+const GroupHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
+  <div className="mt-4 mb-1.5 text-[11px] font-semibold tracking-[.04em] uppercase text-ink-3">
+    {children}
+  </div>
+);
+
+export const WorkflowsPage: React.FC = () => {
+  const { t, i18n } = useTranslation();
+  const { settings, refreshSettings } = useSettings();
+  const ms = settings?.meetings as MeetingSettings | undefined;
+  const [view, setView] = useState<WorkflowsView | null>(null);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [draft, setDraft] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    const r = await commands.workflowsView();
+    if (r.status === "ok") setView(r.data);
+  }, []);
+  useEffect(() => {
+    void load();
+    const id = window.setInterval(() => void load(), POLL_MS);
+    return () => window.clearInterval(id);
+  }, [load]);
+
+  const save = async (patch: Partial<MeetingSettings>) => {
+    if (!ms) return;
+    await commands.setMeetingSettings({ ...ms, ...patch });
+    await refreshSettings();
+  };
+
+  const apply = (
+    r:
+      | { status: "ok"; data: WorkflowsView }
+      | { status: "error"; error: string },
+  ) => {
+    if (r.status === "ok") setView(r.data);
+    else notify({ title: r.error, level: "error" });
+  };
+
+  const setHook = async (name: string, on: boolean) => {
+    // Show it at once; the file follows.
+    setView((v) =>
+      v
+        ? {
+            ...v,
+            hooks: v.hooks.map((h) =>
+              h.name === name ? { ...h, enabled: on } : h,
+            ),
+          }
+        : v,
+    );
+    apply(await commands.workflowsSetHook(name, on));
+  };
+
+  const setTasks = async (on: boolean, agent: string) => {
+    setView((v) => (v ? { ...v, tasks: { ...v.tasks, on, agent } } : v));
+    apply(await commands.workflowsSetTasks(on, agent));
+  };
+
+  const connectSlack = async () => {
+    const r = await commands.slackConnect();
+    if (r.status === "ok") {
+      await save({ slack_post_huddles: true });
+      void load();
+    } else if (!r.error.includes("cancelled")) {
+      notify({ title: r.error, level: "error" });
+    }
+  };
+
+  if (!view || !ms) return null;
+
+  const agentLabel =
+    view.agents.find((a) => a.id === view.tasks.agent)?.label ?? "Claude Code";
+  const anyAgent = view.agents.some((a) => a.installed);
+  const company = view.tasks.agent === "codex" ? "OpenAI" : "Anthropic";
+  const waiting = view.waiting;
+
+  const hookRow = (h: HookRow, last: boolean) => {
+    const isDraft = draft === h.name && !h.enabled;
+    const when = h.on === "schedule" && h.cron ? `${h.cron} · ` : "";
+    const lastRun =
+      h.last_status && h.last_at
+        ? h.last_status === "ok"
+          ? t("workflows.lastOk", {
+              when: new Date(h.last_at).toLocaleString(i18n.language, {
+                day: "numeric",
+                month: "short",
+                hour: "2-digit",
+                minute: "2-digit",
+              }),
+            })
+          : t("workflows.lastFailed")
+        : null;
+    return (
+      <Step
+        key={h.name}
+        testId={h.name}
+        dot={isDraft ? "draft" : h.enabled ? "on" : "off"}
+        draft={isDraft}
+        last={last}
+        icon={<SquareTerminal size={15} />}
+        title={h.name}
+        tag={
+          <Tag blue={isDraft}>
+            {isDraft ? t("workflows.draft") : t("workflows.ownHook")}
+          </Tag>
+        }
+        sub={`${when}${h.run}`}
+        right={
+          <>
+            {lastRun && (
+              <span
+                className={`text-[12px] ${h.last_status === "ok" ? "text-[#9fe0b4]" : "text-error"}`}
+              >
+                {lastRun}
+              </span>
+            )}
+            <Switch
+              checked={h.enabled}
+              onChange={(v) => void setHook(h.name, v)}
+              ariaLabel={h.name}
+            />
+          </>
+        }
+      />
+    );
+  };
+
+  const meetingHooks = view.hooks.filter((h) => AFTER_MEETING.includes(h.on));
+  const startHooks = view.hooks.filter((h) => AT_START.includes(h.on));
+  const dictationHooks = view.hooks.filter((h) => DICTATION.includes(h.on));
+  const scheduleHooks = view.hooks.filter((h) => h.on === "schedule");
+  const otherHooks = view.hooks.filter(
+    (h) =>
+      ![...AFTER_MEETING, ...AT_START, ...DICTATION, "schedule"].includes(h.on),
+  );
+  const showApprove = view.tasks.on || waiting.length > 0;
+
+  return (
+    <div className="flex-1 min-h-0 flex">
+      <div className="flex-1 min-w-0 overflow-y-auto">
+        <div className="max-w-[760px] mx-auto px-10 pt-6 pb-10">
+          <div className="flex items-end gap-4">
+            <div className="flex-1 min-w-0">
+              <h1 className="text-[26px] font-bold tracking-[-.01em] leading-tight">
+                {t("workflows.title")}
+              </h1>
+              <p className="text-[14px] text-ink-2 mt-1">
+                {t("workflows.subtitle")}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              onClick={() => setPanel({ kind: "chat" })}
+              data-testid="workflows-new"
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <Plus size={14} />
+                {t("workflows.new")}
+              </span>
+            </Button>
+          </div>
+
+          {view.hooks_error && (
+            <p className="mt-4 rounded-lg px-3 py-2 text-[12.5px] bg-error/10 text-error">
+              {t("workflows.hooksBroken", { error: view.hooks_error })}
+            </p>
+          )}
+
+          <GroupHead>{t("workflows.afterMeeting")}</GroupHead>
+          <Step
+            dot="on"
+            icon={<FileText size={15} />}
+            title={t("workflows.noteReady")}
+            sub={t("workflows.noteReadySub")}
+            right={
+              <span className="text-[12px] text-ink-3">
+                {t("workflows.always")}
+              </span>
+            }
+          />
+          <Step
+            testId="mail_notes"
+            dot={ms.mail_notes_auto ? "on" : "off"}
+            icon={<Mail size={15} />}
+            title={t("workflows.mail")}
+            sub={t("workflows.mailSub", {
+              via: view.gmail ? "Gmail" : "Apple Mail",
+            })}
+            right={
+              <Switch
+                checked={ms.mail_notes_auto}
+                onChange={(v) => {
+                  void save({ mail_notes_auto: v, mail_notes_auto_set: true });
+                  // Turning it on is the moment to ask for the calendar and Mail.
+                  if (v) void commands.mailSetup();
+                }}
+                ariaLabel={t("workflows.mail")}
+              />
+            }
+          />
+          {view.slack_available && (
+            <Step
+              testId="slack_huddle"
+              dot={view.slack_connected && ms.slack_post_huddles ? "on" : "off"}
+              icon={<MessageSquare size={15} />}
+              title={t("workflows.slack")}
+              sub={t("workflows.slackSub")}
+              right={
+                view.slack_connected ? (
+                  <Switch
+                    checked={ms.slack_post_huddles}
+                    onChange={(v) => void save({ slack_post_huddles: v })}
+                    ariaLabel={t("workflows.slack")}
+                  />
+                ) : (
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => void connectSlack()}
+                  >
+                    {t("workflows.slackConnect")}
+                  </Button>
+                )
+              }
+            />
+          )}
+          <Step
+            testId="tasks"
+            hero
+            dot={view.tasks.on ? "on" : "off"}
+            icon={<Bot size={15} />}
+            title={t("workflows.tasks")}
+            tag={<Tag blue>{t("workflows.default")}</Tag>}
+            sub={
+              anyAgent
+                ? t("workflows.tasksSub", { agent: agentLabel, company })
+                : t("workflows.tasksNoAgent")
+            }
+            right={
+              <>
+                {view.agents.filter((a) => a.installed).length > 1 && (
+                  <select
+                    aria-label={t("workflows.agent")}
+                    className="h-6 rounded-md bg-wash text-[12px] px-1.5 cursor-pointer"
+                    value={view.tasks.agent}
+                    onChange={(e) =>
+                      void setTasks(view.tasks.on, e.target.value)
+                    }
+                  >
+                    {view.agents
+                      .filter((a) => a.installed)
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.label}
+                        </option>
+                      ))}
+                  </select>
+                )}
+                {waiting.length > 0 && (
+                  <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#3567cc] text-white text-[11px] font-semibold grid place-items-center">
+                    {waiting.length}
+                  </span>
+                )}
+                <Switch
+                  checked={view.tasks.on}
+                  disabled={!anyAgent}
+                  onChange={(v) => void setTasks(v, view.tasks.agent)}
+                  ariaLabel={t("workflows.tasks")}
+                />
+              </>
+            }
+          />
+          {meetingHooks.map((h, i) =>
+            hookRow(h, !showApprove && i === meetingHooks.length - 1),
+          )}
+          {showApprove && (
+            <Step
+              testId="approve"
+              dot="me"
+              last
+              icon={<UserCheck size={15} />}
+              title={t("workflows.approve")}
+              sub={
+                waiting.length
+                  ? waiting.map((w) => w.title).join(", ")
+                  : t("workflows.approveNothing")
+              }
+              right={
+                waiting.length > 0 && (
+                  <Button
+                    size="sm"
+                    onClick={() => setPanel({ kind: "waiting" })}
+                  >
+                    {t("workflows.look")}
+                  </Button>
+                )
+              }
+            />
+          )}
+
+          <GroupHead>{t("workflows.atStart")}</GroupHead>
+          <Step
+            testId="chat_notice"
+            dot={ms.chat_notice_enabled ? "on" : "off"}
+            last={startHooks.length === 0}
+            icon={<MessageSquare size={15} />}
+            title={t("workflows.chatNotice")}
+            sub={t("workflows.chatNoticeSub")}
+            right={
+              <Switch
+                checked={ms.chat_notice_enabled}
+                onChange={(v) => void save({ chat_notice_enabled: v })}
+                ariaLabel={t("workflows.chatNotice")}
+              />
+            }
+          />
+          {startHooks.map((h, i) => hookRow(h, i === startHooks.length - 1))}
+
+          {dictationHooks.length > 0 && (
+            <>
+              <GroupHead>{t("workflows.afterDictation")}</GroupHead>
+              {dictationHooks.map((h, i) =>
+                hookRow(h, i === dictationHooks.length - 1),
+              )}
+            </>
+          )}
+          {scheduleHooks.length > 0 && (
+            <>
+              <GroupHead>{t("workflows.onSchedule")}</GroupHead>
+              {scheduleHooks.map((h, i) =>
+                hookRow(h, i === scheduleHooks.length - 1),
+              )}
+            </>
+          )}
+          {otherHooks.length > 0 && (
+            <>
+              <GroupHead>{t("workflows.other")}</GroupHead>
+              {otherHooks.map((h, i) =>
+                hookRow(h, i === otherHooks.length - 1),
+              )}
+            </>
+          )}
+
+          <div className="mt-8 flex flex-col gap-3 text-[12.5px] leading-[18px] text-ink-3">
+            <SkillHint />
+            <p className="flex gap-2.5">
+              <SquareTerminal size={14} className="shrink-0 mt-0.5" />
+              <span>
+                {t("workflows.fileHint")}{" "}
+                <span className="font-mono text-[12px]">{view.hooks_file}</span>
+              </span>
+            </p>
+          </div>
+        </div>
+      </div>
+      {panel && (
+        <aside
+          className="w-[400px] shrink-0 border-s border-line flex flex-col"
+          style={{ background: "var(--vb-sidebar)" }}
+          data-testid="workflows-panel"
+        >
+          <div className="flex items-center gap-2 px-[18px] pt-4 pb-1.5">
+            <span className="flex-1 text-[14px] font-semibold">
+              {panel.kind === "chat"
+                ? t("workflows.new")
+                : t("workflows.approve")}
+            </span>
+            <button
+              type="button"
+              aria-label={t("workflows.close")}
+              className="size-6 grid place-items-center rounded-md text-ink-3 hover:text-text hover:bg-wash cursor-pointer"
+              onClick={() => setPanel(null)}
+            >
+              <X size={14} />
+            </button>
+          </div>
+          {panel.kind === "chat" ? (
+            <ChatPanel
+              view={view}
+              onDraft={(name) => {
+                setDraft(name);
+                void load();
+              }}
+              onChanged={setView}
+            />
+          ) : (
+            <WaitingPanel
+              items={waiting}
+              onChanged={(v) => {
+                setView(v);
+                if (v.waiting.length === 0) setPanel(null);
+              }}
+            />
+          )}
+        </aside>
+      )}
+    </div>
+  );
+};
+
+const SkillHint: React.FC = () => {
+  const { t } = useTranslation();
+  const [done, setDone] = useState(false);
+  const install = async () => {
+    const r = await commands.workflowsInstallSkill();
+    if (r.status === "ok") {
+      setDone(true);
+      notify({ title: t("workflows.skillDone") });
+    } else notify({ title: r.error, level: "error" });
+  };
+  return (
+    <p className="flex gap-2.5">
+      <Sparkles size={14} className="shrink-0 mt-0.5" />
+      <span>
+        <b className="text-text font-semibold">{t("workflows.ownToolTitle")}</b>{" "}
+        {t("workflows.ownTool")}{" "}
+        {done ? (
+          <span className="text-[#9fe0b4]">
+            {t("workflows.skillInstalled")}
+          </span>
+        ) : (
+          <button
+            type="button"
+            className="text-logo-primary hover:underline cursor-pointer"
+            onClick={() => void install()}
+            data-testid="workflows-skill"
+          >
+            {t("workflows.skillInstall")}
+          </button>
+        )}
+      </span>
+    </p>
+  );
+};
+
+const SUGGESTIONS = ["s1", "s2", "s3", "s4"] as const;
+
+const ChatPanel: React.FC<{
+  view: WorkflowsView;
+  onDraft: (name: string) => void;
+  onChanged: (v: WorkflowsView) => void;
+}> = ({ view, onDraft, onChanged }) => {
+  const { t } = useTranslation();
+  const installed = view.agents.filter((a) => a.installed);
+  const [agent, setAgent] = useState(
+    installed.find((a) => a.id === view.tasks.agent)?.id ??
+      installed[0]?.id ??
+      "claude",
+  );
+  const [msgs, setMsgs] = useState<(ChatMsg & { reply?: ChatReply })[]>([]);
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [switchedOn, setSwitchedOn] = useState<string | null>(null);
+  const endRef = useRef<HTMLDivElement>(null);
+  const label = installed.find((a) => a.id === agent)?.label ?? "Claude Code";
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ block: "end" });
+  }, [msgs, busy]);
+
+  const send = async (what: string) => {
+    const q = what.trim();
+    if (!q || busy) return;
+    const next = [...msgs, { role: "user", text: q }];
+    setMsgs(next);
+    setText("");
+    setBusy(true);
+    const r = await commands.workflowsChat(
+      next.map(({ role, text }) => ({ role, text })),
+      agent,
+    );
+    setBusy(false);
+    if (r.status === "ok") {
+      setMsgs([...next, { role: "agent", text: r.data.text, reply: r.data }]);
+      if (r.data.card) onDraft(r.data.card.name);
+    } else {
+      setMsgs([
+        ...next,
+        { role: "agent", text: t("workflows.chatFailed", { error: r.error }) },
+      ]);
+    }
+  };
+
+  const switchOn = async (name: string) => {
+    const r = await commands.workflowsSetHook(name, true);
+    if (r.status === "ok") {
+      setSwitchedOn(name);
+      onChanged(r.data);
+    } else notify({ title: r.error, level: "error" });
+  };
+
+  if (installed.length === 0) {
+    return (
+      <div className="flex-1 px-[18px] py-4 text-[13px] text-ink-2 flex flex-col gap-3">
+        <p>{t("workflows.chatNoAgent")}</p>
+        <SkillHint />
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <div className="flex-1 min-h-0 overflow-y-auto px-[18px] py-2 flex flex-col gap-3">
+        {msgs.length === 0 && (
+          <div className="flex flex-col gap-3 pt-6">
+            <h2 className="text-[18px] font-bold leading-6">
+              {t("workflows.chatEmptyTitle")}
+            </h2>
+            <p className="text-[13px] leading-[19px] text-ink-2">
+              {t("workflows.chatEmpty", { agent: label })}
+            </p>
+            <div className="flex flex-col gap-2">
+              {SUGGESTIONS.map((s) => (
+                <button
+                  key={s}
+                  type="button"
+                  className="text-start rounded-lg border border-line bg-wash px-3 py-2 text-[13px] hover:bg-line cursor-pointer"
+                  onClick={() => void send(t(`workflows.suggest.${s}`))}
+                >
+                  {t(`workflows.suggest.${s}`)}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+        {msgs.map((m, i) =>
+          m.role === "user" ? (
+            <div
+              key={i}
+              className="self-end max-w-[320px] rounded-[14px_14px_4px_14px] bg-logo-primary/35 px-3.5 py-2.5 text-[13.5px] leading-5 select-text"
+            >
+              {m.text}
+            </div>
+          ) : (
+            <div key={i} className="flex flex-col gap-2">
+              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
+                <SquareTerminal size={13} />
+                {m.reply?.agent ?? label}
+              </div>
+              <p className="text-[13px] leading-[19px] text-ink-2 select-text">
+                {m.text}
+              </p>
+              {m.reply?.card && (
+                <div
+                  className="rounded-xl border border-line bg-wash p-3 flex flex-col gap-2.5"
+                  data-testid="workflow-card"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="flex-1 text-[13.5px] font-semibold">
+                      {m.reply.card.title}
+                    </span>
+                    {m.reply.card.tested && (
+                      <span className="h-[22px] px-2 rounded-full bg-[#50c878]/15 text-[#9fe0b4] text-[11.5px] inline-flex items-center gap-1">
+                        <Check size={11} />
+                        {t("workflows.tested", {
+                          s: Math.round(m.reply.seconds),
+                        })}
+                      </span>
+                    )}
+                  </div>
+                  <dl className="grid grid-cols-[86px_1fr] gap-x-3 gap-y-1.5 text-[12.5px] leading-[18px]">
+                    <dt className="text-ink-3">{t("workflows.when")}</dt>
+                    <dd>{m.reply.card.when}</dd>
+                    <dt className="text-ink-3">{t("workflows.then")}</dt>
+                    <dd>{m.reply.card.then}</dd>
+                    <dt className="text-ink-3">{t("workflows.test")}</dt>
+                    <dd>{m.reply.card.test_summary}</dd>
+                    <dt className="text-ink-3">{t("workflows.dataTo")}</dt>
+                    <dd>
+                      {m.reply.card.data_to.length
+                        ? m.reply.card.data_to.join(", ")
+                        : t("workflows.staysOnMac")}
+                    </dd>
+                  </dl>
+                  <div className="flex justify-end">
+                    {switchedOn === m.reply.card.name ? (
+                      <span className="text-[12.5px] text-[#9fe0b4] inline-flex items-center gap-1">
+                        <Check size={13} />
+                        {t("workflows.isOn")}
+                      </span>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => void switchOn(m.reply!.card!.name)}
+                      >
+                        {t("workflows.switchOn")}
+                      </Button>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          ),
+        )}
+        {busy && (
+          <div className="flex items-center gap-2 text-[12.5px] text-ink-3">
+            <Loader2 size={14} className="animate-spin" />
+            {t("workflows.building", { agent: label })}
+          </div>
+        )}
+        <div ref={endRef} />
+      </div>
+      <div className="px-[18px] pt-2.5 pb-4 flex flex-col gap-1.5">
+        <form
+          className="flex items-center gap-2 min-h-10 rounded-xl border border-line bg-wash ps-3.5 pe-2 py-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            void send(text);
+          }}
+        >
+          <input
+            className="flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-3"
+            placeholder={
+              msgs.length
+                ? t("workflows.chatChange")
+                : t("workflows.chatPlaceholder")
+            }
+            value={text}
+            disabled={busy}
+            onChange={(e) => setText(e.target.value)}
+            data-testid="workflows-input"
+            aria-label={t("workflows.chatPlaceholder")}
+          />
+          <button
+            type="submit"
+            aria-label={t("workflows.send")}
+            disabled={busy || !text.trim()}
+            className="size-7 rounded-lg bg-[#3567cc] text-white grid place-items-center disabled:opacity-40 cursor-pointer"
+          >
+            <ArrowUp size={15} />
+          </button>
+        </form>
+        <div className="flex items-center gap-2 text-[11.5px] text-ink-3">
+          {installed.length > 1 ? (
+            <select
+              aria-label={t("workflows.agent")}
+              className="bg-transparent cursor-pointer"
+              value={agent}
+              onChange={(e) => setAgent(e.target.value)}
+            >
+              {installed.map((a) => (
+                <option key={a.id} value={a.id}>
+                  {a.label}
+                </option>
+              ))}
+            </select>
+          ) : (
+            <span>{label}</span>
+          )}
+          <span>· {t("workflows.yourSubscription")}</span>
+        </div>
+      </div>
+    </>
+  );
+};
+
+const KIND_ICON: Record<string, React.ReactNode> = {
+  mail: <Mail size={15} />,
+  file: <FileText size={15} />,
+  note: <NotebookPen size={15} />,
+};
+
+const WaitingPanel: React.FC<{
+  items: WaitingItem[];
+  onChanged: (v: WorkflowsView) => void;
+}> = ({ items, onChanged }) => {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState<string | null>(null);
+  const act = async (w: WaitingItem, action: string) => {
+    setBusy(`${w.meeting_id}/${w.item_id}`);
+    const r = await commands.workflowsItem(w.meeting_id, w.item_id, action);
+    setBusy(null);
+    if (r.status === "ok") {
+      onChanged(r.data);
+      if (action === "send") notify({ title: t("workflows.sent") });
+    } else notify({ title: r.error, level: "error" });
+  };
+  return (
+    <div className="flex-1 min-h-0 overflow-y-auto px-[18px] py-2 flex flex-col gap-3">
+      {items.map((w) => {
+        const key = `${w.meeting_id}/${w.item_id}`;
+        return (
+          <div
+            key={key}
+            className="rounded-xl border border-line bg-wash p-3 flex flex-col gap-2"
+            data-testid="waiting-item"
+          >
+            <div className="flex items-start gap-2.5">
+              <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
+                {KIND_ICON[w.kind] ?? <Mic size={15} />}
+              </span>
+              <div className="flex-1 min-w-0">
+                <div className="text-[13.5px] font-semibold">{w.title}</div>
+                <div className="text-[12px] text-ink-3">
+                  {t("workflows.from", {
+                    meeting: w.meeting_title,
+                    agent: w.agent,
+                  })}
+                </div>
+              </div>
+            </div>
+            <p className="text-[12.5px] leading-[18px] text-ink-2 select-text">
+              {w.summary}
+            </p>
+            {w.kind === "mail" && (
+              <div className="rounded-lg bg-wash px-3 py-2 text-[12.5px] leading-[18px] select-text">
+                <div className="text-ink-3">
+                  {t("workflows.mailTo")}{" "}
+                  <span className="text-text">
+                    {w.to.length ? w.to.join(", ") : t("workflows.noRecipient")}
+                  </span>
+                </div>
+                <div className="text-ink-3">
+                  {t("workflows.mailSubject")}{" "}
+                  <span className="text-text">{w.subject}</span>
+                </div>
+                <div className="mt-2 whitespace-pre-wrap">{w.body}</div>
+              </div>
+            )}
+            <div className="flex justify-end gap-2">
+              <Button
+                size="sm"
+                variant="ghost"
+                disabled={busy === key}
+                onClick={() => void act(w, "drop")}
+              >
+                {t("workflows.drop")}
+              </Button>
+              {w.kind === "file" && (
+                <Button
+                  size="sm"
+                  variant="secondary"
+                  disabled={busy === key}
+                  onClick={() => void act(w, "open")}
+                >
+                  {t("workflows.open")}
+                </Button>
+              )}
+              {w.kind === "mail" && w.to.length > 0 ? (
+                <Button
+                  size="sm"
+                  disabled={busy === key}
+                  onClick={() => void act(w, "send")}
+                >
+                  {busy === key ? (
+                    <Loader2 size={13} className="animate-spin" />
+                  ) : (
+                    t("workflows.sendMail")
+                  )}
+                </Button>
+              ) : (
+                <Button
+                  size="sm"
+                  disabled={busy === key}
+                  onClick={() => void act(w, "done")}
+                >
+                  {t("workflows.done")}
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+      <p className="text-[11.5px] leading-4 text-ink-3 flex gap-1.5 pb-2">
+        <Lock size={12} className="shrink-0 mt-0.5" />
+        {t("workflows.onlyYouSend")}
+      </p>
+    </div>
+  );
+};

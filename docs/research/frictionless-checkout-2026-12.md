@@ -134,6 +134,25 @@ Why:
 
 ---
 
+## 5. Addendum (1 Dec 2026): "Donations" / contributions on Stripe & German tax/legal status
+
+**Question:** Can voluntary contributions ("Spenden") be taken via Stripe, and what are they legally/tax-wise in Germany? *(Not tax advice; confirm with a Steuerberater.)*
+
+### Legal & tax status in Germany
+- **Not a charitable donation, not tax-deductible:** Open source is a licence, not charity status (§ 52 AO). Tax-deductible donations (§ 10b EStG) only go to recognised charitable bodies (e.g. gemeinnütziger e.V. / gGmbH), never to an individual developer [35].
+- **Income tax (for Robin): Taxable business income (Betriebseinnahme).** Regardless of button wording ("Donate", "Tip", "Support"), money received *because of* your software activity is taxable income (Finanzamt NRW; FG Berlin-Brandenburg 14 K 14067/24; BFH VIII R 18/25 pending) [36][37]. The tax-free tip rule (§ 3 Nr. 51 EStG) applies only to employees, never to self-employed/business owners [37][38].
+- **VAT (Umsatzsteuer) depends on whether there is anything in return (Leistungsaustausch):**
+  - **Pure voluntary tip with zero perks:** Generally not a taxable exchange of services (no VAT), though the BFH is currently reviewing voluntary online payments (Az. V R 10/25) [35][37].
+  - **Any perk in return** (switching off the Sokki line, private repo/community, early builds, linked company logo): Counts as a taxable sale / advertising service [35]. Business buyers can deduct it as a **business expense (Betriebsausgabe, § 4 Abs. 4 EStG)** with an invoice, not as a donation [35].
+
+### Accepting tips/contributions on Stripe
+- **Allowed as a *tip* or *pay-what-you-want*, NOT as *charitable donations*:** Stripe draws a hard line [33][34]:
+  - **Tip (allowed):** Given for a good or service already provided (e.g. free software/content). Works via **Stripe Payment Links** ("Customers choose what to pay" or fixed amounts) with Apple Pay, Google Pay, PayPal (in DE/EU), SEPA, and cards — no code required [33][39].
+  - **Donation / charitable fundraising (prohibited in Germany):** Stripe's Restricted Businesses list restricts charitable fundraising to AU, CA, UK, and US — prohibited in Germany and the rest of Europe [34]. Describing a personal Stripe account as "donations / charity" risks rejection or account review.
+- **MoR caveat still applies:** For pure tips without perks, Stripe Direct (or Ko-fi on top of Stripe/PayPal) is straightforward because there is no product sale. As soon as a tier unlocks a perk (even switching off the Sokki line), it is a software sale — where **Paddle (MoR)** avoids global VAT/invoicing obligations that Stripe Standard leaves on Robin.
+
+---
+
 ## Sources
 
 1. Polar — Payment methods (confirms Apple Pay, Google Pay, Link, local EU methods; "PayPal is the most common request. There's no timeline to share."): https://polar.sh/docs/features/checkout/payment-methods
@@ -168,5 +187,12 @@ Why:
 30. Accountable — OSS for German Kleinunternehmer: https://www.accountable.de/help-center/one-stop-shop-oss-fuer-deutsche-einzelunternehmerinnen-leitfaden-fuer-freiberuflerinnen-gewerbetreibende-und-kleinunternehmerinnen
 31. UK VAT on digital services for overseas sellers (£0 threshold from first B2C sale): https://accountingstack.co.uk/tax-hmrc/vat/vat-on-digital-services/ · https://avask.com/blog/vat-for-digital-services/
 32. Solo Product Office — UK HMRC digital-services VAT threshold record: https://soloproductoffice.com/archive/uk-vat-digital-services-post-brexit-2021
+33. Stripe Support — Requirements for accepting tips or donations (tip = for good/service already provided; donation = charitable purpose): https://support.stripe.com/questions/requirements-for-accepting-tips-or-donations
+34. Stripe — Prohibited and Restricted Businesses (charitable fundraising restricted to AU/CA/UK/US, prohibited in DE/EU): https://stripe.com/legal/restricted-businesses · https://live.tips/blog/tips-are-not-donations
+35. Hortmann Law — Open Source und Geld: Spende, Sponsoring oder Support versteuern (Rechtsstand 18 Oct 2026): https://www.hortmannlaw.com/articles/open-source-spende-sponsoring-support-steuer
+36. Finanzbaron — Spenden, Trinkgeld, Patreon: Was Creator versteuern (FG Berlin-Brandenburg 14 K 14067/24, BFH VIII R 18/25): https://www.finanzbaron.com/spenden-trinkgeld-creator-steuern
+37. CAPSIVERA — Donations & Trinkgeld für Creator versteuern 2026 (BFH V R 10/25, § 3 Nr. 51 EStG): https://capsivera.de/donations-trinkgeld-creator-2026.html
+38. Haufe — Trinkgeld an Unternehmer (not tax-free under § 3 Nr. 51 EStG): https://www.haufe.de/finance/buchfuehrung-kontierung/trinkgelder-an-arbeitnehmer-und-unternehmer/trinkgeld-an-unternehmer_186_421632.html
+39. Stripe — Payment Links (Pay what you want / tips): https://stripe.com/payments/payment-links · https://www.paycove.io/blog/stripe-donations
 
 All pages were read or verified on 1 Dec 2026.

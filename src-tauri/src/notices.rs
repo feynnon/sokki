@@ -126,6 +126,9 @@ pub struct Notice {
     pub source: NoticeSource,
     /// What only Rust knows, such as a model name or a raw error.
     pub detail: Option<String>,
+    /// When the failure ends by itself (Unix seconds), such as a usage
+    /// limit's reset; the frontend shows it in the person's time format.
+    pub resets_at: Option<i64>,
 }
 
 impl Notice {
@@ -135,7 +138,13 @@ impl Notice {
             level: code.level(),
             source,
             detail: None,
+            resets_at: None,
         }
+    }
+
+    pub fn with_resets_at(mut self, resets_at: Option<i64>) -> Self {
+        self.resets_at = resets_at;
+        self
     }
 
     pub fn with_detail(mut self, detail: impl Into<Option<String>>) -> Self {

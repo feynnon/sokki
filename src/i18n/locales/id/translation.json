@@ -1059,6 +1059,7 @@
     "cliSignedOut": "CLI Claude atau Codex kamu sedang keluar. Sokki memakai model di perangkat sampai kamu masuk lagi di Terminal.",
     "cliLimitReachedTitle": "Batas langganan AI tercapai",
     "cliLimitReached": "Batas langgananmu habis untuk sementara. Sokki memakai model di perangkat sampai batasnya diatur ulang.",
+    "cliLimitReachedUntil": "Batas langgananmu habis hingga {{time}}. Sampai saat itu, Sokki memakai model di perangkat.",
     "cliFailedTitle": "CLI AI gagal",
     "cliFailed": "CLI Claude atau Codex kamu tidak menjawab. Sokki memakai model di perangkat sebagai gantinya."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Siap. Transkrip dikirim ke {{vendor}}.",
         "signedOutLine": "{{name}} sedang keluar. Sampai kamu masuk, Gemma di Mac ini yang menulis.",
         "signIn": "Masuk di Terminal",
+        "limitedLine": "{{name}} mencapai batasnya. Hingga {{time}}, Gemma di Mac ini yang menulis.",
+        "tryNow": "Coba sekarang",
         "missing": "{{name}} sudah tidak ada di Mac ini. Gemma di Mac ini yang menulis."
       }
     },

@@ -1,11 +1,13 @@
 import type { TFunction } from "i18next";
+import i18n from "i18next";
 import { platform } from "@tauri-apps/plugin-os";
-import type { NoticeCode } from "@/bindings";
+import type { Notice, NoticeCode } from "@/bindings";
+import { formatResetTime } from "@/lib/utils/format";
 
 interface NoticeDisplay {
   title: string;
   // Without one, the Live overlay shows the notice's detail instead.
-  explanation?: (t: TFunction) => string;
+  explanation?: (t: TFunction, notice?: Pick<Notice, "resets_at">) => string;
 }
 
 // See "Error notices" in AGENTS.md for how to add a code.
@@ -80,7 +82,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   },
   CliLimitReached: {
     title: "errors.cliLimitReachedTitle",
-    explanation: (t) => t("errors.cliLimitReached"),
+    explanation: (t, notice) =>
+      notice?.resets_at
+        ? t("errors.cliLimitReachedUntil", {
+            time: formatResetTime(notice.resets_at, i18n.language),
+          })
+        : t("errors.cliLimitReached"),
   },
   CliFailed: {
     title: "errors.cliFailedTitle",

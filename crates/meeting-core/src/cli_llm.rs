@@ -83,6 +83,13 @@ pub struct CliError {
     pub failure: CliFailure,
     /// The CLI's own words, shortened.
     pub detail: String,
+    /// For [`CliFailure::Limit`]: when the CLI may be asked again (Unix
+    /// seconds), the reset the CLI named or a guess ([`LIMIT_WAIT`]).
+    pub resets_at: Option<i64>,
+    /// For [`CliFailure::Limit`]: the CLI wasn't asked at all, because a
+    /// limit seen earlier still holds ([`limited_until`]). The host already
+    /// heard about that limit.
+    pub held: bool,
 }
 
 impl std::fmt::Display for CliError {
@@ -97,6 +104,13 @@ impl std::fmt::Display for CliError {
         write!(f, "{} {what}", self.kind.label())?;
         if !self.detail.is_empty() {
             write!(f, ": {}", self.detail)?;
+        }
+        if let Some(t) = self
+            .resets_at
+            .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+        {
+            let local = t.with_timezone(&chrono::Local);
+            write!(f, " (until {})", local.format("%Y-%m-%d %H:%M"))?;
         }
         Ok(())
     }
@@ -241,10 +255,14 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
         CliKind::Claude => {
             // Not `--bare`: it reads only ANTHROPIC_API_KEY, never the
             // person's subscription login.
+            // stream-json (needs --verbose in -p): the same result object
+            // as the last line, and before it a `rate_limit_event` that
+            // says when a used-up limit resets (`claude_limit`).
             cmd.args([
                 "-p",
                 "--output-format",
-                "json",
+                "stream-json",
+                "--verbose",
                 "--tools",
                 "",
                 "--strict-mcp-config",
@@ -323,15 +341,24 @@ fn stdin_text(req: &CliRequest) -> String {
     }
 }
 
-fn err(kind: CliKind, failure: CliFailure, detail: impl Into<String>) -> anyhow::Error {
-    let mut detail: String = detail.into().trim().to_string();
+/// The CLI's words, trimmed to 300 characters.
+fn shorten(detail: &str) -> String {
+    let detail = detail.trim();
     if detail.chars().count() > 300 {
-        detail = detail.chars().take(300).collect::<String>() + "…";
+        detail.chars().take(300).collect::<String>() + "…"
+    } else {
+        detail.to_string()
     }
+}
+
+fn err(kind: CliKind, failure: CliFailure, detail: impl Into<String>) -> anyhow::Error {
+    let detail = shorten(&detail.into());
     anyhow!(CliError {
         kind,
         failure,
-        detail
+        detail,
+        resets_at: None,
+        held: false,
     })
 }
 
@@ -350,8 +377,12 @@ pub fn classify(text: &str) -> CliFailure {
     {
         return CliFailure::LoggedOut;
     }
-    if t.contains("usage limit")
-        || t.contains("hit your limit")
+    // "You've hit your session limit · resets 6pm", "… weekly limit",
+    // "… Opus limit" (Claude Code); "You’ve hit your usage limit" (Codex,
+    // with a typographic apostrophe).
+    let hit_a_limit = t.contains("hit your") && t.contains("limit");
+    if hit_a_limit
+        || t.contains("usage limit")
         || t.contains("rate limit")
         || t.contains("rate_limit")
         || t.contains("limit reached")
@@ -364,7 +395,211 @@ pub fn classify(text: &str) -> CliFailure {
     CliFailure::Failed
 }
 
-/// Runs one request and returns the answer.
+// ------------------------------------------------------------ usage limits
+
+/// How long a CLI rests after a usage limit that named no reset time.
+/// Then the next job tries again; a limit that still holds starts another
+/// rest. 30 min: a 5-hour window rarely has less left when it's hit.
+pub const LIMIT_WAIT: Duration = Duration::from_secs(30 * 60);
+
+/// The longest rest believed: a weekly limit plus an hour. A reset further
+/// out is a misread.
+const LIMIT_MAX: i64 = 8 * 24 * 3600;
+
+/// Limits seen, by CLI binary: until when each rests (Unix seconds). In
+/// memory: after a restart the first job asks again and finds out.
+static LIMITS: std::sync::Mutex<Vec<(PathBuf, i64)>> = std::sync::Mutex::new(Vec::new());
+
+fn now_secs() -> i64 {
+    chrono::Utc::now().timestamp()
+}
+
+/// Until when (Unix seconds) the CLI at `binary` rests after a usage limit,
+/// or `None` when it may be asked. Every caller of [`run`] goes through
+/// this, so a full subscription is asked once, not by every job.
+pub fn limited_until(binary: &Path) -> Option<i64> {
+    let now = now_secs();
+    let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
+    l.retain(|(_, until)| *until > now);
+    l.iter().find(|(b, _)| b == binary).map(|(_, until)| *until)
+}
+
+/// Notes a usage limit; returns until when the CLI rests.
+pub fn note_limit(binary: &Path, resets_at: Option<i64>) -> i64 {
+    let now = now_secs();
+    let until = match resets_at {
+        Some(t) if t > now && t - now <= LIMIT_MAX => t,
+        // A reset that has passed (clock skew, a stale message): a short rest.
+        Some(t) if t <= now => now + 60,
+        _ => now + LIMIT_WAIT.as_secs() as i64,
+    };
+    let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
+    l.retain(|(b, _)| b != binary);
+    l.push((binary.to_path_buf(), until));
+    until
+}
+
+/// Forgets a limit: the CLI answered, or the person asked to try now.
+/// Returns whether one was noted.
+pub fn clear_limit(binary: &Path) -> bool {
+    let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
+    let before = l.len();
+    l.retain(|(b, _)| b != binary);
+    l.len() != before
+}
+
+/// Claude Code's `rate_limit_event` lines (`--output-format stream-json`):
+/// whether one says the request was turned away, and its `resetsAt`
+/// (Unix seconds). Looked at before the result's text, which only says it
+/// in words ("You've hit your session limit · resets 6pm").
+fn claude_limit(out: &str) -> Option<Option<i64>> {
+    let mut rejected: Option<Option<i64>> = None;
+    for line in out.lines() {
+        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else {
+            continue;
+        };
+        if v["type"] != "rate_limit_event" {
+            continue;
+        }
+        let info = &v["rate_limit_info"];
+        if info["status"] == "rejected" {
+            rejected = Some(info["resetsAt"].as_i64());
+        }
+    }
+    rejected
+}
+
+const MONTHS: [&str; 12] = [
+    "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec",
+];
+
+/// The reset time a CLI's limit message names, as Unix seconds, read in
+/// the computer's time zone. Forms seen in the CLIs (sources:
+/// `docs/research/cli-subscription-limits-2026-12.md`):
+/// "usage limit reached|1764500000", "resets 6pm", "resets 3pm
+/// (Europe/Berlin)", "resets Dec 3, 9am", "try again in 2 hours 5
+/// minutes", "try again at 3:05 PM", "try again at Dec 3rd, 2026 9:00 AM".
+pub fn reset_from_text(text: &str, now: chrono::DateTime<chrono::Local>) -> Option<i64> {
+    use chrono::{Datelike, TimeZone};
+    let t = text.to_lowercase();
+    // Older Claude Code: "Claude AI usage limit reached|<unix seconds>".
+    if let Some(i) = t.find("limit reached|") {
+        let digits: String = t[i + "limit reached|".len()..]
+            .chars()
+            .take_while(|c| c.is_ascii_digit())
+            .collect();
+        if let Ok(n) = digits.parse::<i64>() {
+            return Some(if n > 100_000_000_000 { n / 1000 } else { n });
+        }
+    }
+    // "try again in 2 hours 5 minutes", "resets in 3 days 4 hours".
+    for key in ["try again in ", "resets in "] {
+        if let Some(i) = t.find(key) {
+            let words: Vec<&str> = t[i + key.len()..]
+                .split(|c: char| c.is_whitespace() || c == ',')
+                .filter(|w| !w.is_empty() && *w != "and")
+                .take(8)
+                .collect();
+            let mut secs = 0i64;
+            let mut k = 0;
+            while k + 1 < words.len() {
+                let Ok(n) = words[k].parse::<i64>() else {
+                    break;
+                };
+                let unit = words[k + 1].trim_end_matches(['.', ')']);
+                secs += n * match unit {
+                    u if u.starts_with("day") => 86_400,
+                    u if u.starts_with("hour") || u == "h" => 3_600,
+                    u if u.starts_with("min") || u == "m" => 60,
+                    u if u.starts_with("sec") || u == "s" => 1,
+                    _ => break,
+                };
+                k += 2;
+            }
+            if secs > 0 {
+                return Some(now.timestamp() + secs);
+            }
+        }
+    }
+    // "try again at 3:05 PM", "resets 6pm", "resets Dec 3, 9am".
+    let key = ["try again at ", "resets at ", "resets "]
+        .into_iter()
+        .find_map(|k| t.find(k).map(|i| i + k.len()))?;
+    let rest: Vec<&str> = t[key..]
+        .split(|c: char| c.is_whitespace() || c == ',')
+        .filter(|w| !w.is_empty())
+        .take(6)
+        .collect();
+    let mut date: Option<(u32, u32, Option<i32>)> = None;
+    let mut idx = 0;
+    if let Some(m) = rest
+        .first()
+        .and_then(|w| MONTHS.iter().position(|m| w.starts_with(m)))
+    {
+        let day: u32 = rest
+            .get(1)?
+            .trim_end_matches(|c: char| c.is_ascii_alphabetic())
+            .parse()
+            .ok()?;
+        idx = 2;
+        let year = rest.get(2).and_then(|w| w.parse::<i32>().ok());
+        if year.is_some() {
+            idx = 3;
+        }
+        date = Some((m as u32 + 1, day, year));
+    }
+    // The clock time: "3:05", "6pm", "9:00 am", "18:00".
+    let word = rest.get(idx)?;
+    let next = rest.get(idx + 1).copied().unwrap_or("");
+    let (clock, suffix) = match word.find(|c: char| c.is_ascii_alphabetic()) {
+        Some(i) => (&word[..i], &word[i..]),
+        None => (*word, next),
+    };
+    let mut parts = clock.split(':');
+    let mut hour: u32 = parts.next()?.parse().ok()?;
+    let minute: u32 = match parts.next() {
+        Some(m) => m.get(..2)?.parse().ok()?,
+        None => 0,
+    };
+    match suffix.trim_matches(|c: char| !c.is_ascii_alphabetic()) {
+        "pm" | "p.m" if hour < 12 => hour += 12,
+        "am" | "a.m" if hour == 12 => hour = 0,
+        "pm" | "am" | "p.m" | "a.m" => {}
+        // A bare number with no colon isn't a time ("resets 3 days ...").
+        _ if !clock.contains(':') => return None,
+        _ => {}
+    }
+    if hour > 23 || minute > 59 {
+        return None;
+    }
+    let day = match date {
+        Some((m, d, y)) => {
+            let mut y = y.unwrap_or(now.year());
+            let mut day = chrono::NaiveDate::from_ymd_opt(y, m, d)?;
+            // "Jan 2" read in late December is next year.
+            if y == now.year() && day < now.date_naive() - chrono::Duration::days(1) {
+                y += 1;
+                day = chrono::NaiveDate::from_ymd_opt(y, m, d)?;
+            }
+            day
+        }
+        None => now.date_naive(),
+    };
+    let at = chrono::Local
+        .from_local_datetime(&day.and_hms_opt(hour, minute, 0)?)
+        .earliest()?;
+    // A time without a date that has passed today is tomorrow's.
+    let at = if date.is_none() && at <= now {
+        at + chrono::Duration::days(1)
+    } else {
+        at
+    };
+    Some(at.timestamp())
+}
+
+/// Runs one request and returns the answer. While a usage limit seen
+/// earlier holds ([`limited_until`]), it doesn't ask the CLI and returns
+/// that limit at once (`held`).
 pub fn run(req: &CliRequest) -> Result<CliAnswer> {
     let started = Instant::now();
     if !req.binary.is_file() {
@@ -373,6 +608,15 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
             CliFailure::Missing,
             req.binary.display().to_string(),
         ));
+    }
+    if let Some(until) = limited_until(req.binary) {
+        return Err(anyhow!(CliError {
+            kind: req.kind,
+            failure: CliFailure::Limit,
+            detail: "not asked while its usage limit holds".into(),
+            resets_at: Some(until),
+            held: true,
+        }));
     }
     let scratch = Scratch::new()?;
     let mut child = command(req, &scratch.0)?
@@ -428,26 +672,58 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
         CliKind::Codex => parse_codex(&out),
     };
     match parsed {
-        Ok((text, model)) => Ok(CliAnswer {
-            text,
-            model: if model.is_empty() {
-                req.model.trim().to_string()
-            } else {
-                model
-            },
-            elapsed,
-        }),
+        Ok((text, model)) => {
+            clear_limit(req.binary);
+            Ok(CliAnswer {
+                text,
+                model: if model.is_empty() {
+                    req.model.trim().to_string()
+                } else {
+                    model
+                },
+                elapsed,
+            })
+        }
         Err(why) => {
             let detail = if why.is_empty() {
                 format!("exit {status}: {}", errtext.trim())
             } else {
                 why
             };
-            Err(err(
-                req.kind,
-                classify(&format!("{detail}\n{errtext}")),
-                detail,
-            ))
+            let all = format!("{detail}\n{errtext}");
+            let event = match req.kind {
+                CliKind::Claude => claude_limit(&out),
+                CliKind::Codex => None,
+            };
+            let failure = if event.is_some() {
+                CliFailure::Limit
+            } else {
+                classify(&all)
+            };
+            let mut e = CliError {
+                kind: req.kind,
+                failure,
+                detail: shorten(&detail),
+                resets_at: None,
+                held: false,
+            };
+            if failure == CliFailure::Limit {
+                let named = event
+                    .flatten()
+                    .or_else(|| reset_from_text(&all, chrono::Local::now()));
+                e.resets_at = Some(note_limit(req.binary, named));
+                log::warn!(
+                    "{} usage limit: resting until {} ({})",
+                    req.kind.label(),
+                    e.resets_at.unwrap_or_default(),
+                    if named.is_some() {
+                        "the reset it named"
+                    } else {
+                        "no reset named; a guess"
+                    }
+                );
+            }
+            Err(anyhow!(e))
         }
     }
 }
@@ -471,18 +747,20 @@ fn stop(child: &mut std::process::Child) {
     let _ = child.wait();
 }
 
-/// Claude Code's `--output-format json`: one result object. Returns the
-/// answer and the model, or the error text.
+/// Claude Code's `--output-format stream-json` (or `json`): the result
+/// object is the last `"type":"result"` line. Returns the answer and the
+/// model, or the error text.
 fn parse_claude(out: &str, structured: bool) -> std::result::Result<(String, String), String> {
-    // The result is the last JSON line (warnings may come before it).
-    let v: Value = out
-        .lines()
-        .rev()
-        .find_map(|l| {
+    let objects = || {
+        out.lines().rev().filter_map(|l| {
             serde_json::from_str::<Value>(l.trim())
                 .ok()
                 .filter(|v| v.is_object())
         })
+    };
+    let v: Value = objects()
+        .find(|v| v["type"] == "result")
+        .or_else(|| objects().next())
         .or_else(|| serde_json::from_str(out.trim()).ok())
         .ok_or_else(|| first_line(out))?;
     let result = v["result"].as_str().unwrap_or_default();
@@ -622,6 +900,138 @@ mod tests {
             classify("The 'x' model is not supported when using Codex with a ChatGPT account."),
             CliFailure::Failed
         );
+        // The forms the CLIs print today (docs/research/cli-subscription-limits-2026-12.md).
+        for limit in [
+            "You've hit your session limit · resets 2:40pm (Europe/Istanbul)",
+            "You've hit your weekly limit · resets 6pm (Europe/Paris)",
+            "You've hit your Opus limit · resets Dec 3, 9am",
+            "You\u{2019}ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at 3:05 PM.",
+            "Quota exceeded. Check your plan and billing details.",
+            "exceeded retry limit, last status: 429 Too Many Requests, request id: x",
+            "API Error: Rate limit reached",
+        ] {
+            assert_eq!(classify(limit), CliFailure::Limit, "{limit}");
+        }
+    }
+
+    /// 2 Dec 2026, 14:00 on this computer's clock.
+    fn two_pm() -> chrono::DateTime<chrono::Local> {
+        use chrono::TimeZone;
+        chrono::Local
+            .with_ymd_and_hms(2026, 12, 2, 14, 0, 0)
+            .earliest()
+            .unwrap()
+    }
+
+    fn local(y: i32, m: u32, d: u32, h: u32, min: u32) -> i64 {
+        use chrono::TimeZone;
+        chrono::Local
+            .with_ymd_and_hms(y, m, d, h, min, 0)
+            .earliest()
+            .unwrap()
+            .timestamp()
+    }
+
+    #[test]
+    fn the_reset_time_is_read_from_every_form_the_clis_print() {
+        let now = two_pm();
+        let cases: [(&str, Option<i64>); 11] = [
+            (
+                "You've hit your session limit · resets 6pm (Europe/Berlin)",
+                Some(local(2026, 12, 2, 18, 0)),
+            ),
+            (
+                "You've hit your session limit · resets 2:40pm",
+                Some(local(2026, 12, 2, 14, 40)),
+            ),
+            // Already past today: tomorrow.
+            (
+                "You've hit your limit · resets 11am (America/Chicago)",
+                Some(local(2026, 12, 3, 11, 0)),
+            ),
+            (
+                "You've hit your weekly limit · resets Dec 5, 9am (Europe/Berlin)",
+                Some(local(2026, 12, 5, 9, 0)),
+            ),
+            (
+                "You've hit your weekly limit · resets Jan 2, 2027, 12am",
+                Some(local(2027, 1, 2, 0, 0)),
+            ),
+            (
+                "You\u{2019}ve hit your usage limit. … or try again at 3:05 PM.",
+                Some(local(2026, 12, 2, 15, 5)),
+            ),
+            (
+                "You\u{2019}ve hit your usage limit. Try again at Dec 3rd, 2026 9:00 AM.",
+                Some(local(2026, 12, 3, 9, 0)),
+            ),
+            (
+                "You've hit your usage limit. Try again at 12:30 PM.",
+                Some(local(2026, 12, 3, 12, 30)),
+            ),
+            (
+                "Claude AI usage limit reached|1764500000",
+                Some(1_764_500_000),
+            ),
+            (
+                "Rate limited. Try again in 2 hours 5 minutes.",
+                Some(now.timestamp() + 2 * 3600 + 300),
+            ),
+            (
+                "You\u{2019}ve hit your usage limit. Upgrade to Plus to continue using Codex, or try again later.",
+                None,
+            ),
+        ];
+        for (text, want) in cases {
+            assert_eq!(reset_from_text(text, now), want, "{text}");
+        }
+    }
+
+    #[test]
+    fn claudes_rate_limit_event_says_when_it_resets() {
+        let rejected = concat!(
+            r#"{"type":"system","subtype":"init"}"#,
+            "\n",
+            r#"{"type":"rate_limit_event","rate_limit_info":{"status":"rejected","resetsAt":1796842800,"rateLimitType":"five_hour"}}"#,
+            "\n",
+            r#"{"type":"result","subtype":"success","is_error":true,"result":"You've hit your session limit · resets 6pm"}"#
+        );
+        assert_eq!(claude_limit(rejected), Some(Some(1_796_842_800)));
+        // What a working call sends: allowed, not a limit.
+        let allowed = r#"{"type":"rate_limit_event","rate_limit_info":{"status":"allowed","resetsAt":1796842800,"rateLimitType":"seven_day"}}"#;
+        assert_eq!(claude_limit(allowed), None);
+        // The result is still found behind the event.
+        assert_eq!(
+            parse_claude(rejected, false).unwrap_err(),
+            "You've hit your session limit · resets 6pm"
+        );
+    }
+
+    #[test]
+    fn a_limit_is_held_until_it_resets_and_cleared_by_an_answer() {
+        let bin = Path::new("/test/register/claude");
+        assert_eq!(limited_until(bin), None);
+        let now = now_secs();
+        // The reset the CLI named.
+        assert_eq!(note_limit(bin, Some(now + 3600)), now + 3600);
+        assert_eq!(limited_until(bin), Some(now + 3600));
+        // Another binary isn't held.
+        assert_eq!(limited_until(Path::new("/test/register/codex")), None);
+        assert!(clear_limit(bin));
+        assert_eq!(limited_until(bin), None);
+        // No reset named: a rest of LIMIT_WAIT.
+        let wait = LIMIT_WAIT.as_secs() as i64;
+        assert!((note_limit(bin, None) - now - wait).abs() <= 2);
+        // A reset in the past or absurdly far out is not believed.
+        assert!(note_limit(bin, Some(now - 10)) <= now_secs() + 60);
+        assert!((note_limit(bin, Some(now + 30 * 86_400)) - now - wait).abs() <= 2);
+        // A rest that has run out holds nothing.
+        for (b, u) in LIMITS.lock().unwrap().iter_mut() {
+            if b == bin {
+                *u = now - 1;
+            }
+        }
+        assert_eq!(limited_until(bin), None);
     }
 
     #[test]

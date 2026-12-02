@@ -1059,6 +1059,7 @@
     "cliSignedOut": "واجهة Claude أو Codex مسجّلة الخروج. يستخدم Sokki النموذج على الجهاز حتى تسجّل الدخول مجددًا في Terminal.",
     "cliLimitReachedTitle": "تم بلوغ حد اشتراك الذكاء الاصطناعي",
     "cliLimitReached": "استُنفد حد اشتراكك حاليًا. يستخدم Sokki النموذج على الجهاز حتى يُعاد ضبطه.",
+    "cliLimitReachedUntil": "تم استهلاك حد اشتراكك حتى {{time}}. حتى ذلك الحين يستخدم Sokki النموذج على الجهاز.",
     "cliFailedTitle": "فشلت واجهة الذكاء الاصطناعي",
     "cliFailed": "لم تُجب واجهة Claude أو Codex. استخدم Sokki النموذج على الجهاز بدلًا منها."
   },
@@ -1295,6 +1296,8 @@
         "ready": "جاهز. تذهب النصوص إلى {{vendor}}.",
         "signedOutLine": "{{name}} مسجّل الخروج. حتى تسجّل الدخول، يكتب Gemma على هذا الـMac.",
         "signIn": "سجّل الدخول في Terminal",
+        "limitedLine": "وصل {{name}} إلى حده. حتى {{time}} يكتب Gemma على هذا الماك.",
+        "tryNow": "حاول الآن",
         "missing": "{{name}} لم يعد على هذا الـMac. يكتب Gemma على هذا الـMac."
       }
     },

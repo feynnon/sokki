@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Je Claude- of Codex-CLI is afgemeld. Sokki gebruikt het model op het apparaat tot je weer inlogt in Terminal.",
     "cliLimitReachedTitle": "Limiet AI-abonnement bereikt",
     "cliLimitReached": "De limiet van je abonnement is voorlopig op. Sokki gebruikt het model op het apparaat tot die wordt gereset.",
+    "cliLimitReachedUntil": "De limiet van je abonnement is op tot {{time}}. Tot dan gebruikt Sokki het model op dit apparaat.",
     "cliFailedTitle": "AI-CLI mislukt",
     "cliFailed": "Je Claude- of Codex-CLI gaf geen antwoord. Sokki gebruikte het model op het apparaat."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Klaar. Transcripten gaan naar {{vendor}}.",
         "signedOutLine": "{{name}} is afgemeld. Tot je inlogt, schrijft Gemma op deze Mac.",
         "signIn": "Inloggen in Terminal",
+        "limitedLine": "{{name}} heeft zijn limiet bereikt. Tot {{time}} schrijft Gemma op deze Mac.",
+        "tryNow": "Nu proberen",
         "missing": "{{name}} staat niet meer op deze Mac. Gemma schrijft op deze Mac."
       }
     },

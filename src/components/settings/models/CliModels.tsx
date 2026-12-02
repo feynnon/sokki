@@ -4,6 +4,7 @@ import { AlertTriangle, CheckCircle2, Cloud, Cpu, Lock } from "lucide-react";
 import { commands, type FoundLlmCli, type LlmStatus } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
+import { formatResetTime } from "@/lib/utils/format";
 
 /** The coding CLIs Sokki can use as its language model, by provider id
  * (`CLI_PROVIDERS` in crates/sokki-engine/src/llm.rs). `models`: the
@@ -138,7 +139,7 @@ export const CliSelected: React.FC<{
   onModel: (model: string) => void;
   onSignedIn: () => void;
 }> = ({ provider, model, onModel, onSignedIn }) => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const info = CLI_INFO[provider];
   const [status, setStatus] = useState<LlmStatus | null>(null);
   const refresh = useCallback(async () => {
@@ -196,7 +197,9 @@ export const CliSelected: React.FC<{
           {t("meetings.lm.cli.ready", { vendor: info.vendor })}
         </span>
       )}
-      {(state === "logged_out" || state === "no_cli") && (
+      {(state === "logged_out" ||
+        state === "no_cli" ||
+        state === "limited") && (
         <div
           role="status"
           className="flex items-start gap-[10px] rounded-card border border-warning/40 bg-warning-wash px-3 py-[10px]"
@@ -210,7 +213,15 @@ export const CliSelected: React.FC<{
             <span>
               {state === "logged_out"
                 ? t("meetings.lm.cli.signedOutLine", { name: info.name })
-                : t("meetings.lm.cli.missing", { name: info.name })}
+                : state === "limited"
+                  ? t("meetings.lm.cli.limitedLine", {
+                      name: info.name,
+                      time: formatResetTime(
+                        Number(status?.detail),
+                        i18n.language,
+                      ),
+                    })
+                  : t("meetings.lm.cli.missing", { name: info.name })}
             </span>
             <span className="flex items-center gap-[8px]">
               {state === "logged_out" && (
@@ -220,6 +231,18 @@ export const CliSelected: React.FC<{
                   onClick={() => void commands.openCliLogin(provider)}
                 >
                   {t("meetings.lm.cli.signIn")}
+                </Button>
+              )}
+              {state === "limited" && (
+                <Button
+                  size="sm"
+                  variant="warning"
+                  onClick={async () => {
+                    await commands.retryCliNow();
+                    void refresh();
+                  }}
+                >
+                  {t("meetings.lm.cli.tryNow")}
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={() => void refresh()}>

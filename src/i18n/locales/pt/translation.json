@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Sua CLI do Claude ou do Codex está desconectada. O Sokki usa o modelo do dispositivo até você entrar de novo no Terminal.",
     "cliLimitReachedTitle": "Limite da assinatura de IA atingido",
     "cliLimitReached": "O limite da sua assinatura acabou por enquanto. O Sokki usa o modelo do dispositivo até ele ser redefinido.",
+    "cliLimitReachedUntil": "O limite da tua assinatura está esgotado até {{time}}. Até lá, o Sokki usa o modelo no dispositivo.",
     "cliFailedTitle": "Falha na CLI de IA",
     "cliFailed": "Sua CLI do Claude ou do Codex não respondeu. O Sokki usou o modelo do dispositivo."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Pronto. As transcrições vão para a {{vendor}}.",
         "signedOutLine": "{{name}} está desconectado. Até você entrar, o Gemma escreve neste Mac.",
         "signIn": "Entrar no Terminal",
+        "limitedLine": "{{name}} atingiu o limite. Até {{time}}, escreve o Gemma neste Mac.",
+        "tryNow": "Tentar agora",
         "missing": "{{name}} não está mais neste Mac. O Gemma escreve neste Mac."
       }
     },

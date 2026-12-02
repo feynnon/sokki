@@ -139,7 +139,7 @@ export const NoticePanel: React.FC = () => {
           id: notice.source,
           level: notice.level,
           title: t(title),
-          explanation: explanation?.(t),
+          explanation: explanation?.(t, notice),
           detail: notice.detail,
           onDismiss: () => dismiss(notice),
         };

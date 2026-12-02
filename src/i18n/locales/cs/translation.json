@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Tvoje CLI Claude nebo Codex je odhlášené. Sokki používá model v zařízení, dokud se znovu nepřihlásíš v Terminálu.",
     "cliLimitReachedTitle": "Limit předplatného AI vyčerpán",
     "cliLimitReached": "Limit tvého předplatného je zatím vyčerpaný. Sokki používá model v zařízení, dokud se neobnoví.",
+    "cliLimitReachedUntil": "Limit tvého předplatného je vyčerpán do {{time}}. Do té doby Sokki používá model v zařízení.",
     "cliFailedTitle": "AI CLI selhalo",
     "cliFailed": "Tvoje CLI Claude nebo Codex neodpovědělo. Sokki místo něj použil model v zařízení."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Připraveno. Přepisy jdou do {{vendor}}.",
         "signedOutLine": "{{name}} je odhlášené. Dokud se nepřihlásíš, píše Gemma na tomto Macu.",
         "signIn": "Přihlásit se v Terminálu",
+        "limitedLine": "{{name}} dosáhl limitu. Do {{time}} píše Gemma na tomto Macu.",
+        "tryNow": "Zkusit teď",
         "missing": "{{name}} už na tomto Macu není. Píše Gemma na tomto Macu."
       }
     },

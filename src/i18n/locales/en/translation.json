@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Your Claude or Codex CLI is signed out. Sokki uses the on-device model until you sign in again in Terminal.",
     "cliLimitReachedTitle": "AI Subscription Limit Reached",
     "cliLimitReached": "Your subscription's limit is used up for now. Sokki uses the on-device model until it resets.",
+    "cliLimitReachedUntil": "Your subscription's limit is used up until {{time}}. Sokki uses the on-device model until then.",
     "cliFailedTitle": "AI CLI Failed",
     "cliFailed": "Your Claude or Codex CLI didn't answer. Sokki used the on-device model instead."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Ready. Transcripts go to {{vendor}}.",
         "signedOutLine": "{{name}} is signed out. Until you sign in, Gemma on this Mac writes.",
         "signIn": "Sign in in Terminal",
+        "limitedLine": "{{name}} has hit its limit. Until {{time}}, Gemma on this Mac writes.",
+        "tryNow": "Try now",
         "missing": "{{name}} isn't on this Mac anymore. Gemma on this Mac writes."
       }
     },

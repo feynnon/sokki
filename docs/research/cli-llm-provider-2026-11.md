@@ -86,7 +86,7 @@ meeting records runs the CLI under `taskpolicy -b` (macOS background band).
 |---|---|---|
 | Signed out | exit 1, `is_error: true`, `result: "Not logged in · Please run /login"`, in ~1 s | five reconnects with `401 Unauthorized: Missing bearer…`, then `turn.failed`, ~10 s |
 | Unknown model | `[claude-code:unrecognized_model]` | `turn.failed: "The 'x' model is not supported when using Codex with a ChatGPT account."` |
-| Usage limit | not documented; matched on "usage limit", "hit your limit", "rate limit", "429" | the same |
+| Usage limit | `rate_limit_event` with `status: rejected` and `resetsAt`, result "You've hit your session limit · resets 6pm (Europe/Berlin)" (since 2 Dec: `cli-subscription-limits-2026-12.md`) | `turn.failed`: "You’ve hit your usage limit. … try again at 3:05 PM." |
 | No answer in time | Sokki stops the process group (tested with a fake that sleeps) | the same |
 
 ### Detection without the shell's PATH

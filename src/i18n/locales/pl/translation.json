@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Twoje CLI Claude lub Codex jest wylogowane. Sokki używa modelu na urządzeniu, dopóki nie zalogujesz się ponownie w Terminalu.",
     "cliLimitReachedTitle": "Osiągnięto limit subskrypcji AI",
     "cliLimitReached": "Limit Twojej subskrypcji jest na razie wyczerpany. Sokki używa modelu na urządzeniu, dopóki się nie odnowi.",
+    "cliLimitReachedUntil": "Limit Twojej subskrypcji jest wyczerpany do {{time}}. Do tego czasu Sokki używa modelu na urządzeniu.",
     "cliFailedTitle": "Błąd CLI AI",
     "cliFailed": "Twoje CLI Claude lub Codex nie odpowiedziało. Sokki użył modelu na urządzeniu."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Gotowe. Transkrypcje trafiają do {{vendor}}.",
         "signedOutLine": "{{name}} jest wylogowany. Dopóki się nie zalogujesz, pisze Gemma na tym Macu.",
         "signIn": "Zaloguj się w Terminalu",
+        "limitedLine": "{{name}} osiągnął limit. Do {{time}} pisze Gemma na tym Macu.",
+        "tryNow": "Spróbuj teraz",
         "missing": "{{name}} nie ma już na tym Macu. Pisze Gemma na tym Macu."
       }
     },

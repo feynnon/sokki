@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Claude 또는 Codex CLI가 로그아웃되어 있습니다. 터미널에서 다시 로그인할 때까지 Sokki가 기기 내 모델을 사용합니다.",
     "cliLimitReachedTitle": "AI 구독 한도 도달",
     "cliLimitReached": "구독 한도를 당분간 모두 사용했습니다. 초기화될 때까지 Sokki가 기기 내 모델을 사용합니다.",
+    "cliLimitReachedUntil": "구독 한도가 {{time}}까지 소진되었습니다. 그때까지 Sokki는 기기 내 모델을 사용합니다.",
     "cliFailedTitle": "AI CLI 실패",
     "cliFailed": "Claude 또는 Codex CLI가 응답하지 않았습니다. Sokki가 대신 기기 내 모델을 사용했습니다."
   },
@@ -1295,6 +1296,8 @@
         "ready": "준비됨. 대화록은 {{vendor}}로 전송됩니다.",
         "signedOutLine": "{{name}}가 로그아웃되었습니다. 로그인할 때까지 이 Mac의 Gemma가 씁니다.",
         "signIn": "터미널에서 로그인",
+        "limitedLine": "{{name}}의 한도에 도달했습니다. {{time}}까지 이 Mac의 Gemma가 작성합니다.",
+        "tryNow": "지금 시도",
         "missing": "{{name}}가 더 이상 이 Mac에 없습니다. 이 Mac의 Gemma가 씁니다."
       }
     },

@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Din Claude- eller Codex-CLI är utloggad. Sokki använder modellen på enheten tills du loggar in igen i Terminal.",
     "cliLimitReachedTitle": "Gränsen för AI-abonnemanget nådd",
     "cliLimitReached": "Ditt abonnemangs gräns är förbrukad för tillfället. Sokki använder modellen på enheten tills den återställs.",
+    "cliLimitReachedUntil": "Ditt abonnemangs gräns är förbrukad till {{time}}. Tills dess använder Sokki modellen på enheten.",
     "cliFailedTitle": "AI-CLI misslyckades",
     "cliFailed": "Din Claude- eller Codex-CLI svarade inte. Sokki använde modellen på enheten i stället."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Klart. Transkript går till {{vendor}}.",
         "signedOutLine": "{{name}} är utloggad. Tills du loggar in skriver Gemma på den här Macen.",
         "signIn": "Logga in i Terminal",
+        "limitedLine": "{{name}} har nått sin gräns. Till {{time}} skriver Gemma på den här Macen.",
+        "tryNow": "Försök nu",
         "missing": "{{name}} finns inte längre på den här Macen. Gemma skriver på den här Macen."
       }
     },

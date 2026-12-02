@@ -319,12 +319,13 @@
     },
     "KI-Abo-Einstellungen.dc.html": {
       "title": "Dein Claude-/ChatGPT-Abo in Modelle › Sprachmodell",
-      "intro": "Sokki findet Claude Code und Codex auf dem Mac (PATH, übliche Ordner, Login-Shell, Claude- und ChatGPT-App). Gruppe „Mit deinem Abo“; ein Klick öffnet die Zustimmung, erst „Claude nutzen“ schaltet um. Gewählt: Modell und was es schreibt. Abgemeldet: Hinweis und „Im Terminal anmelden“; Gemma springt ein.",
+      "intro": "Sokki findet Claude Code und Codex auf dem Mac (PATH, übliche Ordner, Login-Shell, Claude- und ChatGPT-App). Gruppe „Mit deinem Abo“; ein Klick öffnet die Zustimmung, erst „Claude nutzen“ schaltet um. Gewählt: Modell und was es schreibt. Abgemeldet: Hinweis und „Im Terminal anmelden“; Gemma springt ein. Abo-Limit erreicht: Hinweis mit der Uhrzeit des Resets und „Jetzt versuchen“, die Meldung nennt dieselbe Zeit; bis dahin schreibt Gemma, ohne die CLI erneut zu fragen.",
       "shots": [
         "cli-llm/a-gefunden.png",
         "cli-llm/a-zustimmung.png",
         "cli-llm/a-gewaehlt.png",
-        "cli-llm/a-abgemeldet.png"
+        "cli-llm/a-abgemeldet.png",
+        "cli-llm/a-limit.png"
       ]
     },
     "KI-Abo-Einrichtung.dc.html": {

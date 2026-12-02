@@ -1059,6 +1059,7 @@
     "cliSignedOut": "你的 Claude 或 Codex CLI 已登出。在終端機重新登入前，Sokki 會使用裝置上的模型。",
     "cliLimitReachedTitle": "已達 AI 訂閱上限",
     "cliLimitReached": "你的訂閱額度暫時用完了。在重設前，Sokki 會使用裝置上的模型。",
+    "cliLimitReachedUntil": "你的訂閱額度在 {{time}} 前已用完。在此之前，Sokki 使用裝置上的模型。",
     "cliFailedTitle": "AI CLI 失敗",
     "cliFailed": "你的 Claude 或 Codex CLI 沒有回應。Sokki 改用了裝置上的模型。"
   },
@@ -1295,6 +1296,8 @@
         "ready": "就緒。逐字稿傳送給 {{vendor}}。",
         "signedOutLine": "{{name}} 已登出。在你登入前，由這台 Mac 上的 Gemma 撰寫。",
         "signIn": "在終端機中登入",
+        "limitedLine": "{{name}} 已達額度上限。{{time}} 前由這台 Mac 上的 Gemma 撰寫。",
+        "tryNow": "立即重試",
         "missing": "{{name}} 已不在這台 Mac 上。由這台 Mac 上的 Gemma 撰寫。"
       }
     },

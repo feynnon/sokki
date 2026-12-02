@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Deine Claude- oder Codex-CLI ist abgemeldet. Sokki nutzt das Modell auf dem Mac, bis du dich im Terminal wieder anmeldest.",
     "cliLimitReachedTitle": "KI-Abo-Limit erreicht",
     "cliLimitReached": "Das Limit deines Abos ist vorerst aufgebraucht. Sokki nutzt das Modell auf dem Mac, bis es sich zurücksetzt.",
+    "cliLimitReachedUntil": "Das Limit deines Abos ist bis {{time}} aufgebraucht. Bis dahin nutzt Sokki das Modell auf dem Mac.",
     "cliFailedTitle": "KI-CLI fehlgeschlagen",
     "cliFailed": "Deine Claude- oder Codex-CLI hat nicht geantwortet. Sokki hat stattdessen das Modell auf dem Mac genutzt."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Bereit. Transkripte gehen an {{vendor}}.",
         "signedOutLine": "{{name}} ist abgemeldet. Bis du dich anmeldest, schreibt Gemma auf diesem Mac.",
         "signIn": "Im Terminal anmelden",
+        "limitedLine": "{{name}} hat sein Limit erreicht. Bis {{time}} schreibt Gemma auf diesem Mac.",
+        "tryNow": "Jetzt versuchen",
         "missing": "{{name}} ist nicht mehr auf diesem Mac. Gemma auf diesem Mac schreibt."
       }
     },

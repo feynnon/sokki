@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Твоят Claude или Codex CLI е излязъл от профила. Sokki използва модела на устройството, докато не влезеш отново в Terminal.",
     "cliLimitReachedTitle": "Лимитът на AI абонамента е достигнат",
     "cliLimitReached": "Лимитът на абонамента ти е изчерпан засега. Sokki използва модела на устройството, докато се нулира.",
+    "cliLimitReachedUntil": "Лимитът на абонамента ви е изчерпан до {{time}}. Дотогава Sokki използва модела на устройството.",
     "cliFailedTitle": "AI CLI се провали",
     "cliFailed": "Твоят Claude или Codex CLI не отговори. Sokki използва модела на устройството."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Готово. Транскрипциите отиват при {{vendor}}.",
         "signedOutLine": "{{name}} е излязъл. Докато не влезеш, пише Gemma на този Mac.",
         "signIn": "Вход в Terminal",
+        "limitedLine": "{{name}} достигна лимита си. До {{time}} пише Gemma на този Mac.",
+        "tryNow": "Опитай сега",
         "missing": "{{name}} вече не е на този Mac. Пише Gemma на този Mac."
       }
     },

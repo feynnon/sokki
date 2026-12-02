@@ -1059,6 +1059,7 @@
     "cliSignedOut": "La teva CLI de Claude o Codex no té la sessió iniciada. Sokki fa servir el model del dispositiu fins que tornis a iniciar sessió al Terminal.",
     "cliLimitReachedTitle": "Límit de la subscripció d’IA assolit",
     "cliLimitReached": "El límit de la teva subscripció s’ha esgotat de moment. Sokki fa servir el model del dispositiu fins que es restableixi.",
+    "cliLimitReachedUntil": "El límit de la teva subscripció s'ha esgotat fins a les {{time}}. Fins aleshores, Sokki fa servir el model del dispositiu.",
     "cliFailedTitle": "Ha fallat la CLI d’IA",
     "cliFailed": "La teva CLI de Claude o Codex no ha respost. Sokki ha fet servir el model del dispositiu."
   },
@@ -1295,6 +1296,8 @@
         "ready": "A punt. Les transcripcions van a {{vendor}}.",
         "signedOutLine": "{{name}} no té la sessió iniciada. Fins que no l’iniciïs, escriu Gemma en aquest Mac.",
         "signIn": "Inicia sessió al Terminal",
+        "limitedLine": "{{name}} ha arribat al seu límit. Fins a les {{time}}, escriu Gemma en aquest Mac.",
+        "tryNow": "Prova-ho ara",
         "missing": "{{name}} ja no és en aquest Mac. Escriu Gemma en aquest Mac."
       }
     },

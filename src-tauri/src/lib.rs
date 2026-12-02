@@ -978,6 +978,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::meeting_llm_status,
             commands::meeting::find_llm_clis,
             commands::meeting::open_cli_login,
+            commands::meeting::retry_cli_now,
             commands::meeting::get_meeting_note,
             commands::meeting::get_meeting_notes,
             commands::meeting::set_meeting_notes,

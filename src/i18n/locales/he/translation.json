@@ -1059,6 +1059,7 @@
     "cliSignedOut": "ה-CLI של Claude או Codex מנותק. Sokki משתמש במודל שבמכשיר עד שתתחבר שוב ב-Terminal.",
     "cliLimitReachedTitle": "הגעת למגבלת מנוי ה-AI",
     "cliLimitReached": "מגבלת המנוי שלך נוצלה לעת עתה. Sokki משתמש במודל שבמכשיר עד שהיא תתאפס.",
+    "cliLimitReachedUntil": "המגבלה של המנוי שלך נוצלה עד {{time}}. עד אז Sokki משתמש במודל שבמכשיר.",
     "cliFailedTitle": "ה-CLI של ה-AI נכשל",
     "cliFailed": "ה-CLI של Claude או Codex לא ענה. Sokki השתמש במודל שבמכשיר במקומו."
   },
@@ -1295,6 +1296,8 @@
         "ready": "מוכן. התמלילים עוברים ל-{{vendor}}.",
         "signedOutLine": "{{name}} מנותק. עד שתתחבר, Gemma כותב ב-Mac הזה.",
         "signIn": "התחבר ב-Terminal",
+        "limitedLine": "{{name}} הגיע למגבלה. עד {{time}} כותב Gemma במק הזה.",
+        "tryNow": "נסה עכשיו",
         "missing": "{{name}} כבר לא ב-Mac הזה. Gemma כותב ב-Mac הזה."
       }
     },

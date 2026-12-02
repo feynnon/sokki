@@ -645,6 +645,21 @@ pub fn builtin_fallback(s: &LlmSettings) -> Option<LlmSettings> {
     })
 }
 
+/// Until when (Unix seconds) the CLI these settings use rests after a
+/// used-up usage limit; `None` when it may be asked (or isn't a CLI).
+pub fn cli_limited_until(s: &LlmSettings) -> Option<i64> {
+    let kind = cli_kind(&s.provider)?;
+    meeting_core::cli_llm::limited_until(&find_cli(kind, &s.cli_path)?)
+}
+
+/// Forgets the CLI's usage limit, so the next job asks it again (the
+/// person's "Try now"). Returns whether a limit was held.
+pub fn retry_cli_now(s: &LlmSettings) -> bool {
+    cli_kind(&s.provider)
+        .and_then(|kind| find_cli(kind, &s.cli_path))
+        .is_some_and(|path| meeting_core::cli_llm::clear_limit(&path))
+}
+
 /// Model used when `cloud_model` is empty.
 pub fn default_cloud_model(provider: &str) -> &'static str {
     match provider {
@@ -726,7 +741,8 @@ pub fn is_ollama(base: &str) -> bool {
 pub struct Status {
     /// "ready", "no_key", "no_ollama", "not_running", "model_missing" or
     /// "error". The built-in model is "ready", "model_missing" or "error".
-    /// A CLI is "ready", "no_cli" (not found) or "logged_out".
+    /// A CLI is "ready", "no_cli" (not found), "logged_out" or "limited"
+    /// (its usage limit is used up; `detail`: until when, Unix seconds).
     pub state: String,
     /// Model name, or the error text for "error".
     pub detail: String,
@@ -848,6 +864,9 @@ fn check_with(s: &LlmSettings, user_name: &str, probe: bool, patience: Duration)
         let Some(path) = find_cli(kind, &s.cli_path) else {
             return status("no_cli", kind.binary());
         };
+        if let Some(until) = meeting_core::cli_llm::limited_until(&path) {
+            return status("limited", until.to_string());
+        }
         return match meeting_core::cli_llm::logged_in(kind, &path) {
             Some(false) => status("logged_out", label),
             _ if !probe => status("ready", label),
@@ -1250,21 +1269,37 @@ pub fn run_job<T>(
             kind,
             failure: meeting_core::cli_llm::CliFailure::Failed,
             detail: format!("{e:#}"),
+            resets_at: None,
+            held: false,
         });
     let fallback = builtin_fallback(s);
-    log::warn!(
-        "Language model: {} job failed after {:.1} s ({}): {cli_err}; {}",
-        kind.label(),
-        started.elapsed().as_secs_f64(),
-        cli_err.failure.code(),
-        if fallback.is_some() {
-            "the built-in model takes over"
-        } else {
-            "no built-in model to take over"
+    if cli_err.held {
+        // The limit was reported when it was hit; the CLI rests until it
+        // resets and this job goes straight to the built-in model.
+        log::info!(
+            "Language model: {} rests after its usage limit; {}",
+            kind.label(),
+            if fallback.is_some() {
+                "the built-in model does the job"
+            } else {
+                "no built-in model to do the job"
+            }
+        );
+    } else {
+        log::warn!(
+            "Language model: {} job failed after {:.1} s ({}): {cli_err}; {}",
+            kind.label(),
+            started.elapsed().as_secs_f64(),
+            cli_err.failure.code(),
+            if fallback.is_some() {
+                "the built-in model takes over"
+            } else {
+                "no built-in model to take over"
+            }
+        );
+        if let Some(ev) = CLI_EVENTS.get() {
+            (ev.failed)(&cli_err, fallback.is_some());
         }
-    );
-    if let Some(ev) = CLI_EVENTS.get() {
-        (ev.failed)(&cli_err, fallback.is_some());
     }
     let Some(fb) = fallback else {
         return Err(e);
@@ -1888,7 +1923,14 @@ mod tests {
         // No built-in model in tests: the error comes back, the host heard it.
         assert!(run_job(&s, "Ich", false, ask).is_err());
         assert_eq!(FAILED.load(std::sync::atomic::Ordering::SeqCst), 1);
+        // Until it resets, the CLI isn't asked and the host isn't told again.
+        assert_eq!(check(&s, "Ich", false).state, "limited");
         std::fs::write(bin.parent().unwrap().join("fake-cli-mode"), "ok").unwrap();
+        assert!(run_job(&s, "Ich", false, ask).is_err());
+        assert_eq!(FAILED.load(std::sync::atomic::Ordering::SeqCst), 1);
+        // "Try now" (or the reset): the next job asks it again.
+        assert!(retry_cli_now(&s));
+        assert_eq!(check(&s, "Ich", false).state, "ready");
         let (title, fell_back) = run_job(&s, "Ich", true, ask).unwrap();
         assert_eq!(title, "Fake meeting about the test");
         assert!(!fell_back);
@@ -1901,13 +1943,19 @@ mod tests {
         let _ = std::fs::remove_dir_all(&home);
         let root = home.join("Library/Application Support/Claude/claude-code");
         for v in ["2.1.9", "2.1.10"] {
-            let bin = root.join(v).join("abc123").join("claude.app/Contents/MacOS/claude");
+            let bin = root
+                .join(v)
+                .join("abc123")
+                .join("claude.app/Contents/MacOS/claude");
             std::fs::create_dir_all(bin.parent().unwrap()).unwrap();
             std::fs::write(&bin, "#!/bin/sh\n").unwrap();
             std::fs::set_permissions(&bin, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
         let found = app_bundled_cli(CliKind::Claude, &home).unwrap();
-        assert!(found.ends_with("claude.app/Contents/MacOS/claude"), "{found:?}");
+        assert!(
+            found.ends_with("claude.app/Contents/MacOS/claude"),
+            "{found:?}"
+        );
         assert!(found.to_string_lossy().contains("/2.1.10/"), "{found:?}");
         assert!(app_bundled_cli(CliKind::Claude, &home.join("nothing")).is_none());
         let _ = std::fs::remove_dir_all(home);

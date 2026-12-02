@@ -7,7 +7,11 @@
 # Mode: $FAKE_CLI_MODE, else the file `fake-cli-mode` next to it, else "ok".
 #   ok          a made-up summary (JSON when a schema is asked for, else a title)
 #   logged_out  what the CLI says when nobody is signed in
-#   limit       what it says when the usage limit is reached
+#   limit       what it says when the usage limit is reached: claude its
+#               stream-json `rate_limit_event` (rejected, resets in an hour)
+#               and "You've hit your session limit · resets …", codex
+#               "You’ve hit your usage limit. … try again at <h:mm PM>."
+#   limit_vague the limit without a reset time ("try again later")
 #   hang        never answers (tests the timeout)
 #   garbage     output that is not the CLI's format
 # The coach's prompt (sokki_engine::coach, "Kommunikationscoach") gets marks
@@ -52,7 +56,11 @@ if [ "$name" = codex ]; then
       echo '{"type":"turn.failed","error":{"message":"unexpected status 401 Unauthorized: Missing bearer or basic authentication in header"}}'
       exit 1 ;;
     limit)
-      echo '{"type":"turn.failed","error":{"message":"You'"'"'ve hit your usage limit. Try again later."}}'
+      at=$(date -v+2H "+%-I:%M %p" 2>/dev/null || date -d "+2 hours" "+%-I:%M %p")
+      echo "{\"type\":\"turn.failed\",\"error\":{\"message\":\"You’ve hit your usage limit. Upgrade to Pro (https://chatgpt.com/explore/pro), visit https://chatgpt.com/settings/usage to purchase more credits or try again at $at.\"}}"
+      exit 1 ;;
+    limit_vague)
+      echo '{"type":"turn.failed","error":{"message":"You’ve hit your usage limit. Upgrade to Plus to continue using Codex (https://chatgpt.com/explore/plus), or try again later."}}'
       exit 1 ;;
   esac
   if [ "$schema" = yes ]; then text=$(printf '%s' "$summary" | sed 's/"/\\"/g'); else text="Fake meeting about the test"; fi
@@ -97,7 +105,13 @@ case "$mode" in
     echo '{"type":"result","subtype":"success","is_error":true,"result":"Not logged in · Please run /login","terminal_reason":"api_error"}'
     exit 1 ;;
   limit)
-    echo '{"type":"result","subtype":"success","is_error":true,"result":"You'"'"'ve hit your usage limit · resets 6pm","terminal_reason":"api_error"}'
+    reset=$(( $(date +%s) + 3600 ))
+    echo '{"type":"system","subtype":"init","session_id":"00000000-fake"}'
+    echo "{\"type\":\"rate_limit_event\",\"rate_limit_info\":{\"status\":\"rejected\",\"resetsAt\":$reset,\"rateLimitType\":\"five_hour\"}}"
+    echo '{"type":"result","subtype":"success","is_error":true,"result":"You'"'"'ve hit your session limit · resets 6pm","api_error_status":429}'
+    exit 1 ;;
+  limit_vague)
+    echo '{"type":"result","subtype":"success","is_error":true,"result":"API Error: Rate limit reached","api_error_status":429}'
     exit 1 ;;
 esac
 if [ "$schema" = yes ]; then

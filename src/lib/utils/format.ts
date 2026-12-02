@@ -22,3 +22,24 @@ export const formatModelSize = (sizeMb: number | null | undefined): string => {
 
   return `${formatter.format(sizeMb)} MB`;
 };
+
+/** When something resets (Unix seconds), in the person's own time format:
+ * "18:00" today, "Thu 09:00" within a week, else "5 Dec, 09:00". */
+export const formatResetTime = (
+  unixSeconds: number,
+  locale?: string,
+  now: Date = new Date(),
+): string => {
+  const at = new Date(unixSeconds * 1000);
+  const time = at.toLocaleTimeString(locale, {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  if (at.toDateString() === now.toDateString()) return time;
+  const days = (at.getTime() - now.getTime()) / 86_400_000;
+  const day = at.toLocaleDateString(
+    locale,
+    days < 6 ? { weekday: "short" } : { day: "numeric", month: "short" },
+  );
+  return `${day} ${time}`;
+};

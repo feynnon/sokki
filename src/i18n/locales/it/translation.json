@@ -1059,6 +1059,7 @@
     "cliSignedOut": "La tua CLI Claude o Codex è disconnessa. Sokki usa il modello sul dispositivo finché non accedi di nuovo dal Terminale.",
     "cliLimitReachedTitle": "Limite dell’abbonamento IA raggiunto",
     "cliLimitReached": "Il limite del tuo abbonamento è esaurito per ora. Sokki usa il modello sul dispositivo finché non si azzera.",
+    "cliLimitReachedUntil": "Il limite del tuo abbonamento è esaurito fino alle {{time}}. Fino ad allora Sokki usa il modello sul dispositivo.",
     "cliFailedTitle": "CLI IA non riuscita",
     "cliFailed": "La tua CLI Claude o Codex non ha risposto. Sokki ha usato il modello sul dispositivo."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Pronto. Le trascrizioni vanno a {{vendor}}.",
         "signedOutLine": "{{name}} è disconnesso. Finché non accedi, scrive Gemma su questo Mac.",
         "signIn": "Accedi nel Terminale",
+        "limitedLine": "{{name}} ha raggiunto il limite. Fino alle {{time}} scrive Gemma su questo Mac.",
+        "tryNow": "Riprova ora",
         "missing": "{{name}} non è più su questo Mac. Scrive Gemma su questo Mac."
       }
     },

@@ -1059,6 +1059,7 @@
     "cliSignedOut": "तपाईंको Claude वा Codex CLI साइन आउट छ। Terminal मा फेरि साइन इन नगरेसम्म Sokki ले उपकरणकै मोडेल प्रयोग गर्छ।",
     "cliLimitReachedTitle": "AI सदस्यताको सीमा पुग्यो",
     "cliLimitReached": "तपाईंको सदस्यताको सीमा अहिलेलाई सकियो। रिसेट नभएसम्म Sokki ले उपकरणकै मोडेल प्रयोग गर्छ।",
+    "cliLimitReachedUntil": "तपाईंको सदस्यताको सीमा {{time}} सम्म सकियो। त्यतिन्जेल Sokki ले उपकरणमै भएको मोडेल प्रयोग गर्छ।",
     "cliFailedTitle": "AI CLI असफल भयो",
     "cliFailed": "तपाईंको Claude वा Codex CLI ले जवाफ दिएन। Sokki ले उपकरणकै मोडेल प्रयोग गर्‍यो।"
   },
@@ -1295,6 +1296,8 @@
         "ready": "तयार। ट्रान्सक्रिप्ट {{vendor}} मा जान्छन्।",
         "signedOutLine": "{{name}} साइन आउट छ। साइन इन नगरेसम्म यो Mac मा Gemma ले लेख्छ।",
         "signIn": "Terminal मा साइन इन गर्नुहोस्",
+        "limitedLine": "{{name}} आफ्नो सीमामा पुग्यो। {{time}} सम्म यो Mac मा Gemma ले लेख्छ।",
+        "tryNow": "अहिले प्रयास गर्नुहोस्",
         "missing": "{{name}} अब यो Mac मा छैन। यो Mac मा Gemma ले लेख्छ।"
       }
     },

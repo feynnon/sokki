@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Claude veya Codex CLI oturumun kapalı. Terminal’de yeniden giriş yapana kadar Sokki cihazdaki modeli kullanır.",
     "cliLimitReachedTitle": "Yapay zekâ aboneliği sınırına ulaşıldı",
     "cliLimitReached": "Aboneliğinin sınırı şimdilik doldu. Sokki sıfırlanana kadar cihazdaki modeli kullanır.",
+    "cliLimitReachedUntil": "Aboneliğinin limiti {{time}} saatine kadar doldu. O zamana kadar Sokki cihazdaki modeli kullanır.",
     "cliFailedTitle": "Yapay zekâ CLI başarısız",
     "cliFailed": "Claude veya Codex CLI yanıt vermedi. Sokki bunun yerine cihazdaki modeli kullandı."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Hazır. Dökümler {{vendor}}'a gider.",
         "signedOutLine": "{{name}} oturumu kapalı. Giriş yapana kadar Gemma bu Mac'te yazar.",
         "signIn": "Terminal'de giriş yap",
+        "limitedLine": "{{name}} limitine ulaştı. {{time}} saatine kadar bu Mac'teki Gemma yazar.",
+        "tryNow": "Şimdi dene",
         "missing": "{{name}} artık bu Mac'te değil. Gemma bu Mac'te yazar."
       }
     },

@@ -1059,6 +1059,7 @@
     "cliSignedOut": "CLI Claude hoặc Codex của bạn đã đăng xuất. Sokki dùng mô hình trên máy cho đến khi bạn đăng nhập lại trong Terminal.",
     "cliLimitReachedTitle": "Đã đạt giới hạn gói AI",
     "cliLimitReached": "Giới hạn gói của bạn tạm thời đã hết. Sokki dùng mô hình trên máy cho đến khi được đặt lại.",
+    "cliLimitReachedUntil": "Giới hạn gói đăng ký của bạn đã hết đến {{time}}. Đến lúc đó, Sokki dùng mô hình trên thiết bị.",
     "cliFailedTitle": "CLI AI bị lỗi",
     "cliFailed": "CLI Claude hoặc Codex của bạn không trả lời. Sokki đã dùng mô hình trên máy thay thế."
   },
@@ -1295,6 +1296,8 @@
         "ready": "Sẵn sàng. Bản ghi được gửi đến {{vendor}}.",
         "signedOutLine": "{{name}} đã đăng xuất. Cho đến khi bạn đăng nhập, Gemma trên máy Mac này sẽ viết.",
         "signIn": "Đăng nhập trong Terminal",
+        "limitedLine": "{{name}} đã chạm giới hạn. Đến {{time}}, Gemma trên máy Mac này sẽ viết.",
+        "tryNow": "Thử ngay",
         "missing": "{{name}} không còn trên máy Mac này. Gemma trên máy Mac này sẽ viết."
       }
     },

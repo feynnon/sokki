@@ -844,6 +844,35 @@ pub async fn open_cli_login(provider: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
+/// Forgets the CLI's used-up usage limit, so the next job asks it again
+/// instead of waiting for the reset ("Try now" in Settings › Models).
+/// The limit's notice goes too; a limit that still holds raises it anew.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn retry_cli_now(app: AppHandle) -> Result<bool, String> {
+    let s = crate::settings::get_settings(&app);
+    let llm = meeting::process::engine_settings(&s).llm;
+    let cleared =
+        tauri::async_runtime::spawn_blocking(move || sokki_engine::llm::retry_cli_now(&llm))
+            .await
+            .map_err(|e| e.to_string())?;
+    crate::notices::clear_matching(
+        &app,
+        crate::notices::NoticeSource::Model,
+        Some(crate::notices::NoticeCode::CliLimitReached),
+    );
+    log::info!("Language model: try the CLI now (a limit was held: {cleared})");
+    Ok(cleared)
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn retry_cli_now() -> Result<bool, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
 /// Starts Ollama when it is installed but not running.
 #[cfg(target_os = "macos")]
 #[tauri::command]

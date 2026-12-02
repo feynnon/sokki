@@ -127,6 +127,65 @@ test("signed out: the row says so and one click opens the sign-in", async ({
   expect(opened.at(-1)[1]).toMatchObject({ provider: "claude_cli" });
 });
 
+test("limit reached: the row says until when, and one click tries now", async ({
+  page,
+}) => {
+  // 18:00 today on the browser's clock, whatever the time now.
+  const six = new Date();
+  six.setHours(18, 0, 0, 0);
+  const resetsAt = Math.floor(six.getTime() / 1000);
+  const time = six.toLocaleTimeString("de", {
+    hour: "numeric",
+    minute: "2-digit",
+  });
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "claude_cli" },
+    extra: {
+      find_llm_clis: [CLAUDE],
+      meeting_llm_status: { state: "limited", detail: String(resetsAt) },
+      retry_cli_now: true,
+    },
+  });
+  const line = `Claude Code hat sein Limit erreicht. Bis ${time} schreibt Gemma auf diesem Mac.`;
+  await expect(page.getByText(line)).toBeVisible();
+  // The notice Sokki raised when the limit was hit, with the same time.
+  await page.evaluate(([e, p]) => (window as any).__emit(e, p), [
+    "notices-changed",
+    {
+      notices: [
+        {
+          code: "CliLimitReached",
+          level: "warning",
+          source: "model",
+          detail:
+            "Claude Code reached its usage limit: You've hit your session limit",
+          resets_at: resetsAt,
+        },
+      ],
+      raised: {
+        code: "CliLimitReached",
+        level: "warning",
+        source: "model",
+        detail:
+          "Claude Code reached its usage limit: You've hit your session limit",
+        resets_at: resetsAt,
+      },
+    },
+  ] as const);
+  // .last(): the first copy is the screen reader's live region.
+  await expect(page.getByText("KI-Abo-Limit erreicht").last()).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        `Das Limit deines Abos ist bis ${time} aufgebraucht. Bis dahin nutzt Sokki das Modell auf dem Mac.`,
+      )
+      .last(),
+  ).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/a-limit.png` });
+  await page.getByRole("button", { name: "Jetzt versuchen" }).click();
+  expect(await calls(page, "retry_cli_now")).toHaveLength(1);
+});
+
 test("without a CLI the page is as before", async ({ page }) => {
   await languageTab(page, {
     meetingSettings: { summary_enabled: true, llm_provider: "builtin" },

@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use common::*;
-use meeting_core::cli_llm::{logged_in, CliError, CliFailure, CliKind};
+use meeting_core::cli_llm::{clear_limit, limited_until, logged_in, CliError, CliFailure, CliKind};
 use meeting_core::summary::{LlmConfig, LlmSummarizer};
 use meeting_core::Summarizer;
 
@@ -48,11 +48,22 @@ impl Drop for Fake {
     }
 }
 
-fn failure(e: &anyhow::Error) -> CliFailure {
+fn cli_error(e: &anyhow::Error) -> CliError {
     e.chain()
         .find_map(|c| c.downcast_ref::<CliError>())
-        .map(|c| c.failure)
+        .cloned()
         .unwrap_or_else(|| panic!("not a CLI error: {e:#}"))
+}
+
+fn failure(e: &anyhow::Error) -> CliFailure {
+    cli_error(e).failure
+}
+
+fn now() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .unwrap()
+        .as_secs() as i64
 }
 
 #[test]
@@ -67,7 +78,8 @@ fn claude_summarizes_with_everything_but_the_model_off() {
     let calls = fake.calls();
     for flag in [
         "-p",
-        "--output-format json",
+        "--output-format stream-json",
+        "--verbose",
         "--strict-mcp-config",
         "--no-session-persistence",
         "--disable-slash-commands",
@@ -120,13 +132,67 @@ fn a_signed_out_cli_says_so_and_spends_nothing() {
 }
 
 #[test]
-fn a_used_up_subscription_is_a_limit() {
+fn a_used_up_subscription_is_a_limit_with_its_reset() {
     let fake = Fake::new("limit", "limit");
-    for kind in [CliKind::Claude, CliKind::Codex] {
+    for (kind, hours) in [(CliKind::Claude, 1), (CliKind::Codex, 2)] {
         let e = LlmSummarizer::new(fake.cfg(kind))
             .summarize(&load_fixture("de_team_meeting.txt"))
             .unwrap_err();
-        assert_eq!(failure(&e), CliFailure::Limit, "{e:#}");
+        let e = cli_error(&e);
+        assert_eq!(e.failure, CliFailure::Limit, "{e}");
+        assert!(!e.held, "{e}");
+        // Claude's rate_limit_event: in an hour; Codex's "try again at
+        // h:mm PM": in two (to the minute).
+        let at = e.resets_at.expect("a reset time");
+        let want = now() + hours * 3600;
+        assert!((at - want).abs() <= 90, "{kind:?}: {at} vs {want}");
+        assert_eq!(limited_until(&fake.bin(kind)), Some(at));
+    }
+}
+
+#[test]
+fn a_full_subscription_is_asked_once_not_by_every_job() {
+    let fake = Fake::new("hold", "limit");
+    let bin = fake.bin(CliKind::Claude);
+    let sum = LlmSummarizer::new(fake.cfg(CliKind::Claude));
+    let first = cli_error(&sum.provisional_title("[00:01] Anna: Hallo.").unwrap_err());
+    assert!(!first.held);
+    let calls = fake.calls().lines().count();
+    // Every job after it, with any prompt, gets the limit at once and the
+    // CLI isn't started.
+    for _ in 0..3 {
+        let e = cli_error(
+            &sum.summarize(&load_fixture("de_team_meeting.txt"))
+                .unwrap_err(),
+        );
+        assert_eq!(e.failure, CliFailure::Limit);
+        assert!(e.held);
+        assert_eq!(e.resets_at, first.resets_at);
+    }
+    assert_eq!(fake.calls().lines().count(), calls, "{}", fake.calls());
+    // The reset came (or the person asked to try now): the next job asks
+    // again and the answer clears the limit.
+    std::fs::write(fake.dir.join("fake-cli-mode"), "ok").unwrap();
+    assert!(clear_limit(&bin));
+    assert_eq!(
+        sum.provisional_title("[00:01] Anna: Hallo.").unwrap(),
+        "Fake meeting about the test"
+    );
+    assert_eq!(limited_until(&bin), None);
+}
+
+#[test]
+fn a_limit_without_a_reset_time_rests_a_while() {
+    let fake = Fake::new("vague", "limit_vague");
+    for kind in [CliKind::Claude, CliKind::Codex] {
+        let e = cli_error(
+            &LlmSummarizer::new(fake.cfg(kind))
+                .provisional_title("[00:01] Anna: Hallo.")
+                .unwrap_err(),
+        );
+        assert_eq!(e.failure, CliFailure::Limit, "{e}");
+        let wait = meeting_core::cli_llm::LIMIT_WAIT.as_secs() as i64;
+        assert!((e.resets_at.unwrap() - now() - wait).abs() <= 5, "{e}");
     }
 }
 

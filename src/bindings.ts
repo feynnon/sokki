@@ -1601,6 +1601,19 @@ async openCliLogin(provider: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * Forgets the CLI's used-up usage limit, so the next job asks it again
+ * instead of waiting for the reset ("Try now" in Settings › Models).
+ * The limit's notice goes too; a limit that still holds raises it anew.
+ */
+async retryCliNow() : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("retry_cli_now") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Starts Ollama when it is installed but not running.
  */
 async startOllama() : Promise<Result<null, string>> {
@@ -3945,7 +3958,12 @@ export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSourc
 /**
  * What only Rust knows, such as a model name or a raw error.
  */
-detail: string | null }
+detail: string | null; 
+/**
+ * When the failure ends by itself (Unix seconds), such as a usage
+ * limit's reset; the frontend shows it in the person's time format.
+ */
+resets_at: number | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */

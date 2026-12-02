@@ -66,6 +66,10 @@ fn not_ready(app: &AppHandle) -> Option<&'static str> {
     if !sokki_engine::llm::is_ready(&engine.llm, &engine.user_name) {
         return Some("the language model is not ready");
     }
+    // The coach has no fallback: it reads the meeting after the reset.
+    if sokki_engine::llm::cli_limited_until(&engine.llm).is_some() {
+        return Some("the CLI's usage limit is used up until it resets");
+    }
     None
 }
 

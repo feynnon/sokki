@@ -810,6 +810,10 @@ fn cli_failed(e: &meeting_core::cli_llm::CliError, fell_back: bool) {
     use crate::notices::{Notice, NoticeCode, NoticeSource};
     use meeting_core::cli_llm::CliFailure;
     let Some(app) = CLI_APP.get() else { return };
+    if e.held {
+        // Reported when the limit was hit; not again for every job.
+        return;
+    }
     let code = match e.failure {
         CliFailure::LoggedOut => NoticeCode::CliSignedOut,
         CliFailure::Limit => NoticeCode::CliLimitReached,
@@ -825,10 +829,32 @@ fn cli_failed(e: &meeting_core::cli_llm::CliError, fell_back: bool) {
         }
     );
     log::info!("Notice {code:?} raised: {detail}");
+    let resets_at = e.resets_at.filter(|_| code == NoticeCode::CliLimitReached);
     crate::notices::raise(
         app,
-        Notice::new(code, NoticeSource::Model).with_detail(detail),
+        Notice::new(code, NoticeSource::Model)
+            .with_detail(detail)
+            .with_resets_at(resets_at),
     );
+    // At the reset the notice goes: the next job asks the CLI again, and a
+    // limit that still holds raises it anew.
+    if let Some(until) = resets_at {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            let wait = until - chrono::Utc::now().timestamp();
+            std::thread::sleep(std::time::Duration::from_secs(wait.max(0) as u64 + 1));
+            let s = crate::settings::get_settings(&app);
+            let llm = engine_settings(&s).llm;
+            if sokki_engine::llm::cli_limited_until(&llm).is_none() {
+                log::info!("Language model: the CLI's usage limit has reset");
+                crate::notices::clear_matching(
+                    &app,
+                    NoticeSource::Model,
+                    Some(NoticeCode::CliLimitReached),
+                );
+            }
+        });
+    }
 }
 
 fn cli_succeeded(_kind: meeting_core::cli_llm::CliKind) {

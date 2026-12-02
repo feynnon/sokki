@@ -401,13 +401,18 @@ fn due(app: &AppHandle) -> Option<Vec<Waiting>> {
 
 /// A batch nobody judged waits again, first in line, for [`RETRY`].
 fn requeue(batch: Vec<Waiting>) {
+    requeue_until(batch, Instant::now() + RETRY);
+}
+
+/// [`requeue`] until `not_before`: a CLI's usage limit resets then.
+fn requeue_until(batch: Vec<Waiting>, not_before: Instant) {
     let mut q = QUEUE.lock().unwrap_or_else(|e| e.into_inner());
     if let Some(q) = q.as_mut() {
         let mut back = batch;
         back.append(&mut q.waiting);
         q.waiting = back;
         q.oldest.get_or_insert_with(Instant::now);
-        q.not_before = Some(Instant::now() + RETRY);
+        q.not_before = Some(not_before);
     }
 }
 
@@ -417,6 +422,15 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
     let llm = crate::meeting::process::engine_settings(&s).llm;
     let t0 = Instant::now();
     let secs = sections(&batch);
+    if let Some(until) = sokki_engine::llm::cli_limited_until(&llm) {
+        let wait = (until - chrono::Utc::now().timestamp()).max(60) as u64;
+        log::info!(
+            "word judge: the CLI's usage limit holds; the {} words wait {wait} s",
+            batch.len()
+        );
+        requeue_until(batch, Instant::now() + Duration::from_secs(wait));
+        return;
+    }
     // no fallback to the built-in model when the CLI fails (llm::run_job would): it may
     // not judge (JUDGE_ON_DEVICE); the words wait and are tried again
     let result = sokki_engine::llm::open_with(&llm, &s.meetings.user_name, true).map(|m| {

@@ -1059,6 +1059,7 @@
     "cliSignedOut": "Claude または Codex の CLI がサインアウトしています。ターミナルで再度サインインするまで、Sokki はデバイス上のモデルを使います。",
     "cliLimitReachedTitle": "AI サブスクリプションの上限に到達",
     "cliLimitReached": "サブスクリプションの上限に一時的に達しました。リセットされるまで、Sokki はデバイス上のモデルを使います。",
+    "cliLimitReachedUntil": "サブスクリプションの上限に {{time}} まで達しています。それまでは Sokki がデバイス上のモデルを使います。",
     "cliFailedTitle": "AI CLI が失敗",
     "cliFailed": "Claude または Codex の CLI が応答しませんでした。Sokki は代わりにデバイス上のモデルを使いました。"
   },
@@ -1295,6 +1296,8 @@
         "ready": "準備完了。文字起こしは {{vendor}} に送られます。",
         "signedOutLine": "{{name}} はサインアウトしています。サインインするまで、この Mac の Gemma が書きます。",
         "signIn": "ターミナルでサインイン",
+        "limitedLine": "{{name}} が上限に達しました。{{time}} まではこの Mac の Gemma が書きます。",
+        "tryNow": "今すぐ試す",
         "missing": "{{name}} はもうこの Mac にありません。この Mac の Gemma が書きます。"
       }
     },

@@ -22,8 +22,8 @@
       "shots": ["star-card/star-dark-en.png"]
     },
     "C1-Lesebereich.dc.html": {
-      "title": "Notizen › Alle",
-      "caption": "Notizen › Alle: je Tag eine Überschrift, Zeilen „10:00 · Zoom · 34 Min.“, Sprecher als Kreise; oben Transkript kopieren, Zusammenfassung kopieren, An alle senden, „+ Notiz“",
+      "title": "Meetings",
+      "caption": "Meetings: je Tag eine Überschrift, Zeilen „10:00 · Zoom · 34 Min.“, Sprecher als Kreise; oben Transkript kopieren, Zusammenfassung kopieren, An alle senden. Darunter in der Seitenleiste „Notizen ⇧⌘N“, die Tür in den Notizraum",
       "shots": ["canvas/C1-Lesebereich.png"]
     },
     "C2-Aufnahme.dc.html": {
@@ -65,10 +65,7 @@
       "title": "Sprecher › Tags",
       "caption": "Tags je Person: „extern“/„intern“ gestrichelt aus der E-Mail-Domain (Klick stellt um), eigene Tags blau mit ×, „+ Tag“; Filter über der Liste; nach einem neuen Tag einmal „Für alle von @domain?“ (nie bei Gmail & Co.)",
       "intro": "Oben: Mara Lind mit Auto-Tag, eigenen Tags und Filter. Unten: Tom Akers bekommt „customer“, Sokki fragt einmal für die ganze Domain. Erfundene Personen und Domains.",
-      "shots": [
-        "people-tags/sprecher-mara.png",
-        "people-tags/domain-frage.png"
-      ]
+      "shots": ["people-tags/sprecher-mara.png", "people-tags/domain-frage.png"]
     },
     "S-Sprecher-Tags-Meeting.dc.html": {
       "title": "Sprecher-Karte im Meeting › Tags",
@@ -111,13 +108,24 @@
       "title": "Nach dem Meeting: Kombiniert",
       "shots": ["own-notes/combined-de.png"]
     },
-    "Notizen-Ordner.dc.html": {
-      "title": "Notizen in Ordnern",
-      "shots": ["note-folders/alle-de.png"]
+    "Notizraum-Eingang.dc.html": {
+      "title": "Notizen ⇧⌘N in der Seitenleiste",
+      "caption": "Unter „Meetings“ die Zeile „Notizen ⇧⌘N“ (wie „Suchen ⌘K“): ein Klick, und Seitenleiste, Liste und Aufnahmeleiste gleiten weg (Eingang A, 2.12.)",
+      "shots": ["notes-space/eingang-de.png"]
+    },
+    "Notizraum.dc.html": {
+      "title": "Notizraum",
+      "caption": "Ordnerbaum und Text, sonst nichts; kein Hinweis auf Aufnahmen. Ein normaler Ordner mit .md-Dateien (auch ein Obsidian-Vault). Live-Vorschau, [[Links]] klickbar, Häkchen klickbar. Zurück: „‹ Sokki“, esc, ⇧⌘N (Notizraum A, 2.12.)",
+      "shots": ["notes-space/notizraum-de.png"]
+    },
+    "Notizraum-Suche.dc.html": {
+      "title": "⌘K im Notizraum",
+      "caption": "⌘K im Notizraum: erst Notizen nach Namen, dann Stellen im Text; ↩ öffnet die Notiz an der Stelle",
+      "shots": ["notes-space/suche-de.png"]
     },
     "Notizen-Rechtsklick.dc.html": {
       "title": "Rechtsklick auf ein Meeting",
-      "caption": "Rechtsklick auf eine Zeile (Meeting oder Notiz): „Meeting und Audio löschen“ bzw. „Notiz löschen“, sofort, wie im „…“-Menü; ist die Zeile offen, öffnet sich die darunter. Während Aufnahme oder Verarbeitung ausgegraut, mit Grund",
+      "caption": "Rechtsklick auf ein Meeting: „Meeting und Audio löschen“, sofort, wie im „…“-Menü; ist die Zeile offen, öffnet sich die darunter. Während Aufnahme oder Verarbeitung ausgegraut, mit Grund",
       "shots": ["row-menu/menu-de.png"]
     },
     "S-Diktate.dc.html": {
@@ -360,7 +368,11 @@
       "title": "Wort im Meeting korrigieren",
       "intro": "Falsch erkanntes Wort in Zusammenfassung oder Transkript markieren (oder Rechtsklick): „Korrigieren ⌘E“. Die Karte ändert es in diesem Meeting (Titel, Zusammenfassung, Transkript), auf Wunsch in anderen Meetings, und nimmt es mit der gehörten Form ins Wörterbuch. Danach „Rückgängig ⌘Z“.",
       "scale": 0.75,
-      "shots": ["fix-word/bar-de.png", "fix-word/card-de.png", "fix-word/done-de.png"]
+      "shots": [
+        "fix-word/bar-de.png",
+        "fix-word/card-de.png",
+        "fix-word/done-de.png"
+      ]
     },
     "Coach-Profil.dc.html": {
       "title": "Coach › Profil · Du",
@@ -384,13 +396,20 @@
     "Coach-Randnotizen.dc.html": {
       "title": "Randnotizen im Transkript",
       "caption": "Notizen vom Coach am Rand des Transkripts; ein Klick zeigt Zitat, Probier mal, Trifft zu / Trifft nicht zu und „Im Coach ansehen“",
-      "shots": ["coach/coach-randnotizen.png", "coach/coach-randnotiz-offen.png"]
+      "shots": [
+        "coach/coach-randnotizen.png",
+        "coach/coach-randnotiz-offen.png"
+      ]
     },
     "Workflows.dc.html": {
       "title": "Workflows",
       "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Rechts die Leiste: „Neuer Workflow“ per Chat (der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet) oder „Du gibst frei“.",
       "scale": 0.75,
-      "shots": ["workflows/uebersicht.png", "workflows/neu-ergebnis.png", "workflows/freigabe.png"]
+      "shots": [
+        "workflows/uebersicht.png",
+        "workflows/neu-ergebnis.png",
+        "workflows/freigabe.png"
+      ]
     }
   }
 }

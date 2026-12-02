@@ -579,23 +579,58 @@ the last choice is remembered. The toolbar keeps "Transkript kopieren" and
 "Zusammenfassung kopieren" (design C: grey filled with icons; "An alle
 senden" blue like "Meeting starten").
 
-### Notes without a recording (design C · Ordner, Robin 2026-11-29)
+### The notes space (Notizraum A and Eingang A, Robin 2026-12-02)
 
-The sidebar entry is "Notizen", with three folders under it like
-mailboxes in Mail: Alle, Meetings, Nur Notizen (`Sidebar.tsx`,
-`meetingStore.folder`). "+ Notiz" over the list makes an empty note and
-opens it with the cursor in it (`new_note`); its first line is its title,
-until a title is typed by hand. A note is a meeting record with
-`note_only: true`: no audio, status done, never processed, its text in
-`meetings/<id>/notes.md` like any own notes (`note-<time>` ids). Making a
-new note drops older ones that were never typed into.
+Notes without a recording live in the notes space, not in the meeting
+list: two worlds of notes, as Robin put it ("2 Parallelwelten von
+Notizen"). The meeting list (sidebar "Meetings") shows meetings only, each
+with its own "Notizen" tab as before.
 
-"Aufnahme starten" in a note starts a meeting at once
-(`start_meeting_from_note`): the note's lines move into the meeting's
-`notes.md` (without times), a typed title goes along, and the note record
-goes. The meeting then shows the two columns as above. Milestones, the
-recording pill's "newest meeting" and the local API's note list leave
-notes out; search indexes their `notes.md` (`n:<id>`).
+- **Door:** the sidebar row "Notizen ⇧⌘N" under "Meetings" (`Sidebar.tsx`).
+  A click, or ⇧⌘N anywhere in the window, turns the window into the space
+  at once (`App.tsx`, `notesSpaceStore.open`); Sokki's sidebar, list and
+  recording bar are hidden, not unmounted, so the way back is instant too:
+  "‹ Sokki", esc or ⇧⌘N. Nothing about recordings shows inside the space
+  ("wir haben ja die Pille").
+- **Source:** a normal folder of `.md` files, also an Obsidian vault
+  (`notes_space_dir`; empty: the Obsidian vault opened last from
+  `obsidian.json`, else `~/Documents/Notizen`; the choice is then kept).
+  "Ändern …" at the bottom of the tree picks another folder. Files stay
+  plain Markdown; hidden entries (`.obsidian`, `.git`, `.trash`) are never
+  shown or touched (`crates/sokki-vault`).
+- **Tree:** folders first, then notes, by name; a closed folder shows how
+  many notes it holds. New note (⌘N, named "Unbenannt", "Unbenannt 2" …,
+  its title selected), new folder, rename (double click, the menu, or the
+  note's title), move (drag onto a folder), delete (to the folder's
+  `.trash`, like Obsidian; nothing is erased).
+- **Editor:** CodeMirror 6 with live preview (`notes-space/livePreview.ts`):
+  headings, bold, italics, strikethrough, code, quotes, bullets and
+  checkboxes show formatted; a line shows its Markdown marks only while
+  the cursor is on it. A checkbox click toggles `[ ]`/`[x]` in the file.
+  Saved 400 ms after the last keystroke, atomically (temp file, rename);
+  renames, moves and deletes save first.
+- **Links:** `[[Note]]`, `[[Note|text]]`, `[[Folder/Note]]` open on click,
+  resolved like Obsidian (same folder first, then the shortest path); a
+  link to a missing note makes it next to the current one. `[text](url)`
+  opens with ⌘-click.
+- **⌘K** inside the space opens the space's own switcher: notes by name
+  (a prefix first), then lines that hold every word; ↩ opens the note at
+  that line (`sokki_vault::Index::search`).
+- **Live:** the folder is polled every 0.7 s (`sokki_vault::Watcher`); what
+  changed goes to the window as `notes-space-changed`. The open note takes
+  an outside edit in unless the person is typing.
+- **Index:** in memory, built from the files when the space opens and kept
+  current from the watcher; building it again gives the same index.
+- **Old standalone notes:** the first time the space opens, every note
+  without a recording ("+ Notiz" until 0.10.1) with text is copied to
+  `<title>.md` at the top of the folder, once (`notes_space_imported`). The
+  record and its `notes.md` stay. "+ Notiz" and "Aufnahme starten" from a
+  note are gone from the window.
+
+Test: `tests/notes-space.spec.ts` (fake app, an invented folder),
+`cargo test` in `crates/sokki-vault` (files, index, links, watcher),
+`scripts/night/test-notes-space.sh` (Sokki Test off-screen, a made-up
+folder in the test app's data folder).
 
 Not yet: new additions after editing the notes of a processed meeting, and
 a Markdown copy of a note in the notes folder.

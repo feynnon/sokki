@@ -48,15 +48,12 @@ test("right-click deletes the open meeting; the row below opens", async ({
   await page.screenshot({ path: `${SHOTS}/after-en.png` });
 });
 
-test("a note gets the same menu; deleting another row keeps the open one", async ({
-  page,
-}) => {
+test("deleting another row keeps the open one", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await open(page, {
     lang: "de",
     theme: "dark",
     section: "meetings",
-    notes: true,
   });
   await row(page, "m2").click();
   // The board on the canvas: the menu on a meeting, in German.
@@ -65,13 +62,11 @@ test("a note gets the same menu; deleting another row keeps the open one", async
     page.getByRole("menuitem", { name: "Meeting und Audio löschen" }),
   ).toBeFocused();
   await page.screenshot({ path: `${SHOTS}/menu-de.png` });
-  await page.keyboard.press("Escape");
-  await row(page, "n1").click({ button: "right" });
   await page
     .getByRole("menu")
-    .getByRole("menuitem", { name: "Notiz löschen" })
+    .getByRole("menuitem", { name: "Meeting und Audio löschen" })
     .click();
-  await expect(row(page, "n1")).toHaveCount(0);
+  await expect(row(page, "m1")).toHaveCount(0);
   await expect(row(page, "m2")).toHaveAttribute("aria-current", "true");
 });
 

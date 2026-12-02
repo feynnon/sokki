@@ -2221,6 +2221,142 @@ async meetingClip(id: string, startS: number, endS: number) : Promise<Result<str
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Opens the space at its folder and lists it.
+ */
+async notesSpaceOpen() : Promise<Result<NotesSpace, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_open") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Points the space at another folder ("Ordner wählen …").
+ */
+async notesSpaceSetRoot(path: string) : Promise<Result<NotesSpace, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_set_root", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The folder's tree, folders first.
+ */
+async notesSpaceList() : Promise<Result<Entry[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_list") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async notesSpaceRead(path: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_read", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Saves a note as it is typed.
+ */
+async notesSpaceWrite(path: string, text: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_write", { path, text }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async notesSpaceCreateNote(folder: string, name: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_create_note", { folder, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async notesSpaceCreateFolder(parent: string, name: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_create_folder", { parent, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Renames a note or folder; returns its new path.
+ */
+async notesSpaceRename(path: string, name: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_rename", { path, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves a note or folder into `folder` (`""`: the top); returns its new
+ * path.
+ */
+async notesSpaceMove(path: string, folder: string) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_move", { path, folder }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Moves a note or folder to the folder's `.trash`.
+ */
+async notesSpaceDelete(path: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_delete", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * ⌘K in the space: notes by name, then lines with the words.
+ */
+async notesSpaceSearch(query: string, limit: number | null) : Promise<Result<Hit[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_search", { query, limit }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Where `[[target]]` in the note `from` leads; `None` when no note has
+ * that name.
+ */
+async notesSpaceResolveLink(target: string, from: string) : Promise<Result<string | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_resolve_link", { target, from }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Shows a note or folder in Finder.
+ */
+async notesSpaceReveal(path: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("notes_space_reveal", { path }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async searchPassages(queryText: string, kinds: string[], sinceMs: number | null, untilMs: number | null, person: string | null, limit: number | null) : Promise<Result<Passages, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("search_passages", { queryText, kinds, sinceMs, untilMs, person, limit }) };
@@ -3012,7 +3148,18 @@ overlay_style?: OverlayStyle;
 /**
  * Meeting notes (this fork): recording, speakers, summary and the notes folder.
  */
-meetings?: MeetingSettings }
+meetings?: MeetingSettings; 
+/**
+ * The notes space's folder ("Notizen ⇧⌘N"): any folder of Markdown
+ * files, also an Obsidian vault. Empty: the Obsidian vault opened last,
+ * else ~/Documents/Notizen (`notes_space::default_root`).
+ */
+notes_space_dir?: string | null; 
+/**
+ * Standalone notes ("+ Notiz", before 0.10.2) already copied into the
+ * notes space as Markdown files, by id. Each is copied once.
+ */
+notes_space_imported?: string[] }
 /**
  * What the footer shows: the new version and how long Sokki will be away.
  */
@@ -4039,6 +4186,55 @@ has_audio: boolean | null;
  * KNOWN_ISSUES IX4): a jump lands near, not on, the minute.
  */
 approx_time: boolean; parts: Part[]; before: Near | null; after: Near | null }
+/**
+ * Paths that appeared, changed or went away between two snapshots.
+ */
+export type Changes = { added: string[]; changed: string[]; removed: string[] }
+/**
+ * A folder or a note in the tree.
+ */
+export type Entry = { 
+/**
+ * Relative to the root, `/` between parts.
+ */
+path: string; dir: boolean; 
+/**
+ * Last change, ms since 1970 (0 when unknown).
+ */
+modified_ms: number }
+/**
+ * One result of [`Index::search`].
+ */
+export type Hit = { path: string; kind: HitKind; 
+/**
+ * 1-based line of a text hit.
+ */
+line: number | null; 
+/**
+ * The matching line (trimmed, at most ~160 characters) of a text hit.
+ */
+snippet: string | null }
+export type HitKind = 
+/**
+ * The note's name or folder matches.
+ */
+"name" | 
+/**
+ * A line of the note matches.
+ */
+"text"
+/**
+ * What the window needs to show the space.
+ */
+export type NotesSpace = { 
+/**
+ * The folder, absolute.
+ */
+root: string; 
+/**
+ * Its name, for the tree's header.
+ */
+name: string; entries: Entry[] }
 export type Passages = { query: string; passages: Passage[]; 
 /**
  * All hits before `limit`.

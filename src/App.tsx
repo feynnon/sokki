@@ -40,6 +40,8 @@ import { RecordBar } from "@/components/RecordBar";
 import { MessageDialog } from "@/components/MessageDialog";
 import { StarCard } from "@/components/StarCard";
 import { watchMeetings } from "@/stores/meetingStore";
+import { useNotesSpace, watchNotesSpace } from "@/stores/notesSpaceStore";
+import { NotesSpace } from "@/components/notes-space/NotesSpace";
 import { openSearch } from "@/components/settings/search/SearchPage";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
@@ -159,6 +161,13 @@ function App() {
     return watchMeetings();
   }, [onboardingStep]);
 
+  // Notes changed outside Sokki show at once in the notes space.
+  useEffect(() => {
+    if (onboardingStep !== "done") return;
+    return watchNotesSpace();
+  }, [onboardingStep]);
+  const notesOpen = useNotesSpace((s) => s.open);
+
   // Initialize RTL direction when language changes
   useEffect(() => {
     initializeRTL(i18n.language);
@@ -187,6 +196,18 @@ function App() {
         event.shiftKey &&
         event.key.toLowerCase() === "d" &&
         (event.ctrlKey || event.metaKey);
+
+      // ⇧⌘N (Ctrl+Shift+N): into the notes space and back (Eingang A).
+      if (
+        event.shiftKey &&
+        !event.altKey &&
+        event.key.toLowerCase() === "n" &&
+        (event.metaKey || event.ctrlKey)
+      ) {
+        event.preventDefault();
+        useNotesSpace.getState().toggle();
+        return;
+      }
 
       // ⌘K (Ctrl K): Search, from anywhere in the window.
       if (
@@ -411,8 +432,19 @@ function App() {
         <ErrorBoundary context="What's New">
           <WhatsNewGate />
         </ErrorBoundary>
+        {/* The notes space takes the whole window: Sokki's sidebar, list
+            and recording bar slide away (Notizraum A). */}
+        {notesOpen && (
+          <div className="flex-1 flex overflow-hidden">
+            <ErrorBoundary context="Notes space">
+              <NotesSpace />
+            </ErrorBoundary>
+          </div>
+        )}
         {/* Main content area that takes remaining space */}
-        <div className="flex-1 flex overflow-hidden">
+        <div
+          className={`flex-1 flex overflow-hidden ${notesOpen ? "hidden" : ""}`}
+        >
           <Sidebar
             activeSection={currentSection}
             onSectionChange={setCurrentSection}

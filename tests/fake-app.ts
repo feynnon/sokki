@@ -73,6 +73,27 @@ export type Scenario = {
    * coach "full"), none yet ("none"), one being written ("running"), or a
    * fragment a participant tried to slip in ("malicious"). */
   profile?: "full" | "none" | "running" | "malicious";
+  /** The notes space's folder (Notizraum A): note paths and their text; a
+   * path ending in "/" is an empty folder. Default: `FAKE_VAULT`. */
+  vault?: Record<string, string>;
+};
+
+/** An invented notes folder, like the design board's (Notizraum A). */
+export const FAKE_VAULT: Record<string, string> = {
+  "Projekte/Gartenhaus/Planung.md":
+    "Fundament muss vor dem Frost stehen. Holz bestellen, sobald die [[Angebote Holz]] verglichen sind; Maße wie in [[Skizze Grundriss]].\n\n## Offen\n- [x] Maße mit dem Schreiner klären\n- [ ] Bei der Gemeinde nach der Genehmigung fragen\n- [ ] Dach: Blech oder Bitumen?\n\n## Material\n- Kanthölzer 9×9, 24 Stück\n- Schrauben, Winkel, Folie\n",
+  "Projekte/Gartenhaus/Angebote Holz.md":
+    "# Angebote Holz\n\n| Händler | Preis |\n|---|---|\n| Holzhof Nord | 1.240 € |\n| Sägewerk Ost | 1.180 € |\n",
+  "Projekte/Gartenhaus/Skizze Grundriss.md": "3 × 4 m, Tür nach Süden.\n",
+  "Projekte/Website/Startseite.md":
+    "Neue Startseite: **ruhiger**, weniger Text.\n",
+  "Ideen/Hochbeet.md": "Hochbeet aus Lärche, 2 m lang.\n",
+  "Ideen/Kräuterspirale.md": "Thymian, Salbei, Rosmarin oben.\n",
+  "Lesekreis/November.md": "Wir lesen *Der Garten* bis Kapitel 4.\n",
+  "Rezepte/Brot.md": "500 g Mehl, 350 ml Wasser, 10 g Salz.\n",
+  "Rezepte/Kürbissuppe.md": "Hokkaido, Ingwer, Kokosmilch.\n",
+  "Reisen/Herbst.md": "Hütte im Harz, drei Nächte.\n",
+  "Einkaufsliste.md": "- Milch\n- Äpfel\n",
 };
 
 function fixtures(s: Scenario) {
@@ -335,6 +356,8 @@ function fixtures(s: Scenario) {
     // What Search finds (search_passages, search_thread): invented turns,
     // own notes and the dictations below, one unit each.
     corpus: s.empty ? [] : searchCorpus(meetings, at),
+    // The notes space's folder (notes_space_*): invented notes.
+    vault: FAKE_VAULT,
     // The coach's marks (crate::coach): invented moments.
     coach: coachData(meetings, s.empty ? "none" : (s.coach ?? "full")),
     // The coach's profile (crate::coach, sokki_engine::profile): invented.
@@ -1044,7 +1067,178 @@ export async function open(page: Page, s: Scenario) {
         for (const h of listeners[event] ?? [])
           w[`_${h}`]?.({ event, id: h, payload });
       };
+      // The notes space's folder, in memory (sokki_vault's rules: folders
+      // first, names case-insensitive, free names "X 2", .trash on delete).
+      const vault: Record<string, string | null> = {};
+      for (const [p, text] of Object.entries(s.vault ?? data.vault)) {
+        if (p.endsWith("/")) vault[p.slice(0, -1)] = null;
+        else vault[p] = text;
+      }
+      const parent = (p: string) =>
+        p.includes("/") ? p.slice(0, p.lastIndexOf("/")) : "";
+      const folders = () => {
+        const f = new Set<string>();
+        for (const [p, t] of Object.entries(vault)) {
+          if (t === null) f.add(p);
+          let q = parent(p);
+          while (q) {
+            f.add(q);
+            q = parent(q);
+          }
+        }
+        return f;
+      };
+      const exists = (p: string) => p in vault || folders().has(p);
+      const free = (dir: string, base: string, ext: string) => {
+        for (let n = 1; ; n++) {
+          const name = `${n === 1 ? base : `${base} ${n}`}${ext}`;
+          const p = dir ? `${dir}/${name}` : name;
+          if (!exists(p)) return p;
+        }
+      };
+      const vaultList = () => {
+        const all = [
+          ...[...folders()].map((p) => ({ path: p, dir: true })),
+          ...Object.entries(vault)
+            .filter(([, t]) => t !== null)
+            .map(([p]) => ({ path: p, dir: false })),
+        ];
+        const key = (p: string, dir: boolean) =>
+          p
+            .split("/")
+            .map(
+              (part, i, arr) =>
+                `${i < arr.length - 1 || dir ? 0 : 1}${part.toLowerCase()}`,
+            )
+            .join("/");
+        return all
+          .sort((a, b) => (key(a.path, a.dir) < key(b.path, b.dir) ? -1 : 1))
+          .map((e) => ({ ...e, modified_ms: 0 }));
+      };
+      const moveTree = (from: string, to: string) => {
+        for (const p of Object.keys(vault))
+          if (p === from || p.startsWith(`${from}/`)) {
+            vault[to + p.slice(from.length)] = vault[p];
+            delete vault[p];
+          }
+      };
+      w.__vault = vault;
+      // An edit made outside Sokki (Obsidian, an editor): the watcher's event.
+      w.__vaultEdit = (path: string, text: string | undefined) => {
+        const was = path in vault;
+        if (text === undefined) delete vault[path];
+        else vault[path] = text;
+        w.__emit("notes-space-changed", {
+          added: !was && text !== undefined ? [path] : [],
+          changed: was && text !== undefined ? [path] : [],
+          removed: text === undefined ? [path] : [],
+        });
+      };
       const answers: Record<string, (a: any) => unknown> = {
+        notes_space_open: () => ({
+          root: "/Users/test/Notizen",
+          name: "Notizen",
+          entries: vaultList(),
+        }),
+        notes_space_set_root: (a) => {
+          for (const k of Object.keys(vault)) delete vault[k];
+          const name = (a.path as string).split("/").pop();
+          return { root: a.path, name, entries: [] };
+        },
+        notes_space_list: () => vaultList(),
+        notes_space_read: (a) => vault[a.path] ?? "",
+        notes_space_write: (a) => {
+          vault[a.path] = a.text;
+          return null;
+        },
+        notes_space_create_note: (a) => {
+          const p = free(a.folder, a.name, ".md");
+          vault[p] = "";
+          return p;
+        },
+        notes_space_create_folder: (a) => {
+          const p = free(a.parent, a.name, "");
+          vault[p] = null;
+          return p;
+        },
+        notes_space_rename: (a) => {
+          const dir = !(a.path in vault) || vault[a.path] === null;
+          let name = a.name as string;
+          if (!dir && !name.endsWith(".md")) name += ".md";
+          const to = parent(a.path) ? `${parent(a.path)}/${name}` : name;
+          if (exists(to)) throw `taken: ${name}`;
+          moveTree(a.path, to);
+          return to;
+        },
+        notes_space_move: (a) => {
+          const name = (a.path as string).split("/").pop() as string;
+          const dir = !(a.path in vault) || vault[a.path] === null;
+          const to = dir
+            ? free(a.folder, name, "")
+            : free(a.folder, name.replace(/\.md$/, ""), ".md");
+          moveTree(a.path, to);
+          return to;
+        },
+        notes_space_delete: (a) => {
+          for (const p of Object.keys(vault))
+            if (p === a.path || p.startsWith(`${a.path}/`)) delete vault[p];
+          return null;
+        },
+        notes_space_search: (a) => {
+          const words = (a.query as string)
+            .toLowerCase()
+            .split(/\s+/)
+            .filter(Boolean);
+          const notes = Object.entries(vault).filter(([, t]) => t !== null);
+          const stem = (p: string) =>
+            p.split("/").pop()!.replace(/\.md$/, "").toLowerCase();
+          const names = notes
+            .filter(([p]) => words.every((x) => p.toLowerCase().includes(x)))
+            .sort(([a1], [b1]) => {
+              const q = words.join(" ");
+              const r = (p: string) =>
+                stem(p) === q ? 0 : stem(p).startsWith(q) ? 1 : 2;
+              return r(a1) - r(b1) || a1.length - b1.length;
+            })
+            .map(([p]) => ({
+              path: p,
+              kind: "name",
+              line: null,
+              snippet: null,
+            }));
+          if (!words.length) return names;
+          const texts: unknown[] = [];
+          for (const [p, t] of notes)
+            (t as string).split("\n").forEach((l, i) => {
+              if (words.every((x) => l.toLowerCase().includes(x)))
+                texts.push({
+                  path: p,
+                  kind: "text",
+                  line: i + 1,
+                  snippet: l.trim(),
+                });
+            });
+          return [...names, ...texts];
+        },
+        notes_space_resolve_link: (a) => {
+          const t = (a.target as string).toLowerCase();
+          const here = parent(a.from).toLowerCase();
+          const hits = Object.keys(vault)
+            .filter((p) => vault[p] !== null)
+            .filter(
+              (p) =>
+                p.toLowerCase().replace(/\.md$/, "") === t ||
+                p.split("/").pop()!.toLowerCase().replace(/\.md$/, "") === t,
+            )
+            .sort(
+              (x, y) =>
+                Number(parent(y).toLowerCase() === here) -
+                  Number(parent(x).toLowerCase() === here) ||
+                x.length - y.length,
+            );
+          return hits[0] ?? null;
+        },
+        notes_space_reveal: () => null,
         get_app_settings: () => data.settings,
         set_meeting_settings: (a: any) => {
           data.settings.meetings = a.settings;

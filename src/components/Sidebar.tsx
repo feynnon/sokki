@@ -2,7 +2,8 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   FlaskConical,
-  NotebookPen,
+  Mic,
+  FileText,
   Cpu,
   MessageSquareText,
   BookOpen,
@@ -19,7 +20,8 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
 import { SokkiLogo } from "./icons/SokkiLogo";
 import { useSettings } from "../hooks/useSettings";
-import { useMeetingStore, type NoteFolder } from "@/stores/meetingStore";
+import { useMeetingStore } from "@/stores/meetingStore";
+import { useNotesSpace } from "@/stores/notesSpaceStore";
 import { Kbd } from "./ui/Kbd";
 import { useOsType } from "@/hooks/useOsType";
 import {
@@ -63,9 +65,6 @@ const SOKKI_ORDER: SidebarSection[][] = [
   ["debug"],
 ];
 
-/** The folders under "Notizen", like mailboxes in Mail. */
-const FOLDERS: NoteFolder[] = ["all", "meetings", "notes"];
-
 interface IconProps {
   width?: number | string;
   height?: number | string;
@@ -97,10 +96,12 @@ export const SECTIONS_CONFIG = {
     component: HistorySettings,
     enabled: () => true,
   },
-  // "Notizen", with its folders under it (design C, Robin 2026-11-29).
+  // "Meetings": the list by day, each meeting with its own notes. Was
+  // "Notizen" with folders under it until the notes space got its own row
+  // (Eingang A, Robin 2026-12-02).
   meetings: {
-    labelKey: "sidebar.notes",
-    icon: NotebookPen,
+    labelKey: "sidebar.meetings",
+    icon: Mic,
     component: MeetingsSettings,
     // Meeting recording uses macOS system audio capture.
     enabled: () => platform() === "macos",
@@ -177,8 +178,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   const { t } = useTranslation();
   const { settings } = useSettings();
   const recording = useMeetingStore((s) => s.recording);
-  const folder = useMeetingStore((s) => s.folder);
-  const setFolder = useMeetingStore((s) => s.setFolder);
+  const openNotesSpace = useNotesSpace((s) => s.setOpen);
   const mac = useOsType() === "macos";
 
   const availableSections = Object.entries(SECTIONS_CONFIG)
@@ -205,23 +205,22 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {group.map((section) => {
               const Icon = section.icon;
               const isActive = activeSection === section.id;
-              const folders = section.id === "meetings";
-              const lit = isActive && !folders;
+              const lit = isActive;
+              // The notes space's door: below Meetings, or below Deine
+              // Daten where there are no meetings (Eingang A).
+              const door =
+                section.id === "meetings" ||
+                (section.id === "voice" && !byId.has("meetings"));
               return (
                 <React.Fragment key={section.id}>
                   <button
                     type="button"
                     aria-current={lit ? "page" : undefined}
-                    onClick={() => {
-                      if (folders) setFolder("all");
-                      onSectionChange(section.id);
-                    }}
+                    onClick={() => onSectionChange(section.id)}
                     className={`flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
                       lit
                         ? "bg-line text-text font-medium"
-                        : isActive
-                          ? "text-text font-medium hover:bg-wash"
-                          : "text-ink-2 hover:bg-wash hover:text-text"
+                        : "text-ink-2 hover:bg-wash hover:text-text"
                     }`}
                   >
                     <Icon width={16} height={16} className="shrink-0" />
@@ -240,31 +239,20 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       />
                     )}
                   </button>
-                  {folders &&
-                    FOLDERS.map((f) => {
-                      const on = isActive && folder === f;
-                      return (
-                        <button
-                          type="button"
-                          key={f}
-                          data-folder={f}
-                          aria-current={on ? "page" : undefined}
-                          onClick={() => {
-                            setFolder(f);
-                            onSectionChange("meetings");
-                          }}
-                          className={`flex items-center h-7 ps-[36px] pe-2.5 w-full rounded-lg text-start text-[13px] cursor-pointer transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
-                            on
-                              ? "bg-line text-text font-medium"
-                              : "text-ink-2 hover:bg-wash hover:text-text"
-                          }`}
-                        >
-                          <span className="truncate">
-                            {t(`meetings.folder.${f}`)}
-                          </span>
-                        </button>
-                      );
-                    })}
+                  {door && (
+                    <button
+                      type="button"
+                      data-testid="notes-space-door"
+                      onClick={() => openNotesSpace(true)}
+                      className="flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors text-ink-2 hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+                    >
+                      <FileText width={16} height={16} className="shrink-0" />
+                      <span className="truncate">{t("sidebar.notes")}</span>
+                      <span className="ms-auto">
+                        <Kbd>{mac ? "⇧⌘N" : "Ctrl+Shift+N"}</Kbd>
+                      </span>
+                    </button>
+                  )}
                 </React.Fragment>
               );
             })}

@@ -8,7 +8,6 @@ import {
   Loader2,
   Mic,
   Pencil,
-  Plus,
   RotateCcw,
   Settings,
   Trash2,
@@ -1066,7 +1065,6 @@ export const MeetingsSettings: React.FC = () => {
   const selectedId = useMeetingStore((s) => s.selectedId);
   const select = useMeetingStore((s) => s.select);
   const folder = useMeetingStore((s) => s.folder);
-  const newNote = useMeetingStore((s) => s.newNote);
   const [view, setView] = useState<"list" | "settings">(() =>
     window.location.hash.includes(REMINDERS_ANCHOR) ? "settings" : "list",
   );
@@ -1186,15 +1184,6 @@ export const MeetingsSettings: React.FC = () => {
             {t(`meetings.folder.${folder}`)}
           </h1>
           <div className="flex-1" />
-          <button
-            type="button"
-            onClick={() => void newNote()}
-            aria-label={t("meetings.note.newLabel")}
-            className="h-7 me-1 inline-flex items-center gap-1 rounded-[10px] px-2.5 text-[13px] font-medium bg-background-ui text-white hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-          >
-            <Plus width={15} height={15} />
-            {t("meetings.note.new")}
-          </button>
           <button
             type="button"
             onClick={() => setView("settings")}

@@ -133,6 +133,17 @@ Sources for this part:
 
 **Build scope (handed to the release manager, 2026-12-02):** the notes folder as source (any folder, also an Obsidian vault; files stay plain `.md`, the index is rebuildable, external edits show live); the sidebar row "Notizen ⇧⌘N" opens the notes space in the same window (sidebar, list and record bar slide away; back via "‹ Sokki", Esc or ⇧⌘N); folder tree (create, rename, move, delete); live-preview Markdown editor; ⌘K jumps to files and finds text; `[[links]]` open on click; no recording hint inside the room. The meeting list and each meeting's "Notizen" tab stay as they are; the sidebar group "Notizen" is renamed "Meetings". Boards: canvas "Sokki app", page "Offen", `Notizraum-A-Reinschluepfen` and `Eingang-A-Seitenleiste`.
 
+**Built (2026-12-02, branch `t3/notizraum-obsidian-ersetzen`):** the build scope above, as described in MEETINGS.md "The notes space". Choices made while building, each the smallest that does the job:
+
+- **Folder default:** the Obsidian vault opened last (Obsidian's own `obsidian.json`), else `~/Documents/Notizen`; kept in `notes_space_dir` once chosen, so the space never moves by itself. Reason: Robin's words "in Sokki in Obsidian reinschlüpfen" and "Sokki does the step itself" (CLAUDE.md); a person without Obsidian gets a fresh folder. Test mode uses a folder inside the test app's data folder, never a real vault.
+- **Watcher by polling** (0.7 s, `sokki_vault::Watcher`), not FSEvents: no new dependency, works the same on iCloud Drive and network shares, and needs no permission. One look at 1,000 notes in 20 folders stays far under the test's 500 ms bound (`polls_a_large_vault_quickly`).
+- **Index in memory**, rebuilt from the files when the space opens; not written to `index.sqlite` yet, so Sokki's own ⌘K search (meetings, dictations) doesn't find vault notes. That is stage 2/3 ("one local workspace").
+- **Delete** moves to the folder's `.trash`, where Obsidian keeps its own deleted files.
+- **Editor:** CodeMirror 6 with a live-preview plugin of our own (marks hidden off the cursor's line), not TipTap/ProseMirror: CodeMirror edits the Markdown text itself, so the file stays exactly as typed (File over app); a rich-text model would re-serialize it.
+- **Old standalone notes:** copied once into the folder as `<title>.md`; their records stay untouched. Robin had one such note on 2.12.
+
+Measured (fake app, headless Chromium, 2.12.): click on "Notizen ⇧⌘N" to the space on screen 13–39 ms (`tests/notes-space.spec.ts`, "in and out at once").
+
 ---
 
 ## Sources

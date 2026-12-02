@@ -1,0 +1,18 @@
+[package]
+name = "sokki-vault"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Sokki's notes space: a plain folder of Markdown files (also an Obsidian vault) read and written in place, an in-memory index for file jumps, text search and [[links]], and a polling watcher for edits made outside Sokki. No platform code."
+
+[features]
+# Type definitions for the app's TypeScript bindings (src-tauri).
+specta = ["dep:specta"]
+
+[dependencies]
+anyhow = "1"
+serde = { version = "1", features = ["derive"] }
+specta = { version = "=2.0.0-rc.22", features = ["derive"], optional = true }
+
+[dev-dependencies]
+tempfile = "3"

@@ -37,6 +37,7 @@ mod meaning_index;
 pub mod meeting;
 mod memory;
 mod milestones;
+mod notes_space;
 mod notices;
 mod overlay;
 mod paste_tx;
@@ -1082,6 +1083,19 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::remove_domain_tag,
             commands::meeting::speaker_clip,
             commands::meeting::meeting_clip,
+            notes_space::notes_space_open,
+            notes_space::notes_space_set_root,
+            notes_space::notes_space_list,
+            notes_space::notes_space_read,
+            notes_space::notes_space_write,
+            notes_space::notes_space_create_note,
+            notes_space::notes_space_create_folder,
+            notes_space::notes_space_rename,
+            notes_space::notes_space_move,
+            notes_space::notes_space_delete,
+            notes_space::notes_space_search,
+            notes_space::notes_space_resolve_link,
+            notes_space::notes_space_reveal,
             commands::search::search_passages,
             commands::search::search_thread,
             commands::search::search_people,

@@ -667,6 +667,15 @@ pub struct AppSettings {
     /// Meeting notes (this fork): recording, speakers, summary and the notes folder.
     #[serde(default)]
     pub meetings: MeetingSettings,
+    /// The notes space's folder ("Notizen ⇧⌘N"): any folder of Markdown
+    /// files, also an Obsidian vault. Empty: the Obsidian vault opened last,
+    /// else ~/Documents/Notizen (`notes_space::default_root`).
+    #[serde(default)]
+    pub notes_space_dir: Option<String>,
+    /// Standalone notes ("+ Notiz", before 0.10.2) already copied into the
+    /// notes space as Markdown files, by id. Each is copied once.
+    #[serde(default)]
+    pub notes_space_imported: Vec<String>,
 }
 
 /// Settings for meeting notes. Every field falls back to its default when
@@ -1650,6 +1659,8 @@ pub fn get_default_settings() -> AppSettings {
         language_detection_window_secs: default_language_detection_window_secs(),
         overlay_style: default_overlay_style(),
         meetings: MeetingSettings::default(),
+        notes_space_dir: None,
+        notes_space_imported: Vec::new(),
     }
 }
 

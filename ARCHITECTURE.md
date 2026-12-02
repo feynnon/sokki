@@ -60,6 +60,7 @@ A meeting, on any platform:
 | `crates/sokki` | The `sokki` command line, on macOS and Linux (CLI.md). On Linux also the host, in the same binary: `sokki daemon` (systemd user service) and `sokki process` (the model worker). On the Mac it is a client of the app: the socket API, the app's headless transcription, the index. |
 | `crates/sokki-api` | The local API both hosts serve: requests, replies, events, the socket's path. The specification. |
 | `crates/sokki-index` | `index.sqlite`: keyword search (FTS5 unicode61 + trigram) over meetings, own notes and dictations, derived from the files and rebuildable; tasks and decisions with evidence checked against the transcript; write-back for hooks. No models, no platform code. |
+| `crates/sokki-vault` | The notes space's folder ("Notizen ⇧⌘N"): a plain folder of Markdown files, also an Obsidian vault, read and written in place; an in-memory index for ⌘K and `[[links]]`; a polling watcher for edits made outside Sokki. No platform code. |
 | `crates/sokki-link` | Phone ↔ computer link over iroh: pairing, sending a recording, getting the note back. |
 | `crates/meeting-e2e` | Headless harness: real speech recognition on synthetic fixtures (`testdata/audio`), with word error rate and speaker metrics. |
 | `src-tauri` | The macOS app (the desktop app inherited from upstream). `src/meeting/` is the macOS host: recording, prompts, the indicator, and the adapter around `sokki_engine::process`. `src/local_api.rs` serves the socket API; `src/local_index.rs` keeps the index current. |

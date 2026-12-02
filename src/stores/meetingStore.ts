@@ -176,7 +176,9 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   jump: null,
   clearJump: () => set({ jump: null }),
 
-  folder: "all",
+  // The meeting list shows meetings only: notes without a recording live in
+  // the notes space since Eingang A (Robin 2026-12-02).
+  folder: "meetings",
   setFolder: (folder) => set({ folder }),
 
   newNote: async () => {

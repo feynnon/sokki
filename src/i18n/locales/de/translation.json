@@ -2156,5 +2156,41 @@
     "done": "Erledigt",
     "sent": "Gesendet.",
     "onlyYouSend": "Erst dein Klick sendet. Ein Workflow bereitet nur vor."
+  },
+  "notesSpace": {
+    "back": "Sokki",
+    "backHint": "Zurück zu Sokki (esc)",
+    "backLabel": "Zurück zu Sokki",
+    "tree": "Notizen",
+    "menu": "Notiz-Aktionen",
+    "search": "Notizen durchsuchen",
+    "searchPlaceholder": "Zu einer Notiz springen oder Text finden …",
+    "noHits": "Nichts gefunden",
+    "hitsNames": "Notizen",
+    "hitsText": "Im Text",
+    "newNote": "Neue Notiz",
+    "newFolder": "Neuer Ordner",
+    "newFolderName": "Neuer Ordner",
+    "untitled": "Unbenannt",
+    "rename": "Umbenennen",
+    "reveal": "Im Finder zeigen",
+    "delete": "Löschen",
+    "deleteFailed": "Löschen ging nicht",
+    "renameFailed": "Umbenennen ging nicht",
+    "moveFailed": "Verschieben ging nicht",
+    "empty": "Noch keine Notizen.",
+    "nothingOpen": "Wähle links eine Notiz oder fang eine neue an.",
+    "chooseFolder": "Ändern …",
+    "path": "Pfad",
+    "title": "Titel",
+    "placeholder": "Schreiben …",
+    "openFailed": "Der Notizordner ließ sich nicht öffnen: {{error}}",
+    "words_one": "{{count}} Wort",
+    "words_other": "{{count}} Wörter",
+    "save": {
+      "saved": "gespeichert",
+      "saving": "speichert …",
+      "error": "nicht gespeichert"
+    }
   }
 }

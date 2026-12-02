@@ -188,6 +188,8 @@ Most useful keys:
 | `language_detection` | `LanguageDetectionMode` | `"when_needed"` | `when_needed` or `always`. |
 | `language_detection_window_secs` | `u32` | `5` | Seconds of speech the language detector hears (debug). Read through [`AppSettings::language_detection_window_samples`], which clamps it. |
 | `overlay_style` | `OverlayStyle` | `"live"` | Which recording overlay to show: None / Minimal / Live. Streaming mode is not gated on this — that follows model capability. Migrated from the old `overlay_position` (position `none` → style `None`). |
+| `notes_space_dir` | `String?` | `null` | The notes space's folder ("Notizen ⇧⌘N"): any folder of Markdown files, also an Obsidian vault. Empty: the Obsidian vault opened last, else ~/Documents/Notizen (`notes_space::default_root`). |
+| `notes_space_imported` | `String[]` | `[]` | Standalone notes ("+ Notiz", before 0.10.2) already copied into the notes space as Markdown files, by id. Each is copied once. |
 
 ## Shortcut bindings (`bindings.<id>.current_binding`)
 

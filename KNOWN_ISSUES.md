@@ -514,9 +514,22 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | CO5 | Several design parts are not built: "Muster vorschlagen", the progress strip (A2), "one thing" above the summary (D2), the card before the next meeting with someone (B), the per-person off switch | – | build once Robin wants them (docs/research/coach-2026-11.md, "Built") |
 | CO6 | Speaker names come from the note: "Speaker 2" counts as nobody until named, so its marks are not in "Du und eine Person" | – | grows as speakers get names (voices, guest lists) |
 | CO7 | The pattern threshold (3 marks in 2 meetings) and the 30 days are the designs' numbers, not measured | – | check against real use once there is feedback |
-| CO8 | The profile ("Profil · Du") was tested end to end only with a fake CLI and made-up meetings; no run of the shipped prompt (`profile::DEFAULT_PROMPT`, HTML) on real meetings yet. The 1 Dec run that Robin liked used a Markdown prompt with Opus; the app uses the summary's model (often Sonnet, or Gemma on the Mac) | – | run `sokki coach profile --again` on Robin's Mac after the release and compare with the 1 Dec profile |
+| CO8 | With a CLI model the profile reads only the newest meetings that fit 128k tokens: on the user's Mac 13 of 20 (first real run, 2 Dec 2026, 0.2.100; 23 quotes, 0 made up). Sonnet and Opus take more, but `llm.rs` sets 128,000 for every CLI | the meta line says "Aus 13 Meetings" | raise the CLI's `context_tokens` for models that have more, or read in parts |
 | CO9 | The built-in Gemma's 16k context holds only 1–3 meetings, so its profile reads far fewer than 20 (logged as "left out for the context") | the profile's meta line says "Aus 2 Meetings" | read in parts and merge, or say on the page that a cloud/CLI model reads more |
 | CO10 | Vocabulary counts lowercased word forms, not lemmas ("mache", "macht" are two types), so types and Chao1 are higher than the research's lemma numbers; misrecognitions and names other than the speakers' count as rare | – | compare a person only with the others in the same meetings (what the page does); a lemmatizer if the numbers need to match the research |
 | CO11 | Only "Du" has a profile; profiles of people from the meetings (design A, board 2 "Jonas") are not built | – | the same job with a person prompt; privacy line "Nur für dich … X sieht es nicht" |
 | CO12 | The profile's HTML is free: a model can lay it out badly (too wide, low contrast). It can't leave its box, run code or load anything, but it can look poor | – | tighten the prompt's layout rules if real profiles look off |
+
+## Notes space (2026-12-02, MEETINGS.md "The notes space")
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| NS1 | Renaming or moving a note doesn't update the `[[links]]` to it in other notes (Obsidian does, when asked) | `[[Planung]]` stays after "Planung" → "Plan"; a click then makes a new empty "Planung" | rewrite links on rename, from the index (stage 2 of the research note) |
+| NS2 | No backlinks, no `[[` autocomplete, no tags filter, no images: pictures in a note show as their Markdown text | `![[foto.png]]` shows as text | stage 2 (`docs/research/replace-obsidian-2026-12.md`) |
+| NS3 | Tables and embeds show as plain Markdown; only headings, emphasis, lists, checkboxes, quotes, code and links are previewed | a `| a | b |` table stays as typed | a table widget once a real note needs it |
+| NS4 | Outside edits show after up to ~0.7 s (polling); an outside edit that lands while the person is typing in the same note is overwritten by the next save | Obsidian and Sokki both open on one note, typing in both | compare with the saved text before writing and ask, if it ever happens for real |
+| NS5 | "Aufnahme starten" from a standalone note (0.2.60–0.10.1) is gone: notes in the space don't start meetings | – | a note-to-meeting link once Robin wants one; the meeting's own "Notizen" tab is the place for notes during a call |
+| NS6 | The texts are German and English; the other 23 languages show the English texts | – | translate `notesSpace.*` |
+| NS7 | Not tested on Robin's real vault yet (on purpose): only made-up folders in tests. Large vaults (thousands of notes) and iCloud Drive folders not measured | – | after the release: open it once, check `Notes space: N notes indexed in X ms` in the log |
+| NS8 | Changing `notes_space_dir` from outside (`sokki config`) takes effect the next time the space opens, not while it is open | – | reopen on the settings watcher's change |
 

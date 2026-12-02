@@ -70,6 +70,9 @@ sokki-engine = { path = "../crates/sokki-engine" }
 # search index the `sokki` command reads (`local_index.rs`).
 sokki-api = { path = "../crates/sokki-api" }
 sokki-index = { path = "../crates/sokki-index", features = ["specta"] }
+# The notes space ("Notizen ⇧⌘N"): a folder of Markdown files, its index
+# and watcher (notes_space.rs).
+sokki-vault = { path = "../crates/sokki-vault", features = ["specta"] }
 # Speaker separation (Sortformer via transcribe-cpp) and voice profiles (sherpa-onnx).
 diarize = { path = "../crates/diarize" }
 # Checking the summary model server from the settings page (same as meeting-core).

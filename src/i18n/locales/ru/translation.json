@@ -2156,5 +2156,41 @@
     "done": "Done",
     "sent": "Sent.",
     "onlyYouSend": "Only your click sends. A workflow only prepares."
+  },
+  "notesSpace": {
+    "back": "Sokki",
+    "backHint": "Back to Sokki (esc)",
+    "backLabel": "Back to Sokki",
+    "tree": "Notes",
+    "menu": "Note actions",
+    "search": "Find notes",
+    "searchPlaceholder": "Jump to a note or find text …",
+    "noHits": "Nothing found",
+    "hitsNames": "Notes",
+    "hitsText": "In the text",
+    "newNote": "New note",
+    "newFolder": "New folder",
+    "newFolderName": "New folder",
+    "untitled": "Untitled",
+    "rename": "Rename",
+    "reveal": "Show in Finder",
+    "delete": "Delete",
+    "deleteFailed": "Couldn't Delete",
+    "renameFailed": "Couldn't Rename",
+    "moveFailed": "Couldn't Move",
+    "empty": "No notes yet.",
+    "nothingOpen": "Pick a note on the left, or start a new one.",
+    "chooseFolder": "Change …",
+    "path": "Path",
+    "title": "Title",
+    "placeholder": "Write …",
+    "openFailed": "Couldn't open the notes folder: {{error}}",
+    "words_one": "{{count}} word",
+    "words_other": "{{count}} words",
+    "save": {
+      "saved": "saved",
+      "saving": "saving …",
+      "error": "not saved"
+    }
   }
 }

@@ -274,6 +274,7 @@ sokki config meetings.auto_start_enabled           # → true
 sokki config meetings.auto_start_show_after_s 90   # listen in 90 s before showing a meeting
 sokki config meetings.user_name "Alex"             # text with a space: quote it
 sokki config meetings.detection_enabled false
+sokki config notes_space_dir "~/Notizen"           # the notes space's folder (Notizen ⇧⌘N)
 ```
 
 - `VALUE` is JSON: `true`, `60`, `"text"`, `["a","b"]`. A bare word counts

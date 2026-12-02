@@ -7544,6 +7544,7 @@ dependencies = [
  "sokki-recorder",
  "sokki-slack",
  "sokki-typos",
+ "sokki-vault",
  "specta",
  "specta-typescript",
  "strsim",
@@ -7736,6 +7737,15 @@ dependencies = [
 [[package]]
 name = "sokki-typos"
 version = "0.1.0"
+
+[[package]]
+name = "sokki-vault"
+version = "0.1.0"
+dependencies = [
+ "anyhow",
+ "serde",
+ "specta",
+]
 
 [[package]]
 name = "sonora"

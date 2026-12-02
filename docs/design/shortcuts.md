@@ -55,6 +55,8 @@ nicht, dass ich enter drücken muss." The research behind this rule:
 | Call row, "Aufnehmen ⌥M"; call ended, "Beenden" / "Weiter aufnehmen" (`main.tsx`) | Chip on the call's button; none on "Call beendet" | Follows the rule: ⌥M records the call; on "Call beendet" it presses the secondary "Beenden", which gets no chip (rule 2). |
 | Wörterbuch, "Hinzufügen ↩" (`src/components/settings/sokki/VocabularyPage.tsx`) | `Kbd onFill` in the button next to the field; Return adds | Follows the rule. |
 | Speaker card, "Anlegen ↩" (`src/components/settings/meetings/SpeakerChips.tsx`) | `Kbd onFill` in the primary button | Follows the rule. |
+| Sidebar, "Notizen ⇧⌘N" (`src/components/Sidebar.tsx`, 2 Dec 2026) | `Kbd` on the right of the row, like "Suchen ⌘K"; ⇧⌘N works anywhere in the window and leads back too | Follows the rule (Eingang A, Robin 2 Dec 2026). |
+| Notes space, "⌘K" top right, "Neue Notiz ⌘N" when no note is open (`src/components/notes-space/NotesSpace.tsx`) | `Kbd` as the search button; `Kbd onFill` in the primary button; icon buttons carry the key in their tooltip ("Neue Notiz (⌘N)") | Follows the rule. Inside the space ⌘K opens the space's own switcher, not Sokki's search. |
 | Onboarding (`Keycaps`), overview (`ShortcutKeys` in `Overview.tsx`) | Large keycaps that teach the dictation key | Not a hint on an action but the thing being taught; outside this rule. Robin hasn't been asked whether they should look like `Kbd`. |
 
 ## Not decided yet (ideas from the research)

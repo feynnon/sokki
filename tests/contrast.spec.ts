@@ -59,6 +59,22 @@ for (const theme of THEMES) {
       expect(lows, describe(lows)).toEqual([]);
     });
 
+  // The notes space with a note open (Notizraum A).
+  test(`notes space · ${theme}`, async ({ page }) => {
+    await open(page, { lang: "de", theme, section: "meetings" } as Scenario);
+    await page.setViewportSize({ width: 1100, height: 760 });
+    await page.getByTestId("notes-space-door").click();
+    for (const p of [
+      "Projekte",
+      "Projekte/Gartenhaus",
+      "Projekte/Gartenhaus/Planung.md",
+    ])
+      await page.locator(`[role=treeitem][data-path="${p}"]`).click();
+    await page.locator(".notes-editor .cm-content").waitFor();
+    const lows = await check(page, false);
+    expect(lows, describe(lows)).toEqual([]);
+  });
+
   test(`main window · recording · ${theme}`, async ({ page }) => {
     await open(page, { lang: "de", theme, recording: true });
     await page.setViewportSize({ width: 1100, height: 760 });

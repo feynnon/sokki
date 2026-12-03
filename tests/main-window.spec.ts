@@ -165,7 +165,7 @@ test.describe("main window", () => {
     await expect(
       page.getByRole("heading", { level: 1, name: "Einstellungen" }),
     ).toBeVisible();
-    await expect(page.getByText("Hilf, Sokki zu verbessern")).toBeInViewport();
+    await expect(page.getByText("Fehlerberichte senden")).toBeInViewport();
   });
 
   test("the gear opens the meeting settings", async ({ page }) => {

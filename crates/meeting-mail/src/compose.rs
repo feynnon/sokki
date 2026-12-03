@@ -92,6 +92,20 @@ pub fn summary_mail(md: &str, title: &str) -> Option<Composed> {
     })
 }
 
+/// What the mail's "copy summary" button copies: the title, then the
+/// summary, decisions and tasks as in the mail's text (with the note's
+/// Sokki line, as the mail has it). `None` when the note has no summary.
+pub fn summary_copy_text(md: &str, title: &str) -> Option<String> {
+    summary_mail(md, title)?;
+    let title = title.split_whitespace().collect::<Vec<_>>().join(" ");
+    let body = plain_text(&split_note(md).summary);
+    Some(if title.is_empty() {
+        format!("{body}\n")
+    } else {
+        format!("{title}\n\n{body}\n")
+    })
+}
+
 /// The note's transcript as a text file to attach, named
 /// "<title> <date> Transkript.txt" ("… Transcript.txt" in English) in the
 /// mail's `language`. `date` is "YYYY-MM-DD". Only the transcript: not the
@@ -214,6 +228,22 @@ mod tests {
 ## Aufgaben\n\n- [ ] **Mira**: Video aufnehmen\n- [ ] Texte prüfen\n\n\
 ## Transkript\n\n**[00:03] Mira:** Hallo zusammen, geheim.\n\n\
 Transkribiert auf meinem Mac mit sokki.org\n";
+
+    #[test]
+    fn the_copy_text_is_the_title_and_the_summary() {
+        let t = summary_copy_text(NOTE, "Weekly  Nordlicht").unwrap();
+        assert!(
+            t.starts_with("Weekly Nordlicht\n\nZusammenfassung\n\nWir haben"),
+            "{t}"
+        );
+        assert!(t.contains("• Mira: Video aufnehmen"));
+        assert!(!t.contains("geheim"), "no transcript");
+        assert!(!t.contains("stopp"), "no mail lines");
+        assert_eq!(
+            summary_copy_text("# x\n\n_Keine Zusammenfassung._\n", "x"),
+            None
+        );
+    }
 
     #[test]
     fn the_mail_has_the_summary_and_no_transcript() {

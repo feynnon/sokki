@@ -401,6 +401,7 @@ function fixtures(s: Scenario) {
     },
     stats: {
       improve: true,
+      errors: true,
       support: false,
       buyers: true,
       shared: false,

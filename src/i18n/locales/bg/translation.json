@@ -1145,6 +1145,7 @@
     "openNote": "Отвори бележката",
     "reprocess": "Обработи отново",
     "tryAgain": "Опитайте отново",
+    "summaryUpdating": "Обновявам резюмето с новото име…",
     "delete": "Изтрий срещата и аудиото",
     "deleteBlocked": {
       "recording": "Първо спрете записа",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Записите ти остават на този Mac.",
       "onboardingHint": "Промени това по всяко време в Твоите данни.",
       "improve": {
-        "title": "Помогни за подобряването на Sokki",
-        "text": "Споделяй грешки и употреба под случаен ID.",
-        "link": "Какво се споделя"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Питай ме, когато има купувач",
@@ -1662,7 +1663,9 @@
         "data": "Твоите данни: часове по език, от диктовка или срещи",
         "problems": "Проблеми и скорост: сривове, колко бързо са готови диктовките и срещите, грешки и предупреждения от лога на Sokki, без цитиран текст или пътища до файлове",
         "mac": "Твоят Mac: модел, чип, памет, дисково пространство, версия на macOS, език и регион",
-        "footer": "Никога какво си казал, записите ти, името ти или името на твоя Mac. Изпраща се веднъж дневно под случаен ID. Изключи го по всяко време в Твоите данни."
+        "footer": "Никога какво си казал, записите ти, името ти или името на твоя Mac. Изпраща се веднъж дневно под случаен ID. Изключи го по всяко време в Твоите данни.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Всеки запис на този Mac и транскрипцията му отиват при Sokki непроменени, както и всеки нов след това. Sokki може да ги използва, за да подобрява Sokki, за модели за реч с отворен код и за да ги споделя или продава. Не получаваш дял от продажбата.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} ч. със Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Запиши среща",
       "meetingLine": "Sokki я записва и обобщава.",
       "cancel": "Отказ",
-      "space": "Интервал"
+      "space": "Интервал",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "По-късно",
@@ -1807,6 +1817,28 @@
       "delete": "Изтрий",
       "learn": "Научи думите ми",
       "learnDescription": "Имената и термините, които пишеш, влизат в Речника ти. Модел на този Mac първо проверява всяка дума."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

@@ -465,6 +465,8 @@ async function usage(req, env, ctx) {
  * so their reports stay in D1 only.
  */
 export function shouldRelay(report) {
+  // One error the user chose to send (app 0.2.114+, whose text names PostHog).
+  if (report && report.kind === "error_report") return true;
   const u = report && report.usage;
   return !!u && typeof u === "object" && !Array.isArray(u);
 }
@@ -502,8 +504,38 @@ function flat(obj, prefix, out = {}) {
   return out;
 }
 
+/**
+ * One error or crash the user chose to send ("Send this error to Sokki?"),
+ * under a fresh id: an `app_error_report` event and its log lines, no
+ * daily figures.
+ */
+function errorReportEvents(id, r, t) {
+  const base = { $lib: "sokki-app", $geoip_disable: true };
+  const app = r.app || {};
+  const device = r.device || {};
+  const err = r.error || {};
+  const crash = err.crash || {};
+  const at = new Date(t * 1000).toISOString();
+  const common = { ...base, app_version: word(app.version), os_version: word(device.os_version), chip: word(device.chip) };
+  const out = [
+    {
+      event: "app_error_report",
+      distinct_id: id,
+      timestamp: at,
+      properties: { ...common, code: word(err.code), detail: word(err.detail), ...flat(crash.props, "crash_") },
+    },
+  ];
+  for (const line of (Array.isArray(r.problems) ? r.problems : []).slice(0, 30)) {
+    if (typeof line !== "string") continue;
+    const level = line.includes("[ERROR]") ? "error" : "warning";
+    out.push({ event: "app_problem", distinct_id: id, timestamp: at, properties: { ...common, level, message: line.slice(0, 240), sent_by_user: true } });
+  }
+  return out;
+}
+
 /** The PostHog events for one daily report. */
 export function posthogEvents(id, r, t) {
+  if (r && r.kind === "error_report") return errorReportEvents(id, r, t);
   const base = { $lib: "sokki-app", $geoip_disable: true };
   const app = r.app || {};
   const device = r.device || {};

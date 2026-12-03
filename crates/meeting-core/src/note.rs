@@ -385,6 +385,27 @@ fn render_summary(out: &mut String, s: &MeetingSummary, l: &Labels) {
     }
 }
 
+/// `summary` rendered as the note `md`'s summary sections, in the language
+/// of its headings, with the three section names of that language. `None`
+/// when `md` has none of them.
+pub(crate) fn render_summary_like(
+    md: &str,
+    summary: &MeetingSummary,
+) -> Option<(String, [&'static str; 3])> {
+    let has = |l: &Labels| {
+        md.lines().any(|line| {
+            let h = line.trim_end();
+            [l.summary, l.decisions, l.tasks]
+                .iter()
+                .any(|x| h == format!("## {x}"))
+        })
+    };
+    let l = [&DE, &EN].into_iter().find(|l| has(*l))?;
+    let mut out = String::new();
+    render_summary(&mut out, summary, l);
+    Some((out, [l.summary, l.decisions, l.tasks]))
+}
+
 /// One paragraph of the note's transcript: consecutive segments of one
 /// speaker, joined. The note and its sidecar (`segments.jsonl`) are both
 /// made from these, so paragraph i of the note is line i of the sidecar.

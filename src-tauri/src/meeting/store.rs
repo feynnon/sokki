@@ -96,6 +96,10 @@ pub struct MeetingRecord {
     /// ([`super::own_notes`]). Starting a recording from it makes a meeting.
     #[serde(default)]
     pub note_only: bool,
+    /// Sokki is bringing the summary along with a speaker named again
+    /// (`meeting/summary_names.rs`). Never left set by a quit.
+    #[serde(default)]
+    pub summary_updating: bool,
 }
 
 /// When the notes were mailed, and to whom.
@@ -141,6 +145,9 @@ impl MeetingStore {
                     error: "Interrupted: the app quit while this meeting was in progress.".into(),
                 };
             }
+        }
+        for r in &mut records {
+            r.summary_updating = false;
         }
         trash_no_speech(root, &mut records);
         let store = Self {
@@ -430,6 +437,7 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_updating: false,
         }
     }
 

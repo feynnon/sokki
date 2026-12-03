@@ -81,6 +81,15 @@ the three counts that come from the app's own requests: update checks
     remove it; the sentence can go then. Email obfuscation is a script that
     stores nothing.
 
+## The website: no cookie (Robin, 3.12. evening)
+
+Robin first chose a cookie with consent to see returning visitors and
+reading time, then dropped it the same evening: sokki.org stays without
+cookies, scripts or storage on the device. What it adds without consent: a
+counting pixel per page (`/px`, DSK Rz. 88) to tell rendered views from bots,
+and the internal referrer path for page-to-page counts. Returning visitors
+and time on page aren't measured.
+
 ## The three counts in detail
 
 | Count | Request | What the Worker sends to PostHog | Per-Mac dedup |

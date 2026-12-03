@@ -1,6 +1,6 @@
 # Sokki: full facts
 
-> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account, no cloud and no bot in the call. MIT licence. macOS 14.2 or later, Apple silicon.
+> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
 Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
@@ -11,7 +11,7 @@ Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked
 |---|---|
 | What is it? | A Mac app for dictation (type by voice in any app) and meeting notes (record, transcribe, name speakers, summarise). |
 | Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Source: https://sokki.org/why-free/ |
-| Licence | MIT for the Mac app and shared code; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
+| Licence | MIT for the shared code; GPL-3.0 for the Mac autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), so the Mac app as shipped is GPL-3.0; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
 | Platforms | macOS 14.2 or later, Apple silicon (M1 or later). |
 | Not available (yet) | Windows, iOS. An Android app is in development and not public. Intel Macs are not supported. |
 | Account | None. |
@@ -104,7 +104,7 @@ Checked on 27 Nov 2026 on each vendor's own pages (sources below). "Cloud" means
 | Bot in the call | No | No | No | Optional | Optional |
 | Account | None | Google or Microsoft sign-in | None | Required | Required |
 | Dictation in any app | Yes | Yes (beta) | Yes | Not listed | Not listed |
-| Open source | Yes, MIT | No | No | No | No |
+| Open source | Yes, MIT and GPL-3.0 | No | No | No | No |
 | Platforms | Mac | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
 | MCP server | No (CLI and skill) | Yes | Yes | Yes | Yes |
 
@@ -126,7 +126,7 @@ Sources:
 
 ## FAQ
 
-**Is Sokki free?** Yes. No trial, no limits, no paid tier, no account. The code is MIT on GitHub.
+**Is Sokki free?** Yes. No trial, no limits, no paid tier, no account. The code is on GitHub: MIT, the autocorrect GPL-3.0.
 
 **Does Sokki work offline?** Yes. After the models download once, dictation, transcription, speaker detection and summaries run without internet.
 

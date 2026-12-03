@@ -1145,6 +1145,7 @@
     "openNote": "Notiz öffnen",
     "reprocess": "Neu verarbeiten",
     "tryAgain": "Erneut versuchen",
+    "summaryUpdating": "Zusammenfassung wird an den neuen Namen angepasst …",
     "delete": "Meeting und Audio löschen",
     "deleteBlocked": {
       "recording": "Erst die Aufnahme beenden",
@@ -1643,8 +1644,8 @@
       "onboardingIntro": "Deine Aufnahmen bleiben auf diesem Mac.",
       "onboardingHint": "Jederzeit änderbar unter „Deine Daten“.",
       "improve": {
-        "title": "Hilf, Sokki zu verbessern",
-        "text": "Fehler und Nutzung teilen, unter einer zufälligen ID.",
+        "title": "Nutzung teilen",
+        "text": "Welche Funktionen du wie viel nutzt, unter einer zufälligen ID.",
         "link": "Was geteilt wird"
       },
       "buyers": {
@@ -1662,7 +1663,9 @@
         "data": "Deine Daten: Stunden pro Sprache, aus Diktaten oder Meetings",
         "problems": "Probleme und Tempo: Abstürze, wie schnell Diktate und Meetings fertig sind, Fehler und Warnungen aus Sokkis Protokoll, ohne zitierten Text und Dateipfade",
         "mac": "Dein Mac: Modell, Chip, Arbeitsspeicher, Speicherplatz, macOS-Version, Sprache und Region",
-        "footer": "Nie, was du gesagt hast, keine Aufnahmen, nicht dein Name und nicht der Name deines Macs. Einmal am Tag unter einer zufälligen ID gesendet. Jederzeit unter „Deine Daten“ abschaltbar."
+        "footer": "Nie, was du gesagt hast, keine Aufnahmen, nicht dein Name und nicht der Name deines Macs. Einmal am Tag unter einer zufälligen ID gesendet. Jederzeit unter „Deine Daten“ abschaltbar.",
+        "errorsHeading": "Fehlerberichte",
+        "usageHeading": "Nutzung"
       },
       "supportSheet": {
         "text": "Jede Aufnahme auf diesem Mac geht mit ihrem Transkript unverändert an Sokki, auch jede neue. Sokki darf sie nutzen, um Sokki zu verbessern, für Open-Source-Sprachmodelle, und sie weitergeben oder verkaufen. Am Verkauf bist du nicht beteiligt.",
@@ -1708,7 +1711,12 @@
         "kind": "Die Art des Vertippers, die Sprache und dein Tastaturlayout",
         "footer": "Nie ein Satz, und nur Wörter, die im normalen Wörterbuch stehen und nicht in deinem Sokki-Wörterbuch, also keine Namen. Einmal am Tag unter einer zufälligen ID. Jederzeit abschaltbar; „Geteiltes löschen“ löscht sie mit."
       },
-      "typosShared": "Bisher geteilte Tippfehler: {{count}}."
+      "typosShared": "Bisher geteilte Tippfehler: {{count}}.",
+      "errors": {
+        "title": "Fehlerberichte senden",
+        "text": "Abstürze, Fehler und wie schnell Sokki ist, unter einer zufälligen ID.",
+        "link": "Was geteilt wird"
+      }
     },
     "milestone": {
       "title": "{{hours}} Stunden mit Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Meeting aufnehmen",
       "meetingLine": "Sokki schreibt mit und fasst zusammen.",
       "cancel": "Abbrechen",
-      "space": "Leertaste"
+      "space": "Leertaste",
+      "shareErrors": "Du sendest Fehlerberichte, unter einer zufälligen ID. Keine Aufnahmen.",
+      "shareUsage": "Du teilst die Nutzung, unter einer zufälligen ID. Keine Aufnahmen."
     },
     "message": {
       "later": "Später",
@@ -1807,6 +1817,28 @@
       "delete": "Löschen",
       "learn": "Meine Wörter lernen",
       "learnDescription": "Namen und Begriffe, die du schreibst, kommen in dein Wörterbuch. Ein Modell auf diesem Mac prüft jedes Wort vorher."
+    },
+    "optin": {
+      "title": "Sokki besser machen?",
+      "body": "Teile Metadaten über deine Nutzung und Fehler, unter einer zufälligen ID. Nie deine Aufnahmen.",
+      "link": "Was geteilt wird",
+      "yes": "Ja, teilen",
+      "no": "Nein",
+      "close": "Schließen"
+    },
+    "errorReport": {
+      "ask": "Diesen Fehler an Sokki senden?",
+      "text": "Nur dieser eine Bericht: der Fehler, Sokkis Version, Mac-Modell und macOS. Nie, was du gesagt hast.",
+      "send": "Senden",
+      "dontSend": "Nicht senden",
+      "sent": "Gesendet. Danke!"
+    },
+    "crash": {
+      "title": "Sokki wurde unerwartet beendet",
+      "body": "Den Absturzbericht an Sokki senden? Nur dieser eine Bericht: wo in Sokki es passiert ist, Sokkis Version, Mac-Modell und macOS.",
+      "send": "Senden",
+      "dontSend": "Nicht senden",
+      "close": "Schließen"
     }
   },
   "speakers": {

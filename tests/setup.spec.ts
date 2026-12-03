@@ -202,7 +202,9 @@ test.describe("Permissions follow the uses", () => {
       lang: "en",
       uses: { ...all, meetings: false, workflows: false },
     });
-    await expect(page.getByText("Accessibility", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Accessibility", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("System sound", { exact: true })).toHaveCount(
       0,
     );
@@ -213,7 +215,12 @@ test.describe("Permissions follow the uses", () => {
   }) => {
     await at(page, "permissions", {
       lang: "en",
-      uses: { dictation: false, meetings: true, autocorrect: false, workflows: true },
+      uses: {
+        dictation: false,
+        meetings: true,
+        autocorrect: false,
+        workflows: true,
+      },
     });
     await expect(page.getByText("System sound", { exact: true })).toBeVisible();
     await expect(page.getByText("Accessibility", { exact: true })).toHaveCount(
@@ -230,9 +237,16 @@ test.describe("Permissions follow the uses", () => {
   test("typos only: just accessibility, no microphone", async ({ page }) => {
     await at(page, "permissions", {
       lang: "en",
-      uses: { dictation: false, meetings: false, autocorrect: true, workflows: false },
+      uses: {
+        dictation: false,
+        meetings: false,
+        autocorrect: true,
+        workflows: false,
+      },
     });
-    await expect(page.getByText("Accessibility", { exact: true })).toBeVisible();
+    await expect(
+      page.getByText("Accessibility", { exact: true }),
+    ).toBeVisible();
     await expect(page.getByText("Microphone", { exact: true })).toHaveCount(0);
     await expect(page.getByText("For fixing typos.")).toBeVisible();
     await shot(page, "permissions-typos-only");
@@ -250,10 +264,14 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await expect(
       page.getByRole("radio", { name: /Gemma 4 E4B/ }),
     ).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByRole("radio", { name: /Claude Code/ })).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: /Claude Code/ }),
+    ).toBeVisible();
     await shot(page, "models-cli");
     await page.getByRole("radio", { name: /Claude Code/ }).click();
-    await expect(page.getByText(/Deine Transkripte gehen an Anthropic/)).toBeVisible();
+    await expect(
+      page.getByText(/Deine Transkripte gehen an Anthropic/),
+    ).toBeVisible();
     await shot(page, "models-cli-picked");
     await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
     await expect
@@ -267,7 +285,9 @@ test.describe("Models: speech and meeting notes on one screen", () => {
   test("no CLI: a tile says how to get one, search again", async ({ page }) => {
     await at(page, "model", { clis: [] });
     await expect(page.getByText("Claude Code oder Codex")).toBeVisible();
-    await expect(page.getByRole("button", { name: /Erneut suchen/ })).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /Erneut suchen/ }),
+    ).toBeVisible();
     await shot(page, "models-nocli");
   });
 
@@ -287,9 +307,9 @@ test.describe("Models: speech and meeting notes on one screen", () => {
       lang: "en",
       uses: { ...all, meetings: false, workflows: false },
     });
-    await expect(page.getByRole("heading", { name: "Your models" })).toHaveCount(
-      0,
-    );
+    await expect(
+      page.getByRole("heading", { name: "Your models" }),
+    ).toHaveCount(0);
     await expect(page.getByText(/Gemma/)).toHaveCount(0);
   });
 });
@@ -300,7 +320,12 @@ test.describe("the whole way", () => {
   }) => {
     await at(page, "model", {
       lang: "en",
-      uses: { dictation: false, meetings: true, autocorrect: false, workflows: false },
+      uses: {
+        dictation: false,
+        meetings: true,
+        autocorrect: false,
+        workflows: false,
+      },
     });
     await page.getByRole("button", { name: /^(Download|Continue)/ }).click();
     await expect.poll(() => calls(page)).toContain("complete_onboarding");
@@ -329,5 +354,44 @@ test.describe("the whole way", () => {
     const h = (await title.boundingBox())!;
     expect(n.y + n.height).toBeLessThanOrEqual(h.y);
     await shot(page, "welcome-back-de");
+  });
+});
+
+test.describe("Sokki besser machen? (once, in setup)", () => {
+  const args = (page: Page) =>
+    page.evaluate(() =>
+      ((window as any).__args as [string, any][])
+        .filter(([c]) => c === "optin_setup_answer")
+        .map(([, a]) => a),
+    );
+
+  test("nothing picked at first; Ja, then Weiter, answers yes", async ({
+    page,
+  }) => {
+    await at(page, "purpose", { extra: { optin_setup_due: true } });
+    const group = page.getByRole("group", { name: "Sokki besser machen?" });
+    await expect(group).toBeVisible();
+    const yes = group.getByRole("button", { name: "Ja" });
+    const no = group.getByRole("button", { name: "Nein" });
+    await expect(yes).toHaveAttribute("aria-pressed", "false");
+    await expect(no).toHaveAttribute("aria-pressed", "false");
+    await shot(page, "purpose-optin-de");
+    await yes.click();
+    await expect(yes).toHaveAttribute("aria-pressed", "true");
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect.poll(() => args(page)).toEqual([{ yes: true }]);
+  });
+
+  test("Weiter without an answer counts as no", async ({ page }) => {
+    await at(page, "purpose", { extra: { optin_setup_due: true } });
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect.poll(() => args(page)).toEqual([{ yes: null }]);
+  });
+
+  test("not asked when it isn't due", async ({ page }) => {
+    await at(page, "purpose");
+    await expect(
+      page.getByRole("group", { name: "Sokki besser machen?" }),
+    ).toHaveCount(0);
   });
 });

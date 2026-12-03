@@ -83,7 +83,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | P2 | Similar voices merge (synthetic `three_remote`: 3 → 2) | real-recording tests; `num_speakers` hint |
 | P3 | Sortformer handles at most 4 speakers per track | fallback to sherpa clustering for larger meetings |
 | P4 | Voice profiles tested only on synthetic voices; phone vs. clean voice similarity only 0.78 | test with real recordings |
-| P5 | Renaming a real name ("Ich") only changes structured spots in the note, not running text | fine for now |
+| P5 | Fixed 2026-12-03: renaming a real name ("Anna" → "Bernd") changed the transcript and task owners but not the summary's prose (Robin, 3.12.) | the summary follows in the background (`summary_names`): word by word when unambiguous, else a model pass checked to change names only, else a new summary if not edited by hand; `docs/research/speaker-rename-summary-2026-12.md` |
 | P6 | Names from the call app: Meet (captions) and Zoom (active-speaker tile) are read, but not yet confirmed in a real call with two people: Meet and Zoom refuse automated test guests, and Sokki Test has no Accessibility. Teams isn't read. Check the log after a real call: "Call speakers: N span(s) of M name(s)" | first real two-person Meet and Zoom call; then Teams (Live Captions panel) |
 | P7 | Names said in the meeting ("Danke, Lena") aren't used yet | let the summary model propose, as a suggestion only |
 | P8 | Slack huddle members aren't proposed yet: branch `slack-huddle` isn't merged | after the merge, write the huddle's members to `invitees.json` |
@@ -99,6 +99,9 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | P19 | The Sprecher page learns a voice on consent without the "sounds more like someone else" check that the chip card runs (`name_voice` enrolls directly) | run `sample_pollutes` there too |
 | P20 | A voice sample learned from an echo passes the check: the echo is a mix of the call's voices, ≤ 0.55 to each, under the 0.6 limit | no rule yet; "Kein Sprecher" removes the sample |
 | P21 | "Rückgängig" after a naming restores the whole `voice-profiles.json`, so a change to another person's profile made in between is lost too; one step deep, only on the chip card | undo only the sample the naming added |
+| P22 | A summary fixed after a rename isn't mailed or posted again: people who got the notes before keep the old name (the note, the app and the search have the new one) | proposal for Robin: a one-click "Korrektur senden" to the same recipients, or send automatically once the person confirms the rename (open) |
+| P23 | After a rename the summary keeps the old name where the model pass is refused and the summary was edited by hand: there it is replaced word by word, so in a merge it can read "Bernd und Bernd" | wait for a real case |
+| P24 | A placeholder merged into someone who spoke ("Speaker 2" → an existing speaker) is replaced word by word only ("B und B" possible); the title and the file name keep an old name; Linux (`crates/sokki`) renames without the summary step | model pass for placeholder merges once a real case shows it |
 | P10 | Grouping voices across meetings compares every speaker with every other: fine for hundreds of speakers, slow for many thousands | cache groups, or compare only against group centroids |
 
 ## Echo and dedup
@@ -264,6 +267,16 @@ Chrome (posted in 2.1 s; "stop" → same).
 - Gmail connected before 2026-11-25 also granted `gmail.metadata` (for the
   dropped mail before a meeting); Sokki no longer uses it. Disconnect and
   connect again to grant only sending.
+- Copy buttons (2026-12-03, `copy_link.rs`): only in the HTML mail, so not
+  when Apple Mail sends (text only). Classic Outlook for Windows cuts links
+  after 8,192 characters (2,084 before build 16116): a transcript longer
+  than ~15 minutes then opens sokki.org/copy with "This link is
+  incomplete"; the attached file still works. A transcript whose link
+  passes 60,000 characters (none of 58 real meetings, longest 47,000 at
+  2 hours) or would clip the mail gets no button. Clicking through Gmail's
+  or Outlook's link protection passes the whole link, text included,
+  through Google's or Microsoft's redirect: the same company that already
+  holds the mail.
 
 ## Notes into the Slack huddle's thread (2026-11-24)
 

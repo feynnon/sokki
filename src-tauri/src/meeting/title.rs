@@ -218,6 +218,7 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_updating: false,
         }
     }
 

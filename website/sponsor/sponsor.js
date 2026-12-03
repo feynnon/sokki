@@ -7,7 +7,16 @@
 (() => {
   const body = document.body;
   const token = body.dataset.paddleToken || "";
-  if (!token) return;
+  if (!token) {
+    // Not live yet: prices show, buttons say honestly when buying opens.
+    const opens = (body.dataset.opens || "").trim();
+    document.querySelectorAll(".opens").forEach((s) => (s.textContent = opens || "soon"));
+    document.querySelectorAll("[data-tier]").forEach((b) => {
+      b.disabled = true;
+      b.textContent = opens ? `Opens ${opens}` : "Opens soon";
+    });
+    return;
+  }
   let prices = {};
   try {
     prices = JSON.parse(body.dataset.paddlePrices || "{}");

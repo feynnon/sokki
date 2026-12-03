@@ -1127,6 +1127,62 @@ async answerMessage(id: number, answer: string) : Promise<Result<null, string>> 
  * A setup screen was shown: counted on this Mac for "Help improve Sokki"
  * (`crate::usage`). Names other than setup's screens are ignored.
  */
+/**
+ * Whether the card "Sokki besser machen?" shows now (`crate::optin`).
+ */
+async optinDue() : Promise<boolean> {
+    return await TAURI_INVOKE("optin_due");
+},
+/**
+ * The card was shown: one of the at most two asks is used.
+ */
+async optinShown() : Promise<void> {
+    await TAURI_INVOKE("optin_shown");
+},
+/**
+ * The card's answer. "Yes" turns on "Send error reports" and "Share
+ * usage"; "No" changes nothing and stays on this Mac.
+ */
+async optinAnswer(yes: boolean) : Promise<void> {
+    await TAURI_INVOKE("optin_answer", { yes });
+},
+/**
+ * Whether setup asks (once, only if nothing was asked or turned on).
+ */
+async optinSetupDue() : Promise<boolean> {
+    return await TAURI_INVOKE("optin_setup_due");
+},
+/**
+ * Setup's answer; `None`: went on without answering (counts as no).
+ */
+async optinSetupAnswer(yes: boolean | null) : Promise<void> {
+    await TAURI_INVOKE("optin_setup_answer", { yes });
+},
+/**
+ * Whether to offer "Send this error to Sokki?": only with "Send error
+ * reports" off (with it on, the daily report carries the error) and a
+ * counter in this build.
+ */
+async errorReportOffer() : Promise<boolean> {
+    return await TAURI_INVOKE("error_report_offer");
+},
+/**
+ * Sends one report of this one error (or crash), because the user pressed
+ * "Send" on it: consent for this case only. `code` is the notice's code
+ * or "crash"; `detail` what the notice showed.
+ */
+async sendErrorReport(code: string, detail: string | null) : Promise<void> {
+    await TAURI_INVOKE("send_error_report", { code, detail });
+},
+/**
+ * A crash since the last start, offered once: "Sokki quit unexpectedly.
+ * Send the crash report?" Only when the offer applies (see
+ * [`error_report_offer`]); with "Send error reports" on, the daily report
+ * carries it.
+ */
+async crashReportOffer() : Promise<boolean> {
+    return await TAURI_INVOKE("crash_report_offer");
+},
 async usageSetupStep(step: string) : Promise<void> {
     await TAURI_INVOKE("usage_setup_step", { step });
 },
@@ -3744,7 +3800,12 @@ mailed?: Mailed | null;
  * never processed. Its text is `notes.md` in its folder
  * ([`super::own_notes`]). Starting a recording from it makes a meeting.
  */
-note_only?: boolean }
+note_only?: boolean; 
+/**
+ * Sokki is bringing the summary along with a speaker named again
+ * (`meeting/summary_names.rs`). Never left set by a quit.
+ */
+summary_updating?: boolean }
 /**
  * Settings for meeting notes. Every field falls back to its default when
  * missing, so older stores load unchanged.
@@ -4384,9 +4445,13 @@ qr_svg: string; code: string; phones: PairedPhone[] }
  */
 export type Choice = 
 /**
- * "Help improve Sokki".
+ * "Share usage" (was "Help improve Sokki").
  */
 "improve" | 
+/**
+ * "Send error reports".
+ */
+"errors" | 
 /**
  * "Share all my recordings".
  */
@@ -4404,9 +4469,13 @@ export type Choice =
  */
 export type VoiceDataStats = { 
 /**
- * "Help improve Sokki" is on.
+ * "Share usage" is on (was "Help improve Sokki").
  */
 improve: boolean; 
+/**
+ * "Send error reports" is on.
+ */
+errors: boolean; 
 /**
  * "Share all my recordings" is on.
  */

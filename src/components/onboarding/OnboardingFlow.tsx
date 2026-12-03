@@ -1,4 +1,4 @@
-import React, { useEffect, useLayoutEffect, useRef } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ChineseScript } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
@@ -67,6 +67,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const osType = useOsType();
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
+  // "Sokki besser machen?" on the first screen: once, never in a preview,
+  // never for someone who already has a report choice on (optin.rs).
+  const [askOptin, setAskOptin] = useState(false);
+  useEffect(() => {
+    if (preview) return;
+    void commands.optinSetupDue().then(setAskOptin);
+  }, [preview]);
   const selectModel = useModelStore((s) => s.selectModel);
 
   // Once models load: start from an on-disk model if there is one, or flag a
@@ -265,8 +272,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <Purpose
           progress={progress}
           gmail={osType === "macos" && !!offerGmail.current}
+          askOptin={askOptin}
           onBack={progress.index > 0 ? back : undefined}
-          onContinue={(picked) => {
+          onContinue={(picked, optin) => {
+            if (askOptin && !preview) {
+              // Asked once: also "Weiter" without an answer is a no.
+              setAskOptin(false);
+              void commands.optinSetupAnswer(optin);
+            }
             // Without Meetings, calls don't offer to record.
             const meetings = settings?.meetings;
             if (

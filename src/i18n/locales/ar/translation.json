@@ -1145,6 +1145,7 @@
     "openNote": "فتح الملاحظة",
     "reprocess": "المعالجة مرة أخرى",
     "tryAgain": "حاول مرة أخرى",
+    "summaryUpdating": "جارٍ تحديث الملخص بالاسم الجديد…",
     "delete": "حذف الاجتماع والصوت",
     "deleteBlocked": {
       "recording": "أوقف التسجيل أولًا",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "تبقى تسجيلاتك على هذا الـ Mac.",
       "onboardingHint": "غيّر هذا في أي وقت من «بياناتك».",
       "improve": {
-        "title": "ساعد في تحسين Sokki",
-        "text": "شارك الأخطاء والاستخدام تحت معرّف عشوائي.",
-        "link": "ما الذي يُشارَك"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "اسألني عندما يوجد مشترٍ",
@@ -1662,7 +1663,9 @@
         "data": "بياناتك: الساعات لكل لغة، من الإملاء أو الاجتماعات",
         "problems": "المشكلات والسرعة: الأعطال، ومدى سرعة جاهزية الإملاءات والاجتماعات، والأخطاء والتحذيرات من سجل Sokki، بدون نصوص مقتبسة أو مسارات ملفات",
         "mac": "جهاز Mac: الطراز، والشريحة، والذاكرة، ومساحة القرص، وإصدار macOS، واللغة والمنطقة",
-        "footer": "أبدًا ما قلته، أو تسجيلاتك، أو اسمك، أو اسم جهاز Mac. يُرسَل مرة يوميًا تحت معرّف عشوائي. أوقفه في أي وقت من «بياناتك»."
+        "footer": "أبدًا ما قلته، أو تسجيلاتك، أو اسمك، أو اسم جهاز Mac. يُرسَل مرة يوميًا تحت معرّف عشوائي. أوقفه في أي وقت من «بياناتك».",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "يذهب كل تسجيل على هذا الـ Mac ونصه المفرغ إلى Sokki دون تغيير، وكل تسجيل جديد بعده. يجوز لـ Sokki استخدامها لتحسين Sokki، ولنماذج الكلام مفتوحة المصدر، ولمشاركتها أو بيعها. لا تحصل على حصة من البيع.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} ساعة مع Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "سجّل اجتماعًا",
       "meetingLine": "يدوّنه Sokki ويلخّصه.",
       "cancel": "إلغاء",
-      "space": "مسافة"
+      "space": "مسافة",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "لاحقًا",
@@ -1807,6 +1817,28 @@
       "delete": "حذف",
       "learn": "تعلّم كلماتي",
       "learnDescription": "الأسماء والمصطلحات التي تكتبها تدخل في مفرداتك. يتحقق نموذج على هذا الـ Mac من كل كلمة أولًا."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

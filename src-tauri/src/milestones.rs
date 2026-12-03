@@ -186,6 +186,9 @@ fn finished(app: &AppHandle) {
         if let Err(e) = app.emit(STAR_EVENT, ()) {
             log::warn!("Could not ask for the star card: {e}");
         }
+    } else {
+        // One card at a time; the window also checks there's no other.
+        crate::optin::finished(app);
     }
 }
 
@@ -198,7 +201,7 @@ fn hours(state: &State) -> f64 {
 }
 
 /// Whether something records now: a dictation, a meeting or the screen.
-fn recording(app: &AppHandle) -> bool {
+pub(crate) fn recording(app: &AppHandle) -> bool {
     use std::sync::Arc;
     use tauri::Manager;
     if app

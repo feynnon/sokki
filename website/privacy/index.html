@@ -32,7 +32,7 @@ Sokki</a>
 <div class="row"><span>Voices you named</span><span>on your Mac</span></div>
 <div class="row"><span>What you write in other apps</span><span>on your Mac until you delete it</span></div>
 </div>
-<p>Sokki turns speech into text and writes notes on your Mac. It has no account and no server that holds your meetings.</p>
+<p>Sokki turns speech into text on your Mac, and writes notes there too unless you pick a cloud model or Claude Code or Codex. It has no account and no server that holds your meetings.</p>
 <p><strong>Keep what I write</strong> is on: when you send or leave a field in another app, Sokki keeps its text, the app’s name and the time in its folder on your Mac. Never password fields, anything typed while macOS hides your keys (as in password managers), terminals or Sokki itself. It is never uploaded or shared. Turn it off or <strong>Delete all</strong> in Settings › Developer mode. With <strong>Learn my words</strong> (on by default; turn it off in Settings › Developer mode), a model on your Mac adds names and terms from it to your Vocabulary.</p>
 <p><strong>Start meetings by themselves</strong> is on, once Sokki knows your own voice (after you name yourself in a meeting and keep your voice). While nothing records, Sokki then listens on your Mac’s built-in microphone, and macOS shows its orange dot. It starts a meeting only when it hears your voice talking for a while: not for other voices, not during a call (Sokki asks then), a dictation or while an app plays sound. The last 35 seconds stay in memory only, never written to disk or sent. When it hears you, it first records the first minute into memory only; only a conversation that goes on becomes a meeting, and one under two minutes is deleted when it stops. Turn it off with the <strong>Auto start</strong> switch on the card that appears when a meeting starts by itself.</p>
 
@@ -41,12 +41,15 @@ Sokki</a>
 <div class="row"><span>Model downloads</span><span>once per model</span></div>
 <div class="row"><span>Updates</span><span>on; every 4 hours</span></div>
 <div class="row"><span>Messages from Sokki</span><span>every 6 hours, sends nothing</span></div>
-<div class="row"><span>Help improve Sokki</span><span>off until you turn it on</span></div>
+<div class="row"><span>Send error reports</span><span>off until you turn it on</span></div>
+<div class="row"><span>Share usage</span><span>off until you turn it on</span></div>
+<div class="row"><span>One error report</span><span>only when you press Send on it</span></div>
 <div class="row"><span>Share all my recordings</span><span>off until you turn it on</span></div>
 <div class="row"><span>Ask me when there’s a buyer</span><span>off until you turn it on</span></div>
 <div class="row"><span>Share my typos</span><span>off until you turn it on; once a day</span></div>
 <div class="row"><span>Phone link</span><span>off until you turn it on</span></div>
 <div class="row"><span>Cloud language model</span><span>only if you pick one</span></div>
+<div class="row"><span>Coach profile page</span><span>when you open it: layout scripts and fonts from jsDelivr, cdnjs, unpkg and Google Fonts</span></div>
 </div>
 <p>Every request shows the server your IP address, as any connection does. Never sent: your name, your Mac’s name or serial number, your screen video.</p>
 
@@ -59,19 +62,21 @@ Sokki</a>
 <h3>Messages from Sokki</h3>
 <p>A minute after start and every 6 hours, Sokki downloads one small file from its counter (a Cloudflare Worker): how many people share, and a message from Sokki, if there is one. It sends nothing with it. The counter adds one to a count of these requests per day and keeps nothing else from them.</p>
 
-<h3>Help improve Sokki</h3>
-<p>Off until you turn it on. Then, under a random ID, once a day:</p>
+<h3>Send error reports and Share usage</h3>
+<p>Two switches, both off until you turn them on (until December 2026 they were one, “Help improve Sokki”; whoever had it on has both on). With either on, under a random ID, once a day: Sokki’s version, the models and languages you chose, your Mac’s model, chip, cores, memory, disk size and free space, macOS version and region setting. Then, with <strong>Send error reports</strong>:</p>
 <ul>
-<li>Sokki’s version, the models and languages you chose</li>
-<li>your Mac’s model, chip, cores, memory, disk size and free space, macOS version and region setting</li>
-<li>how many dictations and meetings you had, how long, in which language, how many speakers, which meeting app, which day</li>
 <li>warnings and errors from Sokki’s log, with quoted words and your home folder blanked</li>
-<li>which setup steps you reached and when, when you first dictated, updates and how often Sokki checked for them</li>
-<li>which features you use and how often (dictation, meetings, summaries, files), and switches and fixed choices in Settings, never what you typed into them</li>
 <li>crashes (where in Sokki’s code, no text), and how fast dictations and meetings are ready</li>
 </ul>
-<p>Sokki counts these on your Mac and sends them only once this is on; the first report includes what was counted before, such as setup. The counter passes the report on to PostHog in Frankfurt for charts, without your IP address. <strong>Delete what was shared</strong> deletes it there too.</p>
-<p>With this or <strong>Share all my recordings</strong> on, at most hourly: how many of your own recordings you keep, and how many hours per language. Never audio, never anyone’s words.</p>
+<p>With <strong>Share usage</strong>:</p>
+<ul>
+<li>how many dictations and meetings you had, how long, in which language, how many speakers, which meeting app, which day</li>
+<li>which setup steps you reached and when, when you first dictated, updates and how often Sokki checked for them</li>
+<li>which features you use and how often (dictation, meetings, summaries, files), and switches and fixed choices in Settings, never what you typed into them</li>
+</ul>
+<p>Sokki counts these on your Mac and sends them only once a switch is on; the first report includes what was counted before, such as setup. If you turned them on when Sokki asked, the first report says which time it asked (setup, or the first or second ask after a note). Sokki asks at most twice, at least six months apart, and only while both are off; a “No” never leaves your Mac. The counter passes the report on to PostHog in Frankfurt for charts, without your IP address. <strong>Delete what was shared</strong> deletes it there too.</p>
+<p><strong>One error report.</strong> With Send error reports off, an error or a crash may ask “Send this error to Sokki?”. Only if you press Send, Sokki sends that one report under a new random ID: the error, Sokki’s version, your Mac’s model and macOS, and the last half hour of warnings and errors from Sokki’s log, blanked as above. Nothing is sent for “Don’t send”.</p>
+<p>With <strong>Share usage</strong> or <strong>Share all my recordings</strong> on, at most hourly: how many of your own recordings you keep, and how many hours per language. Never audio, never anyone’s words.</p>
 
 <h3>Share all my recordings</h3>
 <p>Off until you turn it on. Then Sokki uploads every recording of your own voice on this Mac, unchanged, with its transcript. Recordings can contain names, numbers and what people near you said. Sokki may use them to improve Sokki and for open speech models, and may share or sell them.</p>
@@ -93,10 +98,10 @@ Sokki</a>
 <p>Off until you turn on <strong>Accept recordings from my phone</strong>. Your phone then sends recordings straight to this Mac, end-to-end encrypted. To find the Mac, the link registers its public key with n0’s address service; when no direct connection is possible, n0’s relays pass the encrypted bytes along without being able to read them. Nothing is stored in between. The pairing code stays after the <code>#</code> in the sokki.org link, which browsers never send to a server.</p>
 
 <h3>Cloud language model</h3>
-<p>Sokki writes notes with a model on your Mac. If you pick Anthropic, OpenAI or OpenRouter for meeting notes instead, the transcript goes to that provider, with your own key. If you pick Claude Code, Codex or OpenCode, the transcript goes to that tool’s provider under the account it is signed in to. Such a tool also gets each meeting’s transcript in parts once more, to write the short context lines that help search by meaning. Coach uses the same model. With <em>Learn words and typos while typing</em> on (the default, Settings › Typing), each paragraph with a word the Mac doesn’t know goes to that model too, when you pause. If you turn on dictation cleanup with a cloud provider (Advanced settings), the dictated text goes to it. The provider’s privacy terms apply.</p>
+<p>Sokki can write notes with a model on your Mac. If Claude Code or Codex is signed in on your Mac, setup picks it for meeting notes and says where the transcript goes; you can pick the Mac’s model instead. If you pick Anthropic, OpenAI or OpenRouter for meeting notes instead, the transcript goes to that provider, with your own key. If you pick Claude Code, Codex or OpenCode, the transcript goes to that tool’s provider under the account it is signed in to. Such a tool also gets each meeting’s transcript in parts once more, to write the short context lines that help search by meaning. Coach uses the same model. With <em>Learn words and typos while typing</em> on (the default, Settings › Typing), each paragraph with a word the Mac doesn’t know goes to that model too, when you pause. If you turn on dictation cleanup with a cloud provider (Advanced settings), the dictated text goes to it. The provider’s privacy terms apply.</p>
 
 <h2 class="title">Connected accounts</h2>
-<p>Nothing here happens until you connect an account, and you can disconnect at any time.</p>
+<p>Nothing here happens until you connect an account, or for Apple Mail until macOS lets Sokki use Mail. You can disconnect at any time.</p>
 
 <h3>Gmail</h3>
 <p>To send a meeting’s note to the people who were in it, from your own address, Sokki asks Google for two things: to <strong>send email on your behalf</strong> (<code>gmail.send</code>), and your email address, to show which account is connected. Sokki can’t read, search or delete your mail.</p>
@@ -115,7 +120,7 @@ Sokki</a>
 <p>When you connect Slack, Sokki may post messages and see huddles in your workspace, so it can post a huddle’s note into its thread. Slack’s token stays in your Mac’s Keychain; the note goes only to Slack.</p>
 
 <h3>Calendar</h3>
-<p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Calendar data stays on your Mac. Attendees’ addresses leave only in the mails Sokki sends for you.</p>
+<p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Or you connect Google Calendar: Sokki then asks Google to <strong>see your events</strong> (<code>calendar.events.readonly</code>) and your email address, and can’t change anything. Its token stays in your Mac’s Keychain. Calendar data stays on your Mac. Attendees’ addresses leave only in the mails Sokki sends for you. Google data falls under the Limited Use statement above.</p>
 
 <h2 class="title">Delete everything</h2>
 <p>On the <strong>Your data</strong> page: delete your recordings, and <strong>Delete what was shared</strong> to remove everything the counter holds of your Mac; this also turns sharing off. Transcripts and counts are deleted at once; the audio files within a few days at most. Meeting notes are plain files: delete them like any file.</p>
@@ -152,8 +157,9 @@ Sokki</a>
 </div>
 <p>Android warns that a keyboard can collect what you type. The Sokki keyboard sends nothing.</p>
 
-<h2 class="title">This website</h2>
-<p>No cookies, no tracking script, no fonts from other servers. When sokki.org delivers a page, it adds one to a count, and so do clicks on its download and GitHub links: the page, the domain of the site that linked here and the link’s tag (like <code>?s=note</code>, <code>ref</code> or <code>utm_</code> tags). Nothing about you: no IP address, no number made from it, no country, browser or device. PostHog keeps the counts in Frankfurt and processes them for us under a data processing agreement.</p>
+<h2 class="title" id="website">This website</h2>
+<p>No cookies, no tracking script, no fonts from other servers. When sokki.org delivers a page, it adds one to a count, and so do clicks on its download and GitHub links: the page, the domain of the site that linked here, the page you came from if it is on sokki.org, and the link’s tag (like <code>?s=note</code>, <code>ref</code> or <code>utm_</code> tags). An invisible image at the end of each page adds one to a second count when a browser shows the page, so we can tell people from bots. Nothing about you: no IP address, no number made from it, no country, browser or device.</p>
+<p>The <strong>copy</strong> buttons in Sokki’s notes mail open sokki.org/copy. The text to copy is only in the link, after the <code>#</code>, which browsers never send to a server; the page sends nothing anywhere and stores nothing. If your mail service checks links when you click them (Gmail, Outlook), the whole link passes through its redirect, as the mail itself already does.</p>
 <p>It’s hosted on GitHub Pages; GitHub may log visitors’ IP addresses for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
 <p>Requests to sokki.org pass through Cloudflare, which may log IP addresses for security, hides email addresses from spam bots with a small script, and may ask your browser to report connection errors to it. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</p>
 <p>Supporting Sokki on <a href="/sponsor/">sokki.org/sponsor/</a> opens Paddle’s checkout. Paddle’s script loads only when you click a supporter tier; from then on Paddle may set cookies for the checkout. Paddle sells the supporter licence as merchant of record: it takes your payment and mail address, sends the receipt and handles tax, under <a href="https://www.paddle.com/legal/privacy">Paddle’s privacy policy</a>. Sokki only gets the order ID from your browser to check with Paddle that it’s paid, then gives you a supporter code with no name, mail address or amount in it. With Community or Patron, Sokki also reads the mail address of your order from Paddle once and posts it to a private Slack channel, so Robin can invite you to Sokki’s Slack (Slack’s <a href="https://slack.com/trust/privacy/privacy-policy">privacy policy</a>). A name you enter for the credits is kept with the order ID until you ask us to delete it.</p>
@@ -161,10 +167,10 @@ Sokki</a>
 <h2 class="title">Who and why</h2>
 <p>Responsible: RD Holding UG (haftungsbeschränkt), Loristraße 12, 80335 München, <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</p>
 <ul>
-<li><strong>Your consent</strong> (Art. 6(1)(a) GDPR): Help improve Sokki, Share all my recordings, Share my typos, I’m interested, the phone link, cloud models and connected accounts. Turn the switch off or disconnect to withdraw it.</li>
+<li><strong>Your consent</strong> (Art. 6(1)(a) GDPR): Send error reports, Share usage, one error report you send, Share all my recordings, Share my typos, I’m interested, the phone link, cloud models and connected accounts. Turn the switch off or disconnect to withdraw it.</li>
 <li><strong>Our legitimate interest</strong> (Art. 6(1)(f) GDPR) in a working, safe, up-to-date app and website: model downloads, updates, messages from Sokki, plain counts of how often sokki.org’s pages are viewed and which sites link to them, and, from plain counts of the app’s update checks, counter requests and model downloads, roughly how many copies of Sokki run and which models they use.</li>
 </ul>
-<p>Who processes it: Cloudflare runs the counter and keeps shared data (R2 in the EU, Workers KV and D1) until you delete it; it counts writes per IP address in memory to stop abuse and stores none. GitHub hosts the website and the updates, Cloudflare passes on requests to it, PostHog keeps the counts and the Help improve Sokki reports in Frankfurt. Hugging Face and Handy’s mirror host the models, n0 the phone link’s address service and relays. Cloudflare, GitHub, PostHog and Hugging Face are US companies.</p>
+<p>Who processes it: Cloudflare runs the counter and keeps shared data (R2 in the EU, Workers KV and D1) until you delete it; it counts writes per IP address in memory to stop abuse and stores none. GitHub hosts the website and the updates, Cloudflare passes on requests to it, PostHog keeps the counts and the error and usage reports in Frankfurt. Hugging Face and Handy’s mirror host the models, n0 the phone link’s address service and relays. Cloudflare, GitHub, PostHog and Hugging Face are US companies.</p>
 <p>Your rights: ask what is stored under your Mac’s random ID, have it corrected or deleted, restrict it, take it with you, object to it, and complain to a data protection authority, such as the Bayerisches Landesamt für Datenschutzaufsicht.</p>
 
 <h2 class="title">Questions</h2>
@@ -178,5 +184,6 @@ Sokki</a>
 <nav aria-label="Footer"><a href="/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
 </div>
 </footer>
+<img src="/px" alt="" width="1" height="1" class="px">
 </body>
 </html>

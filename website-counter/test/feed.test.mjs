@@ -135,3 +135,36 @@ test("a page view is a plain count: page, referring domain and tag, nothing abou
     assert.ok(!all.includes(leak), leak);
   }
 });
+
+test("the pixel counts the page that loaded it, nothing about the visitor", async () => {
+  const { sent } = stub(() => new Response("never"));
+  const c = ctx();
+  const req = new Request("https://sokki.org/px", {
+    headers: { "user-agent": BROWSER, "cf-connecting-ip": "192.0.2.6", referer: "https://sokki.org/get/?s=ph" },
+  });
+  const res = await worker.fetch(req, env(), c);
+  assert.equal(res.headers.get("content-type"), "image/gif");
+  await Promise.all(c.waits);
+  assert.equal(sent[0].event, "web_render");
+  assert.equal(sent[0].distinct_id, "sokki-website");
+  assert.equal(sent[0].properties.$pathname, "/get/");
+  assert.equal(sent[0].properties.link_tag, "ph");
+  assert.ok(!JSON.stringify(sent).includes("192.0.2.6"));
+});
+
+test("a bot loading the pixel, or a pixel from another site, isn't counted", async () => {
+  stub(() => new Response("never"));
+  for (const [ua, ref] of [["Googlebot/2.1", "https://sokki.org/"], [BROWSER, "https://evil.test/"]]) {
+    const c = ctx();
+    await worker.fetch(new Request("https://sokki.org/px", { headers: { "user-agent": ua, referer: ref } }), env(), c);
+    assert.equal(c.waits.length, 0, ua + ref);
+  }
+});
+
+test("a click between sokki.org pages records the page it came from", async () => {
+  const { sent } = stub(() => new Response("<p>x</p>", { headers: { "content-type": "text/html" } }));
+  const c = ctx();
+  await worker.fetch(new Request("https://sokki.org/get/", { headers: { "user-agent": BROWSER, referer: "https://sokki.org/why-free/" } }), env(), c);
+  await Promise.all(c.waits);
+  assert.equal(sent[0].properties.from_path, "/why-free/");
+});

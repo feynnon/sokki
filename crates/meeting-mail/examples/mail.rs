@@ -4,10 +4,11 @@
 //! cargo run --example mail -- preview <note.md> <title>
 //! cargo run --example mail -- preview-html <note.md> <title> <out.html>
 //! cargo run --example mail -- preview-raw <note.md> <title> <out.eml>  # the Gmail message
+//! cargo run --example mail -- copy-link <s|t> <de|en> <text file>   # a copy button's link
 //! cargo run --example mail -- match <events.json> <start_unix> <end_unix> [app]
 //! cargo run --example mail -- accounts                     # asks Mail (macOS)
 //! cargo run --example mail -- send <note.md> <title> <to>  # sends a real mail (macOS)
-//! cargo run --example mail -- gmail-send <note.md> <title> <to> [<note.md> <title> …]
+//! cargo run --example mail -- gmail-send <note.md> <title> <to|self> [<note.md> <title> …]
 //! ```
 //!
 //! `gmail-send` reads `SOKKI_GOOGLE_CLIENT_ID` and `SOKKI_GOOGLE_CLIENT_SECRET`
@@ -42,8 +43,15 @@ fn main() {
                 minute: 0,
                 minutes: 34,
             };
-            let html = meeting_mail::html::notes_html(&md, &arg(2), m.language, Some(&when), true)
-                .expect("html");
+            let t = meeting_mail::compose::transcript_file(&md, &arg(2), "2026-11-26", m.language);
+            let html = meeting_mail::html::notes_html(
+                &md,
+                &arg(2),
+                m.language,
+                Some(&when),
+                t.as_ref().map(|a| a.content.as_str()),
+            )
+            .expect("html");
             std::fs::write(arg(3), &html).expect("write");
             println!("{} bytes", html.len());
         }
@@ -51,6 +59,19 @@ fn main() {
             let md = std::fs::read_to_string(arg(1)).expect("note");
             let mail = app_mail(&md, &arg(2), "test@example.com");
             std::fs::write(arg(3), meeting_mail::gmail::rfc2822(&mail)).expect("write");
+        }
+        Some("copy-link") => {
+            use meeting_mail::copy_link::{link, Kind};
+            let kind = if arg(1) == "t" {
+                Kind::Transcript
+            } else {
+                Kind::Summary
+            };
+            let text = std::fs::read_to_string(arg(3)).expect("text");
+            match link(kind, &arg(2), &text) {
+                Some(u) => println!("{u}"),
+                None => println!("(too long for a link)"),
+            }
         }
         Some("match") => {
             let events: Vec<CalendarEvent> =
@@ -151,7 +172,12 @@ fn main() {
             }
             for (path, title) in pairs {
                 let md = std::fs::read_to_string(&path).expect("note");
-                let mail = app_mail(&md, &title, &arg(3));
+                // "self": to the account that just signed in.
+                let to = match arg(3).as_str() {
+                    "self" => signed.email.clone().expect("the account's address"),
+                    a => a.to_string(),
+                };
+                let mail = app_mail(&md, &title, &to);
                 let t = std::time::Instant::now();
                 match g.send(&mail) {
                     Ok(()) => println!(
@@ -202,7 +228,7 @@ fn app_mail(md: &str, title: &str, to: &str) -> meeting_mail::Mail {
             title,
             m.language,
             Some(&when),
-            attachment.is_some(),
+            attachment.as_ref().map(|a| a.content.as_str()),
         ),
         subject: m.subject,
         body: m.body,

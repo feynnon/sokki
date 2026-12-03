@@ -53,6 +53,8 @@ pub mod sample;
 pub mod silence;
 pub mod slack;
 pub mod store;
+#[cfg(target_os = "macos")]
+pub mod summary_names;
 pub mod system_tap;
 pub mod title;
 pub mod voice_types;
@@ -425,6 +427,7 @@ pub(crate) fn start_meeting_as(
         sample,
         mailed: None,
         note_only: false,
+        summary_updating: false,
     };
     if let Err(e) = store.insert(record) {
         log::warn!("Saving the meeting record failed: {e:#}");
@@ -730,6 +733,7 @@ mod resume_tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_updating: false,
         }
     }
 

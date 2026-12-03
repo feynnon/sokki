@@ -28,10 +28,12 @@
 .act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .restore input, .perks input { flex: 1 1 260px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 14px ui-monospace, Menlo, monospace; }
 .msg { min-height: 1.4em; }
-/* Live once Paddle's client token is in <body data-paddle-token>; until then the
-   "opens soon" text shows. */
-.tiers, .how, .restore-link { display: none; }
-body[data-paddle-token^="live_"] .tiers, body[data-paddle-token^="test_"] .tiers { display: grid; }
+/* Live once Paddle's client token is in <body data-paddle-token>. Until then the
+   tiers show with their prices, the buttons say when buying opens
+   (<body data-opens>, e.g. "on 8 December"; empty: "soon"), and the
+   "opens soon" text shows below. */
+.how, .restore-link { display: none; }
+.tier .btn:disabled { opacity: 0.6; cursor: default; }
 body[data-paddle-token^="live_"] .how, body[data-paddle-token^="test_"] .how,
 body[data-paddle-token^="live_"] .restore-link, body[data-paddle-token^="test_"] .restore-link { display: block; }
 body[data-paddle-token^="live_"] .soon, body[data-paddle-token^="test_"] .soon { display: none; }
@@ -43,7 +45,7 @@ body[data-paddle-token^="live_"] .soon, body[data-paddle-token^="test_"] .soon {
      Paddle's client-side token (live_… or test_… for the sandbox) and the three
      price ids into the body's data attributes. After a paid checkout the page
      asks the Worker (website-counter/src/supporter.js) for the supporter code. -->
-<body data-paddle-token="" data-paddle-prices='{"supporter":"","community":"","patron":""}'>
+<body data-opens="" data-paddle-token="" data-paddle-prices='{"supporter":"","community":"","patron":""}'>
 <header class="wrap nav">
 <a href="/" class="brand" aria-label="Sokki home">
 <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
@@ -101,7 +103,7 @@ Sokki</a>
 </div>
 
 <div class="soon">
-<p>Supporting opens in a few days. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
+<p>Supporting opens <span class="opens">soon</span>. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
 <div class="buttons" style="margin-top: 24px">
 <a class="btn primary" href="/github?s=sponsor-page">Star Sokki on GitHub</a>
 </div>
@@ -116,5 +118,6 @@ Sokki</a>
 </div>
 </footer>
 <script src="/sponsor/sponsor.js"></script>
+<img src="/px" alt="" width="1" height="1" class="px">
 </body>
 </html>

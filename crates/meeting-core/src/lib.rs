@@ -35,6 +35,7 @@ pub mod pipeline;
 pub mod share;
 pub mod stitch;
 pub mod summary;
+pub mod summary_names;
 pub mod tags;
 
 /// All audio handed to this crate is 16 kHz mono f32 in [-1, 1].

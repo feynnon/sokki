@@ -166,6 +166,10 @@ struct State {
     /// already counted.
     #[serde(default)]
     native_crash_seen: i64,
+    /// Time of the newest crash already offered to send ("Send this crash
+    /// report?"), so each is asked about once.
+    #[serde(default)]
+    crash_offered: i64,
 }
 
 fn path(app: &AppHandle) -> Option<PathBuf> {
@@ -217,6 +221,33 @@ fn once(s: &mut State, key: &str, event: &str, props: serde_json::Map<String, se
     if s.reached.insert(key.to_string()) {
         push(s, event, props);
     }
+}
+
+/// When Sokki first started on this Mac (unix seconds); 0 when it was set
+/// up before this was counted.
+pub fn first_start(app: &AppHandle) -> i64 {
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    load(app).first_start
+}
+
+/// A crash since the last start that hasn't been offered to send yet: its
+/// kind ("panic" or the macOS exception type) and where (panics only).
+/// Collecting also moves it into the events, so a report with "Send error
+/// reports" on carries it anyway.
+pub fn new_crash(app: &AppHandle) -> Option<serde_json::Value> {
+    let version = app.package_info().version.to_string();
+    with_state(app, |s| {
+        collect_crashes(s, &version);
+        let newest = s
+            .events
+            .iter()
+            // Only a recent one: an old crash is no news to the user.
+            .filter(|e| e.event == "crash" && e.at > s.crash_offered && e.at > now() - 2 * 86_400)
+            .max_by_key(|e| e.at)?
+            .clone();
+        s.crash_offered = newest.at;
+        Some(serde_json::json!({ "at": newest.at, "props": newest.props }))
+    })
 }
 
 /// At start: the first start, updates since the last start, the crash hook.
@@ -535,8 +566,11 @@ fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
     })
 }
 
-/// The report's `usage` part, and what it took.
-pub fn report(app: &AppHandle) -> (serde_json::Value, Taken) {
+/// The report's `usage` part, and what it took. With "Share usage"
+/// (`usage_on`): setup, features, settings, counts; with "Send error
+/// reports" (`errors_on`): crashes and how fast things were ready. What a
+/// choice that is off would carry stays here and isn't taken.
+pub fn report(app: &AppHandle, usage_on: bool, errors_on: bool) -> (serde_json::Value, Taken) {
     let version = app.package_info().version.to_string();
     let (events, counts, timings, first_start) = with_state(app, |s| {
         collect_crashes(s, &version);
@@ -547,20 +581,34 @@ pub fn report(app: &AppHandle) -> (serde_json::Value, Taken) {
             s.first_start,
         )
     });
-    let value = serde_json::json!({
-        "first_start": (first_start > 0).then_some(first_start),
+    let events: Vec<Event> = events
+        .into_iter()
+        .filter(|e| {
+            if e.event == "crash" {
+                errors_on
+            } else {
+                usage_on
+            }
+        })
+        .collect();
+    let counts = if usage_on { counts } else { BTreeMap::new() };
+    let timings = if errors_on { timings } else { BTreeMap::new() };
+    let mut value = serde_json::json!({
         "events": events,
-        "counts": counts,
         "timings": timings
             .iter()
             .filter(|(_, v)| !v.is_empty())
             .map(|(k, v)| (k.clone(), summary(v)))
             .collect::<BTreeMap<_, _>>(),
-        "settings": settings_snapshot(app),
-        "permissions": {
-            "accessibility": crate::accessibility::trusted(),
-        },
     });
+    if usage_on {
+        value["first_start"] = serde_json::json!((first_start > 0).then_some(first_start));
+        value["counts"] = serde_json::json!(counts);
+        value["settings"] = settings_snapshot(app);
+        value["permissions"] = serde_json::json!({
+            "accessibility": crate::accessibility::trusted(),
+        });
+    }
     let taken = Taken {
         events,
         counts,

@@ -19,6 +19,8 @@
 //                       and adds one to a plain count of checks (nothing from
 //                       the request is kept). On any failure the app falls back
 //                       to GitHub (second endpoint in tauri.conf.json).
+//   sokki.org/px        an <img> at the end of each page: a plain count of
+//                       rendered views (browsers, mostly not bots)
 //   sokki.org/dl?u=<url>
 //                       a model download from the app: counts the file's
 //                       name (nothing about who asked), then redirects to the file on Hugging Face or
@@ -37,6 +39,11 @@ const FEED_UPSTREAM = "https://github.com/feynnon/sokki/releases/latest/download
 // Only Sokki's own updater counts as an app (tauri-plugin-updater/<version>).
 const UPDATER = /^tauri-plugin-updater\//;
 const DL_PATH = "/dl";
+// An <img> at the end of every page: browsers that render the page load it,
+// most bots don't. A plain count of the page it sits on (DSK OH Digitale
+// Dienste Rz. 88, "einfaches Zählpixel").
+const PIXEL_PATH = "/px";
+const GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
 // Where model files live; sokki.org/dl redirects only there.
 const MODEL_HOSTS = ["https://huggingface.co/", "https://blob.handy.computer/"];
 const GITHUB_SPONSORS = "https://github.com/sponsors/feynnon";
@@ -61,6 +68,7 @@ export default {
     if (url.pathname === PERKS_PATH) return perks(req, env);
     if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
+    if (url.pathname === PIXEL_PATH) return pixel(req, env, ctx, url);
     const link = LINKS[url.pathname.replace(/\/$/, "")];
     if (link) {
       const [to, event] = link;
@@ -151,15 +159,33 @@ function modelDownload(req, env, ctx, url) {
  * request itself asked for, under a fixed id. No IP address, no number made
  * from it, no device data (§ 25 TDDDG, DSK OH Digitale Dienste Rz. 88).
  */
-async function tally(env, event, props = {}) {
+async function tally(env, event, props = {}, id = "sokki-app") {
   await send(env, [
     {
       event,
-      distinct_id: "sokki-app",
+      distinct_id: id,
       properties: { ...props, $process_person_profile: false, $geoip_disable: true, $lib: "sokki-website-counter" },
       timestamp: new Date().toISOString(),
     },
   ]);
+}
+
+/** The counting pixel: a plain count of the page that loaded it. */
+function pixel(req, env, ctx, url) {
+  if (req.method === "GET" && isPerson(req)) {
+    let page = "";
+    try {
+      const r = new URL(req.headers.get("referer") || "");
+      if (r.hostname === url.hostname) page = r.pathname.slice(0, 100);
+    } catch {}
+    if (page) {
+      const s = new URL(req.headers.get("referer")).searchParams.get("s") || "";
+      ctx.waitUntil(
+        tally(env, "web_render", { $pathname: page, ...(s ? { link_tag: s.slice(0, 100) } : {}) }, "sokki-website").catch(() => {}),
+      );
+    }
+  }
+  return new Response(GIF, { headers: { "content-type": "image/gif", "cache-control": "no-store" } });
 }
 
 /** Counting runs after the answer and can never break the page. */
@@ -199,15 +225,23 @@ async function count(req, env, url, event) {
     }
     const query = clean.toString();
     let referringDomain = "$direct";
+    let fromPath = "";
     try {
       const referrer = req.headers.get("referer");
-      if (referrer) referringDomain = new URL(referrer).hostname;
+      if (referrer) {
+        const r = new URL(referrer);
+        referringDomain = r.hostname;
+        // A click from one sokki.org page to another: which page it came
+        // from (the path only), for page-to-page counts.
+        if (r.hostname === url.hostname) fromPath = r.pathname.slice(0, 100);
+      }
     } catch {}
     const properties = {
       $current_url: `https://${url.host}${url.pathname}${query ? "?" + query : ""}`,
       $host: url.host,
       $pathname: url.pathname,
       $referring_domain: referringDomain,
+      ...(fromPath ? { from_path: fromPath } : {}),
       $geoip_disable: true,
       $process_person_profile: false,
       $lib: "sokki-website-counter",

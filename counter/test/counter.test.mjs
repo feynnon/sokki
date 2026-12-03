@@ -97,3 +97,18 @@ test("storedBytes sums once, then reads the running total", async () => {
   assert.equal(await storedBytes({ DB: cached }), 5678);
   assert.ok(!cached.calls.some((s) => s.includes("SUM(bytes)")));
 });
+
+test("one error the user sent: relayed as app_error_report, no daily figures", () => {
+  const r = {
+    kind: "error_report",
+    app: { version: "0.2.114" },
+    device: { os_version: "15.1" },
+    error: { code: "TranscriptionFailed", detail: "model returned no text" },
+    problems: ["[ERROR] transcription: empty"],
+  };
+  assert.equal(shouldRelay(r), true);
+  const out = posthogEvents(ID, r, 1795000100);
+  assert.deepEqual(out.map((e) => e.event), ["app_error_report", "app_problem"]);
+  assert.equal(out[0].properties.code, "TranscriptionFailed");
+  assert.equal(out.some((e) => e.event === "app_daily"), false);
+});

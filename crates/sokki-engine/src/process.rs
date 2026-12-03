@@ -582,6 +582,46 @@ pub fn summarize_note(
     })
 }
 
+/// Brings the summary of note `md` (renamed already) along with a speaker
+/// named again ([`meeting_core::summary_names`]). The model is the one set
+/// for summaries, in the background band; when it isn't ready the names
+/// are replaced word by word. Writes nothing: the caller applies the
+/// outcome when the note still has the summary it was made from.
+pub fn summary_after_rename(
+    md: &str,
+    rename: &meeting_core::summary_names::Rename,
+    hand_edited: bool,
+    settings: &Settings,
+) -> meeting_core::summary_names::Outcome {
+    let ready = || settings.summary && llm::is_ready(&settings.llm, &settings.user_name);
+    meeting_core::summary_names::update(
+        md,
+        rename,
+        hand_edited,
+        |system, user| {
+            if !ready() {
+                bail!("the summary model is not ready");
+            }
+            llm::run_job(&settings.llm, &settings.user_name, true, |model| {
+                LlmSummarizer::new(summary_config(settings, model)).chat_plain(system, user)
+            })
+            .map(|(answer, _)| answer)
+        },
+        |transcript| {
+            if !ready() {
+                bail!("the summary model is not ready");
+            }
+            llm::run_job(&settings.llm, &settings.user_name, true, |model| {
+                summarize_logged(
+                    &LlmSummarizer::new(summary_config(settings, model)),
+                    transcript,
+                )
+            })
+            .map(|(summary, _)| summary)
+        },
+    )
+}
+
 /// A title for a meeting that still records, from what its live transcript
 /// has heard so far ([`crate::live::Heard`]). `background`: the built-in
 /// model runs in the background band, below the recording.

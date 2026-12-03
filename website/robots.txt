@@ -4,11 +4,13 @@
 # Not pages: /download, /github and /sponsor/github count a click and redirect
 # off-site (website-counter/), /kofi was such a link before Paddle, and
 # /cdn-cgi/ is Cloudflare's (the email-protection link). /p/ is the
-# phone-pairing page (also noindex).
+# phone-pairing page (also noindex), /copy/ the page the notes mail's copy
+# buttons open (noindex; its text is only in the link).
 
 User-agent: *
 Allow: /
 Disallow: /p/
+Disallow: /copy/
 Disallow: /download
 Disallow: /github
 Disallow: /sponsor/github
@@ -33,6 +35,7 @@ User-agent: MistralAI-User
 User-agent: DuckAssistBot
 Allow: /
 Disallow: /p/
+Disallow: /copy/
 Disallow: /download
 Disallow: /github
 Disallow: /sponsor/github

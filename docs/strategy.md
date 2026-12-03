@@ -116,3 +116,14 @@ allowed when it shows real money.
   iPhone promise); workflows get a sentence of their own as Robin's
   favourite part. Every sokki.org link we post carries a source tag
   (`?s=hn`, `?s=ph`, `?s=linkedin-<name>`, `?s=mail-<name>`).
+- 3 Dec 2026, Robin on launch copy: write from the reader's side and show
+  we did our homework. Name the alternatives people know (Handy, the big
+  notetakers and dictation apps, open-source ones that work badly), and
+  for each say plainly, with a source, what hurts. On summaries: open
+  models keep getting better and local summaries will catch up; today a
+  Claude or ChatGPT plan is simply the nicer, more practical way.
+- 3 Dec 2026, Robin: the "Help improve" ask ships before the launch as
+  design A4: "Teile Metadaten über deine Nutzung und Fehler, unter einer
+  zufälligen ID. Nie deine Aufnahmen.", "Nein" and "Ja, teilen" equally
+  high and readable. Error reports and usage are two switches; at most
+  two asks in six months.

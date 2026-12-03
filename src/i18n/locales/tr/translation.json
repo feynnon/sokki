@@ -1145,6 +1145,7 @@
     "openNote": "Notu aç",
     "reprocess": "Yeniden işle",
     "tryAgain": "Tekrar dene",
+    "summaryUpdating": "Özet yeni adla güncelleniyor…",
     "delete": "Toplantıyı ve sesi sil",
     "deleteBlocked": {
       "recording": "Önce kaydı durdurun",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Kayıtlarınız bu Mac'te kalır.",
       "onboardingHint": "Bunu istediğiniz zaman Verileriniz bölümünden değiştirin.",
       "improve": {
-        "title": "Sokki'yi geliştirmeye yardım edin",
-        "text": "Hataları ve kullanımı rastgele bir kimlikle paylaşın.",
-        "link": "Neler paylaşılır"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Bir alıcı olduğunda bana sor",
@@ -1662,7 +1663,9 @@
         "data": "Verileriniz: dil başına saat, dikteden veya toplantılardan",
         "problems": "Sorunlar ve hız: çökmeler, dikte ve toplantıların ne kadar hızlı hazır olduğu, Sokki günlüğündeki hata ve uyarılar, alıntılanan metin veya dosya yolları olmadan",
         "mac": "Mac'iniz: model, çip, bellek, disk alanı, macOS sürümü, dil ve bölge",
-        "footer": "Söyledikleriniz, kayıtlarınız, adınız veya Mac'inizin adı asla. Günde bir kez rastgele bir kimlikle gönderilir. İstediğiniz zaman Verileriniz bölümünden kapatın."
+        "footer": "Söyledikleriniz, kayıtlarınız, adınız veya Mac'inizin adı asla. Günde bir kez rastgele bir kimlikle gönderilir. İstediğiniz zaman Verileriniz bölümünden kapatın.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Bu Mac'teki her kayıt ve transkripti, sonrasındaki her yeni kayıtla birlikte değiştirilmeden Sokki'ye gider. Sokki bunları Sokki'yi geliştirmek, açık kaynak konuşma modelleri için ve paylaşmak ya da satmak için kullanabilir. Satıştan pay almazsınız.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "Sokki ile {{hours}} saat",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Bir toplantı kaydedin",
       "meetingLine": "Sokki yazıya döker ve özetler.",
       "cancel": "İptal",
-      "space": "Boşluk"
+      "space": "Boşluk",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "Sonra",
@@ -1807,6 +1817,28 @@
       "delete": "Sil",
       "learn": "Kelimelerimi öğren",
       "learnDescription": "Yazdığınız adlar ve terimler Sözlük'ünüze eklenir. Bu Mac'teki bir model önce her kelimeyi denetler."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

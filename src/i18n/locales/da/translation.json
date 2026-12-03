@@ -1145,6 +1145,7 @@
     "openNote": "Åbn note",
     "reprocess": "Behandl igen",
     "tryAgain": "Prøv igen",
+    "summaryUpdating": "Opdaterer resuméet med det nye navn…",
     "delete": "Slet møde og lyd",
     "deleteBlocked": {
       "recording": "Stop optagelsen først",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Dine optagelser bliver på denne Mac.",
       "onboardingHint": "Skift det når som helst under Dine data.",
       "improve": {
-        "title": "Hjælp med at forbedre Sokki",
-        "text": "Del fejl og brug under et tilfældigt ID.",
-        "link": "Hvad der deles"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Spørg mig, når der er en køber",
@@ -1662,7 +1663,9 @@
         "data": "Dine data: timer pr. sprog, fra diktat eller møder",
         "problems": "Problemer og hastighed: nedbrud, hvor hurtigt diktater og møder er klar, fejl og advarsler fra Sokkis log, uden citeret tekst eller filstier",
         "mac": "Din Mac: model, chip, hukommelse, diskplads, macOS-version, sprog og område",
-        "footer": "Aldrig hvad du sagde, dine optagelser, dit navn eller din Macs navn. Sendes én gang om dagen under et tilfældigt ID. Slå det fra når som helst under Dine data."
+        "footer": "Aldrig hvad du sagde, dine optagelser, dit navn eller din Macs navn. Sendes én gang om dagen under et tilfældigt ID. Slå det fra når som helst under Dine data.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Hver optagelse på denne Mac og dens transskription går uændret til Sokki, og hver ny efter den. Sokki må bruge dem til at forbedre Sokki, til open source-talemodeller og til at dele eller sælge dem. Du får ingen andel af et salg.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} timer med Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Optag et møde",
       "meetingLine": "Sokki skriver det ned og opsummerer det.",
       "cancel": "Annuller",
-      "space": "Mellemrum"
+      "space": "Mellemrum",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "Senere",
@@ -1807,6 +1817,28 @@
       "delete": "Slet",
       "learn": "Lær mine ord",
       "learnDescription": "Navne og termer, du skriver, kommer i dit Ordforråd. En model på denne Mac tjekker hvert ord først."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

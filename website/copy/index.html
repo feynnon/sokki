@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- The text to copy sits after # in this page's address. Browsers never
+     send that part to a server, and this page sends nothing anywhere:
+     connect-src 'none' blocks every request a script could make, and only
+     this site's own script may run (no analytics, no injected beacon). -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Copy · Sokki</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.copy { padding-top: 72px; padding-bottom: 96px; }
+.copy h1 { font-size: 40px; }
+.copy .meta { margin: 12px 0 0; color: var(--ink-2); font-size: 17px; }
+.copy .buttons { margin-top: 28px; }
+.copy .btn[data-done] { background: transparent; color: var(--ink); border-color: var(--line-strong); }
+.copy .text {
+  margin-top: 32px; padding: 22px 24px; max-height: 60vh; overflow: auto;
+  white-space: pre-wrap; overflow-wrap: anywhere; font: 15px/1.6 var(--sans); color: var(--ink-2);
+  -webkit-user-select: text; user-select: text;
+}
+.copy .caption { margin-top: 20px; }
+[hidden] { display: none !important; }
+@media (max-width: 700px) { .copy { padding-top: 40px; } .copy h1 { font-size: 32px; } }
+</style>
+</head>
+<body>
+<header class="wrap nav">
+<a href="/" class="brand" aria-label="Sokki home">
+<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+Sokki</a>
+</header>
+
+<main class="wrap narrow copy" aria-live="polite">
+<section data-view="text" hidden>
+<h1 class="display" data-heading></h1>
+<p class="meta" data-meta></p>
+<div class="buttons"><button type="button" class="btn primary" data-copy></button></div>
+<div class="card text" data-text tabindex="0"></div>
+<p class="caption" data-privacy></p>
+</section>
+
+<section data-view="error" hidden>
+<h1 class="display" data-error-heading></h1>
+<p class="lead" data-error-text></p>
+</section>
+</main>
+
+<script src="/copy/copy.js"></script>
+</body>
+</html>

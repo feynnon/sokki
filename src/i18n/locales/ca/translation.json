@@ -1145,6 +1145,7 @@
     "openNote": "Obre la nota",
     "reprocess": "Torna a processar",
     "tryAgain": "Torna-ho a provar",
+    "summaryUpdating": "S'està actualitzant el resum amb el nom nou…",
     "delete": "Elimina la reunió i l’àudio",
     "deleteBlocked": {
       "recording": "Atura primer l’enregistrament",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Les teves gravacions es queden en aquest Mac.",
       "onboardingHint": "Ho pots canviar quan vulguis a Les teves dades.",
       "improve": {
-        "title": "Ajuda a millorar el Sokki",
-        "text": "Comparteix errors i ús amb un ID aleatori.",
-        "link": "Què es comparteix"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Pregunta’m quan hi hagi un comprador",
@@ -1662,7 +1663,9 @@
         "data": "Les teves dades: hores per idioma, de dictat o de reunions",
         "problems": "Problemes i velocitat: tancaments inesperats, com de ràpid estan a punt els dictats i les reunions, errors i avisos del registre del Sokki, sense text citat ni camins de fitxers",
         "mac": "El teu Mac: model, xip, memòria, espai al disc, versió de macOS, idioma i regió",
-        "footer": "Mai el que has dit, les teves gravacions, el teu nom ni el nom del teu Mac. S’envia un cop al dia amb un ID aleatori. Desactiva-ho quan vulguis a Les teves dades."
+        "footer": "Mai el que has dit, les teves gravacions, el teu nom ni el nom del teu Mac. S’envia un cop al dia amb un ID aleatori. Desactiva-ho quan vulguis a Les teves dades.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Cada gravació d’aquest Mac i la seva transcripció van al Sokki sense canvis, i també cada gravació nova. El Sokki les pot fer servir per millorar el Sokki, per a models de veu de codi obert, i per compartir-les o vendre-les. No reps cap part d’una venda.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} hores amb el Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Grava una reunió",
       "meetingLine": "El Sokki ho anota i ho resumeix.",
       "cancel": "Cancel·la",
-      "space": "Espai"
+      "space": "Espai",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "Més tard",
@@ -1807,6 +1817,28 @@
       "delete": "Elimina",
       "learn": "Aprèn les meves paraules",
       "learnDescription": "Els noms i termes que escrius van al teu Vocabulari. Un model en aquest Mac revisa primer cada paraula."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

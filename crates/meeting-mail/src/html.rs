@@ -21,6 +21,8 @@
 
 use meeting_core::note::{is_footer, split_note};
 
+use crate::copy_link::{self, Kind as CopyKind};
+
 pub const SOKKI_URL: &str = "https://sokki.org";
 
 /// Gmail clips a mail whose HTML passes about 102 KB (not documented by
@@ -48,6 +50,8 @@ const INK: &str = "#0F0F0F";
 const INK2: &str = "#4A4F57";
 const INK3: &str = "#656A73";
 const LINE: &str = "#E3E4E7";
+/// The copy buttons' edge: a step darker than the card's lines.
+const BUTTON_EDGE: &str = "#D3D5DA";
 const ACCENT: &str = "#2F5FC4";
 const CHECK: &str = "#2F7D5B";
 // The app icon's colours (icon.svg: a #2A2C32 → #141518 gradient; Gmail
@@ -74,12 +78,15 @@ const DARK_CSS: &str = "\
 .sk-line{border-color:#3A3C41!important}\
 .sk-acc{color:#8AB4FF!important}\
 .sk-chk{background:#1E3A2D!important;color:#86C9A4!important}\
-.sk-box{border-color:#9A9EA6!important}";
+.sk-box{border-color:#9A9EA6!important}\
+.sk-btn{background:#2E2F34!important;border-color:#4A4C53!important}";
 
 struct Words {
     notes: &'static str,
     with: &'static str,
     attached: &'static str,
+    copy_summary: &'static str,
+    copy_transcript: &'static str,
     stop: &'static str,
     weekdays: [&'static str; 7],
     months: [&'static str; 12],
@@ -92,6 +99,8 @@ const DE: Words = Words {
     notes: "Notizen",
     with: "Mit",
     attached: "Das Transkript hängt als Textdatei an.",
+    copy_summary: "Zusammenfassung kopieren",
+    copy_transcript: "Transkript kopieren",
     stop: "Keine solchen Mails mehr? Antworte mit „stopp“.",
     weekdays: ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     months: [
@@ -107,6 +116,8 @@ const EN: Words = Words {
     notes: "Notes",
     with: "With",
     attached: "The transcript is attached as a text file.",
+    copy_summary: "Copy summary",
+    copy_transcript: "Copy transcript",
     stop: "Rather not get these? Reply “stop”.",
     weekdays: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     months: [
@@ -538,17 +549,35 @@ style=\"border-bottom:1px solid {LINE}\">{rows}</table>"
     out
 }
 
+/// A quiet button: the label in ink on the card, a thin edge. Its own
+/// left-aligned table, so a second button wraps below on a narrow phone.
+fn button(url: &str, text: &str) -> String {
+    format!(
+        "<table role=\"presentation\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" align=\"left\" style=\"margin:0 8px 8px 0\"><tr>\
+<td class=\"sk-btn\" bgcolor=\"{CARD}\" style=\"background:{CARD};border:1px solid {BUTTON_EDGE};border-radius:8px\">\
+<a href=\"{}\" target=\"_blank\" class=\"sk-ink\" style=\"display:inline-block;padding:8px 14px;font-family:{FONT};font-size:13px;\
+line-height:18px;font-weight:600;color:{INK};text-decoration:none;white-space:nowrap\">{}</a></td></tr></table>",
+        esc(url),
+        esc(text)
+    )
+}
+
 /// The HTML part of the notes mail for the note `md` titled `title`, in the
 /// mail's `language` ("de" or "en"). `when`: the meeting's start and length
-/// for the header. `attached`: the transcript goes along as a file. `None`
-/// when the note has no summary.
+/// for the header. `transcript`: the attached transcript file's text, when
+/// the transcript goes along. `None` when the note has no summary.
+///
+/// Under the notes, buttons copy the summary and the transcript
+/// ([`copy_link`]); the transcript's only when it goes along anyway, and
+/// only while the mail stays below Gmail's clip.
 pub fn notes_html(
     md: &str,
     title: &str,
     language: &str,
     when: Option<&When>,
-    attached: bool,
+    transcript: Option<&str>,
 ) -> Option<String> {
+    let attached = transcript.is_some();
     let note = split_note(md);
     let parts = parse(&note.summary);
     if !parts.sections.iter().any(|s| s.kind != Kind::Other) {
@@ -603,9 +632,34 @@ letter-spacing:-0.022em;color:{INK}\">{}</h1>",
             body.push_str("<div style=\"height:14px;line-height:14px;font-size:0\">&nbsp;</div>");
         }
     }
+    // The copy buttons. The summary's link is small (at most ~2,400
+    // characters measured); the transcript's can be 47,000 for two hours, so
+    // it is left out when it would push the mail past Gmail's clip.
+    let summary_link = crate::compose::summary_copy_text(md, &title)
+        .and_then(|t| copy_link::link(CopyKind::Summary, language, &t));
+    let transcript_link =
+        transcript.and_then(|t| copy_link::link(CopyKind::Transcript, language, t));
+    let mut buttons: Vec<String> = Vec::new();
+    if let Some(u) = &summary_link {
+        buttons.push(button(u, w.copy_summary));
+    }
+    if let Some(u) = &transcript_link {
+        if body.len() + u.len() + 4_000 < MAX_BYTES - 8_000 {
+            buttons.push(button(u, w.copy_transcript));
+        } else {
+            log::info!("Notes mail: the transcript's copy link would clip the mail; no button");
+        }
+    }
+    if !buttons.is_empty() {
+        body.push_str(&format!(
+            "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" border=\"0\" style=\"margin:22px 0 0\">\
+<tr><td style=\"padding:0;font-size:0;line-height:0\">{}</td></tr></table>",
+            buttons.concat()
+        ));
+    }
     if attached {
         body.push_str(&format!(
-            "<p class=\"sk-ink2\" style=\"margin:18px 0 0;font-size:13px;line-height:20px;color:{INK2}\">{}</p>",
+            "<p class=\"sk-ink2\" style=\"margin:10px 0 0;font-size:13px;line-height:20px;color:{INK2}\">{}</p>",
             esc(w.attached)
         ));
     }
@@ -692,6 +746,9 @@ Screenshots und die Pressemail.\n\n\
 **[00:12] Speaker 3:** Gut.\n\n**[00:15] Ich:** Danke.\n\n\
 Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-Notetaker: sokki.org\n";
 
+    /// The attached transcript file's text for [`NOTE`].
+    const TRANSCRIPT: &str = "Wochenplanung Nordlicht, 2026-11-26\n\n**[00:03] Mira Kessler:** Die Texte sind durch.\n\n**[00:09] Jonas:** Den Lasttest mache ich.\n";
+
     const WHEN: When = When {
         weekday: 2,
         day: 26,
@@ -702,7 +759,14 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
     };
 
     fn html() -> String {
-        notes_html(NOTE, "Wochenplanung  Nordlicht", "de", Some(&WHEN), true).unwrap()
+        notes_html(
+            NOTE,
+            "Wochenplanung  Nordlicht",
+            "de",
+            Some(&WHEN),
+            Some(TRANSCRIPT),
+        )
+        .unwrap()
     }
 
     #[test]
@@ -748,7 +812,14 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
             .skip(1)
             .map(|s| s.split('"').next().unwrap())
             .collect();
-        assert!(hrefs.iter().all(|u| *u == SOKKI_URL), "{hrefs:?}");
+        // The rest: the two copy buttons.
+        assert!(
+            hrefs
+                .iter()
+                .all(|u| *u == SOKKI_URL || u.starts_with("https://sokki.org/copy/#1.")),
+            "{hrefs:?}"
+        );
+        assert_eq!(hrefs.len(), 5);
     }
 
     #[test]
@@ -772,6 +843,7 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
             let rest = &h[i..];
             assert!(
                 rest.starts_with("https://sokki.org\"")
+                    || rest.starts_with("https://sokki.org/copy/#1.")
                     || rest.starts_with("http://www.w3.org/1999/xhtml\""),
                 "{}",
                 &rest[..40.min(rest.len())]
@@ -794,7 +866,7 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
                     "- [ ] **Person {i}**: Aufgabe Nummer {i} mit etwas Text dazu\n"
                 ));
             }
-            notes_html(&md, "Lang", "de", Some(&WHEN), true)
+            notes_html(&md, "Lang", "de", Some(&WHEN), Some(TRANSCRIPT))
         };
         // A long meeting: 20 decisions, 30 tasks.
         let h = long(20, 30).unwrap();
@@ -811,9 +883,9 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
             "Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-Notetaker: sokki.org\n",
             "",
         );
-        let h = notes_html(&md, "Wochenplanung Nordlicht", "de", Some(&WHEN), false).unwrap();
+        let h = notes_html(&md, "Wochenplanung Nordlicht", "de", Some(&WHEN), None).unwrap();
         assert_eq!(
-            h.matches("<a href=").count(),
+            h.matches("<a href=\"https://sokki.org\"").count(),
             1,
             "only the mark in the header"
         );
@@ -826,7 +898,7 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
     fn an_english_note_gets_english_words() {
         let md = "# Sync\n\n## Summary\n\nWe met. Then we left.\n\n## Action items\n\n- [ ] **Ana**: Send it\n\n\
 ## Transcript\n\n**[00:01] Ana:** hi\n";
-        let h = notes_html(md, "Sync", "en", Some(&WHEN), false).unwrap();
+        let h = notes_html(md, "Sync", "en", Some(&WHEN), None).unwrap();
         assert!(h.contains("<html lang=\"en\""));
         assert!(h.contains("Wed, Nov 26 · 10:00 · 34 min"));
         assert!(h.contains(">With Ana</p>"));
@@ -839,7 +911,7 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
         let md =
             "# K\n\n## Zusammenfassung\n\nBudget 12.000 € und 30 % Rabatt.\n\n## Transkript\n\n\
 **[00:01] Frau Sonnenschein:** Hallo.\n\n**[00:02] Ali Demir:** Hi.\n";
-        let h = notes_html(md, "K", "de", None, false).unwrap();
+        let h = notes_html(md, "K", "de", None, None).unwrap();
         assert!(h.contains(">Mit Frau Sonnenschein, Ali</p>"));
         assert!(h.contains("12.000&nbsp;€ und 30&nbsp;% Rabatt"));
     }
@@ -847,7 +919,73 @@ Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-N
     #[test]
     fn a_note_without_summary_has_no_html() {
         let md = "# Meeting\n\n_Keine Zusammenfassung erstellt._\n\n## Transkript\n\n**[00:01] A:** hi\n";
-        assert_eq!(notes_html(md, "Meeting", "de", None, false), None);
+        assert_eq!(notes_html(md, "Meeting", "de", None, None), None);
+    }
+
+    fn hrefs(h: &str) -> Vec<String> {
+        h.split("href=\"")
+            .skip(1)
+            .map(|s| s.split('"').next().unwrap().replace("&amp;", "&"))
+            .filter(|u| u.contains("/copy/"))
+            .collect()
+    }
+
+    #[test]
+    fn buttons_copy_the_summary_and_the_transcript() {
+        let h = html();
+        assert!(h.contains(">Zusammenfassung kopieren</a>"));
+        assert!(h.contains(">Transkript kopieren</a>"));
+        let links = hrefs(&h);
+        assert_eq!(links.len(), 2);
+        let (kind, lang, text) = copy_link::read(&links[0]).unwrap();
+        assert_eq!((kind, lang.as_str()), (CopyKind::Summary, "de"));
+        assert!(text.starts_with("Wochenplanung Nordlicht\n\nZusammenfassung\n\nDer Launch"));
+        assert!(text.contains("• Mira: Screenshots für die Startseite"));
+        assert!(
+            !text.contains("Die Texte sind durch"),
+            "no transcript in the summary"
+        );
+        let (kind, _, text) = copy_link::read(&links[1]).unwrap();
+        assert_eq!(kind, CopyKind::Transcript);
+        assert_eq!(text, TRANSCRIPT);
+        // The transcript itself is only behind the link, not in the mail.
+        assert!(!h.contains("Die Texte sind durch"));
+    }
+
+    #[test]
+    fn no_transcript_button_when_the_transcript_does_not_go_along() {
+        let h = notes_html(NOTE, "Wochenplanung Nordlicht", "de", Some(&WHEN), None).unwrap();
+        assert!(h.contains(">Zusammenfassung kopieren</a>"));
+        assert!(!h.contains("Transkript kopieren"));
+        let h = notes_html(
+            NOTE.replace("## Zusammenfassung", "## Summary").as_str(),
+            "W",
+            "en",
+            None,
+            Some("x"),
+        )
+        .unwrap();
+        assert!(h.contains(">Copy summary</a>") && h.contains(">Copy transcript</a>"));
+    }
+
+    #[test]
+    fn a_transcript_too_long_for_the_mail_gets_no_button() {
+        // Text that doesn't compress, ~100,000 characters: its link is too long
+        // for the mail (MAX_LINK).
+        let mut x: u64 = 3;
+        let noise: String = (0..100_000)
+            .map(|_| {
+                x = x
+                    .wrapping_mul(6364136223846793005)
+                    .wrapping_add(1442695040888963407);
+                char::from(b'a' + (x >> 59) as u8 % 26)
+            })
+            .collect();
+        let h = notes_html(NOTE, "W", "de", Some(&WHEN), Some(&noise)).unwrap();
+        assert!(h.contains(">Zusammenfassung kopieren</a>"));
+        assert!(!h.contains("Transkript kopieren"));
+        assert!(h.contains("Das Transkript hängt als Textdatei an."));
+        assert!(h.len() < MAX_BYTES);
     }
 
     #[test]

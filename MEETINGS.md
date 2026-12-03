@@ -114,7 +114,11 @@ Icons are drawn as SVG in
      check, tasks with the owner's initial, the Sokki logo under it when the
      note has the Sokki line; every Sokki logo and "sokki.org" links to
      sokki.org; tables and inline styles only, nothing loaded from the
-     network, light and dark; above about 82 KB text only). Apple Mail
+     network, light and dark; above about 82 KB text only). Under the notes
+     two buttons copy the summary and the transcript (2026-12-03,
+     `meeting_mail::copy_link`): links to `sokki.org/copy/` with the text
+     gzipped in the part after `#`, which no server sees; the page
+     (`website/copy/`) copies it on open or with one tap. Apple Mail
      sends the text: its scripting can't set HTML. Snapshot:
      `crates/meeting-mail/tests/snapshots/notes_mail.html` (update with
      `SOKKI_UPDATE_SNAPSHOTS=1`); look at it with `cargo run --example mail
@@ -270,7 +274,14 @@ Icons are drawn as SVG in
    browser's name), else "Online"/"In person" from the processed tracks.
    Test: `TITLE_AFTER=60 scripts/test-meeting.sh mic.wav system.wav 90`.
 7. **Speakers** – rename "Speaker 2" in the app; with *Remember voice* the
-   voice is recognised in later meetings (sherpa-onnx embeddings).
+   voice is recognised in later meetings (sherpa-onnx embeddings). A
+   speaker named again after the summary was written ("Anna" → "Bernd")
+   takes the summary along in the background: word by word when the name is
+   unambiguous, else a checked pass of the summary model, else a new
+   summary when it wasn't edited by hand (`meeting_core::summary_names`,
+   `meeting/summary_names.rs`; test `scripts/night/test-speaker-summary.sh`;
+   `docs/research/speaker-rename-summary-2026-12.md`). Notes already mailed
+   aren't sent again.
 8. **Language model** – summary (5.6) and the provisional title (6). Chosen under
    Models → *Language model*, a list like the speech models: Gemma 4 E4B on
    this Mac, built in (the page downloads the model and its draft model,

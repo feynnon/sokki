@@ -7,6 +7,43 @@ use std::path::Path;
 
 pub const SPEAKERS_FILE: &str = "speakers.json";
 
+/// The summary as Sokki last wrote it ([`meeting_core::summary_names::fingerprint`]),
+/// next to the meeting's audio: a summary without this mark was edited by
+/// hand, and Sokki never writes a new one over it.
+pub const SUMMARY_MARK_FILE: &str = "summary-mark.txt";
+
+/// Marks the summary of note `md` as Sokki's own.
+pub fn mark_summary(dir: &Path, md: &str) {
+    let _ = std::fs::write(
+        dir.join(SUMMARY_MARK_FILE),
+        meeting_core::summary_names::fingerprint(md),
+    );
+}
+
+/// Whether the summary of note `md` isn't as Sokki last wrote it (edited
+/// by hand, or a meeting from before the mark: 3 Dec 2026).
+pub fn summary_edited(dir: &Path, md: &str) -> bool {
+    std::fs::read_to_string(dir.join(SUMMARY_MARK_FILE))
+        .map(|m| m.trim() != meeting_core::summary_names::fingerprint(md))
+        .unwrap_or(true)
+}
+
+/// Writes `new` over note `path` (which had `old`), keeping the summary's
+/// mark when the summary was Sokki's.
+pub fn write_note_keeping_mark(
+    dir: &Path,
+    path: &Path,
+    old: &str,
+    new: &str,
+) -> std::io::Result<()> {
+    let ours = !summary_edited(dir, old);
+    std::fs::write(path, new)?;
+    if ours {
+        mark_summary(dir, new);
+    }
+    Ok(())
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, PartialEq)]
 pub struct SavedSpeaker {
     pub name: String,
@@ -66,7 +103,8 @@ pub fn rename(
         let md =
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         let renamed = meeting_core::note::rename_speaker_in_markdown(&md, from, to);
-        std::fs::write(path, renamed).with_context(|| format!("saving {}", path.display()))?;
+        write_note_keeping_mark(dir, path, &md, &renamed)
+            .with_context(|| format!("saving {}", path.display()))?;
     }
     let mut speakers = load(dir);
     let embedding = speakers
@@ -104,7 +142,8 @@ pub fn drop(
             std::fs::read_to_string(path).with_context(|| format!("reading {}", path.display()))?;
         lines = md.lines().filter(|l| header(l)).count();
         let out = meeting_core::note::drop_speaker_in_markdown(&md, who);
-        std::fs::write(path, out).with_context(|| format!("saving {}", path.display()))?;
+        write_note_keeping_mark(dir, path, &md, &out)
+            .with_context(|| format!("saving {}", path.display()))?;
     }
     let mut speakers = load(dir);
     let embedding = speakers
@@ -194,7 +233,11 @@ mod tests {
             saved("Jonas Berg", 2.0, "mic", 466.0),
             saved("Speaker 2", 3.0, "mic", 594.0),
         ];
-        std::fs::write(dir.join(SPEAKERS_FILE), serde_json::to_string(&speakers).unwrap()).unwrap();
+        std::fs::write(
+            dir.join(SPEAKERS_FILE),
+            serde_json::to_string(&speakers).unwrap(),
+        )
+        .unwrap();
         let line = |who: &str, at: u64| {
             format!(
                 "{{\"start_ms\":{at},\"end_ms\":{},\"track\":\"mic\",\"speaker_id\":\"s1\",\"speaker\":\"{who}\"}}\n",

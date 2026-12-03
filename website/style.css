@@ -178,3 +178,6 @@ img, svg { display: block; }
 .term pre { margin: 0; padding: 22px 24px; font: 14px/1.8 var(--mono); color: var(--ink-2); white-space: pre; overflow-x: auto; }
 .term pre span { color: var(--ink-3); }
 @media (max-width: 700px) { .flows { grid-template-columns: repeat(1, minmax(0, 1fr)); } .glow { right: -40%; } }
+
+/* The counting pixel (website-counter /px): never visible. */
+.px { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }

@@ -67,7 +67,7 @@ def daily():
 
     def row(d):
         return days.setdefault(str(d), {
-            "day": str(d), "pageviews": 0, "views_hn": 0, "views_ph": 0,
+            "day": str(d), "pageviews": 0, "rendered_views": 0, "views_hn": 0, "views_ph": 0,
             "views_linkedin": 0, "views_direct": 0, "views_other": 0, "download_clicks": 0, "github_clicks": 0,
             "zip_downloads": 0, "update_checks": 0, "apps_estimate": None, "app_pings": 0, "first_starts": 0, "active_installs": 0,
             "new_stars": 0,
@@ -98,6 +98,15 @@ def daily():
         r = row(d)
         r.update(pageviews=pv, download_clicks=dl, github_clicks=gh, zip_downloads=int(zips or 0),
                  update_checks=apps)
+
+    # rendered_views: page views whose counting pixel loaded (browsers that
+    # show the page; most bots don't load images).
+    for d, rendered in hogql(f"""
+        SELECT toDate(toTimeZone(timestamp, '{TZ}')) AS d, count()
+        FROM events WHERE timestamp >= '{START}' AND event = 'web_render'
+          AND coalesce(properties.link_tag, '') != 'selftest'
+        GROUP BY d"""):
+        row(d)["rendered_views"] = rendered
 
     # app_pings: plain count of the app's reads of the counter's /total (a
     # minute after start and every 6 hours, also with updates off).
@@ -183,6 +192,24 @@ def models():
     return out
 
 
+def pages():
+    """Per page, last 30 days: all views and rendered views (pixel loaded)."""
+    return [{"page": p, "views": v, "rendered": r} for p, v, r in hogql(f"""
+        SELECT properties.$pathname p, countIf(event = '$pageview'), countIf(event = 'web_render')
+        FROM events WHERE event IN ('$pageview', 'web_render') AND timestamp >= now() - INTERVAL 30 DAY
+        GROUP BY p ORDER BY 2 DESC LIMIT 40""")]
+
+
+def transitions():
+    """Clicks from one sokki.org page to another, last 30 days (plain counts)."""
+    return [{"from": f, "to": t, "count": n} for f, t, n in hogql(f"""
+        SELECT properties.from_path, properties.$pathname, count() FROM events
+        WHERE event = '$pageview' AND properties.from_path IS NOT NULL
+          AND properties.from_path != properties.$pathname
+          AND timestamp >= now() - INTERVAL 30 DAY
+        GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 30""")]
+
+
 def gh(path):
     return subprocess.run(["gh", "api", path], check=True, capture_output=True, text=True).stdout
 
@@ -226,6 +253,8 @@ def main():
         "retention": {"updated_at": now, "rows": retention()},
         "github": {"updated_at": now, **github()},
         "models": {"updated_at": now, "rows": models()},
+        "pages": {"updated_at": now, "rows": pages()},
+        "transitions": {"updated_at": now, "rows": transitions()},
         "sales": {"updated_at": now, "live": False, "status": "ab Go-live",
                   "purchases": None, "revenue_eur": None},
     }

@@ -1145,6 +1145,7 @@
     "openNote": "노트 열기",
     "reprocess": "다시 처리",
     "tryAgain": "다시 시도",
+    "summaryUpdating": "새 이름으로 요약을 업데이트하는 중…",
     "delete": "회의 및 오디오 삭제",
     "deleteBlocked": {
       "recording": "먼저 녹음을 중지하세요",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "녹음은 이 Mac에 남아 있습니다.",
       "onboardingHint": "언제든 내 데이터에서 바꿀 수 있습니다.",
       "improve": {
-        "title": "Sokki 개선에 참여",
-        "text": "오류와 사용 정보를 무작위 ID로 공유합니다.",
-        "link": "공유되는 내용"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "구매자가 있으면 물어보기",
@@ -1662,7 +1663,9 @@
         "data": "내 데이터: 받아쓰기 또는 회의에서 나온 언어별 시간",
         "problems": "문제와 속도: 충돌, 받아쓰기와 회의가 준비되는 속도, Sokki 로그의 오류와 경고(인용된 텍스트나 파일 경로 제외)",
         "mac": "내 Mac: 모델, 칩, 메모리, 디스크 공간, macOS 버전, 언어 및 지역",
-        "footer": "말한 내용, 녹음, 내 이름, Mac 이름은 절대 포함되지 않습니다. 하루 한 번 무작위 ID로 전송됩니다. 언제든 내 데이터에서 끌 수 있습니다."
+        "footer": "말한 내용, 녹음, 내 이름, Mac 이름은 절대 포함되지 않습니다. 하루 한 번 무작위 ID로 전송됩니다. 언제든 내 데이터에서 끌 수 있습니다.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "이 Mac의 모든 녹음과 녹취록이 변경 없이 Sokki로 전송되며, 이후의 새 녹음도 마찬가지입니다. Sokki는 이를 Sokki 개선, 오픈 소스 음성 모델에 사용하고, 공유하거나 판매할 수 있습니다. 판매 수익은 받지 않습니다.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "Sokki와 함께한 {{hours}}시간",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "회의 녹음",
       "meetingLine": "Sokki가 받아 적고 요약합니다.",
       "cancel": "취소",
-      "space": "스페이스"
+      "space": "스페이스",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "나중에",
@@ -1807,6 +1817,28 @@
       "delete": "삭제",
       "learn": "내 단어 학습",
       "learnDescription": "내가 쓰는 이름과 용어가 어휘에 추가됩니다. 이 Mac의 모델이 각 단어를 먼저 확인합니다."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

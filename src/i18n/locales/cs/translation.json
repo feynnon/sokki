@@ -1145,6 +1145,7 @@
     "openNote": "Otevřít poznámku",
     "reprocess": "Zpracovat znovu",
     "tryAgain": "Zkusit znovu",
+    "summaryUpdating": "Aktualizuji shrnutí s novým jménem…",
     "delete": "Smazat schůzku i zvuk",
     "deleteBlocked": {
       "recording": "Nejprve zastavte nahrávání",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Tvoje nahrávky zůstávají na tomto Macu.",
       "onboardingHint": "Kdykoli to změníš v Tvoje data.",
       "improve": {
-        "title": "Pomoz zlepšovat Sokki",
-        "text": "Sdílet chyby a používání pod náhodným ID.",
-        "link": "Co se sdílí"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Zeptej se mě, až se najde kupec",
@@ -1662,7 +1663,9 @@
         "data": "Tvoje data: hodiny podle jazyka, z diktování nebo schůzek",
         "problems": "Problémy a rychlost: pády, jak rychle jsou diktáty a schůzky hotové, chyby a varování z logu Sokki, bez citovaného textu a cest k souborům",
         "mac": "Tvůj Mac: model, čip, paměť, místo na disku, verze macOS, jazyk a oblast",
-        "footer": "Nikdy to, co jsi řekl, tvoje nahrávky, tvoje jméno ani název tvého Macu. Posílá se jednou denně pod náhodným ID. Kdykoli to vypneš v Tvoje data."
+        "footer": "Nikdy to, co jsi řekl, tvoje nahrávky, tvoje jméno ani název tvého Macu. Posílá se jednou denně pod náhodným ID. Kdykoli to vypneš v Tvoje data.",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Každá nahrávka na tomto Macu a její přepis jdou do Sokki beze změny, stejně jako každá další nová. Sokki je smí použít ke zlepšení Sokki, pro open-source modely řeči a ke sdílení nebo prodeji. Z prodeje nedostaneš žádný podíl.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} h se Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Nahraj schůzku",
       "meetingLine": "Sokki ji zapíše a shrne.",
       "cancel": "Zrušit",
-      "space": "Mezerník"
+      "space": "Mezerník",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "Později",
@@ -1807,6 +1817,28 @@
       "delete": "Smazat",
       "learn": "Učit se moje slova",
       "learnDescription": "Jména a pojmy, které píšeš, jdou do tvého slovníku. Model na tomto Macu každé slovo nejdřív zkontroluje."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

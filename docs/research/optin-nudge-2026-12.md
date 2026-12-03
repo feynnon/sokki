@@ -1,7 +1,8 @@
 # Research: asking again for "Help improve Sokki"
 
-**Date:** 3 Dec 2026. Card `optin-nudge`. Design only; nothing is built before
-the feature pause ends (11 Dec 2026).
+**Date:** 3 Dec 2026. Card `optin-nudge`. Built on branch
+`claude-r/optin-nudge` the same day (Robin: build now; when it ships is the
+release manager's and CEO's call).
 
 **Task (Robin, 3 Dec, via the CEO thread):** people who have "Help improve
 Sokki" off are asked now and then to turn it on. "No" is as easy as "Yes".
@@ -32,8 +33,8 @@ rate without tracking the people who said no.
    30 s after launch, and only right after a finished meeting or dictation.
    (KDE: 5 starts, 30 s; Recital 32 and EDPB 05/2020 para 82: "not
    unnecessarily disruptive".)
-2. **Never** while recording, dictating or processing, not at start, not in
-   setup, not together with another card, message or notice (same rules as
+2. **Never** while recording, dictating or processing, not at start (setup
+   asks once, Robin's decision below), not together with another card, message or notice (same rules as
    the star card, `src/components/StarCard.tsx`).
 3. **Yes and No are equal**: same size, same colour, one click each, nothing
    pre-selected, the "What's shared" sheet one click away. (Art. 7(3) GDPR;
@@ -74,6 +75,94 @@ was du sagst." Link "Was geteilt wird" opens the existing sheet. Under it:
 "Ein Nein gilt. Sokki fragt höchstens noch einmal, frühestens in 6 Monaten."
 Buttons "Nein" / "Ja, teilen". The English text gets written with the build
 and shown to Robin word for word before shipping (consent model rule).
+
+## Robin's decisions (3 Dec 2026)
+
+- **Version A** (card after a finished note), shorter: title "Sokki besser
+  machen?", the line "Ein Nein gilt …" removed. B (only in Your data), C (a
+  row in the note) and D (only after an error) were dropped: B reaches few
+  people, C pushes the note down and has no place in dictations, D only
+  reaches people with errors. Their boards were deleted from the canvas.
+- **Also built:** (1) ask once in setup; it counts as the first of the two
+  asks. (2) "Send this error to Sokki?" on an error notice, and after a
+  crash at the next start: sends that one report (consent for this case,
+  as Audacity 3). (3) Two switches instead of "Help improve Sokki": "Send
+  error reports" and "Share usage". (5) "N Macs help already" in the card,
+  and a changelog line for fixes found through reports. Not wanted: (4) a
+  plain-text preview of the daily report.
+- **Final (Robin, 3 Dec 2026, "perfect, let's go"):** version A4: A3's
+  look (bigger title, wider blue button) but "Nein" a real, readable button
+  of the same height; text "Teile Metadaten über deine Nutzung und Fehler,
+  unter einer zufälligen ID. Nie deine Aufnahmen."; buttons "Nein" / "Ja,
+  teilen"; no "N Macs help" line. Setup: in the footer of "Wofür nutzt du
+  Sokki?" (setup 1). Error: in the notice (error 1). Dropped: A2 (Robin
+  liked A3's look better), A3 as drawn (greyed-out "Nein": not an equal
+  choice), setup 2–4 (own step, "All set" only, two ticks), error 2–4 (own
+  card, footer link only, "Always send").
+
+## How strongly may "Ja" stand out?
+
+Robin wanted "Ja!" bigger and coloured and "Nein" greyer. Research, 3 Dec:
+
+- **Fine:** a different colour alone. DSK OH Digitale Dienste v1.2
+  Rz. 130: "Allein eine unterschiedliche Farbwahl muss nicht zwangsläufig
+  dazu führen, dass die Freiwilligkeit abzulehnen ist"; Rz. 127: no general
+  standard on colour, size or contrast, nudging "nicht generell
+  unzulässig". CNIL FAQ Q39: design is up to the publisher as long as it
+  doesn't mislead or make refusing harder. EDPB Cookie Banner Taskforce
+  para 17: case by case.
+- **Forbidden:** a "Nein" that can't be read or doesn't look like a button.
+  Taskforce para 18 (contrast so low the text is unreadable: "manifestly
+  misleading"); DSK Rz. 131 (practically unreadable through contrast or
+  font size: not equal, not freely given); LG Rostock 15.09.2020, 3 O 762/19
+  (reject button "gar nicht als anklickbare Schaltfläche zu erkennen" next
+  to a green accept button).
+- **The safe harbour:** DSK Rz. 135, both options "in Größe, Farbe, Kontrast
+  und Schriftbild vergleichbar". Several mild nudges add up (Rz. 128).
+  EDPB 03/2022 counts wording that makes users feel good or guilty as
+  emotional steering, so no "!".
+- **First built (A2), replaced by A4:** "Ja" the blue primary button, "Nein" a button of the
+  same size with a border and readable text, no "!". **A3** (Robin's wish
+  1:1: bigger "Ja!", grey smaller "Nein") is drawn with its risk: consent
+  given that way could be invalid, and the reports unusable.
+- Not verified: court rulings on colour alone (none found), the Danish,
+  Irish, Dutch and Bavarian texts, BVwG W171 2303402-1/7E in the original.
+- Sources: https://datenschutzkonferenz-online.de/media/oh/OH_Digitale_Dienste.pdf ·
+  https://www.edpb.europa.eu/system/files/2023-01/edpb_20230118_report_cookie_banner_taskforce_en.pdf ·
+  https://www.edpb.europa.eu/system/files/2023-02/edpb_03-2022_guidelines_on_deceptive_design_patterns_in_social_media_platform_interfaces_v2_en_0.pdf ·
+  https://cnil.fr/fr/cookies-et-autres-traceurs/regles/cookies/FAQ ·
+  https://www.ra-plutte.de/lg-rostock-unzulaessige-gestaltung-von-cookie-bannern/ ·
+  https://www.dr-datenschutz.de/oebvwg-optionen-im-cookie-banner-muessen-gleichwertig-sein/
+
+## What was built
+
+- `src-tauri/src/optin.rs`: when to ask (unit tests for every rule); ask
+  state in `optin.json`, apart from the consents. "Yes" goes through
+  `voice_data::set_choice`, one switch at a time, logged.
+- `voice_data.rs`: `errors` next to `improve`; a config from before reads
+  `errors = improve` (test `help_improve_becomes_two_switches`). The daily
+  report carries only the parts the user agreed to, plus `consent` and, the
+  first time, `optin: {source, ask}`.
+- `send_one_report`: one error or crash under a fresh random id, to the
+  counter's `/usage`, `kind: "error_report"`; the counter relays it to
+  PostHog as `app_error_report` (counter test).
+- The card never asks the counter anything: "N Macs" comes from the last
+  `/total` read of the 6-hourly message check, since every `/total` read is
+  counted and a read per card would count the asks.
+- Frontend: `OptinCard`, `CrashCard`, the row in setup's footer
+  (`Purpose.tsx`), "Diesen Fehler an Sokki senden?" in `NoticePanel`, two
+  switches in Settings. Tests: `tests/optin.spec.ts`, `tests/setup.spec.ts`.
+- **End to end** (3 Dec, PASS): `scripts/night/test-optin.sh` in the test
+  app "Sokki Test Optin", off-screen, through Accessibility: a config from
+  before the split shows both switches on; with both off the card shows,
+  "Ja" turns both on (logged, `optin.json` says ask 1); turning one off in
+  Settings changes only that one and sets `turned_off`. Nothing reaches the
+  counter (`SOKKI_TEST_NO_COUNTER`). The first Accessibility press on a
+  switch right after Settings opens is sometimes lost; the script presses
+  again (mouse clicks in Playwright are not affected).
+- **Changelog:** a release-notes bullet for a fix that came from error
+  reports ends with "Found thanks to your error reports." Plain text, so it
+  reads the same in the app's What's New and on sokki.org/changelog.
 
 ## Measuring
 

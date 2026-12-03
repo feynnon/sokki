@@ -45,6 +45,11 @@ fn naming() -> std::sync::MutexGuard<'static, ()> {
     NAMING.lock().unwrap_or_else(|e| e.into_inner())
 }
 
+/// [`NAMING`], for whatever else rewrites a meeting's note after a naming.
+pub(super) fn naming_lock() -> std::sync::MutexGuard<'static, ()> {
+    naming()
+}
+
 /// Same voice, at least this cosine similarity (the voice-profile threshold).
 const SAME_VOICE: f32 = diarize::VoiceProfiles::DEFAULT_THRESHOLD;
 
@@ -695,6 +700,8 @@ pub fn name_voice(
     let store = store(app);
     let mut embeddings = Vec::new();
     let mut ids: Vec<String> = Vec::new();
+    // Speakers renamed here, for their summaries: (meeting, old name, merged).
+    let mut renamed: Vec<(String, String, bool)> = Vec::new();
     for m in members {
         // A known person given their full name (or another spelling): the
         // person is renamed, in every meeting, not split in two.
@@ -719,7 +726,11 @@ pub fn name_voice(
             continue;
         }
         if m.speaker != to {
+            let merge = store
+                .get(&m.meeting_id)
+                .is_some_and(|r| r.speakers.iter().any(|s| s == to));
             embeddings.extend(rename_in(app, &store, &m.meeting_id, &m.speaker, to)?);
+            renamed.push((m.meeting_id.clone(), m.speaker.clone(), merge));
         } else if let Some(e) = process::load_speakers(&store.audio_dir(&m.meeting_id))
             .into_iter()
             .find(|s| s.name == to)
@@ -761,6 +772,10 @@ pub fn name_voice(
     let mut changed = ids.len() as u32;
     // The renamed notes, in the index (in the background).
     crate::local_index::refresh(app);
+    // Their summaries follow, in the background.
+    for (id, from, merge) in &renamed {
+        super::summary_names::after_rename(app, id, from, to, *merge);
+    }
     for id in &ids {
         changed += name_the_rest(app, &store, id).len() as u32;
         crate::hooks::meeting_event(app, sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED, id);

@@ -24,7 +24,8 @@ export const StarCard: React.FC<{ firstStart: boolean }> = ({ firstStart }) => {
   const [due, setDue] = useState(false);
   const recording = useMeetingStore((s) => s.recording);
   const notices = useNoticeStore((s) => s.toasts.length > 0 || s.panelOpen);
-  const others = useCardStore((s) => s.shown.length > 0);
+  const others = useCardStore((s) => s.shown.some((n) => n !== "star"));
+  const setShown = useCardStore((s) => s.setShown);
 
   const load = useCallback(async () => {
     const r = await commands.getStarAsk();
@@ -44,7 +45,11 @@ export const StarCard: React.FC<{ firstStart: boolean }> = ({ firstStart }) => {
     };
   }, [firstStart, load]);
 
-  if (!due || firstStart || recording || notices || others) return null;
+  const visible = due && !firstStart && !recording && !notices && !others;
+  // Other cards wait while this one is up.
+  useEffect(() => setShown("star", visible), [visible, setShown]);
+
+  if (!visible) return null;
 
   const close = () => {
     setDue(false);

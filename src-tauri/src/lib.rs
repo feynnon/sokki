@@ -39,6 +39,7 @@ mod memory;
 mod milestones;
 mod notes_space;
 mod notices;
+mod optin;
 mod overlay;
 mod paste_tx;
 mod pointer;
@@ -321,6 +322,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     config_watch::start(app_handle);
     meeting::memguard::start(app_handle);
     usage::init(app_handle);
+    optin::init(app_handle);
     voice_data::start_notice_watch(app_handle.clone());
     // The person's hooks (HOOKS.md), after the meeting store exists.
     hooks::start(app_handle);
@@ -1005,6 +1007,14 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::pending_message,
             commands::voice::answer_message,
             commands::voice::voice_data_set_choice,
+            commands::voice::optin_due,
+            commands::voice::optin_shown,
+            commands::voice::optin_answer,
+            commands::voice::optin_setup_due,
+            commands::voice::optin_setup_answer,
+            commands::voice::error_report_offer,
+            commands::voice::send_error_report,
+            commands::voice::crash_report_offer,
             commands::voice::usage_setup_step,
             commands::voice::voice_data_forget,
             commands::voice::voice_data_answer_buyer,

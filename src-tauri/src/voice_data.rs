@@ -7,13 +7,16 @@
 //! (`clips/*.wav` and `manifest.jsonl`), apart from the recordings'
 //! retention. Screen and camera video never go in here.
 //!
-//! Three choices, all off until the user turns them on:
-//! - **Help improve Sokki**: once a day, under a random id, a report of
-//!   how Sokki is used (with setup, features, crashes and speed from
-//!   [`crate::usage`]), problems it hit, how much data of which kind the
-//!   user has, and the Mac's model and macOS version (never the Mac's name
-//!   or serial number, never anyone's words). The counter passes it on to
-//!   PostHog EU for charts, without the user's IP address.
+//! Four choices, all off until the user turns them on. The first two were
+//! one, "Help improve Sokki", until 2026-12-03; whoever had it on has both.
+//! Both go out once a day under a random id, in one report, with the Mac's
+//! model and macOS version (never the Mac's name or serial number, never
+//! anyone's words). The counter passes it on to PostHog EU for charts,
+//! without the user's IP address.
+//! - **Send error reports**: crashes, errors and warnings from Sokki's log,
+//!   and how fast dictations and meetings are ready.
+//! - **Share usage**: how Sokki is used (setup, features, settings, counts
+//!   from [`crate::usage`]) and how much data of which kind the user has.
 //! - **Ask me when there's a buyer**: Sokki reads a message from the counter
 //!   (a plain download) and matches it against the hours kept here; nothing
 //!   leaves the Mac unless the user answers "I'm interested".
@@ -46,14 +49,25 @@ static TYPOS_SENDING: Mutex<()> = Mutex::new(());
 
 /// The counter service, set at build time; `None`: nothing is ever sent.
 pub fn counter_url() -> Option<&'static str> {
+    if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_NO_COUNTER").is_some() {
+        // Test mode: consents can be turned on without reports reaching
+        // the real counter.
+        return None;
+    }
     option_env!("SOKKI_COUNTER_URL").filter(|u| !u.is_empty())
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Config {
-    /// "Help improve Sokki".
+    /// "Share usage" (was "Help improve Sokki", which also held the error
+    /// reports).
     #[serde(default)]
     improve: bool,
+    /// "Send error reports". `None` in a config from before the split:
+    /// read as `improve`, so whoever had "Help improve" on keeps both and
+    /// nothing is turned on for anyone else.
+    #[serde(default)]
+    errors: Option<bool>,
     /// "Share all my recordings" (was "Support Sokki & Open Source", and
     /// before that `donate`).
     #[serde(default, alias = "donate")]
@@ -167,8 +181,10 @@ pub struct BuyerRequest {
 /// What the "Your data" page shows.
 #[derive(Debug, Clone, Default, Serialize, specta::Type)]
 pub struct VoiceDataStats {
-    /// "Help improve Sokki" is on.
+    /// "Share usage" is on (was "Help improve Sokki").
     pub improve: bool,
+    /// "Send error reports" is on.
+    pub errors: bool,
     /// "Share all my recordings" is on.
     pub support: bool,
     /// "Ask me when there's a buyer" is on.
@@ -233,6 +249,9 @@ fn read_config(dir: &Path) -> Config {
             salvage_config(&text)
         }
     };
+    if c.errors.is_none() {
+        c.errors = Some(c.improve);
+    }
     if c.opt_in {
         // Old "sell" or "donate": the counter knew this install. "Donate"
         // carries over as support (alias); "sell" has no successor.
@@ -290,8 +309,10 @@ const PAID_TASKS: bool = false;
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
 #[serde(rename_all = "lowercase")]
 pub enum Choice {
-    /// "Help improve Sokki".
+    /// "Share usage" (was "Help improve Sokki").
     Improve,
+    /// "Send error reports".
+    Errors,
     /// "Share all my recordings".
     Support,
     /// "Ask me when there's a buyer".
@@ -332,22 +353,27 @@ fn log_consent(choice: Choice, from: bool, to: bool, by: ChangedBy) {
 /// install out of the count; what was shared stays until [`forget`].
 pub fn set_choice(app: &AppHandle, choice: Choice, on: bool) -> Result<()> {
     let d = dir(app)?;
-    set_choice_in(&d, choice, on)?;
+    let was = set_choice_in(&d, choice, on)?;
+    crate::optin::choice_changed(app, choice, was, on);
     sync_in_background(app.clone(), true);
     Ok(())
 }
 
-fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
+/// Sets one choice; returns what it was.
+fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<bool> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let mut c = read_config(d);
+    let mut errors = c.errors.unwrap_or(c.improve);
     let slot = match choice {
         Choice::Improve => &mut c.improve,
+        Choice::Errors => &mut errors,
         Choice::Support => &mut c.support,
         Choice::Buyers => &mut c.buyers,
         Choice::Typos => &mut c.typos,
     };
     let was = *slot;
     *slot = on;
+    c.errors = Some(errors);
     log_consent(choice, was, on, ChangedBy::User);
     c.tasks = false;
     if c.install_id.is_empty() {
@@ -359,7 +385,7 @@ fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
         let month_ago = chrono::Utc::now().timestamp_millis() - 30 * 24 * 3600 * 1000;
         c.typos_until = c.typos_until.max(month_ago);
     }
-    if choice == Choice::Improve && on && !was {
+    if matches!(choice, Choice::Improve | Choice::Errors) && on && !was {
         // The first daily report goes out with the next sync.
         c.last_usage = 0;
     }
@@ -367,7 +393,25 @@ fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
         // Sharers get no buyer messages.
         c.buyer = None;
     }
-    write_config(d, &c)
+    write_config(d, &c)?;
+    Ok(was)
+}
+
+/// "Send error reports" or "Share usage" is on.
+pub fn reports_on(app: &AppHandle) -> bool {
+    dir(app)
+        .map(|d| {
+            let c = read_config(&d);
+            c.improve || c.errors.unwrap_or(false)
+        })
+        .unwrap_or(false)
+}
+
+/// "Send error reports" is on.
+pub fn errors_on(app: &AppHandle) -> bool {
+    dir(app)
+        .map(|d| read_config(&d).errors.unwrap_or(false))
+        .unwrap_or(false)
 }
 
 fn normalize_language(code: Option<&str>) -> String {
@@ -554,6 +598,7 @@ fn stats_in(dir: &Path) -> VoiceDataStats {
     let config = read_config(dir);
     let mut s = VoiceDataStats {
         improve: config.improve,
+        errors: config.errors.unwrap_or(false),
         support: config.support,
         buyers: config.buyers,
         shared: config.shared,
@@ -661,7 +706,8 @@ fn update_config(dir: &Path, f: impl FnOnce(&mut Config)) {
 /// Brings the counter up to date, in the background:
 /// - with either choice on: this install's hours per language (and whether
 ///   it supports), at most hourly unless `force`;
-/// - with "Help improve" on: the daily report;
+/// - with "Send error reports" or "Share usage" on: the daily report, with
+///   the parts the user agreed to;
 /// - with "Share my typos" on: the day's typo pairs (`crate::typo_share`);
 /// - with both off: takes this install out of the count, once.
 fn sync_in_background(app: AppHandle, force: bool) {
@@ -700,11 +746,13 @@ fn sync_in_background(app: AppHandle, force: bool) {
                 Err(e) => log::warn!("Your data: counter not reached: {e:#}"),
             }
         }
-        if config.improve && now - config.last_usage >= USAGE_EVERY_S {
+        let errors = config.errors.unwrap_or(false);
+        if (config.improve || errors) && now - config.last_usage >= USAGE_EVERY_S {
             let (body, taken) = usage_report(&app, &d, &config);
             match post(&d, "usage", body) {
                 Ok(()) => {
                     crate::usage::sent(&app, taken);
+                    crate::optin::report_sent(&app);
                     update_config(&d, |c| {
                         c.last_usage = now;
                         c.shared = true;
@@ -1304,13 +1352,15 @@ fn usage_report(
     dir: &Path,
     config: &Config,
 ) -> (serde_json::Value, crate::usage::Taken) {
-    // The first report after turning "Help improve" on covers everything
-    // that happened before; later ones only the time since the last.
+    // The first report after turning a choice on covers everything that
+    // happened before; later ones only the time since the last. Each part
+    // only with its own choice on.
     let since = config.last_usage.max(0);
+    let usage_on = config.improve;
+    let errors_on = config.errors.unwrap_or(false);
     let settings = crate::settings::get_settings(app);
-    let s = stats_in(dir);
-    let (usage, taken) = crate::usage::report(app);
-    let report = serde_json::json!({
+    let (usage, taken) = crate::usage::report(app, usage_on, errors_on);
+    let mut report = serde_json::json!({
         "id": config.install_id,
         "app": {
             // The app's own version (0.2.0), not the crate's (0.10.1, from upstream).
@@ -1320,17 +1370,77 @@ fn usage_report(
             "ui_language": settings.app_language,
         },
         "device": device(),
-        "data": {
+        "consent": { "usage": usage_on, "errors": errors_on },
+        "since": since,
+        "usage": usage,
+    });
+    if usage_on {
+        let s = stats_in(dir);
+        report["data"] = serde_json::json!({
             "clips": s.clips,
             "seconds_by_language": s.seconds_by_language,
             "seconds_by_source": s.seconds_by_source,
-        },
-        "since": since,
-        "activity": activity(app, dir, since),
-        "problems": problems(app, since),
-        "usage": usage,
-    });
+        });
+        report["activity"] = activity(app, dir, since);
+    }
+    if errors_on {
+        report["problems"] = serde_json::json!(problems(app, since));
+    }
+    if let Some(how) = crate::optin::how_turned_on(app) {
+        // Which ask (or Settings) turned it on: only in reports the user
+        // agreed to; a "No" never leaves the Mac.
+        report["optin"] = how;
+    }
     (report, taken)
+}
+
+/// One report of a single error or crash, sent because the user pressed
+/// "Send" on it; for people with "Send error reports" off. A fresh random
+/// id each time, so reports can't be put together; nothing is kept.
+pub fn send_one_report(app: &AppHandle, what: serde_json::Value) {
+    if counter_url().is_none() {
+        log::info!("Your data: no counter in this build; error report not sent");
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let settings = crate::settings::get_settings(&app);
+        let since = chrono::Utc::now().timestamp() - 1800;
+        let id = new_install_id();
+        let pow = proof_of_work(&id, POW_BITS);
+        let body = serde_json::json!({
+            "id": id,
+            "pow": pow,
+            "kind": "error_report",
+            "app": {
+                "version": app.package_info().version.to_string(),
+                "model": settings.selected_model,
+                "language": settings.selected_language,
+            },
+            "device": device(),
+            "error": what,
+            "problems": problems(&app, since),
+        });
+        match post_raw("usage", body) {
+            Ok(()) => log::info!("Your data: one error report sent, as the user asked"),
+            Err(e) => log::warn!("Your data: error report not sent: {e:#}"),
+        }
+    });
+}
+
+/// Sends `body` as it is (it carries its own proof of work).
+fn post_raw(path: &str, body: serde_json::Value) -> Result<()> {
+    let url = counter_url().context("no counter service in this build")?;
+    agent()
+        .post(&format!("{}/{path}", url.trim_end_matches('/')))
+        .send_json(body)
+        .with_context(|| format!("counter /{path}"))?;
+    Ok(())
+}
+
+/// Blanks quoted words and the home folder of a line that goes out.
+pub fn scrub_line(line: &str) -> String {
+    scrub(line, &std::env::var("HOME").unwrap_or_default())
 }
 
 // ----- Messages from Sokki -----
@@ -1723,6 +1833,38 @@ mod tests {
         let c = read_config(d.path());
         assert!(!c.improve && c.support && c.buyers);
         assert_eq!(c.install_id, "ab");
+    }
+
+    /// "Help improve Sokki" split in two (2026-12-03): whoever had it on
+    /// keeps both, nobody else gets anything turned on, and after that
+    /// each switch saves only itself.
+    #[test]
+    fn help_improve_becomes_two_switches() {
+        let on = tempfile::tempdir().unwrap();
+        std::fs::write(
+            on.path().join(CONFIG),
+            r#"{"improve": true, "install_id": "ab"}"#,
+        )
+        .unwrap();
+        let c = read_config(on.path());
+        assert!(c.improve && c.errors == Some(true));
+        // Turning usage off leaves error reports on.
+        set_choice_in(on.path(), Choice::Improve, false).unwrap();
+        let c = read_config(on.path());
+        assert!(!c.improve && c.errors == Some(true));
+
+        let off = tempfile::tempdir().unwrap();
+        std::fs::write(
+            off.path().join(CONFIG),
+            r#"{"improve": false, "support": true}"#,
+        )
+        .unwrap();
+        let c = read_config(off.path());
+        assert!(!c.improve && c.errors == Some(false) && c.support);
+        // Turning error reports on leaves usage off.
+        assert!(!set_choice_in(off.path(), Choice::Errors, true).unwrap());
+        let c = read_config(off.path());
+        assert!(!c.improve && c.errors == Some(true) && c.support);
     }
 
     /// A field a newer or older Sokki wrote in another shape (here a stored

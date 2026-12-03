@@ -259,6 +259,18 @@ const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
       </span>
     );
   }
+  if (s.kind === "done" && record.summary_updating) {
+    // A speaker was named again: the summary follows in the background.
+    return (
+      <span
+        data-summary-updating
+        className="flex items-center gap-2 text-sm text-ink-3"
+      >
+        <Loader2 width={14} height={14} className="animate-spin" />
+        {t("meetings.summaryUpdating")}
+      </span>
+    );
+  }
   if (s.kind === "failed") {
     return (
       <span className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-warning select-text">

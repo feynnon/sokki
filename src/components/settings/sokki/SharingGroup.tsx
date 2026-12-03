@@ -61,6 +61,7 @@ export const SharingGroup: React.FC = () => {
       <SettingsGroup title={t("sokki.settings.sharing")}>
         <DataChoices
           value={{
+            errors: stats.errors,
             improve: stats.improve,
             buyers: stats.buyers,
             support: stats.support,

@@ -27,10 +27,12 @@ Read with `ArtifactData get`, url above, collection `data/launch/docs`.
 
 | Doc | Fields |
 |---|---|
-| `daily` | `updated_at` (UTC), `rows`: one per day (Europe/Berlin) since 2026-11-24: `day`, `pageviews`, `views_hn`, `views_ph`, `views_linkedin`, `views_direct`, `views_other`, `download_clicks`, `github_clicks`, `zip_downloads`, `update_checks`, `apps_estimate`, `app_pings`, `first_starts`, `active_installs`, `new_stars` |
+| `daily` | `updated_at` (UTC), `rows`: one per day (Europe/Berlin) since 2026-11-24: `day`, `pageviews`, `rendered_views`, `views_hn`, `views_ph`, `views_linkedin`, `views_direct`, `views_other`, `download_clicks`, `github_clicks`, `zip_downloads`, `update_checks`, `apps_estimate`, `app_pings`, `first_starts`, `active_installs`, `new_stars` |
 | `retention` | `updated_at`, `rows`: one per start week (Monday): `cohort`, `installs`, `week2_active`, `week2_rate` (0–1), `complete` (false while installs of that week can still reach day 14) |
 | `github` | `updated_at`, `stars`, `forks`, `watchers`, `zip_downloads` (all releases), `update_downloads` (.tar.gz the updater fetches), `releases`, `latest_release` |
 | `models` | `updated_at`, `rows`: one per model file: `file`, `repo`, `downloads` (requests since 24.11.), `last_7_days` |
+| `pages` | `updated_at`, `rows` (last 30 days, per page): `page`, `views`, `rendered` |
+| `transitions` | `updated_at`, `rows` (last 30 days): `from`, `to`, `count` (clicks between sokki.org pages) |
 | `sales` | `updated_at`, `live` (false until Paddle is live), `status`, `purchases`, `revenue_eur` |
 
 ## Definitions
@@ -42,6 +44,11 @@ Read with `ArtifactData get`, url above, collection `data/launch/docs`.
   linkedin; `direct`: no referrer or sokki.org itself (moving between pages),
   no tag; `other`: the rest (search engines, referrer spam). A link tag only
   sits on the first page, so later pages of the same visit count as direct.
+- **Rendered views:** the counting pixel at the end of each page (`/px`,
+  event `web_render`) loaded: browsers that show the page, mostly not bots.
+  Compare with `pageviews` to see how much is bots.
+- **Transitions:** `$pageview` with `from_path` (the sokki.org page the
+  click came from; plain count, no consent needed).
 - **Download clicks:** `download_click` (sokki.org/download).
 - **Zip downloads per day:** the counter's hourly `zip_downloads` (new
   downloads from GitHub's release counts).

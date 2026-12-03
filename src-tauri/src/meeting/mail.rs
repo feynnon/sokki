@@ -219,7 +219,7 @@ fn plan(app: &AppHandle, r: &MeetingRecord, resolve: bool) -> Plan {
             title,
             c.language,
             when(r).as_ref(),
-            attachment.is_some(),
+            attachment.as_ref().map(|a| a.content.as_str()),
         );
         composed = Some(if attachment.is_some() {
             compose::with_transcript_line(c)

@@ -1095,8 +1095,15 @@ pub fn rename_meeting_speaker(
         let md =
             std::fs::read_to_string(path).map_err(|e| format!("Reading the note failed: {e}"))?;
         let renamed = meeting_core::note::rename_speaker_in_markdown(&md, &from, &to);
-        std::fs::write(path, renamed).map_err(|e| format!("Saving the note failed: {e}"))?;
+        sokki_engine::speakers::write_note_keeping_mark(
+            &store.audio_dir(&id),
+            std::path::Path::new(path),
+            &md,
+            &renamed,
+        )
+        .map_err(|e| format!("Saving the note failed: {e}"))?;
     }
+    let merge = record.speakers.iter().any(|s| *s == to);
     let dir = store.audio_dir(&id);
     let mut speakers = meeting::process::load_speakers(&dir);
     let embedding = speakers
@@ -1131,6 +1138,7 @@ pub fn rename_meeting_speaker(
         .map_err(|e| e.to_string())?;
     meeting::emit_changed(&app, &id);
     crate::local_index::refresh(&app);
+    meeting::summary_names::after_rename(&app, &id, &from, &to, merge);
     crate::hooks::meeting_event(
         &app,
         sokki_engine::hooks::event::MEETING_SPEAKERS_NAMED,

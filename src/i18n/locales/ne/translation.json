@@ -1145,6 +1145,7 @@
     "openNote": "नोट खोल्नुहोस्",
     "reprocess": "फेरि प्रशोधन गर्नुहोस्",
     "tryAgain": "फेरि प्रयास गर्नुहोस्",
+    "summaryUpdating": "नयाँ नामसहित सारांश अद्यावधिक हुँदैछ…",
     "delete": "मिटिङ र अडियो मेटाउनुहोस्",
     "deleteBlocked": {
       "recording": "पहिले रेकर्डिङ रोक्नुहोस्",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "तपाईंका रेकर्डिङहरू यही Mac मा रहन्छन्।",
       "onboardingHint": "यसलाई जुनसुकै बेला “तपाईंको डेटा” मा बदल्नुहोस्।",
       "improve": {
-        "title": "Sokki सुधार्न मद्दत गर्नुहोस्",
-        "text": "गल्ती र प्रयोग एउटा अनियमित ID अन्तर्गत साझा गर्नुहोस्।",
-        "link": "के साझा हुन्छ"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "खरिदकर्ता भए मलाई सोध्नुहोस्",
@@ -1662,7 +1663,9 @@
         "data": "तपाईंको डेटा: प्रति भाषा घण्टा, डिक्टेसन वा मिटिङबाट",
         "problems": "समस्या र गति: क्र्यास, डिक्टेसन र मिटिङ कति छिटो तयार हुन्छन्, Sokki को लगका त्रुटि र चेतावनीहरू, उद्धृत पाठ वा फाइल पाथबिना",
         "mac": "तपाईंको Mac: मोडेल, चिप, मेमोरी, डिस्क स्पेस, macOS संस्करण, भाषा र क्षेत्र",
-        "footer": "तपाईंले भनेको कुरा, तपाईंका रेकर्डिङ, तपाईंको नाम वा तपाईंको Mac को नाम कहिल्यै होइन। दिनमा एक पटक अनियमित ID अन्तर्गत पठाइन्छ। जुनसुकै बेला “तपाईंको डेटा” मा बन्द गर्नुहोस्।"
+        "footer": "तपाईंले भनेको कुरा, तपाईंका रेकर्डिङ, तपाईंको नाम वा तपाईंको Mac को नाम कहिल्यै होइन। दिनमा एक पटक अनियमित ID अन्तर्गत पठाइन्छ। जुनसुकै बेला “तपाईंको डेटा” मा बन्द गर्नुहोस्।",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "यो Mac का हरेक रेकर्डिङ र त्यसको ट्रान्सक्रिप्ट जस्ताको तस्तै Sokki मा जान्छ, र त्यसपछिका हरेक नयाँ पनि। Sokki ले तिनलाई Sokki सुधार्न, खुला स्रोत बोली मोडेलका लागि, र साझा गर्न वा बेच्न प्रयोग गर्न सक्छ। बिक्रीको कुनै हिस्सा तपाईंले पाउनुहुन्न।",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "Sokki सँग {{hours}} घण्टा",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "मिटिङ रेकर्ड गर्नुहोस्",
       "meetingLine": "Sokki ले लेख्छ र सारांश बनाउँछ।",
       "cancel": "रद्द गर्नुहोस्",
-      "space": "स्पेस"
+      "space": "स्पेस",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "पछि",
@@ -1807,6 +1817,28 @@
       "delete": "मेटाउनुहोस्",
       "learn": "मेरा शब्दहरू सिक्नुहोस्",
       "learnDescription": "तपाईंले लेख्ने नाम र शब्दहरू तपाईंको शब्दावलीमा जान्छन्। यही Mac को एउटा मोडेलले पहिले हरेक शब्द जाँच्छ।"
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

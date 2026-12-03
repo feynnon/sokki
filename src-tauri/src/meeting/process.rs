@@ -26,6 +26,12 @@ use crate::settings::MeetingSettings;
 /// One meeting processes at a time; others wait their turn.
 static PROCESSING: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
+/// The turn of meeting processing and summaries; other model work that
+/// shouldn't compete with them (a summary following a rename) waits for it.
+pub fn processing_turn() -> std::sync::MutexGuard<'static, ()> {
+    PROCESSING.lock().unwrap_or_else(|e| e.into_inner())
+}
+
 /// A meeting (or a summary) is being processed right now.
 pub fn busy() -> bool {
     matches!(
@@ -319,6 +325,11 @@ fn process(
             }
         })
         .inspect(super::title::write_typed_into_note)?;
+    if out.summary_missing.is_none() {
+        if let Ok(md) = std::fs::read_to_string(&out.note_path) {
+            sokki_engine::speakers::mark_summary(&dir, &md);
+        }
+    }
     if !record.sample {
         crate::milestones::add_meeting(app, id, out.duration_s);
         usage_done(app, id, &settings, out.summary_missing.is_none());
@@ -523,6 +534,11 @@ fn summarize(app: &AppHandle, store: &MeetingStore, id: &str, by_hand: bool) {
     });
     if let Ok(r) = updated {
         super::title::write_typed_into_note(&r);
+        if result.is_ok() {
+            if let Some(md) = r.note_path.and_then(|p| std::fs::read_to_string(p).ok()) {
+                sokki_engine::speakers::mark_summary(&store.audio_dir(id), &md);
+            }
+        }
     }
     crate::local_index::sync_meeting(app, id);
     match result {
@@ -1076,6 +1092,7 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_updating: false,
         }
     }
 

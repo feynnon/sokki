@@ -128,7 +128,9 @@ Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is de
 | Sokki's message | Every 6 hours and when you open Settings: downloads one message, sends nothing | Sokki's counter on Cloudflare |
 | Cloud model | Only if you pick one with your own key: the transcript or dictated text | That provider |
 | Phone link | Off. When on, helps a paired phone find this Mac; end-to-end encrypted | n0's public relays ([iroh](https://www.iroh.computer)) |
-| Help improve Sokki | Off. When on, once a day: usage counts, problems, hours per language, Mac model and macOS version, under a random ID | Sokki's counter |
+| Send error reports | Off. When on, once a day: crashes, errors and how fast Sokki is, Mac model and macOS version, under a random ID | Sokki's counter |
+| Share usage | Off. When on, once a day: usage counts, hours per language, Mac model and macOS version, under a random ID | Sokki's counter |
+| One error report | Only when you press **Send** on an error or crash: that one report, under a new random ID | Sokki's counter |
 | Ask me when there's a buyer | Off. Nothing leaves until you answer a buyer message | Sokki's counter |
 | Share all my recordings | Off. When on, uploads your recordings and their transcripts unchanged, for Sokki to use, share or sell | Sokki's counter |
 

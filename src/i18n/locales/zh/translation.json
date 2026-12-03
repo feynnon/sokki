@@ -1145,6 +1145,7 @@
     "openNote": "打开笔记",
     "reprocess": "重新处理",
     "tryAgain": "重试",
+    "summaryUpdating": "正在用新名字更新摘要…",
     "delete": "删除会议和音频",
     "deleteBlocked": {
       "recording": "请先停止录音",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "您的录音保留在这台 Mac 上。",
       "onboardingHint": "随时可在“您的数据”中更改。",
       "improve": {
-        "title": "帮助改进 Sokki",
-        "text": "以随机 ID 分享错误和使用情况。",
-        "link": "分享哪些内容"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "有买家时问我",
@@ -1662,7 +1663,9 @@
         "data": "您的数据：每种语言的时长，来自听写或会议",
         "problems": "问题和速度：崩溃、听写和会议多快就绪、Sokki 日志中的错误和警告，不含引用的文字或文件路径",
         "mac": "您的 Mac：型号、芯片、内存、磁盘空间、macOS 版本、语言和地区",
-        "footer": "绝不分享您说的话、您的录音、您的姓名或您 Mac 的名称。每天以随机 ID 发送一次。随时可在“您的数据”中关闭。"
+        "footer": "绝不分享您说的话、您的录音、您的姓名或您 Mac 的名称。每天以随机 ID 发送一次。随时可在“您的数据”中关闭。",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "这台 Mac 上的每段录音及其转录都会原样发送给 Sokki，之后的每段新录音也是如此。Sokki 可将其用于改进 Sokki、用于开源语音模型，以及分享或出售。出售所得您不会获得分成。",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "与 Sokki 共度 {{hours}} 小时",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "录制会议",
       "meetingLine": "Sokki 会记录并总结。",
       "cancel": "取消",
-      "space": "空格"
+      "space": "空格",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "稍后",
@@ -1807,6 +1817,28 @@
       "delete": "删除",
       "learn": "学习我的词语",
       "learnDescription": "您写下的名称和术语会加入词汇表。这台 Mac 上的模型会先检查每个词。"
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

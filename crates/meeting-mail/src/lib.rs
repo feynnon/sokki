@@ -17,6 +17,8 @@
 //! - [`compose`]: the mail for a note: its summary, decisions and action
 //!   items as plain text, ending with the note's Sokki line; the transcript
 //!   only as an attached text file ([`compose::transcript_file`]).
+//! - [`copy_link`]: the mail's "copy" buttons, links to sokki.org/copy
+//!   with the text after `#`, which never reaches a server.
 //! - [`apple_mail`] (macOS): sends through the person's Apple Mail with
 //!   AppleScript, and reads "stop" replies.
 //! - [`gmail`]: sends through the person's Gmail (`gmail.send` only).
@@ -26,6 +28,7 @@
 
 pub mod calendar;
 pub mod compose;
+pub mod copy_link;
 pub mod gcal;
 pub mod gmail;
 pub mod html;

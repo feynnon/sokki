@@ -25,6 +25,12 @@ no consent banner.
   The app (`sokki_engine::download_link`) sends language models and URL/mirror
   speech models this way and downloads directly when it fails. Speech models
   fetched with hf-hub (most catalog models) don't pass here.
+- **`web_render`**: `sokki.org/px`, an `<img>` at the end of every page.
+  Browsers that show the page load it, most bots don't: a plain count of the
+  page (from the Referer, path only) and its link tag, fixed id. Compare with
+  `$pageview` to see how much traffic is bots.
+- **`from_path`** on `$pageview`: the sokki.org page a click came from (path
+  only), for page-to-page counts.
 - **`zip_downloads`**: every hour, new zip downloads from GitHub's release
   numbers. The Terminal install (`install.sh`) downloads the zip too.
 

@@ -6,6 +6,9 @@ import { Dialog } from "@/components/ui/Dialog";
 import { Switch } from "@/components/ui/Switch";
 
 export interface DataChoiceValues {
+  /** "Send error reports". */
+  errors: boolean;
+  /** "Share usage" (was "Help improve Sokki"). */
   improve: boolean;
   /** "Ask me when there's a buyer". */
   buyers: boolean;
@@ -19,7 +22,51 @@ type Sheet = "shared" | "support" | "typos";
 
 const TYPO_ITEMS = ["pair", "around", "kind"] as const;
 
-const SHARED_ITEMS = ["usage", "data", "problems", "mac"] as const;
+/** What each report choice sends; the Mac's model goes with both. */
+const SHARED_PARTS = [
+  { heading: "errorsHeading", items: ["problems", "mac"] },
+  { heading: "usageHeading", items: ["usage", "data"] },
+] as const;
+
+/** "What's shared": the two report choices' contents, also opened from the
+ * card that asks (`OptinCard`). */
+export const SharedSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
+  open,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      title={t("sokki.voice.sharedSheet.title")}
+      closeLabel={t("common.close")}
+      onOpenChange={(o) => !o && onClose()}
+    >
+      <div className="flex flex-col gap-3 text-body leading-[1.5]">
+        {SHARED_PARTS.map((part) => (
+          <div key={part.heading} className="flex flex-col gap-1">
+            <h3 className="text-small font-semibold">
+              {t(`sokki.voice.sharedSheet.${part.heading}`)}
+            </h3>
+            <ul className="flex flex-col gap-1.5 list-disc ps-5">
+              {part.items.map((k) => (
+                <li key={k}>{t(`sokki.voice.sharedSheet.${k}`)}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <p className="text-small leading-[1.45] text-ink-2">
+          {t("sokki.voice.sharedSheet.footer")}
+        </p>
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" onClick={onClose}>
+            {t("sokki.voice.ok")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};
 
 /** "What's shared" and "What this means", opened from the choices' links. */
 const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
@@ -36,24 +83,7 @@ const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
   );
   return (
     <>
-      <Dialog
-        open={sheet === "shared"}
-        title={t("sokki.voice.sharedSheet.title")}
-        closeLabel={t("common.close")}
-        onOpenChange={(open) => !open && onClose()}
-      >
-        <div className="flex flex-col gap-3 text-body leading-[1.5]">
-          <ul className="flex flex-col gap-1.5 list-disc ps-5">
-            {SHARED_ITEMS.map((k) => (
-              <li key={k}>{t(`sokki.voice.sharedSheet.${k}`)}</li>
-            ))}
-          </ul>
-          <p className="text-small leading-[1.45] text-ink-2">
-            {t("sokki.voice.sharedSheet.footer")}
-          </p>
-          {ok}
-        </div>
-      </Dialog>
+      <SharedSheet open={sheet === "shared"} onClose={onClose} />
       <Dialog
         open={sheet === "support"}
         title={t("sokki.voice.support.title")}
@@ -104,6 +134,7 @@ export const DataChoices: React.FC<{
   const { t } = useTranslation();
   const [sheet, setSheet] = useState<Sheet | null>(null);
   const all: { key: keyof DataChoiceValues; sheet?: Sheet }[] = [
+    { key: "errors", sheet: "shared" },
     { key: "improve", sheet: "shared" },
     { key: "buyers" },
     { key: "support", sheet: "support" },

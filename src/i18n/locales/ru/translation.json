@@ -1145,6 +1145,7 @@
     "openNote": "Открыть заметку",
     "reprocess": "Обработать заново",
     "tryAgain": "Повторить",
+    "summaryUpdating": "Обновляю сводку с новым именем…",
     "delete": "Удалить встречу и аудио",
     "deleteBlocked": {
       "recording": "Сначала остановите запись",
@@ -1643,9 +1644,9 @@
       "onboardingIntro": "Ваши записи остаются на этом Mac.",
       "onboardingHint": "Это можно изменить в любой момент в разделе «Ваши данные».",
       "improve": {
-        "title": "Помочь улучшить Sokki",
-        "text": "Делиться ошибками и данными об использовании под случайным ID.",
-        "link": "Что передаётся"
+        "title": "Share usage",
+        "text": "Which features you use and how much, under a random ID.",
+        "link": "What's shared"
       },
       "buyers": {
         "title": "Спросить меня, когда найдётся покупатель",
@@ -1662,7 +1663,9 @@
         "data": "Ваши данные: часы по языкам, из диктовок или встреч",
         "problems": "Проблемы и скорость: сбои, как быстро готовы диктовки и встречи, ошибки и предупреждения из журнала Sokki, без цитируемого текста и путей к файлам",
         "mac": "Ваш Mac: модель, чип, память, место на диске, версия macOS, язык и регион",
-        "footer": "Никогда — то, что вы сказали, ваши записи, ваше имя или имя вашего Mac. Отправляется раз в день под случайным ID. Отключить можно в любой момент в разделе «Ваши данные»."
+        "footer": "Никогда — то, что вы сказали, ваши записи, ваше имя или имя вашего Mac. Отправляется раз в день под случайным ID. Отключить можно в любой момент в разделе «Ваши данные».",
+        "errorsHeading": "Error reports",
+        "usageHeading": "Usage"
       },
       "supportSheet": {
         "text": "Каждая запись на этом Mac и её расшифровка передаются в Sokki без изменений, как и каждая новая. Sokki может использовать их для улучшения Sokki, для моделей речи с открытым кодом, а также делиться ими или продавать их. Доли от продажи вы не получаете.",
@@ -1708,7 +1711,12 @@
         "kind": "The kind of slip, the language and your keyboard layout",
         "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
       },
-      "typosShared": "Typos shared so far: {{count}}."
+      "typosShared": "Typos shared so far: {{count}}.",
+      "errors": {
+        "title": "Send error reports",
+        "text": "Crashes, errors and how fast Sokki is, under a random ID.",
+        "link": "What's shared"
+      }
     },
     "milestone": {
       "title": "{{hours}} ч с Sokki",
@@ -1779,7 +1787,9 @@
       "meetingTitle": "Запишите встречу",
       "meetingLine": "Sokki запишет её и подведёт итоги.",
       "cancel": "Отмена",
-      "space": "Пробел"
+      "space": "Пробел",
+      "shareErrors": "You send error reports under a random ID. No recordings.",
+      "shareUsage": "You share usage under a random ID. No recordings."
     },
     "message": {
       "later": "Позже",
@@ -1807,6 +1817,28 @@
       "delete": "Удалить",
       "learn": "Запоминать мои слова",
       "learnDescription": "Имена и термины, которые вы пишете, попадают в ваш словарь. Модель на этом Mac сначала проверяет каждое слово."
+    },
+    "optin": {
+      "title": "Help make Sokki better?",
+      "body": "Share metadata about your usage and errors under a random ID. Never your recordings.",
+      "link": "What's shared",
+      "yes": "Yes, share",
+      "no": "No",
+      "close": "Close"
+    },
+    "errorReport": {
+      "ask": "Send this error to Sokki?",
+      "text": "Only this one report: the error, Sokki's version, your Mac's model and macOS. Never what you said.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "sent": "Sent. Thank you!"
+    },
+    "crash": {
+      "title": "Sokki quit unexpectedly",
+      "body": "Send the crash report to Sokki? Only this one report: where in Sokki it happened, Sokki's version, your Mac's model and macOS.",
+      "send": "Send",
+      "dontSend": "Don't send",
+      "close": "Close"
     }
   },
   "speakers": {

@@ -215,7 +215,9 @@ case "dump":
     }
 case "value":
     guard let e = find(pid, label) else { fail("not found: \(label)") }
-    print((attr(e, kAXValueAttribute) as? String) ?? "")
+    // A text field's text, or a checkbox's or switch's 0/1.
+    let v = attr(e, kAXValueAttribute)
+    if let text = v as? String { print(text) } else if let n = v as? NSNumber { print(n.intValue) } else { print("") }
 default:
     fail("unknown command \(cmd)")
 }

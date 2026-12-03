@@ -92,7 +92,7 @@ jq '.settings.onboarding_completed = true
 
 # A made-up journal: names typed twice, a typo twice, code, a fixed dictation.
 J="$DATA/typing_log"
-rm -rf "$J"; mkdir -p "$J"; rm -f "$DATA/hear_tested.txt"
+rm -rf "$J"; mkdir -p "$J"; rm -f "$DATA/hear_tested-2.txt"
 NOW=$(($(date +%s) * 1000))
 # typed: the whole text was typed key by key.
 line() { jq -cn --arg t "$1" --argjson w "$NOW" '{t:"entry",opened:$w,written:$w,app:"com.example.chat",hint:"",prefill:"",text:$t,typed:[[0,($t|length)]]}'; }
@@ -144,7 +144,7 @@ check "a typo is not learned" '! learned Freiatg'
 check "code is not learned" '! learned useEffect'
 check "pasted names are not learned" '! learned Kelvaro && ! learned Mendtz'
 check "a fixed dictation is learned as a pair" 'echo "$S" | jq -e ".vocabulary_heard_as[] | select(.heard == \"Fassel\" and .word == \"Vercel\" and .source == \"correction\")" >/dev/null'
-check "Wörterbuch words get the hear test once" 'grep -qx zylotrix "$DATA/hear_tested.txt" && grep -qx brennqvist "$DATA/hear_tested.txt"'
+check "Wörterbuch words get the hear test once" 'grep -qx zylotrix "$DATA/hear_tested-2.txt" && grep -qx brennqvist "$DATA/hear_tested-2.txt"'
 echo "     Wörterbuch pairs: $(echo "$S" | jq -c '[.vocabulary_heard_as[] | select(.source == "dictionary")]')"
 check "the language model is gone" '! pgrep -f "^$TESTAPP/Contents/Resources/resources/llm/llama-server" >/dev/null'
 
@@ -169,7 +169,7 @@ tail -c +"$FROM" "$LOG" | grep -E "Word learning" | grep -v "Loaded settings" ||
 S="$(jq -c '.settings' "$DATA/settings_store.json")"
 check "with a CLI the run goes on" '! tail -c +"$FROM" "$LOG" | grep -q "Word learning stopped"'
 check "with a CLI typed words wait" 'tail -c +"$FROM" "$LOG" | grep -q "typed words wait for a model on this Mac"'
-check "with a CLI a new Wörterbuch word gets the hear test" 'grep -qx quellmatik "$DATA/hear_tested.txt"'
+check "with a CLI a new Wörterbuch word gets the hear test" 'grep -qx quellmatik "$DATA/hear_tested-2.txt"'
 check "a tested word is not tested again" 'tail -c +"$FROM" "$LOG" | grep -q "candidates, 1 Wörterbuch words heard"'
 check "with a CLI the run is saved" '[[ $(echo "$S" | jq .learn_words_last_run) -gt 0 ]]'
 

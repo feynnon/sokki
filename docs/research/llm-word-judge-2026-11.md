@@ -167,6 +167,13 @@ Log check of 0.2.100 on Robin's Mac (3 Dec): word learning had stopped every
 not be judged; so the hear test never ran. Fixed (c3f1b292a): typed words wait,
 the rest of the run counts and is saved; tested in the test app with
 `claude_cli`.
+0.2.103 on Robin's Mac (3 Dec): the run went through, 40 Wörterbuch words
+hear-tested, 26 pairs kept. Most were forms the English voice made up for
+German words, some of them real words (a game's name, a short name). Removed
+from his settings; fixed (74c842db7): a Wörterbuch pair needs both voices to
+hear the same wrong form (journal names keep the old rule). 0.2.100–0.2.102
+had noted 98 words as tested without saving their pairs; the tested list
+moved to `hear_tested-2.txt`, so every Mac tests them once more.
 
 ## Decisions (measured)
 

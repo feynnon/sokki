@@ -15,7 +15,7 @@
 //!    real speech.
 //! 4. Wörterbuch words (typed in, or added by the word judge, `word_judge.rs`)
 //!    get the same hear test once, up to 40 a run; the tested ones are listed
-//!    in `hear_tested.txt` next to `typing_log`.
+//!    in `hear_tested-2.txt` next to `typing_log`.
 //!
 //! Results go to `vocabulary_learned` / `vocabulary_heard_as` (Vocabulary
 //! page). Removed ones go to `vocabulary_rejected` and never come back.
@@ -63,7 +63,9 @@ const HEAR: &[(&str, &str)] = &[
 const HEAR_PER_RUN: usize = 40;
 /// The Wörterbuch words already hear-tested, one match key per line, next to
 /// `typing_log` (no settings field: it only grows and nobody edits it).
-const HEAR_TESTED_FILE: &str = "hear_tested.txt";
+/// "-2": 0.2.100–0.2.102 noted words as tested before saving their pairs, and with a CLI
+/// model the run then stopped, so those words are tested again once.
+const HEAR_TESTED_FILE: &str = "hear_tested-2.txt";
 
 fn read_tested(path: &std::path::Path) -> std::collections::HashSet<String> {
     std::fs::read_to_string(path)
@@ -281,9 +283,12 @@ fn run(app: &AppHandle) -> Result<Outcome> {
             log::info!("Word learning: paused for a recording; the rest waits for the next run");
             break;
         }
-        match hear_test(app, w, &langs) {
-            Ok(heard) => {
-                for h in heard {
+        match hear_voices(app, w, &langs) {
+            Ok(per_voice) => {
+                // Only a form every voice hears: on Robin's Wörterbuch (3 Dec, 0.2.103) the
+                // English voice made up forms for German words ("Anna Blenn" for "enablen",
+                // "Gta" for "Gtag"), 26 pairs from 40 words, some of them real words.
+                for h in agreed(&per_voice) {
                     if !rejected.contains(&h.to_lowercase()) {
                         pairs.push(HeardAs {
                             heard: h,
@@ -496,12 +501,34 @@ fn slot(transcript: &str, sentence: &str) -> Vec<String> {
 
 /// Says `word` with each voice and returns the heard forms worth fixing.
 fn hear_test(app: &AppHandle, word: &str, langs: &[String]) -> Result<Vec<String>> {
+    let mut heard_forms: Vec<String> = Vec::new();
+    for h in hear_voices(app, word, langs)?.into_iter().flatten() {
+        if !heard_forms.iter().any(|x| key(x) == key(&h)) {
+            heard_forms.push(h);
+        }
+    }
+    Ok(heard_forms)
+}
+
+/// The form worth fixing that every voice heard, if they agree.
+fn agreed(per_voice: &[Option<String>]) -> Option<String> {
+    let first = per_voice.first()?.as_ref()?;
+    per_voice
+        .iter()
+        .all(|h| h.as_ref().is_some_and(|h| key(h) == key(first)))
+        .then(|| first.clone())
+}
+
+/// Says `word` with each voice in [`HEAR`]: per voice, the heard form worth fixing, or
+/// None when it was heard right, as normal words, or not at all.
+fn hear_voices(app: &AppHandle, word: &str, langs: &[String]) -> Result<Vec<Option<String>>> {
     let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
     // Learning runs after 5 idle minutes, when the speech model has usually
     // been unloaded: load it (transcribe waits for the load).
     tm.initiate_model_load(false);
-    let mut heard_forms = Vec::new();
+    let mut per_voice = Vec::new();
     for (i, (voice, sentence)) in HEAR.iter().enumerate() {
+        per_voice.push(None);
         let wav = std::env::temp_dir().join(format!("sokki-hear-{}-{i}.wav", std::process::id()));
         let status = std::process::Command::new("/usr/bin/say")
             .arg("-v")
@@ -530,16 +557,23 @@ fn hear_test(app: &AppHandle, word: &str, langs: &[String]) -> Result<Vec<String
         if heard.iter().all(|w| known(w, langs)) {
             continue;
         }
-        if !heard_forms.iter().any(|h: &String| key(h) == key(&joined)) {
-            heard_forms.push(joined);
-        }
+        per_voice[i] = Some(joined);
     }
-    Ok(heard_forms)
+    Ok(per_voice)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_dictionary_pair_needs_every_voice() {
+        let f = |s: &str| Some(s.to_string());
+        assert_eq!(agreed(&[f("Evto"), f("evto")]), f("Evto"));
+        assert_eq!(agreed(&[f("Brauchz"), f("Brachts")]), None);
+        assert_eq!(agreed(&[f("Gta"), None]), None);
+        assert_eq!(agreed(&[None, None]), None);
+    }
 
     #[test]
     fn the_word_slot_of_a_hear_test() {

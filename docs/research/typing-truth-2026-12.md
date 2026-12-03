@@ -82,29 +82,36 @@ Own words plus "irgend" forms would have stopped 30 of the model's 80 wrong lett
   by key in the journal (last 60 days, at most hourly); those typed 3+ times that no dictionary
   or common word explains and with no common word one slip away are never changed.
 
-## Users' data (proposal)
+## Users' data: "Share my typos" (built 3 Dec, Robin: "Auch das Sharing von Daten von allen Nutzern")
 
-How others do it:
-- **Gboard** keeps typing on the phone and learns there (federated learning). Only model updates
-  leave the phone, with secure aggregation and differential privacy, while charging on Wi-Fi.
-  It is on by default and can be switched off.
-- **SwiftKey** asks first. With consent it sends occasional typing "snippets" to a Microsoft
-  improvement service, not linked to the account.
-- Google has also learned out-of-vocabulary words federated (arXiv 1903.10635).
+How others do it: Gboard keeps typing on the phone and learns there (federated learning; only
+model updates leave, with secure aggregation and differential privacy, while charging on Wi-Fi;
+on by default, can be switched off). SwiftKey asks first and then sends occasional typing
+"snippets" to a Microsoft improvement service, not linked to the account. Google also learned
+out-of-vocabulary words federated (arXiv 1903.10635).
 
-For Sokki:
-- What a rule search needs is the slip, not the text: (typed, meant) word pairs, the kind of
-  slip, the language, the keyboard layout, and the word before and after.
-- A user's own language model (Claude Code, Codex, a cloud model; the built-in Gemma judges too
-  badly, `llm-word-judge-2026-11.md`) can write the truth on their Mac. Only pairs whose meant
-  word is a dictionary word would leave, so names and private words never do.
-- Consent: a switch, like "Help improve Sokki". Its wording goes to Robin word for word before
-  shipping.
-- A paragraph of context would help rules more, but it is message text: only behind a second,
-  explicit switch, if at all.
+What Sokki does (`src-tauri/src/typo_share.rs`, switch "Share my typos" in Settings › Sharing,
+off until the user turns it on; `counter/` `POST /typos`):
 
-Sources: support.google.com/gboard/answer/12373137, arxiv.org/abs/2306.14793,
-arxiv.org/pdf/1903.10635, support.microsoft.com/en-us/topic/d737059d-8810-448e-b376-9af56171a37d.
+- No new language-model pass: the pairs already exist on every Mac. The word judge's typos (the
+  user's own model fixed them; Claude Code, Codex or a cloud model, since the built-in Gemma
+  judges too badly, `llm-word-judge-2026-11.md`), and autocorrect's list: fixes kept, fixes
+  undone (the model was wrong), fixes known but not made (M10).
+- Once a day, at most 1,000 pairs, under the install's random id with its proof of work: typed,
+  meant, kind of slip, source, language, keyboard layout, and the word before (judge pairs).
+- A pair leaves only if the meant word is one the Mac's spell checker knows and not one of the
+  user's own words (Wörterbuch, glossary, learned), so names and private terms stay. The word
+  before leaves only as a lower-case dictionary word. Never a sentence. The counter refuses
+  anything else (letters only, 40 characters, a fixed list of kinds and sources; tests
+  `counter/test/typos.test.mjs`).
+- Turned on, the last 30 days go out with the next sync. "Delete what was shared" deletes them
+  at the counter (D1 `typos`).
+
+Tests: `typo_share` unit tests (kinds, the filter, the word before); `scripts/test-typo-share.sh`
+end to end (a test app against a local counter, made-up pairs: three may leave, a name, an own
+word and a capitalised word before may not); the live counter took a made-up pair and refused a
+sentence (3 Dec). Consent wording: `sokki.voice.typos*` in `src/i18n/locales/*/translation.json`
+(de and en written for this, es, fr, it, nl, pt translated; the other locales show English).
 
 ## Weekly
 

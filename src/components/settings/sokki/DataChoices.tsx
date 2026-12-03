@@ -11,9 +11,13 @@ export interface DataChoiceValues {
   buyers: boolean;
   /** "Share all my recordings". */
   support: boolean;
+  /** "Share my typos" (Settings only). */
+  typos?: boolean;
 }
 
-type Sheet = "shared" | "support";
+type Sheet = "shared" | "support" | "typos";
+
+const TYPO_ITEMS = ["pair", "around", "kind"] as const;
 
 const SHARED_ITEMS = ["usage", "data", "problems", "mac"] as const;
 
@@ -64,6 +68,24 @@ const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
           {ok}
         </div>
       </Dialog>
+      <Dialog
+        open={sheet === "typos"}
+        title={t("sokki.voice.typos.title")}
+        closeLabel={t("common.close")}
+        onOpenChange={(open) => !open && onClose()}
+      >
+        <div className="flex flex-col gap-3 text-body leading-[1.5]">
+          <ul className="flex flex-col gap-1.5 list-disc ps-5">
+            {TYPO_ITEMS.map((k) => (
+              <li key={k}>{t(`sokki.voice.typosSheet.${k}`)}</li>
+            ))}
+          </ul>
+          <p className="text-small leading-[1.45] text-ink-2">
+            {t("sokki.voice.typosSheet.footer")}
+          </p>
+          {ok}
+        </div>
+      </Dialog>
     </>
   );
 };
@@ -85,9 +107,12 @@ export const DataChoices: React.FC<{
     { key: "improve", sheet: "shared" },
     { key: "buyers" },
     { key: "support", sheet: "support" },
+    { key: "typos", sheet: "typos" },
   ];
   const rows =
-    variant === "switch" ? all : all.filter((r) => r.key !== "support");
+    variant === "switch"
+      ? all.filter((r) => r.key !== "typos" || value.typos !== undefined)
+      : all.filter((r) => r.key !== "support" && r.key !== "typos");
   const set = (key: keyof DataChoiceValues, on: boolean) => onChange(key, on);
   const sheetLink = (key: keyof DataChoiceValues, to?: Sheet) =>
     to && (
@@ -109,7 +134,7 @@ export const DataChoices: React.FC<{
     <>
       <div className="flex flex-col">
         {rows.map((r) => {
-          const on = value[r.key];
+          const on = value[r.key] ?? false;
           const labelId = `data-choice-${r.key}`;
           const text = (
             <span className="block">

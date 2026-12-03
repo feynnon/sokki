@@ -43,7 +43,7 @@ pub(crate) fn front_app_name() -> Option<String> {
 /// The letter keys of the layout in use (`input::keyboard_letter_rows`), read on the main thread
 /// as TIS requires; None when the main thread doesn't answer within 200 ms.
 #[cfg(target_os = "macos")]
-fn keyboard_rows(app: &AppHandle) -> Option<[String; 3]> {
+pub(crate) fn keyboard_rows(app: &AppHandle) -> Option<[String; 3]> {
     let (tx, rx) = std::sync::mpsc::channel();
     app.run_on_main_thread(move || {
         let _ = tx.send(crate::input::keyboard_letter_rows());

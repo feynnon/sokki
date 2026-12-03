@@ -83,6 +83,11 @@ pub struct Judged {
     /// where the word was typed: "mac" or "phone"
     #[serde(default = "mac")]
     pub from: String,
+    /// the word before it in its paragraph, for "Share my typos" (`typo_share`, which only
+    /// sends it when it is a lower-case dictionary word)
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    #[specta(skip)]
+    pub before: String,
 }
 
 fn mac() -> String {
@@ -501,6 +506,7 @@ fn judge(app: &AppHandle, batch: Vec<Waiting>) {
                 action: a,
                 undone: false,
                 from: w.from.clone(),
+                before: crate::typo_share::word_before(&w.context),
             },
         );
     }

@@ -1696,7 +1696,19 @@
       "delete": "Supprimer",
       "cancel": "Annuler",
       "failed": "Impossible de joindre Sokki. Réessayez plus tard.",
-      "donated": "Partagé jusqu’ici : {{duration}}."
+      "donated": "Partagé jusqu’ici : {{duration}}.",
+      "typos": {
+        "title": "Partager mes fautes de frappe",
+        "text": "Les mots mal tapés et le mot voulu. Jamais une phrase.",
+        "link": "Ce qui est partagé"
+      },
+      "typosSheet": {
+        "pair": "Un mot tel que vous l'avez mal tapé et le mot voulu, comme « nciht » → « nicht », et si Sokki l'a corrigé, si vous avez annulé la correction ou s'il est resté tel quel",
+        "around": "Le mot précédent, seulement s'il s'agit d'un mot courant en minuscules",
+        "kind": "Le type de faute, la langue et la disposition de votre clavier",
+        "footer": "Jamais une phrase, ni un mot absent du dictionnaire ou présent dans votre vocabulaire, donc aucun nom. Envoyé une fois par jour sous un identifiant aléatoire. Désactivez-le à tout moment ; « Supprimer ce qui a été partagé » les supprime aussi."
+      },
+      "typosShared": "Fautes partagées jusqu'ici : {{count}}."
     },
     "milestone": {
       "title": "{{hours}} heures avec Sokki",

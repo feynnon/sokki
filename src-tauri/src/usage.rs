@@ -27,6 +27,17 @@ const MAX_TIMINGS: usize = 300;
 
 static LOCK: Mutex<()> = Mutex::new(());
 static CRASH_PATH: OnceLock<PathBuf> = OnceLock::new();
+/// The version of the running app, for the panic hook: a crash is often
+/// reported by the next start, which after an update is a newer version.
+static CRASH_VERSION: OnceLock<String> = OnceLock::new();
+/// The commit this binary was built from (`build.rs`), so a crash's place
+/// can be looked up in the right source.
+const BUILD_SHA: &str = match option_env!("SOKKI_BUILD_SHA") {
+    Some(sha) => sha,
+    None => "",
+};
+/// A test app (`scripts/test-dictation.sh`), not a release.
+const TEST_BUILD: bool = option_env!("SOKKI_DEV_BUILD").is_some();
 
 /// Something used, counted per report.
 #[derive(Clone, Copy, Debug)]
@@ -210,11 +221,12 @@ fn once(s: &mut State, key: &str, event: &str, props: serde_json::Map<String, se
 
 /// At start: the first start, updates since the last start, the crash hook.
 pub fn init(app: &AppHandle) {
+    let version = app.package_info().version.to_string();
+    let _ = CRASH_VERSION.set(version.clone());
     if let Some(dir) = crate::portable::app_data_dir(app).ok() {
         let _ = CRASH_PATH.set(dir.join(CRASH_FILE));
         install_panic_hook();
     }
-    let version = app.package_info().version.to_string();
     let onboarded = crate::settings::get_settings(app).onboarding_completed;
     with_state(app, |s| {
         if s.version.is_empty() {
@@ -341,17 +353,28 @@ fn crash_place(file: &str, line: u32) -> String {
     format!("{file}:{line}")
 }
 
+/// One line of the crash file: when, where, and which build it was.
+fn crash_line(place: String, main_thread: bool) -> serde_json::Value {
+    serde_json::json!({
+        "at": now(),
+        "place": place,
+        "thread": main_thread,
+        "version": CRASH_VERSION.get().map(String::as_str).unwrap_or(""),
+        "build": BUILD_SHA,
+        "test_build": TEST_BUILD,
+    })
+}
+
 fn install_panic_hook() {
     let previous = std::panic::take_hook();
     std::panic::set_hook(Box::new(move |info| {
         // No lock and no app handle here: a panic can happen while either
         // is held. One appended line.
         if let (Some(path), Some(loc)) = (CRASH_PATH.get(), info.location()) {
-            let line = serde_json::json!({
-                "at": now(),
-                "place": crash_place(loc.file(), loc.line()),
-                "thread": std::thread::current().name().is_some_and(|n| n == "main"),
-            });
+            let line = crash_line(
+                crash_place(loc.file(), loc.line()),
+                std::thread::current().name().is_some_and(|n| n == "main"),
+            );
             if let Ok(mut f) = std::fs::OpenOptions::new()
                 .create(true)
                 .append(true)
@@ -377,7 +400,18 @@ fn collect_crashes(s: &mut State, version: &str) {
                 props.insert("kind".into(), "panic".into());
                 props.insert("place".into(), v["place"].clone());
                 props.insert("main_thread".into(), v["thread"].clone());
-                props.insert("version".into(), version.into());
+                // The crashed build's version; lines from before 3 Dec 2026
+                // carry none, and then the reporting version stands in.
+                let crashed = v["version"].as_str().filter(|c| !c.is_empty());
+                props.insert("version".into(), crashed.unwrap_or(version).into());
+                if crashed.is_some_and(|c| c != version) {
+                    props.insert("reported_by".into(), version.into());
+                }
+                for key in ["build", "test_build"] {
+                    if !v[key].is_null() {
+                        props.insert(key.into(), v[key].clone());
+                    }
+                }
                 s.events.push(Event {
                     event: "crash".into(),
                     at: v["at"].as_i64().unwrap_or_else(now),
@@ -602,5 +636,36 @@ mod tests {
             Default::default(),
         );
         assert_eq!(s.events.len(), 1);
+    }
+
+    /// A crash is reported by the next start, often a newer version after an
+    /// update. Until 3 Dec 2026 the report carried that newer version, so a
+    /// place like `src/settings.rs:1720` matched no line in its tagged source.
+    #[test]
+    fn crashes_carry_the_crashed_build_not_the_reporting_one() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join(CRASH_FILE);
+        CRASH_PATH.set(path.clone()).unwrap();
+        let _ = CRASH_VERSION.set("0.2.107".into());
+        let new = crash_line("src/settings.rs:1720".into(), false);
+        let old = r#"{"at":5,"place":"src/settings.rs:1548","thread":false}"#;
+        std::fs::write(&path, format!("{new}\n{old}\n")).unwrap();
+
+        let mut s = State::default();
+        collect_crashes(&mut s, "0.2.111");
+        let panics: Vec<_> = s
+            .events
+            .iter()
+            .filter(|e| e.props["kind"] == "panic")
+            .collect();
+        assert_eq!(panics.len(), 2);
+        assert_eq!(panics[0].props["version"], "0.2.107");
+        assert_eq!(panics[0].props["reported_by"], "0.2.111");
+        assert_eq!(panics[0].props["build"], BUILD_SHA);
+        assert_eq!(panics[0].props["test_build"], TEST_BUILD);
+        // An old line without a version keeps the reporting one.
+        assert_eq!(panics[1].props["version"], "0.2.111");
+        assert!(!panics[1].props.contains_key("reported_by"));
+        assert!(!path.exists(), "the crash file is emptied");
     }
 }

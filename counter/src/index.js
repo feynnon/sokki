@@ -15,6 +15,9 @@
 //                   audio into R2 (FILES), or Workers KV (AUDIO) without it
 //   POST /interest  {"id", "pow", "notice": 1700000000, "language": "de", "hours": 12}
 //   POST /tasks     {"id", "pow", "on": true, "languages": ["de"]}  "tell me about paid tasks"
+//   POST /typos     {"id", "pow", "pairs": [{"typed", "meant", "kind", "source", "lang",
+//                   "layout", "before", "after"}]}  "Share my typos": slips with the word
+//                   meant and the words around them, never a sentence (at most 200 a call)
 //   POST /leave     {"id", "pow"}   out of the count (both choices off)
 //   POST /forget    {"id", "pow"}   everything stored under the id, audio included,
 //                   and the install's events at PostHog -> {"ok", "pending"}:
@@ -174,7 +177,7 @@ async function forget(req, env, ctx) {
       `INSERT INTO forget_sweep (id, received, touched) VALUES (?1, ?2, ?2)
        ON CONFLICT(id) DO UPDATE SET touched = ?2`,
     ).bind(body.id, t),
-    ...["installs", "usage", "interest", "donations", "tasks"].map((tb) =>
+    ...["installs", "usage", "interest", "donations", "tasks", "typos"].map((tb) =>
       env.DB.prepare(`DELETE FROM ${tb} WHERE id = ?1`).bind(body.id),
     ),
     env.DB.prepare(
@@ -642,6 +645,63 @@ async function tasks(req, env) {
   return json({ ok: true });
 }
 
+// "Share my typos": word pairs (typed -> meant) for finding autocorrect rules, with the
+// word before and after. The app only sends pairs whose meant word and neighbours are
+// dictionary words (no names); this checks the shape again and stores one row per pair.
+// letters, at most two words (a slip across a space): never a phrase
+const TYPO_WORD = /^[\p{L}][\p{L}'’-]*( [\p{L}][\p{L}'’-]*)?$/u;
+const TYPO_NEIGHBOUR = /^([\p{L}][\p{L}'’-]{0,29})?$/u;
+const TYPO_KINDS = new Set([
+  "swap", "missing", "extra", "wrong", "space", "case", "umlaut", "several", "same",
+]);
+const TYPO_SOURCES = new Set(["judge", "fixed", "undone", "missed"]);
+const TYPO_LAYOUT = /^[a-z]{0,16}$/;
+const MAX_TYPOS = 200;
+
+export function cleanTypos(raw) {
+  if (!Array.isArray(raw) || raw.length === 0 || raw.length > MAX_TYPOS) return null;
+  const out = [];
+  for (const p of raw) {
+    if (!p || typeof p !== "object") return null;
+    const { typed, meant, kind, source, lang, layout = "", before = "", after = "" } = p;
+    if (
+      typeof typed !== "string" || typed.length > 40 || !TYPO_WORD.test(typed) ||
+      typeof meant !== "string" || meant.length > 40 || !TYPO_WORD.test(meant) ||
+      !TYPO_KINDS.has(kind) || !TYPO_SOURCES.has(source) ||
+      typeof lang !== "string" || !LANG.test(lang) ||
+      typeof layout !== "string" || !TYPO_LAYOUT.test(layout) ||
+      typeof before !== "string" || !TYPO_NEIGHBOUR.test(before) ||
+      typeof after !== "string" || !TYPO_NEIGHBOUR.test(after)
+    ) {
+      return null;
+    }
+    out.push({ typed, meant, kind, source, lang, layout, before, after });
+  }
+  return out;
+}
+
+async function typos(req, env) {
+  if (Number(req.headers.get("Content-Length") || 0) > 64 * 1024) {
+    return json({ error: "too big" }, 413);
+  }
+  const { body, error } = await authorised(req, env);
+  if (error) return error;
+  const pairs = cleanTypos(body.pairs);
+  if (!pairs) return json({ error: "bad pairs" }, 400);
+  const t = now();
+  const day = utcDay(t);
+  await env.DB.batch(
+    pairs.map((p) =>
+      env.DB.prepare(
+        `INSERT INTO typos (id, day, typed, meant, kind, source, lang, layout, before, after, n, received)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11)
+         ON CONFLICT(id, day, typed, meant, source, before, after) DO UPDATE SET n = n + 1, received = ?11`,
+      ).bind(body.id, day, p.typed, p.meant, p.kind, p.source, p.lang, p.layout, p.before, p.after, t),
+    ),
+  );
+  return json({ ok: true, stored: pairs.length });
+}
+
 function base64Bytes(s) {
   try {
     const bin = atob(s);
@@ -868,6 +928,7 @@ const ROUTES = {
   "/donate": donate,
   "/interest": interest,
   "/tasks": tasks,
+  "/typos": typos,
   "/leave": leave,
   "/forget": forget,
 };

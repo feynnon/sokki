@@ -37,6 +37,10 @@ export const SharingGroup: React.FC = () => {
   }, [sharing, load]);
 
   if (!stats) return null;
+  const typosShared =
+    stats.typos && stats.typos_sent > 0
+      ? t("sokki.voice.typosShared", { count: stats.typos_sent })
+      : null;
   // Shown while sharing, once anything was shared.
   const shared =
     stats.support && stats.donated_clips > 0
@@ -60,6 +64,7 @@ export const SharingGroup: React.FC = () => {
             improve: stats.improve,
             buyers: stats.buyers,
             support: stats.support,
+            typos: stats.typos,
           }}
           onChange={(key, on) => {
             // Shown at once; saved in the background.
@@ -68,9 +73,9 @@ export const SharingGroup: React.FC = () => {
           }}
           variant="switch"
         />
-        {(shared || people) && (
+        {(shared || people || typosShared) && (
           <p className="px-4 py-3 text-[12.5px] leading-[18px] text-ink-3">
-            {[people, shared].filter(Boolean).join(" ")}
+            {[people, shared, typosShared].filter(Boolean).join(" ")}
           </p>
         )}
       </SettingsGroup>

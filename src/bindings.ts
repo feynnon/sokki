@@ -4394,7 +4394,11 @@ export type Choice =
 /**
  * "Ask me when there's a buyer".
  */
-"buyers"
+"buyers" | 
+/**
+ * "Share my typos" (`crate::typo_share`).
+ */
+"typos"
 /**
  * What the "Your data" page shows.
  */
@@ -4423,7 +4427,15 @@ buyer: BuyerRequest | null;
 /**
  * Recordings uploaded so far, and their length.
  */
-donated_clips: number; donated_seconds: number }
+donated_clips: number; donated_seconds: number; 
+/**
+ * "Share my typos" is on.
+ */
+typos: boolean; 
+/**
+ * Typo pairs sent so far.
+ */
+typos_sent: number}
 /**
  * Someone wants data in a language; this Mac has `hours` of it.
  */

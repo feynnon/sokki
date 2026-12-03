@@ -35,7 +35,7 @@ leaves it.
 
 | # | Priority | Measure of success |
 |---|---|---|
-| 1 | Launch brings people who stay. Feature pause 4–10 Dec: only first-impression bugs (setup, first dictation, first meeting, R16 meeting summaries), crashes, launch feedback | ≥ 300 `first_start`, ≥ 30 % still active in week 2 (`app_daily`), no open crash pattern, ≥ 150 stars |
+| 1 | Launch brings people who stay. Feature pause 4–10 Dec: start new work only for first-impression bugs (setup, first dictation, first meeting, R16 meeting summaries), crashes, checkout, launch feedback; finished, tested work still ships | ≥ 300 `first_start`, ≥ 30 % still active in week 2 (`app_daily`), no open crash pattern, ≥ 150 stars |
 | 2 | People can pay. Paddle live before launch | checkout live before 8 Dec 09:00; ≥ 10 supporter sales; refunds < 5 % |
 | 3 | Psychotherapists: pre-sell, then build. Page live from 14 Dec, Mannheim mail, Capterra, a therapist advisor. First build only after pre-sales: a "practice mode" switch (notes mail off, auto-start off) | 10 conversations, 5 setup pre-sales or commitments (€490), 1 advisor. No 5 by end of January → pick another segment |
 
@@ -108,3 +108,11 @@ allowed when it shows real money.
   Codex is preselected for summaries, with the line that the transcript
   goes to that vendor. Workflows that send tasks out stay unpicked.
   Launch texts therefore say "can run on your Mac", not "runs".
+- 3 Dec 2026, Robin: the feature pause is about what we start, not what
+  we ship. Nothing new and unimportant gets started from 4 to 10 Dec;
+  anything already built and tested goes into the next release.
+- 3 Dec 2026, Robin: launch texts approved with all corrections (no
+  "nothing leaves your Mac", licence MIT plus GPL-3.0 autocorrect, no
+  iPhone promise); workflows get a sentence of their own as Robin's
+  favourite part. Every sokki.org link we post carries a source tag
+  (`?s=hn`, `?s=ph`, `?s=linkedin-<name>`, `?s=mail-<name>`).

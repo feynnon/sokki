@@ -102,3 +102,22 @@ CREATE TABLE IF NOT EXISTS kv_ops (
   n INTEGER NOT NULL,
   PRIMARY KEY (day, kind)
 );
+
+-- "Share my typos": a slip as typed, the word meant, the words around it (dictionary words
+-- only; never a sentence), what decided it (the word judge, a fix kept, a fix undone, a fix
+-- known but not made), the language and keyboard layout. One row per pair and day.
+CREATE TABLE IF NOT EXISTS typos (
+  id TEXT NOT NULL,
+  day TEXT NOT NULL,
+  typed TEXT NOT NULL,
+  meant TEXT NOT NULL,
+  kind TEXT NOT NULL,      -- swap, missing, extra, wrong, space, case, umlaut, several, same
+  source TEXT NOT NULL,    -- judge, fixed, undone, missed
+  lang TEXT NOT NULL,
+  layout TEXT NOT NULL,    -- qwertz, qwerty, … ("" unknown)
+  before TEXT NOT NULL,    -- "" when not a plain dictionary word
+  after TEXT NOT NULL,
+  n INTEGER NOT NULL,
+  received INTEGER NOT NULL,
+  PRIMARY KEY (id, day, typed, meant, source, before, after)
+);

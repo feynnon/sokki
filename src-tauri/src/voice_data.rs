@@ -41,6 +41,8 @@ const MIN_SECONDS: f64 = 1.0;
 const SAMPLE_RATE: f64 = 16_000.0;
 
 static LOCK: Mutex<()> = Mutex::new(());
+/// One typo send at a time: two syncs at once (start, a switch) would send the same pairs twice.
+static TYPOS_SENDING: Mutex<()> = Mutex::new(());
 
 /// The counter service, set at build time; `None`: nothing is ever sent.
 pub fn counter_url() -> Option<&'static str> {
@@ -102,6 +104,18 @@ struct Config {
     /// budget); none before this.
     #[serde(default)]
     uploads_paused_until: i64,
+    /// "Share my typos" (`crate::typo_share`).
+    #[serde(default)]
+    typos: bool,
+    /// ms since 1970: pairs up to here were sent (or looked at and kept here).
+    #[serde(default)]
+    typos_until: i64,
+    /// Unix seconds of the last typo send.
+    #[serde(default)]
+    last_typos: i64,
+    /// How many pairs went to the counter so far.
+    #[serde(default)]
+    typos_sent: u32,
 }
 
 /// Looks for a new message from Sokki this often.
@@ -113,6 +127,9 @@ const REPORT_EVERY_S: i64 = 3600;
 
 /// "Help improve Sokki" reports once a day.
 const USAGE_EVERY_S: i64 = 24 * 3600;
+
+/// "Share my typos" sends once a day.
+const TYPOS_EVERY_S: i64 = 24 * 3600;
 
 /// A buyer message is shown only if at least this much of the user's own
 /// data in that language fits.
@@ -172,6 +189,10 @@ pub struct VoiceDataStats {
     /// Recordings uploaded so far, and their length.
     pub donated_clips: u32,
     pub donated_seconds: f64,
+    /// "Share my typos" is on.
+    pub typos: bool,
+    /// Typo pairs sent so far.
+    pub typos_sent: u32,
 }
 
 /// The total over all counted installs, from the counter service.
@@ -275,6 +296,8 @@ pub enum Choice {
     Support,
     /// "Ask me when there's a buyer".
     Buyers,
+    /// "Share my typos" (`crate::typo_share`).
+    Typos,
 }
 
 /// Who changed a choice, for the log.
@@ -321,6 +344,7 @@ fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
         Choice::Improve => &mut c.improve,
         Choice::Support => &mut c.support,
         Choice::Buyers => &mut c.buyers,
+        Choice::Typos => &mut c.typos,
     };
     let was = *slot;
     *slot = on;
@@ -328,6 +352,12 @@ fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
     c.tasks = false;
     if c.install_id.is_empty() {
         c.install_id = new_install_id();
+    }
+    if choice == Choice::Typos && on && !was {
+        // pairs from the last 30 days go out with the next sync
+        c.last_typos = 0;
+        let month_ago = chrono::Utc::now().timestamp_millis() - 30 * 24 * 3600 * 1000;
+        c.typos_until = c.typos_until.max(month_ago);
     }
     if choice == Choice::Improve && on && !was {
         // The first daily report goes out with the next sync.
@@ -527,6 +557,8 @@ fn stats_in(dir: &Path) -> VoiceDataStats {
         support: config.support,
         buyers: config.buyers,
         shared: config.shared,
+        typos: config.typos,
+        typos_sent: config.typos_sent,
         buyer: if config.support || !config.buyers {
             None
         } else {
@@ -630,6 +662,7 @@ fn update_config(dir: &Path, f: impl FnOnce(&mut Config)) {
 /// - with either choice on: this install's hours per language (and whether
 ///   it supports), at most hourly unless `force`;
 /// - with "Help improve" on: the daily report;
+/// - with "Share my typos" on: the day's typo pairs (`crate::typo_share`);
 /// - with both off: takes this install out of the count, once.
 fn sync_in_background(app: AppHandle, force: bool) {
     if counter_url().is_none() {
@@ -700,6 +733,40 @@ fn sync_in_background(app: AppHandle, force: bool) {
                 Err(e) => log::warn!("Your data: paid tasks tick not sent: {e:#}"),
             }
         }
+        let typos_guard = TYPOS_SENDING.try_lock().ok();
+        // read again under the guard: another sync may just have sent
+        let config = if typos_guard.is_some() {
+            read_config(&d)
+        } else {
+            config
+        };
+        if typos_guard.is_some() && config.typos && now - config.last_typos >= TYPOS_EVERY_S {
+            let data = d
+                .parent()
+                .map(Path::to_path_buf)
+                .unwrap_or_else(|| d.clone());
+            match crate::typo_share::send(
+                &app,
+                &data,
+                &d,
+                config.typos_until,
+                &post,
+                &config.install_id,
+            ) {
+                Ok((until, n)) => {
+                    log::info!("Your data: {n} typo pairs shared");
+                    update_config(&d, |c| {
+                        c.typos_until = until;
+                        c.last_typos = now;
+                        c.typos_sent = c.typos_sent.saturating_add(n as u32);
+                        if n > 0 {
+                            c.shared = true;
+                        }
+                    })
+                }
+                Err(e) => log::warn!("Your data: typos not sent: {e:#}"),
+            }
+        }
         if config.support && now >= config.uploads_paused_until {
             donate_pending(&d);
         }
@@ -751,6 +818,8 @@ pub fn forget(app: &AppHandle) -> Result<bool> {
         // Otherwise the new id would upload everything again.
         c.support = false;
         c.uploads_paused_until = 0;
+        // typo pairs sent before are gone too; "Share my typos" goes on with the new id
+        c.typos_sent = 0;
     });
     // The counter deleted the uploads too.
     let _ = std::fs::remove_file(d.join(DONATED));

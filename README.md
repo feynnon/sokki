@@ -21,7 +21,7 @@
 
 **Why Sokki exists.** Superwhisper puts Parakeet, a free open model, behind its $8.49-a-month Pro plan, though it runs on your own Mac. Local models should cost nothing. So I built Sokki: dictation, meeting notes and autocorrect in one app, free and open source for good. – Robin
 
-**Sokki at a glance.** Free, no paid tier. MIT. macOS 14.2+ on Apple silicon. No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
+**Sokki at a glance.** Free, no paid tier. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon. No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
 
 ## How it differs
 
@@ -35,7 +35,7 @@ Hold a key, talk, let go. The text lands at your cursor, in any app. The built-i
 
 ## Typos, fixed.
 
-Sokki fixes typos as you type, in the apps macOS leaves alone: Chrome, Slack, Notion, Claude. Backspace undoes a fix. Off until you turn it on.
+Sokki fixes typos as you type, in the apps macOS leaves alone: Chrome, Slack, Notion, Claude. Backspace undoes a fix. On by default; one switch in Settings turns it off.
 
 ## Asks before it records.
 
@@ -156,4 +156,4 @@ Sokki is a fork of **[Handy](https://github.com/cjpais/Handy)** by CJ Pais. Hand
 ## License
 
 - **Mac app and shared code** (everything outside `mobile/`): [MIT](LICENSE) © 2025 CJ Pais, © 2026 Robin Dehde.
-- **Android app** (`mobile/`): [GPL-3.0](mobile/LICENSE), because its keyboard is built on [HeliBoard](https://github.com/HeliBorg/HeliBoard). The shared Rust crates it uses (`crates/`) stay MIT.
+- **Android app** (`mobile/`): [GPL-3.0](mobile/LICENSE), because its keyboard is built on [HeliBoard](https://github.com/HeliBorg/HeliBoard). The shared Rust crates it uses (`crates/`) stay MIT, except the autocorrect (`crates/sokki-autocorrect`), which is GPL-3.0-only.

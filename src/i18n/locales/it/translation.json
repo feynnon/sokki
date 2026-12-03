@@ -1696,7 +1696,19 @@
       "delete": "Elimina",
       "cancel": "Annulla",
       "failed": "Impossibile raggiungere Sokki. Riprova più tardi.",
-      "donated": "Condiviso finora: {{duration}}."
+      "donated": "Condiviso finora: {{duration}}.",
+      "typos": {
+        "title": "Condividi i miei errori di battitura",
+        "text": "Le parole digitate male e la parola che intendevi. Mai una frase.",
+        "link": "Cosa viene condiviso"
+      },
+      "typosSheet": {
+        "pair": "Una parola come l'hai digitata male e quella che intendevi, come «nciht» → «nicht», e se Sokki l'ha corretta, hai annullato la correzione o è rimasta così",
+        "around": "La parola precedente, solo se è una parola comune in minuscolo",
+        "kind": "Il tipo di errore, la lingua e il layout della tastiera",
+        "footer": "Mai una frase, né una parola che non sia nel dizionario o che sia nel tuo vocabolario, quindi nessun nome. Inviati una volta al giorno con un ID casuale. Disattiva quando vuoi; «Elimina ciò che è stato condiviso» elimina anche questi."
+      },
+      "typosShared": "Errori condivisi finora: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} ore con Sokki",

@@ -1696,7 +1696,19 @@
       "delete": "Verwijderen",
       "cancel": "Annuleren",
       "failed": "Sokki is niet bereikbaar. Probeer het later opnieuw.",
-      "donated": "Tot nu toe gedeeld: {{duration}}."
+      "donated": "Tot nu toe gedeeld: {{duration}}.",
+      "typos": {
+        "title": "Mijn typfouten delen",
+        "text": "Verkeerd getypte woorden en het bedoelde woord. Nooit een zin.",
+        "link": "Wat er gedeeld wordt"
+      },
+      "typosSheet": {
+        "pair": "Een woord zoals je het verkeerd typte en het bedoelde woord, zoals ‘nciht’ → ‘nicht’, en of Sokki het verbeterde, je de verbetering ongedaan maakte of het bleef staan",
+        "around": "Het woord ervoor, alleen als het een gewoon woord in kleine letters is",
+        "kind": "Het soort fout, de taal en je toetsenbordindeling",
+        "footer": "Nooit een zin, en nooit een woord dat niet in het woordenboek staat of in je woordenlijst staat, dus geen namen. Eén keer per dag verstuurd onder een willekeurige ID. Zet het uit wanneer je wilt; ‘Gedeelde gegevens verwijderen’ verwijdert ze ook."
+      },
+      "typosShared": "Gedeelde typfouten tot nu toe: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} uur met Sokki",

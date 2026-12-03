@@ -1696,7 +1696,19 @@
       "delete": "Eliminar",
       "cancel": "Cancelar",
       "failed": "No se pudo conectar con Sokki. Inténtalo más tarde.",
-      "donated": "Compartido hasta ahora: {{duration}}."
+      "donated": "Compartido hasta ahora: {{duration}}.",
+      "typos": {
+        "title": "Compartir mis errores de escritura",
+        "text": "Palabras que escribiste mal y la palabra que querías. Nunca una frase.",
+        "link": "Qué se comparte"
+      },
+      "typosSheet": {
+        "pair": "Una palabra tal como la escribiste mal y la que querías, como «nciht» → «nicht», y si Sokki la corrigió, deshiciste la corrección o se quedó así",
+        "around": "La palabra anterior, solo si es una palabra común en minúsculas",
+        "kind": "El tipo de error, el idioma y la distribución de tu teclado",
+        "footer": "Nunca una frase, ni una palabra que no esté en el diccionario o esté en tu vocabulario, así que ningún nombre. Se envía una vez al día con un ID aleatorio. Desactívalo cuando quieras; «Eliminar lo compartido» también los elimina."
+      },
+      "typosShared": "Errores compartidos hasta ahora: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} horas con Sokki",

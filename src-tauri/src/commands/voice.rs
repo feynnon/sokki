@@ -12,7 +12,8 @@ pub fn voice_data_stats(app: AppHandle) -> Result<VoiceDataStats, String> {
 }
 
 /// The user's own switch for one choice on "Your data" ("Help improve
-/// Sokki", "Share all my recordings", "Ask me when there's a buyer"). There
+/// Sokki", "Share all my recordings", "Ask me when there's a buyer", "Share my
+/// typos"). There
 /// is no command that sets all three: only the switch the user touched
 /// changes.
 #[tauri::command]

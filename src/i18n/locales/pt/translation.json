@@ -1696,7 +1696,19 @@
       "delete": "Excluir",
       "cancel": "Cancelar",
       "failed": "Não foi possível conectar ao Sokki. Tente novamente mais tarde.",
-      "donated": "Compartilhado até agora: {{duration}}."
+      "donated": "Compartilhado até agora: {{duration}}.",
+      "typos": {
+        "title": "Partilhar os meus erros de digitação",
+        "text": "Palavras que digitaste mal e a palavra que querias. Nunca uma frase.",
+        "link": "O que é partilhado"
+      },
+      "typosSheet": {
+        "pair": "Uma palavra tal como a digitaste mal e a que querias, como «nciht» → «nicht», e se o Sokki a corrigiu, desfizeste a correção ou ficou assim",
+        "around": "A palavra anterior, só se for uma palavra comum em minúsculas",
+        "kind": "O tipo de erro, o idioma e o esquema do teclado",
+        "footer": "Nunca uma frase, nem uma palavra que não esteja no dicionário ou que esteja no teu vocabulário, por isso nenhum nome. Enviado uma vez por dia com um ID aleatório. Desliga quando quiseres; «Apagar o que foi partilhado» também os apaga."
+      },
+      "typosShared": "Erros partilhados até agora: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} horas com o Sokki",

@@ -1696,7 +1696,19 @@
       "delete": "Löschen",
       "cancel": "Abbrechen",
       "failed": "Sokki ist gerade nicht erreichbar. Versuch es später noch einmal.",
-      "donated": "Bisher geteilt: {{duration}}."
+      "donated": "Bisher geteilt: {{duration}}.",
+      "typos": {
+        "title": "Meine Tippfehler teilen",
+        "text": "Vertippte Wörter und das Wort, das du meintest. Nie ein Satz.",
+        "link": "Was geteilt wird"
+      },
+      "typosSheet": {
+        "pair": "Ein Wort, wie du es vertippt hast, und das gemeinte Wort, etwa „nciht“ → „nicht“, und ob Sokki es korrigiert hat, du die Korrektur zurückgenommen hast oder es stehen blieb",
+        "around": "Das Wort davor, nur wenn es ein gewöhnliches, kleingeschriebenes Wort ist",
+        "kind": "Die Art des Vertippers, die Sprache und dein Tastaturlayout",
+        "footer": "Nie ein Satz, und nur Wörter, die im normalen Wörterbuch stehen und nicht in deinem Sokki-Wörterbuch, also keine Namen. Einmal am Tag unter einer zufälligen ID. Jederzeit abschaltbar; „Geteiltes löschen“ löscht sie mit."
+      },
+      "typosShared": "Bisher geteilte Tippfehler: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} Stunden mit Sokki",

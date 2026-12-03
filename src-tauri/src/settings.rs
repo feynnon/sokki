@@ -4,8 +4,9 @@ use serde::{Deserialize, Deserializer, Serialize};
 use specta::Type;
 use std::collections::HashMap;
 use std::fmt;
-use tauri::AppHandle;
-use tauri_plugin_store::StoreExt;
+use std::sync::{Arc, Mutex};
+use tauri::{AppHandle, Runtime};
+use tauri_plugin_store::{Store, StoreExt};
 
 pub const APPLE_INTELLIGENCE_PROVIDER_ID: &str = "apple_intelligence";
 pub const APPLE_INTELLIGENCE_DEFAULT_MODEL_ID: &str = "Apple Intelligence";
@@ -1746,16 +1747,41 @@ impl AppSettings {
 /// Startup entry point. Same load-or-create/salvage/migrate behavior as
 /// `get_settings`; kept as a named alias for call-site clarity, plus a
 /// one-time debug dump of the loaded settings.
-pub fn load_or_create_app_settings(app: &AppHandle) -> AppSettings {
+pub fn load_or_create_app_settings<R: Runtime>(app: &AppHandle<R>) -> AppSettings {
     let settings = get_settings(app);
     debug!("Loaded settings: {:?}", settings);
     settings
 }
 
-pub fn get_settings(app: &AppHandle) -> AppSettings {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
+/// The settings last read or written, for when the store can't be reached.
+static LAST_GOOD: Mutex<Option<AppSettings>> = Mutex::new(None);
+
+fn remember_last_good(settings: &AppSettings) {
+    if let Ok(mut last) = LAST_GOOD.lock() {
+        *last = Some(settings.clone());
+    }
+}
+
+/// The settings store, or `None` when it can't be reached. That happens
+/// while the app quits: Tauri's `cleanup_before_exit` empties the resource
+/// table, and a background thread that reads settings a moment later gets
+/// `BadResourceId`. Until 3 Dec 2026 that was an `expect` that panicked on
+/// every quit and update restart (the daily `src/settings.rs` crash reports).
+fn settings_store<R: Runtime>(app: &AppHandle<R>) -> Option<Arc<Store<R>>> {
+    match app.store(crate::portable::store_path(SETTINGS_STORE_PATH)) {
+        Ok(store) => Some(store),
+        Err(e) => {
+            warn!("Settings store unavailable ({e}); using the last known settings");
+            None
+        }
+    }
+}
+
+pub fn get_settings<R: Runtime>(app: &AppHandle<R>) -> AppSettings {
+    let Some(store) = settings_store(app) else {
+        let last = LAST_GOOD.lock().ok().and_then(|last| last.clone());
+        return last.unwrap_or_else(get_default_settings);
+    };
 
     // Settings reads also persist one-time migrations. Migration helpers are
     // idempotent, so this converges after the first read of an older store.
@@ -1800,6 +1826,7 @@ pub fn get_settings(app: &AppHandle) -> AppSettings {
         store.set("settings", serde_json::to_value(&settings).unwrap());
     }
 
+    remember_last_good(&settings);
     settings
 }
 
@@ -2211,11 +2238,11 @@ pub fn update_checks_effectively_enabled(settings: &AppSettings) -> bool {
     settings.update_checks_enabled && !update_checks_forced_disabled()
 }
 
-pub fn write_settings(app: &AppHandle, settings: AppSettings) {
-    let store = app
-        .store(crate::portable::store_path(SETTINGS_STORE_PATH))
-        .expect("Failed to initialize store");
-
+pub fn write_settings<R: Runtime>(app: &AppHandle<R>, settings: AppSettings) {
+    remember_last_good(&settings);
+    let Some(store) = settings_store(app) else {
+        return;
+    };
     store.set("settings", serde_json::to_value(&settings).unwrap());
 }
 
@@ -3233,5 +3260,56 @@ mod tests {
         .unwrap();
         assert_eq!(loaded.keep_audio_days, 7);
         assert_eq!(loaded.keep_video_days, 90);
+    }
+
+    /// Quitting empties Tauri's resource table (`cleanup_before_exit`), and a
+    /// background thread (the config watcher, a worker) that reads settings a
+    /// moment later can no longer reach the store. That panicked on every quit
+    /// and update restart until 3 Dec 2026; now it gets the last good settings
+    /// and a write is dropped.
+    #[test]
+    fn settings_survive_the_store_vanishing_at_quit() {
+        use tauri::Manager;
+        let identifier = format!("org.sokki.unit-test.settings-quit-{}", std::process::id());
+        let mut context = tauri::test::mock_context(tauri::test::noop_assets());
+        context.config_mut().identifier = identifier;
+        let app = tauri::test::mock_builder()
+            .plugin(tauri_plugin_store::Builder::default().build())
+            .build(context)
+            .expect("mock app builds");
+        let handle = app.handle().clone();
+        let data_dir = handle
+            .path()
+            .app_data_dir()
+            .expect("mock app has a data dir");
+
+        let mut settings = get_settings(&handle);
+        settings.history_limit = 11;
+        write_settings(&handle, settings);
+        assert_eq!(get_settings(&handle).history_limit, 11);
+
+        // What quitting does while background threads still run.
+        handle.cleanup_before_exit();
+
+        let after =
+            std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| get_settings(&handle)));
+        let after = after.expect("reading settings while quitting must not panic");
+        assert_eq!(
+            after.history_limit, 11,
+            "the last good settings, not defaults"
+        );
+
+        let mut changed = after.clone();
+        changed.history_limit = 12;
+        let wrote = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            write_settings(&handle, changed)
+        }));
+        assert!(
+            wrote.is_ok(),
+            "writing settings while quitting must not panic"
+        );
+
+        drop(app);
+        let _ = std::fs::remove_dir_all(data_dir);
     }
 }

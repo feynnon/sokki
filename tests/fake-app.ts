@@ -413,6 +413,8 @@ function fixtures(s: Scenario) {
       seconds_by_source: s.empty ? {} : { meeting: 98000, dictation: 14000 },
       donated_clips: 0,
       donated_seconds: 0,
+      typos: false,
+      typos_sent: 0,
     },
     totals: {
       seconds: s.empty ? 0 : 31 * 3600 + 900,

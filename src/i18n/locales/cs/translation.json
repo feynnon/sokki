@@ -1696,7 +1696,19 @@
       "delete": "Smazat",
       "cancel": "Zrušit",
       "failed": "Nepodařilo se spojit se Sokki. Zkus to později.",
-      "donated": "Zatím sdíleno: {{duration}}."
+      "donated": "Zatím sdíleno: {{duration}}.",
+      "typos": {
+        "title": "Share my typos",
+        "text": "Words you mistyped and the word you meant. Never a sentence.",
+        "link": "What's shared"
+      },
+      "typosSheet": {
+        "pair": "A word as you mistyped it and the word you meant, such as “nciht” → “nicht”, and whether Sokki fixed it, you undid the fix, or it stayed",
+        "around": "The word before it, only if it's an ordinary word in lower case",
+        "kind": "The kind of slip, the language and your keyboard layout",
+        "footer": "Never a sentence, and never a word that isn't in the dictionary or is in your Vocabulary, so no names. Sent once a day under a random ID. Turn it off any time; “Delete what was shared” deletes them too."
+      },
+      "typosShared": "Typos shared so far: {{count}}."
     },
     "milestone": {
       "title": "{{hours}} h se Sokki",

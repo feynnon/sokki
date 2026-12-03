@@ -1,9 +1,19 @@
 # sokki.org welcomes search engines and AI assistants.
 # Facts for agents: https://sokki.org/llms.txt and https://sokki.org/llms-full.txt
+#
+# Not pages: /download, /github and /sponsor/github count a click and redirect
+# off-site (website-counter/), /kofi was such a link before Paddle, and
+# /cdn-cgi/ is Cloudflare's (the email-protection link). /p/ is the
+# phone-pairing page (also noindex).
 
 User-agent: *
 Allow: /
 Disallow: /p/
+Disallow: /download
+Disallow: /github
+Disallow: /sponsor/github
+Disallow: /kofi
+Disallow: /cdn-cgi/
 
 # AI search and assistants, named so each one knows it is welcome.
 User-agent: GPTBot
@@ -23,5 +33,10 @@ User-agent: MistralAI-User
 User-agent: DuckAssistBot
 Allow: /
 Disallow: /p/
+Disallow: /download
+Disallow: /github
+Disallow: /sponsor/github
+Disallow: /kofi
+Disallow: /cdn-cgi/
 
 Sitemap: https://sokki.org/sitemap.xml

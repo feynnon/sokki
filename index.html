@@ -2,6 +2,10 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="UTF-8" />
+    <!-- The coach profile's frame may not navigate anywhere: a link, a
+         location change or a meta refresh could carry the profile out
+         (src/lib/profileHtml.ts). The app has no other frames. -->
+    <meta http-equiv="Content-Security-Policy" content="frame-src 'none'" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Sokki</title>
   </head>

@@ -1,82 +1,76 @@
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, RefreshCw } from "lucide-react";
 import type { CoachProfilePage } from "@/bindings";
 import { openMeetingAt } from "@/stores/meetingStore";
 import { Button } from "@/components/ui/Button";
-import { parseCite, sanitizeProfile } from "@/lib/profileHtml";
+import {
+  PROFILE_SANDBOX,
+  currentTheme,
+  profileDocument,
+  profileMessage,
+  themeCss,
+} from "@/lib/profileHtml";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 
-/** The theme as the profile's CSS sees it (DEFAULT_PROMPT names these):
- * the app's colours, so light and dark both work. */
-const THEME: React.CSSProperties & Record<string, string> = {
-  "--sk-text": "var(--color-text)",
-  "--sk-muted": "var(--color-ink-2)",
-  "--sk-faint": "var(--color-ink-3)",
-  "--sk-line": "var(--color-line)",
-  "--sk-card": "var(--vb-card)",
-  "--sk-wash": "var(--color-wash)",
-  "--sk-accent": "var(--color-logo-primary)",
-  "--sk-accent-ink": "var(--color-accent-ink)",
-  "--sk-good": "var(--color-moss)",
-  "--sk-warn": "var(--color-warning)",
-  "--sk-bad": "var(--color-error)",
-  // The fragment can't reach out of its box: fixed or huge elements are
-  // clipped to it (outer styles win over the fragment's `:host`).
-  display: "block",
-  position: "relative",
-  contain: "layout paint",
-  isolation: "isolate",
-  overflow: "hidden",
-};
-
-/** Defaults under the fragment's own CSS (which comes after). */
-const BASE = `
-:host { color: var(--sk-text); font-size: 14px; line-height: 1.55; }
-* { box-sizing: border-box; max-width: 100%; }
-h1, h2, h3, h4 { font-weight: 650; line-height: 1.25; margin: 1.4em 0 .5em; }
-h2 { font-size: 18px; } h3 { font-size: 13px; color: var(--sk-muted); }
-p { margin: .5em 0; }
-:is(div, section, article, li) > :first-child { margin-top: 0; }
-svg { display: block; overflow: hidden; }
-a[data-cite] { color: inherit; cursor: pointer; text-decoration: none;
-  border-bottom: 1px solid color-mix(in srgb, var(--sk-accent) 45%, transparent); }
-a[data-cite]:hover, a[data-cite]:focus-visible { outline: none;
-  background: color-mix(in srgb, var(--sk-accent) 12%, transparent); }
-a[data-cite]::after { content: " · " attr(data-label); font-size: 11px;
-  color: var(--sk-accent-ink); white-space: nowrap; }
-[data-unverified] { color: var(--sk-faint); text-decoration: line-through; }
-`;
-
-/** One profile fragment, cleaned, in its own shadow root; citations open
- * the meeting at that time. */
+/** One profile, the model's HTML as it wrote it, in a sandboxed frame
+ * (see `lib/profileHtml.ts`): it may run scripts and load from the web, but
+ * can't reach the app. Citations open the meeting at that time; the frame
+ * grows with its page and follows the app's theme. */
 export const ProfileFragment: React.FC<{ html: string }> = ({ html }) => {
   const { t } = useTranslation();
-  const host = useRef<HTMLDivElement>(null);
+  const frame = useRef<HTMLIFrameElement>(null);
+  const [height, setHeight] = useState(200);
+  const unverifiedTitle = t("coach.profile.unverifiedTitle");
+  // The theme as it is when the page is built; later changes are sent in.
+  const srcDoc = useMemo(
+    () =>
+      profileDocument(html, {
+        theme: currentTheme(),
+        css: themeCss(),
+        unverifiedTitle,
+      }),
+    [html, unverifiedTitle],
+  );
+
   useEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    const root = el.shadowRoot ?? el.attachShadow({ mode: "open" });
-    root.innerHTML = `<style>${BASE}</style><div part="body">${sanitizeProfile(html)}</div>`;
-    for (const u of root.querySelectorAll("[data-unverified]"))
-      u.setAttribute("title", t("coach.profile.unverifiedTitle"));
-    const open = (e: Event) => {
-      const a = (e.target as Element | null)?.closest?.("a[data-cite]");
-      if (!a) return;
-      if (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " ")
-        return;
-      e.preventDefault();
-      const c = parseCite(a.getAttribute("data-cite") ?? "");
-      if (c) openMeetingAt(c.meetingId, c.atMs);
+    const onMessage = (e: MessageEvent) => {
+      const win = frame.current?.contentWindow;
+      if (!win || e.source !== win) return;
+      const m = profileMessage(e.data);
+      if (!m) return;
+      if (m.type === "cite") openMeetingAt(m.meetingId, m.atMs);
+      else setHeight(m.height);
     };
-    root.addEventListener("click", open);
-    root.addEventListener("keydown", open);
-    return () => {
-      root.removeEventListener("click", open);
-      root.removeEventListener("keydown", open);
-    };
-  }, [html, t]);
-  return <div ref={host} style={THEME} data-coach-profile-html />;
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  useEffect(() => {
+    const send = () =>
+      frame.current?.contentWindow?.postMessage(
+        { type: "sokki-theme", theme: currentTheme(), css: themeCss() },
+        "*",
+      );
+    const obs = new MutationObserver(send);
+    obs.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["data-theme"],
+    });
+    return () => obs.disconnect();
+  }, []);
+
+  return (
+    <iframe
+      ref={frame}
+      title={t("coach.profile.heading")}
+      sandbox={PROFILE_SANDBOX}
+      srcDoc={srcDoc}
+      data-coach-profile-html
+      className="block w-full border-0 bg-transparent"
+      style={{ height }}
+    />
+  );
 };
 
 const day = (ms: number, locale: string, weekday = false) =>

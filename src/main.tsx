@@ -1,6 +1,8 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { platform } from "@tauri-apps/plugin-os";
+import { listen } from "@tauri-apps/api/event";
+import type { Theme } from "./bindings";
 import App from "./App";
 import { installCompatShims } from "./lib/compat";
 import "./lib/brand";
@@ -19,6 +21,9 @@ document.documentElement.dataset.platform = platform();
 // the wrong palette, then reconcile with the persisted setting once it loads.
 applyTheme(getStoredTheme());
 syncThemeFromSettings();
+// A theme changed elsewhere (the settings file, `sokki config`, another
+// window) applies here too.
+void listen<Theme>("theme-changed", (event) => applyTheme(event.payload));
 
 // Initialize i18n
 import "./i18n";

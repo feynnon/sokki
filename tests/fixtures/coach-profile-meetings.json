@@ -1,0 +1,275 @@
+[
+ {
+  "id": "meeting-test-1",
+  "title": "Wochenplanung Herbstaktion",
+  "started_ms": 1796160780339,
+  "lines": [
+   [
+    0,
+    "Jonas",
+    false,
+    "Okay, wer kümmert sich diese Woche um die Plakate für die Herbstaktion?"
+   ],
+   [
+    6,
+    "Mara",
+    true,
+    "Mach ich, ich hab ja eh den Kontakt zur Druckerei. Ich schicke die Dateien morgen früh raus."
+   ],
+   [
+    20,
+    "Lena",
+    false,
+    "Ich kann bei der Agentur wegen der Fotos fragen, aber die brauchen meistens eine Woche."
+   ],
+   [
+    31,
+    "Mara",
+    true,
+    "Eine Woche ist zu lang. Ich würde die Bilder aus dem Sommer nehmen, die sind hell und freundlich, und das passt gut zum Herbst, finde ich."
+   ],
+   [
+    52,
+    "Jonas",
+    false,
+    "Die Sommerbilder hatten wir aber schon zweimal. Das fällt den Leuten auf."
+   ],
+   [
+    60,
+    "Mara",
+    true,
+    "Das stimmt nicht, wir hatten sie nur einmal, im Juli. Und die Leute schauen sowieso nicht so genau hin."
+   ],
+   [
+    75,
+    "Lena",
+    false,
+    "Ich fände neue Fotos schon schöner. Vielleicht können wir einen Mittelweg finden?"
+   ],
+   [
+    84,
+    "Mara",
+    true,
+    "Gut, lass uns kurz klären, was wir mit der Aktion eigentlich erreichen wollen. Mehr Leute im Laden oder mehr Umsatz pro Kunde? Davon hängt ab, welche Bilder wir brauchen."
+   ],
+   [
+    110,
+    "Jonas",
+    false,
+    "Mehr Leute im Laden, würde ich sagen. Der Umsatz pro Kunde ist okay."
+   ],
+   [
+    118,
+    "Mara",
+    true,
+    "Dann brauchen wir Bilder, die Menschen zeigen, nicht Produkte. Lena, kannst du die Agentur fragen, ob sie bis Freitag drei Bilder mit Leuten aus der Nachbarschaft schaffen? Wenn nicht, nehmen wir die Sommerbilder."
+   ],
+   [
+    140,
+    "Lena",
+    false,
+    "Ja, das frage ich heute noch."
+   ],
+   [
+    146,
+    "Mara",
+    true,
+    "Danke dir. Was brauchst du von mir dafür? Ich kann dir die Texte bis Mittwoch schicken, dann hast du was zum Zeigen."
+   ],
+   [
+    170,
+    "Jonas",
+    false,
+    "Und das Budget? Letztes Jahr waren wir deutlich drüber."
+   ],
+   [
+    178,
+    "Mara",
+    true,
+    "Ich würde den größten Teil in die Plakate und Fotos stecken und für Anzeigen im Netz dieses Mal nur wenig ausgeben, weil die beim letzten Mal kaum etwas gebracht haben. Lieber sprechen wir die Nachbarschaft direkt an, mit Flyern und einem kleinen Fest vor dem Laden."
+   ],
+   [
+    215,
+    "Jonas",
+    false,
+    "Das Fest war letztes Mal aber ziemlich chaotisch."
+   ],
+   [
+    222,
+    "Mara",
+    true,
+    "Ja, da hast du recht, das war mein Fehler, ich hatte zu spät angefangen. Diesmal mache ich eine Liste mit allem, was wir brauchen, und schicke sie heute Abend herum."
+   ]
+  ]
+ },
+ {
+  "id": "meeting-test-2",
+  "title": "1:1 mit Jonas",
+  "started_ms": 1795987980339,
+  "lines": [
+   [
+    0,
+    "Jonas",
+    false,
+    "Wie läuft es bei dir gerade? Du wirkst ziemlich voll."
+   ],
+   [
+    5,
+    "Mara",
+    true,
+    "Ehrlich gesagt ist es viel. Die Druckerei, die Kundenkarte, das Fest, und dann noch die Inventur. Aber ich krieg das hin, ich mach das ja nicht zum ersten Mal."
+   ],
+   [
+    25,
+    "Jonas",
+    false,
+    "Willst du nicht etwas davon abgeben? Lena hätte Zeit für die Kundenkarte."
+   ],
+   [
+    32,
+    "Mara",
+    true,
+    "Eigentlich ist es schneller, wenn ich es selbst mache. Bis ich das erklärt habe, bin ich schon fertig."
+   ],
+   [
+    44,
+    "Jonas",
+    false,
+    "Kurzfristig vielleicht. Aber dann hängt alles an dir."
+   ],
+   [
+    50,
+    "Mara",
+    true,
+    "Hm, das ist ein guter Punkt. Was müsste Lena wissen, damit sie die Kundenkarte allein machen kann? Ich glaube, im Grunde nur, wer die Karten druckt und wie wir die Stempel zählen."
+   ],
+   [
+    72,
+    "Jonas",
+    false,
+    "Genau. Und du sagst ihr, dass sie entscheiden darf, nicht nur ausführen."
+   ],
+   [
+    80,
+    "Mara",
+    true,
+    "Okay, das probiere ich. Ich setze mich morgen eine halbe Stunde mit ihr hin und gebe ihr die Kundenkarte ganz ab."
+   ],
+   [
+    95,
+    "Jonas",
+    false,
+    "Und wie fandest du die Planung gestern?"
+   ],
+   [
+    100,
+    "Mara",
+    true,
+    "Gut, aber ich war zu schnell mit meiner Meinung zu den Fotos. Ich hätte zuerst fragen sollen, was ihr denkt, bevor ich die Sommerbilder vorschlage."
+   ],
+   [
+    118,
+    "Jonas",
+    false,
+    "Hast du dann ja noch gemacht. Die Frage nach dem Ziel hat geholfen."
+   ],
+   [
+    125,
+    "Mara",
+    true,
+    "Danke, das ist nett. Ich versuche, die Frage nach dem Ziel künftig früher zu stellen, am besten gleich am Anfang."
+   ]
+  ]
+ },
+ {
+  "id": "meeting-test-3",
+  "title": "Abstimmung Inventur",
+  "started_ms": 1795728780339,
+  "lines": [
+   [
+    0,
+    "Lena",
+    false,
+    "Für die Inventur bräuchten wir den Samstag, den ganzen Tag."
+   ],
+   [
+    6,
+    "Mara",
+    true,
+    "Den ganzen Samstag? Das ist doch absurd, das haben wir letztes Jahr in vier Stunden geschafft."
+   ],
+   [
+    14,
+    "Lena",
+    false,
+    "Letztes Jahr hatten wir aber nur die Hälfte der Artikel."
+   ],
+   [
+    20,
+    "Mara",
+    true,
+    "Okay, das wusste ich nicht. Wie viele Artikel sind es jetzt ungefähr?"
+   ],
+   [
+    26,
+    "Lena",
+    false,
+    "Etwa zweitausend, mit dem neuen Regal."
+   ],
+   [
+    31,
+    "Mara",
+    true,
+    "Dann ist ein Tag realistisch, du hast recht. Wer kann alles? Ich kann vormittags, aber nachmittags habe ich einen anderen Termin."
+   ],
+   [
+    45,
+    "Jonas",
+    false,
+    "Ich kann nachmittags."
+   ],
+   [
+    50,
+    "Mara",
+    true,
+    "Super, dann machen wir das so: Lena und ich vormittags, Jonas und Lena nachmittags. Ich bringe Kaffee und Brötchen mit."
+   ],
+   [
+    62,
+    "Lena",
+    false,
+    "Und wer macht die Liste für die Zählung?"
+   ],
+   [
+    66,
+    "Mara",
+    true,
+    "Die mache ich, ich hab die Vorlage vom letzten Jahr noch. Ich schicke sie euch bis Donnerstag, dann könnt ihr noch was ergänzen."
+   ],
+   [
+    80,
+    "Jonas",
+    false,
+    "Klingt gut. Noch was?"
+   ],
+   [
+    84,
+    "Mara",
+    true,
+    "Eine Sache noch: Ich würde gern ausprobieren, ob wir die Plakate dieses Mal auf Recyclingpapier drucken. Das kostet kaum mehr, und es passt zu dem, was wir den Leuten erzählen wollen. Was meint ihr?"
+   ],
+   [
+    100,
+    "Lena",
+    false,
+    "Finde ich gut."
+   ],
+   [
+    104,
+    "Mara",
+    true,
+    "Gut, dann wäre das von meiner Seite alles für heute, danke euch."
+   ]
+  ]
+ }
+]

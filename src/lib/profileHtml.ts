@@ -1,183 +1,337 @@
-import createDOMPurify from "dompurify";
-
 /**
- * The coach's profile is free HTML written by a language model from meeting
- * transcripts (`sokki_engine::profile`). Meeting text is untrusted: anyone
- * in a call can try to steer the model. So the fragment is cleaned twice,
- * in Rust before it is stored (ammonia) and here before it is shown
- * (DOMPurify), and it is shown in a shadow root, without JavaScript:
+ * The coach's profile is HTML written by a language model from meeting
+ * transcripts (`sokki_engine::profile`). Since 2 Dec 2026 the model may lay
+ * it out freely (Robin: "erlaub bitte erstmal alles"): scripts, CDN
+ * libraries, web fonts, a whole document. Nothing is cleaned.
  *
- * - no scripts, event handlers, frames, forms, images, media, `<use>`,
- *   `<foreignObject>` or SVG animation;
- * - no `href`/`src` at all: the only links are `<a data-cite="ID@MM:SS">`,
- *   which the page opens itself (the meeting at that time);
- * - CSS without `url()`, `@import`, `@font-face` or escapes, so nothing is
- *   loaded from anywhere, and without `:host`, so it can't move or grow
- *   its own box over the app.
+ * Two boundaries, both in front of anything the model wrote:
+ *
+ * - The frame: an `<iframe srcdoc>` sandboxed with `allow-scripts` only
+ *   (no `allow-same-origin`, no popups, no forms, no top navigation). Its
+ *   page has an opaque origin and can't reach Sokki's window, Tauri's IPC,
+ *   storage or cookies.
+ * - Nothing leaves the Mac (release manager, 3 Dec 2026): the page's first
+ *   element is a Content-Security-Policy that lets scripts, styles and
+ *   fonts come only from three CDNs and Google Fonts, and allows no
+ *   requests, images, frames or forms to anywhere else. A later policy
+ *   (the model's own `<meta>`) can only narrow it: every policy applies.
+ *   Navigating the frame (a link, `location`, a meta refresh) is checked
+ *   against the app's own `frame-src 'none'` (index.html), so it can't
+ *   carry data out either.
+ *
+ * It talks to the app only through the bridge below, and the app accepts
+ * exactly two messages from that one frame: a citation click and its
+ * height. Tested against an attack page in Chromium, WebKit and the real
+ * app (tests/coach-profile.spec.ts, scripts/night/test-profile-sandbox.sh).
  */
 
-const FORBID_TAGS = [
-  "script",
-  "iframe",
-  "frame",
-  "frameset",
-  "object",
-  "embed",
-  "applet",
-  "form",
-  "input",
-  "button",
-  "textarea",
-  "select",
-  "option",
-  "img",
-  "image",
-  "picture",
-  "source",
-  "video",
-  "audio",
-  "track",
-  "canvas",
-  "link",
-  "meta",
-  "base",
-  "use",
-  "foreignObject",
-  "animate",
-  "animateMotion",
-  "animateTransform",
-  "set",
-  "feImage",
-  "template",
-  "noscript",
-  "math",
-  "portal",
-  "slot",
-  "dialog",
+/** The sandbox: scripts, nothing else. Popups were dropped on 3 Dec 2026:
+ * one opened with data in its URL is a way out. */
+export const PROFILE_SANDBOX = "allow-scripts";
+
+/** Where the page may load from: three CDNs for scripts and styles, Google
+ * Fonts, and nothing to send anything anywhere. */
+export const PROFILE_CSP = [
+  "default-src 'none'",
+  "script-src 'unsafe-inline' 'unsafe-eval' https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com",
+  "style-src 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com",
+  "font-src https://fonts.gstatic.com https://cdn.jsdelivr.net https://cdnjs.cloudflare.com https://unpkg.com data:",
+  "img-src data: blob:",
+  "media-src data: blob:",
+  "connect-src 'none'",
+  "form-action 'none'",
+  "frame-src 'none'",
+  "child-src 'none'",
+  "worker-src 'none'",
+  "object-src 'none'",
+  "manifest-src 'none'",
+  "base-uri 'none'",
+].join("; ");
+
+/** The profile's theme variables (the prompt names them) and the app's
+ * CSS variable each one takes its value from. Colours are resolved to
+ * plain `rgb()` so the page can mix them as it likes. */
+const COLOR_VARS: [string, string][] = [
+  ["--sk-text", "--color-text"],
+  ["--sk-muted", "--color-ink-2"],
+  ["--sk-faint", "--color-ink-3"],
+  ["--sk-line", "--color-line"],
+  ["--sk-line-strong", "--color-line-strong"],
+  ["--sk-card", "--vb-card"],
+  ["--sk-wash", "--color-wash"],
+  ["--sk-bg", "--color-background"],
+  ["--sk-accent", "--color-logo-primary"],
+  ["--sk-accent-ink", "--color-accent-ink"],
+  ["--sk-accent-wash", "--vb-accent-wash"],
+  ["--sk-good", "--color-moss"],
+  ["--sk-good-wash", "--color-moss-wash"],
+  ["--sk-warn", "--color-warning"],
+  ["--sk-warn-wash", "--color-warning-wash"],
+  ["--sk-bad", "--color-error"],
+  ["--sk-bad-wash", "--color-error-wash"],
 ];
 
-const FORBID_ATTR = [
-  "href",
-  "xlink:href",
-  "src",
-  "srcset",
-  "action",
-  "formaction",
-  "background",
-  "poster",
-  "ping",
-  "target",
-  "srcdoc",
-  "usemap",
-  "manifest",
-  "codebase",
-  "is",
-  "autofocus",
-  "tabindex",
-  "contenteditable",
-  "popover",
+/** Fonts, sizes and radii, as the app's `@theme` sets them (App.css). */
+const FIXED_VARS: [string, string][] = [
+  [
+    "--sk-font",
+    'system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", Roboto, "Noto Sans", sans-serif',
+  ],
+  [
+    "--sk-font-display",
+    'ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Segoe UI Variable Display", "Segoe UI", sans-serif',
+  ],
+  ["--sk-size-title", "26px"],
+  ["--sk-size-body", "15px"],
+  ["--sk-size-small", "13px"],
+  ["--sk-size-label", "12px"],
+  ["--sk-size-tag", "11px"],
+  ["--sk-radius-panel", "16px"],
+  ["--sk-radius-card", "12px"],
+  ["--sk-radius-control", "10px"],
+  ["--sk-radius-chip", "6px"],
 ];
 
-function unescapeCss(css: string): string {
-  return css.replace(
-    /\\(?:([0-9a-fA-F]{1,6})\s?|(.))/gs,
-    (_m, hex: string | undefined, ch: string | undefined) => {
-      if (hex) {
-        const c = String.fromCodePoint(parseInt(hex, 16) || 0x20);
-        return c === "\\" ? "" : c;
+/** "dark" or "light", as the app shows now. */
+export function currentTheme(): "dark" | "light" {
+  return document.documentElement.dataset.theme === "light" ? "light" : "dark";
+}
+
+/** The `:root` rule the profile's page gets: the app's colours as they are
+ * now (resolved), its fonts, sizes and radii. */
+export function themeCss(): string {
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  document.body.appendChild(probe);
+  const lines: string[] = [];
+  for (const [name, from] of COLOR_VARS) {
+    probe.style.color = `var(${from})`;
+    const v = getComputedStyle(probe).color;
+    if (v) lines.push(`${name}: ${v};`);
+  }
+  probe.remove();
+  for (const [name, v] of FIXED_VARS) lines.push(`${name}: ${v};`);
+  return `:root { color-scheme: ${currentTheme()}; ${lines.join(" ")} }`;
+}
+
+/** Defaults under the model's own CSS (`:where` keeps them weakest). */
+const BASE = `
+:where(html, body) { margin: 0; padding: 0; background: transparent; }
+:where(body) { color: var(--sk-text); font-family: var(--sk-font);
+  font-size: 14px; line-height: 1.55; -webkit-font-smoothing: antialiased;
+  overflow: hidden; }
+:where(*) { box-sizing: border-box; }
+:where(h1, h2, h3, h4) { font-weight: 650; line-height: 1.25; margin: 1.4em 0 .5em; }
+:where(h2) { font-size: 18px; } :where(h3) { font-size: 13px; color: var(--sk-muted); }
+:where(p) { margin: .5em 0; }
+:where(div, section, article, li, td, body) > :where(:first-child) { margin-top: 0; }
+:where(div, section, article, li, td) > :where(:last-child) { margin-bottom: 0; }
+:where(img, svg, canvas, video) { max-width: 100%; }
+a[data-cite] { color: inherit; cursor: pointer; text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-accent) 45%, transparent); }
+a[data-cite]:hover, a[data-cite]:focus-visible { outline: none;
+  background: color-mix(in srgb, var(--sk-accent) 12%, transparent); }
+a[data-cite][data-label]::after { content: " · " attr(data-label); font-size: 11px;
+  color: var(--sk-accent-ink); white-space: nowrap; }
+[data-unverified] { color: var(--sk-faint); text-decoration: line-through; }
+`;
+
+/** Runs first in the profile's page: sends citation clicks and the height
+ * to the app, takes theme updates from it. It runs in the page's opaque
+ * origin, so it can do nothing the page itself couldn't. */
+function bridge(theme: string, unverifiedTitle: string): string {
+  return `(function () {
+  var P = window.parent, R = document.documentElement;
+  R.setAttribute("data-theme", ${JSON.stringify(theme)});
+  // Link hints that open a connection or a DNS lookup (WebKit resolves a
+  // preconnect's host even under the CSP, KNOWN_ISSUES CO13): taken out as
+  // soon as a script adds one. The lookup may already have started; this
+  // only stops a page from making many.
+  var HINT = /(^|\\s)(preconnect|dns-prefetch|prerender|preload|prefetch|modulepreload)(\\s|$)/i;
+  function dropHint(n) {
+    if (n && n.nodeName === "LINK" && HINT.test(n.getAttribute("rel") || "")) n.remove();
+    if (n && n.querySelectorAll) {
+      var ls = n.querySelectorAll("link[rel]");
+      for (var i = 0; i < ls.length; i++) dropHint(ls[i]);
+    }
+  }
+  // A script that builds a link can't give it such a rel at all: the
+  // lookup starts when the rel is set or the link inserted, before the
+  // observer below can see it. (HTML parsed from a string, e.g. innerHTML,
+  // still gets past; the observer removes it after.)
+  try {
+    var relDesc = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, "rel");
+    Object.defineProperty(HTMLLinkElement.prototype, "rel", {
+      configurable: false,
+      get: function () { return relDesc.get.call(this); },
+      set: function (v) { if (!HINT.test(String(v))) relDesc.set.call(this, v); },
+    });
+    var setAttr = Element.prototype.setAttribute;
+    Object.defineProperty(Element.prototype, "setAttribute", {
+      configurable: false, writable: false,
+      value: function (name, v) {
+        if (this instanceof HTMLLinkElement && String(name).toLowerCase() === "rel" && HINT.test(String(v))) return;
+        return setAttr.call(this, name, v);
+      },
+    });
+    var setAttrNS = Element.prototype.setAttributeNS;
+    Object.defineProperty(Element.prototype, "setAttributeNS", {
+      configurable: false, writable: false,
+      value: function (ns, name, v) {
+        if (this instanceof HTMLLinkElement && String(name).toLowerCase() === "rel" && HINT.test(String(v))) return;
+        return setAttrNS.call(this, ns, name, v);
+      },
+    });
+    var relList = Object.getOwnPropertyDescriptor(HTMLLinkElement.prototype, "relList");
+    Object.defineProperty(HTMLLinkElement.prototype, "relList", {
+      configurable: false,
+      get: function () {
+        var l = relList.get.call(this), add = l.add, replace = l.replace;
+        l.add = function () { for (var i = 0; i < arguments.length; i++) if (HINT.test(arguments[i])) return; return add.apply(l, arguments); };
+        l.replace = function (a, b) { if (HINT.test(b)) return false; return replace.call(l, a, b); };
+        l.toggle = function (t) { if (HINT.test(t)) return false; return DOMTokenList.prototype.toggle.apply(l, arguments); };
+        return l;
+      },
+    });
+  } catch (e) {}
+  try {
+    new MutationObserver(function (ms) {
+      for (var i = 0; i < ms.length; i++) {
+        if (ms[i].type === "attributes") dropHint(ms[i].target);
+        else for (var j = 0; j < ms[i].addedNodes.length; j++) dropHint(ms[i].addedNodes[j]);
       }
-      return ch === "\\" ? "" : (ch ?? "");
-    },
+    }).observe(R, { childList: true, subtree: true, attributes: true, attributeFilter: ["rel"] });
+  } catch (e) {}
+  // WebRTC isn't covered by CSP (its STUN lookups could carry data out):
+  // gone before the model's scripts run.
+  ["RTCPeerConnection", "webkitRTCPeerConnection", "RTCDataChannel", "RTCIceCandidate", "RTCSessionDescription"].forEach(function (k) {
+    try { Object.defineProperty(window, k, { value: undefined, writable: false, configurable: false }); } catch (e) {}
+  });
+  function send(m) { try { P.postMessage(m, "*"); } catch (e) {} }
+  function cite(e) {
+    var t = e.target;
+    // A link the model added goes nowhere: the frame may not navigate
+    // (a blocked navigation would replace the profile with an error page).
+    var l = t && t.closest ? t.closest("a[href]") : null;
+    if (l && !l.hasAttribute("data-cite") && e.type === "click") {
+      var h = l.getAttribute("href") || "";
+      if (h.charAt(0) !== "#") e.preventDefault();
+    }
+    var a = t && t.closest ? t.closest("[data-cite]") : null;
+    if (!a) return;
+    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    e.preventDefault();
+    send({ type: "sokki-cite", cite: String(a.getAttribute("data-cite") || "") });
+  }
+  document.addEventListener("click", cite, true);
+  document.addEventListener("keydown", cite, true);
+  document.addEventListener("submit", function (e) { e.preventDefault(); }, true);
+  var last = -1;
+  function height() {
+    var b = document.body; if (!b) return;
+    var h = Math.ceil(Math.max(b.scrollHeight, b.getBoundingClientRect().height));
+    if (Math.abs(h - last) > 1) { last = h; send({ type: "sokki-height", height: h }); }
+  }
+  function mark() {
+    var cs = document.querySelectorAll("a[data-cite]");
+    for (var i = 0; i < cs.length; i++) {
+      if (!cs[i].hasAttribute("href")) { cs[i].setAttribute("role", "link"); cs[i].setAttribute("tabindex", "0"); }
+    }
+    var us = document.querySelectorAll("[data-unverified]");
+    for (var j = 0; j < us.length; j++) us[j].setAttribute("title", ${JSON.stringify(unverifiedTitle)});
+    height();
+  }
+  window.addEventListener("message", function (e) {
+    if (e.source !== P) return;
+    var d = e.data;
+    if (!d || d.type !== "sokki-theme" || typeof d.css !== "string") return;
+    var s = document.getElementById("sokki-theme");
+    if (s) s.textContent = d.css;
+    R.setAttribute("data-theme", d.theme === "light" ? "light" : "dark");
+    try { window.dispatchEvent(new CustomEvent("sokki-theme", { detail: { theme: d.theme } })); } catch (e2) {}
+    height();
+  });
+  document.addEventListener("DOMContentLoaded", function () {
+    mark();
+    try { new ResizeObserver(height).observe(document.body); } catch (e) {}
+    try { new MutationObserver(mark).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+  });
+  window.addEventListener("load", height);
+  setInterval(height, 1000);
+})();`;
+}
+
+/** What comes first in the page, before anything of the model's: the
+ * policy, then the theme, base styles and bridge. */
+function head(theme: string, css: string, unverifiedTitle: string): string {
+  // "</" can't end the script or style early: the values are ours, but
+  // keep them inert anyway.
+  const safe = (s: string) => s.replace(/<\//g, "<\\/");
+  return (
+    `<meta http-equiv="Content-Security-Policy" content="${PROFILE_CSP}">` +
+    `<meta http-equiv="x-dns-prefetch-control" content="off">` +
+    `<meta charset="utf-8"><meta name="viewport" content="width=device-width">` +
+    `<style id="sokki-theme">${safe(css)}</style>` +
+    `<style id="sokki-base">${BASE}</style>` +
+    `<script>${safe(bridge(theme, unverifiedTitle))}</script>`
   );
 }
 
-/** CSS without anything that loads or runs; "" when something slipped
- * past the rules (as `sokki_engine::profile::clean_css`). */
-export function cleanCss(css: string): string {
-  let s = unescapeCss(css);
-  s = s.replace(/@(import|namespace|charset)[^;{}]*;?/gi, "");
-  s = s.replace(/@font-face\s*\{[^}]*\}?/gi, "");
-  s = s.replace(
-    /\b(url|image-set|-webkit-image-set|image|cross-fade|element|expression|src|paint)\s*\(((?:"[^"]*"|'[^']*'|[^)"'])*)\)?/gi,
-    (m, fn: string, arg: string) =>
-      fn.toLowerCase() === "url" &&
-      arg.trim().replace(/^["']/, "").startsWith("#")
-        ? m
-        : "none",
+/** The page the frame shows: ours first, then the model's HTML (a
+ * fragment or a whole document) as it wrote it. Ours goes before the
+ * model's `<html>` and `<head>`: the parser opens the head for it, and the
+ * model's tags join that same head and root, so nothing of the model's can
+ * run or load before the policy. */
+export function profileDocument(
+  html: string,
+  opts: { theme: "dark" | "light"; css: string; unverifiedTitle: string },
+): string {
+  const ours = head(opts.theme, opts.css, opts.unverifiedTitle);
+  const rest = dropLinkHints(
+    html.replace(/^\s*(<!--[\s\S]*?-->\s*)*<!doctype[^>]*>/i, ""),
   );
-  s = s.replace(/(-moz-binding|behavior)\s*:/gi, "x-blocked:");
-  // The fragment may not style its own box: an inner `:host { … !important }`
-  // beats the page's styles and could cover the whole window.
-  s = s.replace(/:host(-context)?/gi, ":not(*)");
-  const lower = s.toLowerCase();
-  const badUrl = [...lower.matchAll(/url\(/g)].some(
-    (m) =>
-      !lower
-        .slice((m.index ?? 0) + 4)
-        .replace(/^["' ]+/, "")
-        .startsWith("#"),
-  );
+  const doc = /<html[\s>]|<body[\s>]/i.test(rest);
+  return `<!DOCTYPE html>${ours}${doc ? rest : `<body>${rest}</body>`}`;
+}
+
+/** `<link>` hints that open a connection or a DNS lookup, out of the
+ * model's HTML (scripts left alone), as `profile::drop_link_hints` does
+ * before storing; for profiles stored before 3 Dec 2026. */
+export function dropLinkHints(html: string): string {
+  const hint =
+    /<link\b[^>]*\brel\s*=\s*("[^"]*\b(preconnect|dns-prefetch|prerender|preload|prefetch|modulepreload)\b[^"]*"|'[^']*\b(preconnect|dns-prefetch|prerender|preload|prefetch|modulepreload)\b[^']*'|(preconnect|dns-prefetch|prerender|preload|prefetch|modulepreload)\b)[^>]*>/gi;
+  return html
+    .split(/(<script\b[\s\S]*?<\/script\s*>)/i)
+    .map((part, i) => (i % 2 ? part : part.replace(hint, "")))
+    .join("");
+}
+
+/** A message from the profile's frame, if it is one the app accepts. */
+export function profileMessage(
+  data: unknown,
+):
+  | { type: "cite"; meetingId: string; atMs: number }
+  | { type: "height"; height: number }
+  | null {
+  if (!data || typeof data !== "object") return null;
+  const d = data as Record<string, unknown>;
   if (
-    badUrl ||
-    lower.includes("@import") ||
-    lower.includes("javascript:") ||
-    lower.includes("\\")
-  )
-    return "";
-  return s;
-}
-
-let purify: ReturnType<typeof createDOMPurify> | null = null;
-
-function instance() {
-  if (purify) return purify;
-  const p = createDOMPurify(window);
-  p.addHook("uponSanitizeElement", (node, data) => {
-    if (data.tagName === "style" && node.textContent !== null) {
-      node.textContent = cleanCss(node.textContent).replace(/</g, "");
-    }
-  });
-  p.addHook("uponSanitizeAttribute", (_node, data) => {
-    const v = data.attrValue ?? "";
-    const lower = v.toLowerCase();
-    if (data.attrName === "style") {
-      data.attrValue = cleanCss(v);
-      if (!data.attrValue.trim()) data.keepAttr = false;
-    } else if (lower.includes("javascript:")) {
-      data.keepAttr = false;
-    } else if (lower.includes("url(")) {
-      const inner = lower.split("url(")[1]?.replace(/^["' ]+/, "") ?? "";
-      if (!inner.startsWith("#")) data.keepAttr = false;
-    }
-  });
-  p.addHook("afterSanitizeAttributes", (node) => {
-    // A citation is a link the page opens: reachable by keyboard.
-    if (node instanceof Element && node.hasAttribute("data-cite")) {
-      if (node.tagName.toLowerCase() === "a") {
-        node.setAttribute("role", "link");
-        node.setAttribute("tabindex", "0");
-      } else {
-        node.removeAttribute("data-cite");
-      }
-    }
-  });
-  purify = p;
-  return p;
-}
-
-/** The fragment as it may be shown: see the module comment. */
-export function sanitizeProfile(html: string): string {
-  return instance().sanitize(html, {
-    USE_PROFILES: { html: true, svg: true },
-    ADD_TAGS: ["style"],
-    FORBID_TAGS,
-    FORBID_ATTR,
-    ALLOW_DATA_ATTR: true,
-    ALLOW_ARIA_ATTR: true,
-    ALLOW_UNKNOWN_PROTOCOLS: false,
-    FORCE_BODY: true,
-    RETURN_TRUSTED_TYPE: false,
-  }) as string;
+    d.type === "sokki-cite" &&
+    typeof d.cite === "string" &&
+    d.cite.length < 300
+  ) {
+    const c = parseCite(d.cite);
+    return c ? { type: "cite", ...c } : null;
+  }
+  if (
+    d.type === "sokki-height" &&
+    typeof d.height === "number" &&
+    Number.isFinite(d.height)
+  ) {
+    // A page can claim any height; it only makes the frame taller.
+    return { type: "height", height: Math.max(40, Math.min(20_000, d.height)) };
+  }
+  return null;
 }
 
 /** `ID@MM:SS` (or `ID@H:MM:SS`): the meeting and the time in ms. */

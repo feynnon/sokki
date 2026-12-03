@@ -758,15 +758,26 @@ prompt ab"). The marks above stay below it as "Belege".
   where the quote really is, or turned into `<span data-unverified>`
   (struck through on the page). The app adds the meeting's title as
   `data-label`. A click opens the meeting at that time.
-- **Security.** Meeting text is untrusted. The fragment is cleaned in Rust
-  before it is stored (`profile::sanitize`, ammonia: no scripts, handlers,
-  frames, forms, images, media, `<use>`, `<foreignObject>`, SVG animation,
-  no `href`/`src`; CSS without `url()`, `@import`, `@font-face`, escapes or
-  `:host`), and again in the page with DOMPurify (`src/lib/profileHtml.ts`).
-  It is shown in a shadow root (its CSS can't reach the app) with
-  `contain: layout paint` (nothing can cover the window), and without
-  JavaScript. Colours come from `--sk-*` variables mapped to the app's
-  theme, so light and dark both work.
+- **Free layout, two boundaries** (Robin, 2 Dec 2026; the release manager,
+  3 Dec). The model may write a fragment or a whole document with
+  `<script>`, `<style>`, SVG, canvas, libraries from cdn.jsdelivr.net,
+  cdnjs or unpkg and Google Fonts; nothing is cleaned. The app shows it in
+  an `<iframe srcdoc sandbox="allow-scripts">` (no `allow-same-origin`, no
+  popups, forms or top navigation; `src/lib/profileHtml.ts`): the page has
+  an opaque origin and can't reach Sokki's window, Tauri's IPC (Tauri
+  injects itself into the main frame only, and every call needs the
+  per-launch invoke key), storage or cookies. Its first element is a
+  Content-Security-Policy (`PROFILE_CSP`) that allows no requests, images,
+  frames or forms to anywhere, so nothing in the profile leaves the Mac; a
+  later policy of the model's can only narrow it. The app's own
+  `frame-src 'none'` (index.html) stops the frame from navigating. A
+  bridge script sends two messages, a citation click and the height; the
+  app accepts only those, only from that frame. The theme comes in as
+  `:root` variables (`--sk-text`, `--sk-accent`, …, fonts, sizes, radii)
+  and follows the app live. Attack page: `tests/profile-attack.html`, run
+  by `tests/coach-profile.spec.ts` (Chromium, WebKit) and
+  `scripts/night/test-profile-sandbox.sh` (the real app). What's left:
+  KNOWN_ISSUES CO13.
 - **Where.** `<app data>/coach/profiles/me/<YYYYMMDD-HHMMSSmmm>.json`, one
   file per version, never replaced: date, model, provider, meeting ids,
   the HTML, the vocabulary numbers and the citation counts.

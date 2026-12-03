@@ -102,6 +102,9 @@ fn apply_side_effects(app: &AppHandle, before: &AppSettings, after: &AppSettings
     }
     if before.theme != after.theme {
         crate::shortcut::apply_window_theme(app, after.theme.clone());
+        // Every window's page sets its own `data-theme` (the main window
+        // didn't follow an edited file before 2 Dec 2026).
+        let _ = app.emit("theme-changed", after.theme.clone());
     }
     #[cfg(target_os = "macos")]
     if before.meetings != after.meetings {

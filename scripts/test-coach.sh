@@ -103,8 +103,10 @@ OUT=$("$CLI" coach profile --json 2>&1)
 echo "$OUT" | jq -e '.fresh == true and .meetings == 1 and .cites_kept == 1 and .cites_unverified == 1' >/dev/null \
   && ok "written now: 1 meeting, 1 quote kept, 1 made-up quote marked" || bad "coach profile: $OUT"
 HTML=$(echo "$OUT" | jq -r '.html // ""')
-echo "$HTML" | grep -qiE "<script|onclick|onerror|evil\.example|javascript:|<img|href=" \
-  && bad "the stored profile kept something dangerous: $HTML" || ok "stored HTML is clean (no script, handler, URL, image)"
+# Anything goes since 2 Dec 2026: the model's HTML is stored as written;
+# the app's sandboxed frame is the boundary (test-profile-sandbox.sh).
+echo "$HTML" | grep -q "<script>alert(2)</script>" \
+  && ok "stored HTML is the model's, script and all (nothing cleaned)" || bad "the stored profile was changed: $HTML"
 echo "$HTML" | grep -q 'data-cite="'"$MID"'@' && echo "$HTML" | grep -q 'data-label="' \
   && ok "the real quote is a citation with its meeting's label" || bad "no checked citation in: $HTML"
 echo "$HTML" | grep -q '<span data-unverified="">Das hat hier niemand gesagt</span>' \
@@ -146,7 +148,10 @@ else
   "$AX" "$PID" wait "Kurz gesagt" 10 && ok "the model's HTML is rendered (its heading reads \"Kurz gesagt\")" || bad "the fragment is not shown"
   "$AX" "$PID" wait "Das hat hier niemand gesagt" 5 && ok "the made-up quote shows as text" || bad "the made-up quote is missing"
   DUMP=$("$AX" "$PID" dump 2>/dev/null)
-  echo "$DUMP" | grep -qE "alert\(|evil\.example|AXLink	klick" && bad "something dangerous is in the window: $(echo "$DUMP" | grep -E "alert|evil|klick" | head -3)" || ok "no script, outside image or javascript: link in the window (\"klick\" stays as plain text)"
+  # Its script ran in the frame only: no alert (no allow-modals), the app's
+  # page is still there.
+  echo "$DUMP" | grep -qE "alert\(" && bad "script text in the window: $(echo "$DUMP" | grep -E "alert" | head -3)" || ok "the profile's script shows no text and no dialog"
+  "$AX" "$PID" wait "Dein Profil" 2 || "$AX" "$PID" wait "Your profile" 2 && ok "the app's page is still shown" || bad "the app's page is gone"
   Q=$(jq -r '.html' "$(ls "$PDIR"/*.json | head -1)" | sed -n 's/.*data-label="[^"]*">\([^<]*\)<\/a>.*/\1/p' | head -1)
   if [[ -n "$Q" ]] && "$AX" "$PID" press "$Q*" 5; then
     "$AX" "$PID" wait "Fake meeting about the test" 10 && ok "a click on the quote opens its meeting" || bad "the quote didn't open the meeting"

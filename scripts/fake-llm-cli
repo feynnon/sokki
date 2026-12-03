@@ -111,7 +111,8 @@ fi
 # person's turns "ICH"): an HTML fragment with one real quote (the first
 # words of the first ICH turn), one made-up quote the app must mark, and
 # what a participant might slip in (a script, a handler, an outside image,
-# a javascript: link), which the app must drop.
+# a javascript: link). Since 2 Dec 2026 the app keeps them and they run
+# only inside the profile's sandboxed frame (src/lib/profileHtml.ts).
 case "$prompt" in
   *"] ICH: "*)
     if [ "$mode" = ok ]; then

@@ -35,7 +35,6 @@ rusqlite = { version = "0.37", features = ["bundled"] }
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 # The coach's profile (profile.rs): cleaning the model's HTML, finding its
 # citations, and the common-word lists of the vocabulary (vocab.rs).
-ammonia = "4"
 regex = "1"
 flate2 = "1"
 

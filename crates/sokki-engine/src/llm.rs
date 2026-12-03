@@ -724,6 +724,8 @@ pub fn config(s: &LlmSettings, user_name: &str) -> LlmConfig {
         cfg.context_tokens = BUILTIN_MODEL.context;
         cfg.keep_alive = None;
         cfg.user_name = Some(user_name.to_string());
+        // Halves Gemma's mix-ups of topics and owners (R16).
+        cfg.speaker_turns = true;
         return cfg;
     }
     let base = s.base_url.trim().trim_end_matches('/').to_string();
@@ -1695,6 +1697,15 @@ mod tests {
         assert_eq!(cfg.context_tokens, 16_384);
         assert_eq!(cfg.temperature, None);
         assert_eq!(cfg.user_name.as_deref(), Some("Robin"));
+        // Speaker turns only for Gemma: they made Claude's notes worse (R16).
+        assert!(cfg.speaker_turns);
+        for provider in ["claude_cli", "anthropic", "local"] {
+            let other = LlmSettings {
+                provider: provider.into(),
+                ..Default::default()
+            };
+            assert!(!config(&other, "Robin").speaker_turns, "{provider}");
+        }
         assert!(BUILTIN_MODEL.url.contains(BUILTIN_MODEL.file));
         assert_eq!(BUILTIN_MODEL.sha256.len(), 64);
         // Gemma 4's card values, and min-p 0 as in the summary test.

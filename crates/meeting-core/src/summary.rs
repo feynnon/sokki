@@ -37,7 +37,7 @@ use serde_json::{json, Value};
 
 use crate::cli_llm::{self, CliKind, CliRequest};
 use crate::lang::{detect_language, estimate_tokens, Language};
-use crate::{ActionItem, MeetingSummary, Summarizer, Transcript};
+use crate::{format_mmss, ActionItem, MeetingSummary, Summarizer, Transcript};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Backend {
@@ -102,6 +102,12 @@ pub struct LlmConfig {
     /// CLI backends: run the CLI in macOS's background band (work done
     /// while a meeting records). Ignored by the HTTP backends.
     pub background: bool,
+    /// Send a meeting read in one pass as one line per speaker turn
+    /// ([`speaker_turns`]). On for the built-in Gemma, where it halved the
+    /// R16 errors; off elsewhere: Claude's notes got worse with it (0 → 6
+    /// R16 errors in 8 summaries), other models were not measured
+    /// (`docs/research/summary-mixups-2026-12.md`).
+    pub speaker_turns: bool,
 }
 
 impl LlmConfig {
@@ -124,6 +130,7 @@ impl LlmConfig {
             keep_alive: Some("1m".into()),
             glossary: Vec::new(),
             background: false,
+            speaker_turns: false,
         }
     }
 
@@ -233,6 +240,34 @@ const JSON_SHAPE_CITED: &str = r#"{"title": "...", "summary": [{"text": "...", "
 
 /// The rule that comes with [`JSON_SHAPE_CITED`].
 const CITE_RULE: &str = "- Every transcript line starts with its number, like #12. For every point, decision and task, list in \"cites\" the numbers of the 1 to 4 lines that state it most directly. Cite only lines that really say it.\n";
+
+/// [`CITE_RULE`] for a transcript sent as [`speaker_turns`].
+const CITE_RULE_TURNS: &str = "- Every transcript line is one speaker's turn and starts with its number, like #12. For every point, decision and task, list in \"cites\" the numbers of the 1 to 4 lines that state it most directly. Cite only lines that really say it.\n";
+
+/// The transcript as one line per speaker turn: consecutive lines of the same
+/// speaker joined, at the first line's time; [`CITE_RULE_TURNS`] says so.
+/// Together they halved Gemma's R16 errors (ideas written up as tasks, tasks for the
+/// wrong person: 2.9 → 1.4 per summary on 7 real calls, three rounds of
+/// blind judges, lower in every meeting; why is not clear,
+/// `docs/research/summary-mixups-2026-12.md`).
+fn speaker_turns(t: &Transcript) -> String {
+    let mut turns: Vec<(f64, &str, Vec<&str>)> = Vec::new();
+    for s in &t.segments {
+        let text = s.text.trim();
+        if text.is_empty() {
+            continue;
+        }
+        match turns.last_mut() {
+            Some((_, spk, parts)) if *spk == s.speaker.as_str() => parts.push(text),
+            _ => turns.push((s.start_s, s.speaker.as_str(), vec![text])),
+        }
+    }
+    turns
+        .iter()
+        .map(|(start, spk, parts)| format!("[{}] {spk}: {}", format_mmss(*start), parts.join(" ")))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
 
 /// "[00:03] Anna: Hi." lines as "#1 [00:03] Anna: Hi.", for [`JSON_SHAPE_CITED`].
 fn number_lines(text: &str) -> String {
@@ -432,6 +467,17 @@ impl LlmSummarizer {
 
         let budget = self.transcript_budget();
         let summary = if stats.estimated_tokens <= budget.min(self.cfg.single_pass_tokens) {
+            let lines = if self.cfg.speaker_turns {
+                let turns = speaker_turns(transcript);
+                log::info!(
+                    "Summary: {} transcript lines sent as {} speaker turns",
+                    transcript.segments.len(),
+                    turns.lines().count()
+                );
+                turns
+            } else {
+                text.clone()
+            };
             let msgs = vec![
                 Msg {
                     role: "system",
@@ -439,7 +485,7 @@ impl LlmSummarizer {
                 },
                 Msg {
                     role: "user",
-                    content: format!("Transcript:\n\n{}", number_lines(&text)),
+                    content: format!("Transcript:\n\n{}", number_lines(&lines)),
                 },
             ];
             self.ask_json(&msgs, &mut stats, true)?
@@ -712,7 +758,11 @@ impl LlmSummarizer {
             ));
         }
         if matches!(mode, Mode::Final) {
-            p.push_str(CITE_RULE);
+            p.push_str(if self.cfg.speaker_turns {
+                CITE_RULE_TURNS
+            } else {
+                CITE_RULE
+            });
         }
         if matches!(mode, Mode::Reduce | Mode::ReduceIntermediate) {
             p.push_str("- Merge duplicates. Keep every decision and task unless a later part explicitly changed or cancelled it; then keep only the final state.\n");
@@ -1946,6 +1996,59 @@ mod tests {
         assert_eq!(body["messages"][0]["role"], "user");
         assert_eq!(body["output_config"]["format"]["type"], "json_schema");
         assert!(!second.to_ascii_lowercase().contains("anthropic-beta"));
+    }
+
+    #[test]
+    fn the_transcript_goes_in_as_numbered_speaker_turns() {
+        let seg = |start_s: f64, speaker: &str, text: &str| crate::Segment {
+            start_s,
+            end_s: start_s + 1.0,
+            track: crate::TrackKind::Mic,
+            speaker: speaker.into(),
+            text: text.into(),
+        };
+        let t = Transcript {
+            segments: vec![
+                seg(1.0, "Anna", "Hallo."),
+                seg(4.0, "Anna", "Kunde Nord will Dienstag."),
+                seg(9.0, "Ben", "Und Kunde Süd?"),
+                seg(12.0, "Ben", " "),
+                seg(65.0, "Ben", "Der kann erst Freitag."),
+                seg(70.0, "Anna", "Gut, ich schreibe beiden."),
+            ],
+        };
+        let summary = r#"{"title":"T","summary":[{"text":"a","cites":[1]}],"decisions":[],"action_items":[]}"#;
+        let ok = json!({"choices": [{"message": {"content": summary}}]}).to_string();
+        let (url, rx) = fake_server(vec![(200, ok.clone()), (200, ok)]);
+        let llm = LlmSummarizer::new(LlmConfig {
+            speaker_turns: true,
+            ..LlmConfig::openai_compatible(url.clone(), "m", None)
+        });
+        llm.summarize(&t).unwrap();
+        let req = rx.recv().unwrap();
+        let body: Value = serde_json::from_str(req.split_once("\n\n").unwrap().1).unwrap();
+        assert_eq!(
+            body["messages"][1]["content"],
+            "Transcript:\n\n#1 [00:01] Anna: Hallo. Kunde Nord will Dienstag.\n\
+             #2 [00:09] Ben: Und Kunde Süd? Der kann erst Freitag.\n\
+             #3 [01:10] Anna: Gut, ich schreibe beiden."
+        );
+        assert!(body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("one speaker's turn"));
+        // Off (every provider but the built-in model): one line per segment.
+        LlmSummarizer::new(LlmConfig::openai_compatible(url, "m", None))
+            .summarize(&t)
+            .unwrap();
+        let req = rx.recv().unwrap();
+        let body: Value = serde_json::from_str(req.split_once("\n\n").unwrap().1).unwrap();
+        let user = body["messages"][1]["content"].as_str().unwrap();
+        assert!(user.contains("#2 [00:04] Anna: Kunde Nord"), "{user}");
+        assert!(!body["messages"][0]["content"]
+            .as_str()
+            .unwrap()
+            .contains("one speaker's turn"));
     }
 
     #[test]

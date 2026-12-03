@@ -106,7 +106,7 @@ Checked on 27 Nov 2026 on each vendor's own pages (sources below). "Cloud" means
 | Bot in the call | No | No | No | Optional | Optional |
 | Account | None | Google or Microsoft sign-in | None | Required | Required |
 | Dictation in any app | Yes | Yes (beta) | Yes | Not listed | Not listed |
-| Open source | Yes, MIT and GPL-3.0 | No | No | No | No |
+| Open source | Yes | No | No | No | No |
 | Platforms | Mac | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
 | MCP server | No (CLI and skill) | Yes | Yes | Yes | Yes |
 
@@ -128,7 +128,7 @@ Sources:
 
 ## FAQ
 
-**Is Sokki free?** Yes. No trial, no limits, no paid tier, no account. The code is on GitHub: MIT, the autocorrect GPL-3.0.
+**Is Sokki free?** Yes. No trial, no limits, no paid tier, no account. The code is on GitHub. Source MIT; the Mac app as shipped is GPL-3.0 because of the autocorrect.
 
 **Does Sokki work offline?** Yes. After the models download once, dictation, transcription, speaker detection and summaries run without internet.
 

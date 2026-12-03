@@ -132,7 +132,7 @@
         "connect": "Collega",
         "connectGmail": "Collega Gmail",
         "connected": "Collegato",
-        "inBrowser": "Completa nel browser. Google potrebbe dire che Sokki non è ancora verificato.",
+        "inBrowser": "Completa nel browser.",
         "without": "Continua senza",
         "noticeSend": "Sokki chiede a Google di inviare email a tuo nome e di vedere il tuo indirizzo. Sokki non può leggere la tua posta. Le note vanno da questo Mac direttamente a Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Workflow dopo le riunioni",
       "workflowsLine": "Svolge per te i compiti della riunione",
       "afterEachMeeting": "Parte dopo ogni riunione",
-      "usesPlan": "Usa il tuo abbonamento {{account}}",
+      "tasksGoTo": "Le tue attività vanno a {{vendor}} (piano {{account}})",
       "usesPlanAny": "Usa il tuo abbonamento Claude o ChatGPT"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Il limite del tuo abbonamento è esaurito per ora. Sokki usa il modello sul dispositivo finché non si azzera.",
     "cliLimitReachedUntil": "Il limite del tuo abbonamento è esaurito fino alle {{time}}. Fino ad allora Sokki usa il modello sul dispositivo.",
     "cliFailedTitle": "CLI IA non riuscita",
-    "cliFailed": "La tua CLI Claude o Codex non ha risposto. Sokki ha usato il modello sul dispositivo."
+    "cliFailed": "La tua CLI Claude o Codex non ha risposto. Sokki ha usato il modello sul dispositivo.",
+    "summaryWaitingTitle": "Riassunto in attesa",
+    "summaryWaiting": "Il riassunto di una riunione aspetta ancora il modello linguistico. Apri la riunione per scriverlo ora.",
+    "summaryWaitingMemory": "Il riassunto di una riunione aspetta memoria libera. Apri la riunione per riprovare ora o scriverlo con Claude Code o Codex."
   },
   "notices": {
     "errorOne": "{{n}} errore",
@@ -1404,8 +1407,8 @@
       "body": "Una chiamata di due minuti tra tre persone inventate. Sokki la riproduce ad alta voce e prende appunti come se fossi in chiamata: cosa è stato detto, chi l’ha detto e un riepilogo.",
       "play": "Riproduci riunione di esempio",
       "length": "2 min · ad alta voce",
-      "waiting": "Pronto quando c’è il modello di riepilogo · {{percent}}% di {{total}}",
-      "needsModel": "L’esempio richiede un modello di riepilogo.",
+      "waiting": "Il riepilogo arriva quando c’è il modello di riepilogo · {{percent}}% di {{total}}",
+      "needsModel": "La trascrizione funziona già; il riepilogo richiede un modello di riepilogo.",
       "setUp": "Configura",
       "playing": "Chiamata di esempio · {{at}} di {{length}}",
       "stop": "Ferma esempio",
@@ -1424,6 +1427,9 @@
       "add": "+ Indirizzo",
       "send": "Invia a tutti",
       "sending": "Invio…",
+      "waitLine": "Le note partono alle {{time}} per {{names}}",
+      "sendNow": "Invia ora",
+      "hold": "Non inviare",
       "sent": "Inviato a {{count}}",
       "sentTo": "Inviato a {{names}}",
       "sendHint": "Riepilogo, decisioni e attività a {{names}}, dalla tua casella.",
@@ -1528,7 +1534,14 @@
       "failed": "Impossibile correggere la parola"
     },
     "screenOffer": "Questa riunione è andata senza schermo. Includerlo la prossima volta? macOS riapre Sokki una volta per questo.",
-    "screenAllowNow": "Consenti ora"
+    "screenAllowNow": "Consenti ora",
+    "summaryWait": {
+      "memory": "Il riassunto aspetta memoria libera: servono {{needed}}, liberi {{free}}.",
+      "memoryUnknown": "Il riassunto aspetta memoria libera.",
+      "downloading": "Il riassunto arriva quando il modello per le note è scaricato.",
+      "tryNow": "Prova ora",
+      "withCli": "Scrivi con {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Suono",
       "voice": "I tuoi dati",
       "sponsor": "Sostieni",
+      "slack": "Unisciti su Slack",
+      "slackFailed": "Impossibile raggiungere sokki.org. Riprova tra poco.",
       "dictations": "Dettature",
       "speakers": "Interlocutori"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Cerca",
-    "description": "Riunioni, le tue note e dettature. Tutto resta su questo Mac.",
+    "description": "Riunioni, le tue note e dettature. L'indice di ricerca resta su questo Mac.",
     "placeholder": "Una parola, un nome, qualcosa che è stato detto",
     "kind": "Dove cercare",
     "view": "Vista",

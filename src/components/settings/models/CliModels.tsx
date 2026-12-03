@@ -47,15 +47,17 @@ export const CLI_DEFAULT_MODEL: Record<string, string> = {
 export const isCli = (provider: string) => provider in CLI_INFO;
 
 /** The CLIs on this Mac with their login state; `null` while looking. */
-export function useFoundClis() {
+export function useFoundClis(enabled = true) {
   const [found, setFound] = useState<FoundLlmCli[] | null>(null);
   const refresh = useCallback(async () => {
     const r = await commands.findLlmClis();
     setFound(r.status === "ok" ? r.data : []);
   }, []);
+  // `enabled`: looked for only when needed (a meeting card asks only while
+  // its summary waits).
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    if (enabled) void refresh();
+  }, [refresh, enabled]);
   return { found, refresh };
 }
 

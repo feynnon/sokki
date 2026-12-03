@@ -46,9 +46,26 @@ const MAX_POLLING_ERRORS = 3;
 // No answer seen this long after asking: offer the button again.
 const WAITING_TIMEOUT_MS = 15_000;
 
+/**
+ * Test mode (`SOKKI_TEST_FIRST_RUN`, scripts/test-first-run.sh): macOS is
+ * never asked; nothing is allowed at first and asking allows it at once.
+ */
+const simulated = {
+  on: null as Promise<boolean> | null,
+  acc: false,
+  mic: false,
+};
+const isSimulated = () =>
+  (simulated.on ??= commands.testSimulatedPermissions().catch(() => false));
+
 /** macOS's answers: `[accessibility, microphone]`. */
-const readMac = () =>
-  Promise.all([checkAccessibilityPermission(), checkMicrophonePermission()]);
+const readMac = async (): Promise<[boolean, boolean]> =>
+  (await isSimulated())
+    ? [simulated.acc, simulated.mic]
+    : Promise.all([
+        checkAccessibilityPermission(),
+        checkMicrophonePermission(),
+      ]);
 
 const currentPlatform = (): PermissionPlatform => {
   const p = platform();
@@ -264,7 +281,8 @@ export const usePermissions = (preview: boolean): Permissions => {
   const requestAccessibility = async () => {
     if (preview) return;
     try {
-      await requestAccessibilityPermission();
+      if (await isSimulated()) simulated.acc = true;
+      else await requestAccessibilityPermission();
       askedRef.current.acc = true;
       setAccessibility("waiting");
       startPolling();
@@ -278,7 +296,8 @@ export const usePermissions = (preview: boolean): Permissions => {
     if (preview) return;
     try {
       // macOS prompts once; after that, only System Settings can allow it.
-      if (isWindows || microphoneAsked)
+      if (await isSimulated()) simulated.mic = true;
+      else if (isWindows || microphoneAsked)
         await commands.openMicrophonePrivacySettings();
       else {
         await requestMicrophonePermission();
@@ -300,6 +319,10 @@ export const usePermissions = (preview: boolean): Permissions => {
 
   const requestSystemSound = async () => {
     if (preview) return;
+    if (await isSimulated()) {
+      setOnboarding({ systemSoundAsked: true });
+      return;
+    }
     const r = await commands.requestSystemAudioPermission();
     if (r.status === "error") {
       console.error("Failed to ask for system sound:", r.error);

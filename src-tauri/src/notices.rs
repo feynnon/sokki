@@ -64,6 +64,9 @@ pub enum NoticeCode {
     CliLimitReached,
     /// Any other CLI failure: an error, no answer in time, unreadable output.
     CliFailed,
+    /// A meeting's summary has waited 10 min for the language model or for
+    /// free memory (`meeting::process`; detail "memory" or "model").
+    SummaryWaiting,
 }
 
 impl NoticeCode {
@@ -89,7 +92,9 @@ impl NoticeCode {
             // The built-in model did the job instead.
             | Self::CliSignedOut
             | Self::CliLimitReached
-            | Self::CliFailed => NoticeLevel::Warning,
+            | Self::CliFailed
+            // The note is there; its summary isn't yet.
+            | Self::SummaryWaiting => NoticeLevel::Warning,
         }
     }
 
@@ -115,6 +120,7 @@ impl NoticeCode {
             Self::CliSignedOut => &strings.cli_signed_out_title,
             Self::CliLimitReached => &strings.cli_limit_reached_title,
             Self::CliFailed => &strings.cli_failed_title,
+            Self::SummaryWaiting => &strings.summary_waiting_title,
         }
     }
 }

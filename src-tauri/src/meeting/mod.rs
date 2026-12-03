@@ -428,6 +428,8 @@ pub(crate) fn start_meeting_as(
         mailed: None,
         note_only: false,
         summary_updating: false,
+        mail_at: None,
+        mail_held: false,
     };
     if let Err(e) = store.insert(record) {
         log::warn!("Saving the meeting record failed: {e:#}");
@@ -734,6 +736,8 @@ mod resume_tests {
             mailed: None,
             note_only: false,
             summary_updating: false,
+            mail_at: None,
+            mail_held: false,
         }
     }
 

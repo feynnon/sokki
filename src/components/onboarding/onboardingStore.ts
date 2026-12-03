@@ -86,7 +86,14 @@ const fresh = (): Persisted => ({
   extraModelId: null,
   downloadId: null,
   // Everything picked (Robin, 3.12.2026).
-  uses: { dictation: true, meetings: true, autocorrect: true, workflows: true },
+  // Workflows hand meeting tasks to Claude Code or Codex: an opt-in, never
+  // picked for the person (Robin, 3.12.2026, docs/strategy.md).
+  uses: {
+    dictation: true,
+    meetings: true,
+    autocorrect: true,
+    workflows: false,
+  },
   systemSoundAsked: false,
   welcomeBack: false,
   lessons: { hold: false, tap: false },

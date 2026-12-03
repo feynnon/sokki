@@ -199,3 +199,34 @@ test("Supporter tier doesn't go to Slack", async () => {
   await Promise.all(waits);
   assert.equal(posts.length, 0);
 });
+
+const postSlack = (code) =>
+  new Request("https://sokki.org/api/supporter/slack", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ code }),
+  });
+
+test("Slack link only for a valid Community or Patron code", async () => {
+  const { jwk } = await keys();
+  const e = env(jwk, { SLACK_INVITE_URL: "https://join.slack.test/abc" });
+  const { sign } = await import("../src/supporter.js");
+  for (const tier of ["community", "patron"]) {
+    const code = await sign(jwk, { v: 1, via: "paddle", at: "2026-12-04", tier });
+    const r = await worker.fetch(postSlack(code), e, ctx);
+    assert.equal(r.status, 200, tier);
+    assert.equal((await r.json()).url, "https://join.slack.test/abc");
+  }
+  const supporter = await sign(jwk, { v: 1, via: "paddle", at: "2026-12-04", tier: "supporter" });
+  assert.equal((await worker.fetch(postSlack(supporter), e, ctx)).status, 403);
+  const old = await sign(jwk, { v: 1, via: "manual", at: "2026-11-24" });
+  assert.equal((await worker.fetch(postSlack(old), e, ctx)).status, 403);
+  const other = await keys();
+  const foreign = await sign(other.jwk, { v: 1, via: "paddle", at: "2026-12-04", tier: "patron" });
+  assert.equal((await worker.fetch(postSlack(foreign), e, ctx)).status, 403);
+  const tampered = foreign.replace("sokki-", "sokki-x");
+  assert.equal((await worker.fetch(postSlack(tampered), e, ctx)).status, 403);
+  assert.equal((await worker.fetch(postSlack("hello"), e, ctx)).status, 403);
+  const body = await (await worker.fetch(postSlack(supporter), e, ctx)).text();
+  assert.ok(!body.includes("join.slack.test"));
+});

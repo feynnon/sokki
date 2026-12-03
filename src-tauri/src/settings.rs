@@ -990,8 +990,15 @@ impl MeetingSettings {
     }
 }
 
-/// ~/Documents/Sokki.
+/// ~/Documents/Sokki. In test mode `SOKKI_TEST_NOTES_DIR` instead, so a
+/// fresh test install (scripts/test-first-run.sh) never writes into the
+/// developer's own notes folder.
 pub fn default_notes_dir() -> std::path::PathBuf {
+    if crate::test_mic::active() {
+        if let Some(dir) = std::env::var_os("SOKKI_TEST_NOTES_DIR").filter(|d| !d.is_empty()) {
+            return std::path::PathBuf::from(dir);
+        }
+    }
     dirs_home().join("Documents").join("Sokki")
 }
 

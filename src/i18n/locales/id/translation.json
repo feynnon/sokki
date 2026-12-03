@@ -132,7 +132,7 @@
         "connect": "Hubungkan",
         "connectGmail": "Hubungkan Gmail",
         "connected": "Terhubung",
-        "inBrowser": "Selesaikan di browser Anda. Google mungkin menyebut Sokki belum terverifikasi.",
+        "inBrowser": "Selesaikan di browser Anda.",
         "without": "Lanjut tanpa",
         "noticeSend": "Sokki meminta izin Google untuk mengirim email atas nama Anda dan melihat alamat Anda. Sokki tidak bisa membaca email Anda. Catatan dikirim dari Mac ini langsung ke Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Alur kerja setelah rapat",
       "workflowsLine": "Mengerjakan tugas rapat untukmu",
       "afterEachMeeting": "Mulai setelah setiap rapat",
-      "usesPlan": "Memakai langganan {{account}}-mu",
+      "tasksGoTo": "Tugas Anda dikirim ke {{vendor}} (paket {{account}})",
       "usesPlanAny": "Memakai langganan Claude atau ChatGPT-mu"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Batas langgananmu habis untuk sementara. Sokki memakai model di perangkat sampai batasnya diatur ulang.",
     "cliLimitReachedUntil": "Batas langgananmu habis hingga {{time}}. Sampai saat itu, Sokki memakai model di perangkat.",
     "cliFailedTitle": "CLI AI gagal",
-    "cliFailed": "CLI Claude atau Codex kamu tidak menjawab. Sokki memakai model di perangkat sebagai gantinya."
+    "cliFailed": "CLI Claude atau Codex kamu tidak menjawab. Sokki memakai model di perangkat sebagai gantinya.",
+    "summaryWaitingTitle": "Ringkasan menunggu",
+    "summaryWaiting": "Ringkasan rapat masih menunggu model bahasa. Buka rapat untuk menulisnya sekarang.",
+    "summaryWaitingMemory": "Ringkasan rapat menunggu memori kosong. Buka rapat untuk mencoba sekarang atau menulisnya dengan Claude Code atau Codex."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",
@@ -1404,8 +1407,8 @@
       "body": "Panggilan dua menit antara tiga orang fiktif. Sokki memutarnya dengan suara keras dan mencatat seolah Anda ikut dalam panggilan: apa yang dikatakan, siapa yang mengatakannya, dan ringkasannya.",
       "play": "Putar contoh rapat",
       "length": "2 mnt · diputar dengan suara",
-      "waiting": "Siap setelah model ringkasan tersedia · {{percent}}% dari {{total}}",
-      "needsModel": "Contoh ini membutuhkan model ringkasan.",
+      "waiting": "Ringkasan menyusul setelah model ringkasan tersedia · {{percent}}% dari {{total}}",
+      "needsModel": "Transkrip sudah berjalan; ringkasan membutuhkan model ringkasan.",
       "setUp": "Siapkan",
       "playing": "Contoh panggilan · {{at}} dari {{length}}",
       "stop": "Hentikan contoh",
@@ -1424,6 +1427,9 @@
       "add": "+ Alamat",
       "send": "Kirim ke semua",
       "sending": "Mengirim…",
+      "waitLine": "Catatan dikirim pukul {{time}} ke {{names}}",
+      "sendNow": "Kirim sekarang",
+      "hold": "Jangan kirim",
       "sent": "Terkirim ke {{count}}",
       "sentTo": "Terkirim ke {{names}}",
       "sendHint": "Ringkasan, keputusan, dan tindak lanjut ke {{names}}, dari kotak surat Anda.",
@@ -1528,7 +1534,14 @@
       "failed": "Kata tidak dapat dikoreksi"
     },
     "screenOffer": "Rapat ini berjalan tanpa layar. Sertakan lain kali? macOS membuka ulang Sokki sekali untuk itu.",
-    "screenAllowNow": "Izinkan sekarang"
+    "screenAllowNow": "Izinkan sekarang",
+    "summaryWait": {
+      "memory": "Ringkasan menunggu memori kosong: perlu {{needed}}, kosong {{free}}.",
+      "memoryUnknown": "Ringkasan menunggu memori kosong.",
+      "downloading": "Ringkasan menyusul setelah model catatan selesai diunduh.",
+      "tryNow": "Coba sekarang",
+      "withCli": "Tulis dengan {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Suara",
       "voice": "Data Anda",
       "sponsor": "Dukung",
+      "slack": "Gabung di Slack",
+      "slackFailed": "Tidak bisa menghubungi sokki.org. Coba lagi sebentar lagi.",
       "dictations": "Dikte",
       "speakers": "Pembicara"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Cari",
-    "description": "Rapat, catatan Anda sendiri, dan dikte. Semuanya tetap di Mac ini.",
+    "description": "Rapat, catatan Anda sendiri, dan dikte. Indeks pencarian tetap di Mac ini.",
     "placeholder": "Sebuah kata, nama, sesuatu yang diucapkan",
     "kind": "Cari di",
     "view": "Tampilan",

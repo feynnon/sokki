@@ -73,13 +73,7 @@ the three counts that come from the app's own requests: update checks
    Now Paddle's script loads on the first click on a tier (tested: no
    request to Paddle on load, one after the click, the checkout opens). The
    checkout's own cookies then belong to a service the user asked for.
-10. **Still open, needs Robin's Cloudflare login:** the privacy page says
-    Cloudflare "may ask your browser to report connection errors" (Network
-    Error Logging). NEL makes the browser store a reporting policy, which is
-    storage on the device for Cloudflare's purpose. Turning NEL off for the
-    zone (Cloudflare dashboard › Network, or the zone setting `nel`) would
-    remove it; the sentence can go then. Email obfuscation is a script that
-    stores nothing.
+10. **Network Error Logging: off since 3.12.2026** (Robin switched it off for the zone; sokki.org sends no `nel`/`report-to` headers any more, checked with curl). The privacy sentence about it is gone. Email obfuscation is a script that stores nothing.
 
 ## The website: no cookie (Robin, 3.12. evening)
 

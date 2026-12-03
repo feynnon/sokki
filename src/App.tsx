@@ -398,8 +398,12 @@ function App() {
   } else if (onboardingStep === "flow") {
     content = (
       <OnboardingFlow
-        onComplete={() => {
+        onComplete={(uses) => {
           firstStart.current = true;
+          // A new user's first meeting is one click away there: the
+          // sample call, or Start meeting (first-impression, 3.12.2026).
+          // "Your data" would greet them with zeros.
+          if (uses.meetings) setCurrentSection("meetings");
           setOnboardingStep("done");
         }}
       />

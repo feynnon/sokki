@@ -132,7 +132,7 @@
         "connect": "Verbinden",
         "connectGmail": "Gmail verbinden",
         "connected": "Verbunden",
-        "inBrowser": "Schließ es im Browser ab. Google meldet vielleicht, dass Sokki noch nicht geprüft ist.",
+        "inBrowser": "Schließ es im Browser ab.",
         "without": "Ohne weiter",
         "noticeSend": "Sokki bittet Google, in deinem Namen Mails zu senden und deine Adresse zu sehen. Sokki kann deine Mails nicht lesen. Die Notizen gehen von diesem Mac direkt an Gmail."
       },
@@ -145,7 +145,7 @@
       "progress": "Schritt {{step}} von {{count}}"
     },
     "welcome": {
-      "title": "Alles bleibt auf deinem Mac",
+      "title": "Alles kann auf deinem Mac bleiben",
       "subtitle": "Wähle die Sprachen, die du sprichst",
       "languagesLabel": "Sprachen",
       "noMatch": "Keine Sprache passt zu „{{query}}“. Die Modelle von Sokki decken etwa 100 Sprachen ab; weitere findest du in den Einstellungen.",
@@ -282,7 +282,7 @@
       "workflows": "Workflows nach Meetings",
       "workflowsLine": "Erledigt Aufgaben aus dem Meeting",
       "afterEachMeeting": "Startet nach jedem Meeting",
-      "usesPlan": "Nutzt dein {{account}}-Abo",
+      "tasksGoTo": "Deine Aufgaben gehen an {{vendor}} ({{account}}-Abo)",
       "usesPlanAny": "Nutzt dein Claude- oder ChatGPT-Abo"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Das Limit deines Abos ist vorerst aufgebraucht. Sokki nutzt das Modell auf dem Mac, bis es sich zurücksetzt.",
     "cliLimitReachedUntil": "Das Limit deines Abos ist bis {{time}} aufgebraucht. Bis dahin nutzt Sokki das Modell auf dem Mac.",
     "cliFailedTitle": "KI-CLI fehlgeschlagen",
-    "cliFailed": "Deine Claude- oder Codex-CLI hat nicht geantwortet. Sokki hat stattdessen das Modell auf dem Mac genutzt."
+    "cliFailed": "Deine Claude- oder Codex-CLI hat nicht geantwortet. Sokki hat stattdessen das Modell auf dem Mac genutzt.",
+    "summaryWaitingTitle": "Zusammenfassung wartet",
+    "summaryWaiting": "Die Zusammenfassung eines Meetings wartet noch auf das Sprachmodell. Öffne das Meeting, um sie jetzt zu schreiben.",
+    "summaryWaitingMemory": "Die Zusammenfassung eines Meetings wartet auf freien Speicher. Öffne das Meeting, um es jetzt zu versuchen oder sie mit Claude Code oder Codex zu schreiben."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",
@@ -1404,8 +1407,8 @@
       "body": "Ein zweiminütiger Call zwischen drei erfundenen Leuten, auf Englisch. Sokki spielt ihn laut ab und schreibt mit, als wärst du dabei: was gesagt wurde, wer es gesagt hat, und eine Zusammenfassung.",
       "play": "Beispiel-Meeting abspielen",
       "length": "2 Min. · wird laut abgespielt",
-      "waiting": "Bereit, sobald das Modell für Zusammenfassungen da ist · {{percent}} % von {{total}}",
-      "needsModel": "Das Beispiel braucht ein Modell für Zusammenfassungen.",
+      "waiting": "Die Zusammenfassung folgt, sobald das Modell dafür da ist · {{percent}} % von {{total}}",
+      "needsModel": "Das Transkript geht schon; die Zusammenfassung braucht ein Modell dafür.",
       "setUp": "Einrichten",
       "playing": "Beispiel-Call · {{at}} von {{length}}",
       "stop": "Beispiel beenden",
@@ -1424,6 +1427,9 @@
       "add": "+ Adresse",
       "send": "An alle senden",
       "sending": "Wird gesendet …",
+      "waitLine": "Notizen gehen um {{time}} an {{names}}",
+      "sendNow": "Jetzt senden",
+      "hold": "Nicht senden",
       "sent": "Gesendet",
       "sentTo": "Gesendet an {{names}}",
       "sendHint": "Zusammenfassung, Entscheidungen und Aufgaben an {{names}}, aus deinem Postfach.",
@@ -1528,7 +1534,14 @@
       "failed": "Das Wort ließ sich nicht korrigieren"
     },
     "screenOffer": "Das Meeting lief ohne Bildschirm. Nächstes Mal mit? macOS startet Sokki dafür einmal neu.",
-    "screenAllowNow": "Jetzt erlauben"
+    "screenAllowNow": "Jetzt erlauben",
+    "summaryWait": {
+      "memory": "Die Zusammenfassung wartet auf freien Speicher: {{needed}} nötig, {{free}} frei.",
+      "memoryUnknown": "Die Zusammenfassung wartet auf freien Speicher.",
+      "downloading": "Die Zusammenfassung folgt, sobald das Notizen-Modell geladen ist.",
+      "tryNow": "Jetzt versuchen",
+      "withCli": "Mit {{name}} schreiben"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Ton",
       "voice": "Deine Daten",
       "sponsor": "Spenden",
+      "slack": "Slack beitreten",
+      "slackFailed": "sokki.org ist nicht erreichbar. Versuch es gleich noch mal.",
       "dictations": "Diktate",
       "speakers": "Sprecher"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Suchen",
-    "description": "In Meetings, eigenen Notizen und Diktaten. Alles bleibt auf diesem Mac.",
+    "description": "In Meetings, eigenen Notizen und Diktaten. Der Suchindex bleibt auf diesem Mac.",
     "placeholder": "Ein Wort, ein Name, etwas, das gesagt wurde",
     "kind": "Worin suchen",
     "view": "Ansicht",

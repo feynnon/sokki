@@ -100,6 +100,14 @@ pub struct MeetingRecord {
     /// (`meeting/summary_names.rs`). Never left set by a quit.
     #[serde(default)]
     pub summary_updating: bool,
+    /// When the automatic mail goes out (RFC 3339): 15 minutes after the
+    /// note is done, so a wrong name can be fixed first (Robin, 3 Dec 2026;
+    /// `meeting/mail.rs`). None when nothing waits.
+    #[serde(default)]
+    pub mail_at: Option<String>,
+    /// The person said "Nicht senden": the automatic mail doesn't go.
+    #[serde(default)]
+    pub mail_held: bool,
 }
 
 /// When the notes were mailed, and to whom.
@@ -438,6 +446,8 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_updating: false,
+            mail_at: None,
+            mail_held: false,
         }
     }
 

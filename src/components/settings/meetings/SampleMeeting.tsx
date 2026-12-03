@@ -120,9 +120,12 @@ export const SampleCard: React.FC<{
       </div>
       {wait}
       <div className="flex flex-wrap items-center gap-3">
+        {/* Playable without a summary model: the call and its transcript
+            are the introduction; the summary follows once a model is in
+            (Robin, 3.12.2026). */}
         <Button
           variant="primary"
-          disabled={!ready || starting}
+          disabled={starting}
           onClick={() => void play()}
           className="inline-flex items-center gap-2"
         >

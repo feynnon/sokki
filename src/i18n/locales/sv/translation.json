@@ -132,7 +132,7 @@
         "connect": "Anslut",
         "connectGmail": "Anslut Gmail",
         "connected": "Ansluten",
-        "inBrowser": "Slutför i webbläsaren. Google kan säga att Sokki inte är verifierad än.",
+        "inBrowser": "Slutför i webbläsaren.",
         "without": "Fortsätt utan",
         "noticeSend": "Sokki ber Google om att få skicka e-post åt dig och se din adress. Sokki kan inte läsa din e-post. Anteckningarna går från den här Macen direkt till Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Arbetsflöden efter möten",
       "workflowsLine": "Fixar mötets uppgifter åt dig",
       "afterEachMeeting": "Startar efter varje möte",
-      "usesPlan": "Använder ditt {{account}}-abonnemang",
+      "tasksGoTo": "Dina uppgifter går till {{vendor}} ({{account}}-abonnemang)",
       "usesPlanAny": "Använder ditt Claude- eller ChatGPT-abonnemang"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Ditt abonnemangs gräns är förbrukad för tillfället. Sokki använder modellen på enheten tills den återställs.",
     "cliLimitReachedUntil": "Ditt abonnemangs gräns är förbrukad till {{time}}. Tills dess använder Sokki modellen på enheten.",
     "cliFailedTitle": "AI-CLI misslyckades",
-    "cliFailed": "Din Claude- eller Codex-CLI svarade inte. Sokki använde modellen på enheten i stället."
+    "cliFailed": "Din Claude- eller Codex-CLI svarade inte. Sokki använde modellen på enheten i stället.",
+    "summaryWaitingTitle": "Sammanfattning väntar",
+    "summaryWaiting": "Ett mötes sammanfattning väntar fortfarande på språkmodellen. Öppna mötet för att skriva den nu.",
+    "summaryWaitingMemory": "Ett mötes sammanfattning väntar på ledigt minne. Öppna mötet för att försöka nu eller skriva den med Claude Code eller Codex."
   },
   "notices": {
     "errorOne": "{{n}} fel",
@@ -1404,8 +1407,8 @@
       "body": "Ett tvåminuterssamtal mellan tre påhittade personer. Sokki spelar upp det högt och antecknar som om du var med: vad som sades, vem som sa det och en sammanfattning.",
       "play": "Spela upp exempelmöte",
       "length": "2 min · spelas upp högt",
-      "waiting": "Klart när sammanfattningsmodellen är på plats · {{percent}} % av {{total}}",
-      "needsModel": "Exemplet behöver en sammanfattningsmodell.",
+      "waiting": "Sammanfattningen kommer när sammanfattningsmodellen är på plats · {{percent}} % av {{total}}",
+      "needsModel": "Transkriptionen fungerar redan; sammanfattningen behöver en sammanfattningsmodell.",
       "setUp": "Konfigurera",
       "playing": "Exempelsamtal · {{at}} av {{length}}",
       "stop": "Stoppa exemplet",
@@ -1424,6 +1427,9 @@
       "add": "+ Adress",
       "send": "Skicka till alla",
       "sending": "Skickar …",
+      "waitLine": "Anteckningarna skickas kl. {{time}} till {{names}}",
+      "sendNow": "Skicka nu",
+      "hold": "Skicka inte",
       "sent": "Skickat till {{count}}",
       "sentTo": "Skickat till {{names}}",
       "sendHint": "Sammanfattning, beslut och uppgifter till {{names}}, från din brevlåda.",
@@ -1528,7 +1534,14 @@
       "failed": "Ordet kunde inte rättas"
     },
     "screenOffer": "Det här mötet gick utan skärmen. Ta med den nästa gång? macOS öppnar Sokki igen en gång för det.",
-    "screenAllowNow": "Tillåt nu"
+    "screenAllowNow": "Tillåt nu",
+    "summaryWait": {
+      "memory": "Sammanfattningen väntar på ledigt minne: {{needed}} behövs, {{free}} ledigt.",
+      "memoryUnknown": "Sammanfattningen väntar på ledigt minne.",
+      "downloading": "Sammanfattningen kommer när anteckningsmodellen har laddats ner.",
+      "tryNow": "Försök nu",
+      "withCli": "Skriv med {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Ljud",
       "voice": "Dina data",
       "sponsor": "Stöd",
+      "slack": "Gå med på Slack",
+      "slackFailed": "Kunde inte nå sokki.org. Försök igen om en stund.",
       "dictations": "Diktat",
       "speakers": "Talare"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Sök",
-    "description": "Möten, dina egna anteckningar och diktat. Allt stannar på den här Macen.",
+    "description": "Möten, dina egna anteckningar och diktat. Sökindexet stannar på den här Macen.",
     "placeholder": "Ett ord, ett namn, något som sades",
     "kind": "Var du söker",
     "view": "Vy",

@@ -132,7 +132,7 @@
         "connect": "Připojit",
         "connectGmail": "Připojit Gmail",
         "connected": "Připojeno",
-        "inBrowser": "Dokončete to v prohlížeči. Google může hlásit, že Sokki ještě není ověřený.",
+        "inBrowser": "Dokončete to v prohlížeči.",
         "without": "Pokračovat bez",
         "noticeSend": "Sokki žádá Google o povolení posílat e-maily vaším jménem a vidět vaši adresu. Vaši poštu číst nemůže. Poznámky jdou z tohoto Macu rovnou do Gmailu."
       },
@@ -282,7 +282,7 @@
       "workflows": "Workflow po schůzkách",
       "workflowsLine": "Vyřídí úkoly ze schůzky za tebe",
       "afterEachMeeting": "Spustí se po každé schůzce",
-      "usesPlan": "Využívá tvé předplatné {{account}}",
+      "tasksGoTo": "Vaše úkoly jdou do {{vendor}} (předplatné {{account}})",
       "usesPlanAny": "Využívá tvé předplatné Claude nebo ChatGPT"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Limit tvého předplatného je zatím vyčerpaný. Sokki používá model v zařízení, dokud se neobnoví.",
     "cliLimitReachedUntil": "Limit tvého předplatného je vyčerpán do {{time}}. Do té doby Sokki používá model v zařízení.",
     "cliFailedTitle": "AI CLI selhalo",
-    "cliFailed": "Tvoje CLI Claude nebo Codex neodpovědělo. Sokki místo něj použil model v zařízení."
+    "cliFailed": "Tvoje CLI Claude nebo Codex neodpovědělo. Sokki místo něj použil model v zařízení.",
+    "summaryWaitingTitle": "Shrnutí čeká",
+    "summaryWaiting": "Shrnutí schůzky stále čeká na jazykový model. Otevřete schůzku a napište ho hned.",
+    "summaryWaitingMemory": "Shrnutí schůzky čeká na volnou paměť. Otevřete schůzku a zkuste to hned, nebo ho napište přes Claude Code či Codex."
   },
   "notices": {
     "errorOne": "{{n}} chyba",
@@ -1404,8 +1407,8 @@
       "body": "Dvouminutový hovor tří smyšlených lidí. Sokki ho přehraje nahlas a dělá si poznámky, jako bys byl v hovoru: co zaznělo, kdo to řekl, a shrnutí.",
       "play": "Přehrát ukázkovou schůzku",
       "length": "2 min · přehrává se nahlas",
-      "waiting": "Připraveno, jakmile bude model pro shrnutí stažen · {{percent}} % z {{total}}",
-      "needsModel": "Ukázka potřebuje model pro shrnutí.",
+      "waiting": "Shrnutí přijde, jakmile bude model pro shrnutí stažen · {{percent}} % z {{total}}",
+      "needsModel": "Přepis už funguje; shrnutí potřebuje model pro shrnutí.",
       "setUp": "Nastavit",
       "playing": "Ukázkový hovor · {{at}} z {{length}}",
       "stop": "Zastavit ukázku",
@@ -1424,6 +1427,9 @@
       "add": "+ Adresa",
       "send": "Poslat všem",
       "sending": "Odesílá se …",
+      "waitLine": "Poznámky odejdou v {{time}} pro {{names}}",
+      "sendNow": "Odeslat teď",
+      "hold": "Neodesílat",
       "sent": "Odesláno: {{count}}",
       "sentTo": "Odesláno: {{names}}",
       "sendHint": "Shrnutí, rozhodnutí a úkoly pro {{names}}, z tvé schránky.",
@@ -1528,7 +1534,14 @@
       "failed": "Slovo se nepodařilo opravit"
     },
     "screenOffer": "Tato schůzka proběhla bez obrazovky. Příště ji zahrnout? macOS kvůli tomu jednou znovu spustí Sokki.",
-    "screenAllowNow": "Povolit nyní"
+    "screenAllowNow": "Povolit nyní",
+    "summaryWait": {
+      "memory": "Shrnutí čeká na volnou paměť: potřeba {{needed}}, volno {{free}}.",
+      "memoryUnknown": "Shrnutí čeká na volnou paměť.",
+      "downloading": "Shrnutí přijde, až se stáhne model pro poznámky.",
+      "tryNow": "Zkusit teď",
+      "withCli": "Napsat přes {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Zvuk",
       "voice": "Tvoje data",
       "sponsor": "Podpořit",
+      "slack": "Přidej se na Slack",
+      "slackFailed": "Nepodařilo se spojit se sokki.org. Zkus to za chvíli znovu.",
       "dictations": "Diktáty",
       "speakers": "Mluvčí"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Hledat",
-    "description": "Schůzky, vaše vlastní poznámky a diktáty. Vše zůstává na tomto Macu.",
+    "description": "Schůzky, vaše vlastní poznámky a diktáty. Index vyhledávání zůstává na tomto Macu.",
     "placeholder": "Slovo, jméno, něco, co zaznělo",
     "kind": "Kde hledat",
     "view": "Zobrazení",

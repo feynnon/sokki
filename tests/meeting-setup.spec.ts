@@ -355,19 +355,23 @@ test.describe("the sample meeting", () => {
     ).toBeVisible();
   });
 
-  test("while the summary model downloads, the sample waits for it", async ({
+  test("while the summary model downloads, the sample plays; its summary follows", async ({
     page,
   }) => {
+    // Robin, 3.12.2026: the call and its transcript are the introduction;
+    // the summary isn't part of it until the model is in.
     await open(page, {
       llm: "model_missing",
       download: { completed: 1.7e9, total: 5_075_824_832 },
     });
     await expect(
-      page.getByText("Ready once the summary model is in · 33% of 5.1 GB"),
+      page.getByText(
+        "The summary follows once the summary model is in · 33% of 5.1 GB",
+      ),
     ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Play sample meeting" }),
-    ).toBeDisabled();
+    ).toBeEnabled();
     await shot(page, "sample-waiting");
   });
 

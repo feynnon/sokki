@@ -132,7 +132,7 @@
         "connect": "Conectar",
         "connectGmail": "Conectar Gmail",
         "connected": "Conectado",
-        "inBrowser": "Conclua no navegador. O Google pode dizer que o Sokki ainda não foi verificado.",
+        "inBrowser": "Conclua no navegador.",
         "without": "Continuar sem",
         "noticeSend": "O Sokki pede ao Google para enviar e-mails em seu nome e ver seu endereço. O Sokki não pode ler seus e-mails. As notas vão deste Mac direto para o Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Fluxos de trabalho após reuniões",
       "workflowsLine": "Faz as tarefas da reunião por você",
       "afterEachMeeting": "Começa após cada reunião",
-      "usesPlan": "Usa sua assinatura do {{account}}",
+      "tasksGoTo": "Suas tarefas vão para a {{vendor}} (plano {{account}})",
       "usesPlanAny": "Usa sua assinatura do Claude ou ChatGPT"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "O limite da sua assinatura acabou por enquanto. O Sokki usa o modelo do dispositivo até ele ser redefinido.",
     "cliLimitReachedUntil": "O limite da tua assinatura está esgotado até {{time}}. Até lá, o Sokki usa o modelo no dispositivo.",
     "cliFailedTitle": "Falha na CLI de IA",
-    "cliFailed": "Sua CLI do Claude ou do Codex não respondeu. O Sokki usou o modelo do dispositivo."
+    "cliFailed": "Sua CLI do Claude ou do Codex não respondeu. O Sokki usou o modelo do dispositivo.",
+    "summaryWaitingTitle": "Resumo aguardando",
+    "summaryWaiting": "O resumo de uma reunião ainda aguarda o modelo de linguagem. Abra a reunião para escrevê-lo agora.",
+    "summaryWaitingMemory": "O resumo de uma reunião aguarda memória livre. Abra a reunião para tentar agora ou escrevê-lo com Claude Code ou Codex."
   },
   "notices": {
     "errorOne": "{{n}} erro",
@@ -1404,8 +1407,8 @@
       "body": "Uma chamada de dois minutos entre três pessoas inventadas. O Sokki a reproduz em voz alta e faz anotações como se você estivesse na chamada: o que foi dito, quem disse e um resumo.",
       "play": "Tocar reunião de exemplo",
       "length": "2 min · toca em voz alta",
-      "waiting": "Pronto quando o modelo de resumo chegar · {{percent}}% de {{total}}",
-      "needsModel": "O exemplo precisa de um modelo de resumo.",
+      "waiting": "O resumo vem quando o modelo de resumo chegar · {{percent}}% de {{total}}",
+      "needsModel": "A transcrição já funciona; o resumo precisa de um modelo de resumo.",
       "setUp": "Configurar",
       "playing": "Chamada de exemplo · {{at}} de {{length}}",
       "stop": "Parar exemplo",
@@ -1424,6 +1427,9 @@
       "add": "+ Endereço",
       "send": "Enviar a todos",
       "sending": "Enviando…",
+      "waitLine": "As notas vão às {{time}} para {{names}}",
+      "sendNow": "Enviar agora",
+      "hold": "Não enviar",
       "sent": "Enviado para {{count}}",
       "sentTo": "Enviado para {{names}}",
       "sendHint": "Resumo, decisões e tarefas para {{names}}, da sua caixa de e-mail.",
@@ -1528,7 +1534,14 @@
       "failed": "Não foi possível corrigir a palavra"
     },
     "screenOffer": "Esta reunião foi sem a tela. Incluir da próxima vez? O macOS reabre o Sokki uma vez para isso.",
-    "screenAllowNow": "Permitir agora"
+    "screenAllowNow": "Permitir agora",
+    "summaryWait": {
+      "memory": "O resumo aguarda memória livre: {{needed}} necessários, {{free}} livres.",
+      "memoryUnknown": "O resumo aguarda memória livre.",
+      "downloading": "O resumo vem quando o modelo de notas terminar de baixar.",
+      "tryNow": "Tentar agora",
+      "withCli": "Escrever com {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Som",
       "voice": "Seus dados",
       "sponsor": "Apoiar",
+      "slack": "Entre no Slack",
+      "slackFailed": "Não foi possível acessar sokki.org. Tente de novo em instantes.",
       "dictations": "Ditados",
       "speakers": "Falantes"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Buscar",
-    "description": "Reuniões, suas próprias notas e ditados. Tudo fica neste Mac.",
+    "description": "Reuniões, suas próprias notas e ditados. O índice de busca fica neste Mac.",
     "placeholder": "Uma palavra, um nome, algo que foi dito",
     "kind": "Onde buscar",
     "view": "Visualização",

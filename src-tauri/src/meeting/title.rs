@@ -219,6 +219,8 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_updating: false,
+            mail_at: None,
+            mail_held: false,
         }
     }
 

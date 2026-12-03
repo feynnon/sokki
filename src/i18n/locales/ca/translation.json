@@ -132,7 +132,7 @@
         "connect": "Connecta",
         "connectGmail": "Connecta el Gmail",
         "connected": "Connectat",
-        "inBrowser": "Acaba al navegador. És possible que Google digui que el Sokki encara no està verificat.",
+        "inBrowser": "Acaba al navegador.",
         "without": "Continua sense",
         "noticeSend": "El Sokki demana a Google enviar correus en nom teu i veure la teva adreça. El Sokki no pot llegir el teu correu. Les notes van d’aquest Mac directament al Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Fluxos de treball després de reunions",
       "workflowsLine": "Fa les tasques de la reunió per tu",
       "afterEachMeeting": "Comença després de cada reunió",
-      "usesPlan": "Fa servir la teva subscripció de {{account}}",
+      "tasksGoTo": "Les teves tasques van a {{vendor}} (pla de {{account}})",
       "usesPlanAny": "Fa servir la teva subscripció de Claude o ChatGPT"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "El límit de la teva subscripció s’ha esgotat de moment. Sokki fa servir el model del dispositiu fins que es restableixi.",
     "cliLimitReachedUntil": "El límit de la teva subscripció s'ha esgotat fins a les {{time}}. Fins aleshores, Sokki fa servir el model del dispositiu.",
     "cliFailedTitle": "Ha fallat la CLI d’IA",
-    "cliFailed": "La teva CLI de Claude o Codex no ha respost. Sokki ha fet servir el model del dispositiu."
+    "cliFailed": "La teva CLI de Claude o Codex no ha respost. Sokki ha fet servir el model del dispositiu.",
+    "summaryWaitingTitle": "Resum en espera",
+    "summaryWaiting": "El resum d'una reunió encara espera el model de llenguatge. Obre la reunió per escriure'l ara.",
+    "summaryWaitingMemory": "El resum d'una reunió espera memòria lliure. Obre la reunió per provar-ho ara o escriure'l amb Claude Code o Codex."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -1404,8 +1407,8 @@
       "body": "Una trucada de dos minuts entre tres persones inventades. El Sokki la reprodueix en veu alta i pren notes com si fossis a la trucada: què s’ha dit, qui ho ha dit i un resum.",
       "play": "Reprodueix la reunió d’exemple",
       "length": "2 min · sona en veu alta",
-      "waiting": "A punt quan hi hagi el model de resum · {{percent}} % de {{total}}",
-      "needsModel": "L’exemple necessita un model de resum.",
+      "waiting": "El resum arribarà quan hi hagi el model de resum · {{percent}} % de {{total}}",
+      "needsModel": "La transcripció ja funciona; el resum necessita un model de resum.",
       "setUp": "Configura",
       "playing": "Trucada d’exemple · {{at}} de {{length}}",
       "stop": "Atura l’exemple",
@@ -1424,6 +1427,9 @@
       "add": "+ Adreça",
       "send": "Envia a tothom",
       "sending": "Enviant…",
+      "waitLine": "Les notes s'envien a les {{time}} a {{names}}",
+      "sendNow": "Envia ara",
+      "hold": "No l'enviïs",
       "sent": "Enviat a {{count}}",
       "sentTo": "Enviat a {{names}}",
       "sendHint": "Resum, decisions i tasques a {{names}}, des de la teva bústia.",
@@ -1528,7 +1534,14 @@
       "failed": "No s’ha pogut corregir la paraula"
     },
     "screenOffer": "Aquesta reunió va anar sense la pantalla. La vols incloure la propera vegada? macOS reobre Sokki una vegada per això.",
-    "screenAllowNow": "Permet ara"
+    "screenAllowNow": "Permet ara",
+    "summaryWait": {
+      "memory": "El resum espera memòria lliure: calen {{needed}}, lliures {{free}}.",
+      "memoryUnknown": "El resum espera memòria lliure.",
+      "downloading": "El resum arribarà quan s'hagi baixat el model de notes.",
+      "tryNow": "Prova-ho ara",
+      "withCli": "Escriu amb {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "So",
       "voice": "Les teves dades",
       "sponsor": "Dona suport",
+      "slack": "Uneix-te a Slack",
+      "slackFailed": "No s'ha pogut connectar amb sokki.org. Torna-ho a provar d'aquí a una estona.",
       "dictations": "Dictats",
       "speakers": "Parlants"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Cerca",
-    "description": "Reunions, les teves notes i dictats. Tot es queda en aquest Mac.",
+    "description": "Reunions, les teves notes i dictats. L'índex de cerca es queda en aquest Mac.",
     "placeholder": "Una paraula, un nom, alguna cosa que es va dir",
     "kind": "On cercar",
     "view": "Vista",

@@ -122,6 +122,7 @@ pub fn crash_report_offer(app: AppHandle) -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn usage_setup_step(app: AppHandle, step: String) {
+    crate::test_mic::note_setup_step(&step);
     crate::usage::setup_step(&app, &step);
 }
 
@@ -197,4 +198,13 @@ pub fn pending_message(app: AppHandle) -> Result<Option<voice_data::MessageView>
 #[specta::specta]
 pub fn answer_message(app: AppHandle, id: i64, answer: String) -> Result<(), String> {
     voice_data::answer_message(&app, id, &answer).map_err(|e| format!("{e:#}"))
+}
+
+/// Test mode (`SOKKI_TEST_FIRST_RUN`): setup simulates macOS's permissions
+/// instead of asking for them, so a fresh install is tested without a
+/// permission window (`scripts/test-first-run.sh`).
+#[tauri::command]
+#[specta::specta]
+pub fn test_simulated_permissions() -> bool {
+    crate::test_mic::simulated_permissions()
 }

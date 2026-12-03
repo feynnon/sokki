@@ -11,12 +11,15 @@ import {
   Settings as SettingsIcon,
   AudioLines,
   Heart,
+  Slack,
   Users,
   Search,
   Lightbulb,
   Zap,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
+import { commands } from "@/bindings";
+import { notify } from "@/stores/noticeStore";
 import { platform } from "@tauri-apps/plugin-os";
 import { SokkiLogo } from "./icons/SokkiLogo";
 import { useSettings } from "../hooks/useSettings";
@@ -40,6 +43,19 @@ import {
 
 /** Sokki's "Sponsor" entry: sokki.org/sponsor/ sells the supporter licences (Paddle). */
 const SPONSOR_URL = "https://sokki.org/sponsor/?s=sidebar";
+/** Without a Community code, "Join us on Slack" leads to the tiers. */
+const SLACK_SPONSOR_URL = "https://sokki.org/sponsor/?s=slack";
+
+/**
+ * "Join us on Slack": sokki.org hands out the join link only for a
+ * Community or Patron code; everyone else lands on the sponsor page.
+ */
+async function joinSlack(failed: string) {
+  const r = await commands.supporterSlackUrl();
+  if (r.status === "ok") return void openUrl(r.data);
+  if (r.error === "not_community") return void openUrl(SLACK_SPONSOR_URL);
+  notify({ title: failed });
+}
 
 export type SidebarSection = keyof typeof SECTIONS_CONFIG;
 
@@ -270,6 +286,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
           className="shrink-0 transition-colors group-hover:text-[#db61a2]"
         />
         <span className="truncate">{t("sokki.nav.sponsor")}</span>
+      </button>
+      <button
+        type="button"
+        data-testid="join-slack"
+        onClick={() => void joinSlack(t("sokki.nav.slackFailed"))}
+        className="group flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors text-ink-2 hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      >
+        <Slack width={16} height={16} className="shrink-0" />
+        <span className="truncate">{t("sokki.nav.slack")}</span>
       </button>
     </nav>
   );

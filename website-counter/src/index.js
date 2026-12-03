@@ -29,7 +29,7 @@
 //   every hour          counts new zip downloads from GitHub's release numbers
 //                       (the Terminal install downloads the zip too)
 
-import { CLAIM_PATH, PERKS_PATH, claim, perks } from "./supporter.js";
+import { CLAIM_PATH, PERKS_PATH, SLACK_PATH, claim, perks, slack } from "./supporter.js";
 
 const RELEASES = "https://github.com/feynnon/sokki/releases/latest";
 const REPO = "https://github.com/feynnon/sokki";
@@ -66,6 +66,7 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === CLAIM_PATH) return claim(req, env, ctx);
     if (url.pathname === PERKS_PATH) return perks(req, env);
+    if (url.pathname === SLACK_PATH) return slack(req, env);
     if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
     if (url.pathname === PIXEL_PATH) return pixel(req, env, ctx, url);

@@ -132,7 +132,7 @@
         "connect": "Bağla",
         "connectGmail": "Gmail'i bağla",
         "connected": "Bağlandı",
-        "inBrowser": "Tarayıcınızda tamamlayın. Google, Sokki'nin henüz doğrulanmadığını söyleyebilir.",
+        "inBrowser": "Tarayıcınızda tamamlayın.",
         "without": "Bağlamadan devam et",
         "noticeSend": "Sokki, Google'dan sizin adınıza e-posta göndermek ve adresinizi görmek için izin ister. Sokki postalarınızı okuyamaz. Notlar bu Mac'ten doğrudan Gmail'e gider."
       },
@@ -282,7 +282,7 @@
       "workflows": "Toplantı sonrası iş akışları",
       "workflowsLine": "Toplantıdaki görevleri senin için yapar",
       "afterEachMeeting": "Her toplantıdan sonra başlar",
-      "usesPlan": "{{account}} aboneliğini kullanır",
+      "tasksGoTo": "Görevleriniz {{vendor}} şirketine gider ({{account}} planı)",
       "usesPlanAny": "Claude veya ChatGPT aboneliğini kullanır"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Aboneliğinin sınırı şimdilik doldu. Sokki sıfırlanana kadar cihazdaki modeli kullanır.",
     "cliLimitReachedUntil": "Aboneliğinin limiti {{time}} saatine kadar doldu. O zamana kadar Sokki cihazdaki modeli kullanır.",
     "cliFailedTitle": "Yapay zekâ CLI başarısız",
-    "cliFailed": "Claude veya Codex CLI yanıt vermedi. Sokki bunun yerine cihazdaki modeli kullandı."
+    "cliFailed": "Claude veya Codex CLI yanıt vermedi. Sokki bunun yerine cihazdaki modeli kullandı.",
+    "summaryWaitingTitle": "Özet bekliyor",
+    "summaryWaiting": "Bir toplantının özeti hâlâ dil modelini bekliyor. Şimdi yazmak için toplantıyı açın.",
+    "summaryWaitingMemory": "Bir toplantının özeti boş bellek bekliyor. Şimdi denemek ya da Claude Code veya Codex ile yazmak için toplantıyı açın."
   },
   "notices": {
     "errorOne": "{{n}} hata",
@@ -1404,8 +1407,8 @@
       "body": "Üç hayali kişi arasında iki dakikalık bir görüşme. Sokki onu sesli çalar ve görüşmedeymişsiniz gibi not alır: ne söylendi, kim söyledi ve bir özet.",
       "play": "Örnek toplantıyı çal",
       "length": "2 dk · sesli çalar",
-      "waiting": "Özet modeli inince hazır · %{{percent}} / {{total}}",
-      "needsModel": "Örnek için bir özet modeli gerekir.",
+      "waiting": "Özet, özet modeli inince gelir · %{{percent}} / {{total}}",
+      "needsModel": "Transkript şimdiden çalışıyor; özet için bir özet modeli gerekir.",
       "setUp": "Kur",
       "playing": "Örnek görüşme · {{at}} / {{length}}",
       "stop": "Örneği durdur",
@@ -1424,6 +1427,9 @@
       "add": "+ Adres",
       "send": "Herkese gönder",
       "sending": "Gönderiliyor…",
+      "waitLine": "Notlar {{time}} saatinde {{names}} kişilerine gidecek",
+      "sendNow": "Şimdi gönder",
+      "hold": "Gönderme",
       "sent": "{{count}} kişiye gönderildi",
       "sentTo": "Gönderildi: {{names}}",
       "sendHint": "Özet, kararlar ve görevler; posta kutunuzdan {{names}} için.",
@@ -1528,7 +1534,14 @@
       "failed": "Kelime düzeltilemedi"
     },
     "screenOffer": "Bu toplantı ekransız geçti. Gelecek sefere eklensin mi? macOS bunun için Sokki'yi bir kez yeniden açar.",
-    "screenAllowNow": "Şimdi izin ver"
+    "screenAllowNow": "Şimdi izin ver",
+    "summaryWait": {
+      "memory": "Özet boş bellek bekliyor: {{needed}} gerekli, {{free}} boş.",
+      "memoryUnknown": "Özet boş bellek bekliyor.",
+      "downloading": "Özet, not modeli indirilince gelir.",
+      "tryNow": "Şimdi dene",
+      "withCli": "{{name}} ile yaz"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Ses",
       "voice": "Verileriniz",
       "sponsor": "Bağış yap",
+      "slack": "Slack'e katıl",
+      "slackFailed": "sokki.org'a ulaşılamadı. Birazdan tekrar dene.",
       "dictations": "Dikteler",
       "speakers": "Konuşmacılar"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Ara",
-    "description": "Toplantılar, kendi notlarınız ve dikteler. Her şey bu Mac'te kalır.",
+    "description": "Toplantılar, kendi notlarınız ve dikteler. Arama dizini bu Mac'te kalır.",
     "placeholder": "Bir kelime, bir isim, söylenmiş bir şey",
     "kind": "Nerede aranacak",
     "view": "Görünüm",

@@ -132,7 +132,7 @@
         "connect": "Forbind",
         "connectGmail": "Forbind Gmail",
         "connected": "Forbundet",
-        "inBrowser": "Gør det færdigt i din browser. Google siger måske, at Sokki ikke er bekræftet endnu.",
+        "inBrowser": "Gør det færdigt i din browser.",
         "without": "Fortsæt uden",
         "noticeSend": "Sokki beder Google om lov til at sende e-mail på dine vegne og se din adresse. Sokki kan ikke læse din post. Noterne går fra denne Mac direkte til Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Workflows efter møder",
       "workflowsLine": "Klarer opgaverne fra mødet for dig",
       "afterEachMeeting": "Starter efter hvert møde",
-      "usesPlan": "Bruger dit {{account}}-abonnement",
+      "tasksGoTo": "Dine opgaver går til {{vendor}} ({{account}}-abonnement)",
       "usesPlanAny": "Bruger dit Claude- eller ChatGPT-abonnement"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Dit abonnements grænse er brugt op for nu. Sokki bruger modellen på enheden, indtil den nulstilles.",
     "cliLimitReachedUntil": "Dit abonnements grænse er brugt op indtil {{time}}. Indtil da bruger Sokki modellen på enheden.",
     "cliFailedTitle": "AI-CLI mislykkedes",
-    "cliFailed": "Din Claude- eller Codex-CLI svarede ikke. Sokki brugte modellen på enheden i stedet."
+    "cliFailed": "Din Claude- eller Codex-CLI svarede ikke. Sokki brugte modellen på enheden i stedet.",
+    "summaryWaitingTitle": "Resumé venter",
+    "summaryWaiting": "Et mødes resumé venter stadig på sprogmodellen. Åbn mødet for at skrive det nu.",
+    "summaryWaitingMemory": "Et mødes resumé venter på ledig hukommelse. Åbn mødet for at prøve nu eller skrive det med Claude Code eller Codex."
   },
   "notices": {
     "errorOne": "{{n}} fejl",
@@ -1404,8 +1407,8 @@
       "body": "Et to minutters opkald mellem tre opdigtede personer. Sokki afspiller det højt og tager noter, som om du var med: hvad der blev sagt, hvem der sagde det, og et resumé.",
       "play": "Afspil eksempelmøde",
       "length": "2 min · afspilles højt",
-      "waiting": "Klar, når resumémodellen er hentet · {{percent}} % af {{total}}",
-      "needsModel": "Eksemplet kræver en resumémodel.",
+      "waiting": "Resuméet kommer, når resumémodellen er hentet · {{percent}} % af {{total}}",
+      "needsModel": "Transskriptionen virker allerede; resuméet kræver en resumémodel.",
       "setUp": "Konfigurer",
       "playing": "Eksempelopkald · {{at}} af {{length}}",
       "stop": "Stop eksemplet",
@@ -1424,6 +1427,9 @@
       "add": "+ Adresse",
       "send": "Send til alle",
       "sending": "Sender …",
+      "waitLine": "Noterne sendes kl. {{time}} til {{names}}",
+      "sendNow": "Send nu",
+      "hold": "Send ikke",
       "sent": "Sendt til {{count}}",
       "sentTo": "Sendt til {{names}}",
       "sendHint": "Resumé, beslutninger og opgaver til {{names}}, fra din postkasse.",
@@ -1528,7 +1534,14 @@
       "failed": "Ordet kunne ikke rettes"
     },
     "screenOffer": "Dette møde kørte uden skærmen. Med næste gang? macOS genåbner Sokki én gang for det.",
-    "screenAllowNow": "Tillad nu"
+    "screenAllowNow": "Tillad nu",
+    "summaryWait": {
+      "memory": "Resuméet venter på ledig hukommelse: {{needed}} nødvendigt, {{free}} ledigt.",
+      "memoryUnknown": "Resuméet venter på ledig hukommelse.",
+      "downloading": "Resuméet kommer, når notemodellen er downloadet.",
+      "tryNow": "Prøv nu",
+      "withCli": "Skriv med {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Lyd",
       "voice": "Dine data",
       "sponsor": "Støt",
+      "slack": "Kom med på Slack",
+      "slackFailed": "Kunne ikke nå sokki.org. Prøv igen om lidt.",
       "dictations": "Diktater",
       "speakers": "Talere"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Søg",
-    "description": "Møder, dine egne noter og diktater. Alt bliver på denne Mac.",
+    "description": "Møder, dine egne noter og diktater. Søgeindekset bliver på denne Mac.",
     "placeholder": "Et ord, et navn, noget der blev sagt",
     "kind": "Hvor der søges",
     "view": "Visning",

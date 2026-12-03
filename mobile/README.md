@@ -167,7 +167,7 @@ from [wordfreq](https://github.com/rspeer/wordfreq) word frequencies (CC-BY-SA 4
 table (`assets/sokki/bigrams.bin`) is derived from sentences of the German and English
 [Wikipedia dumps](https://dumps.wikimedia.org/) (CC BY-SA 4.0) and
 [Tatoeba](https://tatoeba.org) sentences (CC BY 2.0 FR). The shared
-crates in `../crates/` stay MIT.
+crates in `../crates/` stay MIT, except `sokki-typos` and `sokki-autocorrect` (GPL-3.0-only).
 
 ## Build and test (no hands needed)
 

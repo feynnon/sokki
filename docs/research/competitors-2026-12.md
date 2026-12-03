@@ -1,0 +1,82 @@
+# Dictation and meeting-notes apps: market overview (December 2026)
+
+Checked 3 Dec 2026, from each vendor's own pricing page, docs, privacy policy or GitHub repo
+(fetched that day; a few prices were served in EUR because the fetch came from the EU). Nothing
+here is from memory. Prices and plans change often: re-check before quoting this after
+February 2027.
+
+**Task (Robin, 3 Dec 2026, via the CEO):** the launch texts should say what readers think when
+they compare apps, name the apps they know, and say fairly where each one's catch is. "Hier hat
+jemand seine Hausaufgaben gemacht." This file is the evidence behind those texts.
+
+## Short version
+
+- **Bots are on the way out.** Granola, Notion, Zoom and Teams never needed one; Otter, Fireflies
+  and tl;dv now ship a botless desktop app; Fathom has a botless Mac beta (April 2026). A bot is
+  still the default way in for Fathom and tl;dv.
+- **Botless almost always means cloud.** Every commercial app above transcribes or summarises on
+  its own or a third party's servers. Granola and Fathom train on de-identified meeting data unless
+  you opt out, Otter's policy names training on de-identified recordings and transcripts; Fireflies, tl;dv, Notion, Zoom and Microsoft
+  promise not to.
+- **Dictation and meetings are merging.** Wispr Flow, Aqua, Superwhisper (Pro), Granola and
+  Fireflies now do both. So "two apps" is no longer a pain with every vendor.
+- **Local costs extra with the polished apps.** Superwhisper puts NVIDIA's open Parakeet model,
+  meetings and system audio in Pro ($8.49/month); MacWhisper puts Parakeet and system audio in
+  Pro (€69 once); Meetily puts speaker identification in Pro ($10/user/month).
+- **Free limits:** Granola shows 30 days of meeting history; tl;dv keeps recordings up to
+  3 months and writes AI notes for 10 meetings; Fireflies stores 400 minutes per team; Otter gives
+  300 minutes a month, 30 per meeting; Zoom 3 summaries a month.
+- **Free, local, open source:** Handy and VoiceInk (dictation only), Meetily and Yogurt (meetings
+  only), OpenWhispr and Muesli (both). **Muesli is closest to Sokki**: Mac, dictation plus
+  meetings, local by default, summaries with a local model or Claude Code. It labels speakers but
+  can't name them yet.
+
+Where Sokki stands against this (true on `meetings` as of 3 Dec 2026): recordings stay on the
+Mac; no bot, no account, no paid tier; dictation, meetings and autocorrect in one app; voices named
+once are remembered; an optional notice in the meeting chat and the notes mailed from the user's
+own mailbox; workflows hand tasks to the user's Claude Code or Codex. Its weak spots: Mac only, and
+the built-in summary model is clearly behind the user's own Claude Code (`KNOWN_ISSUES.md` R16,
+`summary-mixups-2026-12.md`). With Claude Code or Codex the transcript goes to that vendor.
+
+## Meeting notes
+
+| App | Price (free / paid) | Bot | Where it runs | The catch | Done well | Sources |
+|---|---|---|---|---|---|---|
+| Granola | Free: "Meeting history 30 days"; Business $14/user/month | none | Cloud: Deepgram/Assembly for speech, OpenAI/Anthropic for notes; notes and transcripts "stored indefinitely by default" on US AWS | transcripts in its cloud; trains on anonymised data unless you opt out; free plan shows 30 days | no bot, any call app; voice typing now free | granola.ai/pricing, /security, /voice-typing |
+| Fathom | Free: unlimited recordings; Premium $20 ($16 yearly) | default; botless Mac beta since Apr 2026 (Zoom, Meet, Slack; Teams "coming soon") | Cloud, recordings stored | bot by default, "can get stuck waiting for admission" in Zoom waiting rooms; de-identified data may train its models unless you opt out | generous free plan | fathom.ai/pricing, /privacy, /features/bot-free-capture; help.fathom.video/en/articles/448704; TechCrunch 15 Apr 2026 |
+| Otter | Free: 300 min/month, 30 min/meeting; Pro $16.99 ($8.33 yearly) | botless desktop app or visible bot | Cloud | free limits; trains on de-identified recordings and transcripts | Mac and Windows app without bot | otter.ai/pricing, /privacy-policy, /blog/bot-free-ai-notetakers |
+| Fireflies | Free: 400 min storage/team, limited summaries; Pro $18 ($10 yearly) | bot is the main mode; botless desktop app | Cloud | free storage cap; all in its cloud | no-training promise; free dictation (Fireflies Talk) | fireflies.ai/pricing, /desktop, /security, /talk |
+| tl;dv | Free: recordings kept up to 3 months, AI notes for 10 meetings; Pro €29 (€18 yearly) | bot via extension; botless desktop app | Cloud (EU company) | free retention and note cap; bot is the main mode | EU-based, no-training promise | tldv.io/app/pricing, /google-meet, /privacy |
+| Notion AI Meeting Notes | Business plan only (€19.50/seat) | none | Cloud; sub-processors OpenAI, Anthropic, Baseten, X.AI, AssemblyAI | paid plan; audio to five sub-processors | notes land in Notion | notion.com/help/ai-meeting-notes, /help/ai-meeting-notes-security-and-privacy |
+| Zoom AI Companion ("ZoomMate") | Free: summaries for 3 meetings/month; paid add-on | none in Zoom; optional bot for Meet/Teams since Aug 2026 | Cloud | 3 free summaries; full use needs a Zoom plan | built into Zoom; no training on content | zoom.com/en/products/ai-assistant, /whats-new, /trust/privacy |
+| Teams intelligent recap | Teams Premium $10/user/month or Copilot Business $18, on top of Microsoft 365 | none | Microsoft cloud; needs a saved transcript | Teams meetings only; extra licence; attendees don't get the recap | stays inside the company's Microsoft 365 | learn.microsoft.com/en-us/microsoftteams/intelligent-recap-calls-meetings; microsoft.com/…/teams/premium |
+| Meetily | Community edition free (MIT); Pro $10/user/month yearly | none | Local; cloud summary optional | speaker identification and meeting auto-detect are Pro; no dictation; 239 open issues (e.g. #228 crash at record start, #456 GPU unused) | local, MIT, Windows/Mac/Linux | github.com/Zackriya-Solutions/meetily, meetily.ai/pricing |
+| Yogurt (FrigadeHQ) | free, MIT | none | Local (whisper.cpp/Parakeet, llama.cpp) | three weeks old; notes only; speaker names fail in some call apps (#83, #138, #230); no own API key yet (#25) | local, no account, Mac/Windows/Linux | github.com/FrigadeHQ/yogurt |
+| Muesli (Muesli-HQ) | free, MIT | none | Local by default; summaries via API keys, ChatGPT sign-in, Claude Code, Ollama | Apple Silicon Mac only; speakers labelled, not named (#31, #638); #496 dictation can't pick an external mic | dictation + meetings, local, own Claude Code | github.com/Muesli-HQ/muesli, muesli.works |
+
+## Dictation
+
+| App | Price (free / paid) | Meetings? | Where it runs | The catch | Done well | Sources |
+|---|---|---|---|---|---|---|
+| Wispr Flow | Free: "Limited words per week" (number not published); Pro $15 ($12 yearly) | yes, botless notetaker | Cloud: "Transcription always occurs on the cloud" | every word goes to its servers | polished, Mac/Windows/iPhone/Android | wisprflow.ai/pricing, /data-controls |
+| Superwhisper | Free: all Whisper models; Pro $8.49/month, $84.99/year, $249.99 once | Pro (free trial words only) | Local or cloud | Parakeet (open model, runs on your Mac), meetings and system audio are Pro | free unlimited local Whisper dictation | superwhisper.com/docs/billing/plans, /docs/models/voice |
+| MacWhisper | Free version; Pro €69 once | Pro (system audio, speaker recognition) | Local by default | Parakeet, system audio and speakers need Pro; strongest at file transcription | one-time price | goodsnooze.gumroad.com/l/macwhisper |
+| Aqua Voice | Free: 2,000 words, 3 meetings; Pro $10–12 | yes, botless | Cloud: "there is no offline mode" | cloud only; with Privacy Mode off, dictation audio is stored "to provide and improve the Services" | own model (Avalon), all platforms | aquavoice.com/pricing, /download, /privacy |
+| Willow | Free: the "weaker" model; Pro $12–15 | not found | Cloud by default; offline mode exists | free tier gets a weaker model; zero data retention only on Business ($28+) | all platforms | willowvoice.com/pricing, /privacy-policy |
+| Apple Dictation | free, built in | no | on device or Apple's servers, by language/device | stops after 30 s of silence; no meetings | already installed | support.apple.com/guide/mac-help/use-dictation-mh40584/mac; apple.com/legal/privacy/data/en/ask-siri-dictation |
+| Handy (Sokki's base) | free, MIT | no ("One tool, one job") | Local | dictation only; open bugs, e.g. #502 pastes the clipboard instead of the spoken text | free, offline, Mac/Windows/Linux | handy.computer, github.com/cjpais/Handy |
+| OpenWhispr | Free: local dictation unlimited, cloud 2,000 words/week, 5 h meetings/month; Pro $6.67/user/month yearly | yes | Local or cloud | metered cloud tiers; 280 open issues, e.g. #462 Whisper hallucinations in silence, #1280 note recording ignores the custom endpoint | MIT, Mac/Windows/Linux, meetings with diarization | openwhispr.com/pricing, github.com/OpenWhispr/openwhispr |
+| VoiceInk | $25+ once after a 7-day trial (source GPL-3.0) | no ("not planned", #31, #199) | Local | Mac and dictation only | local Whisper and Parakeet, one-time price | tryvoiceink.com/buy, github.com/Beingpax/VoiceInk |
+
+## Not verified
+
+Whether Granola hides or deletes notes older than 30 days on the free plan (the page says only
+"Meeting history 30 days"); Wispr's free word cap; Aqua's Privacy Mode default; which Otter plans
+include the botless app; the asterisk on tl;dv's "up to 3 months"; USD prices for Notion, Zoom,
+tl;dv and MacWhisper.
+
+## How the launch texts use this
+
+Fair and sourced only: name what each app does well next to its catch; for open-source tools, only
+facts from their own README or open issues; "can get stuck" for Fathom, not "often"; "shows 30 days
+of history" for Granola, not "deletes". The texts themselves are not in the repo.

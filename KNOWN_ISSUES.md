@@ -99,7 +99,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | P19 | The Sprecher page learns a voice on consent without the "sounds more like someone else" check that the chip card runs (`name_voice` enrolls directly) | run `sample_pollutes` there too |
 | P20 | A voice sample learned from an echo passes the check: the echo is a mix of the call's voices, ≤ 0.55 to each, under the 0.6 limit | no rule yet; "Kein Sprecher" removes the sample |
 | P21 | "Rückgängig" after a naming restores the whole `voice-profiles.json`, so a change to another person's profile made in between is lost too; one step deep, only on the chip card | undo only the sample the naming added |
-| P22 | A summary fixed after a rename isn't mailed or posted again: people who got the notes before keep the old name (the note, the app and the search have the new one) | proposal for Robin: a one-click "Korrektur senden" to the same recipients, or send automatically once the person confirms the rename (open) |
+| P22 | Decided 2026-12-03 (Robin: "Keine Korrektur verschicken"): a summary fixed after the notes were mailed is not sent again. Instead the automatic mail now waits 15 minutes after the note (`mail_at`), so a rename in that time is in the mail | `docs/research/notes-mail-delay-2026-12.md` |
 | P23 | After a rename the summary keeps the old name where the model pass is refused and the summary was edited by hand: there it is replaced word by word, so in a merge it can read "Bernd und Bernd" | wait for a real case |
 | P24 | A placeholder merged into someone who spoke ("Speaker 2" → an existing speaker) is replaced word by word only ("B und B" possible); the title and the file name keep an old name; Linux (`crates/sokki`) renames without the summary step | model pass for placeholder merges once a real case shows it |
 | P10 | Grouping voices across meetings compares every speaker with every other: fine for hundreds of speakers, slow for many thousands | cache groups, or compare only against group centroids |
@@ -127,7 +127,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 |---|---|---|
 | X1 | The real recording flow in the app (mic + system tap → processing with the dictation engine → note) has not run yet | first real meeting |
 | X2 | Diarization models download during the first meeting's processing, no progress shown; offline → no speakers (warning) | download on first start with progress |
-| X3 | Quitting the app while a meeting is processing may crash at exit (ggml-metal assert) | wait for processing on quit |
+| X3 | Quitting the app while a meeting is processing may crash at exit (ggml-metal assert) | probably gone with X25's fix (4.12.): ggml's destructors no longer run at quit; not reproduced on its own |
 | X4 | Same icon as the upstream app; both use ⌥Space for dictation | own icon; quit the upstream app |
 | X5 | Meeting detection: several bundle IDs unverified; voice messages / browser voice search can trigger a prompt; uses a private API | real tests, cooldown |
 | X6 | Apple Intelligence is a stub (Command Line Tools only) | install Xcode if wanted |
@@ -149,7 +149,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | X22 | The quote of a cited summary point used German marks („…“) in every language (seen 30.11. in the English demo video) | fixed 30.11.: `meetings.details.citeQuoted` per language; `tests/demo-video.spec.ts` checks English, `summary-cites.spec.ts` German |
 | X23 | Settings → "Keep recordings for" said "Older audio is deleted. Text stays.", but it sets two cleanups that differ: meetings lose only `mic.wav`/`system.wav` (`process::apply_retention`; notes, summary, transcript and screen video stay), while dictations older than the period are deleted whole, text too (`history.rs` `cleanup_by_time`, every unsaved dictation; the Mac app has no Save button for one). The text says so since 1.12. ("Older meetings lose their audio; the text stays. Older dictations are deleted.") | if dictation text should stay: delete only the WAV and keep the row, like meetings |
 | X24 | **Fixed 2026-12-03:** a Rust panic in `src/settings.rs` on almost every quit and update restart (crash reports nearly daily since 29.11.). Quitting empties Tauri's resource table; a background thread (config watcher) reading settings a moment later hit `expect("Failed to initialize store")`. The reported place never matched the tagged source because the report carried the version of the next start | `get_settings` returns the last good settings when the store is gone; crash events now carry the crashed build's `version`, `build` (commit) and `test_build`. tauri-plugin-store 2.4.5 also fixes a deadlock when a store with a pending save is dropped (the unit test hung on 2.4.2) |
-| X25 | The same quits (e.g. 3.12. 16:13:58, 0.2.111, update restart via the Quit AppleEvent) also end in a native SIGABRT: `exit()` runs C++ static destructors on the main thread while the `auto-meeting` thread still runs C++ code, which then calls `std::terminate`. Reported as `kind: native, EXC_CRASH`. Like X3 | stop the listening threads (auto-meeting, meeting-detect) before the app exits, or leave with `_exit` after saving |
+| X25 | The same quits (e.g. 3.12. 16:13:58, 0.2.111, update restart via the Quit AppleEvent) also end in a native SIGABRT: `exit()` runs C++ static destructors on the main thread while the `auto-meeting` thread still runs C++ code, which then calls `std::terminate`. Reported as `kind: native, EXC_CRASH`. Like X3 | **fixed** 4.12.: after saving, the app leaves with `_exit` (`src-tauri/src/quit.rs`), so no C++ destructors run. Reproduced outside the app (`scripts/test-exit-race.sh`, speaker model in a loop while the process exits): `exit()` 5 of 50 SIGABRT with one thread, 27 of 50 crashes with four; `_exit()` 0 of 100. In the test app 30 quits with the listener on: 0 crash reports, a running recording kept (`scripts/test-quit.sh`). `docs/research/quit-crash-2026-12.md` |
 
 ## Found in the first real call (2026-11-17)
 
@@ -401,12 +401,22 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | U5 | The counter read ~700,000 rows a day for one sharing install: every upload summed all earlier ones (`SUM(bytes) FROM donations`); 5M a day is the free limit | 874 rows × 227 uploads | fixed 2026-11-25: running total in `cache` (`storedBytes`), one row per upload |
 | U6 | Workers KV's free plan allows 1,000 writes, deletes and lists a day, and 1 GB. On 24.11. one `/forget` used up the deletes and stopped halfway | 874 clips of one install | fixed 2026-11-25: deletes in stages within a daily budget, uploads "try later" above one (`kv_ops`). fixed 2026-11-25: audio in R2 (EU, 10 GB free, deletes free); older files move over from KV hourly |
 
+## First run (2026-12-03, `docs/research/first-impression-2026-12.md`)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| FR1 | A real meeting in the first ~8 min after opening (Gemma, 5.1 GB, still downloading) gets its note without summary; the summary is added once Gemma is on disk. The sample call already waits for Gemma (its Play button shows the download) | Start meeting right after setup | The card now says "follows once the notes model has downloaded"; with Claude Code/Codex picked there is no wait |
+| FR2 | A waiting summary waits for free memory without end; on a busy Mac it didn't come in 30 min, and a CLI's summary waited for the Mac's memory too | memory pressure level 2 the whole time | Fixed 3 Dec: only a model on this Mac waits for memory; the card says what it waits for ("5.6 GB needed, 2.1 GB free") with "Try now" and "Write with Claude Code"; after 10 min a notice |
+| FR3 | "Sokki" transcribed as "sake"/"Saki"/"Zocke" by 5 of 9 synthetic macOS voices, though "Sokki" is in the default vocabulary | `say` voices; real voices 32 of 32 right (meeting notes, dictations) | none until a real voice misses it: "sake" is a real word the swap must leave alone |
+| FR5 | Test harness only: macOS Accessibility sometimes lists no window for the transparent, off-screen test window | 3 of ~20 runs, Sokki idle in its event loop | `scripts/test-first-run.sh` says HARNESS (exit 3); run again |
+| FR4 | The search model (334 MB) downloads at the same time as the speech model | both start when setup reaches Try it | start it after the speech model too |
+
 ## Planned
 
 - **D1** LLM correction pass over the transcript (context window + glossary), measured against truth. Built, then removed on 2026-11-20 (R17).
 - **D2** Live pipeline during the recording: utterance-wise ASR and correction, so the note is ready right after the call.
 
-## Meetings that start by themselves (2026-11-26, `meeting/auto.rs`, off by default)
+## Meetings that start by themselves (2026-11-26, `meeting/auto.rs`, on by default once Sokki knows your voice: `settings.rs` `auto_start_enabled`)
 
 | # | Problem | Example | Fix idea |
 |---|---|---|---|

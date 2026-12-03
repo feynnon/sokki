@@ -51,13 +51,14 @@ export const ModelsStep: React.FC<ModelsProps> = ({
     found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
     found?.find((c) => c.logged_in);
   const info = cli ? CLI_INFO[cli.provider] : null;
-  // Too little memory for Gemma: the CLI if there is one, else later.
+  // Too little memory for Gemma: nothing picked. A coding CLI is an opt-in
+  // the person makes, with where the transcript goes beside it (Robin,
+  // 3.12.2026, docs/strategy.md); on such a Mac it is recommended.
   const small = summary.state !== "ready" && !summary.fits;
   const gemmaReady = summary.state === "ready";
   const [speechOpen, setSpeechOpen] = useState(false);
   const [notes, setNotes] = useState<NotesPick | null>(null);
-  const pickedNotes: NotesPick =
-    notes ?? (small ? (cli ? "cli" : "later") : "gemma");
+  const pickedNotes: NotesPick = notes ?? (small ? "later" : "gemma");
 
   const pick = models.picks.find((p) => p.role === "pick") ?? models.picks[0];
   const speechId = modelId ?? downloadId ?? pick?.model.id ?? null;
@@ -220,7 +221,11 @@ export const ModelsStep: React.FC<ModelsProps> = ({
                 info.name,
                 t("onboarding.models.cliLine", { account: info.account }),
                 <span className="ms-[6px] rounded-full border border-logo-primary/50 px-[6px] text-[10.5px] font-medium text-accent-ink">
-                  {t("onboarding.models.found")}
+                  {t(
+                    small
+                      ? "onboarding.models.recommended"
+                      : "onboarding.models.found",
+                  )}
                 </span>,
               )
             ) : (

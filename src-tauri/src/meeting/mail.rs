@@ -18,7 +18,12 @@
 //!   and the mail says so; never the person's own notes.
 //! - **When:** the note's "Send to everyone" button, or by itself after
 //!   each meeting when `meetings.mail_notes_auto` is on (on by default,
-//!   Robin, 2026-11-25). By itself only for a meeting from the last day,
+//!   Robin, 2026-11-25), 15 minutes after the note is done ([`AUTO_DELAY`],
+//!   the record's `mail_at`), so a wrong name can be fixed before it goes
+//!   out (Robin, 2026-12-03). The mail is made when it goes, so a rename in
+//!   between is in it. "Jetzt senden" sends at once, "Nicht senden" holds
+//!   it (`mail_held`); a quit in between sends it after the next start, if
+//!   the meeting is still from the last day. By itself only for a meeting from the last day,
 //!   once, and never while another meeting records: macOS's calendar and
 //!   Mail prompts come up then, after a meeting, not at start. A prompt
 //!   declined, no event, nobody to send to: the mail is skipped with one
@@ -34,7 +39,9 @@
 //!
 //! Test mode: nothing is sent unless `SOKKI_TEST_MAIL_TO=<address>` is set,
 //! and then every mail goes to that address only, never to the attendees.
-//! `SOKKI_TEST_MAIL_DRY=1` instead logs who would get the notes.
+//! `SOKKI_TEST_MAIL_DRY=1` instead logs who would get the notes, and with
+//! `SOKKI_TEST_MAIL_DRY_OUT=<dir>` writes the mail to `<dir>/<meeting>.txt`.
+//! `SOKKI_TEST_MAIL_DELAY_S` shortens the 15-minute wait.
 //! `SOKKI_TEST_CALENDAR` (meeting/calendar.rs) supplies the event.
 
 use std::collections::HashSet;
@@ -59,6 +66,23 @@ const OBJECTIONS_FILE: &str = "mail_objections.json";
 /// The automatic send only goes out for a meeting this recent, so turning
 /// the switch on, or a summary added late, never mails about old meetings.
 const AUTO_WITHIN: Duration = Duration::from_secs(24 * 3600);
+
+/// How long the automatic mail waits after the note is done (Robin,
+/// 2026-12-03: "generell 15 min warten bis die summary verschickt wird,
+/// dann kann das vorher auffallen"). Test mode: `SOKKI_TEST_MAIL_DELAY_S`.
+const AUTO_DELAY: Duration = Duration::from_secs(15 * 60);
+
+fn auto_delay() -> Duration {
+    std::env::var("SOKKI_TEST_MAIL_DELAY_S")
+        .ok()
+        .and_then(|s| s.parse::<u64>().ok())
+        .filter(|_| crate::test_mic::active())
+        .map(Duration::from_secs)
+        .unwrap_or(AUTO_DELAY)
+}
+
+/// How often waiting mails are checked.
+const DUE_EVERY: Duration = Duration::from_secs(10);
 
 /// How far back Mail's inbox is read for "stop" replies.
 const STOP_REPLIES_SINCE: Duration = Duration::from_secs(90 * 24 * 3600);
@@ -503,7 +527,30 @@ fn problem_text(app: &AppHandle, p: MailProblem) -> String {
 /// calendar prompt): call it off the main thread. `auto`: the automatic
 /// setting, which never asks for anything and never sends twice.
 pub fn send(app: &AppHandle, id: &str, auto: bool) -> Result<Mailed, String> {
+    // "Jetzt senden" (or the button): nothing waits any more.
+    if !auto {
+        let store = app.state::<Arc<MeetingStore>>().inner().clone();
+        if store.get(id).is_some_and(|r| r.mail_at.is_some()) {
+            let _ = store.update(id, |r| r.mail_at = None);
+            super::emit_changed(app, id);
+        }
+    }
     send_inner(app, id, auto, None).map_err(|f| f.text)
+}
+
+/// "Nicht senden": the automatic mail of meeting `id` doesn't go out. The
+/// button "An alle senden" still sends it.
+pub fn hold(app: &AppHandle, id: &str) -> Result<(), String> {
+    let store = app.state::<Arc<MeetingStore>>().inner().clone();
+    store
+        .update(id, |r| {
+            r.mail_at = None;
+            r.mail_held = true;
+        })
+        .map_err(|e| e.to_string())?;
+    log::info!("Meeting {id}: the automatic mail is held");
+    super::emit_changed(app, id);
+    Ok(())
 }
 
 /// Sends the notes of meeting `id` again, only to `emails` ("Nachsenden":
@@ -722,6 +769,20 @@ fn send_inner(
             list.to.iter().map(|r| r.email.as_str()).collect::<Vec<_>>(),
             list.skipped
         );
+        // `SOKKI_TEST_MAIL_DRY_OUT=<dir>`: the mail as it would go, for a
+        // test to read (made-up meetings only).
+        if let Some(dir) = std::env::var_os("SOKKI_TEST_MAIL_DRY_OUT") {
+            let to: Vec<&str> = list.to.iter().map(|r| r.email.as_str()).collect();
+            let _ = std::fs::write(
+                std::path::Path::new(&dir).join(format!("{id}.txt")),
+                format!(
+                    "To: {}\nSubject: {}\n\n{}",
+                    to.join(", "),
+                    composed.subject,
+                    composed.body
+                ),
+            );
+        }
         return Err(Fail::skip("Test mode: dry run, nothing sent"));
     }
     let mut objections = objections(app);
@@ -864,9 +925,9 @@ fn not_planned(app: &AppHandle, n: usize) -> Fail {
     ))
 }
 
-/// After a meeting's note is done (or its summary added): sends the notes
-/// by itself when the setting is on, once, for a recent meeting. Runs in
-/// the background; a failure becomes a warning on the meeting's card.
+/// After a meeting's note is done (or its summary added): plans the
+/// automatic mail [`AUTO_DELAY`] from now when the setting is on, once, for
+/// a recent meeting. [`start`] sends it when it's due.
 pub fn after_note(app: &AppHandle, id: &str) {
     let settings = crate::settings::get_settings(app);
     if !settings.meetings.mail_notes_auto {
@@ -876,62 +937,125 @@ pub fn after_note(app: &AppHandle, id: &str) {
     let Some(r) = store.get(id) else { return };
     if r.sample
         || r.mailed.is_some()
+        || r.mail_held
+        || r.mail_at.is_some()
         || r.summary_missing.is_some()
         || r.status != MeetingStatus::Done
+        || !recent(&r)
     {
         return;
     }
-    let recent = span(&r).is_some_and(|(_, end)| {
+    let at = chrono::Local::now()
+        + chrono::Duration::from_std(auto_delay()).unwrap_or(chrono::Duration::minutes(15));
+    let _ = store.update(id, |r| r.mail_at = Some(at.to_rfc3339()));
+    log::info!(
+        "Meeting {id}: the notes go out by mail at {}",
+        at.format("%H:%M:%S")
+    );
+    super::emit_changed(app, id);
+    start(app);
+}
+
+/// The meeting ended within [`AUTO_WITHIN`].
+fn recent(r: &MeetingRecord) -> bool {
+    span(r).is_some_and(|(_, end)| {
         let now = chrono::Utc::now().timestamp() as f64;
         now - end < AUTO_WITHIN.as_secs_f64()
-    });
-    if !recent {
+    })
+}
+
+static STARTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// Sends the planned mails when they're due, in the background, from app
+/// start on (a mail planned before a quit goes after the next start).
+pub fn start(app: &AppHandle) {
+    if STARTED.swap(true, std::sync::atomic::Ordering::SeqCst) {
         return;
     }
     let app = app.clone();
-    let id = id.to_string();
     let _ = std::thread::Builder::new()
-        .name(format!("mail-{id}"))
-        .spawn(move || {
-            // Never during a recording: the calendar and Mail prompts would
-            // come up mid-meeting. Wait for it to end (within the day).
-            let manager = app.state::<Arc<super::MeetingManager>>().inner().clone();
-            let waited = Instant::now();
-            while manager.is_recording() {
-                if waited.elapsed() > AUTO_WITHIN {
-                    log::info!("Meeting {id}: notes not mailed: a recording ran all day");
-                    return;
-                }
-                std::thread::sleep(Duration::from_secs(30));
-            }
-            match send_inner(&app, &id, true, None) {
-                Ok(m) => {
-                    let names = m.to.join(", ");
-                    super::detect::notify(
-                        &say(&app, "Notizen gesendet", "Notes sent"),
-                        &format!("{} {names}", say(&app, "An", "To")),
-                    );
-                }
-                // Nothing to send or not allowed: one line, nothing on screen.
-                Err(f) if f.skip => {
-                    log::info!("Meeting {id}: notes not mailed: {}", f.text);
-                }
-                Err(f) => {
-                    log::warn!("Meeting {id}: notes not mailed: {}", f.text);
-                    let line = format!(
-                        "{} {}",
-                        say(&app, "Notizen nicht gesendet:", "Notes not sent:"),
-                        f.text
-                    );
-                    let _ = app.state::<Arc<MeetingStore>>().update(&id, |r| {
-                        if !r.warnings.contains(&line) {
-                            r.warnings.push(line.clone());
-                        }
-                    });
-                    super::emit_changed(&app, &id);
-                }
-            }
+        .name("mail-due".into())
+        .spawn(move || loop {
+            send_due(&app);
+            std::thread::sleep(DUE_EVERY);
         });
+}
+
+/// Sends every planned mail that is due, one after the other. Waits while
+/// a meeting records (macOS's prompts would come up mid-meeting) and while
+/// a renamed speaker's summary is being brought along.
+fn send_due(app: &AppHandle) {
+    let store = app.state::<Arc<MeetingStore>>().inner().clone();
+    let now = chrono::Utc::now();
+    let due: Vec<MeetingRecord> = store
+        .list()
+        .into_iter()
+        .filter(|r| {
+            r.mail_at
+                .as_deref()
+                .and_then(|t| chrono::DateTime::parse_from_rfc3339(t).ok())
+                .is_some_and(|t| t <= now)
+        })
+        .collect();
+    if due.is_empty() {
+        return;
+    }
+    let manager = app.state::<Arc<super::MeetingManager>>().inner().clone();
+    if manager.is_recording() {
+        return;
+    }
+    for r in due {
+        let id = r.id.clone();
+        if r.summary_updating {
+            continue;
+        }
+        let _ = store.update(&id, |r| r.mail_at = None);
+        super::emit_changed(app, &id);
+        if r.mailed.is_some() || r.mail_held {
+            continue;
+        }
+        if !recent(&r) {
+            log::info!("Meeting {id}: notes not mailed: the meeting is older than a day now");
+            continue;
+        }
+        if !crate::settings::get_settings(app).meetings.mail_notes_auto {
+            log::info!("Meeting {id}: notes not mailed: automatic sending was turned off");
+            continue;
+        }
+        send_auto(app, &id);
+    }
+}
+
+/// The automatic send of meeting `id`: a banner when it went, a line on
+/// the card when it failed.
+fn send_auto(app: &AppHandle, id: &str) {
+    match send_inner(app, id, true, None) {
+        Ok(m) => {
+            let names = m.to.join(", ");
+            super::detect::notify(
+                &say(app, "Notizen gesendet", "Notes sent"),
+                &format!("{} {names}", say(app, "An", "To")),
+            );
+        }
+        // Nothing to send or not allowed: one line, nothing on screen.
+        Err(f) if f.skip => {
+            log::info!("Meeting {id}: notes not mailed: {}", f.text);
+        }
+        Err(f) => {
+            log::warn!("Meeting {id}: notes not mailed: {}", f.text);
+            let line = format!(
+                "{} {}",
+                say(app, "Notizen nicht gesendet:", "Notes not sent:"),
+                f.text
+            );
+            let _ = app.state::<Arc<MeetingStore>>().update(id, |r| {
+                if !r.warnings.contains(&line) {
+                    r.warnings.push(line.clone());
+                }
+            });
+            super::emit_changed(app, id);
+        }
+    }
 }
 
 /// Where sending stands, for Settings: calendar access and Mail's accounts.

@@ -1187,6 +1187,14 @@ async usageSetupStep(step: string) : Promise<void> {
     await TAURI_INVOKE("usage_setup_step", { step });
 },
 /**
+ * Test mode (`SOKKI_TEST_FIRST_RUN`): setup simulates macOS's permissions
+ * instead of asking for them, so a fresh install is tested without a
+ * permission window (`scripts/test-first-run.sh`).
+ */
+async testSimulatedPermissions() : Promise<boolean> {
+    return await TAURI_INVOKE("test_simulated_permissions");
+},
+/**
  * The user's own switch for one choice on "Your data" ("Help improve
  * Sokki", "Share all my recordings", "Ask me when there's a buyer"). There
  * is no command that sets all three: only the switch the user touched
@@ -1462,6 +1470,17 @@ async meetingMailSendTo(id: string, emails: string[]) : Promise<Result<Mailed, s
 }
 },
 /**
+ * "Nicht senden": the meeting's automatic mail, waiting to go out, doesn't.
+ */
+async meetingMailHold(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_mail_hold", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Sends the meeting's notes to everyone in its calendar event, from the
  * person's Apple Mail. Asks for the calendar first if it never did.
  */
@@ -1606,12 +1625,46 @@ async summarizeMeeting(id: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * Writes a waiting summary now with the person's signed-in CLI
+ * ("claude_cli" or "codex_cli"), once, leaving the chosen model as it is:
+ * the meeting card's way out while the model on this Mac waits.
+ */
+async summarizeMeetingWith(id: string, provider: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("summarize_meeting_with", { id, provider }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Why waiting summaries haven't come yet (memory, or the model not ready),
+ * for the meeting card.
+ */
+async summaryWait() : Promise<SummaryWait> {
+    return await TAURI_INVOKE("summary_wait");
+},
+/**
  * Whether `code` is a valid supporter code (at least €20 paid), so the
  * settings can unlock the Sokki line's switch. Processing checks the
  * stored code again on its own.
  */
 async isSupporterCode(code: string) : Promise<boolean> {
     return await TAURI_INVOKE("is_supporter_code", { code });
+},
+/**
+ * Where "Join us on Slack" leads. With a Community or Patron code in the
+ * settings: Sokki Slack's join link, which sokki.org hands out only for such
+ * a code (the link is never in the app). Otherwise `Err("not_community")`,
+ * and the sidebar opens the sponsor page instead.
+ */
+async supporterSlackUrl() : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("supporter_slack_url") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * The Sokki line as it will stand under the next summary, for the
@@ -3805,7 +3858,17 @@ note_only?: boolean;
  * Sokki is bringing the summary along with a speaker named again
  * (`meeting/summary_names.rs`). Never left set by a quit.
  */
-summary_updating?: boolean }
+summary_updating?: boolean; 
+/**
+ * When the automatic mail goes out (RFC 3339): 15 minutes after the
+ * note is done, so a wrong name can be fixed first (Robin, 3 Dec 2026;
+ * `meeting/mail.rs`). None when nothing waits.
+ */
+mail_at?: string | null; 
+/**
+ * The person said "Nicht senden": the automatic mail doesn't go.
+ */
+mail_held?: boolean }
 /**
  * Settings for meeting notes. Every field falls back to its default when
  * missing, so older stores load unchanged.
@@ -4105,6 +4168,36 @@ download: LlmDownload | null }
 /**
  * What setup needs to offer the summary model.
  */
+/**
+ * Why the summaries that wait for the language model haven't come yet: the
+ * meeting card says so (`summary_wait`), and after [`WAIT_NOTICE_AFTER`]
+ * a notice does (first-impression, 3.12.2026: a first meeting's summary
+ * waited 30 min for free memory without a word).
+ */
+export type SummaryWait = { 
+/**
+ * "" (nothing waits, or a retry is due), "memory" (the Mac has too
+ * little free memory for the model on it) or "model" (the language
+ * model isn't ready: see `state`).
+ */
+reason: string; 
+/**
+ * `sokki_engine::llm::Status::state` when `reason` is "model":
+ * "model_missing" (still downloading), "logged_out", "limited", …
+ */
+state: string; 
+/**
+ * What the model on this Mac needs, in bytes; 0 when unknown.
+ */
+needed_bytes: number; 
+/**
+ * Free memory now, in bytes; 0 when unknown.
+ */
+free_bytes: number; 
+/**
+ * How long this reason has held, in seconds.
+ */
+for_s: number }
 export type SummarySetup = { 
 /**
  * The Mac's memory, in bytes; 0 when unknown.
@@ -4592,7 +4685,7 @@ resets_at: number | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Sokki can't do its job.

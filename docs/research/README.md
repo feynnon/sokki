@@ -6,6 +6,8 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 
 | File | What it covers |
 |---|---|
+| `first-impression-2026-12.md` | A new user's first ten minutes, measured in a fresh install (`scripts/test-first-run.sh`): app opened → first dictation 99–101 s with the download, 35 s without; speech model first vs both downloads at once; the first meeting without summary until Gemma is on disk; every sokki.org promise against the code. |
+| `competitors-2026-12.md` | Dictation and meeting-notes apps as of 3 Dec 2026 (Granola, Fathom, Otter, Fireflies, tl;dv, Notion, Zoom, Teams, Meetily, Yogurt, Muesli; Wispr Flow, Superwhisper, MacWhisper, Aqua, Willow, Apple, Handy, OpenWhispr, VoiceInk): price, bot, where it runs, the catch, each with its source. Basis for the launch texts. |
 | `setup-shorter-2026-12.md` | First-run setup cut to six screens: four uses on "What for", one Models step with the person's CLI beside Gemma, Screen Recording offered after the first meeting with screen; the dropped canvas versions. |
 | `dictation-formatting-and-cleanup-2026-11.md` | Dictation layout with Qwen3.5 (0.8B–9B), voting, live chunking, forward-pass timing. Then word cleanup with Gemma 4 E4B, the model comparison, latency in MLX and in Sokki's llama-server (plain, n-gram, MTP), and the shipped setup rated blind. |
 | `meeting-summaries-2026-11.md` | Meeting summaries: Qwen3.5 4B and Gemma 4 E4B against Sokki's Qwen3.5 9B. Speed, memory, two blind rating rounds. |

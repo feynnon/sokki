@@ -188,6 +188,11 @@
         "notes-to-all/einstellungen-gmail-verbunden.png"
       ]
     },
+    "S-Mail-wartet.dc.html": {
+      "title": "Notizen-Mail wartet 15 Min.",
+      "caption": "Die automatische Notizen-Mail geht 15 Min. nach der fertigen Notiz raus; bis dahin eine Zeile unter den Sprechern mit „Jetzt senden“ und „Nicht senden“. Umbenennen in der Zeit landet in der Mail (Robin 3.12., Version B)",
+      "shots": ["mail-delay/wartet.png"]
+    },
     "Erinnerung-Einstellungen.dc.html": {
       "title": "Vor Meetings erinnern",
       "shots": ["meeting-reminder/settings-de.png"]

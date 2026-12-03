@@ -132,7 +132,7 @@
         "connect": "Connect",
         "connectGmail": "Connect Gmail",
         "connected": "Connected",
-        "inBrowser": "Finish in your browser. Google may say Sokki isn't verified yet.",
+        "inBrowser": "Finish in your browser.",
         "without": "Continue without",
         "noticeSend": "Sokki asks Google to send email on your behalf and to see your address. Sokki can't read your mail. Notes go from this Mac straight to Gmail."
       },
@@ -145,7 +145,7 @@
       "progress": "Step {{step}} of {{count}}"
     },
     "welcome": {
-      "title": "Everything stays on your Mac",
+      "title": "Everything can stay on your Mac",
       "subtitle": "Pick the languages you speak",
       "languagesLabel": "Languages",
       "noMatch": "No language matches “{{query}}”. Sokki's models cover about 100 languages; more are in settings.",
@@ -282,7 +282,7 @@
       "workflows": "Workflows after meetings",
       "workflowsLine": "Gets your meeting tasks done",
       "afterEachMeeting": "Starts after every meeting",
-      "usesPlan": "Uses your {{account}} plan",
+      "tasksGoTo": "Your tasks go to {{vendor}} ({{account}} plan)",
       "usesPlanAny": "Uses your Claude or ChatGPT plan"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Your subscription's limit is used up for now. Sokki uses the on-device model until it resets.",
     "cliLimitReachedUntil": "Your subscription's limit is used up until {{time}}. Sokki uses the on-device model until then.",
     "cliFailedTitle": "AI CLI Failed",
-    "cliFailed": "Your Claude or Codex CLI didn't answer. Sokki used the on-device model instead."
+    "cliFailed": "Your Claude or Codex CLI didn't answer. Sokki used the on-device model instead.",
+    "summaryWaitingTitle": "Summary Waiting",
+    "summaryWaiting": "A meeting's summary is still waiting for the language model. Open the meeting to write it now.",
+    "summaryWaitingMemory": "A meeting's summary is waiting for free memory. Open the meeting to try now, or write it with Claude Code or Codex."
   },
   "notices": {
     "errorOne": "{{n}} error",
@@ -1404,8 +1407,8 @@
       "body": "A two-minute call between three made-up people. Sokki plays it out loud and takes notes as if you were on the call: what was said, who said it, and a summary.",
       "play": "Play sample meeting",
       "length": "2 min · plays out loud",
-      "waiting": "Ready once the summary model is in · {{percent}}% of {{total}}",
-      "needsModel": "The sample needs a summary model.",
+      "waiting": "The summary follows once the summary model is in · {{percent}}% of {{total}}",
+      "needsModel": "The transcript works now; the summary needs a summary model.",
       "setUp": "Set up",
       "playing": "Sample call · {{at}} of {{length}}",
       "stop": "Stop sample",
@@ -1424,6 +1427,9 @@
       "add": "+ Address",
       "send": "Send to everyone",
       "sending": "Sending …",
+      "waitLine": "Notes go to {{names}} at {{time}}",
+      "sendNow": "Send now",
+      "hold": "Don't send",
       "sent": "Sent",
       "sentTo": "Sent to {{names}}",
       "sendHint": "Summary, decisions and action items to {{names}}, from your mailbox.",
@@ -1528,7 +1534,14 @@
       "failed": "The word could not be corrected"
     },
     "screenOffer": "This meeting ran without the screen. Include it next time? macOS reopens Sokki once for it.",
-    "screenAllowNow": "Allow now"
+    "screenAllowNow": "Allow now",
+    "summaryWait": {
+      "memory": "The summary waits for free memory: {{needed}} needed, {{free}} free.",
+      "memoryUnknown": "The summary waits for free memory.",
+      "downloading": "The summary follows once the notes model has downloaded.",
+      "tryNow": "Try now",
+      "withCli": "Write with {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Sound",
       "voice": "Your data",
       "sponsor": "Sponsor",
+      "slack": "Join us on Slack",
+      "slackFailed": "Couldn’t reach sokki.org. Try again in a moment.",
       "dictations": "Dictations",
       "speakers": "Speakers"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Search",
-    "description": "Meetings, your own notes and dictations. Everything stays on this Mac.",
+    "description": "Meetings, your own notes and dictations. The search index stays on this Mac.",
     "placeholder": "A word, a name, something that was said",
     "kind": "What to search",
     "view": "View",

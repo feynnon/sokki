@@ -936,6 +936,8 @@ python3 -I testdata/generate.py                      # once: synthetic fixtures
 scripts/test-cli.sh   # the CLI against a test app in headless test mode (build it first, see the script)
 scripts/test-meeting-prompt.sh   # "record this call?" asked 4 calls in a row, hidden window, in a test app (see the script)
 scripts/test-call-end.sh   # a simulated call ends: the recording stops by itself, or "Keep recording" keeps it (see the script)
+scripts/test-quit.sh       # quitting with the listener on never crashes; a recording at quit is kept (X25)
+scripts/test-exit-race.sh  # the quit crash outside the app: exit() vs _exit() while the speaker model runs
 (cd crates/diarize        && CARGO_TARGET_DIR=/tmp/hm-target-diarize cargo test --release)
 (cd crates/meeting-e2e    && CARGO_TARGET_DIR=/tmp/hm-target-e2e    cargo test --release -- --nocapture --test-threads=1)
 

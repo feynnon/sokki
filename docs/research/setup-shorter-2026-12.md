@@ -16,7 +16,9 @@ meetings, all picked at first.
 |---|---|
 | What for, Permissions (4–5 rows incl. Screen, then a forced reopen), Calendar, Speech model, Notes, Your data, Try, Done | What for, Permissions (Microphone, Accessibility, System sound; Gmail optional), Calendar, Models, Try, Done |
 
-- **What for** (`screens/Purpose.tsx`): four cards in 2×2, all picked:
+- **What for** (`screens/Purpose.tsx`): four cards in 2×2, all picked
+  (Workflows unpicked since 3 Dec: they send tasks to a coding CLI, an
+  opt-in; the card says "Your tasks go to Anthropic (Claude plan)"):
   Dictation, Meetings, Fix typos, Workflows after meetings. One line each
   ("Speak instead of typing, in any app", "Transcript, summary, speakers",
   "In Chrome, Slack, Gmail and more", "Gets your meeting tasks done"), and
@@ -33,7 +35,9 @@ meetings, all picked at first.
 - **Models** (`screens/Models.tsx`, with Meetings on a Mac): "Speech → text"
   row with Change, and "Meeting notes" as two tiles, Gemma (picked) and the
   found CLI (or a dashed "not found, search again" tile). Picking the CLI
-  shows where transcripts go. 8 GB Macs get the CLI picked, or "later".
+  shows where transcripts go. 8 GB Macs get nothing picked ("later").
+  A signed-in Claude Code or Codex is picked, with where the transcript
+  goes beside it (Robin, 3 Dec, card notes-paths-styles).
   Dictation alone keeps the speech-model screen.
 - **Screen Recording**: never asked in setup or mid-meeting. A "Meeting with
   screen" without it records at once without the screen

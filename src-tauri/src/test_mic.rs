@@ -82,6 +82,34 @@ pub fn show_windows() -> bool {
     active() && std::env::var_os("SOKKI_TEST_SHOW_WINDOWS").is_some_and(|v| !v.is_empty())
 }
 
+/// A fresh install's setup is tested (`scripts/test-first-run.sh`,
+/// `SOKKI_TEST_FIRST_RUN=1`): the window shows setup off-screen, macOS's
+/// permissions are simulated (asking grants at once, no system window,
+/// [`simulated_permissions`]), and the dictation waits for setup's
+/// "Try it" screen and the downloaded speech model ([`drive_first_run`]).
+pub fn first_run() -> bool {
+    active() && std::env::var_os("SOKKI_TEST_FIRST_RUN").is_some_and(|v| !v.is_empty())
+}
+
+/// Setup's permissions are simulated in this test: the frontend never asks
+/// macOS (no permission window), and asking counts as allowed.
+pub fn simulated_permissions() -> bool {
+    first_run()
+}
+
+static SETUP_STEP: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
+
+/// The setup screen the person reached, logged with its time in this test.
+pub fn note_setup_step(step: &str) {
+    if !first_run() {
+        return;
+    }
+    info!("Test mode: setup step {step}");
+    if let Ok(mut s) = SETUP_STEP.lock() {
+        *s = step.to_string();
+    }
+}
+
 /// A meeting is tested instead of a dictation.
 pub fn meeting() -> bool {
     active() && std::env::var_os("SOKKI_TEST_MEETING").is_some_and(|v| !v.is_empty())
@@ -324,6 +352,10 @@ pub fn drive(app: &tauri::AppHandle) {
         std::thread::spawn(move || drive_meeting(&app, hold));
         return;
     }
+    if first_run() {
+        std::thread::spawn(move || drive_first_run(&app, hold));
+        return;
+    }
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
         info!("Test mode: dictation starts ({hold:.1}s)");
@@ -331,6 +363,64 @@ pub fn drive(app: &tauri::AppHandle) {
         std::thread::sleep(Duration::from_secs_f64(hold));
         crate::signal_handle::send_transcription_input(&app, "transcribe", "test");
     });
+}
+
+/// `SOKKI_TEST_FIRST_RUN`: once setup shows "Try it" (or is done) and the
+/// picked speech model is on disk, one dictation, as the person's first.
+/// Logs "Test mode: first dictation starts" and how long the model took.
+fn drive_first_run(app: &tauri::AppHandle, hold: f64) {
+    use crate::managers::model::ModelManager;
+    use std::sync::Arc;
+    use tauri::Manager;
+    let started = Instant::now();
+    let mut ready_logged = false;
+    loop {
+        std::thread::sleep(Duration::from_millis(250));
+        let step = SETUP_STEP.lock().map(|s| s.clone()).unwrap_or_default();
+        let selected = crate::settings::get_settings(app).selected_model;
+        let on_disk = !selected.is_empty()
+            && app
+                .state::<Arc<ModelManager>>()
+                .get_model_info(&selected)
+                .is_some_and(|m| m.is_downloaded);
+        if on_disk && !ready_logged {
+            ready_logged = true;
+            info!(
+                "Test mode: speech model {selected} on disk {:.1}s after launch",
+                started.elapsed().as_secs_f64()
+            );
+        }
+        if on_disk && matches!(step.as_str(), "try" | "done") {
+            break;
+        }
+    }
+    // As a person would: a moment to read "Hold ⌥Space and talk".
+    std::thread::sleep(Duration::from_secs(2));
+    info!(
+        "Test mode: first dictation starts {:.1}s after launch ({hold:.1}s)",
+        started.elapsed().as_secs_f64()
+    );
+    crate::signal_handle::send_transcription_input(app, "transcribe", "test");
+    std::thread::sleep(Duration::from_secs_f64(hold));
+    crate::signal_handle::send_transcription_input(app, "transcribe", "test");
+    // The first meeting: the sample call (silent in test mode), once setup
+    // is done, as the Meetings page offers it to someone with none yet.
+    loop {
+        std::thread::sleep(Duration::from_millis(250));
+        if SETUP_STEP.lock().is_ok_and(|s| s.as_str() == "done") {
+            break;
+        }
+    }
+    std::thread::sleep(Duration::from_secs(5));
+    info!(
+        "Test mode: first meeting (the sample) starts {:.1}s after launch",
+        started.elapsed().as_secs_f64()
+    );
+    drive_sample(app);
+    info!(
+        "Test mode: first meeting over {:.1}s after launch",
+        started.elapsed().as_secs_f64()
+    );
 }
 
 /// `SOKKI_TEST_PROMPTS`: n call prompts in a row, each answered "not now"

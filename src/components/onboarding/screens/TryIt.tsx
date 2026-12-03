@@ -158,6 +158,9 @@ interface TryItProps {
   ready: boolean;
   /** Download status, shown in All set's panel while in progress. */
   download: React.ReactNode;
+  /** The speech model's download stopped: Try it offers to retry. */
+  downloadFailed: boolean;
+  onRetry: () => void;
   /** A take was too slow: go pick a faster model. */
   onChangeModel: () => void;
   /** Edit from All set's panel, then return here. */
@@ -176,6 +179,8 @@ export const TryIt: React.FC<TryItProps> = ({
   model,
   ready,
   download,
+  downloadFailed,
+  onRetry,
   onChangeModel,
   onEdit,
   onBack,
@@ -497,6 +502,10 @@ export const TryIt: React.FC<TryItProps> = ({
     ) : (
       t("onboarding.done.hint")
     )
+  ) : !ready ? (
+    // The speech model still downloads: the shortcut can't work yet, so
+    // say how long (as Demo did before it left setup, 30.11.).
+    download
   ) : !anyDone && os === "linux" ? (
     <LinuxGuide i18nKey="onboarding.linux.tryIt" />
   ) : (
@@ -506,7 +515,11 @@ export const TryIt: React.FC<TryItProps> = ({
     <Button variant="primary" size="lg" onClick={onDone}>
       {t("onboarding.done.finish")}
     </Button>
-  ) : stage !== "try" || !e.todo ? null : (
+  ) : stage !== "try" || !e.todo ? null : downloadFailed ? (
+    <Button variant="primary" size="lg" onClick={onRetry}>
+      {t("onboarding.download.retryDownload")}
+    </Button>
+  ) : (
     <Button
       variant="outline"
       size="lg"

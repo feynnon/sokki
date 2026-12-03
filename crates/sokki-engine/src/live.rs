@@ -409,8 +409,12 @@ impl SpeakerLane {
 
     fn slice(&self, a: f64, b: f64) -> &[f32] {
         let sr = SAMPLE_RATE as f64;
-        let i = ((a * sr) as usize).saturating_sub(self.start).min(self.audio.len());
-        let j = ((b * sr) as usize).saturating_sub(self.start).min(self.audio.len());
+        let i = ((a * sr) as usize)
+            .saturating_sub(self.start)
+            .min(self.audio.len());
+        let j = ((b * sr) as usize)
+            .saturating_sub(self.start)
+            .min(self.audio.len());
         &self.audio[i..j.max(i)]
     }
 
@@ -441,13 +445,19 @@ impl SpeakerLane {
 
     fn window(&mut self, diarizer: &dyn Diarizer, a: f64, b: f64, last: bool) -> f64 {
         let sr = SAMPLE_RATE as f64;
-        let i = ((a * sr) as usize).saturating_sub(self.start).min(self.audio.len());
-        let j = ((b * sr) as usize).saturating_sub(self.start).min(self.audio.len());
+        let i = ((a * sr) as usize)
+            .saturating_sub(self.start)
+            .min(self.audio.len());
+        let j = ((b * sr) as usize)
+            .saturating_sub(self.start)
+            .min(self.audio.len());
         let t0 = Instant::now();
         match diarizer.diarize(&self.audio[i..j.max(i)]) {
             Ok(turns) => self.stitcher.add_window(a, b, turns, last),
             Err(e) => {
-                log::warn!("Live speakers: a window failed, the track is diarized after the call: {e:#}");
+                log::warn!(
+                    "Live speakers: a window failed, the track is diarized after the call: {e:#}"
+                );
                 self.failed = true;
             }
         }
@@ -712,7 +722,11 @@ impl Worker {
                 let ref_end = (self.reference_at + self.reference.len()).saturating_sub(LEAD);
                 let raw_end = from.max(self.mic_done).min(have);
                 let filtered = ref_end.min(have).saturating_sub(raw_end.max(from)) / frame * frame;
-                if raw_end < from { raw_end } else { raw_end + filtered }
+                if raw_end < from {
+                    raw_end
+                } else {
+                    raw_end + filtered
+                }
             }
             _ => have,
         };
@@ -726,7 +740,11 @@ impl Worker {
     /// against silence, as `cancel_echo` does, and a last partial frame is
     /// left as recorded.
     fn filter_mic(&mut self, n: usize, end: bool) {
-        let mut mic: Vec<f32> = self.mic.queue.drain(..n.min(self.mic.queue.len())).collect();
+        let mut mic: Vec<f32> = self
+            .mic
+            .queue
+            .drain(..n.min(self.mic.queue.len()))
+            .collect();
         let at = self.mic_done;
         if let (Some(aec), Some(from)) = (&mut self.aec, self.live.echo_from) {
             let frame = EchoCanceller::FRAME;
@@ -743,7 +761,9 @@ impl Worker {
                 aec.process_frame(m, r);
             }
             let done = at + skip + whole;
-            let drop = done.saturating_sub(self.reference_at).min(self.reference.len());
+            let drop = done
+                .saturating_sub(self.reference_at)
+                .min(self.reference.len());
             self.reference.drain(..drop);
             self.reference_at += drop;
         }
@@ -779,7 +799,11 @@ impl Worker {
             .filter_map(|(k, v)| v.map(|(_, t)| (k, t)))
             .collect();
         // The system track only once it has audio (as the run at the end).
-        let n = if self.full[1].samples.is_empty() { 1 } else { 2 };
+        let n = if self.full[1].samples.is_empty() {
+            1
+        } else {
+            2
+        };
         let slices = meeting_core::pipeline::pending_slices(
             &self.full[..n],
             &turns,
@@ -820,6 +844,13 @@ impl Worker {
 
     fn transcribe(&mut self, (kind, at, audio): (TrackKind, usize, Vec<f32>)) {
         if self.no_word_times {
+            return;
+        }
+        // Nothing to hear: the speech model made up words for a silent
+        // piece ("En todos los objetos de la hora…" for the sample
+        // meeting's stand-in microphone, every run, 3.12.2026). A silent
+        // piece gets no words; its turns, if any, are left for the end.
+        if is_silent(&audio) {
             return;
         }
         let start_s = at as f64 / SAMPLE_RATE as f64;
@@ -957,7 +988,11 @@ impl Speakers {
                 found.tail_s = spent.iter().copied().fold(0.0, f64::max);
                 for (k, sl) in lanes.iter().enumerate() {
                     if sl.len_s() > 0.0 && !sl.failed {
-                        let kind = if k == 0 { TrackKind::Mic } else { TrackKind::System };
+                        let kind = if k == 0 {
+                            TrackKind::Mic
+                        } else {
+                            TrackKind::System
+                        };
                         found.turns.push((kind, sl.stitcher.turns()));
                     }
                 }
@@ -988,7 +1023,23 @@ impl Speakers {
 
 /// One piece transcribed with word times (`None` on failure or without
 /// word times; its turns are transcribed at the end instead).
+/// Below this RMS a piece is silence: a muted or stand-in microphone, not
+/// a quiet speaker (the same level `meeting_core::aec` calls a silent
+/// system track; speech at a normal level is above 0.01).
+const SILENT_PIECE_RMS: f64 = 1e-4;
+
+fn is_silent(audio: &[f32]) -> bool {
+    if audio.is_empty() {
+        return true;
+    }
+    let sum: f64 = audio.iter().map(|x| (*x as f64) * (*x as f64)).sum();
+    (sum / audio.len() as f64).sqrt() < SILENT_PIECE_RMS
+}
+
 fn piece_of(t: &dyn Transcriber, (kind, at, audio): (TrackKind, usize, Vec<f32>)) -> Option<Piece> {
+    if is_silent(&audio) {
+        return None;
+    }
     let start_s = at as f64 / SAMPLE_RATE as f64;
     let end_s = start_s + audio.len() as f64 / SAMPLE_RATE as f64;
     match t.transcribe_words(&audio) {
@@ -1174,6 +1225,28 @@ mod tests {
         assert!(pieces_for(live, Some(timing), Some(0)).is_empty());
     }
 
+    /// The sample meeting's microphone is a silent stand-in: its pieces go
+    /// to no transcriber, so no words are made up for them (3.12.2026).
+    #[test]
+    fn silent_pieces_are_not_transcribed() {
+        let mic = vec![0.0f32; 40 * SR];
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 0,
+        };
+        let words = Arc::new(Words::default());
+        let s = session(true, timing, words.clone());
+        for b in mic.chunks(1600) {
+            s.feed().push(TrackKind::Mic, b);
+        }
+        let live = s.finish().unwrap();
+        assert!(live.pieces.is_empty());
+        assert!(words.seen.lock().unwrap().is_empty());
+        assert!(is_silent(&[1e-5; 1600]));
+        // voice() is gated off in its first second.
+        assert!(!is_silent(&voice(3 * SR, 1.0)[SR..]));
+    }
+
     /// A real in-person meeting (2026-11-23): the system-audio tap delivered
     /// its first sample 12.1 s after the microphone's, when something first
     /// played. The pieces must still be the lined-up, echo-cancelled tracks
@@ -1231,7 +1304,10 @@ mod tests {
         let live = s.finish().unwrap();
         assert!(!live.echo_broken);
         let pad = (late_us as usize) * SR / 1_000_000;
-        assert_eq!((live.mic_pad, live.system_pad, live.echo_from), (0, pad, Some(pad)));
+        assert_eq!(
+            (live.mic_pad, live.system_pad, live.echo_from),
+            (0, pad, Some(pad))
+        );
 
         // The run at the end.
         let timing = TrackTiming {
@@ -1248,7 +1324,12 @@ mod tests {
                 samples: system.clone(),
             },
         ];
-        assert!(crate::tracks::align_tracks(&mut tracks, timing.mic_first_us, timing.system_first_us).is_none());
+        assert!(crate::tracks::align_tracks(
+            &mut tracks,
+            timing.mic_first_us,
+            timing.system_first_us
+        )
+        .is_none());
         assert!(meeting_core::aec::cancel_echo_in_tracks(&mut tracks, pad));
         let seen = words.seen.lock().unwrap();
         for track in &tracks {
@@ -1259,7 +1340,19 @@ mod tests {
                 .filter(|(p, _)| p.track == track.kind)
                 .flat_map(|(_, a)| a.iter().copied())
                 .collect();
-            assert!(joined == track.samples, "{:?} differs", track.kind);
+            // A silent stretch before the system audio starts (its pad) goes
+            // to no transcriber; everything after it is the track as is.
+            let skipped = track.samples.len() - joined.len();
+            assert!(
+                is_silent(&track.samples[..skipped]) || skipped == 0,
+                "{:?}: skipped audio that isn't silent",
+                track.kind
+            );
+            assert!(
+                joined == track.samples[skipped..],
+                "{:?} differs",
+                track.kind
+            );
         }
         let n_pieces = live.pieces.len();
         assert_eq!(pieces_for(live, Some(timing), Some(pad)).len(), n_pieces);
@@ -1328,7 +1421,11 @@ mod tests {
                     start_s: t,
                     end_s: (t + 6.5).min(len),
                     speaker: format!("S{}", k % 2 + 1),
-                    embedding: Some(if k % 2 == 0 { vec![1.0, 0.0] } else { vec![0.0, 1.0] }),
+                    embedding: Some(if k % 2 == 0 {
+                        vec![1.0, 0.0]
+                    } else {
+                        vec![0.0, 1.0]
+                    }),
                 });
                 t += 7.0;
                 k += 1;
@@ -1345,11 +1442,15 @@ mod tests {
     }
     impl Transcriber for ByAudio {
         fn transcribe(&self, s: &[f32]) -> anyhow::Result<String> {
-            self.calls.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            self.calls
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
             let (n, h) = TextCache::key(s);
             Ok(format!("w{n} h{h:x}"))
         }
-        fn transcribe_words(&self, _s: &[f32]) -> anyhow::Result<Option<Vec<meeting_core::TimedWord>>> {
+        fn transcribe_words(
+            &self,
+            _s: &[f32],
+        ) -> anyhow::Result<Option<Vec<meeting_core::TimedWord>>> {
             Ok(None)
         }
     }
@@ -1439,7 +1540,10 @@ mod tests {
         );
         // All but the last window's turns, and those the worker had no time
         // for (this test feeds 700 s in 5 s; a call gives it real time).
-        assert!(b * 2 < a, "after the stop: {b} calls with the call's work, {a} without");
+        assert!(
+            b * 2 < a,
+            "after the stop: {b} calls with the call's work, {a} without"
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

@@ -35,6 +35,11 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
    2026; GitHub space dropped, Discord not used). Patron also enters a
    credits name, `POST /api/supporter/perks`, kept in KV `perk:<txn>`
    (`website-counter/scripts/perks.sh`).
+6. "Join us on Slack" in the app's sidebar (under Sponsor): the app sends
+   the stored code to `POST /api/supporter/slack`; for a Community or Patron
+   code the Worker answers with Sokki Slack's join link (Worker secret
+   `SLACK_INVITE_URL`, from `~/.config/sokki/slack-invite.txt`; never in the
+   repo, the website or the app). Other codes get the sponsor page.
 
 Tests: `node --test website-counter/test/*.test.mjs`,
 `cargo test -p sokki-engine supporter`.

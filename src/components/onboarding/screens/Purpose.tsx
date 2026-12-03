@@ -33,8 +33,8 @@ interface PurposeProps {
 
 type Need = { label: string; icon: typeof Mic; found?: boolean };
 
-/** "What will you use Sokki for?": four uses, all picked at first (Robin,
- * 3.12.2026). Each card says in one line what it does and, below, what it
+/** "What will you use Sokki for?": four uses, all but Workflows picked at
+ * first (Robin, 3.12.2026; Workflows send tasks to a coding CLI, an opt-in). Each card says in one line what it does and, below, what it
  * needs; the next screen asks only for those permissions. Workflows run
  * after meetings, so picking them picks Meetings. */
 export const Purpose: React.FC<PurposeProps> = ({
@@ -53,7 +53,7 @@ export const Purpose: React.FC<PurposeProps> = ({
   const cli =
     found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
     found?.find((c) => c.logged_in);
-  const account = cli ? CLI_INFO[cli.provider]?.account : undefined;
+  const info = cli ? CLI_INFO[cli.provider] : undefined;
 
   const mic: Need = {
     label: t("onboarding.permissions.microphone.name"),
@@ -82,9 +82,13 @@ export const Purpose: React.FC<PurposeProps> = ({
       icon: Bot,
       needs: [
         { label: t("onboarding.purpose.afterEachMeeting"), icon: Webhook },
-        account
+        info
           ? {
-              label: t("onboarding.purpose.usesPlan", { account }),
+              // Where the tasks go, at the switch that sends them.
+              label: t("onboarding.purpose.tasksGoTo", {
+                vendor: info.vendor,
+                account: info.account,
+              }),
               icon: Bot,
               found: true,
             }

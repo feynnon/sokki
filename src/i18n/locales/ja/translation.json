@@ -132,7 +132,7 @@
         "connect": "接続",
         "connectGmail": "Gmail を接続",
         "connected": "接続済み",
-        "inBrowser": "ブラウザで完了してください。Google に「Sokki は未確認」と表示されることがあります。",
+        "inBrowser": "ブラウザで完了してください。",
         "without": "接続せずに続行",
         "noticeSend": "Sokki は Google に、あなたに代わってメールを送る権限とメールアドレスの確認を求めます。Sokki はメールを読めません。メモはこの Mac から直接 Gmail へ送られます。"
       },
@@ -282,7 +282,7 @@
       "workflows": "ミーティング後のワークフロー",
       "workflowsLine": "ミーティングのタスクを代行",
       "afterEachMeeting": "毎回のミーティング後に開始",
-      "usesPlan": "{{account}} のサブスクを利用",
+      "tasksGoTo": "タスクは {{vendor}} に送られます（{{account}} のプラン）",
       "usesPlanAny": "Claude か ChatGPT のサブスクを利用"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "サブスクリプションの上限に一時的に達しました。リセットされるまで、Sokki はデバイス上のモデルを使います。",
     "cliLimitReachedUntil": "サブスクリプションの上限に {{time}} まで達しています。それまでは Sokki がデバイス上のモデルを使います。",
     "cliFailedTitle": "AI CLI が失敗",
-    "cliFailed": "Claude または Codex の CLI が応答しませんでした。Sokki は代わりにデバイス上のモデルを使いました。"
+    "cliFailed": "Claude または Codex の CLI が応答しませんでした。Sokki は代わりにデバイス上のモデルを使いました。",
+    "summaryWaitingTitle": "要約を待機中",
+    "summaryWaiting": "会議の要約がまだ言語モデルを待っています。会議を開くと今すぐ作成できます。",
+    "summaryWaitingMemory": "会議の要約が空きメモリを待っています。会議を開いて今すぐ試すか、Claude Code または Codex で作成できます。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",
@@ -1404,8 +1407,8 @@
       "body": "架空の3人による2分間の通話です。Sokki が音声を再生し、あなたが通話に参加しているかのようにメモを取ります。話した内容、話した人、そして要約。",
       "play": "サンプルミーティングを再生",
       "length": "2分 · 音声が流れます",
-      "waiting": "要約モデルの準備ができ次第 · {{total}} 中 {{percent}}%",
-      "needsModel": "サンプルには要約モデルが必要です。",
+      "waiting": "要約は要約モデルの準備ができ次第 · {{total}} 中 {{percent}}%",
+      "needsModel": "文字起こしは今すぐ使えます。要約には要約モデルが必要です。",
       "setUp": "設定する",
       "playing": "サンプル通話 · {{at}} / {{length}}",
       "stop": "サンプルを停止",
@@ -1424,6 +1427,9 @@
       "add": "+ アドレス",
       "send": "全員に送信",
       "sending": "送信中…",
+      "waitLine": "メモは{{time}}に{{names}}へ送信されます",
+      "sendNow": "今すぐ送信",
+      "hold": "送信しない",
       "sent": "{{count}} 人に送信しました",
       "sentTo": "{{names}} に送信しました",
       "sendHint": "要約・決定事項・アクションアイテムを、あなたのメールから {{names}} へ。",
@@ -1528,7 +1534,14 @@
       "failed": "単語を修正できませんでした"
     },
     "screenOffer": "このミーティングは画面なしで行われました。次回は含めますか？そのため macOS が Sokki を一度再起動します。",
-    "screenAllowNow": "今すぐ許可"
+    "screenAllowNow": "今すぐ許可",
+    "summaryWait": {
+      "memory": "要約は空きメモリを待っています（必要 {{needed}}、空き {{free}}）。",
+      "memoryUnknown": "要約は空きメモリを待っています。",
+      "downloading": "メモ用モデルのダウンロードが終わると要約が作成されます。",
+      "tryNow": "今すぐ試す",
+      "withCli": "{{name}} で作成"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "サウンド",
       "voice": "あなたのデータ",
       "sponsor": "支援する",
+      "slack": "Slackに参加",
+      "slackFailed": "sokki.orgに接続できませんでした。少し待ってからもう一度お試しください。",
       "dictations": "音声入力",
       "speakers": "話者"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "検索",
-    "description": "ミーティング、自分のメモ、音声入力。すべてこの Mac に残ります。",
+    "description": "ミーティング、自分のメモ、音声入力。検索インデックスはこの Mac に残ります。",
     "placeholder": "言葉、名前、話されたこと",
     "kind": "検索対象",
     "view": "表示",

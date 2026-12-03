@@ -502,7 +502,7 @@ const useScreenVideo = (meetingId: string): VideoMeta | null => {
 };
 
 /** What "Send to everyone" would do for this meeting; reloaded when it changes. */
-const useMailPreview = (record: MeetingRecord, done: boolean) => {
+export const useMailPreview = (record: MeetingRecord, done: boolean) => {
   const [preview, setPreview] = useState<MailPreview | null>(null);
   const key = `${record.id}|${record.status.kind}|${record.note_path}|${record.mailed?.at ?? ""}`;
   useEffect(() => {

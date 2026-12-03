@@ -725,6 +725,8 @@ pub(super) fn phone_record(id: &str, started_at: &str, duration_s: f64) -> Meeti
         mailed: None,
         note_only: false,
         summary_updating: false,
+        mail_at: None,
+        mail_held: false,
     }
 }
 

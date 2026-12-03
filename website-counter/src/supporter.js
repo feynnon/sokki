@@ -25,12 +25,16 @@
 //   GITHUB_INVITE_TOKEN  secret, optional: fine-grained token with
 //                        Administration write on that repo only (unused
 //                        since the space moved to Slack, 3 Dec 2026)
+//   SLACK_INVITE_URL     secret: Sokki Slack's join link, handed only to a
+//                        valid Community/Patron code (POST /api/supporter/slack
+//                        {"code"} -> {"url"}); never in the repo or the app
 //   SLACK_WEBHOOK_URL    secret: incoming webhook of the private channel
 //                        where new Community/Patron buyers show up
 //   PADDLE_API_KEY needs customer.read too (the buyer's mail for Slack)
 
 export const CLAIM_PATH = "/api/supporter/claim";
 export const PERKS_PATH = "/api/supporter/perks";
+export const SLACK_PATH = "/api/supporter/slack";
 const TXN = /^txn_[a-z0-9]{26}$/;
 const PAID = new Set(["paid", "completed"]);
 // Tiers from lowest to highest: a transaction with several items gets the highest.
@@ -172,4 +176,37 @@ export async function perks(req, env) {
   perk.invited = invited || !!old.invited;
   await env.SALTS.put(key, JSON.stringify(perk));
   return json({ invited: perk.invited, tier: t.tier });
+}
+
+const fromB64url = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/")), (c) => c.charCodeAt(0));
+
+/** What a supporter code says, if Sokki's key signed it (as the app checks it). */
+export async function readCode(jwk, code) {
+  const m = /^sokki-([\w-]+)\.([\w-]+)$/.exec(String(code || "").replace(/\s+/g, ""));
+  if (!m) return null;
+  try {
+    const key = await crypto.subtle.importKey("jwk", { kty: "OKP", crv: "Ed25519", x: jwk.x }, { name: "Ed25519" }, false, ["verify"]);
+    const ok = await crypto.subtle.verify({ name: "Ed25519" }, key, fromB64url(m[2]), new TextEncoder().encode(m[1]));
+    if (!ok) return null;
+    const p = JSON.parse(new TextDecoder().decode(fromB64url(m[1])));
+    return p.v === 1 ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Sokki's Slack for Community and Patron codes; the link stays a Worker secret. */
+export async function slack(req, env) {
+  if (req.method !== "POST") return json({ error: "method" }, 405);
+  if (!env.SLACK_INVITE_URL || !env.SUPPORTER_SIGNING_JWK) return json({ error: "not_live" }, 503);
+  let code = "";
+  try {
+    code = String((await req.json()).code || "");
+  } catch {
+    return json({ error: "bad_request" }, 400);
+  }
+  const p = await readCode(JSON.parse(env.SUPPORTER_SIGNING_JWK), code);
+  if (!p) return json({ error: "bad_code" }, 403);
+  if (p.tier !== "community" && p.tier !== "patron") return json({ error: "not_community" }, 403);
+  return json({ url: env.SLACK_INVITE_URL });
 }

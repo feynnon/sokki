@@ -46,6 +46,8 @@ mod pointer;
 pub mod portable;
 #[cfg(target_os = "linux")]
 mod primary_selection;
+#[cfg(target_os = "macos")]
+mod quit;
 mod secure_input;
 mod settings;
 mod shortcut;
@@ -333,6 +335,8 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         meeting::auto::spawn(app_handle);
         meeting::gcal_account::spawn(app_handle);
         meeting::reminder::spawn(app_handle);
+        // Notes mails planned before a quit go out once they're due.
+        meeting::mail::start(app_handle);
         // One person, one name: joins first-name and full-name records of
         // the same person (meeting/voices.rs), then brings older meetings
         // up to date (calendar event, speakers a known voice names), off
@@ -965,6 +969,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::meeting_mail_preview,
             commands::meeting::meeting_mail_send,
             commands::meeting::meeting_mail_send_to,
+            commands::meeting::meeting_mail_hold,
             commands::meeting::mail_setup,
             commands::meeting::mail_objections,
             commands::meeting::auto_meeting_recent,
@@ -978,7 +983,10 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::mail_objection_remove,
             commands::meeting::reprocess_meeting,
             commands::meeting::summarize_meeting,
+            commands::meeting::summarize_meeting_with,
+            commands::meeting::summary_wait,
             commands::meeting::is_supporter_code,
+            commands::meeting::supporter_slack_url,
             commands::meeting::sokki_line,
             commands::meeting::delete_meeting,
             commands::meeting::set_meeting_settings,
@@ -1016,6 +1024,7 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::send_error_report,
             commands::voice::crash_report_offer,
             commands::voice::usage_setup_step,
+            commands::voice::test_simulated_permissions,
             commands::voice::voice_data_forget,
             commands::voice::voice_data_answer_buyer,
             commands::voice::voice_data_delete,
@@ -1621,10 +1630,15 @@ pub fn run(cli_args: CliArgs) {
         // A meeting still recording at quit is finalized, so its audio is
         // kept; processing resumes at the next launch.
         #[cfg(target_os = "macos")]
+        tauri::RunEvent::ExitRequested { code, .. } => quit::note_requested(*code),
+        #[cfg(target_os = "macos")]
         tauri::RunEvent::Exit => {
             meeting::finalize_on_exit(app);
             local_api::stop(app);
             hooks::flush();
+            // Last: leaves without C++ destructors, which aborted while
+            // background threads still ran C++ code (`quit.rs`, X25).
+            quit::finish(app);
         }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end

@@ -105,12 +105,24 @@ impl Live {
 fn tee(feed: LiveFeed, track: TrackKind) -> Tee {
     let mut resampler: Option<(u32, LiveResampler)> = None;
     let mut broken = false;
+    // The sample meeting's microphone is a stand-in with nothing on it; its
+    // faint noise, through the echo filter, came out as a made-up Spanish
+    // line in every sample's transcript (first-impression, 3.12.2026). It
+    // is transcribed as the silence it stands for.
+    let silent = track == TrackKind::Mic && super::sample::active();
+    let push = move |feed: &LiveFeed, samples: &[f32]| {
+        if silent {
+            feed.push(track, &vec![0.0; samples.len()]);
+        } else {
+            feed.push(track, samples);
+        }
+    };
     Box::new(move |samples: &[f32], rate: u32| {
         if broken {
             return;
         }
         if rate == meeting_core::SAMPLE_RATE {
-            feed.push(track, samples);
+            push(&feed, samples);
             return;
         }
         if resampler.as_ref().is_none_or(|(r, _)| *r != rate) {
@@ -125,7 +137,7 @@ fn tee(feed: LiveFeed, track: TrackKind) -> Tee {
         }
         let (_, r) = resampler.as_mut().expect("set above");
         match r.push(samples) {
-            Ok(out) => feed.push(track, &out),
+            Ok(out) => push(&feed, &out),
             Err(e) => {
                 log::warn!("Live transcript: resampling failed: {e:#}");
                 broken = true;

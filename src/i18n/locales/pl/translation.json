@@ -132,7 +132,7 @@
         "connect": "Połącz",
         "connectGmail": "Połącz Gmail",
         "connected": "Połączono",
-        "inBrowser": "Dokończ w przeglądarce. Google może pokazać, że Sokki nie jest jeszcze zweryfikowane.",
+        "inBrowser": "Dokończ w przeglądarce.",
         "without": "Kontynuuj bez",
         "noticeSend": "Sokki prosi Google o zgodę na wysyłanie e-maili w Twoim imieniu i dostęp do Twojego adresu. Sokki nie może czytać Twojej poczty. Notatki idą z tego Maca prosto do Gmaila."
       },
@@ -282,7 +282,7 @@
       "workflows": "Workflow po spotkaniach",
       "workflowsLine": "Załatwia zadania ze spotkania za Ciebie",
       "afterEachMeeting": "Startuje po każdym spotkaniu",
-      "usesPlan": "Korzysta z Twojej subskrypcji {{account}}",
+      "tasksGoTo": "Twoje zadania trafiają do {{vendor}} (plan {{account}})",
       "usesPlanAny": "Korzysta z Twojej subskrypcji Claude lub ChatGPT"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Limit Twojej subskrypcji jest na razie wyczerpany. Sokki używa modelu na urządzeniu, dopóki się nie odnowi.",
     "cliLimitReachedUntil": "Limit Twojej subskrypcji jest wyczerpany do {{time}}. Do tego czasu Sokki używa modelu na urządzeniu.",
     "cliFailedTitle": "Błąd CLI AI",
-    "cliFailed": "Twoje CLI Claude lub Codex nie odpowiedziało. Sokki użył modelu na urządzeniu."
+    "cliFailed": "Twoje CLI Claude lub Codex nie odpowiedziało. Sokki użył modelu na urządzeniu.",
+    "summaryWaitingTitle": "Podsumowanie czeka",
+    "summaryWaiting": "Podsumowanie spotkania wciąż czeka na model językowy. Otwórz spotkanie, aby napisać je teraz.",
+    "summaryWaitingMemory": "Podsumowanie spotkania czeka na wolną pamięć. Otwórz spotkanie, aby spróbować teraz lub napisać je przez Claude Code albo Codex."
   },
   "notices": {
     "errorOne": "{{n}} błąd",
@@ -1404,8 +1407,8 @@
       "body": "Dwuminutowa rozmowa trzech wymyślonych osób. Sokki odtwarza ją na głos i robi notatki, jakbyś był w rozmowie: co padło, kto to powiedział, i podsumowanie.",
       "play": "Odtwórz przykładowe spotkanie",
       "length": "2 min · odtwarzane na głos",
-      "waiting": "Gotowe, gdy model podsumowań się pobierze · {{percent}}% z {{total}}",
-      "needsModel": "Przykład wymaga modelu podsumowań.",
+      "waiting": "Podsumowanie pojawi się, gdy model podsumowań się pobierze · {{percent}}% z {{total}}",
+      "needsModel": "Transkrypcja już działa; podsumowanie wymaga modelu podsumowań.",
       "setUp": "Skonfiguruj",
       "playing": "Przykładowa rozmowa · {{at}} z {{length}}",
       "stop": "Zatrzymaj przykład",
@@ -1424,6 +1427,9 @@
       "add": "+ Adres",
       "send": "Wyślij wszystkim",
       "sending": "Wysyłanie …",
+      "waitLine": "Notatki zostaną wysłane o {{time}} do: {{names}}",
+      "sendNow": "Wyślij teraz",
+      "hold": "Nie wysyłaj",
       "sent": "Wysłano: {{count}}",
       "sentTo": "Wysłano do: {{names}}",
       "sendHint": "Podsumowanie, decyzje i zadania do: {{names}}, z Twojej skrzynki.",
@@ -1528,7 +1534,14 @@
       "failed": "Nie udało się poprawić słowa"
     },
     "screenOffer": "To spotkanie odbyło się bez ekranu. Uwzględnić go następnym razem? macOS raz ponownie uruchomi Sokki.",
-    "screenAllowNow": "Zezwól teraz"
+    "screenAllowNow": "Zezwól teraz",
+    "summaryWait": {
+      "memory": "Podsumowanie czeka na wolną pamięć: potrzeba {{needed}}, wolne {{free}}.",
+      "memoryUnknown": "Podsumowanie czeka na wolną pamięć.",
+      "downloading": "Podsumowanie pojawi się po pobraniu modelu notatek.",
+      "tryNow": "Spróbuj teraz",
+      "withCli": "Napisz przez {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Dźwięk",
       "voice": "Twoje dane",
       "sponsor": "Wesprzyj",
+      "slack": "Dołącz na Slacku",
+      "slackFailed": "Nie udało się połączyć z sokki.org. Spróbuj ponownie za chwilę.",
       "dictations": "Dyktowania",
       "speakers": "Mówcy"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Szukaj",
-    "description": "Spotkania, twoje notatki i dyktowania. Wszystko zostaje na tym Macu.",
+    "description": "Spotkania, twoje notatki i dyktowania. Indeks wyszukiwania zostaje na tym Macu.",
     "placeholder": "Słowo, nazwisko, coś, co zostało powiedziane",
     "kind": "Gdzie szukać",
     "view": "Widok",

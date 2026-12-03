@@ -119,22 +119,33 @@ const at = (
   });
 
 test.describe("What for", () => {
-  test("four uses, all picked, each with what it needs", async ({ page }) => {
-    await at(page, "purpose");
+  test("four uses, all but Workflows picked, each with what it needs", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      setup: {},
+      perms: none,
+      extra: { find_llm_clis: [claude] },
+    });
     await expect(
       page.getByRole("heading", { name: "Wofür nutzt du Sokki?" }),
     ).toBeVisible();
     await expect(
       page.getByText("Auf Wunsch läuft alles lokal auf deinem Mac."),
     ).toBeVisible();
-    for (const name of [
-      /^Diktieren/,
-      /^Meetings/,
-      /^Tippfehler korrigieren/,
-      /^Workflows nach Meetings/,
-    ])
+    for (const name of [/^Diktieren/, /^Meetings/, /^Tippfehler korrigieren/])
       await expect(card(page, name)).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Nutzt dein Claude-Abo")).toBeVisible();
+    // A coding CLI is an opt-in, with where the tasks go at the switch
+    // (Robin, 3.12.2026, docs/strategy.md).
+    await expect(card(page, /^Workflows nach Meetings/)).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await expect(
+      page.getByText("Deine Aufgaben gehen an Anthropic (Claude-Abo)"),
+    ).toBeVisible();
     await shot(page, "purpose-de");
   });
 
@@ -160,7 +171,8 @@ test.describe("What for", () => {
   test("what's unpicked is switched off; Workflows turn on the tasks workflow with the CLI found", async ({
     page,
   }) => {
-    await at(page, "purpose");
+    await at(page, "purpose", { uses: { ...all, workflows: false } });
+    await card(page, /^Workflows/).click();
     await card(page, /^Tippfehler/).click();
     await page.getByRole("button", { name: "Weiter" }).click();
     await expect
@@ -291,13 +303,20 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await shot(page, "models-nocli");
   });
 
-  test("8 GB with a CLI: the CLI is picked, Gemma says why not", async ({
+  test("8 GB with a CLI: nothing picked, the CLI recommended, Gemma says why not", async ({
     page,
   }) => {
     await at(page, "model", { memory: 8 * GiB });
     await expect(
       page.getByRole("radio", { name: /Claude Code/ }),
-    ).toHaveAttribute("aria-checked", "true");
+    ).toHaveAttribute("aria-checked", "false");
+    await expect(page.getByRole("radio", { name: /Gemma/ })).toHaveAttribute(
+      "aria-checked",
+      "false",
+    );
+    await expect(
+      page.getByRole("radio", { name: /Claude Code.*Empfohlen/ }),
+    ).toBeVisible();
     await expect(page.getByText(/Dein Mac hat 8 GB/)).toBeVisible();
     await shot(page, "models-8gb");
   });
@@ -355,6 +374,88 @@ test.describe("the whole way", () => {
     expect(n.y + n.height).toBeLessThanOrEqual(h.y);
     await shot(page, "welcome-back-de");
   });
+});
+
+test.describe("Try it waits for the speech model (first-impression, 3.12.2026)", () => {
+  const speech = MODELS.find((m: any) => /parakeet-unified-en/.test(m.id))!;
+  // Setup keeps the catalog's id; the app's list the repository's.
+  const catalogId = "parakeet-unified-en-0.6b";
+
+  test("while it downloads, the footer says how far it is", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "en",
+      theme: "dark",
+      setup: {
+        saved: {
+          step: "try",
+          uses: all,
+          systemSoundAsked: true,
+          downloadId: catalogId,
+        },
+      },
+      perms: { mic: true, acc: true, scr: false },
+      extra: {
+        get_available_models: MODELS.map((m: any) =>
+          m.id === speech.id
+            ? { ...m, is_downloading: true, partial_size: 300 }
+            : m,
+        ),
+      },
+    });
+    await expect(
+      page.getByRole("heading", { name: "Give it a try!" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("status").filter({ hasText: /Downloading|Checking/ }),
+    ).toBeVisible();
+    await shot(page, "try-downloading");
+  });
+
+  test("a stopped download offers Retry instead of a dead end", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "en",
+      theme: "dark",
+      setup: {
+        saved: {
+          step: "try",
+          uses: all,
+          systemSoundAsked: true,
+          downloadId: catalogId,
+        },
+      },
+      perms: { mic: true, acc: true, scr: false },
+      extra: { get_available_models: MODELS },
+    });
+    await expect(page.getByText(/stopped downloading/)).toBeVisible();
+    await shot(page, "try-retry");
+    await page.getByRole("button", { name: "Retry download" }).click();
+    await expect.poll(() => calls(page)).toContain("download_model");
+  });
+});
+
+test("after setup with Meetings, the Meetings page opens, not Your data", async ({
+  page,
+}) => {
+  await at(page, "model", {
+    lang: "en",
+    uses: {
+      dictation: false,
+      meetings: true,
+      autocorrect: false,
+      workflows: false,
+    },
+  });
+  await page.getByRole("button", { name: /^(Download|Continue)/ }).click();
+  await expect.poll(() => calls(page)).toContain("complete_onboarding");
+  await expect(
+    page.getByRole("heading", { name: "Meetings", level: 1 }),
+  ).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your data" })).toHaveCount(0);
+  await shot(page, "after-setup-meetings");
 });
 
 test.describe("Sokki besser machen? (once, in setup)", () => {

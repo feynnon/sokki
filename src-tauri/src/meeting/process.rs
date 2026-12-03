@@ -196,8 +196,13 @@ fn process(
                 continue;
             };
             let path = dir.join(file);
-            let samples =
+            let mut samples =
                 decode_audio_file(&path).with_context(|| format!("decoding {}", path.display()))?;
+            // The sample meeting's microphone is a silent stand-in: its faint
+            // noise made up words (see `live::tee`).
+            if record.sample && kind == TrackKind::Mic {
+                samples.fill(0.0);
+            }
             tracks.push(Track { kind, samples });
         }
         Ok(tracks)
@@ -453,13 +458,20 @@ fn count_summary(app: &AppHandle, settings: &MeetingSettings, ok: bool) {
 /// "Try again", so Ollama is started if it isn't running; the background
 /// retry only comes when the model is ready already.
 pub fn spawn_summarize(app: AppHandle, id: String, by_hand: bool) {
+    spawn_summarize_with(app, id, by_hand, None);
+}
+
+/// [`spawn_summarize`] with another language model for this one summary
+/// (`provider`, e.g. "claude_cli"), the settings left as they are: the
+/// meeting card's "Write with Claude Code" while the model on this Mac waits.
+pub fn spawn_summarize_with(app: AppHandle, id: String, by_hand: bool, provider: Option<String>) {
     std::thread::Builder::new()
         .name(format!("summary-{id}"))
         .spawn(move || {
             super::priority::follow_recording();
             let _turn = PROCESSING.lock().unwrap_or_else(|e| e.into_inner());
             let store = app.state::<Arc<MeetingStore>>().inner().clone();
-            summarize_safely(&app, &store, &id, by_hand);
+            summarize_safely(&app, &store, &id, by_hand, provider.as_deref());
         })
         .expect("spawn summary thread");
 }
@@ -467,9 +479,15 @@ pub fn spawn_summarize(app: AppHandle, id: String, by_hand: bool) {
 /// [`summarize`], and whatever happens in it (a panic included), the
 /// meeting ends up done: with its summary, or with the summary missing.
 /// Never left "processing", since the note is complete either way.
-fn summarize_safely(app: &AppHandle, store: &MeetingStore, id: &str, by_hand: bool) {
+fn summarize_safely(
+    app: &AppHandle,
+    store: &MeetingStore,
+    id: &str,
+    by_hand: bool,
+    provider: Option<&str>,
+) {
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        summarize(app, store, id, by_hand)
+        summarize(app, store, id, by_hand, provider)
     }));
     if let Err(p) = result {
         log::error!(
@@ -495,7 +513,13 @@ fn end_summary_attempt(r: &mut super::store::MeetingRecord) {
     }
 }
 
-fn summarize(app: &AppHandle, store: &MeetingStore, id: &str, by_hand: bool) {
+fn summarize(
+    app: &AppHandle,
+    store: &MeetingStore,
+    id: &str,
+    by_hand: bool,
+    provider: Option<&str>,
+) {
     let Some(record) = store.get(id) else { return };
     let Some(note_path) = record.note_path.clone().map(PathBuf::from) else {
         return;
@@ -504,7 +528,11 @@ fn summarize(app: &AppHandle, store: &MeetingStore, id: &str, by_hand: bool) {
         return;
     }
     let all_settings = crate::settings::get_settings(app);
-    let engine = engine_settings(&all_settings);
+    let mut engine = engine_settings(&all_settings);
+    if let Some(p) = provider {
+        engine.llm.provider = p.to_string();
+        engine.llm.cli_model = String::new();
+    }
     if by_hand {
         let _ = sokki_engine::llm::prepare(&engine.llm, &engine.user_name).join();
     }
@@ -661,12 +689,25 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
         return;
     }
     let engine = engine_settings(&crate::settings::get_settings(app));
-    if !engine.summary || !super::memguard::memory_to_spare() {
+    if !engine.summary {
         return;
     }
-    if sokki_engine::llm::check(&engine.llm, &engine.user_name, false).state != "ready" {
+    // Only a model on this Mac needs its memory: a CLI or a cloud model
+    // never waits for it.
+    // The model first: a model still missing is the reason, whatever the
+    // memory (the card said "free memory" while the model's download had
+    // stopped, 3.12.2026).
+    let local = runs_on_this_mac(&engine.llm.provider);
+    let state = sokki_engine::llm::check(&engine.llm, &engine.user_name, false).state;
+    if state != "ready" {
+        note_wait(app, &due, "model", &state, 0);
         return;
     }
+    if local && !super::memguard::memory_to_spare() {
+        note_wait(app, &due, "memory", "", needed_bytes(&engine.llm.provider));
+        return;
+    }
+    clear_wait(app);
     for id in due {
         // A meeting being processed (or a summary by hand) goes first.
         let _turn = match PROCESSING.try_lock() {
@@ -674,15 +715,151 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
             Err(std::sync::TryLockError::Poisoned(p)) => p.into_inner(),
             Err(std::sync::TryLockError::WouldBlock) => return,
         };
-        if !super::memguard::memory_to_spare() {
+        if local && !super::memguard::memory_to_spare() {
             return;
         }
         log::info!("Meeting {id}: adding the missing summary in the background");
-        summarize_safely(app, &store, &id, false);
+        summarize_safely(app, &store, &id, false, None);
         let failed = store
             .get(&id)
             .is_some_and(|r| r.summary_missing == Some(SummaryMissing::Failed));
         tries.tried(&id, failed, std::time::Instant::now());
+    }
+}
+
+/// Why the summaries that wait for the language model haven't come yet: the
+/// meeting card says so (`summary_wait`), and after [`WAIT_NOTICE_AFTER`]
+/// a notice does (first-impression, 3.12.2026: a first meeting's summary
+/// waited 30 min for free memory without a word).
+#[derive(Debug, Clone, Default, PartialEq, serde::Serialize, specta::Type)]
+pub struct SummaryWait {
+    /// "" (nothing waits, or a retry is due), "memory" (the Mac has too
+    /// little free memory for the model on it) or "model" (the language
+    /// model isn't ready: see `state`).
+    pub reason: String,
+    /// `sokki_engine::llm::Status::state` when `reason` is "model":
+    /// "model_missing" (still downloading), "logged_out", "limited", …
+    pub state: String,
+    /// What the model on this Mac needs, in bytes; 0 when unknown.
+    pub needed_bytes: u64,
+    /// Free memory now, in bytes; 0 when unknown.
+    pub free_bytes: u64,
+    /// How long this reason has held, in seconds.
+    pub for_s: u64,
+}
+
+/// A waiting summary raises a notice after this long.
+const WAIT_NOTICE_AFTER: Duration = Duration::from_secs(10 * 60);
+
+struct Wait {
+    reason: &'static str,
+    state: String,
+    needed: u64,
+    since: std::time::Instant,
+    noticed: bool,
+}
+
+static WAIT: std::sync::Mutex<Option<Wait>> = std::sync::Mutex::new(None);
+
+/// The built-in model's peak memory while it summarizes (Gemma 4 E4B with
+/// its draft model; `SUMMARY_NEEDS_BYTES` in src/hooks/useSummaryModel.ts).
+const BUILTIN_NEEDS_BYTES: u64 = 5_600_000_000;
+
+fn runs_on_this_mac(provider: &str) -> bool {
+    matches!(provider.trim(), sokki_engine::llm::BUILTIN | "ollama")
+}
+
+fn needed_bytes(provider: &str) -> u64 {
+    if provider.trim() == sokki_engine::llm::BUILTIN {
+        BUILTIN_NEEDS_BYTES
+    } else {
+        0
+    }
+}
+
+fn free_bytes() -> u64 {
+    match (
+        super::memguard::pressure_and_free_percent(),
+        super::memguard::total_bytes(),
+    ) {
+        (Some((_, free)), Some(total)) => total / 100 * free.clamp(0, 100) as u64,
+        _ => 0,
+    }
+}
+
+/// Why the waiting summaries wait, for the meeting card.
+pub fn summary_wait() -> SummaryWait {
+    let Ok(wait) = WAIT.lock() else {
+        return SummaryWait::default();
+    };
+    match wait.as_ref() {
+        None => SummaryWait::default(),
+        Some(w) => SummaryWait {
+            reason: w.reason.into(),
+            state: w.state.clone(),
+            needed_bytes: w.needed,
+            free_bytes: free_bytes(),
+            for_s: w.since.elapsed().as_secs(),
+        },
+    }
+}
+
+fn note_wait(app: &AppHandle, due: &[String], reason: &'static str, state: &str, needed: u64) {
+    let raise = {
+        let Ok(mut wait) = WAIT.lock() else { return };
+        let same = wait
+            .as_ref()
+            .is_some_and(|w| w.reason == reason && w.state == state);
+        if !same {
+            log::info!(
+                "{} summary(s) wait: {}",
+                due.len(),
+                if reason == "memory" {
+                    "the Mac has too little memory to spare".to_string()
+                } else {
+                    format!("the language model isn't ready ({state})")
+                }
+            );
+            *wait = Some(Wait {
+                reason,
+                state: state.to_string(),
+                needed,
+                since: std::time::Instant::now(),
+                noticed: false,
+            });
+        }
+        let w = wait.as_mut().expect("set above");
+        let due_now = !w.noticed && w.since.elapsed() >= WAIT_NOTICE_AFTER;
+        if due_now {
+            w.noticed = true;
+        }
+        due_now
+    };
+    // Each meeting card already says why; the notice is for someone who
+    // isn't looking at it.
+    if raise {
+        crate::notices::raise(
+            app,
+            crate::notices::Notice::new(
+                crate::notices::NoticeCode::SummaryWaiting,
+                crate::notices::NoticeSource::Meeting,
+            )
+            .with_detail(Some(reason.to_string())),
+        );
+    }
+    for id in due {
+        emit_changed(app, id);
+    }
+}
+
+fn clear_wait(app: &AppHandle) {
+    let was = WAIT.lock().ok().and_then(|mut w| w.take());
+    if was.is_some_and(|w| w.noticed) {
+        crate::notices::clear_matching(
+            app,
+            crate::notices::NoticeSource::Meeting,
+            Some(crate::notices::NoticeCode::SummaryWaiting),
+        );
     }
 }
 
@@ -886,14 +1063,36 @@ fn cli_succeeded(_kind: meeting_core::cli_llm::CliKind) {
 /// "dictation-cleanup-pull"). Afterwards the model it replaced is deleted.
 pub fn download_builtin(app: &AppHandle) -> std::result::Result<(), String> {
     use tauri::Emitter;
-    let result = super::pull::LLM.run(|note| {
-        sokki_engine::llm::download_model(&sokki_engine::llm::BUILTIN_MODEL, |p| {
-            note(p.clone());
-            let _ = app.emit("meeting-llm-pull", p.clone());
-            let _ = app.emit("dictation-cleanup-pull", p);
-        })
-        .map_err(|e| format!("{e:#}"))
-    });
+    // A dropped connection used to end the download for good, silently: a
+    // fresh install's first summary never came (the draft model stopped at
+    // 68 of 98 MB, 3.12.2026). Each try resumes where the last one stopped.
+    const WAITS_S: [u64; 5] = [5, 15, 30, 60, 120];
+    let mut tries = 0;
+    let result = loop {
+        let result = super::pull::LLM.run(|note| {
+            sokki_engine::llm::download_model(&sokki_engine::llm::BUILTIN_MODEL, |p| {
+                note(p.clone());
+                let _ = app.emit("meeting-llm-pull", p.clone());
+                let _ = app.emit("dictation-cleanup-pull", p);
+            })
+            .map_err(|e| format!("{e:#}"))
+        });
+        match result {
+            Err(e) if tries < WAITS_S.len() => {
+                log::warn!(
+                    "Downloading the built-in language model failed ({e}); trying again in {} s",
+                    WAITS_S[tries]
+                );
+                std::thread::sleep(std::time::Duration::from_secs(WAITS_S[tries]));
+                tries += 1;
+            }
+            Err(e) => {
+                log::warn!("Downloading the built-in language model failed for good: {e}");
+                break Err(e);
+            }
+            Ok(()) => break Ok(()),
+        }
+    };
     sokki_engine::llm::remove_replaced_models();
     result
 }
@@ -1071,6 +1270,23 @@ pub fn pull_model(settings: &MeetingSettings, progress: impl FnMut(PullProgress)
 mod tests {
     use super::*;
 
+    #[test]
+    fn only_a_model_on_this_mac_waits_for_memory() {
+        assert!(runs_on_this_mac("builtin"));
+        assert!(runs_on_this_mac("ollama"));
+        for cloud in [
+            "claude_cli",
+            "codex_cli",
+            "anthropic",
+            "openai",
+            "openrouter",
+        ] {
+            assert!(!runs_on_this_mac(cloud), "{cloud}");
+        }
+        assert_eq!(needed_bytes("builtin"), BUILTIN_NEEDS_BYTES);
+        assert_eq!(needed_bytes("claude_cli"), 0);
+    }
+
     fn record(status: MeetingStatus) -> super::super::store::MeetingRecord {
         super::super::store::MeetingRecord {
             id: "m".into(),
@@ -1093,6 +1309,8 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_updating: false,
+            mail_at: None,
+            mail_held: false,
         }
     }
 

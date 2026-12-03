@@ -7,7 +7,10 @@ import { formatResetTime } from "@/lib/utils/format";
 interface NoticeDisplay {
   title: string;
   // Without one, the Live overlay shows the notice's detail instead.
-  explanation?: (t: TFunction, notice?: Pick<Notice, "resets_at">) => string;
+  explanation?: (
+    t: TFunction,
+    notice?: Pick<Notice, "resets_at" | "detail">,
+  ) => string;
 }
 
 // See "Error notices" in AGENTS.md for how to add a code.
@@ -92,6 +95,13 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
   CliFailed: {
     title: "errors.cliFailedTitle",
     explanation: (t) => t("errors.cliFailed"),
+  },
+  SummaryWaiting: {
+    title: "errors.summaryWaitingTitle",
+    explanation: (t, notice) =>
+      notice?.detail === "memory"
+        ? t("errors.summaryWaitingMemory")
+        : t("errors.summaryWaiting"),
   },
 };
 

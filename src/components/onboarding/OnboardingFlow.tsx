@@ -34,8 +34,9 @@ interface OnboardingFlowProps {
   preview?: boolean;
   /** The screen a preview opens on. */
   previewStep?: OnboardingStep;
-  /** Called after the last screen, to show Settings. */
-  onComplete: () => void;
+  /** Called after the last screen, to show the main window, with what
+   * Sokki is for. */
+  onComplete: (uses: Uses) => void;
 }
 
 // The backend's chinese_script values for the script picked on Welcome.
@@ -200,7 +201,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       await updateSetting("autostart_enabled", store.atLogin);
       await commands.completeOnboarding();
     }
-    onComplete();
+    onComplete(store.uses);
     // After Settings replaces the flow, so Welcome doesn't flash.
     if (!preview) clearOnboardingProgress();
   };
@@ -355,6 +356,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           }
           ready={modelReady}
           download={<DownloadStatus models={models} model={downloaded} />}
+          downloadFailed={downloadNow.state === "failed"}
+          onRetry={() => downloaded && startModel(downloaded.id)}
           onChangeModel={() => go("model")}
           onEdit={(to) => store.set({ step: to, returnTo: "done" })}
           onBack={() => moveScreens("out", back)}

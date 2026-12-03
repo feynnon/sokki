@@ -1,5 +1,9 @@
-This MIT License applies to everything in this repository except the
-Android app in mobile/, which is licensed under GPL-3.0 (see mobile/LICENSE).
+This MIT License applies to everything in this repository except:
+- the Android app in mobile/, licensed under GPL-3.0 (see mobile/LICENSE);
+- the Mac autocorrect, crates/sokki-typos and crates/sokki-autocorrect,
+  licensed under GPL-3.0-only (ported from the Android keyboard).
+The Mac app links the autocorrect, so the Mac app as built and shipped is
+distributed under GPL-3.0.
 
 MIT License
 

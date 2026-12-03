@@ -419,6 +419,14 @@ pub async fn meeting_mail_send(
         .map_err(|e| e.to_string())?
 }
 
+/// "Nicht senden": the meeting's automatic mail, waiting to go out, doesn't.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_hold(app: AppHandle, id: String) -> Result<(), String> {
+    crate::meeting::mail::hold(&app, &id)
+}
+
 /// Sends the meeting's notes to these addresses only: people named after
 /// the notes went out ("Nachsenden").
 #[cfg(target_os = "macos")]
@@ -641,6 +649,33 @@ pub fn summarize_meeting(app: AppHandle, id: String) -> Result<(), String> {
     }
     meeting::process::spawn_summarize(app.clone(), id, true);
     Ok(())
+}
+
+/// Writes a waiting summary now with the person's signed-in CLI
+/// ("claude_cli" or "codex_cli"), once, leaving the chosen model as it is:
+/// the meeting card's way out while the model on this Mac waits.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn summarize_meeting_with(app: AppHandle, id: String, provider: String) -> Result<(), String> {
+    if !matches!(provider.as_str(), "claude_cli" | "codex_cli") {
+        return Err(format!("Not a CLI: {provider}"));
+    }
+    let store = app.state::<Arc<MeetingStore>>();
+    let record = store.get(&id).ok_or("Meeting not found")?;
+    if record.status != MeetingStatus::Done || record.note_path.is_none() {
+        return Err("This meeting has no note yet.".into());
+    }
+    meeting::process::spawn_summarize_with(app.clone(), id, true, Some(provider));
+    Ok(())
+}
+
+/// Why waiting summaries haven't come yet (memory, or the model not ready),
+/// for the meeting card.
+#[tauri::command]
+#[specta::specta]
+pub fn summary_wait() -> meeting::process::SummaryWait {
+    meeting::process::summary_wait()
 }
 
 /// The locale dates and times follow: the Mac's region and clock setting
@@ -898,6 +933,7 @@ pub async fn pull_meeting_llm(app: AppHandle) -> Result<(), String> {
     let settings = crate::settings::get_settings(&app).meetings;
     tauri::async_runtime::spawn_blocking(move || {
         if settings.llm_provider.trim() == sokki_engine::llm::BUILTIN {
+            wait_for_speech_downloads(&app);
             return meeting::process::download_builtin(&app);
         }
         meeting::pull::LLM.run(|note| {
@@ -910,6 +946,44 @@ pub async fn pull_meeting_llm(app: AppHandle) -> Result<(), String> {
     })
     .await
     .map_err(|e| e.to_string())?
+}
+
+/// Setup starts the speech model's and the notes model's downloads with
+/// one click. The first dictation waits only for the speech model (0.7 GB),
+/// so Gemma's 5 GB shouldn't share the line with it: measured in a fresh
+/// install, the speech model was on disk after 99 s beside Gemma and after
+/// 89–93 s alone (docs/research/first-impression-2026-12.md). So the notes
+/// model starts once no speech model downloads, after at most 15 min.
+#[cfg(target_os = "macos")]
+fn wait_for_speech_downloads(app: &AppHandle) {
+    use crate::managers::model::ModelManager;
+    let downloading = || {
+        app.state::<Arc<ModelManager>>()
+            .get_available_models()
+            .iter()
+            .any(|m| m.is_downloading)
+    };
+    // Test mode: both at once, as before 3.12.2026, to compare
+    // (scripts/test-first-run.sh with PARALLEL=1).
+    if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_PARALLEL_DOWNLOADS").is_some() {
+        log::info!("Test mode: the notes model downloads beside the speech model");
+        return;
+    }
+    // Setup asks for both at the same moment: give the speech model's
+    // download a moment to register.
+    std::thread::sleep(std::time::Duration::from_secs(2));
+    let started = std::time::Instant::now();
+    if !downloading() {
+        return;
+    }
+    log::info!("The notes model waits for the speech model's download");
+    while downloading() && started.elapsed() < std::time::Duration::from_secs(15 * 60) {
+        std::thread::sleep(std::time::Duration::from_millis(500));
+    }
+    log::info!(
+        "The notes model's download starts, {:.0} s after it was asked for",
+        started.elapsed().as_secs_f64() + 2.0
+    );
 }
 
 /// A running download of the language model.
@@ -1553,6 +1627,13 @@ pub fn summarize_meeting(_id: String) -> Result<(), String> {
 #[cfg(not(target_os = "macos"))]
 #[tauri::command]
 #[specta::specta]
+pub fn summarize_meeting_with(_id: String, _provider: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
 pub fn set_meeting_title(_id: String, _title: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
@@ -1854,6 +1935,37 @@ mod tests {
 #[specta::specta]
 pub fn is_supporter_code(code: String) -> bool {
     sokki_engine::supporter::verify(&code).is_some()
+}
+
+/// Where "Join us on Slack" leads. With a Community or Patron code in the
+/// settings: Sokki Slack's join link, which sokki.org hands out only for such
+/// a code (the link is never in the app). Otherwise `Err("not_community")`,
+/// and the sidebar opens the sponsor page instead.
+#[tauri::command]
+#[specta::specta]
+pub async fn supporter_slack_url(app: AppHandle) -> Result<String, String> {
+    let code = crate::settings::get_settings(&app).meetings.supporter_code;
+    let ok = sokki_engine::supporter::verify(&code).is_some_and(|s| s.is_community());
+    if !ok {
+        return Err("not_community".into());
+    }
+    let res = reqwest::Client::new()
+        .post("https://sokki.org/api/supporter/slack")
+        .json(&serde_json::json!({ "code": code }))
+        .timeout(std::time::Duration::from_secs(10))
+        .send()
+        .await
+        .map_err(|e| e.to_string())?;
+    if !res.status().is_success() {
+        log::warn!("Slack link: sokki.org answered {}", res.status());
+        return Err(format!("status {}", res.status().as_u16()));
+    }
+    let body: serde_json::Value = res.json().await.map_err(|e| e.to_string())?;
+    body["url"]
+        .as_str()
+        .filter(|u| u.starts_with("https://"))
+        .map(str::to_owned)
+        .ok_or_else(|| "no url".into())
 }
 
 /// The Sokki line as it will stand under the next summary, for the

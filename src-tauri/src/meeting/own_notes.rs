@@ -91,6 +91,8 @@ pub fn new_note(store: &MeetingStore) -> Result<MeetingRecord> {
         mailed: None,
         note_only: true,
         summary_updating: false,
+        mail_at: None,
+        mail_held: false,
         keep_audio: false,
     };
     store.insert(record.clone())?;

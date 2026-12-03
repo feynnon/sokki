@@ -132,7 +132,7 @@
         "connect": "Kết nối",
         "connectGmail": "Kết nối Gmail",
         "connected": "Đã kết nối",
-        "inBrowser": "Hoàn tất trong trình duyệt. Google có thể báo Sokki chưa được xác minh.",
+        "inBrowser": "Hoàn tất trong trình duyệt.",
         "without": "Tiếp tục mà không kết nối",
         "noticeSend": "Sokki xin Google quyền gửi email thay bạn và xem địa chỉ của bạn. Sokki không thể đọc thư của bạn. Ghi chú đi thẳng từ Mac này đến Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Quy trình sau cuộc họp",
       "workflowsLine": "Làm các việc từ cuộc họp cho bạn",
       "afterEachMeeting": "Chạy sau mỗi cuộc họp",
-      "usesPlan": "Dùng gói {{account}} của bạn",
+      "tasksGoTo": "Việc của bạn được gửi tới {{vendor}} (gói {{account}})",
       "usesPlanAny": "Dùng gói Claude hoặc ChatGPT của bạn"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "Giới hạn gói của bạn tạm thời đã hết. Sokki dùng mô hình trên máy cho đến khi được đặt lại.",
     "cliLimitReachedUntil": "Giới hạn gói đăng ký của bạn đã hết đến {{time}}. Đến lúc đó, Sokki dùng mô hình trên thiết bị.",
     "cliFailedTitle": "CLI AI bị lỗi",
-    "cliFailed": "CLI Claude hoặc Codex của bạn không trả lời. Sokki đã dùng mô hình trên máy thay thế."
+    "cliFailed": "CLI Claude hoặc Codex của bạn không trả lời. Sokki đã dùng mô hình trên máy thay thế.",
+    "summaryWaitingTitle": "Tóm tắt đang chờ",
+    "summaryWaiting": "Tóm tắt của một cuộc họp vẫn đang chờ mô hình ngôn ngữ. Mở cuộc họp để viết ngay.",
+    "summaryWaitingMemory": "Tóm tắt của một cuộc họp đang chờ bộ nhớ trống. Mở cuộc họp để thử ngay hoặc viết bằng Claude Code hay Codex."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",
@@ -1404,8 +1407,8 @@
       "body": "Cuộc gọi hai phút giữa ba người hư cấu. Sokki phát to thành tiếng và ghi chú như thể bạn đang tham gia: ai nói gì, nói những gì, và một bản tóm tắt.",
       "play": "Phát cuộc họp mẫu",
       "length": "2 phút · phát thành tiếng",
-      "waiting": "Sẵn sàng khi có mô hình tóm tắt · {{percent}}% của {{total}}",
-      "needsModel": "Bản mẫu cần một mô hình tóm tắt.",
+      "waiting": "Tóm tắt sẽ có khi có mô hình tóm tắt · {{percent}}% của {{total}}",
+      "needsModel": "Bản chép lời đã chạy; phần tóm tắt cần một mô hình tóm tắt.",
       "setUp": "Thiết lập",
       "playing": "Cuộc gọi mẫu · {{at}} / {{length}}",
       "stop": "Dừng bản mẫu",
@@ -1424,6 +1427,9 @@
       "add": "+ Địa chỉ",
       "send": "Gửi cho mọi người",
       "sending": "Đang gửi…",
+      "waitLine": "Ghi chú sẽ gửi lúc {{time}} đến {{names}}",
+      "sendNow": "Gửi ngay",
+      "hold": "Không gửi",
       "sent": "Đã gửi cho {{count}} người",
       "sentTo": "Đã gửi cho {{names}}",
       "sendHint": "Bản tóm tắt, quyết định và việc cần làm gửi cho {{names}}, từ hộp thư của bạn.",
@@ -1528,7 +1534,14 @@
       "failed": "Không sửa được từ"
     },
     "screenOffer": "Cuộc họp này diễn ra không có màn hình. Lần sau thêm vào? macOS sẽ mở lại Sokki một lần cho việc đó.",
-    "screenAllowNow": "Cho phép ngay"
+    "screenAllowNow": "Cho phép ngay",
+    "summaryWait": {
+      "memory": "Tóm tắt đang chờ bộ nhớ trống: cần {{needed}}, còn trống {{free}}.",
+      "memoryUnknown": "Tóm tắt đang chờ bộ nhớ trống.",
+      "downloading": "Tóm tắt sẽ có khi mô hình ghi chú tải xong.",
+      "tryNow": "Thử ngay",
+      "withCli": "Viết bằng {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Âm thanh",
       "voice": "Dữ liệu của bạn",
       "sponsor": "Ủng hộ",
+      "slack": "Tham gia Slack",
+      "slackFailed": "Không kết nối được sokki.org. Thử lại sau giây lát.",
       "dictations": "Đọc chính tả",
       "speakers": "Người nói"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Tìm kiếm",
-    "description": "Cuộc họp, ghi chú của riêng bạn và đọc chính tả. Mọi thứ đều ở lại trên máy Mac này.",
+    "description": "Cuộc họp, ghi chú của riêng bạn và đọc chính tả. Chỉ mục tìm kiếm ở lại trên máy Mac này.",
     "placeholder": "Một từ, một cái tên, điều gì đó đã được nói",
     "kind": "Tìm trong",
     "view": "Chế độ xem",

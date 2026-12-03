@@ -30,6 +30,16 @@ pub struct Supporter {
     pub via: String,
     /// The day the code was made, "YYYY-MM-DD".
     pub at: String,
+    /// The tier bought: "supporter", "community" or "patron". Empty for
+    /// codes made by hand or before Paddle (they count as "supporter").
+    pub tier: String,
+}
+
+impl Supporter {
+    /// Community and Patron get into Sokki's Slack (and later private skills).
+    pub fn is_community(&self) -> bool {
+        self.tier == "community" || self.tier == "patron"
+    }
 }
 
 #[derive(Deserialize)]
@@ -37,6 +47,8 @@ struct Payload {
     v: u32,
     via: String,
     at: String,
+    #[serde(default)]
+    tier: String,
 }
 
 /// The supporter behind `code`, if it is a valid code. Spaces and line
@@ -55,6 +67,7 @@ fn verify_with(code: &str, key: &VerifyingKey) -> Option<Supporter> {
     (p.v == 1).then_some(Supporter {
         via: p.via,
         at: p.at,
+        tier: p.tier,
     })
 }
 
@@ -82,9 +95,11 @@ mod tests {
             verify_with(CODE, &key()),
             Some(Supporter {
                 via: "github".into(),
-                at: "2026-11-24".into()
+                at: "2026-11-24".into(),
+                tier: String::new(),
             })
         );
+        assert!(!verify_with(CODE, &key()).unwrap().is_community());
         // Pasted with a line break and spaces.
         let pasted = format!("  {}\n{}  ", &CODE[..40], &CODE[40..]);
         assert!(verify_with(&pasted, &key()).is_some());
@@ -105,9 +120,11 @@ mod tests {
             verify_with(code, &key),
             Some(Supporter {
                 via: "paddle".into(),
-                at: "2026-12-02".into()
+                at: "2026-12-02".into(),
+                tier: "community".into(),
             })
         );
+        assert!(verify_with(code, &key).unwrap().is_community());
     }
 
     #[test]

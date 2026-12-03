@@ -595,7 +595,8 @@ test.describe("setup", () => {
       dictation: false,
       meetings: true,
       autocorrect: false,
-      workflows: true,
+      // Workflows start unpicked: a coding CLI is an opt-in (3.12.2026).
+      workflows: false,
     });
     await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
     await shot(page, "setup-2-meetings-allowed");

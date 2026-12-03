@@ -132,7 +132,7 @@
         "connect": "連結",
         "connectGmail": "連結 Gmail",
         "connected": "已連結",
-        "inBrowser": "請在瀏覽器中完成。Google 可能會顯示 Sokki 尚未經過驗證。",
+        "inBrowser": "請在瀏覽器中完成。",
         "without": "不連結，繼續",
         "noticeSend": "Sokki 會請 Google 允許代您寄送郵件並查看您的地址。Sokki 無法讀取您的郵件。筆記從這台 Mac 直接送到 Gmail。"
       },
@@ -282,7 +282,7 @@
       "workflows": "會議後的工作流程",
       "workflowsLine": "替你完成會議中的任務",
       "afterEachMeeting": "每次會議後啟動",
-      "usesPlan": "使用你的 {{account}} 訂閱",
+      "tasksGoTo": "你的任務會傳送給 {{vendor}}（{{account}} 方案）",
       "usesPlanAny": "使用你的 Claude 或 ChatGPT 訂閱"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "你的訂閱額度暫時用完了。在重設前，Sokki 會使用裝置上的模型。",
     "cliLimitReachedUntil": "你的訂閱額度在 {{time}} 前已用完。在此之前，Sokki 使用裝置上的模型。",
     "cliFailedTitle": "AI CLI 失敗",
-    "cliFailed": "你的 Claude 或 Codex CLI 沒有回應。Sokki 改用了裝置上的模型。"
+    "cliFailed": "你的 Claude 或 Codex CLI 沒有回應。Sokki 改用了裝置上的模型。",
+    "summaryWaitingTitle": "摘要等待中",
+    "summaryWaiting": "某個會議的摘要仍在等待語言模型。開啟會議即可立即產生。",
+    "summaryWaitingMemory": "某個會議的摘要正在等待可用記憶體。開啟會議可立即重試，或用 Claude Code 或 Codex 產生。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",
@@ -1404,8 +1407,8 @@
       "body": "三位虛構人物之間的兩分鐘通話。Sokki 會大聲播放，並像您參加了通話一樣做筆記：說了什麼、誰說的，以及摘要。",
       "play": "播放範例會議",
       "length": "2 分鐘 · 會大聲播放",
-      "waiting": "摘要模型就緒後即可播放 · {{percent}}%（共 {{total}}）",
-      "needsModel": "範例需要摘要模型。",
+      "waiting": "摘要模型就緒後產生摘要 · {{percent}}%（共 {{total}}）",
+      "needsModel": "轉寫現在就能用；摘要需要摘要模型。",
       "setUp": "設定",
       "playing": "範例通話 · {{at}} / {{length}}",
       "stop": "停止範例",
@@ -1424,6 +1427,9 @@
       "add": "+ 地址",
       "send": "寄給所有人",
       "sending": "正在寄送…",
+      "waitLine": "筆記將於 {{time}} 寄給 {{names}}",
+      "sendNow": "立即傳送",
+      "hold": "不要傳送",
       "sent": "已寄給 {{count}} 人",
       "sentTo": "已寄給 {{names}}",
       "sendHint": "從您的信箱把摘要、決議和待辦事項寄給 {{names}}。",
@@ -1528,7 +1534,14 @@
       "failed": "無法更正該字詞"
     },
     "screenOffer": "這次會議沒有錄製螢幕。下次要包含嗎？為此 macOS 會重新開啟 Sokki 一次。",
-    "screenAllowNow": "立即允許"
+    "screenAllowNow": "立即允許",
+    "summaryWait": {
+      "memory": "摘要正在等待可用記憶體：需要 {{needed}}，可用 {{free}}。",
+      "memoryUnknown": "摘要正在等待可用記憶體。",
+      "downloading": "筆記模型下載完成後即產生摘要。",
+      "tryNow": "立即重試",
+      "withCli": "用 {{name}} 產生"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "聲音",
       "voice": "您的資料",
       "sponsor": "贊助",
+      "slack": "加入 Slack",
+      "slackFailed": "無法連線到 sokki.org，請稍後再試。",
       "dictations": "聽寫",
       "speakers": "發言者"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "搜尋",
-    "description": "會議、您自己的筆記和聽寫。一切都留在這台 Mac 上。",
+    "description": "會議、您自己的筆記和聽寫。搜尋索引留在這台 Mac 上。",
     "placeholder": "一個詞、一個名字、說過的話",
     "kind": "搜尋範圍",
     "view": "檢視",

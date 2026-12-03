@@ -132,7 +132,7 @@
         "connect": "连接",
         "connectGmail": "连接 Gmail",
         "connected": "已连接",
-        "inBrowser": "请在浏览器中完成。Google 可能会提示 Sokki 尚未经过验证。",
+        "inBrowser": "请在浏览器中完成。",
         "without": "不连接，继续",
         "noticeSend": "Sokki 会请求 Google 允许代您发送邮件并查看您的地址。Sokki 无法读取您的邮件。笔记从这台 Mac 直接发往 Gmail。"
       },
@@ -282,7 +282,7 @@
       "workflows": "会议后的工作流",
       "workflowsLine": "替你完成会议中的任务",
       "afterEachMeeting": "每次会议后启动",
-      "usesPlan": "使用你的 {{account}} 订阅",
+      "tasksGoTo": "你的任务会发送给 {{vendor}}（{{account}} 套餐）",
       "usesPlanAny": "使用你的 Claude 或 ChatGPT 订阅"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "你的订阅额度暂时用完了。在重置前，Sokki 会使用设备上的模型。",
     "cliLimitReachedUntil": "你的订阅额度在 {{time}} 前已用完。在此之前，Sokki 使用设备上的模型。",
     "cliFailedTitle": "AI CLI 失败",
-    "cliFailed": "你的 Claude 或 Codex CLI 没有响应。Sokki 改用了设备上的模型。"
+    "cliFailed": "你的 Claude 或 Codex CLI 没有响应。Sokki 改用了设备上的模型。",
+    "summaryWaitingTitle": "摘要等待中",
+    "summaryWaiting": "某个会议的摘要仍在等待语言模型。打开会议即可立即生成。",
+    "summaryWaitingMemory": "某个会议的摘要正在等待空闲内存。打开会议可立即重试，或用 Claude Code 或 Codex 生成。"
   },
   "notices": {
     "errorOne": "{{n}} 个错误",
@@ -1404,8 +1407,8 @@
       "body": "三位虚构人物之间的两分钟通话。Sokki 会大声播放，并像您参加了通话一样做笔记：说了什么、谁说的，以及摘要。",
       "play": "播放示例会议",
       "length": "2 分钟 · 外放播放",
-      "waiting": "摘要模型就绪后即可播放 · {{percent}}%（共 {{total}}）",
-      "needsModel": "示例需要摘要模型。",
+      "waiting": "摘要模型就绪后生成摘要 · {{percent}}%（共 {{total}}）",
+      "needsModel": "转写现在就能用；摘要需要摘要模型。",
       "setUp": "设置",
       "playing": "示例通话 · {{at}} / {{length}}",
       "stop": "停止示例",
@@ -1424,6 +1427,9 @@
       "add": "+ 地址",
       "send": "发给所有人",
       "sending": "正在发送…",
+      "waitLine": "笔记将于 {{time}} 发送给 {{names}}",
+      "sendNow": "立即发送",
+      "hold": "不发送",
       "sent": "已发给 {{count}} 人",
       "sentTo": "已发给 {{names}}",
       "sendHint": "从您的邮箱把摘要、决定和待办事项发给 {{names}}。",
@@ -1528,7 +1534,14 @@
       "failed": "无法更正该词"
     },
     "screenOffer": "这次会议没有录屏。下次要包含吗？为此 macOS 会重新打开 Sokki 一次。",
-    "screenAllowNow": "立即允许"
+    "screenAllowNow": "立即允许",
+    "summaryWait": {
+      "memory": "摘要正在等待空闲内存：需要 {{needed}}，空闲 {{free}}。",
+      "memoryUnknown": "摘要正在等待空闲内存。",
+      "downloading": "笔记模型下载完成后即生成摘要。",
+      "tryNow": "立即重试",
+      "withCli": "用 {{name}} 生成"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "声音",
       "voice": "您的数据",
       "sponsor": "赞助",
+      "slack": "加入 Slack",
+      "slackFailed": "无法连接 sokki.org，请稍后再试。",
       "dictations": "听写",
       "speakers": "发言者"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "搜索",
-    "description": "会议、您自己的笔记和听写。一切都留在这台 Mac 上。",
+    "description": "会议、您自己的笔记和听写。搜索索引留在这台 Mac 上。",
     "placeholder": "一个词、一个名字、说过的话",
     "kind": "搜索范围",
     "view": "视图",

@@ -132,7 +132,7 @@
         "connect": "Verbinden",
         "connectGmail": "Gmail verbinden",
         "connected": "Verbonden",
-        "inBrowser": "Rond af in je browser. Google meldt misschien dat Sokki nog niet geverifieerd is.",
+        "inBrowser": "Rond af in je browser.",
         "without": "Doorgaan zonder",
         "noticeSend": "Sokki vraagt Google om namens jou e-mail te versturen en je adres te zien. Sokki kan je e-mail niet lezen. Notities gaan van deze Mac rechtstreeks naar Gmail."
       },
@@ -282,7 +282,7 @@
       "workflows": "Workflows na meetings",
       "workflowsLine": "Doet de taken uit de meeting voor je",
       "afterEachMeeting": "Start na elke meeting",
-      "usesPlan": "Gebruikt je {{account}}-abonnement",
+      "tasksGoTo": "Je taken gaan naar {{vendor}} ({{account}}-abonnement)",
       "usesPlanAny": "Gebruikt je Claude- of ChatGPT-abonnement"
     },
     "calendar": {
@@ -1061,7 +1061,10 @@
     "cliLimitReached": "De limiet van je abonnement is voorlopig op. Sokki gebruikt het model op het apparaat tot die wordt gereset.",
     "cliLimitReachedUntil": "De limiet van je abonnement is op tot {{time}}. Tot dan gebruikt Sokki het model op dit apparaat.",
     "cliFailedTitle": "AI-CLI mislukt",
-    "cliFailed": "Je Claude- of Codex-CLI gaf geen antwoord. Sokki gebruikte het model op het apparaat."
+    "cliFailed": "Je Claude- of Codex-CLI gaf geen antwoord. Sokki gebruikte het model op het apparaat.",
+    "summaryWaitingTitle": "Samenvatting wacht",
+    "summaryWaiting": "De samenvatting van een meeting wacht nog op het taalmodel. Open de meeting om hem nu te schrijven.",
+    "summaryWaitingMemory": "De samenvatting van een meeting wacht op vrij geheugen. Open de meeting om het nu te proberen of hem met Claude Code of Codex te schrijven."
   },
   "notices": {
     "errorOne": "{{n}} fout",
@@ -1404,8 +1407,8 @@
       "body": "Een gesprek van twee minuten tussen drie verzonnen mensen. Sokki speelt het hardop af en maakt notities alsof je erbij was: wat er gezegd is, wie het zei, en een samenvatting.",
       "play": "Voorbeeldmeeting afspelen",
       "length": "2 min · speelt hardop af",
-      "waiting": "Klaar zodra het samenvattingsmodel er is · {{percent}}% van {{total}}",
-      "needsModel": "Het voorbeeld heeft een samenvattingsmodel nodig.",
+      "waiting": "De samenvatting volgt zodra het samenvattingsmodel er is · {{percent}}% van {{total}}",
+      "needsModel": "Het transcript werkt al; de samenvatting heeft een samenvattingsmodel nodig.",
       "setUp": "Instellen",
       "playing": "Voorbeeldgesprek · {{at}} van {{length}}",
       "stop": "Voorbeeld stoppen",
@@ -1424,6 +1427,9 @@
       "add": "+ Adres",
       "send": "Naar iedereen sturen",
       "sending": "Versturen…",
+      "waitLine": "Notities gaan om {{time}} naar {{names}}",
+      "sendNow": "Nu versturen",
+      "hold": "Niet versturen",
       "sent": "Verstuurd naar {{count}}",
       "sentTo": "Verstuurd naar {{names}}",
       "sendHint": "Samenvatting, besluiten en actiepunten naar {{names}}, vanuit je mailbox.",
@@ -1528,7 +1534,14 @@
       "failed": "Het woord kon niet worden gecorrigeerd"
     },
     "screenOffer": "Deze meeting liep zonder scherm. Volgende keer meenemen? macOS start Sokki daarvoor één keer opnieuw.",
-    "screenAllowNow": "Nu toestaan"
+    "screenAllowNow": "Nu toestaan",
+    "summaryWait": {
+      "memory": "De samenvatting wacht op vrij geheugen: {{needed}} nodig, {{free}} vrij.",
+      "memoryUnknown": "De samenvatting wacht op vrij geheugen.",
+      "downloading": "De samenvatting volgt zodra het notitiemodel is gedownload.",
+      "tryNow": "Nu proberen",
+      "withCli": "Schrijven met {{name}}"
+    }
   },
   "sokki": {
     "nav": {
@@ -1537,6 +1550,8 @@
       "sound": "Geluid",
       "voice": "Je gegevens",
       "sponsor": "Steun",
+      "slack": "Doe mee op Slack",
+      "slackFailed": "Kan sokki.org niet bereiken. Probeer het zo opnieuw.",
       "dictations": "Dictaten",
       "speakers": "Sprekers"
     },
@@ -1933,7 +1948,7 @@
   },
   "search": {
     "title": "Zoeken",
-    "description": "Meetings, je eigen notities en dictaten. Alles blijft op deze Mac.",
+    "description": "Meetings, je eigen notities en dictaten. De zoekindex blijft op deze Mac.",
     "placeholder": "Een woord, een naam, iets wat gezegd is",
     "kind": "Waarin zoeken",
     "view": "Weergave",

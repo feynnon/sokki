@@ -26,6 +26,7 @@ import {
   lineAt,
   parseTranscriptLine,
   stampSeconds,
+  useMailPreview,
   useMeetingNote,
 } from "./MeetingDetails";
 import { PlayFrom } from "./PlayFrom";
@@ -46,6 +47,7 @@ import { useFormatLocale } from "./useFormatLocale";
 import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
 import { SpeakerChips } from "./SpeakerChips";
+import { MailWaitingLine } from "./MailWaiting";
 import { useCoachMarks } from "../coach/MarginNotes";
 import { LiveTranscript, SampleCard, SampleTag } from "./SampleMeeting";
 import {
@@ -67,7 +69,10 @@ import {
   type MeetingNoteParts,
   type MeetingRecord,
   type MeetingSettings as MeetingSettingsType,
+  type SummaryWait,
 } from "@/bindings";
+import { gigabytes } from "@/hooks/useSummaryModel";
+import { CLI_INFO, isCli, useFoundClis } from "../models/CliModels";
 import { useSettings } from "../../../hooks/useSettings";
 import { formatDateTime } from "@/utils/dateFormat";
 import { SettingsGroup } from "../../ui/SettingsGroup";
@@ -286,7 +291,10 @@ const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
 };
 
 /** A small "Try again" link after a problem's sentence. */
-const TryAgain: React.FC<{ onClick: () => void }> = ({ onClick }) => {
+const TryAgain: React.FC<{ onClick: () => void; label?: string }> = ({
+  onClick,
+  label,
+}) => {
   const { t } = useTranslation();
   return (
     <button
@@ -295,14 +303,70 @@ const TryAgain: React.FC<{ onClick: () => void }> = ({ onClick }) => {
       className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink hover:underline"
     >
       <RotateCcw width={12} height={12} />
-      {t("meetings.tryAgain")}
+      {label ?? t("meetings.tryAgain")}
     </button>
   );
 };
 
+/** Why a waiting summary hasn't come yet, asked again every 10 s while
+ * the card shows it (`summary_wait`). */
+const useSummaryWait = (waiting: boolean): SummaryWait | null => {
+  const [wait, setWait] = useState<SummaryWait | null>(null);
+  useEffect(() => {
+    if (!waiting) return;
+    let live = true;
+    const ask = () =>
+      commands
+        .summaryWait()
+        .then((w) => live && setWait(w))
+        .catch(() => {});
+    ask();
+    const timer = setInterval(ask, 10_000);
+    return () => {
+      live = false;
+      clearInterval(timer);
+    };
+  }, [waiting]);
+  return waiting ? wait : null;
+};
+
+/** The waiting summary's line, saying what it waits for (first-impression,
+ * 3.12.2026: a first meeting's summary waited 30 min for free memory with
+ * only "follows once the language model is ready"). */
+const waitLine = (
+  t: ReturnType<typeof useTranslation>["t"],
+  lang: string,
+  wait: SummaryWait | null,
+  fallback: string,
+) => {
+  if (wait?.reason === "memory")
+    return wait.needed_bytes > 0 && wait.free_bytes > 0
+      ? t("meetings.summaryWait.memory", {
+          needed: gigabytes(wait.needed_bytes, lang),
+          free: gigabytes(wait.free_bytes, lang),
+        })
+      : t("meetings.summaryWait.memoryUnknown");
+  if (wait?.reason === "model" && wait.state === "model_missing")
+    return t("meetings.summaryWait.downloading");
+  return fallback;
+};
+
 /** The problems a done meeting had, one short sentence each. A missing
- * summary is the last line and gets a "Try again". */
+ * summary is the last line and gets a "Try again"; one that waits says
+ * what for, and offers the person's signed-in Claude Code or Codex. */
 const Warnings: React.FC<{ record: MeetingRecord }> = ({ record }) => {
+  const { t, i18n } = useTranslation();
+  const done = record.status.kind === "done";
+  const waiting = done && record.summary_missing === "waiting";
+  const wait = useSummaryWait(waiting);
+  const { settings } = useSettings();
+  const { found } = useFoundClis(waiting);
+  const usesCli = isCli(settings?.meetings?.llm_provider ?? "");
+  const cli =
+    waiting && !usesCli
+      ? (found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
+        found?.find((c) => c.logged_in))
+      : undefined;
   if (record.warnings.length === 0) return null;
   const last = record.warnings.length - 1;
   return (
@@ -312,14 +376,26 @@ const Warnings: React.FC<{ record: MeetingRecord }> = ({ record }) => {
           key={w}
           className="flex flex-wrap items-center gap-x-2 text-xs text-warning select-text"
         >
-          {w}
-          {i === last &&
-            record.summary_missing &&
-            record.status.kind === "done" && (
-              <TryAgain
-                onClick={() => void commands.summarizeMeeting(record.id)}
-              />
-            )}
+          {i === last && waiting ? waitLine(t, i18n.language, wait, w) : w}
+          {i === last && record.summary_missing && done && (
+            <TryAgain
+              label={waiting ? t("meetings.summaryWait.tryNow") : undefined}
+              onClick={() => void commands.summarizeMeeting(record.id)}
+            />
+          )}
+          {i === last && cli && (
+            <button
+              type="button"
+              onClick={() =>
+                void commands.summarizeMeetingWith(record.id, cli.provider)
+              }
+              className="inline-flex items-center gap-1 text-xs font-medium text-accent-ink hover:underline"
+            >
+              {t("meetings.summaryWait.withCli", {
+                name: CLI_INFO[cli.provider]?.name ?? cli.provider,
+              })}
+            </button>
+          )}
         </div>
       ))}
     </div>
@@ -748,6 +824,10 @@ const Reader: React.FC<{
   const { t, i18n } = useTranslation();
   const dates = useFormatLocale();
   const { parts, error: noteError } = useMeetingNote(record);
+  const mailPreview = useMailPreview(
+    record,
+    record.status.kind === "done" && !!record.mail_at,
+  );
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setError(null), [record.id]);
   const at = new Date(Date.parse(record.started_at));
@@ -794,6 +874,7 @@ const Reader: React.FC<{
             </div>
             {rec && record.sample && <LiveTranscript record={record} />}
             <SpeakerChips record={record} onDone={onChanged} />
+            <MailWaitingLine record={record} preview={mailPreview} />
             {!rec && <StatusLine record={record} />}
             <Warnings record={record} />
             {shown && <p className="text-xs text-error select-text">{shown}</p>}

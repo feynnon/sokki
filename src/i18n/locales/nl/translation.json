@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Niet gevonden in het transcript",
       "next": "Volgend profiel: {{date}}",
       "privacy": "Alleen voor jou, blijft op deze Mac. Geschreven door je taalmodel uit de transcripten, niet uit stemmen. Elk citaat is gecontroleerd.",
-      "privacyCloud": "Alleen voor jou. {{provider}} leest hiervoor de transcripten, net als bij je samenvattingen; niet de stemmen. Elk citaat is gecontroleerd."
+      "privacyCloud": "Alleen voor jou. {{provider}} leest hiervoor de transcripten, net als bij je samenvattingen; niet de stemmen. Elk citaat is gecontroleerd.",
+      "settings": "Profielinstellingen"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Terug naar de coach",
+      "marks": "Patronen markeren",
+      "marksDescription": "Na elke meeting markeert je taalmodel patronen in wat je zegt.",
+      "auto": "Profiel elke week schrijven",
+      "autoDescription": "Uit je laatste 20 meetings. Uit: alleen met Opnieuw schrijven.",
+      "model": "Model voor het profiel",
+      "modelDescription": "Welk taalmodel het schrijft.",
+      "modelSame": "Zelfde als samenvattingen ({{name}})",
+      "modelOff": "uit",
+      "prompt": "Prompt",
+      "promptOwn": "Eigen prompt",
+      "promptSokki": "Prompt van Sokki",
+      "changedBy": "laatst gewijzigd door {{who}}, {{when}}",
+      "byYou": "jou",
+      "show": "Prompt tonen",
+      "hide": "Prompt verbergen",
+      "cli": "Ook in de terminal, bijv. voor Claude:",
+      "reset": "Prompt van Sokki herstellen"
     }
   },
   "workflows": {

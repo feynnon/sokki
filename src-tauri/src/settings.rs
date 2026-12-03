@@ -716,6 +716,24 @@ pub struct MeetingSettings {
     /// fun). The app adds the meetings and the vocabulary numbers after it.
     #[serde(default)]
     pub coach_profile_prompt: String,
+    /// Who last changed `coach_profile_prompt`, for the line under it in
+    /// Einstellungen › Coach: "app" (in Sokki), or the name `sokki coach
+    /// prompt` gives (`SOKKI_BY`, "Claude" in a Claude Code session, else
+    /// "Terminal"). Empty: nobody yet.
+    #[serde(default)]
+    pub coach_profile_prompt_by: String,
+    /// When `coach_profile_prompt` last changed (Unix ms); 0: never.
+    #[serde(default)]
+    pub coach_profile_prompt_at_ms: i64,
+    /// Write the profile by itself once a week. Off: only "Neu schreiben"
+    /// and `sokki coach profile --again` write one.
+    #[serde(default = "default_true")]
+    pub coach_profile_auto: bool,
+    /// The language model that writes the profile, as "provider|model"
+    /// (as the model picker names it: "claude_cli|sonnet", "local|qwen3.5:9b",
+    /// "builtin"). Empty: the summary's.
+    #[serde(default)]
+    pub coach_profile_model: String,
     /// End every summary (note, app, phone, copy) with the Sokki line
     /// ("Summarized by AI. Local, free, open source. Dictation app and
     /// meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
@@ -907,6 +925,10 @@ impl Default for MeetingSettings {
             summary_enabled: true,
             coach_enabled: true,
             coach_profile_prompt: String::new(),
+            coach_profile_prompt_by: String::new(),
+            coach_profile_prompt_at_ms: 0,
+            coach_profile_auto: true,
+            coach_profile_model: String::new(),
             footer_enabled: true,
             supporter_code: String::new(),
             llm_provider: sokki_engine::llm::DEFAULT_PROVIDER.to_string(),
@@ -2329,13 +2351,19 @@ mod tests {
         let mut raw = serde_json::to_value(&s).unwrap();
         raw["settings_schema_version"] = serde_json::json!(12);
         assert!(apply_settings_migrations(&mut s, &raw));
-        assert!(s.autocorrect_enabled && s.autocorrect_add_words, "schema 12 turns on");
+        assert!(
+            s.autocorrect_enabled && s.autocorrect_add_words,
+            "schema 12 turns on"
+        );
         s.autocorrect_enabled = false;
         let raw = serde_json::to_value(&s).unwrap();
         apply_settings_migrations(&mut s, &raw);
         assert!(!s.autocorrect_enabled, "a switch set after that stays off");
         let fresh = get_default_settings();
-        assert!(fresh.autocorrect_enabled && fresh.autocorrect_add_words, "new installs: on");
+        assert!(
+            fresh.autocorrect_enabled && fresh.autocorrect_add_words,
+            "new installs: on"
+        );
     }
 
     #[test]

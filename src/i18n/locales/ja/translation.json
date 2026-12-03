@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "文字起こしに見つかりません",
       "next": "次のプロフィール: {{date}}",
       "privacy": "あなただけのもので、この Mac に保存されます。声ではなく文字起こしから言語モデルが書きます。引用はすべて確認済みです。",
-      "privacyCloud": "あなただけのものです。要約と同じく {{provider}} が文字起こしを読んで書きます。声は使いません。引用はすべて確認済みです。"
+      "privacyCloud": "あなただけのものです。要約と同じく {{provider}} が文字起こしを読んで書きます。声は使いません。引用はすべて確認済みです。",
+      "settings": "プロフィールの設定"
+    },
+    "settings": {
+      "group": "コーチ",
+      "crumbLabel": "コーチに戻る",
+      "marks": "パターンをマーク",
+      "marksDescription": "会議のたびに、言語モデルがあなたの発言のパターンをマークします。",
+      "auto": "毎週プロフィールを書く",
+      "autoDescription": "直近20件の会議から。オフ：「書き直す」を押したときだけ。",
+      "model": "プロフィールのモデル",
+      "modelDescription": "どの言語モデルが書くか。",
+      "modelSame": "要約と同じ（{{name}}）",
+      "modelOff": "オフ",
+      "prompt": "プロンプト",
+      "promptOwn": "自分のプロンプト",
+      "promptSokki": "Sokkiのプロンプト",
+      "changedBy": "最終変更：{{who}}、{{when}}",
+      "byYou": "あなた",
+      "show": "プロンプトを表示",
+      "hide": "プロンプトを隠す",
+      "cli": "ターミナルでも（例：Claude用）：",
+      "reset": "Sokkiのプロンプトに戻す"
     }
   },
   "workflows": {

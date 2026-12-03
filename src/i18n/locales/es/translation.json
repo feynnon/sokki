@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "No encontrada en la transcripción",
       "next": "Próximo perfil: {{date}}",
       "privacy": "Solo para ti, se queda en este Mac. Lo escribe tu modelo de lenguaje a partir de las transcripciones, no de las voces. Cada cita está comprobada.",
-      "privacyCloud": "Solo para ti. {{provider}} lee las transcripciones para escribirlo, como con tus resúmenes; no las voces. Cada cita está comprobada."
+      "privacyCloud": "Solo para ti. {{provider}} lee las transcripciones para escribirlo, como con tus resúmenes; no las voces. Cada cita está comprobada.",
+      "settings": "Ajustes del perfil"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Volver al coach",
+      "marks": "Marcar patrones",
+      "marksDescription": "Tras cada reunión, tu modelo de lenguaje marca patrones en lo que dices.",
+      "auto": "Escribir el perfil cada semana",
+      "autoDescription": "De tus últimas 20 reuniones. Desactivado: solo al pulsar Reescribir.",
+      "model": "Modelo del perfil",
+      "modelDescription": "Qué modelo de lenguaje lo escribe.",
+      "modelSame": "Igual que los resúmenes ({{name}})",
+      "modelOff": "desactivado",
+      "prompt": "Prompt",
+      "promptOwn": "Prompt propio",
+      "promptSokki": "Prompt de Sokki",
+      "changedBy": "último cambio de {{who}}, {{when}}",
+      "byYou": "ti",
+      "show": "Mostrar prompt",
+      "hide": "Ocultar prompt",
+      "cli": "También en la terminal, p. ej. para Claude:",
+      "reset": "Restaurar el prompt de Sokki"
     }
   },
   "workflows": {

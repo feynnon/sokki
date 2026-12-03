@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Không tìm thấy trong bản ghi",
       "next": "Hồ sơ tiếp theo: {{date}}",
       "privacy": "Chỉ dành cho bạn, ở lại trên Mac này. Do mô hình ngôn ngữ của bạn viết từ bản ghi, không phải từ giọng nói. Mọi trích dẫn đều được kiểm tra.",
-      "privacyCloud": "Chỉ dành cho bạn. {{provider}} đọc bản ghi để viết nó, như với các bản tóm tắt; không phải giọng nói. Mọi trích dẫn đều được kiểm tra."
+      "privacyCloud": "Chỉ dành cho bạn. {{provider}} đọc bản ghi để viết nó, như với các bản tóm tắt; không phải giọng nói. Mọi trích dẫn đều được kiểm tra.",
+      "settings": "Cài đặt hồ sơ"
+    },
+    "settings": {
+      "group": "Huấn luyện viên",
+      "crumbLabel": "Quay lại huấn luyện viên",
+      "marks": "Đánh dấu khuôn mẫu",
+      "marksDescription": "Sau mỗi cuộc họp, mô hình ngôn ngữ đánh dấu khuôn mẫu trong lời bạn nói.",
+      "auto": "Viết hồ sơ mỗi tuần",
+      "autoDescription": "Từ 20 cuộc họp gần nhất. Tắt: chỉ khi bấm Viết lại.",
+      "model": "Mô hình cho hồ sơ",
+      "modelDescription": "Mô hình ngôn ngữ nào viết nó.",
+      "modelSame": "Giống tóm tắt ({{name}})",
+      "modelOff": "tắt",
+      "prompt": "Prompt",
+      "promptOwn": "Prompt của bạn",
+      "promptSokki": "Prompt của Sokki",
+      "changedBy": "thay đổi gần nhất bởi {{who}}, {{when}}",
+      "byYou": "bạn",
+      "show": "Hiện prompt",
+      "hide": "Ẩn prompt",
+      "cli": "Cũng có trong terminal, vd. cho Claude:",
+      "reset": "Khôi phục prompt của Sokki"
     }
   },
   "workflows": {

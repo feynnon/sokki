@@ -2465,6 +2465,13 @@ async coachProfileRewrite() : Promise<Result<CoachProfilePage, string>> {
 }
 },
 /**
+ * Sokki's own profile prompt, shown in Einstellungen › Coach when the
+ * person has none of their own (`meetings.coach_profile_prompt` empty).
+ */
+async coachDefaultPrompt() : Promise<string> {
+    return await TAURI_INVOKE("coach_default_prompt");
+},
+/**
  * Everything the page shows.
  */
 async workflowsView() : Promise<Result<WorkflowsView, string>> {
@@ -3734,6 +3741,28 @@ coach_enabled: boolean;
  * fun). The app adds the meetings and the vocabulary numbers after it.
  */
 coach_profile_prompt?: string; 
+/**
+ * Who last changed `coach_profile_prompt`, for the line under it in
+ * Einstellungen › Coach: "app" (in Sokki), or the name `sokki coach
+ * prompt` gives (`SOKKI_BY`, "Claude" in a Claude Code session, else
+ * "Terminal"). Empty: nobody yet.
+ */
+coach_profile_prompt_by?: string; 
+/**
+ * When `coach_profile_prompt` last changed (Unix ms); 0: never.
+ */
+coach_profile_prompt_at_ms?: number; 
+/**
+ * Write the profile by itself once a week. Off: only "Neu schreiben"
+ * and `sokki coach profile --again` write one.
+ */
+coach_profile_auto?: boolean; 
+/**
+ * The language model that writes the profile, as "provider|model"
+ * (as the model picker names it: "claude_cli|sonnet", "local|qwen3.5:9b",
+ * "builtin"). Empty: the summary's.
+ */
+coach_profile_model?: string; 
 /**
  * End every summary (note, app, phone, copy) with the Sokki line
  * ("Summarized by AI. Local, free, open source. Dictation app and

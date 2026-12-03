@@ -13,8 +13,8 @@ import {
   Heart,
   Users,
   Search,
-  Compass,
-  Workflow,
+  Lightbulb,
+  Zap,
 } from "lucide-react";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { platform } from "@tauri-apps/plugin-os";
@@ -116,7 +116,7 @@ export const SECTIONS_CONFIG = {
   // Patterns from the meetings (crate::coach); meetings are macOS only.
   coach: {
     labelKey: "coach.title",
-    icon: Compass,
+    icon: Lightbulb,
     component: CoachPage,
     enabled: () => platform() === "macos",
   },
@@ -124,7 +124,7 @@ export const SECTIONS_CONFIG = {
   // schedule (card workflows-page, design E2, Robin 2026-12-02).
   workflows: {
     labelKey: "workflows.title",
-    icon: Workflow,
+    icon: Zap,
     component: WorkflowsPage,
     enabled: () => true,
   },

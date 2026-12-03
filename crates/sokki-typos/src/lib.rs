@@ -44,6 +44,10 @@ const EN_IN_GERMAN_GAP: f64 = 1.0;
 /// 0 changed one; 2.0 fixed the same.
 const WEB_TYPO_GAP: f64 = 1.0;
 const COMPOUND_MIN: usize = 9;
+/// `Rules::near_common`: how common (zipf) the dictionary word one slip away must be, and how
+/// much commoner than the typed form. Measured 3.12.2026 (docs/research/typo-rules-2026-12.md).
+const NEAR_COMMON_ZIPF: f64 = 4.5;
+const NEAR_COMMON_GAP: f64 = 1.5;
 const OOV_PER_LETTER: f64 = 0.25;
 const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzäöü";
 const QWERTZ: [&str; 3] = ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"];
@@ -464,11 +468,42 @@ impl Lexicon {
     }
 }
 
+/// Rules found in Robin's typing on 3.12.2026 (docs/research/typo-rules-2026-12.md). On by
+/// default; the measurement switches them off to compare with the model before them.
+#[derive(Debug, Clone, Copy)]
+pub struct Rules {
+    /// Shift held one letter too long: LErnbar -> Lernbar, lEute -> Leute.
+    pub shift_slip: bool,
+    /// An English stem with a German ending also when the stem's spelling changes: shipp-en,
+    /// merg-en (merge), gemerged, tagg-e, an-ping-en.
+    pub denglish: bool,
+    /// A built word (or web form) one slip from a much commoner dictionary word is a typo of it:
+    /// erwratet, ncihts, tempalte, machem ([`Typos::near_common`]).
+    pub near_common: bool,
+}
+
+impl Default for Rules {
+    fn default() -> Self {
+        Rules {
+            shift_slip: true,
+            denglish: true,
+            near_common: true,
+        }
+    }
+}
+
+/// Separable German verb prefixes that go before an English verb (an-pingen, rein-starten).
+const SEPARABLE: [&str; 16] = [
+    "an", "ab", "auf", "aus", "ein", "rein", "raus", "rum", "durch", "weg", "zurück", "mit",
+    "hoch", "rüber", "drauf", "um",
+];
+
 /// The model: word table, pair table and the dictionaries.
 pub struct Typos {
     table: Table,
     pairs: Bloom,
     pub lexicon: Lexicon,
+    pub rules: Rules,
     s: Slips,
     determiners: HashSet<&'static str>,
     keys: Keyboard,
@@ -492,6 +527,7 @@ impl Typos {
             table: Table(Bloom::load(words_bin)?),
             pairs: Bloom::load(bigrams_bin)?,
             lexicon,
+            rules: Rules::default(),
             s: slips(),
             determiners: DETERMINERS.split(' ').collect(),
             keys: Keyboard::new(&QWERTZ),
@@ -567,6 +603,14 @@ impl Typos {
     /// sentence's words before it, nearest last, [`BOS`] where the sentence starts. `next`:
     /// the word after, if known.
     pub fn correction(&self, typed: &str, prevs: &[&str], next: Option<&str>) -> Option<String> {
+        if self.rules.shift_slip {
+            if let Some(form) = self.shift_slip(typed) {
+                let fixed = self
+                    .correction(&form, prevs, next)
+                    .unwrap_or_else(|| form.clone());
+                return self.is_word(&fixed).then_some(fixed);
+            }
+        }
         let tc: Vec<char> = typed.chars().collect();
         if tc.len() < MIN_LEN
             || !tc.iter().all(|c| c.is_alphabetic())
@@ -803,7 +847,11 @@ impl Typos {
             return None;
         }
         let zt = table.zipf(&t);
-        if cap.is_none() && self.known(typed) && !self.web_typo(&t, zt) {
+        if cap.is_none()
+            && self.known(typed)
+            && !self.web_typo(&t, zt)
+            && !(self.rules.near_common && self.near_common(&t, zt, &slip_set))
+        {
             return truecase();
         }
         let p: Option<String> = last.map(|l| if l == BOS { BOS.to_string() } else { fold(l) });
@@ -1101,6 +1149,40 @@ impl Typos {
         })
     }
 
+    /// The word as meant when Shift was held one letter too long (LErnbar, UNterschrift) or hit
+    /// on the second letter (lEute): the first letter's case kept, the rest lower case. None for
+    /// anything else, and for abbreviations in the plural (VCs, IDs: one lower-case letter) and
+    /// words the dictionaries spell that way (iPhone, eBay).
+    fn shift_slip(&self, typed: &str) -> Option<String> {
+        let c = chars(typed);
+        if c.len() < 4 || !c.iter().all(|x| x.is_alphabetic()) {
+            return None;
+        }
+        let tail_lower = c[2..].iter().all(|x| x.is_lowercase());
+        let two_caps = c[0].is_uppercase() && c[1].is_uppercase();
+        let second = c[0].is_lowercase() && c[1].is_uppercase();
+        if !tail_lower
+            || !(two_caps || second)
+            || self.lexicon.spellings(typed).iter().any(|s| s == typed)
+        {
+            return None;
+        }
+        let rest: String = c[1..].iter().collect::<String>().to_lowercase();
+        Some(format!("{}{rest}", c[0]))
+    }
+
+    /// A word the dictionaries know (in any case), or one German builds from common ones
+    /// ([`Typos::known`]): no new word to learn and no typo.
+    pub fn is_word(&self, w: &str) -> bool {
+        !self.lexicon.spellings(w).is_empty() || self.known(w)
+    }
+
+    /// An English word in a German form (tracken, shippen, gemerged, anpingen) that no dictionary
+    /// lists: a word, so nothing to judge or learn. Off with `Rules::denglish`.
+    pub fn english_word(&self, w: &str) -> bool {
+        self.rules.denglish && self.lexicon.spellings(w).is_empty() && self.english_form(&fold(w))
+    }
+
     /// Common, or a word German builds from common ones.
     fn known(&self, w: &str) -> bool {
         let t = fold(w);
@@ -1116,6 +1198,31 @@ impl Typos {
 
     /// A German compound of two common words, or an English stem with a German ending.
     fn built_word(&self, w: &str) -> bool {
+        let tb = &self.table;
+        let c = chars(w);
+        let n = c.len();
+        if self.english_form(w) {
+            return true;
+        }
+        for i in 3..n.saturating_sub(2) {
+            let (a, b) = (sub(&c, 0, i), sub(&c, i, n));
+            let (la, lb) = (i, n - i);
+            if la.min(lb) < 4 && la.max(lb) < 5 {
+                continue;
+            }
+            if tb.common_in('d', &b)
+                && (tb.common_in('d', &a)
+                    || (a.ends_with('s') && tb.common_in('d', &sub(&c, 0, i - 1))))
+            {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// An English stem with a German ending (track-en, ge-track-t), with the 3.12.2026 forms when
+    /// `Rules::denglish` is on ([`Typos::english_verb`]).
+    fn english_form(&self, w: &str) -> bool {
         let tb = &self.table;
         let c = chars(w);
         let n = c.len();
@@ -1135,20 +1242,81 @@ impl Typos {
                 return true;
             }
         }
-        for i in 3..n.saturating_sub(2) {
-            let (a, b) = (sub(&c, 0, i), sub(&c, i, n));
-            let (la, lb) = (i, n - i);
-            if la.min(lb) < 4 && la.max(lb) < 5 {
-                continue;
-            }
-            if tb.common_in('d', &b)
-                && (tb.common_in('d', &a)
-                    || (a.ends_with('s') && tb.common_in('d', &sub(&c, 0, i - 1))))
-            {
-                return true;
-            }
+        self.rules.denglish && self.english_verb(w)
+    }
+
+    /// A word the model builds from parts (and the web doesn't write), one slip from a dictionary word at
+    /// least `NEAR_COMMON_ZIPF` common and `NEAR_COMMON_GAP` commoner than it: a typo of that
+    /// word (erwratet, ncihts, machem), not a word. English verbs in German form stay words
+    /// (mergen is not morgen).
+    fn near_common(&self, t: &str, zt: f64, slips: &HashSet<String>) -> bool {
+        // only forms the web doesn't write (zipf 0): habs, aufm, nen are colloquial words, setz and
+        // erstell imperatives, wenns and sobalds a word with its "es"
+        if zt > 0.0
+            || !self.lexicon.forms(t).is_empty()
+            || self.lexicon.target(t)
+            || self.english_form(t)
+            || self.verb_stem(t)
+            || t.strip_suffix('s')
+                .is_some_and(|r| self.table.common_in('d', r))
+        {
+            return false;
         }
-        false
+        slips.iter().any(|c| {
+            let zc = self.table.zipf(c);
+            zc >= NEAR_COMMON_ZIPF
+                && zc >= zt + NEAR_COMMON_GAP
+                && !self.lexicon.forms(c).is_empty()
+        })
+    }
+
+    /// An English verb in a German form, where its spelling changes: shipp-en, merg-en (merge),
+    /// ge-merg-ed, tagg-e, dropp-t, spawn-e, and the same after a separable prefix (an-ping-en).
+    fn english_verb(&self, w: &str) -> bool {
+        let tb = &self.table;
+        let stem_ok = |s: &str| -> bool {
+            let c = chars(s);
+            let n = c.len();
+            if n < 3 || tb.common_in('d', s) {
+                return false;
+            }
+            tb.common_in('e', s)
+                || tb.common_in('e', &format!("{s}e"))
+                || (n >= 4
+                    && c[n - 1] == c[n - 2]
+                    && !"aeiou".contains(c[n - 1])
+                    && tb.common_in('e', &sub(&c, 0, n - 1)))
+        };
+        let form = |w: &str| -> bool {
+            for end in ["en", "e", "st", "t", "et", "te", "ten"] {
+                if let Some(s) = w.strip_suffix(end) {
+                    if stem_ok(s) {
+                        return true;
+                    }
+                }
+            }
+            if let Some(r) = w.strip_prefix("ge") {
+                for end in ["t", "ed", "d"] {
+                    if let Some(s) = r.strip_suffix(end) {
+                        if stem_ok(s) {
+                            return true;
+                        }
+                    }
+                }
+            }
+            false
+        };
+        let c = chars(w);
+        if tb.common_in('d', w) || c.windows(3).any(|x| x[0] == x[1] && x[1] == x[2]) {
+            return false; // bittte is bitte, not bit-t-te
+        }
+        if form(w) {
+            return true;
+        }
+        SEPARABLE.iter().any(|p| {
+            w.strip_prefix(p)
+                .is_some_and(|r| r.chars().count() >= 5 && form(r))
+        })
     }
 
     /// A German verb form without its ending: rechne(n), sammle (sammeln), informier(en/t), machs.

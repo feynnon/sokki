@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Transkriptte bulunamadı",
       "next": "Sonraki profil: {{date}}",
       "privacy": "Yalnızca senin için, bu Mac’te kalır. Dil modelin tarafından sesten değil transkriptlerden yazılır. Her alıntı kontrol edilir.",
-      "privacyCloud": "Yalnızca senin için. {{provider}}, özetlerinde olduğu gibi yazmak için transkriptleri okur; sesleri değil. Her alıntı kontrol edilir."
+      "privacyCloud": "Yalnızca senin için. {{provider}}, özetlerinde olduğu gibi yazmak için transkriptleri okur; sesleri değil. Her alıntı kontrol edilir.",
+      "settings": "Profil ayarları"
+    },
+    "settings": {
+      "group": "Koç",
+      "crumbLabel": "Koça dön",
+      "marks": "Kalıpları işaretle",
+      "marksDescription": "Her toplantıdan sonra dil modelin söylediklerindeki kalıpları işaretler.",
+      "auto": "Profili her hafta yaz",
+      "autoDescription": "Son 20 toplantından. Kapalı: yalnızca Yeniden yaz ile.",
+      "model": "Profil modeli",
+      "modelDescription": "Hangi dil modelinin yazdığı.",
+      "modelSame": "Özetlerle aynı ({{name}})",
+      "modelOff": "kapalı",
+      "prompt": "İstem",
+      "promptOwn": "Kendi istemin",
+      "promptSokki": "Sokki'nin istemi",
+      "changedBy": "son değiştiren {{who}}, {{when}}",
+      "byYou": "sen",
+      "show": "İstemi göster",
+      "hide": "İstemi gizle",
+      "cli": "Terminalde de, ör. Claude için:",
+      "reset": "Sokki'nin istemini geri yükle"
     }
   },
   "workflows": {

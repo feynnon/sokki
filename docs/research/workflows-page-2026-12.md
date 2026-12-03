@@ -166,3 +166,20 @@ tasks for "Ich": a quote request to a print shop, a budget table)
 Not yet measured: a real meeting (needs Robin's real tasks; runs from the
 first meeting after he switches it on), and sending an approved mail through
 Gmail (the path is the notes mail's, `meeting/mail.rs::send_prepared`).
+
+## Sidebar icons (Robin, 3 Dec 2026)
+
+Robin didn't like lucide `Workflow` for Workflows or `Compass` for Coach.
+Shown in the real sidebar (fake app, dark and light):
+
+- **Workflows: `Zap`** (picked). Dropped: `Route` (a squiggle at 16 px),
+  `WandSparkles` (says AI magic, many workflows are plain scripts),
+  `Waypoints` (too close to the old icon).
+- **Coach: `Lightbulb`** (picked from twelve). Dropped: `Speech` ("sehr
+  vage bei ner App die diktieren und meetings macht"), `Target`,
+  `TrendingUp`, `Sprout` (liked, but not picked), `Leaf`, `Flower2`,
+  `TreeDeciduous`, `Clover`, `GraduationCap`, `Dumbbell`.
+
+Also 3 Dec: the "New workflow" button moved into the title row in whole
+pixels (size="sm" gave 11.25 px text at the 15 px root), and the heading
+took `font-display` like Coach and Speakers.

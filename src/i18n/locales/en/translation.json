@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Not found in the transcript",
       "next": "Next profile: {{date}}",
       "privacy": "Only for you, stays on this Mac. Written by your language model from the transcripts, not from voices. Every quote is checked.",
-      "privacyCloud": "Only for you. {{provider}} reads the transcripts to write it, as with your summaries; not the voices. Every quote is checked."
+      "privacyCloud": "Only for you. {{provider}} reads the transcripts to write it, as with your summaries; not the voices. Every quote is checked.",
+      "settings": "Profile settings"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Back to the coach",
+      "marks": "Mark patterns",
+      "marksDescription": "After every meeting, your language model marks patterns in what you say.",
+      "auto": "Write the profile every week",
+      "autoDescription": "From your last 20 meetings. Off: only when you press Write again.",
+      "model": "Model for the profile",
+      "modelDescription": "Which language model writes it.",
+      "modelSame": "Same as summaries ({{name}})",
+      "modelOff": "off",
+      "prompt": "Prompt",
+      "promptOwn": "Your own prompt",
+      "promptSokki": "Sokki's prompt",
+      "changedBy": "last changed by {{who}}, {{when}}",
+      "byYou": "you",
+      "show": "Show prompt",
+      "hide": "Hide prompt",
+      "cli": "Also in the terminal, e.g. for Claude:",
+      "reset": "Restore Sokki's prompt"
     }
   },
   "workflows": {

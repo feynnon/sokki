@@ -247,3 +247,84 @@
     animation: none;
   }
 }
+
+/* Arriving at a settings group from another page (the coach's gear, Coach-
+   Weg A, Robin 2026-12-03): an accent ring fades in, pulses twice and fades
+   out over 1.8 s. The other drawn variants are one class away:
+   .sk-arrive-wash (a wash sweeps across), .sk-arrive-lift (ring, slight lift). */
+@keyframes sk-arrive-ring {
+  0% {
+    box-shadow:
+      0 0 0 0 transparent,
+      0 0 0 0 transparent;
+  }
+  15% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-logo-primary) 65%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--color-logo-primary) 20%, transparent);
+  }
+  35% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-logo-primary) 45%, transparent),
+      0 0 0 10px color-mix(in srgb, var(--color-logo-primary) 4%, transparent);
+  }
+  55% {
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-logo-primary) 65%, transparent),
+      0 0 0 6px color-mix(in srgb, var(--color-logo-primary) 20%, transparent);
+  }
+  100% {
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 0 10px transparent;
+  }
+}
+@keyframes sk-arrive-wash {
+  0% {
+    background-position: 120% 0;
+  }
+  100% {
+    background-position: -40% 0;
+  }
+}
+@keyframes sk-arrive-lift {
+  0%,
+  100% {
+    transform: none;
+    box-shadow: 0 0 0 0 transparent;
+  }
+  20%,
+  60% {
+    transform: translateY(-2px);
+    box-shadow:
+      0 0 0 2px color-mix(in srgb, var(--color-logo-primary) 55%, transparent),
+      0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+}
+.sk-arrive {
+  animation: sk-arrive-ring 1.8s ease-out both;
+}
+.sk-arrive-wash {
+  background-image: linear-gradient(
+    100deg,
+    transparent 30%,
+    color-mix(in srgb, var(--color-logo-primary) 16%, transparent) 50%,
+    transparent 70%
+  );
+  background-size: 250% 100%;
+  animation: sk-arrive-wash 1.4s ease-in-out both;
+}
+.sk-arrive-lift {
+  animation: sk-arrive-lift 1.8s ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sk-arrive,
+  .sk-arrive-wash,
+  .sk-arrive-lift {
+    animation: none;
+    transform: none;
+    background-image: none;
+    box-shadow: 0 0 0 2px
+      color-mix(in srgb, var(--color-logo-primary) 55%, transparent);
+  }
+}

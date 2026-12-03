@@ -338,7 +338,9 @@ fn write_profile(app: &AppHandle) -> Result<(sokki_engine::profile::Profile, std
         bail!("no meeting with the person's own voice yet");
     }
     let s = crate::settings::get_settings(app);
-    let llm_settings = crate::meeting::process::engine_settings(&s).llm;
+    let mut m = s.meetings.clone();
+    profile_model(&mut m);
+    let llm_settings = crate::meeting::process::llm_settings(&m, &s.post_process_api_keys);
     let t0 = Instant::now();
     let model = sokki_engine::llm::open_with(
         &llm_settings,
@@ -347,7 +349,7 @@ fn write_profile(app: &AppHandle) -> Result<(sokki_engine::profile::Profile, std
     )?;
     let cfg = model.config();
     let name = if cfg.model.is_empty() {
-        s.meetings.llm_provider.clone()
+        m.llm_provider.clone()
     } else {
         cfg.model.clone()
     };
@@ -359,7 +361,7 @@ fn write_profile(app: &AppHandle) -> Result<(sokki_engine::profile::Profile, std
             chat: &mut chat,
             budget_tokens: engine::budget(&cfg),
             model: &name,
-            provider: &s.meetings.llm_provider,
+            provider: &m.llm_provider,
             prompt: &s.meetings.coach_profile_prompt,
         },
         chrono::Local::now(),
@@ -401,6 +403,24 @@ fn profile_job<T>(app: &AppHandle, f: impl FnOnce() -> Result<T>) -> Option<Resu
     Some(r)
 }
 
+/// The profile's own model (`meetings.coach_profile_model`, "provider|model"
+/// as the model picker names it) in place of the summary's; empty keeps the
+/// summary's.
+fn profile_model(m: &mut crate::settings::MeetingSettings) {
+    let pick = m.coach_profile_model.trim().to_string();
+    if pick.is_empty() {
+        return;
+    }
+    let (provider, model) = pick.split_once('|').unwrap_or((pick.as_str(), ""));
+    m.llm_provider = provider.to_string();
+    match provider {
+        "builtin" => {}
+        "local" => m.llm_model = model.to_string(),
+        p if sokki_engine::llm::CLI_PROVIDERS.contains(&p) => m.cli_model = model.to_string(),
+        _ => m.cloud_model = model.to_string(),
+    }
+}
+
 /// Starts writing a profile in the background. `only_if_due`: only when the
 /// newest is a week old (the weekly run). Returns at once; true when it
 /// started.
@@ -409,6 +429,12 @@ pub fn profile_start(app: &AppHandle, only_if_due: bool) -> bool {
         return false;
     }
     if only_if_due {
+        if !crate::settings::get_settings(app)
+            .meetings
+            .coach_profile_auto
+        {
+            return false;
+        }
         let Some(dir) = profile_dir(app) else {
             return false;
         };
@@ -455,5 +481,49 @@ pub fn profile_now(
     match profile_job(app, || write_profile(app)) {
         Some(r) => r.map(|(p, _file)| (p, dir, true)),
         None => bail!("a profile is being written right now; try again in a few minutes"),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::profile_model;
+    use crate::settings::MeetingSettings;
+
+    #[test]
+    fn the_profile_model_replaces_the_summary_model_only_when_set() {
+        let mut m = MeetingSettings {
+            llm_provider: "local".into(),
+            llm_model: "qwen3.5:9b".into(),
+            ..Default::default()
+        };
+        profile_model(&mut m);
+        assert_eq!(
+            (m.llm_provider.as_str(), m.llm_model.as_str()),
+            ("local", "qwen3.5:9b")
+        );
+
+        m.coach_profile_model = "claude_cli|sonnet".into();
+        profile_model(&mut m);
+        assert_eq!(
+            (m.llm_provider.as_str(), m.cli_model.as_str()),
+            ("claude_cli", "sonnet")
+        );
+
+        let mut m = MeetingSettings {
+            coach_profile_model: "builtin|gemma-4-e4b".into(),
+            ..Default::default()
+        };
+        profile_model(&mut m);
+        assert_eq!(m.llm_provider, "builtin");
+
+        let mut m = MeetingSettings {
+            coach_profile_model: "anthropic|claude-opus-5-5".into(),
+            ..Default::default()
+        };
+        profile_model(&mut m);
+        assert_eq!(
+            (m.llm_provider.as_str(), m.cloud_model.as_str()),
+            ("anthropic", "claude-opus-5-5")
+        );
     }
 }

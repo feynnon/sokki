@@ -193,7 +193,7 @@ pub fn candidates_with(
     let mut out: Vec<Candidate> = seen
         .into_values()
         .filter(|(_, n, _, inside)| *n >= min_messages && *inside)
-        .filter(|(w, _, _, _)| !slip_of_known(w, skip))
+        .filter(|(w, _, _, _)| !slip_of_known(w, skip) && !shift_slip(w))
         .filter(|(w, _, _, _)| !known(w))
         .map(|(word, messages, sentence, _)| Candidate {
             word,
@@ -204,6 +204,19 @@ pub fn candidates_with(
     out.sort_by(|a, b| b.messages.cmp(&a.messages).then(a.word.cmp(&b.word)));
     out.truncate(max);
     out
+}
+
+/// Shift held one letter too long (UNterschrift, BEtreiber): a typo, never a new
+/// word. On Robin's writing (3 Dec 2026) 5 of 64 words the run would have asked
+/// about, one of them learned at once. Words with a single lower-case letter (VCs,
+/// IDs) are abbreviations, not slips; a lower-case first letter (iPhone, eGym) may be
+/// a brand. Autocorrect fixes these as typed (sokki-typos, `Rules::shift_slip`).
+pub fn shift_slip(w: &str) -> bool {
+    let c: Vec<char> = w.chars().collect();
+    c.len() >= 4
+        && c[0].is_uppercase()
+        && c[1].is_uppercase()
+        && c[2..].iter().all(|x| x.is_lowercase())
 }
 
 /// One slip (a letter wrong, missing, extra, or two swapped) away from a
@@ -428,6 +441,20 @@ mod tests {
             typed: Some(vec![[0, text.chars().count()]]),
             replaceable: None,
         }
+    }
+
+    #[test]
+    fn shift_held_too_long_is_no_new_word() {
+        let es = vec![
+            entry("Bitte die UNterschrift von Tarnisio holen"),
+            entry("Die UNterschrift fehlt, sagt Tarnisio"),
+        ];
+        let c = candidates(&es, &mut |_| false, &HashSet::new());
+        let words: Vec<_> = c.iter().map(|c| c.word.as_str()).collect();
+        assert_eq!(words, ["Tarnisio"]);
+        assert!(shift_slip("BEtreiber") && shift_slip("NUtzern"));
+        assert!(!shift_slip("VCs") && !shift_slip("IDs") && !shift_slip("iPhone"));
+        assert!(!shift_slip("Tarnisio") && !shift_slip("KI"));
     }
 
     #[test]

@@ -207,6 +207,14 @@ pub async fn coach_profile_rewrite(app: AppHandle) -> Result<CoachProfilePage, S
     .map_err(|e| e.to_string())
 }
 
+/// Sokki's own profile prompt, shown in Einstellungen › Coach when the
+/// person has none of their own (`meetings.coach_profile_prompt` empty).
+#[tauri::command]
+#[specta::specta]
+pub fn coach_default_prompt() -> String {
+    sokki_engine::profile::DEFAULT_PROMPT.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::sends_to;

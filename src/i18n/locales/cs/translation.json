@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "V přepisu nenalezeno",
       "next": "Další profil: {{date}}",
       "privacy": "Jen pro tebe, zůstává na tomto Macu. Píše ho tvůj jazykový model z přepisů, ne z hlasů. Každý citát je ověřený.",
-      "privacyCloud": "Jen pro tebe. {{provider}} k tomu čte přepisy, stejně jako u shrnutí; ne hlasy. Každý citát je ověřený."
+      "privacyCloud": "Jen pro tebe. {{provider}} k tomu čte přepisy, stejně jako u shrnutí; ne hlasy. Každý citát je ověřený.",
+      "settings": "Nastavení profilu"
+    },
+    "settings": {
+      "group": "Kouč",
+      "crumbLabel": "Zpět ke kouči",
+      "marks": "Označovat vzorce",
+      "marksDescription": "Po každé schůzce tvůj jazykový model označí vzorce v tom, co říkáš.",
+      "auto": "Psát profil každý týden",
+      "autoDescription": "Z tvých posledních 20 schůzek. Vypnuto: jen přes Napsat znovu.",
+      "model": "Model pro profil",
+      "modelDescription": "Který jazykový model ho píše.",
+      "modelSame": "Stejně jako shrnutí ({{name}})",
+      "modelOff": "vypnuto",
+      "prompt": "Prompt",
+      "promptOwn": "Vlastní prompt",
+      "promptSokki": "Prompt Sokki",
+      "changedBy": "naposledy změnil {{who}}, {{when}}",
+      "byYou": "ty",
+      "show": "Zobrazit prompt",
+      "hide": "Skrýt prompt",
+      "cli": "Také v terminálu, např. pro Claude:",
+      "reset": "Obnovit prompt Sokki"
     }
   },
   "workflows": {

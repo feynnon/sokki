@@ -70,6 +70,12 @@ export type Scenario = {
   coach?: "full" | "few" | "none";
   /** Who reads the transcripts (a cloud or CLI model); this Mac by default. */
   coachSendsTo?: string;
+  /** The profile's prompt as a Claude session set it through `sokki coach
+   * prompt --set` (invented text); Sokki's own by default. */
+  coachPrompt?: { text: string; by: string; at_ms: number };
+  /** The summary's language model, as the picker names it
+   * ("claude_cli|sonnet"); none by default. */
+  summaryModel?: string;
   /** The coach's profile: an invented one ("full", the default with
    * coach "full"), none yet ("none"), one being written ("running"), or a
    * page a hijacked model could write ("attack"), or one with a CDN
@@ -328,6 +334,19 @@ function fixtures(s: Scenario) {
       meetings: {
         notes_dir: null,
         user_name: "Du",
+        ...(s.summaryModel
+          ? {
+              summary_enabled: true,
+              llm_provider: s.summaryModel.split("|")[0],
+              cli_model: s.summaryModel.split("|")[1] ?? "",
+            }
+          : {}),
+        coach_enabled: true,
+        coach_profile_auto: true,
+        coach_profile_model: "",
+        coach_profile_prompt: s.coachPrompt?.text ?? "",
+        coach_profile_prompt_by: s.coachPrompt?.by ?? "",
+        coach_profile_prompt_at_ms: s.coachPrompt?.at_ms ?? 0,
         diarization_enabled: true,
         glossary: s.glossary ?? ["Sokki", "Parakeet", "Obsidian", "Tauri"],
         detection_enabled: true,
@@ -1371,6 +1390,15 @@ export async function open(page: Page, s: Scenario) {
           if (s.coachSendsTo) p.sends_to = s.coachSendsTo;
           return p;
         },
+        coach_default_prompt: () =>
+          "Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person …\n\nSchreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.\n\n1. Kurz gesagt: zuerst die Stärken …",
+        find_llm_clis: () => [
+          {
+            provider: "claude_cli",
+            path: "/usr/local/bin/claude",
+            logged_in: true,
+          },
+        ],
         coach_profile_rewrite: () => {
           w.__profileRewrites = (w.__profileRewrites ?? 0) + 1;
           data.profile.running = true;

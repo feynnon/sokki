@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "전사본에서 찾을 수 없음",
       "next": "다음 프로필: {{date}}",
       "privacy": "나만 볼 수 있고 이 Mac에 남습니다. 목소리가 아니라 전사본을 바탕으로 언어 모델이 씁니다. 모든 인용은 확인되었습니다.",
-      "privacyCloud": "나만 볼 수 있습니다. 요약과 마찬가지로 {{provider}}가 전사본을 읽고 씁니다. 목소리는 쓰지 않습니다. 모든 인용은 확인되었습니다."
+      "privacyCloud": "나만 볼 수 있습니다. 요약과 마찬가지로 {{provider}}가 전사본을 읽고 씁니다. 목소리는 쓰지 않습니다. 모든 인용은 확인되었습니다.",
+      "settings": "프로필 설정"
+    },
+    "settings": {
+      "group": "코치",
+      "crumbLabel": "코치로 돌아가기",
+      "marks": "패턴 표시",
+      "marksDescription": "회의가 끝날 때마다 언어 모델이 당신의 말에서 패턴을 표시합니다.",
+      "auto": "매주 프로필 쓰기",
+      "autoDescription": "최근 20개 회의에서. 끄면: 다시 작성를 누를 때만.",
+      "model": "프로필 모델",
+      "modelDescription": "어떤 언어 모델이 쓰는지.",
+      "modelSame": "요약과 동일 ({{name}})",
+      "modelOff": "끔",
+      "prompt": "프롬프트",
+      "promptOwn": "내 프롬프트",
+      "promptSokki": "Sokki 프롬프트",
+      "changedBy": "마지막 변경: {{who}}, {{when}}",
+      "byYou": "나",
+      "show": "프롬프트 보기",
+      "hide": "프롬프트 숨기기",
+      "cli": "터미널에서도, 예: Claude용:",
+      "reset": "Sokki 프롬프트 복원"
     }
   },
   "workflows": {

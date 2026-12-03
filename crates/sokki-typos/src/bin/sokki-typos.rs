@@ -2,6 +2,8 @@
 //!
 //!     sokki-typos <tables dir> <lexicon dir> fixes   < text     one line per fix: start, typed, fix
 //!     sokki-typos <tables dir> <lexicon dir> words   < lines    "prev words<TAB>word" -> fix or empty
+//!     sokki-typos <tables dir> <lexicon dir> known   < words    1 if a word (nothing to learn), else 0
+//!     sokki-typos <tables dir> <lexicon dir> english < words    1 if an English word in German form
 //!     sokki-typos <tables dir> <lexicon dir> report <journal dir> [--examples]
 //!         What Sokki would have fixed in the "Keep what I write" journal, per app: counts only;
 //!         --examples also prints each fix (the user's own text: never into a report or commit).
@@ -52,6 +54,16 @@ fn main() {
             typos.lexicon.set_targets(words);
         }
     }
+    // SOKKI_TYPOS_RULES: the 3.12.2026 rules to use, comma separated (shift, denglish, near), or
+    // "none" for the model before them; all when unset
+    if let Ok(r) = std::env::var("SOKKI_TYPOS_RULES") {
+        let on: Vec<&str> = r.split(',').map(str::trim).collect();
+        typos.rules = sokki_typos::Rules {
+            shift_slip: on.contains(&"shift"),
+            denglish: on.contains(&"denglish"),
+            near_common: on.contains(&"near"),
+        };
+    }
     eprintln!("loaded in {} ms", t0.elapsed().as_millis());
     let out = std::io::stdout();
     let mut out = out.lock();
@@ -84,6 +96,20 @@ fn main() {
                     at(0.95),
                     at(1.0)
                 );
+            }
+        }
+        "known" => {
+            // one word per line -> 1 if it is a word (no new word, no typo), else 0
+            for line in std::io::stdin().lock().lines() {
+                let w = line.unwrap();
+                writeln!(out, "{}", u8::from(typos.is_word(w.trim()))).unwrap();
+            }
+        }
+        "english" => {
+            // one word per line -> 1 if an English word in a German form (nothing to learn)
+            for line in std::io::stdin().lock().lines() {
+                let w = line.unwrap();
+                writeln!(out, "{}", u8::from(typos.english_word(w.trim()))).unwrap();
             }
         }
         "report" => {

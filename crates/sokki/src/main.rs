@@ -71,6 +71,9 @@ Usage:
   sokki workflow tasks|waiting|new           Workflows Sokki runs itself (HOOKS.md, Workflows page)
   sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
   sokki coach profile [--again] [--html]     The coach's profile of you (a new one when due or --again)
+  sokki coach prompt [--json]                The profile's prompt (yours, or Sokki's)
+  sokki coach prompt --set < FILE            Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
+  sokki coach prompt --reset                 Back to Sokki's prompt
 ";
 
 /// The commands that read or write the index.
@@ -224,6 +227,10 @@ fn run(words: &[&str]) -> Result<()> {
         }
         #[cfg(target_os = "macos")]
         ["config", ..] => mac::config(&words[1..]),
+        #[cfg(target_os = "macos")]
+        ["coach", "prompt"] => {
+            mac::coach_prompt(flag(words, "--set"), flag(words, "--reset"), json)
+        }
         ["help"] | [] => {
             print_help();
             Ok(())

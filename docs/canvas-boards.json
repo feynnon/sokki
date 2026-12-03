@@ -379,6 +379,14 @@
       "caption": "Dein Profil, einmal pro Woche vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, drei Dinge für diese Woche, Big Five, Gottman, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen. Das Modell gestaltet frei (JavaScript, Bibliotheken von CDNs); die Seite läuft abgeschottet, ohne Zugriff auf Sokki und ohne Verbindung nach draußen, in den Farben, Schriften und Radien der App.",
       "shots": ["coach/coach-profil.png"]
     },
+    "Coach-Einstellungen.dc.html": {
+      "title": "Einstellungen › Coach (Zahnrad am Profil)",
+      "caption": "Das Zahnrad am Profil öffnet Einstellungen an der Gruppe „Coach“: weich hingescrollt, die Gruppe leuchtet kurz (Ring pulsiert zweimal), oben bleibt „Coach › Einstellungen“ und führt zurück. Muster markieren, Profil jede Woche, Modell fürs Profil, Prompt eingeklappt mit „zuletzt geändert von Claude“ (über sokki coach prompt) und Sokkis Prompt zurück; rechts aufgeklappt.",
+      "shots": [
+        "coach/coach-einstellungen.png",
+        "coach/coach-einstellungen-prompt.png"
+      ]
+    },
     "Coach-Muster.dc.html": {
       "title": "Coach › Belege › Muster",
       "caption": "Coach: unter „Profil“ deine Belege der letzten 30 Tage (Muster und Stärken, noch zu wenig gesehen), rechts ein Muster mit „So klang das“, „Einmal anders“, „Probier mal“ und „Trifft zu / Trifft nicht zu“",

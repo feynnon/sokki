@@ -564,6 +564,10 @@ impl Autocorrect {
                 && same_text(&text, &text::remove_u16(&d.text, d.cursor - 1, 1));
             // anything else (a space, a line break, the message sent): it was the word's end
             if d.fix.is_none() && !deleted {
+                // an English word in German form (tracken, shippen) is a word: nothing to learn
+                if self.typos.english_word(&d.typed) {
+                    return Outcome::Nothing;
+                }
                 return Outcome::Typed {
                     context: context_before(&d.text, d.start + text::u16_len(&d.typed)),
                     word: d.typed,
@@ -651,7 +655,8 @@ impl Autocorrect {
                 });
                 return Outcome::Nothing;
             }
-            return if typed_whole {
+            // an English word in German form (tracken, shippen) is a word: nothing to learn
+            return if typed_whole && !self.typos.english_word(&word) {
                 Outcome::Typed {
                     context: context_before(&text, start + text::u16_len(&word)),
                     word,

@@ -218,3 +218,172 @@ A fifth agent wrote the full report. That report is not in the repo: it sits at 
 82. https://www.wolterskluwer.com/de-de/news/wolters-kluwer-veroffentlicht-die-future-ready-lawyer-studie-2026
 83. https://www.datev-magazin.de/nachrichten-steuern-recht/steuern/bstbk-veroeffentlicht-berufsstatistik-2024-139035
 84. https://www.bundestag.de/presse/hib/kurzmeldungen-1161380
+
+## Update, 3 Dec 2026 (evening): all market segments, willingness to pay and pull
+
+**Task:** Robin asked to write down all market segments and judge which have the highest willingness to pay (WTP) and, after Rob Snyder, the strongest pull. Three research agents: Snyder's framework, professions bound by confidentiality, all other segments.
+
+**Snyder's PULL, in his words** [85][86][87]: demand is "an individual buyer applying force against their status quo"; pull is "a state of blocked demand": a **P**roject on the to-do list now, **U**navoidable right now, the options they **L**ook at, and those options **L**acking ("They LITERALLY CAN'T IMPLEMENT the other options"). He scores two things: how likely the project is the buyer's #1 priority now, and the magnitude of difference against their real options; plus "Can the person with the project buy?". WTP is "the first or second derivative of what demand really is" [88]. Test: pre-sell to five people.
+
+**Rubric used (our interpretation):** Project, Unavoidable now, Force already applied (spend or hours today), Options lacking, Magnitude of difference for "local", Can buy alone. 1–5 each; scores below are judgement from the evidence, not measurements.
+
+| Segment | Size (DE unless noted) | Pays today | P | U | Force | Lacking | Magnitude | Can buy | Pull sum |
+|---|---|---|---|---|---|---|---|---|---|
+| Psychotherapists | 41,937 [84] | duktus PRO €42/month [89] | 5 | 4 | 3 | 4 | 4 | 5 | **25** |
+| Lawyers, privacy-concerned | 167,547, ~39% concerned [81][82] | Dragon/SpeechLive €25–69/month [69][90] | 4 | 3 | 4 | 2 | 3 | 5 | 21 |
+| Developers voice-prompting AI agents | global, unknown | Wispr $12–15/month [91] | 3 | 3 | 4 | 3 | 3 | 5 | 21 |
+| Doctors in practice | 122,903 incl. psychotherapists [92] | €59–999/month (Doctolib AI, Tandem, Nelly) [93][94] | 5 | 4 | 5 | 2 | 2 | 3 | 21 |
+| Journalists, qualitative/UX researchers | unknown | mostly free (noScribe, aTrain) [95] | 5 | 4 | 2 | 4 | 2 | 4 | 21 |
+| Accessibility (RSI, motor, dyslexia) | unknown | Dragon ~€999 (Windows) [96] | 5 | 5 | 4 | 3 | 2 | 2 | 21 |
+| Employees banned from cloud notetakers | 33% of US workers' meetings had notetakers [97] | Granola/Otter/Fathom $8–34/user | 4 | 3 | 3 | 4 | 4 | 2 | 20 |
+| Mac power users leaving Wispr/Superwhisper | MacWhisper 315k sales [98] | $12–15/month, $250 lifetime, €64 [91][99] | 2 | 2 | 5 | 2 | 3 | 5 | 19 |
+| Strict-IT / EU-sovereignty companies | 78% of German firms fear US-cloud dependence [100] | Copilot/Teams licences | 3 | 3 | 3 | 4 | 4 | 1 | 18 |
+| Public sector, defence, KRITIS | unknown | on-prem projects [101] | 3 | 3 | 2 | 5 | 4 | 1 | 18 |
+| Notaries | ~6,350 [102] | unknown | – | – | – | – | – | – | n/a |
+| Tax advisers | 88,995 [83] | DATEV ecosystem | 3 | 3 | 3 | 1 | 1 | 3 | 14 |
+| Students, Linux users, podcasters, coaches | large / small | ~€0 | low | | | | | | low |
+
+**WTP ranking (current spend per user):** doctors (€59–999/month) > strict-IT companies (budget, slow) > lawyers (€25–69) ≈ psychotherapists (€42) > Mac power users ($12–15 or $250 once) > developers > researchers, students (~€0).
+
+**Pull ranking:** psychotherapists first. Their chamber's Feb 2026 guidance says cloud AI needs anonymisation or encryption and C5, while a local system needs no extra measures; any AI that listens in needs consent [103]. Most practices are solo and buy alone. Caveats: if Sokki drafts clinical content it moves towards MDR class IIa [103]; dictating notes after the session avoids recording patients; Mac share unknown.
+
+**Correction to the lawyer case:** BRAK and DAV say cloud AI is allowed with a written confidentiality agreement [104]. For lawyers "local" is a preference, not a legal requirement, so their "Lacking" is weaker than assumed on 3 Dec. Doctors pay most but already accept certified cloud scribes (Tandem: MDR IIa, >10,000 facilities [105]), so their pull for Sokki is weak.
+
+**Recommendation:** test psychotherapists first (dictated session notes and reports, no patient recording), lawyers second; keep Mac power users and developers as the broad self-serve base. Per Snyder, pre-sell to five people per segment before building. Robin decides.
+
+85. https://thephysicsofstartups.substack.com/p/do-you-have-a-demand-problem
+86. https://thephysicsofstartups.substack.com/p/the-pull-framework-in-detail
+87. https://thephysicsofstartups.substack.com/p/demand-intensity
+88. https://www.mckinsey.com/featured-insights/mckinsey-on-books/author-talks-why-founders-misunderstand-customer-demand
+89. https://www.capterra.com/p/10036816/duktus-PRO/
+90. https://usevoicy.com/de/blog/dragon-legal-kosten/
+91. https://www.eesel.ai/blog/wispr-flow-pricing
+92. https://www.kbv.de/presse/pressemitteilungen/2026/kritischer-trend-setzt-sich-fort-mehr-aerzte-und-trotzdem-weniger-zeit
+93. https://medizinio.de/p/doctolib-praxissoftware
+94. https://pabau.com/de/blog/nelly-preise/
+95. https://www.hoc.kit.edu/downloads/Transkription_mit_KI.pdf
+96. https://www.heise.de/download/specials/Spracherkennungssoftware-im-Vergleich-6201417
+97. https://stacker.com/stories/business-economy/ai-notetakers-have-sat-1-3-us-workers-meetings-only-third-say-they-were
+98. https://goodsnooze.gumroad.com/l/macwhisper
+99. https://superwhisper.com/docs/billing/plans.md
+100. https://www.computerwoche.de/article/4005857/bitkom-studie-cloud-boom-trifft-sicherheitsbedenken.html
+101. https://media.frag-den-staat.de/files/foi/925259/anlage4-vorlagev-23-04-2024_geschwaerzt.pdf
+102. https://www.lto.de/recht/nachrichten/n/erfolgreiche-verfassungsbeschwerde-beim-bverfg/print.html
+103. https://api.bptk.de/uploads/bptk_praxisinfo_Administrative_KI_f7ee131776.pdf
+104. https://www.otto-schmidt.de/blog/zkm-report/dav-liefert-orientierungshilfe-zum-ki-einsatz-in-der-anwaltschaft-ZKMR0001701.html
+105. https://www.telekom.com/de/newsroom/aktuelles/medieninformationen/2026/10/telekom-investiert-in-tandem-health
+
+## Update, 3 Dec 2026 (night): different approaches
+
+**Task:** Robin asked for completely different monetisation approaches. One research agent.
+
+- **Accredited AI-literacy courses (strongest new idea).** Since 1 Aug 2025 Art. 4 EU AI Act requires organisations that use AI to train their staff [106]. Lawyers need 15 h a year under § 15 FAO; live online seminars count, recordings only as self-study up to 5 h [107]; the Deutsches Anwaltsinstitut charged €275 for a 5-hour AI Act seminar [108]. Psychotherapy chambers accredit events on the organiser's application [109]; Hogrefe sells point-bearing webinars [110]. Doctors are crowded (Sanofi gives an AI course away). Estimate: 20 participants × €150 ≈ €3k per webinar. Unverified: whether a vendor may present its own product in an accredited course.
+- **Workshops and consulting days by the founder:** about €800–1,800 a day in Germany (second-hand figures) [111]. Quick money, costs time.
+- **Setapp:** pays 70% of subscription revenue split by usage, plus 20% referral [112]. Unverified whether it accepts a free MIT app (30 Nov report expected no).
+- **Compliance pack** (DPIA, records of processing, staff notice): templates sell at €50–425 through trusted brands (Advisera, DATEV) [113][114], but standalone Gumroad packs show no sales. Better as a bonus in courses or the supporter licence; check the RDG (unlicensed legal advice) first.
+- **Self-hosted admin server (open core),** customer-run so no running cost: Bitwarden $6, GitLab $29 per user per month self-managed [115][116]. High effort; only once 3+ organisations ask.
+- **Not realistic:** OEM bundling with microphones (no third-party per-unit deal found), a sponsored default model (no precedent; AMD–LM Studio is technical only [117]), crypto/retro public-goods funding (crypto-focused, grant-like) [118], newsletter/course income before an audience exists [119]. Acquisition stays an exit option (ggml joined Hugging Face in Feb 2026 [120]).
+
+106. https://www.iww.de/aaz/recht/veranstaltungshinweis-ki-kompetenz-nach-art-4-eu-ki-verordnung-erwerben-online-schulung-fuer-arztpraxen-und-zahnarztpraxen-n173313
+107. https://lxgesetze.de/fao/15
+108. https://assets-eur.mkt.dynamics.com/14d2aa57-4f20-4812-8765-3c93981aef8c/digitalassets/docs/966a8afb-e502-ef11-9f89-000d3abce95f
+109. https://www.ptk-bayern.de/ptk/web.nsf/gfx/med_fdih-blvbkl_cc360/$file/Fortbildungsordnung_PTK%20Bayern.pdf
+110. https://www.hogrefe.com/de/academy/continuing-education
+111. https://nordflux.de/wissen/was-kostet-ki-beratung
+112. https://docs.setapp.com/docs/distributing-revenue
+113. https://advisera.com/de/?p=87295
+114. https://www.datev.de/web/de/shop/produkt-details/datenschutzmanagement-das-vorlagenpaket-77998
+115. https://bitwarden.com/pricing.md
+116. https://about.gitlab.com/pricing/self-managed
+117. https://www.amd.com/en/ecosystem/isv/consumer-partners/lm-studio.html
+118. https://gitcoin.co/blog/overview-of-gg23-rounds
+119. https://www.paved.com/blog/newsletter-sponsorship-rates/
+120. https://simonwillison.net/2026/Feb/20/ggmlai-joins-hugging-face/
+
+## Update, 3 Dec 2026 (late): training direction, compliance pack, licence
+
+**Decided by Robin (3 Dec 2026):**
+- **Staff training for law firms and practices: yes**, and it may cost his time. Sokki is the door opener to sell AI workflows (consulting) and to collect ideas from this crowd. Board card `schulungen`.
+- **Admin server:** also fine as a hosted service in Germany, not only self-hosted (customer pays, so running costs are covered).
+
+**Setapp:** a Mac app subscription by MacPaw, about $9.99/month for 250+ apps [121]; developers get 70% of revenue split by usage [112].
+
+**Compliance pack, detail:** a DPIA (Art. 35 GDPR) pre-filled for local processing, a records-of-processing entry (Art. 30), client/patient information (Art. 13), a recording consent form (§ 201 StGB), an internal AI policy plus an Art. 4 AI Act training record, a technical fact sheet (no network, file locations, deletion). Form-style documents are not legal services under the RDG: the BGH allowed the Smartlaw contract generator because it does not act in a concrete individual case (I ZR 113/20, 9 Sep 2021) [122]. Idea: Sokki could generate the fact sheet and DPIA draft itself from its own settings.
+
+**Licence: stay MIT, register the trademark (recommendation, Robin decides).**
+- GPL-3.0 does not stop selling: "the GPL allows everyone to do this" [123]. It only forces anyone who distributes a modified version to publish its source, so it blocks closed apps from taking Sokki code. AGPL adds nothing for a desktop app.
+- Relicensing: Handy's MIT code may sit inside a GPL work but stays MIT; Robin's own code can go GPL from a version on; outside contributions without a CLA need consent or a lawyer's view; every earlier MIT release stays forkable [124].
+- Licences that forbid competitors (FSL, PolyForm Shield, BSL, Commons Clause) are not open source [125][126]; HashiCorp→OpenTofu and Redis→Valkey show the cost [127][128]; Homebrew core requires a DFSG licence [129].
+- Mac App Store vs GPL: VLC was pulled in 2011 [130]; workable only with a Signal-style App Store exception [131].
+- Trademark is what stops others selling under the name: DPMA €290 online for up to 3 classes [132], EUIPO €850 for one class [133]; precedents Firefox/Iceweasel, VS Code/VSCodium, Rust trademark policy [134][135]. Filing and paying is Robin-only.
+
+121. https://setapp.com/app-reviews/setapp-pricing-explained
+122. https://www.lto.de/recht/juristen/b/bgh-urteil-izr11320-vertragsgenerator-smartlaw-keine-unzulaessige-rechtsdienstleistung-rak-hamburg-rdg-legal-tech
+123. https://www.gnu.org/licenses/gpl-faq.en.html
+124. https://en.wikipedia.org/wiki/Relicensing
+125. https://fsl.software/
+126. https://polyformproject.org/licenses/shield/1.0.0
+127. https://www.linuxfoundation.org/press/announcing-opentofu
+128. https://www.theregister.com/2025/05/01/redis_returns_to_open_source/
+129. https://docs.brew.sh/License-Guidelines
+130. https://thenextweb.com/news/apple-officially-pulls-vlc-from-the-app-store
+131. https://scancode-licensedb.aboutcode.org/signal-gpl-3.0-exception.html
+132. https://www.dpma.de/en/service/fees/trade-mark-fees
+133. https://www.citma.org.uk/trade-marks-ip/how-to-get-a-trade-mark/registries/eu-intellectual-property-office.html
+134. https://en.wikipedia.org/wiki/Debian%E2%80%93Mozilla_trademark_dispute
+135. https://rustfoundation.org/policy/rust-trademark-policy
+
+## Update, 3 Dec 2026 (late night): first segment, inbound plan, four more ideas
+
+**Decided by Robin (3 Dec 2026):** stay MIT; register the "Sokki" trademark once usage is clearly there. He prefers inbound over direct outreach and little money up front; time is fine.
+
+**Which segment is approachable without outreach: psychotherapists (assessment).**
+- One hub: the DPtV has 40,435 members [136]; its magazine prints 18,500 copies (a full-page ad costs €4,150, too much for now) [137].
+- Allies: a Mannheim group published fully local transcription and summaries of therapy sessions on a MacBook Pro M1 Max (*Verhaltenstherapie* 36(2), 2026) [138].
+- Search results are held by cloud and English-origin tools (duktus, DokuDachs from €44, VIA, Sonix); "local only" is barely covered [139].
+- Mac share: 11% run practice software on a Mac, 86% on Windows (DPtV survey 2024, ~2,766 respondents) [140]; about 4,600 Mac practices (estimate, undercounts Mac owners).
+- Risks: an outsider needs a therapist advisor for credibility; position Sokki as dictation and transcription, not diagnosis (MDR, AI Act high-risk duties from 2 Aug 2026 [103]).
+- Lawyers: scattered (no hub like DPtV; the Legal Tech Verband has 196 mostly vendor members [141]); "Mac dictation for lawyers" is held by Voicy, LumeVoice, Yaps, Voibe [142]; privacy pull weak. beck-aktuell requires guest articles not written or edited with AI [143].
+
+**Correction on training as a hook:** Art. 4 AI Act carries no fine [144], and the Digital Omnibus softened it to "support" AI literacy [145]. Training still sells (DAI €499 per module, WBS €1,190 for up to 10 staff [146][147]), but the legal duty is a weak hook. CPD hours for Fachanwälte must be in their own field, so a general AI course probably doesn't count (unconfirmed) [148].
+
+**Inbound plan for psychotherapists (4–6 weeks, ~€0):** a German page and a free PDF checklist that maps the BPtK guidance point by point to "nothing leaves the Mac"; free Capterra/GetApp listings (Mac therapy category) [149]; 3–5 German long-tail articles after a Keyword Planner check; one email to the Mannheim authors asking for a therapist advisor; a free 60-minute webinar with a therapist co-presenter, accredited by a chamber (NRW charges no fee for free events, rules from 2003) [150]; pitch a practice article to *Psychotherapie Aktuell* or the Psychotherapeutenjournal. Lawyers: one page "Dragon for Mac replacement, local", Capterra, one pitch to LTO; then watch sign-ups.
+
+**Four more ideas, ranked:**
+1. Fixed-price remote setup (~€490): comparable M365 quick-starts €119–1,562 [151]; about 30% of doctors use private AI tools for documentation for lack of suitable ones [152]. No upfront cost, teaches the market; costs time.
+2. Associations: they rarely buy software for members (DAV's verified deal is insurance [153]); the model is vendor-paid discounts. Realistic as paid or free member webinars (€500–2,000 estimate) and a channel for setup.
+3. Engine licensing to vertical software: the gap is mostly closed (RA-MICRO ships Dragon for DictaNet [154], Wolters Kluwer DictNow, medatixx x.scribe with Corti [155], Doctolib, Epikur); MIT makes a royalty weak; WhisperKit Pro lists $0.30–0.42 per device per month with a 1,000-device minimum [156]. At most one integration/support deal.
+4. Certified partner programme: needs platform demand first (HubSpot $400/month, Notion revenue tiers, DATEV per-click) [157][158]; premature.
+
+136. https://www.lobbyregister.bundestag.de/media/fb/f5/788163/Lobbyregister-Registereintraege-Detailansicht-R001553-2026-06-30_10-08-22.pdf
+137. https://www.dptv.de/fileadmin/Redaktion/Bilder_und_Dokumente/Wissensdatenbank_oeffentlich/Psychotherapie_Aktuell/2026/Mediadaten_Psychotherapie_Aktuell_2026.pdf
+138. https://karger.com/ver/article-split/36/2/91/939843/Language-Model-bitte-zum-Diktat-Transkription
+139. https://www.capterra.com.de/software/1087204/DokuDachs
+140. https://dptv.de/fileadmin/Redaktion/Bilder_und_Dokumente/Wissensdatenbank_oeffentlich/Umfragen/DPtV_Umfrage_TI-PVS_2024.pdf
+141. https://www.lobbyregister.bundestag.de/media/99/82/564735/Lobbyregister-Registereintraege-Detailansicht-R000237-2025-06-30_15-20-41.pdf
+142. https://usevoicy.com/de/blog/beste-spracherkennung-software-fuer-anwaelte
+143. https://www.beck-aktuell.de/kontakt-hinweise-fuer-autorinnen-und-autoren
+144. https://www.ki-syndikat.de/fuer-unternehmen/ki-kompetenz-pflicht/
+145. https://consulting.tuv.com/aktuelles/ki-im-fokus/ki-kompetenz-art-4-eu-ai-act
+146. https://anwaltspraxis-magazin.de/?p=38905
+147. https://www.wbs.legal/ki-pakete/
+148. https://rak-hamburg.de/mitglieder/fachanwaltschaft/fortbildung-15fao
+149. https://www.capterra.com.de/directory/32705/therapy/deployment-options/mac/software
+150. https://www.ptk-nrw.de/fileadmin/user_upload/downloads/04_psychotherapeuten/fortbildung/Informationen_Kat_E_03-2021.pdf
+151. https://marketplace.microsoft.com/en-gb/product/tecnetworksgmbh1580891005248.tn_tenantsetup
+152. https://www.zwp-online.info/zwpnews/dental-news/branchenmeldungen/digital-health-report-50-prozent-der-arztinnen-greifen-zu-privaten-ki-tools
+153. https://www.cash-online.de/a/sonderkonditionen-fuer-anwaelte-rahmenvertrag-zwischen-deutscher-anwaltverein-und-hdi-629154/
+154. https://voice-lab.dictanet.com/downloads/Kurzreferenz%2016.pdf
+155. https://web-api-01.medatixx.de/fileadmin/user_upload/Aktuelles_Thema/20260414_PM_x.scribe/20260414_PM_xscribe-Corti.pdf
+156. https://www.argmaxinc.com/pricing
+157. https://www.hubspot.com/solutions-partners-tiers-and-benefits-2026?swcfpc=1
+158. https://www.datev.de/web/de/berufsgruppenuebergreifend/ueber-datev/portfolio/oekosystem/partnering/datev-marktplatz/faq-fuer-softwarehersteller
+
+## Decision, 3 Dec 2026: go
+
+Robin (3 Dec 2026): "Mega, alles festhalten. Sollten wir zeitnah so angehen!!" Agreed plan:
+- **First segment: psychotherapists**, reached inbound: a German page and a free BPtK-based checklist, 3–5 articles, free Capterra/GetApp listings (account: Robin), one email to the Mannheim group asking for a therapist advisor (draft by an agent, sent by Robin), a free accredited webinar with a therapist co-presenter, a practice article pitch to *Psychotherapie Aktuell*. Positioning: dictation and transcription, not diagnosis. Board card `psychotherapie`.
+- **Lawyers on the side:** one page "Dragon replacement for Mac, local" plus Capterra; watch sign-ups.
+- **Fixed-price remote setup (~€490)** for practices and firms. Board card `einrichtung-festpreis`.
+- **Training and AI-workflow consulting** with Sokki as the door opener (card `schulungen`); **voluntary company tier** (card `firmenstufe`); **partner links** (card `partner-links`).
+- Stays as decided: MIT licence, trademark once usage is clear; supporter tiers €15/€29/€59 via Paddle; no ads, no data sale, no voice-data programme, no grants.

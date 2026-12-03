@@ -1107,6 +1107,7 @@ pub fn run(cli_args: CliArgs) {
             commands::coach::coach_backfill,
             commands::coach::coach_profile,
             commands::coach::coach_profile_rewrite,
+            commands::coach::coach_default_prompt,
             commands::workflows::workflows_view,
             commands::workflows::workflows_set_hook,
             commands::workflows::workflows_set_tasks,

@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Nicht im Transkript gefunden",
       "next": "Nächstes Profil: {{date}}",
       "privacy": "Nur für dich, bleibt auf diesem Mac. Geschrieben von deinem Sprachmodell aus den Transkripten, nicht aus der Stimme. Jedes Zitat ist geprüft.",
-      "privacyCloud": "Nur für dich. {{provider}} liest dafür die Transkripte, wie bei deinen Zusammenfassungen; nicht die Stimme. Jedes Zitat ist geprüft."
+      "privacyCloud": "Nur für dich. {{provider}} liest dafür die Transkripte, wie bei deinen Zusammenfassungen; nicht die Stimme. Jedes Zitat ist geprüft.",
+      "settings": "Einstellungen fürs Profil"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Zurück zum Coach",
+      "marks": "Muster markieren",
+      "marksDescription": "Nach jedem Meeting markiert dein Sprachmodell Muster in dem, was du sagst.",
+      "auto": "Profil jede Woche schreiben",
+      "autoDescription": "Aus deinen letzten 20 Meetings. Aus: nur mit „Neu schreiben“.",
+      "model": "Modell fürs Profil",
+      "modelDescription": "Welches Sprachmodell es schreibt.",
+      "modelSame": "Wie die Zusammenfassung ({{name}})",
+      "modelOff": "aus",
+      "prompt": "Prompt",
+      "promptOwn": "Eigener Prompt",
+      "promptSokki": "Sokkis Prompt",
+      "changedBy": "zuletzt geändert von {{who}}, {{when}}",
+      "byYou": "dir",
+      "show": "Prompt anzeigen",
+      "hide": "Prompt ausblenden",
+      "cli": "Auch im Terminal, z. B. für Claude:",
+      "reset": "Sokkis Prompt wiederherstellen"
     }
   },
   "workflows": {

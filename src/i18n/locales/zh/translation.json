@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "在转录中未找到",
       "next": "下一份画像：{{date}}",
       "privacy": "仅你可见，保存在这台 Mac 上。由你的语言模型根据转录撰写，不使用声音。每条引文都经过核对。",
-      "privacyCloud": "仅你可见。与摘要一样，{{provider}} 会读取转录来撰写；不使用声音。每条引文都经过核对。"
+      "privacyCloud": "仅你可见。与摘要一样，{{provider}} 会读取转录来撰写；不使用声音。每条引文都经过核对。",
+      "settings": "个人档案设置"
+    },
+    "settings": {
+      "group": "教练",
+      "crumbLabel": "返回教练",
+      "marks": "标记模式",
+      "marksDescription": "每次会议后，语言模型会标记你话语中的模式。",
+      "auto": "每周撰写档案",
+      "autoDescription": "基于你最近 20 次会议。关闭：仅在点击“重新撰写”时。",
+      "model": "档案所用模型",
+      "modelDescription": "由哪个语言模型撰写。",
+      "modelSame": "与摘要相同（{{name}}）",
+      "modelOff": "关闭",
+      "prompt": "提示词",
+      "promptOwn": "自定义提示词",
+      "promptSokki": "Sokki 的提示词",
+      "changedBy": "最近由 {{who}} 修改，{{when}}",
+      "byYou": "你",
+      "show": "显示提示词",
+      "hide": "隐藏提示词",
+      "cli": "也可在终端中使用，例如供 Claude：",
+      "reset": "恢复 Sokki 的提示词"
     }
   },
   "workflows": {

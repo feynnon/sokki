@@ -171,3 +171,67 @@ fn a_common_web_typo_no_dictionary_has_is_fixed() {
         assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
     }
 }
+
+#[test]
+fn shift_held_one_letter_too_long_is_fixed() {
+    let t = typos();
+    let got = fixed(
+        &t,
+        "Die UNterlagen kommen morgen. Ich habe die mInuten gezählt.",
+    );
+    assert!(
+        got.contains(&("UNterlagen".into(), "Unterlagen".into())),
+        "{got:?}"
+    );
+    assert!(
+        got.contains(&("mInuten".into(), "Minuten".into())),
+        "{got:?}"
+    );
+    // abbreviations in the plural and brands spelled that way stay
+    for text in [
+        "Wir reden mit drei VCs.",
+        "Die IDs fehlen.",
+        "Mein iPhone ist leer.",
+    ] {
+        assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
+    }
+    let mut off = typos();
+    off.rules.shift_slip = false;
+    assert!(fixed(&off, "Die UNterlagen kommen morgen.").is_empty());
+}
+
+#[test]
+fn english_verbs_in_german_form_are_words() {
+    let t = typos();
+    for w in [
+        "shippen",
+        "mergen",
+        "gemerged",
+        "leveragen",
+        "revoken",
+        "tagge",
+        "droppt",
+    ] {
+        assert!(t.english_word(w), "{w}");
+        assert!(t.is_word(w), "{w}");
+    }
+    // a tripled letter is a typo, not bit-t-te; German words and typos aren't English
+    for w in ["bittte", "morgen", "Nachrichten", "erwratet"] {
+        assert!(!t.english_word(w), "{w}");
+    }
+    let got = fixed(&t, "Kannst du das heute mergen und shippen?");
+    assert!(got.is_empty(), "{got:?}");
+}
+
+#[test]
+fn a_built_typo_of_a_much_more_common_word_is_fixed() {
+    let t = typos();
+    let got = fixed(&t, "Das habe ich nicht erwratet.");
+    assert!(
+        got.contains(&("erwratet".into(), "erwartet".into())),
+        "{got:?}"
+    );
+    let mut off = typos();
+    off.rules.near_common = false;
+    assert!(fixed(&off, "Das habe ich nicht erwratet.").is_empty());
+}

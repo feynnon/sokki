@@ -486,6 +486,125 @@ pub fn config(args: &[&str]) -> Result<()> {
     Ok(())
 }
 
+/// Who changes the prompt from here: `SOKKI_BY`, else "Claude" inside a
+/// Claude Code session (it sets `CLAUDECODE`), else "Terminal".
+fn prompt_by() -> String {
+    if let Some(by) = std::env::var("SOKKI_BY")
+        .ok()
+        .filter(|b| !b.trim().is_empty())
+    {
+        return by.trim().to_string();
+    }
+    if std::env::var_os("CLAUDECODE").is_some() {
+        return "Claude".into();
+    }
+    "Terminal".into()
+}
+
+/// `sokki coach prompt [--set|--reset] [--json]`: shows the profile's prompt
+/// (the person's own, else Sokki's), replaces it with what comes in on
+/// stdin, or goes back to Sokki's. Writes `meetings.coach_profile_prompt`
+/// with who and when, in the settings file the app watches; the line under
+/// the prompt in Einstellungen › Coach shows who.
+pub fn coach_prompt(set: bool, reset: bool, json: bool) -> Result<()> {
+    use std::io::{IsTerminal, Read};
+    let path = settings_file();
+    let text = std::fs::read_to_string(&path)
+        .with_context(|| format!("no settings yet at {} (start Sokki once)", path.display()))?;
+    let mut store: Value = serde_json::from_str(&text).context("the settings file is not JSON")?;
+    let m = store["settings"]["meetings"]
+        .as_object_mut()
+        .context("the settings file has no meetings settings")?;
+    if set || reset {
+        let new = if reset {
+            String::new()
+        } else {
+            if std::io::stdin().is_terminal() {
+                bail!("give the prompt on stdin: sokki coach prompt --set < prompt.md");
+            }
+            let mut t = String::new();
+            std::io::stdin().read_to_string(&mut t)?;
+            if t.trim().is_empty() {
+                bail!("the prompt on stdin is empty (sokki coach prompt --reset goes back to Sokki's)");
+            }
+            // Sokki's own text, unchanged, is no prompt of one's own.
+            if t.trim() == sokki_engine::profile::DEFAULT_PROMPT.trim() {
+                String::new()
+            } else {
+                t
+            }
+        };
+        let by = prompt_by();
+        m.insert("coach_profile_prompt".into(), Value::String(new.clone()));
+        m.insert("coach_profile_prompt_by".into(), Value::String(by.clone()));
+        m.insert(
+            "coach_profile_prompt_at_ms".into(),
+            Value::from(chrono::Utc::now().timestamp_millis()),
+        );
+        let tmp = path.with_file_name(format!(".settings-{}", std::process::id()));
+        std::fs::write(&tmp, serde_json::to_string_pretty(&store)?)?;
+        std::fs::rename(&tmp, &path)?;
+        if new.is_empty() {
+            eprintln!("Coach prompt: back to Sokki's (by {by}). The next profile uses it.");
+        } else {
+            eprintln!(
+                "Coach prompt: replaced, {} characters (by {by}). The next profile uses it; \"Neu schreiben\" or `sokki coach profile --again` writes one now.",
+                new.chars().count()
+            );
+        }
+        return Ok(());
+    }
+    let own = m
+        .get("coach_profile_prompt")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let by = m
+        .get("coach_profile_prompt_by")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    let at = m
+        .get("coach_profile_prompt_at_ms")
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
+    let is_own = !own.trim().is_empty();
+    let prompt = if is_own {
+        own
+    } else {
+        sokki_engine::profile::DEFAULT_PROMPT.to_string()
+    };
+    if json {
+        println!(
+            "{}",
+            serde_json::json!({"prompt": prompt, "own": is_own, "by": by, "at_ms": at})
+        );
+        return Ok(());
+    }
+    println!("{}", prompt.trim_end());
+    let when = chrono::DateTime::from_timestamp_millis(at).map(|d| {
+        d.with_timezone(&chrono::Local)
+            .format("%Y-%m-%d %H:%M")
+            .to_string()
+    });
+    let changed = match (by.as_str(), when) {
+        ("", _) | (_, None) => String::new(),
+        ("app", Some(w)) => format!(", last changed in Sokki, {w}"),
+        (b, Some(w)) => format!(", last changed by {b}, {w}"),
+    };
+    if std::io::stdout().is_terminal() || std::io::stderr().is_terminal() {
+        eprintln!(
+            "\n({}{changed}. Replace: sokki coach prompt --set < FILE · back to Sokki's: --reset)",
+            if is_own {
+                "your own prompt"
+            } else {
+                "Sokki's prompt"
+            }
+        );
+    }
+    Ok(())
+}
+
 fn missing(key: &str, all: &[(String, Value)]) -> String {
     let last = key.rsplit('.').next().unwrap_or(key);
     // Keys that contain the typed name, or start like it (a typo near the end).

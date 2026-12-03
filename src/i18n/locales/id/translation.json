@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Tidak ditemukan di transkrip",
       "next": "Profil berikutnya: {{date}}",
       "privacy": "Hanya untukmu, tetap di Mac ini. Ditulis oleh model bahasamu dari transkrip, bukan dari suara. Setiap kutipan diperiksa.",
-      "privacyCloud": "Hanya untukmu. {{provider}} membaca transkrip untuk menulisnya, seperti ringkasanmu; bukan suaranya. Setiap kutipan diperiksa."
+      "privacyCloud": "Hanya untukmu. {{provider}} membaca transkrip untuk menulisnya, seperti ringkasanmu; bukan suaranya. Setiap kutipan diperiksa.",
+      "settings": "Pengaturan profil"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Kembali ke coach",
+      "marks": "Tandai pola",
+      "marksDescription": "Setelah setiap rapat, model bahasamu menandai pola dalam ucapanmu.",
+      "auto": "Tulis profil setiap minggu",
+      "autoDescription": "Dari 20 rapat terakhirmu. Mati: hanya lewat Tulis ulang.",
+      "model": "Model untuk profil",
+      "modelDescription": "Model bahasa mana yang menulisnya.",
+      "modelSame": "Sama seperti ringkasan ({{name}})",
+      "modelOff": "mati",
+      "prompt": "Prompt",
+      "promptOwn": "Prompt sendiri",
+      "promptSokki": "Prompt Sokki",
+      "changedBy": "terakhir diubah oleh {{who}}, {{when}}",
+      "byYou": "kamu",
+      "show": "Tampilkan prompt",
+      "hide": "Sembunyikan prompt",
+      "cli": "Juga di terminal, mis. untuk Claude:",
+      "reset": "Pulihkan prompt Sokki"
     }
   },
   "workflows": {

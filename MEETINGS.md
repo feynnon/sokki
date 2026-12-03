@@ -753,6 +753,19 @@ prompt ab"). The marks above stay below it as "Belege".
   (`sokki_engine::profile::DEFAULT_PROMPT`: design A, Gottman's terms and
   antidotes, Big Five with certainty, vocabulary, MBTI/DISC/Enneagram for
   fun, which meetings it left out).
+- **Settings (2026-12-03, Coach-Weg A).** The gear next to "Neu schreiben"
+  opens Einstellungen at the group "Coach" (`CoachGroup.tsx`): it scrolls
+  there, the card glows once (`.sk-arrive` in `App.css`: an accent ring
+  pulses twice and fades in 1.8 s; with reduced motion only a still ring
+  for 2 s) and a bar "Coach › Einstellungen" stays on top until the page
+  is left; "Coach" in it goes back to the profile (`settingsFocus.ts`).
+  The group: margin notes on/off (`coach_enabled`), the weekly profile
+  on/off (`coach_profile_auto`), the profile's model
+  (`coach_profile_model`, "provider|model"; empty: the summary's) and the
+  prompt, folded, with who changed it last (`coach_profile_prompt_by`,
+  `_at_ms`: "dir", or the name `sokki coach prompt --set` records, e.g.
+  Claude) and "Sokkis Prompt wiederherstellen". Saving Sokki's text
+  unchanged keeps Sokki's prompt (empty setting).
 - **Citations.** `<a data-cite="MEETING_ID@MM:SS">verbatim quote</a>`.
   Each is checked against the transcript like a coach mark: kept, moved to
   where the quote really is, or turned into `<span data-unverified>`

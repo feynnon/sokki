@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "在逐字稿中找不到",
       "next": "下一份側寫：{{date}}",
       "privacy": "只有你看得到，保存在這台 Mac 上。由你的語言模型根據逐字稿撰寫，不使用聲音。每則引文都經過查核。",
-      "privacyCloud": "只有你看得到。和摘要一樣，{{provider}} 會讀取逐字稿來撰寫；不使用聲音。每則引文都經過查核。"
+      "privacyCloud": "只有你看得到。和摘要一樣，{{provider}} 會讀取逐字稿來撰寫；不使用聲音。每則引文都經過查核。",
+      "settings": "個人檔案設定"
+    },
+    "settings": {
+      "group": "教練",
+      "crumbLabel": "返回教練",
+      "marks": "標記模式",
+      "marksDescription": "每次會議後，語言模型會標記你話語中的模式。",
+      "auto": "每週撰寫檔案",
+      "autoDescription": "根據你最近 20 場會議。關閉：僅在點擊「重新撰寫」時。",
+      "model": "檔案所用模型",
+      "modelDescription": "由哪個語言模型撰寫。",
+      "modelSame": "與摘要相同（{{name}}）",
+      "modelOff": "關閉",
+      "prompt": "提示詞",
+      "promptOwn": "自訂提示詞",
+      "promptSokki": "Sokki 的提示詞",
+      "changedBy": "最近由 {{who}} 修改，{{when}}",
+      "byYou": "你",
+      "show": "顯示提示詞",
+      "hide": "隱藏提示詞",
+      "cli": "也可在終端機中使用，例如給 Claude：",
+      "reset": "還原 Sokki 的提示詞"
     }
   },
   "workflows": {

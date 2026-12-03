@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "Hittades inte i transkriptionen",
       "next": "Nästa profil: {{date}}",
       "privacy": "Bara för dig, stannar på den här Macen. Skriven av din språkmodell utifrån transkriptionerna, inte rösterna. Varje citat är kontrollerat.",
-      "privacyCloud": "Bara för dig. {{provider}} läser transkriptionerna för att skriva den, som med dina sammanfattningar; inte rösterna. Varje citat är kontrollerat."
+      "privacyCloud": "Bara för dig. {{provider}} läser transkriptionerna för att skriva den, som med dina sammanfattningar; inte rösterna. Varje citat är kontrollerat.",
+      "settings": "Profilinställningar"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Tillbaka till coachen",
+      "marks": "Markera mönster",
+      "marksDescription": "Efter varje möte markerar din språkmodell mönster i det du säger.",
+      "auto": "Skriv profilen varje vecka",
+      "autoDescription": "Från dina senaste 20 möten. Av: bara med Skriv om.",
+      "model": "Modell för profilen",
+      "modelDescription": "Vilken språkmodell som skriver den.",
+      "modelSame": "Samma som sammanfattningar ({{name}})",
+      "modelOff": "av",
+      "prompt": "Prompt",
+      "promptOwn": "Egen prompt",
+      "promptSokki": "Sokkis prompt",
+      "changedBy": "senast ändrad av {{who}}, {{when}}",
+      "byYou": "dig",
+      "show": "Visa prompt",
+      "hide": "Dölj prompt",
+      "cli": "Även i terminalen, t.ex. för Claude:",
+      "reset": "Återställ Sokkis prompt"
     }
   },
   "workflows": {

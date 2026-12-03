@@ -2081,7 +2081,29 @@
       "unverifiedTitle": "No s’ha trobat a la transcripció",
       "next": "Proper perfil: {{date}}",
       "privacy": "Només per a tu, es queda en aquest Mac. L’escriu el teu model de llenguatge a partir de les transcripcions, no de les veus. Cada cita està comprovada.",
-      "privacyCloud": "Només per a tu. {{provider}} llegeix les transcripcions per escriure’l, com amb els teus resums; no les veus. Cada cita està comprovada."
+      "privacyCloud": "Només per a tu. {{provider}} llegeix les transcripcions per escriure’l, com amb els teus resums; no les veus. Cada cita està comprovada.",
+      "settings": "Configuració del perfil"
+    },
+    "settings": {
+      "group": "Coach",
+      "crumbLabel": "Torna al coach",
+      "marks": "Marca patrons",
+      "marksDescription": "Després de cada reunió, el teu model de llenguatge marca patrons en el que dius.",
+      "auto": "Escriu el perfil cada setmana",
+      "autoDescription": "De les teves últimes 20 reunions. Desactivat: només amb Torna a escriure.",
+      "model": "Model del perfil",
+      "modelDescription": "Quin model de llenguatge l'escriu.",
+      "modelSame": "Com els resums ({{name}})",
+      "modelOff": "desactivat",
+      "prompt": "Prompt",
+      "promptOwn": "Prompt propi",
+      "promptSokki": "Prompt de Sokki",
+      "changedBy": "últim canvi de {{who}}, {{when}}",
+      "byYou": "tu",
+      "show": "Mostra el prompt",
+      "hide": "Amaga el prompt",
+      "cli": "També al terminal, p. ex. per a Claude:",
+      "reset": "Restaura el prompt de Sokki"
     }
   },
   "workflows": {

@@ -40,6 +40,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki coach profile [--again] [--html] [--json]` | The coach's profile of you (below): the newest, or a new one when none is there, it's a week old, or `--again`. Needs Sokki running (macOS). |
+| `sokki coach prompt [--set \| --reset] [--json]` | The profile's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -258,10 +259,26 @@ sokki coach profile --json     # dir, created_at, model, meetings, cites_kept, c
 Once a week the app has the summary's language model write a profile of
 you from your last 20 meetings, as free HTML (MEETINGS.md, "Profil · Du").
 This command answers when it is written (a few minutes with a CLI model).
-Every version stays in `<app data>/coach/profiles/me/` as JSON. The prompt
-is `meetings.coach_profile_prompt` (empty: Sokki's own); the app adds the
-meetings and the vocabulary numbers after it. Off with
-`meetings.coach_enabled`.
+Every version stays in `<app data>/coach/profiles/me/` as JSON. The app
+adds the meetings and the vocabulary numbers after the prompt. Off with
+`meetings.coach_enabled`; only by hand (no weekly run) with
+`meetings.coach_profile_auto false`; its own model with
+`meetings.coach_profile_model` ("provider|model", e.g. `claude_cli|sonnet`;
+empty: the summary's). All of it is also in Einstellungen › Coach (the gear
+on the profile).
+
+```bash
+sokki coach prompt                     # the prompt: yours, or Sokki's
+sokki coach prompt --json              # {prompt, own, by, at_ms}
+sokki coach prompt --set < prompt.md   # replace it; Sokki notes who and when
+sokki coach prompt --reset             # back to Sokki's
+```
+
+Who is `SOKKI_BY` if set, "Claude" inside a Claude Code session (it sets
+`CLAUDECODE`), else "Terminal"; Einstellungen › Coach shows it under the
+prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next profile
+uses the new prompt; `sokki coach profile --again` writes one now. Setting
+Sokki's own text unchanged counts as Sokki's. macOS only.
 
 ### Settings: `sokki config`
 
@@ -296,6 +313,7 @@ sokki config notes_space_dir "~/Notizen"           # the notes space's folder (N
 | `SOKKI_SOCKET` | `<data folder>/sokki.sock` (Linux: `$XDG_RUNTIME_DIR/sokki/sokki.sock`) | the local API |
 | `SOKKI_INDEX` | `index.sqlite` in the data folder | the search index |
 | `SOKKI_HOOK` | `cli` | who added an item or a section |
+| `SOKKI_BY` | `Claude` in a Claude Code session, else `Terminal` | who changed the coach's prompt (`coach prompt --set`) |
 | `SOKKI_MODEL` | none: the built-in model, or `meetings.llm_model` when `meetings.llm_provider` is `local` | `ask`: this Ollama model instead |
 | `SOKKI_APP_BIN` | the installed app's binary | `transcribe` |
 | `SOKKI_MEETINGS_INDEX` | the app's `meetings/index.json` | waiting during meetings (tests) |

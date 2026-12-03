@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Lock, RefreshCw } from "lucide-react";
+import { Lock, RefreshCw, Settings } from "lucide-react";
 import type { CoachProfilePage } from "@/bindings";
 import { openMeetingAt } from "@/stores/meetingStore";
 import { Button } from "@/components/ui/Button";
@@ -12,6 +12,7 @@ import {
   themeCss,
 } from "@/lib/profileHtml";
 import { useFormatLocale } from "../meetings/useFormatLocale";
+import { openSettingsAt } from "../sokki/settingsFocus";
 
 /** One profile, the model's HTML as it wrote it, in a sandboxed frame
  * (see `lib/profileHtml.ts`): it may run scripts and load from the web, but
@@ -111,23 +112,38 @@ export const ProfileDetail: React.FC<{
             </span>
           )}
         </div>
-        {(p || running) && (
+        <div className="flex shrink-0 items-center gap-2">
           <Button
             type="button"
             variant="secondary"
-            data-coach-profile-rewrite
-            disabled={running || !page?.can_write}
-            onClick={onRewrite}
-            className="shrink-0 inline-flex items-center gap-1.5"
+            aria-label={t("coach.profile.settings")}
+            title={t("coach.profile.settings")}
+            onClick={() => openSettingsAt({ group: "coach", from: "coach" })}
+            className="inline-flex items-center justify-center !px-2"
+            data-coach-profile-settings
           >
-            <RefreshCw
-              width={13}
-              height={13}
-              className={running ? "animate-spin" : ""}
-            />
-            {running ? t("coach.profile.writing") : t("coach.profile.rewrite")}
+            <Settings width={14} height={14} />
           </Button>
-        )}
+          {(p || running) && (
+            <Button
+              type="button"
+              variant="secondary"
+              data-coach-profile-rewrite
+              disabled={running || !page?.can_write}
+              onClick={onRewrite}
+              className="shrink-0 inline-flex items-center gap-1.5"
+            >
+              <RefreshCw
+                width={13}
+                height={13}
+                className={running ? "animate-spin" : ""}
+              />
+              {running
+                ? t("coach.profile.writing")
+                : t("coach.profile.rewrite")}
+            </Button>
+          )}
+        </div>
       </div>
       {page?.error && !running && (
         <p className="text-[13px] text-warning" data-coach-profile-error>

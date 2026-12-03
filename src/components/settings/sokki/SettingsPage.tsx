@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
-import { ChevronRight, ArrowLeft } from "lucide-react";
+import { ChevronRight, ArrowLeft, Compass } from "lucide-react";
 import { useSettings } from "@/hooks/useSettings";
 import { useOsType } from "@/hooks/useOsType";
 import type { OverlayStyle, ShortcutActivation } from "@/bindings";
@@ -28,6 +28,14 @@ import { SoundGroup } from "./SoundPage";
 import { SharingGroup } from "./SharingGroup";
 import { DeveloperGroup } from "./DeveloperGroup";
 import { Page, PageHeader, Segmented } from "./parts";
+import { CoachGroup } from "./CoachGroup";
+import { openCoach } from "../coach/open";
+import {
+  peekSettingsFocus,
+  takeSettingsFocus,
+  SETTINGS_ANCHOR,
+  type SettingsFocus,
+} from "./settingsFocus";
 
 /** Classic / Mini / None, as Superwhisper calls it. */
 const RecordingWindow: React.FC = () => {
@@ -124,6 +132,34 @@ export const SokkiSettingsPage: React.FC = () => {
   const activation = (getSetting("shortcut_activation") ??
     "hold_or_toggle") as ShortcutActivation;
   const [advanced, setAdvanced] = useState(false);
+  // Opened from another page at one group (the coach's gear): a bar back
+  // stays on top, the group glows once.
+  const [from, setFrom] = useState<SettingsFocus | null>(peekSettingsFocus);
+  const [glow, setGlow] = useState(false);
+  useEffect(() => {
+    const arrive = () => {
+      const f = takeSettingsFocus();
+      if (!f) return;
+      setAdvanced(false);
+      setFrom(f);
+      setGlow(false);
+      window.requestAnimationFrame(() => {
+        document
+          .getElementById(SETTINGS_ANCHOR[f.group])
+          ?.scrollIntoView({ block: "start", behavior: "smooth" });
+        // The glow starts once the scroll has arrived.
+        window.setTimeout(() => setGlow(true), 450);
+      });
+    };
+    arrive();
+    window.addEventListener("sokki-settings-focus", arrive);
+    return () => window.removeEventListener("sokki-settings-focus", arrive);
+  }, []);
+  useEffect(() => {
+    if (!glow) return;
+    const id = window.setTimeout(() => setGlow(false), 2000);
+    return () => window.clearTimeout(id);
+  }, [glow]);
   const [version, setVersion] = useState("");
   useEffect(() => {
     void getVersion()
@@ -169,6 +205,24 @@ export const SokkiSettingsPage: React.FC = () => {
 
   return (
     <Page>
+      {from && (
+        <nav
+          className="sticky top-0 z-10 -mt-4 -mb-3 flex h-11 items-center gap-1.5 border-b border-line bg-background/90 px-1 text-[13px] text-ink-2 backdrop-blur"
+          data-settings-crumb
+        >
+          <button
+            type="button"
+            onClick={() => openCoach({ kind: "profile" })}
+            aria-label={t("coach.settings.crumbLabel")}
+            className="-ml-2 inline-flex items-center gap-1.5 rounded-[7px] px-2 py-1 text-text cursor-pointer hover:bg-wash focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          >
+            <Compass width={14} height={14} aria-hidden="true" />
+            {t("coach.title")}
+          </button>
+          <ChevronRight width={13} height={13} aria-hidden="true" />
+          <span aria-current="page">{t("sokki.settings.title")}</span>
+        </nav>
+      )}
       <PageHeader title={t("sokki.settings.title")} />
       <SharingGroup />
       <SettingsGroup title={t("sokki.settings.appearance")}>
@@ -210,6 +264,7 @@ export const SokkiSettingsPage: React.FC = () => {
           description={t("sokki.settings.startMeetingDescription")}
         />
       </SettingsGroup>
+      {osType === "macos" && <CoachGroup glow={glow} />}
       <SoundGroup />
       <SettingsGroup title={t("sokki.settings.application")}>
         <AutostartToggle descriptionMode="inline" grouped />

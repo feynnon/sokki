@@ -74,4 +74,37 @@ allowed when it shows real money.
 - 3 Dec 2026, Robin on positioning: free forever stays the lead argument,
   and the message must also carry high quality ("in nichts nachstehen").
   Quality claims go out only where a measurement backs them.
-- Open: "pre-sell psychotherapy before building", page from 14 Dec.
+- 3 Dec 2026, Robin: psychotherapy yes: page from 14 Dec, build for
+  practices only after 5 setup pre-sales; "practice mode" (notes mail off)
+  before any practice marketing.
+- 3 Dec 2026: better meeting summaries are the top quality lever. Plan:
+  measure Codex (included in every ChatGPT plan, also free) and a larger
+  on-device model for Macs with lots of memory against the R16 set; let
+  Sokki set up a coding CLI the person has or can get for free, so
+  "better notes" is one opt-in. The transcript then goes to that vendor,
+  and setup says so.
+- 3 Dec 2026, Robin: make the existing model integrations easy to find;
+  walk through the free-ChatGPT (Codex) path and when Sokki offers it;
+  show the summary prompt and offer 2–3 summary styles, each starting
+  with a 1–2 sentence TLDR. Two agents for the launch week: better notes
+  (paths and styles), and first impression (setup and the promise).
+- 3 Dec 2026, Robin: go for the plan up to the launch, done by the end of
+  the week (Sun 6 Dec). One agent per task: launch cockpit (launch
+  numbers on one page), launch-day watch (8 and 10 Dec), a paid team
+  pilot as the first test of whether companies pay (offer, a
+  sokki.org/teams page with a request form, personal messages to warm
+  contacts; no cold mail, § 7 UWG), checkout ready for a real test
+  purchase, and a check that dictating into terminals works.
+- 3 Dec 2026, Robin: Sokki asks people who have "Help improve Sokki"
+  off, now and then, to turn it on, because it helps Sokki improve. "No"
+  is as easy as "Yes". Whoever turns it on or buys the supporter licence
+  is never asked again. No "data or pay": Sokki is free, so the licence
+  is never the alternative to consent, it only ends the reminder. Off
+  stays the default (§ 25 TDDDG, Planet49). Design and the legal check
+  of how often to ask happen now; it is built after the feature pause
+  (from 11 Dec). Running apps are counted through the update check
+  without consent.
+- 3 Dec 2026, Robin: in setup's Models step, a signed-in Claude Code or
+  Codex is preselected for summaries, with the line that the transcript
+  goes to that vendor. Workflows that send tasks out stay unpicked.
+  Launch texts therefore say "can run on your Mac", not "runs".

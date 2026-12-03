@@ -53,6 +53,10 @@ pub enum Count {
     AutoMeetingStoppedByUser,
     /// The Auto-Start switch on the card turned off.
     AutoMeetingTurnedOff,
+    /// One update check (a minute after start, then every 4 hours). With the
+    /// plain count of all checks on sokki.org, the average per reporting Mac
+    /// estimates how many apps run each day (docs/launch-cockpit.md).
+    UpdateCheck,
 }
 
 impl Count {
@@ -74,6 +78,7 @@ impl Count {
             Count::AutoMeetingStarted => "auto_meeting_started",
             Count::AutoMeetingStoppedByUser => "auto_meeting_stopped_by_user",
             Count::AutoMeetingTurnedOff => "auto_meeting_turned_off",
+            Count::UpdateCheck => "update_check",
         }
     }
 }

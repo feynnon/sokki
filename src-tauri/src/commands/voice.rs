@@ -11,17 +11,18 @@ pub fn voice_data_stats(app: AppHandle) -> Result<VoiceDataStats, String> {
     voice_data::stats(&app).map_err(|e| format!("{e:#}"))
 }
 
-/// Sets "Help improve Sokki", "Share all my recordings" and "Ask me when
-/// there's a buyer".
+/// The user's own switch for one choice on "Your data" ("Help improve
+/// Sokki", "Share all my recordings", "Ask me when there's a buyer"). There
+/// is no command that sets all three: only the switch the user touched
+/// changes.
 #[tauri::command]
 #[specta::specta]
-pub fn voice_data_set_choices(
+pub fn voice_data_set_choice(
     app: AppHandle,
-    improve: bool,
-    support: bool,
-    buyers: bool,
+    choice: voice_data::Choice,
+    on: bool,
 ) -> Result<(), String> {
-    voice_data::set_choices(&app, improve, support, buyers).map_err(|e| format!("{e:#}"))
+    voice_data::set_choice(&app, choice, on).map_err(|e| format!("{e:#}"))
 }
 
 /// A setup screen was shown: counted on this Mac for "Help improve Sokki"

@@ -61,11 +61,11 @@ export const SharingGroup: React.FC = () => {
             buyers: stats.buyers,
             support: stats.support,
           }}
-          onChange={(v) =>
-            void commands
-              .voiceDataSetChoices(v.improve, v.support, v.buyers)
-              .then(() => load())
-          }
+          onChange={(key, on) => {
+            // Shown at once; saved in the background.
+            setStats((s) => (s ? { ...s, [key]: on } : s));
+            void commands.voiceDataSetChoice(key, on).then(() => load());
+          }}
           variant="switch"
         />
         {(shared || people) && (

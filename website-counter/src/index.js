@@ -1,11 +1,10 @@
-// sokki.org's visitor count. This Worker sits in front of the website
-// (GitHub Pages) and counts each page as it is delivered, so visitors' browsers
-// run no tracking script and get no cookie. Each count goes to PostHog (EU).
+// sokki.org's page count. This Worker sits in front of the website (GitHub
+// Pages) and counts each page as it is delivered, so visitors' browsers run
+// no tracking script and get no cookie. Each count goes to PostHog (EU).
 //
-// Sent per page view: the page, the site that linked here, the link's tag
-// (?s=note, utm_*), country, browser, OS, device type, and a visitor number
-// that changes every day. The IP address only goes into that number (with a
-// random salt that is thrown away after two days); it is never stored or sent.
+// Sent per page view: the page, the referring site's domain and the link's
+// tag (?s=note, utm_*), under one fixed id. Nothing about the visitor: no IP
+// address, no number made from it, no country, browser or device.
 //
 //   sokki.org/download  counts a click, then redirects to the latest release
 //   sokki.org/github    counts a click, then redirects to the repository
@@ -15,6 +14,16 @@
 //                       a paid Paddle checkout in, a supporter code out (supporter.js)
 //   POST sokki.org/api/supporter/perks
 //                       GitHub name / credits name for the higher tiers
+//   sokki.org/update/latest.json
+//                       the app's update feed: passes GitHub's latest.json on
+//                       and adds one to a plain count of checks (nothing from
+//                       the request is kept). On any failure the app falls back
+//                       to GitHub (second endpoint in tauri.conf.json).
+//   sokki.org/dl?u=<url>
+//                       a model download from the app: counts the file's
+//                       name (nothing about who asked), then redirects to the file on Hugging Face or
+//                       blob.handy.computer (403 for any other host, so the
+//                       app downloads it directly)
 //   every hour          counts new zip downloads from GitHub's release numbers
 //                       (the Terminal install downloads the zip too)
 
@@ -23,6 +32,13 @@ import { CLAIM_PATH, PERKS_PATH, claim, perks } from "./supporter.js";
 const RELEASES = "https://github.com/feynnon/sokki/releases/latest";
 const REPO = "https://github.com/feynnon/sokki";
 const RELEASES_API = "https://api.github.com/repos/feynnon/sokki/releases?per_page=100";
+const FEED_PATH = "/update/latest.json";
+const FEED_UPSTREAM = "https://github.com/feynnon/sokki/releases/latest/download/latest.json";
+// Only Sokki's own updater counts as an app (tauri-plugin-updater/<version>).
+const UPDATER = /^tauri-plugin-updater\//;
+const DL_PATH = "/dl";
+// Where model files live; sokki.org/dl redirects only there.
+const MODEL_HOSTS = ["https://huggingface.co/", "https://blob.handy.computer/"];
 const GITHUB_SPONSORS = "https://github.com/sponsors/feynnon";
 const LINKS = {
   "/download": [RELEASES, "download_click"],
@@ -43,6 +59,8 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === CLAIM_PATH) return claim(req, env);
     if (url.pathname === PERKS_PATH) return perks(req, env);
+    if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
+    if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
     const link = LINKS[url.pathname.replace(/\/$/, "")];
     if (link) {
       const [to, event] = link;
@@ -81,6 +99,69 @@ export async function page(req) {
   return fetch(req);
 }
 
+/**
+ * The update feed. A non-2xx answer makes the app try GitHub directly, so
+ * nothing here can stop an update; counting runs after the answer.
+ */
+async function feed(req, env, ctx, url) {
+  let res;
+  try {
+    res = await fetch(FEED_UPSTREAM, { cf: { cacheTtl: 120, cacheEverything: true } });
+  } catch (e) {
+    console.log("feed failed", String(e));
+    return new Response("feed unavailable", { status: 502 });
+  }
+  if (!res.ok) {
+    res.body?.cancel();
+    return new Response("feed unavailable", { status: 502 });
+  }
+  const body = await res.text();
+  // A plain counter: one event per check, with no visitor number, version,
+  // country or anything else from the request (§ 25 TDDDG; see
+  // docs/research/update-count-legal-2026-12.md).
+  if (req.method === "GET" && UPDATER.test(req.headers.get("user-agent") || "")) {
+    ctx.waitUntil(tally(env, "app_check").catch(() => {}));
+  }
+  return new Response(body, {
+    headers: { "content-type": "application/json", "cache-control": "no-store" },
+  });
+}
+
+/**
+ * A model download: count the file, then redirect. A resumed download asks
+ * again (with Range), so one download can count more than once.
+ */
+function modelDownload(req, env, ctx, url) {
+  const to = url.searchParams.get("u") || "";
+  if (!MODEL_HOSTS.some((h) => to.startsWith(h)) || to.length > 600) {
+    return new Response("not a model file", { status: 403 });
+  }
+  if (req.method === "GET") {
+    // The file the app asked for, and nothing about who asked.
+    const path = new URL(to).pathname;
+    const file = path.split("/").pop().slice(0, 120);
+    const repo = to.startsWith("https://huggingface.co/") ? path.split("/").slice(1, 3).join("/") : "";
+    ctx.waitUntil(tally(env, "model_download", { file, repo }).catch(() => {}));
+  }
+  return Response.redirect(to, 302);
+}
+
+/**
+ * A plain count of one of the app's own requests: the event and what the
+ * request itself asked for, under a fixed id. No IP address, no number made
+ * from it, no device data (§ 25 TDDDG, DSK OH Digitale Dienste Rz. 88).
+ */
+async function tally(env, event, props = {}) {
+  await send(env, [
+    {
+      event,
+      distinct_id: "sokki-app",
+      properties: { ...props, $process_person_profile: false, $geoip_disable: true, $lib: "sokki-website-counter" },
+      timestamp: new Date().toISOString(),
+    },
+  ]);
+}
+
 /** Counting runs after the answer and can never break the page. */
 function countLater(ctx, req, env, url, event) {
   try {
@@ -98,16 +179,15 @@ function isPerson(req) {
   return !BOT.test(req.headers.get("user-agent") || "");
 }
 
+/**
+ * A plain count of one page view or link click: the page, the referring
+ * site's domain and the link's tag, under a fixed id. No IP address, no
+ * number made from it or from the browser, no country, no device data
+ * (§ 25 TDDDG, DSK OH Digitale Dienste Rz. 88; EDPB 2/2023 para. 55;
+ * docs/research/update-count-legal-2026-12.md).
+ */
 async function count(req, env, url, event) {
   try {
-    const ua = req.headers.get("user-agent") || "";
-    const ip = req.headers.get("cf-connecting-ip") || "";
-    const day = new Date().toISOString().slice(0, 10);
-    const salt = await dailySalt(env, day);
-    const hash = new Uint8Array(
-      await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${salt}|${ip}|${ua}|${url.host}`)),
-    );
-    const visitor = hex(hash.slice(0, 16));
     const tags = {};
     const clean = new URLSearchParams();
     for (const key of TAGS) {
@@ -118,86 +198,25 @@ async function count(req, env, url, event) {
       }
     }
     const query = clean.toString();
-    const referrer = req.headers.get("referer") || "";
     let referringDomain = "$direct";
     try {
+      const referrer = req.headers.get("referer");
       if (referrer) referringDomain = new URL(referrer).hostname;
     } catch {}
     const properties = {
       $current_url: `https://${url.host}${url.pathname}${query ? "?" + query : ""}`,
       $host: url.host,
       $pathname: url.pathname,
-      $referrer: referrer || "$direct",
       $referring_domain: referringDomain,
       $geoip_disable: true,
-      $geoip_country_code: req.cf?.country || null,
-      $session_id: sessionId(day, hash),
       $process_person_profile: false,
       $lib: "sokki-website-counter",
-      ...device(ua),
       ...tags,
     };
-    await send(env, [{ event, distinct_id: visitor, properties, timestamp: new Date().toISOString() }]);
+    await send(env, [{ event, distinct_id: "sokki-website", properties, timestamp: new Date().toISOString() }]);
   } catch (e) {
     console.log("count failed", String(e));
   }
-}
-
-let saltCache = { day: "", salt: "" };
-
-/** A random salt per day, shared by all Worker copies via KV, gone after two days. */
-async function dailySalt(env, day) {
-  if (saltCache.day === day) return saltCache.salt;
-  let salt = await env.SALTS.get(day);
-  if (!salt) {
-    salt = hex(crypto.getRandomValues(new Uint8Array(32)));
-    await env.SALTS.put(day, salt, { expirationTtl: 2 * 24 * 3600 });
-  }
-  saltCache = { day, salt };
-  return salt;
-}
-
-/** One session per visitor and day: a UUIDv7 stamped with the day's start. */
-function sessionId(day, hash) {
-  const b = new Uint8Array(16);
-  let ms = Date.parse(day + "T00:00:00Z");
-  for (let i = 5; i >= 0; i--) {
-    b[i] = ms % 256;
-    ms = Math.floor(ms / 256);
-  }
-  b.set(hash.slice(16, 26), 6);
-  b[6] = 0x70 | (b[6] & 0x0f);
-  b[8] = 0x80 | (b[8] & 0x3f);
-  const h = hex(b);
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
-}
-
-/** Browser, OS and device type from the user agent; the user agent itself is not sent. */
-function device(ua) {
-  const browser = /Edg\//.test(ua)
-    ? "Microsoft Edge"
-    : /OPR\/|Opera/.test(ua)
-      ? "Opera"
-      : /Firefox\//.test(ua)
-        ? "Firefox"
-        : /Chrome\/|CriOS/.test(ua)
-          ? "Chrome"
-          : /Safari\//.test(ua)
-            ? "Safari"
-            : "Other";
-  const os = /iPhone|iPad|iPod/.test(ua)
-    ? "iOS"
-    : /Android/.test(ua)
-      ? "Android"
-      : /Mac OS X|Macintosh/.test(ua)
-        ? "Mac OS X"
-        : /Windows/.test(ua)
-          ? "Windows"
-          : /Linux|CrOS/.test(ua)
-            ? "Linux"
-            : "Other";
-  const type = /iPad|Tablet/.test(ua) ? "Tablet" : /Mobi|iPhone|Android/.test(ua) ? "Mobile" : "Desktop";
-  return { $browser: browser, $os: os, $device_type: type };
 }
 
 /** New zip downloads since the last hour, from GitHub's release numbers. */
@@ -236,8 +255,4 @@ async function send(env, batch) {
     body: JSON.stringify({ api_key: env.POSTHOG_KEY, batch }),
   });
   if (!res.ok) console.log("posthog", res.status, await res.text());
-}
-
-function hex(bytes) {
-  return [...bytes].map((x) => x.toString(16).padStart(2, "0")).join("");
 }

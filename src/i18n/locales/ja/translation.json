@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "もうメモのない会議はありません",
-      "sub": "各会議の1分前に、右上にこの行が表示されます。ワンクリックで参加して録音。",
+      "sub": "各会議の3分前に、右上にこの行が表示されます。ワンクリックで参加して録音。",
       "sampleTitle": "週次計画",
       "connectGoogle": "Google カレンダーを接続",
       "mac": "Mac のカレンダー",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} 分",
       "autoMinutes_other": "{{count}} 分",
       "reminders": "会議の前に知らせる",
-      "remindersDescription": "リンクか他の参加者があるカレンダーの会議の1分前に:ワンクリックで参加して録音。録音しないならリマインダーを閉じます。",
+      "remindersDescription": "リンクか他の参加者があるカレンダーの会議の3分前に:ワンクリックで参加して録音。録音しないならリマインダーを閉じます。",
       "remindersNoAccess": "Sokki はまだ Mac のカレンダーを読めません。",
       "remindersAllow": "カレンダーを許可",
       "remindersDenied": "システム設定で Sokki のカレンダーアクセスがオフです。",

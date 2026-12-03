@@ -833,6 +833,35 @@ async function visit(url, env) {
   return new Response(null, { status: 204, headers: cors });
 }
 
+// The app reads /total a minute after start and every 6 hours (ureq is its
+// HTTP client; the website's own reads come from browsers and aren't counted).
+const APP_AGENT = /^ureq\//;
+
+/**
+ * A plain count of the app's /total reads: one "app_ping" per read under a
+ * fixed id. Nothing from the request is kept: no IP address, no number made
+ * from it, no country (§ 25 TDDDG, DSK OH Digitale Dienste Rz. 88; see
+ * docs/research/update-count-legal-2026-12.md).
+ */
+export async function ping(env, now = new Date()) {
+  const res = await fetch(`${env.POSTHOG_HOST}/batch/`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      api_key: env.POSTHOG_KEY,
+      batch: [
+        {
+          event: "app_ping",
+          distinct_id: "sokki-app",
+          timestamp: now.toISOString(),
+          properties: { $lib: "sokki-counter", $process_person_profile: false, $geoip_disable: true },
+        },
+      ],
+    }),
+  });
+  if (!res.ok) console.log("posthog", res.status, await res.text());
+}
+
 const ROUTES = {
   "/report": report,
   "/usage": usage,
@@ -855,7 +884,12 @@ export default {
   async fetch(req, env, ctx) {
     const { pathname } = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
-    if (req.method === "GET" && pathname === "/total") return total(env);
+    if (req.method === "GET" && pathname === "/total") {
+      if (env.POSTHOG_KEY && APP_AGENT.test(req.headers.get("user-agent") || "")) {
+        ctx.waitUntil(ping(env).catch((e) => console.log("ping", String(e))));
+      }
+      return total(env);
+    }
     // Per IP address, counted in memory by Cloudflare and never stored.
     const ip = req.headers.get("CF-Connecting-IP") || "unknown";
     if (req.method === "GET" && pathname === "/visit") {

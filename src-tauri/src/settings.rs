@@ -868,7 +868,7 @@ pub struct MeetingSettings {
     /// listening in (Robin: "Conversation keeps going for more than 2 mins
     /// (else drop)").
     pub auto_start_min_talk_s: u32,
-    /// One minute before a calendar event with a call link or other people:
+    /// Three minutes before a calendar event with a call link or other people:
     /// a row with "join" (records and opens the call) or "record"
     /// (`meeting/reminder.rs`). On by default, but it only works with the
     /// calendar access the person gave (for mail, or with this switch); it

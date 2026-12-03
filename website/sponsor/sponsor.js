@@ -1,10 +1,13 @@
 // sokki.org/sponsor/: buy a supporter licence through Paddle's overlay
 // checkout, then fetch the supporter code from the Worker
 // (website-counter/src/supporter.js). Config lives in <body data-…>.
+// Paddle's script loads only when someone clicks a tier: loaded with the
+// page, it set a paddle.com cookie (__cf_bm) before anyone chose to buy
+// (checked 3.12.2026), and sokki.org stores nothing without a reason.
 (() => {
   const body = document.body;
   const token = body.dataset.paddleToken || "";
-  if (!token || !window.Paddle) return;
+  if (!token) return;
   let prices = {};
   try {
     prices = JSON.parse(body.dataset.paddlePrices || "{}");
@@ -64,16 +67,32 @@
     say(`Paddle is still processing the payment. Try again in a minute below, with this order ID: ${txn}`);
   }
 
-  if (token.startsWith("test_")) Paddle.Environment.set("sandbox");
-  Paddle.Initialize({
-    token,
-    eventCallback(e) {
-      if (e.name === "checkout.completed" && e.data && e.data.transaction_id) {
-        Paddle.Checkout.close();
-        fetchCode(e.data.transaction_id);
-      }
-    },
-  });
+  let paddle = null;
+  function loadPaddle() {
+    paddle ||= new Promise((ok, fail) => {
+      const s = document.createElement("script");
+      s.src = "https://cdn.paddle.com/paddle/v2/paddle.js";
+      s.onload = () => {
+        if (token.startsWith("test_")) Paddle.Environment.set("sandbox");
+        Paddle.Initialize({
+          token,
+          eventCallback(e) {
+            if (e.name === "checkout.completed" && e.data && e.data.transaction_id) {
+              Paddle.Checkout.close();
+              fetchCode(e.data.transaction_id);
+            }
+          },
+        });
+        ok();
+      };
+      s.onerror = () => {
+        paddle = null;
+        fail(new Error("paddle.js didn't load"));
+      };
+      document.head.append(s);
+    });
+    return paddle;
+  }
 
   document.querySelectorAll("[data-tier]").forEach((b) => {
     const priceId = prices[b.dataset.tier];
@@ -81,12 +100,21 @@
       b.disabled = true;
       return;
     }
-    b.addEventListener("click", () =>
-      Paddle.Checkout.open({
-        items: [{ priceId, quantity: 1 }],
-        settings: { displayMode: "overlay", theme: "dark", locale: navigator.language.slice(0, 2) },
-      }),
-    );
+    b.addEventListener("click", async () => {
+      b.setAttribute("aria-busy", "true");
+      try {
+        await loadPaddle();
+        Paddle.Checkout.open({
+          items: [{ priceId, quantity: 1 }],
+          settings: { displayMode: "overlay", theme: "dark", locale: navigator.language.slice(0, 2) },
+        });
+      } catch {
+        done.hidden = false;
+        say("Paddle's checkout didn't load. Check your connection and try again.");
+      } finally {
+        b.removeAttribute("aria-busy");
+      }
+    });
   });
 
   row.querySelector(".copy").addEventListener("click", async (e) => {

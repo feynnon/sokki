@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Už nikdy schůzka bez poznámek",
-      "sub": "Minutu před každou schůzkou se vpravo nahoře ukáže tento řádek. Jedno kliknutí: připojit se a nahrávat.",
+      "sub": "Tři minuty před každou schůzkou se vpravo nahoře ukáže tento řádek. Jedno kliknutí: připojit se a nahrávat.",
       "sampleTitle": "Týdenní plánování",
       "connectGoogle": "Připojit Kalendář Google",
       "mac": "Kalendář Macu",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Připomínat před schůzkami",
-      "remindersDescription": "Minutu před každou schůzkou v kalendáři s odkazem nebo dalšími lidmi: připojte se a nahrávejte jedním kliknutím. Zavřete připomínku, pokud nechcete.",
+      "remindersDescription": "Tři minuty před každou schůzkou v kalendáři s odkazem nebo dalšími lidmi: připojte se a nahrávejte jedním kliknutím. Zavřete připomínku, pokud nechcete.",
       "remindersNoAccess": "Sokki zatím nemůže číst kalendář Macu.",
       "remindersAllow": "Povolit kalendář",
       "remindersDenied": "Přístup ke kalendáři je pro Sokki vypnutý v Nastavení systému.",

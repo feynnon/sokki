@@ -1130,9 +1130,15 @@ async answerMessage(id: number, answer: string) : Promise<Result<null, string>> 
 async usageSetupStep(step: string) : Promise<void> {
     await TAURI_INVOKE("usage_setup_step", { step });
 },
-async voiceDataSetChoices(improve: boolean, support: boolean, buyers: boolean) : Promise<Result<null, string>> {
+/**
+ * The user's own switch for one choice on "Your data" ("Help improve
+ * Sokki", "Share all my recordings", "Ask me when there's a buyer"). There
+ * is no command that sets all three: only the switch the user touched
+ * changes.
+ */
+async voiceDataSetChoice(choice: Choice, on: boolean) : Promise<Result<null, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("voice_data_set_choices", { improve, support, buyers }) };
+    return { status: "ok", data: await TAURI_INVOKE("voice_data_set_choice", { choice, on }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -4373,6 +4379,22 @@ ticket: string;
  * The ticket as a QR code (SVG markup).
  */
 qr_svg: string; code: string; phones: PairedPhone[] }
+/**
+ * One of the three choices on the "Your data" page.
+ */
+export type Choice = 
+/**
+ * "Help improve Sokki".
+ */
+"improve" | 
+/**
+ * "Share all my recordings".
+ */
+"support" | 
+/**
+ * "Ask me when there's a buyer".
+ */
+"buyers"
 /**
  * What the "Your data" page shows.
  */

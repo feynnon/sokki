@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Plus jamais de réunion sans notes",
-      "sub": "Une minute avant chaque réunion, cette ligne s'affiche en haut à droite. Un clic : rejoindre et enregistrer.",
+      "sub": "Trois minutes avant chaque réunion, cette ligne s'affiche en haut à droite. Un clic : rejoindre et enregistrer.",
       "sampleTitle": "Planning de la semaine",
       "connectGoogle": "Connecter Google Agenda",
       "mac": "Calendrier du Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Me rappeler avant les réunions",
-      "remindersDescription": "Une minute avant chaque réunion du calendrier avec un lien ou d'autres personnes : rejoindre et enregistrer en un clic. Fermez le rappel pour l'ignorer.",
+      "remindersDescription": "Trois minutes avant chaque réunion du calendrier avec un lien ou d'autres personnes : rejoindre et enregistrer en un clic. Fermez le rappel pour l'ignorer.",
       "remindersNoAccess": "Sokki ne peut pas encore lire le calendrier du Mac.",
       "remindersAllow": "Autoriser le calendrier",
       "remindersDenied": "L'accès au calendrier est désactivé pour Sokki dans Réglages Système.",

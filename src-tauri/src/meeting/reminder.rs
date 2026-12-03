@@ -1,4 +1,4 @@
-//! The reminder one minute before a calendar meeting (design 1N, Robin
+//! The reminder three minutes before a calendar meeting (design 1N, Robin
 //! 2026-11-29): a compact row per meeting, top right, with the Sokki mark,
 //! time and title, a gear, and one button. With a call link the button names
 //! the service ("Zoom", "Meet", "Teams"); one click starts the recording and

@@ -77,3 +77,37 @@ Then, by an agent, in Robin's logged-in Chrome:
 8. Optional: a fine-grained GitHub token with Administration write on
    `feynnon/sokki-supporters` only, as Worker secret `GITHUB_INVITE_TOKEN`.
    Without it, run `scripts/perks.sh` and invite by hand.
+
+## Test purchase (first real one, then refund)
+
+Goal: buy, get the code into Sokki, refund; under 2 minutes, no help needed.
+Run it in the sandbox first (Paddle's test card), then once live with a real
+card. Who: an agent prepares and watches, the buyer pays.
+
+| Step | What happens | Check |
+|---|---|---|
+| 1. Open `sokki.org/sponsor/`, click "Choose €15" | Paddle's overlay opens in the page's language | PayPal, Apple Pay (Safari), Google Pay (Chrome), card all listed |
+| 2. Pay | Paddle takes mail address and payment, VAT included | No account asked for |
+| 3. Back on the page | "Thank you!" panel, "Getting your supporter code…", then the code | Code within ~10 s (page retries while Paddle processes) |
+| 4. Receipt mail from Paddle | Receipt with the order ID (`txn_…`) | Arrives at the buyer's address |
+| 5. In Sokki: Notes › Sokki line › Enter code, paste | "Thanks for your support." The Sokki line switch appears | `meetings.supporter_code` set; no milestone ask afterwards |
+| 6. "Lost your code?" with the order ID | Same code comes back | Works from another browser too |
+| 7. Community/Patron: GitHub name (+ credits name) | "Got it" or "Done, GitHub sends the invite" | `website-counter/scripts/perks.sh` lists it |
+| 8. Refund | In Paddle: Transactions › the order › Refund (full) | Buyer gets refund mail; money back per payment method |
+
+Timing: steps 1–5 are the "under 2 minutes" part; measure them with a stopwatch.
+
+Known limits (by design, no fix planned unless a real case needs one):
+- **Refund doesn't revoke the code.** Codes are checked offline, without
+  accounts. Someone who refunds keeps a working code. Revoking would need an
+  online check, which Sokki avoids.
+- **The code isn't in Paddle's mail.** It shows on the page and comes back
+  with the order ID from the receipt. Mailing it ourselves would need a mail
+  sender in the Worker; Paddle's receipt can't carry it.
+
+### Fallback if Paddle isn't live in time
+
+Branch `t3/sokki-sponsor-opens-soon` (not in `meetings`): the page shows the
+three tiers with prices and disabled "Opens soon" buttons (or "Opens on <day>"
+via `<body data-opens>`), plus "Supporting opens soon" with the GitHub star
+button. Merge it only with Robin's OK (merging publishes the website).

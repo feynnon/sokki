@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Artık notsuz toplantı yok",
-      "sub": "Her toplantıdan bir dakika önce sağ üstte bu satır çıkar. Tek tık: katıl ve kaydet.",
+      "sub": "Her toplantıdan üç dakika önce sağ üstte bu satır çıkar. Tek tık: katıl ve kaydet.",
       "sampleTitle": "Haftalık planlama",
       "connectGoogle": "Google Takvim'i bağla",
       "mac": "Mac takvimi",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} dk",
       "autoMinutes_other": "{{count}} dk",
       "reminders": "Toplantılardan önce hatırlat",
-      "remindersDescription": "Bağlantılı ya da başka kişilerin olduğu her takvim toplantısından bir dakika önce: tek tıkla katıl ve kaydet. Atlamak için hatırlatıcıyı kapat.",
+      "remindersDescription": "Bağlantılı ya da başka kişilerin olduğu her takvim toplantısından üç dakika önce: tek tıkla katıl ve kaydet. Atlamak için hatırlatıcıyı kapat.",
       "remindersNoAccess": "Sokki henüz Mac takvimini okuyamıyor.",
       "remindersAllow": "Takvime izin ver",
       "remindersDenied": "Sistem Ayarları'nda Sokki için takvim erişimi kapalı.",

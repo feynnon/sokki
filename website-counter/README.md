@@ -1,4 +1,4 @@
-# sokki.org visitor count
+# sokki.org page count
 
 A Cloudflare Worker in front of sokki.org (GitHub Pages). It counts each page
 as it is delivered and sends the count to PostHog EU (project 367071, org
@@ -10,15 +10,32 @@ no consent banner.
 - **`download_click`, `github_click`**: `sokki.org/download` and
   `sokki.org/github` count a click, then redirect to the latest release or the
   repository. The website links there.
+- **`app_check`**: the app's update feed is `sokki.org/update/latest.json`
+  (first endpoint in `src-tauri/tauri.conf.json`, GitHub second; no query
+  parameters). The Worker passes GitHub's `latest.json` on and, for the user
+  agent `tauri-plugin-updater/…`, sends one event under the fixed id
+  `sokki-app` with nothing from the request: a plain count of checks per day
+  (DSK OH Digitale Dienste Rz. 88; `docs/research/update-count-legal-2026-12.md`).
+  Apps check a minute after start and every 4 hours. When GitHub fails, the
+  feed answers 502 and the app asks GitHub itself.
+- **`model_download`**: `sokki.org/dl?u=<url>` counts the file name (and the
+  Hugging Face repo) under the fixed id `sokki-app`, nothing about who asked,
+  and redirects to the file on huggingface.co or
+  blob.handy.computer; any other host gets a 403, so it is no open redirect.
+  The app (`sokki_engine::download_link`) sends language models and URL/mirror
+  speech models this way and downloads directly when it fails. Speech models
+  fetched with hf-hub (most catalog models) don't pass here.
 - **`zip_downloads`**: every hour, new zip downloads from GitHub's release
   numbers. The Terminal install (`install.sh`) downloads the zip too.
 
-Each event has the page, the referring site, the link's tag (`?s=`, `utm_*`,
-`ref`), country (from Cloudflare), browser, OS, device type, and a visitor
-number: a SHA-256 of a random daily salt, the IP address, the user agent and
-the host. Salts live in KV for two days, then expire, so visitor numbers can't
-be linked across days. No IP address or user agent is stored or sent.
-`$session_id` is one UUIDv7 per visitor and day.
+Since 3.12.2026 every event is a plain count under a fixed id (`sokki-website`
+for pages and links, `sokki-app` for the app's requests). Page views and clicks
+carry the page, the referring site's domain and the link's tag (`?s=`,
+`utm_*`, `ref`); nothing about the visitor (no IP address, no number made from
+it or from the browser, no country or device). Why: § 25 TDDDG, see
+`docs/research/update-count-legal-2026-12.md`. Before that, events had a daily
+visitor number from IP and user agent; charts over "unique visitors" stop
+there. The `SALTS` KV namespace now only holds the zip download total and supporter perks.
 
 Known: scanners that pretend to be a browser still count. When Cloudflare
 issued sokki.org's certificate (24.11.2026, 21:07 UTC), certificate-log

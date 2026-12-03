@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Nunca mais uma reunião sem notas",
-      "sub": "Um minuto antes de cada reunião, esta linha aparece no canto superior direito. Um clique: entrar e gravar.",
+      "sub": "Três minutos antes de cada reunião, esta linha aparece no canto superior direito. Um clique: entrar e gravar.",
       "sampleTitle": "Planejamento semanal",
       "connectGoogle": "Conectar Google Agenda",
       "mac": "Calendário do Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Lembrar antes das reuniões",
-      "remindersDescription": "Um minuto antes de cada reunião do calendário com link ou outras pessoas: entre e grave com um clique. Feche o lembrete para ignorá-lo.",
+      "remindersDescription": "Três minutos antes de cada reunião do calendário com link ou outras pessoas: entre e grave com um clique. Feche o lembrete para ignorá-lo.",
       "remindersNoAccess": "O Sokki ainda não pode ler o calendário do Mac.",
       "remindersAllow": "Permitir calendário",
       "remindersDenied": "O acesso ao calendário está desativado para o Sokki nos Ajustes do Sistema.",

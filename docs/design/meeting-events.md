@@ -21,7 +21,7 @@ Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 | Event | Surface | Stays | Source |
 |---|---|---|---|
 | A call app takes the microphone ("Call in Zoom") | **Meeting row** top right (`meeting/prompt.rs`, `Kind::Started`) | 45 s (bar), then counts as "Nicht jetzt" | Shipped 0.2.30 as a card; a row since D1 (30.11.). Sokki's mark and name since 0.2.35 (Robin 27.11.: "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!") |
-| A calendar meeting starts in a minute | **Meeting row** top right (`meeting/reminder.rs`) | From 60 s before the start until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
+| A calendar meeting starts in three minutes | **Meeting row** top right (`meeting/reminder.rs`) | From 180 s before the start (`LEAD_S`; 60 s until Robin 03.12.2026: "lass es uns auf 3 min setzen per default") until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
 | The call ended while Sokki records ("Call beendet") | **Meeting row** top right (`Kind::Ended`), "Beenden" and "Weiter aufnehmen" | 4 s (bar), then stops | Robin's pick 30.11., canvas Call-Ende-1 (`docs/research/call-prompt-and-call-end-2026-11.md`) |
 | A meeting started by itself (Auto-Start) | **Meeting row** top right (`Kind::AutoStarted`) | 20 s (`auto::CARD_S`, bar) | Canvas M2.2, shipped |
 | A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass |

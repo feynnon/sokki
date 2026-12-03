@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Never a meeting without notes again",
-      "sub": "A minute before each meeting, this row shows at the top right. One click: join and record.",
+      "sub": "Three minutes before each meeting, this row shows at the top right. One click: join and record.",
       "sampleTitle": "Weekly planning",
       "connectGoogle": "Connect Google Calendar",
       "mac": "Mac calendar",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Remind me before meetings",
-      "remindersDescription": "A minute before each calendar meeting with a call link or other people: join and record with one click. Close the reminder to skip it.",
+      "remindersDescription": "Three minutes before each calendar meeting with a call link or other people: join and record with one click. Close the reminder to skip it.",
       "remindersNoAccess": "Sokki can't read your Mac's calendar yet.",
       "remindersAllow": "Allow calendar",
       "remindersDenied": "Calendar access is off for Sokki in System Settings.",

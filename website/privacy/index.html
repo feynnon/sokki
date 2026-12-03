@@ -50,13 +50,13 @@ Sokki</a>
 <p>Every request shows the server your IP address, as any connection does. Never sent: your name, your Mac’s name or serial number, your screen video.</p>
 
 <h3>Model downloads</h3>
-<p>When you pick a speech or language model, Sokki downloads it once from Hugging Face, or from Handy’s mirror (blob.handy.computer) if that fails. Then it runs offline.</p>
+<p>When you pick a speech or language model, Sokki downloads it once from Hugging Face, or from Handy’s mirror (blob.handy.computer) if that fails. Then it runs offline. Language models and some speech models are asked for through sokki.org, which adds one to a count per file (the file’s name only, nothing about who asked) and sends Sokki on to Hugging Face or the mirror. So we know which models, and so which features, people use.</p>
 
 <h3>Updates</h3>
-<p>A minute after start and every 4 hours, Sokki asks GitHub whether there is a new version. If there is, it downloads it, checks its signature and installs it after your first login of the day, when nothing is recording. Turn it off in Settings › Debug › Check for Updates.</p>
+<p>A minute after start and every 4 hours, Sokki asks sokki.org whether there is a new version (GitHub, if sokki.org doesn’t answer). The question carries nothing about you or your Mac. sokki.org adds one to a count of update checks per day and keeps nothing else from the request: no IP address, no number made from it, no version. If there is a new version, it downloads it, checks its signature and installs it after your first login of the day, when nothing is recording. Turn it off in Settings › Debug › Check for Updates.</p>
 
 <h3>Messages from Sokki</h3>
-<p>A minute after start and every 6 hours, Sokki downloads one small file from its counter (a Cloudflare Worker): how many people share, and a message from Sokki, if there is one. It sends nothing with it.</p>
+<p>A minute after start and every 6 hours, Sokki downloads one small file from its counter (a Cloudflare Worker): how many people share, and a message from Sokki, if there is one. It sends nothing with it. The counter adds one to a count of these requests per day and keeps nothing else from them.</p>
 
 <h3>Help improve Sokki</h3>
 <p>Off until you turn it on. Then, under a random ID, once a day:</p>
@@ -65,7 +65,7 @@ Sokki</a>
 <li>your Mac’s model, chip, cores, memory, disk size and free space, macOS version and region setting</li>
 <li>how many dictations and meetings you had, how long, in which language, how many speakers, which meeting app, which day</li>
 <li>warnings and errors from Sokki’s log, with quoted words and your home folder blanked</li>
-<li>which setup steps you reached and when, when you first dictated, updates</li>
+<li>which setup steps you reached and when, when you first dictated, updates and how often Sokki checked for them</li>
 <li>which features you use and how often (dictation, meetings, summaries, files), and switches and fixed choices in Settings, never what you typed into them</li>
 <li>crashes (where in Sokki’s code, no text), and how fast dictations and meetings are ready</li>
 </ul>
@@ -142,23 +142,23 @@ Sokki</a>
 <p>Android warns that a keyboard can collect what you type. The Sokki keyboard sends nothing.</p>
 
 <h2 class="title">This website</h2>
-<p>No cookies, no tracking script, no fonts from other servers. When sokki.org delivers a page, it counts it, and clicks on its download and GitHub links: the page, the site that linked here, the link’s tag (like <code>?s=note</code>, <code>ref</code> or <code>utm_</code> tags), your country, your browser type, and a visitor number that changes every day. Your IP address is used only to make that number and is never stored. PostHog keeps the counts in Frankfurt and processes them for us under a data processing agreement.</p>
+<p>No cookies, no tracking script, no fonts from other servers. When sokki.org delivers a page, it adds one to a count, and so do clicks on its download and GitHub links: the page, the domain of the site that linked here and the link’s tag (like <code>?s=note</code>, <code>ref</code> or <code>utm_</code> tags). Nothing about you: no IP address, no number made from it, no country, browser or device. PostHog keeps the counts in Frankfurt and processes them for us under a data processing agreement.</p>
 <p>It’s hosted on GitHub Pages; GitHub may log visitors’ IP addresses for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement">GitHub’s privacy statement</a>.</p>
 <p>Requests to sokki.org pass through Cloudflare, which may log IP addresses for security, hides email addresses from spam bots with a small script, and may ask your browser to report connection errors to it. See <a href="https://www.cloudflare.com/privacypolicy/">Cloudflare’s privacy policy</a>.</p>
-<p>Supporting Sokki on <a href="/sponsor/">sokki.org/sponsor/</a> opens Paddle’s checkout. Paddle sells the supporter licence as merchant of record: it takes your payment and mail address, sends the receipt and handles tax, under <a href="https://www.paddle.com/legal/privacy">Paddle’s privacy policy</a>. Sokki only gets the order ID from your browser to check with Paddle that it’s paid, then gives you a supporter code with no name, mail address or amount in it. If you enter a GitHub name for the supporters’ space or a name for the credits, it’s kept with the order ID until you ask us to delete it.</p>
+<p>Supporting Sokki on <a href="/sponsor/">sokki.org/sponsor/</a> opens Paddle’s checkout. Paddle’s script loads only when you click a supporter tier; from then on Paddle may set cookies for the checkout. Paddle sells the supporter licence as merchant of record: it takes your payment and mail address, sends the receipt and handles tax, under <a href="https://www.paddle.com/legal/privacy">Paddle’s privacy policy</a>. Sokki only gets the order ID from your browser to check with Paddle that it’s paid, then gives you a supporter code with no name, mail address or amount in it. If you enter a GitHub name for the supporters’ space or a name for the credits, it’s kept with the order ID until you ask us to delete it.</p>
 
 <h2 class="title">Who and why</h2>
 <p>Responsible: RD Holding UG (haftungsbeschränkt), Loristraße 12, 80335 München, <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</p>
 <ul>
 <li><strong>Your consent</strong> (Art. 6(1)(a) GDPR): Help improve Sokki, Share all my recordings, I’m interested, the phone link, cloud models and connected accounts. Turn the switch off or disconnect to withdraw it.</li>
-<li><strong>Our legitimate interest</strong> (Art. 6(1)(f) GDPR) in a working, safe, up-to-date app and website: model downloads, updates, messages from Sokki, and knowing how many people visit sokki.org and where they come from.</li>
+<li><strong>Our legitimate interest</strong> (Art. 6(1)(f) GDPR) in a working, safe, up-to-date app and website: model downloads, updates, messages from Sokki, plain counts of how often sokki.org’s pages are viewed and which sites link to them, and, from plain counts of the app’s update checks, counter requests and model downloads, roughly how many copies of Sokki run and which models they use.</li>
 </ul>
-<p>Who processes it: Cloudflare runs the counter and keeps shared data (R2 in the EU, Workers KV and D1) until you delete it; it counts writes per IP address in memory to stop abuse and stores none. GitHub hosts the website and the updates, Cloudflare passes on requests to it, PostHog keeps its visitor counts and the Help improve Sokki reports in Frankfurt. Hugging Face and Handy’s mirror host the models, n0 the phone link’s address service and relays. Cloudflare, GitHub, PostHog and Hugging Face are US companies.</p>
+<p>Who processes it: Cloudflare runs the counter and keeps shared data (R2 in the EU, Workers KV and D1) until you delete it; it counts writes per IP address in memory to stop abuse and stores none. GitHub hosts the website and the updates, Cloudflare passes on requests to it, PostHog keeps the counts and the Help improve Sokki reports in Frankfurt. Hugging Face and Handy’s mirror host the models, n0 the phone link’s address service and relays. Cloudflare, GitHub, PostHog and Hugging Face are US companies.</p>
 <p>Your rights: ask what is stored under your Mac’s random ID, have it corrected or deleted, restrict it, take it with you, object to it, and complain to a data protection authority, such as the Bayerisches Landesamt für Datenschutzaufsicht.</p>
 
 <h2 class="title">Questions</h2>
 <p><a href="mailto:hello@sokki.org">hello@sokki.org</a>. Details in the <a href="/impressum/">Impressum</a>.</p>
-<p>Last updated: 1 December 2026.</p>
+<p>Last updated: 3 December 2026.</p>
 </main>
 
 <footer class="footer">

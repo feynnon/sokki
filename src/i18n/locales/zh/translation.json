@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "从此每场会议都有笔记",
-      "sub": "每场会议前一分钟,右上角会出现这一行。点一下:加入并录音。",
+      "sub": "每场会议前三分钟,右上角会出现这一行。点一下:加入并录音。",
       "sampleTitle": "每周计划",
       "connectGoogle": "连接 Google 日历",
       "mac": "Mac 日历",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} 分钟",
       "autoMinutes_other": "{{count}} 分钟",
       "reminders": "会议前提醒我",
-      "remindersDescription": "每个带链接或有其他人参加的日历会议开始前一分钟:一键加入并录音。不想录音就关闭提醒。",
+      "remindersDescription": "每个带链接或有其他人参加的日历会议开始前三分钟:一键加入并录音。不想录音就关闭提醒。",
       "remindersNoAccess": "Sokki 还不能读取 Mac 的日历。",
       "remindersAllow": "允许访问日历",
       "remindersDenied": "系统设置中已关闭 Sokki 的日历访问。",

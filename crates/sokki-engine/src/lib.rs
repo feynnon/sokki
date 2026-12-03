@@ -23,6 +23,7 @@
 #[cfg(feature = "asr")]
 pub mod asr;
 pub mod cleanup;
+pub mod download_link;
 pub mod coach;
 pub mod embed;
 pub mod hooks;

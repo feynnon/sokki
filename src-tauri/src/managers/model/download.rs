@@ -276,17 +276,39 @@ impl ModelManager {
         let client = reqwest::Client::builder()
             .connect_timeout(HTTP_CONNECT_TIMEOUT)
             .build()?;
-        let mut request = client.get(url);
-        if resume_from > 0 {
-            request = request.header("Range", format!("bytes={}-", resume_from));
+        let send = |u: &str, limit: Duration| {
+            let mut request = client.get(u);
+            if resume_from > 0 {
+                request = request.header("Range", format!("bytes={}-", resume_from));
+            }
+            tokio::time::timeout(limit, request.send())
+        };
+        // Through sokki.org, which counts the download and redirects to the
+        // host; straight from the host when that fails or refuses
+        // (sokki_engine::download_link).
+        let mut first = None;
+        if let Some(via) = sokki_engine::download_link::via_sokki(url) {
+            let answer = tokio::select! {
+                r = send(&via, sokki_engine::download_link::VIA_TIMEOUT) => r,
+                _ = cancel_token.cancelled() => return Ok(HttpDownloadOutcome::Cancelled),
+            };
+            match answer {
+                Ok(Ok(r)) if !sokki_engine::download_link::fall_back(r.status().as_u16()) => {
+                    first = Some(r)
+                }
+                _ => info!("sokki.org link for {} failed; downloading directly", url),
+            }
         }
-        let response = tokio::select! {
-            r = tokio::time::timeout(DOWNLOAD_STALL_TIMEOUT, request.send()) => r
-                .map_err(|_| anyhow::anyhow!(
-                    "no response within {}s from {}",
-                    DOWNLOAD_STALL_TIMEOUT.as_secs(), url
-                ))??,
-            _ = cancel_token.cancelled() => return Ok(HttpDownloadOutcome::Cancelled),
+        let response = match first {
+            Some(r) => r,
+            None => tokio::select! {
+                r = send(url, DOWNLOAD_STALL_TIMEOUT) => r
+                    .map_err(|_| anyhow::anyhow!(
+                        "no response within {}s from {}",
+                        DOWNLOAD_STALL_TIMEOUT.as_secs(), url
+                    ))??,
+                _ = cancel_token.cancelled() => return Ok(HttpDownloadOutcome::Cancelled),
+            },
         };
 
         // 416 to our Range request means its start is at or past the object's

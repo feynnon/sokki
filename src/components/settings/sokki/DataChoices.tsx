@@ -74,7 +74,9 @@ const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
  * sheet's link ends a row's text. */
 export const DataChoices: React.FC<{
   value: DataChoiceValues;
-  onChange: (value: DataChoiceValues) => void;
+  /** One choice the user changed; only that one is saved, so no caller can
+   * overwrite a consent it didn't touch. */
+  onChange: (key: keyof DataChoiceValues, on: boolean) => void;
   variant: "checkbox" | "switch";
 }> = ({ value, onChange, variant }) => {
   const { t } = useTranslation();
@@ -86,8 +88,7 @@ export const DataChoices: React.FC<{
   ];
   const rows =
     variant === "switch" ? all : all.filter((r) => r.key !== "support");
-  const set = (key: keyof DataChoiceValues, on: boolean) =>
-    onChange({ ...value, [key]: on });
+  const set = (key: keyof DataChoiceValues, on: boolean) => onChange(key, on);
   const sheetLink = (key: keyof DataChoiceValues, to?: Sheet) =>
     to && (
       <button

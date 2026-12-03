@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "이제 메모 없는 회의는 없습니다",
-      "sub": "회의 1분 전마다 오른쪽 위에 이 줄이 나타납니다. 한 번 클릭: 참여하고 녹음.",
+      "sub": "회의 3분 전마다 오른쪽 위에 이 줄이 나타납니다. 한 번 클릭: 참여하고 녹음.",
       "sampleTitle": "주간 계획",
       "connectGoogle": "Google 캘린더 연결",
       "mac": "Mac 캘린더",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}}분",
       "autoMinutes_other": "{{count}}분",
       "reminders": "회의 전에 알림",
-      "remindersDescription": "링크나 다른 사람이 있는 캘린더 회의 1분 전: 한 번의 클릭으로 참가하고 녹음합니다. 건너뛰려면 알림을 닫으세요.",
+      "remindersDescription": "링크나 다른 사람이 있는 캘린더 회의 3분 전: 한 번의 클릭으로 참가하고 녹음합니다. 건너뛰려면 알림을 닫으세요.",
       "remindersNoAccess": "Sokki가 아직 Mac 캘린더를 읽을 수 없습니다.",
       "remindersAllow": "캘린더 허용",
       "remindersDenied": "시스템 설정에서 Sokki의 캘린더 접근이 꺼져 있습니다.",

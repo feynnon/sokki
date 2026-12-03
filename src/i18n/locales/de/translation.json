@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Nie wieder ein Meeting ohne Notizen",
-      "sub": "Eine Minute vor jedem Meeting erscheint oben rechts diese Zeile. Ein Klick: beitreten und aufnehmen.",
+      "sub": "Drei Minuten vor jedem Meeting erscheint oben rechts diese Zeile. Ein Klick: beitreten und aufnehmen.",
       "sampleTitle": "Wochenplanung",
       "connectGoogle": "Google Kalender verbinden",
       "mac": "Mac-Kalender",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} Min.",
       "autoMinutes_other": "{{count}} Min.",
       "reminders": "Vor Meetings erinnern",
-      "remindersDescription": "Eine Minute vor jedem Termin mit Call-Link oder anderen Leuten: beitreten und aufnehmen mit einem Klick. Wer nicht aufnehmen will, schließt die Erinnerung.",
+      "remindersDescription": "Drei Minuten vor jedem Termin mit Call-Link oder anderen Leuten: beitreten und aufnehmen mit einem Klick. Wer nicht aufnehmen will, schließt die Erinnerung.",
       "remindersNoAccess": "Sokki kann den Kalender des Mac noch nicht lesen.",
       "remindersAllow": "Kalender erlauben",
       "remindersDenied": "Der Kalender ist für Sokki in den Systemeinstellungen aus.",

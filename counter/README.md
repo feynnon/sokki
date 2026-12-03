@@ -26,6 +26,11 @@ A tiny Cloudflare Worker behind Sokki's **Your data** page:
   reports stay in D1 only. Tests: `node --test counter/test/counter.test.mjs`.
   Dashboard "Sokki app" in PostHog: `python3 counter/posthog-dashboard.py`
   (recreates it; key in `~/.config/posthog/personal.key`).
+- **App pings:** the app reads `GET /total` a minute after start and every 6
+  hours. A read with the app's user agent (`ureq/…`) sends one `app_ping` to
+  PostHog under the fixed id `sokki-app`, with nothing from the request (no
+  IP, no number made from it): a plain count per day, also from apps with
+  updates off. Browsers aren't counted. Tests: `node --test counter/test/ping.test.mjs`.
 - "I'm interested" on a buyer message sends the id, the message's id, the
   language and the matching hours (`POST /interest`).
 - With **Share all my recordings** on, an install uploads every recording of

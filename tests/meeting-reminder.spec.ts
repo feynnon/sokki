@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { open } from "./fake-app";
 
 /**
- * The reminder one minute before a calendar meeting (meeting/reminder.rs,
+ * The reminder three minutes before a calendar meeting (meeting/reminder.rs,
  * canvas 1N, Robin's pick 2026-11-29) and its switch in Settings › Meetings.
  * Headless, with the fake app from fake-app.ts; the meetings are made up.
  * Screenshots land in test-results/meeting-reminder/ (or $SHOT_DIR).
@@ -73,7 +73,7 @@ const fits = async (page: Page, n: number) => {
 };
 
 for (const lang of ["de", "en"] as const)
-  test(`one minute before: time, title, gear and the service's button (${lang})`, async ({
+  test(`three minutes before: time, title, gear and the service's button (${lang})`, async ({
     page,
   }) => {
     await openReminder(

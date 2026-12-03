@@ -76,6 +76,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 
 - **Live transcript vs. second transcription: answered 26 Nov 2026** (`live-vs-final-2026-11.md`). On 34 real dictations the two differ in 0.7–0.9 % of words, and two reference models side with the pasted (second) transcription more often. The second pass costs a median of 0.32 s. It stays.
   - **Reversed 3 Dec 2026** (`dictation-2s-2026-12.md`): on Robin's Mac in December the second run took 2.3–7.8 s for 2–3 minutes idle and up to 33 s when busy, against Robin's "two seconds max". A dictation now keeps the chunks decoded while it is recorded; the second run would buy 0.2–1.0 points of words.
+- **Editable prompts** (`workflow-prompts-2026-12.md`, 3 Dec 2026): what of "Get my tasks done" the person may change (the task part) and what Sokki keeps fixed (send nothing, the note is untrusted, the JSON format); one `sokki prompt` command for every prompt. Design open with Robin; built from 11 Dec.
 - **Phone:** dictation through the Mac (`phone-dictation-latency-2026-11.md`) is so far measured with the Mac playing the phone; the Pixel run over home Wi-Fi is still to do.
 
 ## How to add an entry

@@ -11,7 +11,9 @@
 //! Installing replaces the app's bundle and starts the new version. Nothing is
 //! installed while a dictation or meeting records, or a meeting is processed.
 //!
-//! The feed is a release's `latest.json`, written by `scripts/release.sh`.
+//! The feed is a release's `latest.json`, written by `scripts/release.sh`,
+//! asked through sokki.org/update/latest.json (which counts the check, see
+//! website-counter/README.md) and straight from GitHub if that fails.
 //! `SOKKI_UPDATE_ENDPOINT` replaces the feed URL, for testing.
 
 use std::path::PathBuf;
@@ -99,6 +101,7 @@ fn enabled(app: &AppHandle) -> bool {
 /// Returns whether an update is ready.
 async fn fetch(app: &AppHandle) -> anyhow::Result<bool> {
     let _one = fetching().lock().await;
+    crate::usage::count(app, crate::usage::Count::UpdateCheck);
     let mut builder = app.updater_builder();
     if let Ok(url) = std::env::var("SOKKI_UPDATE_ENDPOINT") {
         builder = builder.endpoints(vec![url.parse()?])?;

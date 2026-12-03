@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Nooit meer een meeting zonder notities",
-      "sub": "Een minuut voor elke meeting verschijnt deze regel rechtsboven. Eén klik: deelnemen en opnemen.",
+      "sub": "Drie minuten voor elke meeting verschijnt deze regel rechtsboven. Eén klik: deelnemen en opnemen.",
       "sampleTitle": "Weekplanning",
       "connectGoogle": "Google Agenda verbinden",
       "mac": "Agenda van de Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Herinner me voor vergaderingen",
-      "remindersDescription": "Een minuut voor elke agendavergadering met een link of andere mensen: deelnemen en opnemen met één klik. Sluit de herinnering om over te slaan.",
+      "remindersDescription": "Drie minuten voor elke agendavergadering met een link of andere mensen: deelnemen en opnemen met één klik. Sluit de herinnering om over te slaan.",
       "remindersNoAccess": "Sokki kan de agenda van de Mac nog niet lezen.",
       "remindersAllow": "Agenda toestaan",
       "remindersDenied": "Agendatoegang staat uit voor Sokki in Systeeminstellingen.",

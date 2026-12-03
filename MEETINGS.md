@@ -329,7 +329,7 @@ Language model:
   `gmail_status` has no Gmail row.
 - **Calendar in setup** (`screens/Calendar.tsx`; canvas "Einrichtung 4",
   Robin's pick 2026-11-30): with Meetings on a Mac, a step after
-  Permissions first draws the reminder a person gets a minute before each
+  Permissions first draws the reminder a person gets three minutes before each
   meeting, then offers Google Calendar (read only, `google_calendar_connect`)
   or the Mac's calendar. Connected, it names the account and the next
   meeting; after a failed Google sign-in the Mac calendar becomes the main
@@ -478,7 +478,7 @@ Goal (Robin): every speaker named in transcripts and summaries.
 
 ## Reminder before a calendar meeting
 
-One minute before a calendar event with a call link or other people, a
+Three minutes before a calendar event with a call link or other people, a
 compact row shows top right (`meeting/reminder.rs`, page
 `src/meeting-prompt/` with `kind=reminder`; Robin's pick 2026-11-29,
 canvas page "Sokki heute", boards

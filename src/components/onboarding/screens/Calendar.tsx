@@ -25,7 +25,7 @@ const at = (h: number, m: number) => new Date(2026, 0, 1, h, m);
 
 /**
  * Setup's calendar step (canvas "Einrichtung 4", Robin's pick 2026-11-30):
- * first the reminder a person gets a minute before each meeting, drawn on a
+ * first the reminder a person gets three minutes before each meeting, drawn on a
  * small screen, then the one button that makes it work: Google Calendar
  * read directly (`meeting/gcal_account.rs`), or the Mac's calendar. Only
  * with Meetings on macOS. "Later" skips; both are in Settings › Meetings too.

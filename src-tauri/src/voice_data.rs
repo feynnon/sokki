@@ -197,10 +197,21 @@ fn dir(app: &AppHandle) -> Result<PathBuf> {
 }
 
 fn read_config(dir: &Path) -> Config {
-    let mut c: Config = std::fs::read_to_string(dir.join(CONFIG))
-        .ok()
-        .and_then(|t| serde_json::from_str(&t).ok())
-        .unwrap_or_default();
+    let path = dir.join(CONFIG);
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return Config::default();
+    };
+    let mut c: Config = match serde_json::from_str(&text) {
+        Ok(c) => c,
+        Err(e) => {
+            // One field Sokki can't read (an older or newer shape of a stored
+            // message, a cut-off write) must not turn every choice off: the
+            // next write would save that. Keep each field that still reads.
+            log::warn!("Your data: config.json partly unreadable ({e}); keeping what reads");
+            let _ = std::fs::copy(&path, dir.join(format!("{CONFIG}.unreadable")));
+            salvage_config(&text)
+        }
+    };
     if c.opt_in {
         // Old "sell" or "donate": the counter knew this install. "Donate"
         // carries over as support (alias); "sell" has no successor.
@@ -208,6 +219,23 @@ fn read_config(dir: &Path) -> Config {
         c.opt_in = false;
     }
     c
+}
+
+/// Reads every field of `text` that still parses on its own; the rest gets
+/// its default.
+fn salvage_config(text: &str) -> Config {
+    let Ok(serde_json::Value::Object(map)) = serde_json::from_str::<serde_json::Value>(text) else {
+        return Config::default();
+    };
+    let mut out = serde_json::Map::new();
+    for (k, v) in map {
+        let mut one = serde_json::Map::new();
+        one.insert(k.clone(), v.clone());
+        if serde_json::from_value::<Config>(serde_json::Value::Object(one)).is_ok() {
+            out.insert(k, v);
+        }
+    }
+    serde_json::from_value(serde_json::Value::Object(out)).unwrap_or_default()
 }
 
 fn write_config(dir: &Path, c: &Config) -> Result<()> {
@@ -232,37 +260,84 @@ fn new_install_id() -> String {
     format!("{a:016x}{:016x}", h2.finish())
 }
 
-/// Sets the three choices. Turning the first two off takes this install out of the count;
-/// what was shared stays until [`forget`].
 /// Paused 2026-11-19: the paid-tasks tick. Its code stays so it can come
 /// back; while paused the app doesn't show it and takes back a tick sent
 /// before.
 const PAID_TASKS: bool = false;
 
-pub fn set_choices(app: &AppHandle, improve: bool, support: bool, buyers: bool) -> Result<()> {
+/// One of the three choices on the "Your data" page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, specta::Type)]
+#[serde(rename_all = "lowercase")]
+pub enum Choice {
+    /// "Help improve Sokki".
+    Improve,
+    /// "Share all my recordings".
+    Support,
+    /// "Ask me when there's a buyer".
+    Buyers,
+}
+
+/// Who changed a choice, for the log.
+#[derive(Debug, Clone, Copy)]
+pub enum ChangedBy {
+    /// The user's own switch on the "Your data" page.
+    User,
+    /// The user pressed "Delete what was shared".
+    UserForget,
+    /// Test mode (`SOKKI_TEST_FORGET`).
+    TestMode,
+}
+
+/// Logs a consent that changed, so a switch that goes off can be traced to
+/// who turned it off.
+fn log_consent(choice: Choice, from: bool, to: bool, by: ChangedBy) {
+    if from == to {
+        return;
+    }
+    let onoff = |b: bool| if b { "on" } else { "off" };
+    log::info!(
+        "Your data: consent changed: {choice:?} {} -> {}, by: {by:?}",
+        onoff(from),
+        onoff(to)
+    );
+}
+
+/// Turns one choice on or off. Only the user's own switch calls this, one
+/// choice at a time: nothing (setup, an update, a migration) may set the
+/// choices as a whole, which once turned "Share all my recordings" off
+/// after an update (2026-12-03). Turning the first two off takes this
+/// install out of the count; what was shared stays until [`forget`].
+pub fn set_choice(app: &AppHandle, choice: Choice, on: bool) -> Result<()> {
     let d = dir(app)?;
+    set_choice_in(&d, choice, on)?;
+    sync_in_background(app.clone(), true);
+    Ok(())
+}
+
+fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<()> {
     let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
-    let mut c = read_config(&d);
-    let improve_turned_on = improve && !c.improve;
-    c.improve = improve;
-    c.support = support;
-    c.buyers = buyers;
+    let mut c = read_config(d);
+    let slot = match choice {
+        Choice::Improve => &mut c.improve,
+        Choice::Support => &mut c.support,
+        Choice::Buyers => &mut c.buyers,
+    };
+    let was = *slot;
+    *slot = on;
+    log_consent(choice, was, on, ChangedBy::User);
     c.tasks = false;
     if c.install_id.is_empty() {
         c.install_id = new_install_id();
     }
-    if improve_turned_on {
+    if choice == Choice::Improve && on && !was {
         // The first daily report goes out with the next sync.
         c.last_usage = 0;
     }
-    if support {
+    if c.support {
         // Sharers get no buyer messages.
         c.buyer = None;
     }
-    write_config(&d, &c)?;
-    drop(_g);
-    sync_in_background(app.clone(), true);
-    Ok(())
+    write_config(d, &c)
 }
 
 fn normalize_language(code: Option<&str>) -> String {
@@ -667,6 +742,7 @@ pub fn forget(app: &AppHandle) -> Result<bool> {
         }
     }
     update_config(&d, |c| {
+        log_consent(Choice::Support, c.support, false, ChangedBy::UserForget);
         c.install_id = new_install_id();
         c.shared = false;
         c.last_report = 0;
@@ -695,6 +771,7 @@ pub fn test_forget(app: &AppHandle) {
         _ => new_install_id(),
     };
     update_config(&d, |c| {
+        log_consent(Choice::Support, c.support, true, ChangedBy::TestMode);
         c.support = true;
         c.install_id = id.clone();
     });
@@ -1551,6 +1628,47 @@ mod tests {
         assert_eq!(s.seconds_by_language["other"], 1.5);
         assert_eq!(s.seconds_by_source["meeting"], 8.5);
         assert!(!s.improve && !s.support);
+    }
+
+    /// "Share all my recordings" stays on through anything but the user's
+    /// own switch (2026-12-03: a colleague's switch went off after updates).
+    #[test]
+    fn a_choice_stays_until_the_user_changes_it() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join(CONFIG),
+            r#"{"improve": true, "support": true, "buyers": false, "install_id": "ab"}"#,
+        )
+        .unwrap();
+        // The user turns another switch on: the others stay as they were.
+        set_choice_in(d.path(), Choice::Buyers, true).unwrap();
+        let c = read_config(d.path());
+        assert!(c.improve && c.support && c.buyers);
+        set_choice_in(d.path(), Choice::Improve, false).unwrap();
+        let c = read_config(d.path());
+        assert!(!c.improve && c.support && c.buyers);
+        assert_eq!(c.install_id, "ab");
+    }
+
+    /// A field a newer or older Sokki wrote in another shape (here a stored
+    /// message without its text) must not reset the choices when Sokki next
+    /// saves the file.
+    #[test]
+    fn an_unreadable_field_does_not_turn_the_choices_off() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join(CONFIG),
+            r#"{"improve": true, "support": true, "buyers": true, "install_id": "ab",
+                "shared": true, "message": {"id": 7, "title": "x"}, "last_report": 5}"#,
+        )
+        .unwrap();
+        update_config(d.path(), |c| c.last_report = 9);
+        let c = read_config(d.path());
+        assert!(c.improve && c.support && c.buyers && c.shared);
+        assert_eq!(c.install_id, "ab");
+        assert_eq!(c.last_report, 9);
+        assert!(c.message.is_none());
+        assert!(d.path().join(format!("{CONFIG}.unreadable")).is_file());
     }
 
     #[test]

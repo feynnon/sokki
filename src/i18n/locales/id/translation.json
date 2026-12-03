@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Tak ada lagi rapat tanpa catatan",
-      "sub": "Semenit sebelum tiap rapat, baris ini muncul di kanan atas. Sekali klik: gabung dan rekam.",
+      "sub": "Tiga menit sebelum tiap rapat, baris ini muncul di kanan atas. Sekali klik: gabung dan rekam.",
       "sampleTitle": "Perencanaan mingguan",
       "connectGoogle": "Hubungkan Google Kalender",
       "mac": "Kalender Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} mnt",
       "autoMinutes_other": "{{count}} mnt",
       "reminders": "Ingatkan sebelum rapat",
-      "remindersDescription": "Satu menit sebelum setiap rapat kalender yang punya tautan atau orang lain: gabung dan rekam dengan satu klik. Tutup pengingat untuk melewatinya.",
+      "remindersDescription": "Tiga menit sebelum setiap rapat kalender yang punya tautan atau orang lain: gabung dan rekam dengan satu klik. Tutup pengingat untuk melewatinya.",
       "remindersNoAccess": "Sokki belum bisa membaca kalender Mac.",
       "remindersAllow": "Izinkan kalender",
       "remindersDenied": "Akses kalender untuk Sokki mati di Pengaturan Sistem.",

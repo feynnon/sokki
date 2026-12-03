@@ -1543,13 +1543,33 @@ pub(crate) fn download_file(
         .timeout_recv_body(Some(Duration::from_secs(60)))
         .build()
         .into();
-    let mut req = agent.get(m.url);
-    if have > 0 && have < m.size {
-        req = req.header("Range", &format!("bytes={have}-"));
-    }
-    let mut resp = req
-        .call()
-        .with_context(|| format!("downloading {}", m.url))?;
+    // The sokki.org link gets a short connect timeout, so a sokki.org that is
+    // down costs seconds, not the 30 s a model host may need.
+    let via_agent: ureq::Agent = ureq::Agent::config_builder()
+        .timeout_connect(Some(crate::download_link::VIA_TIMEOUT))
+        .timeout_recv_response(Some(crate::download_link::VIA_TIMEOUT))
+        .timeout_recv_body(Some(Duration::from_secs(60)))
+        .build()
+        .into();
+    let call_with = |agent: &ureq::Agent, url: &str| {
+        let mut req = agent.get(url);
+        if have > 0 && have < m.size {
+            req = req.header("Range", &format!("bytes={have}-"));
+        }
+        req.call()
+    };
+    let call = |url: &str| call_with(&agent, url);
+    // Through sokki.org, which counts the download; straight from the host
+    // when that fails (crate::download_link).
+    let via = crate::download_link::via_sokki(m.url).map(|v| call_with(&via_agent, &v));
+    let mut resp = match via {
+        Some(Ok(resp)) => resp,
+        Some(Err(e)) => {
+            log::info!("sokki.org link for {} failed ({e}); downloading directly", m.url);
+            call(m.url).with_context(|| format!("downloading {}", m.url))?
+        }
+        None => call(m.url).with_context(|| format!("downloading {}", m.url))?,
+    };
     let resumed = resp.status().as_u16() == 206;
     let mut out = std::fs::OpenOptions::new()
         .create(true)

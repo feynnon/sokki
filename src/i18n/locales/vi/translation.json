@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Không còn cuộc họp nào thiếu ghi chú",
-      "sub": "Một phút trước mỗi cuộc họp, dòng này hiện ở góc trên bên phải. Một cú nhấp: tham gia và ghi âm.",
+      "sub": "Ba phút trước mỗi cuộc họp, dòng này hiện ở góc trên bên phải. Một cú nhấp: tham gia và ghi âm.",
       "sampleTitle": "Lên kế hoạch tuần",
       "connectGoogle": "Kết nối Google Lịch",
       "mac": "Lịch của Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} phút",
       "autoMinutes_other": "{{count}} phút",
       "reminders": "Nhắc tôi trước cuộc họp",
-      "remindersDescription": "Một phút trước mỗi cuộc họp trong lịch có liên kết hoặc người khác: tham gia và ghi âm chỉ với một cú nhấp. Đóng lời nhắc để bỏ qua.",
+      "remindersDescription": "Ba phút trước mỗi cuộc họp trong lịch có liên kết hoặc người khác: tham gia và ghi âm chỉ với một cú nhấp. Đóng lời nhắc để bỏ qua.",
       "remindersNoAccess": "Sokki chưa thể đọc lịch của Mac.",
       "remindersAllow": "Cho phép lịch",
       "remindersDenied": "Quyền truy cập lịch của Sokki đang tắt trong Cài đặt hệ thống.",

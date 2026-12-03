@@ -1003,7 +1003,7 @@ pub fn run(cli_args: CliArgs) {
             commands::voice::usage_totals,
             commands::voice::pending_message,
             commands::voice::answer_message,
-            commands::voice::voice_data_set_choices,
+            commands::voice::voice_data_set_choice,
             commands::voice::usage_setup_step,
             commands::voice::voice_data_forget,
             commands::voice::voice_data_answer_buyer,

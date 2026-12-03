@@ -1461,6 +1461,10 @@ export async function open(page: Page, s: Scenario) {
         // Live text per meeting id; a test pushes lines into `__live`.
         meeting_live_transcript: (a) => (w.__live ?? {})[a.id] ?? [],
         voice_data_stats: () => data.stats,
+        voice_data_set_choice: (a: any) => {
+          data.stats = { ...data.stats, [a.choice]: a.on };
+          return null;
+        },
         voice_data_community: () => ({ donors: 0, notice: null }),
         usage_totals: () => data.totals,
         get_history_entries: () => ({ entries: data.history, has_more: false }),

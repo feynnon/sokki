@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Aldrig mere et møde uden noter",
-      "sub": "Et minut før hvert møde vises denne linje øverst til højre. Ét klik: deltag og optag.",
+      "sub": "Tre minutter før hvert møde vises denne linje øverst til højre. Ét klik: deltag og optag.",
       "sampleTitle": "Ugeplanlægning",
       "connectGoogle": "Forbind Google Kalender",
       "mac": "Mac'ens kalender",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min.",
       "autoMinutes_other": "{{count}} min.",
       "reminders": "Påmind mig før møder",
-      "remindersDescription": "Et minut før hvert kalendermøde med link eller andre personer: deltag og optag med ét klik. Luk påmindelsen for at springe over.",
+      "remindersDescription": "Tre minutter før hvert kalendermøde med link eller andre personer: deltag og optag med ét klik. Luk påmindelsen for at springe over.",
       "remindersNoAccess": "Sokki kan ikke læse Mac'ens kalender endnu.",
       "remindersAllow": "Tillad kalender",
       "remindersDenied": "Kalenderadgang er slået fra for Sokki i Systemindstillinger.",

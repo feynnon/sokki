@@ -1,0 +1,236 @@
+<title>Sokki Launch-Wache</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: one column of reply cards, a status strip on top; Sokki's own blue and inks (docs/design/contrast.md). */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --line: #e2e4e9;
+  --ink: #1b1c1f; --ink-2: #3d3f44; --ink-3: #5c5d61;
+  --ui: #3567cc; --ui-hover: #2f5bb8; --accent-ink: #2b58b5;
+  --ok: #1f7a4d; --ok-wash: #e4f3ea; --warn: #924505; --warn-wash: #fbefdc;
+  --err: #b91c1c; --err-wash: #fbe7e7; --quote: #f0f2f5;
+  --f-text: "Inter", system-ui, -apple-system, sans-serif;
+  --f-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --f-mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121316; --surface: #1b1c20; --line: #2c2e34;
+  --ink: #ececee; --ink-2: #c9cacf; --ink-3: #9c9da2;
+  --accent-ink: #8ab4ff; --ok: #6fd3a0; --ok-wash: #17301f; --warn: #fbbf24; --warn-wash: #33270f;
+  --err: #f87171; --err-wash: #3a1717; --quote: #24262b; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121316; --surface: #1b1c20; --line: #2c2e34;
+  --ink: #ececee; --ink-2: #c9cacf; --ink-3: #9c9da2;
+  --accent-ink: #8ab4ff; --ok: #6fd3a0; --ok-wash: #17301f; --warn: #fbbf24; --warn-wash: #33270f;
+  --err: #f87171; --err-wash: #3a1717; --quote: #24262b; color-scheme: dark }
+body { background: var(--bg); color: var(--ink); font-family: var(--f-text); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 860px; margin: 0 auto; padding-block: 28px 64px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+h1 { font-family: var(--f-head); font-size: 26px; margin: 0; letter-spacing: -0.01em; text-wrap: balance; }
+.sub { color: var(--ink-3); margin: 4px 0 0; }
+.mode { display: inline-block; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase;
+  padding: 2px 8px; border-radius: 999px; background: var(--warn-wash); color: var(--warn); margin-left: 8px; vertical-align: middle; }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; min-width: 0; }
+.stat b { display: block; font-family: var(--f-head); font-size: 22px; font-variant-numeric: tabular-nums; }
+.stat span { color: var(--ink-3); font-size: 13px; }
+.stat.bad b { color: var(--err); } .stat.good b { color: var(--ok); }
+.crash { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.crash h2, .list h2 { font-family: var(--f-head); font-size: 16px; margin: 0 0 6px; }
+.crash ul { margin: 0; padding-left: 18px; } .crash code { font-family: var(--f-mono); font-size: 12.5px; }
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+.tabs button { font: inherit; font-size: 14px; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2);
+  border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--ui); border-color: var(--ui); color: #fff; }
+.list { display: grid; gap: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 10px; min-width: 0; }
+.card.late { border-color: var(--err); }
+.meta { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: 13px; color: var(--ink-3); }
+.chip { font-size: 11.5px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; padding: 2px 7px; border-radius: 6px; background: var(--quote); color: var(--ink-2); }
+.chip.hn { color: #b4530f; } .chip.ph { color: #c2410c; } .chip.github { color: var(--ink); }
+.chip.bug { background: var(--err-wash); color: var(--err); }
+.chip.st-freigegeben, .chip.st-gepostet { background: var(--ok-wash); color: var(--ok); }
+.chip.st-aendern { background: var(--warn-wash); color: var(--warn); }
+.meta a { color: var(--accent-ink); }
+.ctx { font-size: 13px; color: var(--ink-3); border-left: 2px solid var(--line); padding-left: 10px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.orig { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--quote); border-radius: 8px; padding: 10px 12px; font-size: 14.5px; }
+.why { font-size: 13px; color: var(--ink-3); }
+label { font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--ink-3); }
+textarea { width: 100%; box-sizing: border-box; font: inherit; font-size: 15px; line-height: 1.5; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical; min-height: 90px; }
+textarea:focus-visible, button:focus-visible { outline: 2px solid var(--ui); outline-offset: 2px; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { font: inherit; font-size: 14px; font-weight: 600; border-radius: 8px; padding: 7px 14px; cursor: pointer; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+.btn.primary { background: var(--ui); border-color: var(--ui); color: #fff; } .btn.primary:hover { background: var(--ui-hover); }
+.btn.quiet { border-color: transparent; color: var(--ink-3); font-weight: 500; }
+.note { display: grid; gap: 6px; } .note textarea { min-height: 56px; }
+.toast { font-size: 13px; color: var(--ok); }
+.empty { color: var(--ink-3); text-align: center; padding: 32px 12px; background: var(--surface); border: 1px dashed var(--line); border-radius: 12px; }
+@media (prefers-reduced-motion: no-preference) { .btn, .tabs button { transition: background .12s; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>Launch-Wache <span class="mode" id="mode" hidden></span></h1>
+    <p class="sub" id="sub">Jeder neue Kommentar zu Sokki auf Hacker News, Product Hunt und GitHub, mit einem Antwortentwurf. Du postest selbst; hier gibst du nur frei.</p>
+  </header>
+
+  <section class="stats" id="stats" aria-label="Kennzahlen"></section>
+  <section class="crash" id="crash" hidden></section>
+
+  <nav class="tabs" id="tabs" aria-label="Filter"></nav>
+  <section class="list" id="list"><div class="empty" id="empty">Lädt die Kommentare …</div></section>
+</div>
+
+<script>
+const H2 = 2 * 3600e3;
+const STATUS = { offen: "Offen", aendern: "Wird geändert", freigegeben: "Freigegeben", gepostet: "Gepostet", ignoriert: "Ignoriert" };
+const SRC = { hn: "Hacker News", ph: "Product Hunt", github: "GitHub" };
+const TABS = [["offen", "Zu prüfen"], ["freigegeben", "Freigegeben, noch posten"], ["aendern", "Wird geändert"], ["alle", "Alle"]];
+let items = [], meta = null, tab = "offen", db = null;
+try { tab = localStorage.getItem("lw-tab") || "offen"; } catch (e) {}
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+const safeUrl = (u) => (typeof u === "string" && u.startsWith("https://")) ? u : null;
+const t = (s) => s ? Date.parse(s) : NaN;
+function ago(s) {
+  const d = Date.now() - t(s); if (!isFinite(d)) return "";
+  const m = Math.round(d / 60000); if (m < 60) return `vor ${m} min`;
+  const h = Math.round(m / 60); if (h < 48) return `vor ${h} h`; return `vor ${Math.round(h / 24)} Tagen`;
+}
+function late(it) { // no draft within 2 h of the comment appearing
+  const start = t(it.created_at); if (!isFinite(start)) return false;
+  const end = it.drafted_at ? t(it.drafted_at) : Date.now();
+  return end - start > H2;
+}
+
+function renderStats() {
+  const s = $("stats"); s.replaceChildren();
+  const live = items.filter(i => i.status !== "ignoriert");
+  const drafted = live.filter(i => i.drafted_at);
+  const inTime = drafted.filter(i => !late(i)).length;
+  const lateOpen = live.filter(i => !i.drafted_at && late(i)).length;
+  const add = (num, label, cls) => { const d = el("div", "stat " + (cls || "")); d.append(el("b", null, num), el("span", null, label)); s.append(d); };
+  add(String(live.filter(i => i.status === "offen").length), "warten auf deine Freigabe");
+  add(String(live.filter(i => i.status === "freigegeben").length), "freigegeben, noch nicht gepostet");
+  add(drafted.length ? `${inTime}/${drafted.length}` : "–", "Entwürfe innerhalb 2 h", drafted.length && inTime === drafted.length && !lateOpen ? "good" : (inTime < drafted.length || lateOpen ? "bad" : ""));
+  add(String(live.filter(i => i.bug).length), "Bugs an den Release Manager");
+}
+
+function renderCrash() {
+  const c = $("crash");
+  if (!meta) { c.hidden = true; return; }
+  c.hidden = false; c.replaceChildren();
+  c.append(el("h2", null, "Abstürze (PostHog, letzte 24 h)"));
+  const k = meta.crashes || {};
+  const p = el("p", null, `${k.active_installs_24h ?? "–"} aktive Installationen, ${k.first_starts_24h ?? "–"} Erststarts. ` +
+    `Letzter Lauf ${ago(meta.last_run)}.` + (meta.errors && meta.errors.length ? ` Quellen mit Fehler: ${meta.errors.join("; ")}` : ""));
+  p.style.margin = "0 0 6px"; c.append(p);
+  const ul = el("ul");
+  for (const x of (k.by_place || []).slice(0, 8)) {
+    const li = el("li"); li.append(el("code", null, x.place || "?"), document.createTextNode(` · ${x.kind || ""} · ${x.version || ""} · ${x.count}× auf ${x.installs} Mac(s)` + (x.status ? ` · ${x.status}` : "")));
+    ul.append(li);
+  }
+  if (!ul.children.length) ul.append(el("li", null, "Keine Abstürze gemeldet."));
+  c.append(ul);
+}
+
+function renderTabs() {
+  const n = $("tabs"); n.replaceChildren();
+  for (const [key, label] of TABS) {
+    const count = key === "alle" ? items.length : items.filter(i => i.status === key).length;
+    const b = el("button", null, `${label} (${count})`); b.type = "button"; b.setAttribute("aria-pressed", String(tab === key));
+    b.onclick = () => { tab = key; try { localStorage.setItem("lw-tab", key); } catch (e) {} render(); };
+    n.append(b);
+  }
+}
+
+async function save(it, patch, card, msg) {
+  if (!db) return;
+  try {
+    await db.collection("items").doc(it.id).update({ ...patch, decided_at: new Date().toISOString() });
+    if (card && msg) { const m = card.querySelector(".toast"); if (m) m.textContent = msg; }
+  } catch (e) {
+    if (card) { const m = card.querySelector(".toast"); if (m) { m.style.color = "var(--err)"; m.textContent = "Nicht gespeichert: " + (e && e.code || "Fehler") + ". Bitte nochmal."; } }
+  }
+}
+
+function card(it) {
+  const c = el("article", "card" + (late(it) && !it.drafted_at ? " late" : ""));
+  const m = el("div", "meta");
+  m.append(el("span", "chip " + it.source, SRC[it.source] || it.source));
+  if (it.bug) m.append(el("span", "chip bug", "Bug"));
+  m.append(el("span", "chip st-" + it.status, STATUS[it.status] || it.status));
+  m.append(el("span", null, (it.author ? it.author + " · " : "") + ago(it.created_at)));
+  const u = safeUrl(it.url); if (u) { const a = el("a", null, "Im Original öffnen ↗"); a.href = u; a.target = "_blank"; a.rel = "noopener"; m.append(a); }
+  c.append(m);
+  if (it.parent_text && it.depth > 0) c.append(el("div", "ctx", "Antwort auf: " + it.parent_text.slice(0, 280)));
+  if (it.title) c.append(el("strong", null, it.title));
+  c.append(el("div", "orig", it.text || ""));
+  if (it.why) c.append(el("div", "why", it.why));
+  if (it.bug && it.bug_sent_at) c.append(el("div", "why", "Bug an den Release Manager geschickt " + ago(it.bug_sent_at) + "."));
+
+  const id = "d-" + it.id;
+  const lab = el("label", null, it.drafted_at ? "Entwurf" : "Entwurf folgt beim nächsten Lauf"); lab.htmlFor = id;
+  const ta = el("textarea"); ta.id = id; ta.value = it.draft || ""; ta.rows = Math.min(10, 3 + Math.ceil((it.draft || "").length / 90));
+  c.append(lab, ta);
+  if (it.status === "aendern" && it.note) c.append(el("div", "why", "Dein Änderungswunsch: " + it.note));
+
+  const acts = el("div", "actions");
+  const toast = el("span", "toast");
+  const mk = (txt, cls, fn) => { const b = el("button", "btn " + cls, txt); b.type = "button"; b.onclick = fn; acts.append(b); return b; };
+  const noteBox = el("div", "note"); noteBox.hidden = true;
+  const nid = "n-" + it.id; const nl = el("label", null, "Was soll anders sein?"); nl.htmlFor = nid;
+  const nt = el("textarea"); nt.id = nid; nt.placeholder = "z. B. kürzer, ohne den Satz zu Whisper, Preis erwähnen";
+  const nsend = el("button", "btn", "Zur Überarbeitung schicken"); nsend.type = "button";
+  nsend.onclick = () => save(it, { status: "aendern", note: nt.value.trim(), draft: ta.value }, c, "Geht beim nächsten Lauf zurück an den Entwurf.");
+  noteBox.append(nl, nt, nsend);
+
+  if (it.status === "freigegeben") {
+    mk("Text kopieren", "primary", async () => { try { await navigator.clipboard.writeText(ta.value); toast.textContent = "Kopiert. Jetzt im Original posten."; } catch (e) { ta.select(); toast.textContent = "Text markiert, mit ⌘C kopieren."; } });
+    mk("Gepostet", "", () => save(it, { status: "gepostet", draft: ta.value }, c, "Als gepostet markiert."));
+  } else if (it.status !== "gepostet") {
+    mk("Freigeben", "primary", async () => {
+      try { await navigator.clipboard.writeText(ta.value); } catch (e) {}
+      save(it, { status: "freigegeben", draft: ta.value }, c, "Freigegeben und kopiert. Jetzt im Original posten.");
+    });
+    mk("Ändern", "", () => { noteBox.hidden = !noteBox.hidden; if (!noteBox.hidden) nt.focus(); });
+    mk("Nicht antworten", "quiet", () => save(it, { status: "ignoriert" }, c, "Ausgeblendet."));
+  }
+  acts.append(toast);
+  c.append(acts, noteBox);
+  return c;
+}
+
+function render() {
+  renderStats(); renderCrash(); renderTabs();
+  const list = $("list"); list.replaceChildren();
+  const shown = items.filter(i => tab === "alle" || i.status === tab)
+    .sort((a, b) => (b.bug ? 1 : 0) - (a.bug ? 1 : 0) || t(a.created_at) - t(b.created_at));
+  if (!shown.length) {
+    list.append(el("div", "empty", tab === "offen" ? "Nichts zu prüfen. Neue Kommentare erscheinen hier jede Stunde, mit Entwurf." : "Hier ist gerade nichts."));
+    return;
+  }
+  for (const it of shown) list.append(card(it));
+}
+
+(async () => {
+  const timer = setTimeout(() => { const e = $("empty"); if (e) e.textContent = "Die Daten sind gerade nicht erreichbar. Seite später neu öffnen."; }, 10000);
+  db = await claude.use("db");
+  if (!db) { clearTimeout(timer); $("empty").textContent = "Diese Ansicht kann die Kommentare nicht laden. Bitte angemeldet auf claude.ai öffnen."; return; }
+  db.collection("items").onSnapshot((snap) => {
+    clearTimeout(timer);
+    const focused = document.activeElement && document.activeElement.tagName === "TEXTAREA";
+    items = snap.docs.map(d => ({ id: d.id, ...d.data() }));
+    if (!focused) render(); else { renderStats(); renderTabs(); }
+  }, () => { clearTimeout(timer); $("empty").textContent = "Die Kommentare konnten nicht geladen werden."; });
+  db.doc("meta/status").onSnapshot((d) => {
+    meta = d.exists ? d.data() : null;
+    const mode = $("mode");
+    if (meta && meta.mode) { mode.hidden = false; mode.textContent = meta.mode; } else mode.hidden = true;
+    if (meta && meta.subtitle) $("sub").textContent = meta.subtitle;
+    renderCrash();
+  }, () => {});
+})();
+</script>

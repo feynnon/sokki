@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Mai més una reunió sense notes",
-      "sub": "Un minut abans de cada reunió apareix aquesta fila a dalt a la dreta. Un clic: entrar i gravar.",
+      "sub": "Tres minuts abans de cada reunió apareix aquesta fila a dalt a la dreta. Un clic: entrar i gravar.",
       "sampleTitle": "Planificació setmanal",
       "connectGoogle": "Connecta Google Calendar",
       "mac": "Calendari del Mac",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Recorda'm abans de les reunions",
-      "remindersDescription": "Un minut abans de cada reunió del calendari amb enllaç o altres persones: uneix-te i enregistra amb un clic. Tanca el recordatori per ometre'l.",
+      "remindersDescription": "Tres minuts abans de cada reunió del calendari amb enllaç o altres persones: uneix-te i enregistra amb un clic. Tanca el recordatori per ometre'l.",
       "remindersNoAccess": "Sokki encara no pot llegir el calendari del Mac.",
       "remindersAllow": "Permet el calendari",
       "remindersDenied": "L'accés al calendari està desactivat per a Sokki a la Configuració del Sistema.",

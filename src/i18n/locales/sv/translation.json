@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "Aldrig mer ett möte utan anteckningar",
-      "sub": "En minut före varje möte visas den här raden uppe till höger. Ett klick: gå med och spela in.",
+      "sub": "Tre minuter före varje möte visas den här raden uppe till höger. Ett klick: gå med och spela in.",
       "sampleTitle": "Veckoplanering",
       "connectGoogle": "Anslut Google Kalender",
       "mac": "Macens kalender",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} min",
       "autoMinutes_other": "{{count}} min",
       "reminders": "Påminn mig före möten",
-      "remindersDescription": "En minut före varje kalendermöte med länk eller andra personer: gå med och spela in med ett klick. Stäng påminnelsen för att hoppa över.",
+      "remindersDescription": "Tre minuter före varje kalendermöte med länk eller andra personer: gå med och spela in med ett klick. Stäng påminnelsen för att hoppa över.",
       "remindersNoAccess": "Sokki kan inte läsa Macens kalender än.",
       "remindersAllow": "Tillåt kalender",
       "remindersDenied": "Kalenderåtkomst är av för Sokki i Systeminställningar.",

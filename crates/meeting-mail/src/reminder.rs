@@ -1,14 +1,15 @@
-//! Which calendar events get a reminder right now: one minute before an
+//! Which calendar events get a reminder right now: three minutes before an
 //! event starts, until it ends (Robin, 2026-11-27: "these meeting reminders
 //! 1 minute before a meeting starts in order to join the call"; design 1N,
-//! 2026-11-29). Pure; the host reads the events and draws the row
+//! 2026-11-29; three minutes since Robin, 2026-12-03: "lass es uns auf 3 min
+//! setzen per default"). Pure; the host reads the events and draws the row
 //! (`src-tauri/src/meeting/reminder.rs`).
 
 use crate::calendar::{meeting_links, CalendarEvent, Kind, Service, Status};
 use serde::Serialize;
 
 /// How long before the start the reminder comes.
-pub const LEAD_S: f64 = 60.0;
+pub const LEAD_S: f64 = 180.0;
 
 /// One row of the reminder.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -102,10 +103,10 @@ mod tests {
     const T: f64 = 1_764_000_000.0;
 
     #[test]
-    fn comes_one_minute_before_and_stays_until_the_end() {
+    fn comes_three_minutes_before_and_stays_until_the_end() {
         let e = vec![event("Weekly", T, T + 1800.0, Some("https://zoom.us/j/1"))];
-        assert!(due(&e, T - 61.0).is_empty());
-        let r = due(&e, T - 60.0);
+        assert!(due(&e, T - 181.0).is_empty());
+        let r = due(&e, T - 180.0);
         assert_eq!(r.len(), 1);
         assert_eq!(r[0].service.as_deref(), Some("Zoom"));
         assert_eq!(r[0].link.as_deref(), Some("https://zoom.us/j/1"));

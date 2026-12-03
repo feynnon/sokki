@@ -287,7 +287,7 @@
     },
     "calendar": {
       "title": "從此每場會議都有筆記",
-      "sub": "每場會議前一分鐘,右上角會出現這一行。按一下:加入並錄音。",
+      "sub": "每場會議前三分鐘,右上角會出現這一行。按一下:加入並錄音。",
       "sampleTitle": "每週計畫",
       "connectGoogle": "連線 Google 日曆",
       "mac": "Mac 行事曆",
@@ -1223,7 +1223,7 @@
       "autoMinutes_one": "{{count}} 分鐘",
       "autoMinutes_other": "{{count}} 分鐘",
       "reminders": "會議前提醒我",
-      "remindersDescription": "每個有連結或其他人參加的行事曆會議開始前一分鐘:一鍵加入並錄音。不想錄音就關閉提醒。",
+      "remindersDescription": "每個有連結或其他人參加的行事曆會議開始前三分鐘:一鍵加入並錄音。不想錄音就關閉提醒。",
       "remindersNoAccess": "Sokki 還不能讀取 Mac 的行事曆。",
       "remindersAllow": "允許取用行事曆",
       "remindersDenied": "系統設定中已關閉 Sokki 的行事曆取用。",

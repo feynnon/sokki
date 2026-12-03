@@ -160,6 +160,8 @@ BEGUN=$(mktemp)
 echo "Dictating ${LENGTH}s of audio, stopping after ${HOLD}s…"
 open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]+"${LLM_ENV[@]}"} \
   ${PIECE:+--env SOKKI_TEST_PIECE_WORDS="$PIECE"} \
+  ${CHUNK:+--env SOKKI_TEST_CHUNK_S="$CHUNK"} \
+  ${THREADS:+--env SOKKI_TEST_DECODE_THREADS="$THREADS"} \
   ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(cd "$HOOKS" && pwd)"} -a "$TESTAPP"
 # Wait for the paste: the dictation itself, then up to 60 s more.

@@ -140,6 +140,10 @@ pub struct StreamRouter {
     /// True while a stream is pending or active (channel is open). The audio
     /// callback checks this first to avoid the mutex lock when no stream runs.
     open: Arc<AtomicBool>,
+    /// Set the moment the user stops the recording, before its last audio
+    /// arrives: the live text is no longer shown, so no more previews are
+    /// decoded and the last chunk starts at once.
+    stopping: AtomicBool,
 }
 
 /// One streaming worker's command channel.
@@ -155,6 +159,7 @@ impl StreamRouter {
         Self {
             route: Mutex::new(None),
             open: Arc::new(AtomicBool::new(false)),
+            stopping: AtomicBool::new(false),
         }
     }
 
@@ -168,6 +173,7 @@ impl StreamRouter {
             tx,
             cancelled: Arc::clone(&cancelled),
         });
+        self.stopping.store(false, Ordering::Relaxed);
         self.open.store(true, Ordering::Relaxed);
         (rx, cancelled)
     }
@@ -200,6 +206,16 @@ impl StreamRouter {
     /// Whether a stream is pending or active.
     pub fn is_open(&self) -> bool {
         self.open.load(Ordering::Relaxed)
+    }
+
+    /// The user stopped the recording: its remaining audio still arrives
+    /// and is decoded, but no more live previews are.
+    pub fn mark_stopping(&self) {
+        self.stopping.store(true, Ordering::Relaxed);
+    }
+
+    fn is_stopping(&self) -> bool {
+        self.stopping.load(Ordering::Relaxed)
     }
 }
 

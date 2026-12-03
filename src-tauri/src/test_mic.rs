@@ -121,6 +121,29 @@ pub fn no_yield() -> bool {
     active() && std::env::var_os("SOKKI_TEST_NO_YIELD").is_some_and(|v| !v.is_empty())
 }
 
+/// A dictation's live chunk sizes for this test, to compare them:
+/// `SOKKI_TEST_CHUNK_S="target,max,min"` in seconds, e.g. "30,40,5" for the
+/// chunks a whole clip gets.
+pub fn chunk_sizes() -> Option<crate::audio_toolkit::chunking::ChunkSizes> {
+    if !active() {
+        return None;
+    }
+    let spec = std::env::var("SOKKI_TEST_CHUNK_S").ok()?;
+    let parts: Vec<f64> = spec
+        .split(',')
+        .map(|p| p.trim().parse().ok())
+        .collect::<Option<_>>()?;
+    let [target, max, min] = parts[..] else {
+        return None;
+    };
+    info!("Test mode: dictation chunks of {target} s (at most {max} s, at least {min} s)");
+    Some(crate::audio_toolkit::chunking::ChunkSizes {
+        target_seconds: target,
+        max_samples: (max * 16_000.0) as usize,
+        min_samples: (min * 16_000.0) as usize,
+    })
+}
+
 /// A WAV file's audio, 16 kHz mono, for other test hooks; `None` when empty.
 pub fn load_wav(path: &std::path::Path) -> Option<Vec<f32>> {
     let audio = load(&path.to_path_buf());

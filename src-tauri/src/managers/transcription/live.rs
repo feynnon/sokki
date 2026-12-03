@@ -13,6 +13,7 @@ use super::{
     emit_stream_text, join_chunks, lock_perf, PreviewScript, RunOutcome, RunSetup,
     StreamFinalizeReply, StreamPerf, TranscriptionManager,
 };
+use crate::audio_toolkit::chunking::ChunkSizes;
 use crate::audio_toolkit::OutputLanguageEvidence;
 use crate::engine_supervisor::{EngineError, LoadedInfo, StreamHandle, StreamProgress};
 use crate::settings::{get_settings, AppSettings, OverlayStyle};
@@ -75,6 +76,7 @@ impl<'a> LiveSession<'a> {
                     })),
                     model_id,
                     backend,
+                    crate::test_mic::chunk_sizes().unwrap_or(ChunkSizes::DICTATION),
                 );
                 if let Some(preview) = preview {
                     chunks = chunks.with_preview(preview);
@@ -128,7 +130,7 @@ fn finish_chunks(
 ) -> Result<Option<RunOutcome>, EngineError> {
     // A failure stops the decode short of the recording; report the failure.
     if chunks.samples() != recorded_samples && !chunks.failed() {
-        debug!(
+        info!(
             "Live chunks saw {} of the recording's {} samples; transcribing it in batch",
             chunks.samples(),
             recorded_samples

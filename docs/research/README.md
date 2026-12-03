@@ -19,6 +19,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 | `android-phone-transcript-2026-11.md` | Meeting transcript on the phone without a Mac (Pixel 7): 30 minutes in 12.6 minutes, about 7 % battery, 3 % word errors; stops while the app is not on screen. Led to: no meeting transcripts on the phone (Robin, 26 Nov 2026). |
 | `phone-live-meetings-2026-11.md` | Phone meetings sent to the Mac while they record: streamed WebM decoding equals the file, the real Mac pipeline live vs after the stop (3-minute meeting), link behaviour (bitrate, kept connection, fresh pairing, Mac paused or restarted, older Mac). |
 | `live-vs-final-2026-11.md` | Live text vs. pasted transcript on 34 real dictations, with Whisper large-v3 and Canary 1B v2 as tie-breakers; the live dictation cleanup in four rounds (what it cleans while you speak, redo, wait). |
+| `dictation-2s-2026-12.md` | Dictation done ≤ 2 s after the stop, also on a busy Mac (3 Dec 2026): the second run over the whole recording dropped for dictation, ~15 s chunks, 1 decoder thread on the GPU; stop → text 0.4 s idle and with every core busy (was 2–6 s and 16–33 s); accuracy by piece length on 34 real dictations. |
 | `word-learning-2026-11.md` | The word list and word learning: what the swap fixes and breaks, the language model as word judge, how other dictation apps learn words, the typed-text journal tests. |
 | `fix-word-in-meeting-2026-11.md` | Fixing a misheard word in a meeting: does the Wörterbuch fix later meetings with Parakeet (6 made-up names, 3 voices: 18 % → 72 % right), text replace instead of a new summary, older meetings, Undo, common words. |
 | `meeting-reminder-2026-11.md` | A reminder one minute before a calendar meeting: what Sokki already has (EventKit, call links, the call prompt), what is missing, how Granola, MeetingBar and macOS notifications do it, the four designs. |
@@ -70,6 +71,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 ## Open questions
 
 - **Live transcript vs. second transcription: answered 26 Nov 2026** (`live-vs-final-2026-11.md`). On 34 real dictations the two differ in 0.7–0.9 % of words, and two reference models side with the pasted (second) transcription more often. The second pass costs a median of 0.32 s. It stays.
+  - **Reversed 3 Dec 2026** (`dictation-2s-2026-12.md`): on Robin's Mac in December the second run took 2.3–7.8 s for 2–3 minutes idle and up to 33 s when busy, against Robin's "two seconds max". A dictation now keeps the chunks decoded while it is recorded; the second run would buy 0.2–1.0 points of words.
 - **Phone:** dictation through the Mac (`phone-dictation-latency-2026-11.md`) is so far measured with the Mac playing the phone; the Pixel run over home Wi-Fi is still to do.
 
 ## How to add an entry

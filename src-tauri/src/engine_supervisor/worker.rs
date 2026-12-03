@@ -16,12 +16,39 @@ use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
 use transcribe_cpp::{
-    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session, Stream,
+    Backend, BackendMask, DeviceType, ErrorKind, Feature, Model, ModelOptions, Session,
+    SessionOptions, Stream,
 };
 
 /// Prefix on worker log lines so the parent can tell them apart from raw
 /// native output (e.g. a `GGML_ASSERT` message right before an abort).
 pub(super) const LOG_LINE_PREFIX: &str = "\u{1}";
+
+/// CPU threads of a session. On the GPU only the decoder's small per-step
+/// graphs (Parakeet's predictor and joint) and the mel run on the CPU, and
+/// with the library's 8 threads every step waits at a barrier for all of
+/// them: on a busy Mac one descheduled thread made a step take 20-45 ms
+/// instead of 0.6 ms, and a two-minute dictation 5x slower
+/// (`docs/research/dictation-2s-2026-12.md`). On the CPU the encoder needs
+/// them all: 0 is the library default. `SOKKI_TEST_DECODE_THREADS` sets it
+/// in test mode, for a comparison.
+fn session_threads(on_gpu: bool) -> i32 {
+    if std::env::var_os("SOKKI_TEST_MIC").is_some() {
+        if let Some(n) = std::env::var("SOKKI_TEST_DECODE_THREADS")
+            .ok()
+            .and_then(|v| v.parse().ok())
+        {
+            return n;
+        }
+    }
+    if on_gpu {
+        GPU_SESSION_THREADS
+    } else {
+        0
+    }
+}
+
+const GPU_SESSION_THREADS: i32 = 1;
 
 /// A request as handed from the stdin reader to the main loop.
 struct Incoming {
@@ -324,18 +351,22 @@ fn load(
         },
     )
     .map_err(|e| format!("Failed to load model: {e}"))?;
-    let session = model
-        .session()
-        .map_err(|e| format!("Failed to create session: {e}"))?;
     let bound = model.device().ok().map(|d| DeviceInfo::from_device(&d));
     let backend_name = model.backend();
+    let on_gpu = match &bound {
+        Some(device) => device.is_gpu(),
+        None => !backend_name.is_empty() && !backend_name.eq_ignore_ascii_case("cpu"),
+    };
+    let session = model
+        .session_with(&SessionOptions {
+            n_threads: session_threads(on_gpu),
+            ..Default::default()
+        })
+        .map_err(|e| format!("Failed to create session: {e}"))?;
     let info = LoadedInfo {
         arch: model.arch(),
         variant: model.variant(),
-        on_gpu: match &bound {
-            Some(device) => device.is_gpu(),
-            None => !backend_name.is_empty() && !backend_name.eq_ignore_ascii_case("cpu"),
-        },
+        on_gpu,
         backend: backend_name,
         device: bound
             .as_ref()

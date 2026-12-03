@@ -683,7 +683,7 @@ impl ShortcutAction for TranscribeAction {
         // pill instead of an oversized transparent live window.
         let overlay_started = Instant::now();
         match settings.overlay_style {
-            // A model that doesn't stream gets live text too (LiveDecode::Preview).
+            // A model that doesn't stream gets live text too (its chunks are previewed).
             OverlayStyle::Live => utils::show_streaming_overlay(app),
             OverlayStyle::Minimal => show_recording_overlay(app),
             OverlayStyle::None => {} // show_overlay_state no-ops on None anyway
@@ -809,6 +809,8 @@ impl ShortcutAction for TranscribeAction {
         let ah = app.clone();
         let rm = Arc::clone(&app.state::<Arc<AudioRecordingManager>>());
         let tm = Arc::clone(&app.state::<Arc<TranscriptionManager>>());
+        // No more live previews: the decoder goes straight to the last chunk.
+        tm.stream_router().mark_stopping();
         let hm = Arc::clone(&app.state::<Arc<HistoryManager>>());
 
         set_tray_state(app, TrayIconState::Transcribing);

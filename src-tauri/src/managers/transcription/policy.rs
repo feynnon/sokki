@@ -29,11 +29,11 @@ pub enum LiveDecode {
     /// The model decodes the audio as it arrives.
     Stream,
     /// Long audio is cut at pauses and each chunk decoded once its cut is
-    /// certain. With live text on, the chunk still growing is previewed too.
+    /// certain, so only the last chunk is left when the recording stops.
+    /// With live text on, the chunk still growing is previewed too.
     Chunked,
-    /// Live text only: decoded as `Chunked` for the overlay, then the whole
-    /// recording in batch when it stops, so the result is what it would be
-    /// without live text.
+    /// Live text only, with long-form chunking off: decoded as `Chunked` for
+    /// the overlay, then the whole recording in one run when it stops.
     Preview,
     /// Nothing until the recording stops; then it is decoded in batch.
     None,
@@ -50,14 +50,17 @@ pub enum BatchDecode {
     Whole,
 }
 
-/// Streaming wins: a streaming model handles long audio itself. Otherwise
-/// long audio is chunked unless the model keeps its accuracy on it, and
-/// `live_text` (the Live overlay) previews what a model that doesn't stream
-/// hears.
+/// Streaming wins: a streaming model handles long audio itself. Otherwise a
+/// recording is chunked while it goes, also on a model that keeps its
+/// accuracy on long audio: a second run over the whole recording at the stop
+/// cost 4–28 s for two minutes of dictation (2.12.2026), against 0.8 s for
+/// the last chunk, and differed from the chunks in under 1 % of words
+/// (`docs/research/dictation-2s-2026-12.md`). `live_text` (the Live overlay)
+/// previews what a model that doesn't stream hears.
 pub fn live_decode(model: ModelTraits, long_form_chunking: bool, live_text: bool) -> LiveDecode {
     if model.streaming {
         LiveDecode::Stream
-    } else if long_form_chunking && !model.long_form {
+    } else if long_form_chunking {
         LiveDecode::Chunked
     } else if live_text {
         LiveDecode::Preview
@@ -66,8 +69,10 @@ pub fn live_decode(model: ModelTraits, long_form_chunking: bool, live_text: bool
     }
 }
 
-/// As live, except that a streaming model takes a whole clip in one run, as
-/// it did before long-form chunking existed.
+/// A whole clip (a file, a history entry), where nobody waits on each
+/// second: chunked only when the model loses accuracy on long audio, and a
+/// streaming model takes it in one run, as it did before long-form chunking
+/// existed.
 pub fn batch_decode(model: ModelTraits, long_form_chunking: bool) -> BatchDecode {
     if long_form_chunking && !model.long_form && !model.streaming {
         BatchDecode::Chunked
@@ -99,8 +104,20 @@ mod tests {
         // Chunked keeps its result; live text only adds previews to it.
         assert_eq!(live_decode(PARAKEET, true, true), LiveDecode::Chunked);
         assert_eq!(live_decode(PARAKEET, false, true), LiveDecode::Preview);
-        assert_eq!(live_decode(WHISPER, true, true), LiveDecode::Preview);
-        assert_eq!(live_decode(WHISPER, true, false), LiveDecode::None);
+        assert_eq!(live_decode(WHISPER, false, true), LiveDecode::Preview);
+        assert_eq!(live_decode(WHISPER, false, false), LiveDecode::None);
         assert_eq!(live_decode(PARAKEET, false, false), LiveDecode::None);
+    }
+
+    #[test]
+    fn a_recording_is_decoded_while_it_goes_so_the_stop_only_waits_for_the_last_chunk() {
+        // A model that keeps its accuracy on long audio (Parakeet Ultra,
+        // whisper) used to be transcribed whole again at the stop: 4-28 s
+        // for two minutes of dictation.
+        assert_eq!(live_decode(WHISPER, true, true), LiveDecode::Chunked);
+        assert_eq!(live_decode(WHISPER, true, false), LiveDecode::Chunked);
+        // A file or history entry still runs whole on such a model.
+        assert_eq!(batch_decode(WHISPER, true), BatchDecode::Whole);
+        assert_eq!(batch_decode(PARAKEET, true), BatchDecode::Chunked);
     }
 }

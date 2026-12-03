@@ -9,22 +9,34 @@
 //! Audio longer than 28 s is cut into pieces of at most 28 s, each cut at the
 //! quietest half second in the last 8 s before it, so a word is rarely split.
 //! Writes {"file name": "text"} to OUT.json and prints only timings.
+//!
+//! `PIECE_S` / `SEARCH_S` change the 28 s and 8 s, e.g. to compare chunk
+//! lengths for one model (docs/research/dictation-2s-2026-12.md);
+//! `PIECE_S=100000` runs each file whole.
 use meeting_e2e::{read_wav_16k_mono, EngineTranscriber};
 use std::collections::BTreeMap;
 use std::path::Path;
 
 const RATE: usize = 16_000;
-const MAX_PIECE: usize = 28 * RATE;
-const SEARCH: usize = 8 * RATE;
 const WINDOW: usize = RATE / 2;
 
-/// Where to cut `s` into pieces of at most MAX_PIECE samples.
+fn seconds_env(name: &str, default: f64) -> usize {
+    let s = std::env::var(name)
+        .ok()
+        .and_then(|v| v.parse::<f64>().ok())
+        .unwrap_or(default);
+    (s * RATE as f64) as usize
+}
+
+/// Where to cut `s` into pieces of at most `PIECE_S` (28 s).
 fn cuts(s: &[f32]) -> Vec<usize> {
+    let max_piece = seconds_env("PIECE_S", 28.0);
+    let search = seconds_env("SEARCH_S", 8.0).min(max_piece / 2);
     let mut out = vec![0];
     let mut start = 0;
-    while s.len() - start > MAX_PIECE {
-        let hi = start + MAX_PIECE;
-        let lo = hi - SEARCH;
+    while s.len() - start > max_piece {
+        let hi = start + max_piece;
+        let lo = hi - search;
         let energy = |at: usize| -> f32 { s[at..at + WINDOW].iter().map(|x| x * x).sum() };
         let best = (lo..hi - WINDOW)
             .step_by(RATE / 20)

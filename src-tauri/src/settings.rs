@@ -648,9 +648,11 @@ pub struct AppSettings {
     /// Experimental detector implementation. Silero remains the stable default.
     #[serde(default)]
     pub vad_backend: VadBackend,
-    /// Decode long audio in chunks cut at pauses, for models whose accuracy
-    /// degrades on long audio. Independent of `vad_enabled`, which only
-    /// decides whether silence is dropped from recordings.
+    /// Decode long audio in chunks cut at pauses: a dictation while it is
+    /// recorded (chunks of about 15 s, so the stop only waits for the last
+    /// one), a file only for models whose accuracy degrades on long audio.
+    /// Independent of `vad_enabled`, which only decides whether silence is
+    /// dropped from recordings.
     #[serde(default = "default_long_form_chunking")]
     pub long_form_chunking: bool,
     #[serde(default)]

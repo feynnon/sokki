@@ -7,7 +7,7 @@ use log::{debug, info};
 use transcribe_cpp::Transcript;
 
 use super::{emit_stream_text, post_process_transcription_text, RunSetup, TranscriptionManager};
-use crate::audio_toolkit::chunking::{self, Chunker};
+use crate::audio_toolkit::chunking::{self, ChunkSizes, Chunker};
 use crate::engine_supervisor::{CancelMark, EngineError, LoadedInfo};
 use crate::language_detection::Plan;
 use crate::managers::audio::create_detector;
@@ -100,6 +100,7 @@ impl<'a> ChunkedDecode<'a> {
         setup: ChunkSetup,
         model_id: &str,
         backend: VadBackend,
+        sizes: ChunkSizes,
     ) -> Self {
         // The VAD is only loaded if the audio turns out long enough to cut.
         let app_handle = tm.app_handle.clone();
@@ -108,7 +109,10 @@ impl<'a> ChunkedDecode<'a> {
             mark,
             setup,
             model_id: model_id.to_string(),
-            chunker: Chunker::new(Box::new(move || create_detector(backend, &app_handle))),
+            chunker: Chunker::with_sizes(
+                Box::new(move || create_detector(backend, &app_handle)),
+                sizes,
+            ),
             transcripts: Vec::new(),
             failure: None,
             preview: None,
@@ -130,7 +134,7 @@ impl<'a> ChunkedDecode<'a> {
         model_id: &str,
         backend: VadBackend,
     ) -> Result<(Vec<Transcript>, RunSetup), EngineError> {
-        let mut decode = Self::new(tm, mark, setup, model_id, backend);
+        let mut decode = Self::new(tm, mark, setup, model_id, backend, ChunkSizes::LONG);
         decode.push(audio);
         decode.finish()
     }
@@ -171,6 +175,11 @@ impl<'a> ChunkedDecode<'a> {
         let Some(preview) = self.preview.as_mut() else {
             return;
         };
+        // After the stop a preview only delays the last chunk (0.2-0.5 s
+        // each, 2.12.2026); the transcript replaces the live text anyway.
+        if self.tm.router.is_stopping() {
+            return;
+        }
         let tail = self.chunker.pending();
         if cut {
             preview.last_len = 0;

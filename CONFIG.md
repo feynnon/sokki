@@ -184,7 +184,7 @@ Most useful keys:
 | `extra_recording_buffer_ms` | `u64` | `0` | Keep recording this long after releasing the dictation key. |
 | `vad_enabled` | `bool` | `true` | Cut silence from dictation before transcribing. |
 | `vad_backend` | `VadBackend` | `"silero"` | Experimental detector implementation. Silero remains the stable default. |
-| `long_form_chunking` | `bool` | `true` | Decode long audio in chunks cut at pauses, for models whose accuracy degrades on long audio. Independent of `vad_enabled`, which only decides whether silence is dropped from recordings. |
+| `long_form_chunking` | `bool` | `true` | Decode long audio in chunks cut at pauses: a dictation while it is recorded (chunks of about 15 s, so the stop only waits for the last one), a file only for models whose accuracy degrades on long audio. Independent of `vad_enabled`, which only decides whether silence is dropped from recordings. |
 | `language_detection` | `LanguageDetectionMode` | `"when_needed"` | `when_needed` or `always`. |
 | `language_detection_window_secs` | `u32` | `5` | Seconds of speech the language detector hears (debug). Read through [`AppSettings::language_detection_window_samples`], which clamps it. |
 | `overlay_style` | `OverlayStyle` | `"live"` | Which recording overlay to show: None / Minimal / Live. Streaming mode is not gated on this — that follows model capability. Migrated from the old `overlay_position` (position `none` → style `None`). |

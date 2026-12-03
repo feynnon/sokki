@@ -261,9 +261,23 @@ unless noted; stop → raw text in the field / → cleaned end in):
   the field. The cleaned end follows ~2.4–3 s later; the 3 s deadline leaves it raw when the
   last step is slower.
 - Smaller live pieces don't help much: the open last paragraph is cleaned at the stop anyway.
-- **Next lever (not built):** split the last step at sentence ends and send the parts to Claude
-  in parallel (Gemma can't run them in parallel on one server). Expected ~1.2–1.5 s for the
-  cleaned end; needs a quality check of the joins.
+- **Parallel last step (built 3.12., Robin: "ja gerne"):** with Claude, a last step of 90 words
+  or more (open paragraph and rest) is cut at sentence ends into 2–3 groups of ≥ 25 words, sent
+  at the same time to processes started ahead (`Claude::clean_many`, 3 kept waiting), and
+  joined; prose on both sides of a cut becomes one paragraph (`join_groups`). Quality check on
+  real dictations (`dictation-cleanup-claude-2026-12.md`, "Parallel last step"): at ~64 words
+  it saved only 0.16 s (1.95 → 1.80 s warm) and lost a paragraph break at 4 of 24 joins, so it
+  starts at 90 words; ~100 words 2.44 → 1.94 s, ~150 words 3.22 → 2.11 s. A typical two-minute
+  dictation leaves ~64 words at the stop, so the cleaned end there still comes ~2–3 s after the
+  stop; the raw text is in the field at 0.4 s.
+  In Sokki Test (3.12., made-up 2-minute dictation, Sonnet): the normal run (64 words left plus
+  the open paragraph → 2 parts) cleaned 2.27 and 2.47 s after the transcript, no better than
+  one request (2.4–2.9 s): Claude's own variance is larger than the gain. With the whole text
+  left for the stop (317 words, no live steps): 3 parts 3.03–3.13 s, 5 parts 3.08 s (four parts
+  2.2–2.5 s, one 3.07 s) — the slowest part decides, and at the 3 s deadline nothing of the
+  parallel step counts yet (sequential steps of 60 words would have taken ~12 s). Kept: it
+  costs nothing when a last step is short and helps long ones. Open: let finished parts count
+  at the deadline.
 
 Night test, not run yet: `scripts/night/test-blind-paste.sh` (TextEdit and a Chrome
 contenteditable field: draft, Shift+Left edit, Cmd+Z twice).

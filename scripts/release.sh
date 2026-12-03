@@ -82,6 +82,9 @@ export APPLE_SIGNING_IDENTITY="$IDENTITY"
 echo "Signing with \"$IDENTITY\"."
 sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@"; }
 
+# The tag also starts the Linux release, which builds with --locked.
+"$REPO/scripts/check-cargo-locks.sh"
+
 source "$REPO/scripts/build-lock.sh"
 BUILD_SLOT_PRIORITY=release build_lock_acquire  # a release goes first in the queue
 "$REPO/scripts/build-llama-server.sh"  # the built-in language model

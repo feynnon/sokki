@@ -153,3 +153,127 @@ half the calls.
 - Gemma outputs: `$SOKKI_EVALS/dictation-cleanup-2026-11-24/data/corr/lc_mtp_full.json`,
   `lc_mtp_live.json` (24 Nov, `dictation-formatting-and-cleanup-2026-11.md`).
 - Warm-process step times: `dictation-2s-2026-12.md`.
+
+## Parallel last step (3 Dec)
+
+**Task (Robin, 3 Dec 2026):** with Claude Sonnet as the cleanup, finish the last step sooner by
+splitting it into 2–3 parts sent to Claude at the same time, then joining the replies. Measure
+whether the split and join hurt quality against one call for the same text.
+
+### Short version
+
+- **For a last step of ~64 words the split saves almost nothing: 0.16 s** (median, warm
+  processes as in the app: 1.95 → 1.80 s; faster in 28 of 33 runs). Sonnet's fixed latency
+  dominates; halving the reply (149 → 87 tokens for the largest group) saves little.
+- **It pays for longer last steps:** ~100 words 2.44 → 1.94 s (−0.51 s, 12 of 12 faster);
+  ~150 words 3.22 → 2.11 s (−1.21 s, 8 of 8). Timing only; quality was judged at ~64 words.
+- **Quality at ~64 words is about the same.** The judge preferred one call in 7 of 22 pairs, the
+  split in 6, tie 8, split verdict 1. No content lost or added, no context repeated, and no
+  broken or doubled sentence at a join in any split output.
+- **What the join costs: paragraph breaks.** The join merges the two prose paragraphs at every
+  cut (24 of 24 joins). One call put a paragraph break at that point in 4 of 24 (2 dictations).
+  Layout problems: 7 split against 3 one-call (per 22 pairs). A small last group (10–11 words,
+  2 dictations) left a trailing filler or lost its own paragraph; one call won all 8 judgements
+  there.
+- **Letting Claude mark a new paragraph is worse.** Variant: each later group may start its
+  reply with "¶", and the join keeps that group separate. Claude set the mark at 12 of 24
+  joins, where one call had a break at 4. One call won 20 judgements to 10 (14 ties); layout
+  problems 12.5 against 3.
+
+### Set and method
+
+- Set `dictation-cleanup-2026-11-24`: the 15 dictations with an ideal correction, of those the
+  12 with ≥ 40 words (phone23, phone56, phone93, phone22, phone88, phone91, mac34, mac45, mac50,
+  mac43, mac24, mac59). 11 were split; phone56 (sentences too long) stayed one group.
+- Prompt v4 and the 12-term dictionary, as above. Messages exactly as `user_message` in
+  `cleanup.rs` (the last 800 characters of `committed`, same wording). Claude Sonnet
+  (claude-sonnet-5-5), Claude Code 2.1.332, the flags above, no temperature, ≤ 3 calls at once.
+- **Last step:** the last ~64 words of the raw transcript, cut at the sentence start closest
+  to word n−64. Head = everything before; `committed` = Sonnet's cleanup of the head in one
+  call (not cut from the whole-dictation outputs). 6 of 12 dictations have no head (≤ 85 words):
+  their whole text is the last step.
+- **A:** one call, `user_message(tail, committed)`.
+- **B:** the tail's sentences (cut after . ! ? … and whitespace, not after a digit or "."),
+  grouped in order until a group has ≥ 25 words; a last group under 10 words joins the one
+  before; at most 3 groups (else target ⌈words/3⌉). Groups had 10–59 words; 10 dictations got
+  2 groups, mac50 3. Group 0 with `committed` as context; group k with `committed`, a blank line
+  and the raw groups before it. All groups sent at once. Join: replies split at blank lines; the
+  last paragraph of group k and the first of group k+1 become one paragraph when both are prose
+  (no line starting with "- ", "* " or "1. "), else they stay separate.
+- **Times:**
+  - `claude -p` per call (CLI start included), 2 runs per dictation, A and B alternating first.
+  - Warm: as the app's `cli_llm::Waiting`. One Claude Code process per request, started 4 s
+    ahead with `--input-format stream-json`; time from sending to its exit. 3 runs per
+    dictation; B's processes all sent at once.
+  - Longer last steps (~100 and ~150 words; the dictations with ≥ 120 or ≥ 170 words) were
+    timed warm, 2 runs each.
+- **Judge:** Claude Opus 5.5 via `claude -p`, no tools, blind, pairwise. It saw the cleaned
+  context, the raw last step and the two cleaned versions as X/Y (seeded random order), and was
+  told that a version may have been made in pieces. Two passes with X/Y swapped, 2 runs: 48
+  judgements, none failed. It counted per version: meaning changed, content lost, content added,
+  context repeated, fillers left, broken/doubled/wrongly merged or split sentences, and layout
+  problems. It scored overall (1–5) and named the better version or a tie.
+- **Judge-free:** word edit distance to the ideal's matching end. Word alignment of transcript
+  and ideal (Levenshtein backtrace) maps the cut into the ideal.
+
+### Results (~64-word last step, 11 split dictations × 2 runs)
+
+| | A: one call | B: split + join |
+|---|---|---|
+| Better (44 judgements) | 15 | 13 (tie 16) |
+| Better, both passes agree (22 pairs) | 7 | 6 (tie 8, split 1) |
+| Overall (1–5) | 4.39 | 4.50 |
+| Meaning changed | 1 | 0 |
+| Content lost / added | 0 / 0 | 0 / 0 |
+| Context repeated | 0 | 0 |
+| Fillers left | 4 | 6 |
+| Broken, doubled or wrongly merged sentence | 2.5 | 0 |
+| Layout problems | 3 | 7 |
+| Edit distance to the ideal's end (raw: 0.264) | 0.201 | 0.195 |
+| Time, `claude -p`, median / p90 | 2.59 / 2.97 s | 2.24 / 2.66 s |
+| Time, warm process, median / p90 | 1.95 / 2.14 s | 1.80 / 2.04 s |
+| Output tokens, median (B: largest group) | 149 | 87 |
+| Requests for the last step | 1 | 2–3 |
+
+Counts are per 22 pairs, mean of the two passes. The 2.5 broken sentences in A are a
+sentence split or fragment left by the model, not a join. Position check: X preferred 13
+times, Y 15.
+
+- **Joins (24):** 24 of 24 prose to prose, so all were merged. No group reply ended in "…" and
+  none started in lower case.
+  - One call had a paragraph break at the same point in 4 of 24 (phone93 and mac43, both runs).
+    The judge flagged those, and a filler left in a 10-word group (mac34), as B's main problems.
+  - Where B won (phone88, phone91, mac24), it repaired a garbled sentence better or left fewer
+    fillers than A. That looks like run-to-run variance, not an effect of the split.
+- **Group 0 is the slowest** in 24 of 33 warm runs (median 1.76 s against 1.56 s for the
+  others): the first group is usually the largest. Balanced groups would cut the largest one.
+
+**Longer last steps** (warm, timing only):
+
+| Last step | Dictations × runs | A median / p90 | B median / p90 | Saved, median | A tokens / B largest |
+|---|---|---|---|---|---|
+| ~64 words | 11 × 3 | 1.95 / 2.14 s | 1.80 / 2.04 s | 0.16 s | 149 / 87 |
+| ~100 words (89–110) | 6 × 2 | 2.44 / 2.57 s | 1.94 / 2.00 s | 0.51 s | 251 / 101 |
+| ~150 words (138–161) | 4 × 2 | 3.22 / 3.58 s | 2.11 / 2.28 s | 1.21 s | 394 / 157 |
+
+### Verdict and join rule
+
+- **Split only long last steps.** Below ~90 words the gain is ≤ 0.2 s for 2–3× the requests
+  (they count against the plan's limits) and more layout problems. From ~100 words it saves
+  0.5–1.2 s.
+  - The threshold between 64 and 100 words was not measured.
+  - Quality at 100–150 words was not judged.
+- **Keep the prose + prose merge.** It never broke or doubled a sentence. It lost a paragraph
+  break at 4 of 24 joins, and letting Claude mark paragraphs ("¶") was clearly worse.
+- **A last group under ~15 words** gave worse results in both cases seen (10 and 11 words). One
+  real case, so per "As few rules as possible" the 10-word rule stays until more show up.
+- 11 dictations, one speaker, one judge model (Claude rating Claude). Same limits as above.
+
+### Sources
+
+- Runs (private, texts included): `$SOKKI_EVALS/runs/cleanup-claude/2026-12-03-parallel/`.
+  - Scripts: `run_parallel.py` (A/B, `claude -p`), `timing_warm.py`, `timing_long.py` (warm),
+    `run_marker.py` (¶ variant), `judge.py`, `judge_marker.py`, `joins.py`, `analyse.py`.
+  - Data: `runs.json`, `timing_warm.json`, `timing_long_100.json`, `timing_long_150.json`,
+    `runs_marker.json`, `judge_runs.json`, `judge_marker_runs.json`, `joins.json`,
+    `summary.json`.

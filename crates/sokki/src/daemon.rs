@@ -197,7 +197,9 @@ fn meeting_event(kind: &str, r: &crate::store::Record) {
             duration_s: (r.duration_s > 0.0).then_some(r.duration_s),
             app: r.source_app.clone(),
             participants: r.speakers.clone(),
-            language: None,
+            // People and their tags live in the Mac app's contacts; the
+            // Linux service has none yet.
+            ..Default::default()
         },
     ));
 }

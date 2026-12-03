@@ -35,7 +35,7 @@ leaves it.
 
 | # | Priority | Measure of success |
 |---|---|---|
-| 1 | Launch brings people who stay. Feature pause 4–17 Dec: only first-impression bugs (setup, first dictation, first meeting, R16), crashes, launch feedback | ≥ 300 `first_start`, ≥ 30 % still active in week 2 (`app_daily`), no open crash pattern, ≥ 150 stars |
+| 1 | Launch brings people who stay. Feature pause 4–10 Dec: only first-impression bugs (setup, first dictation, first meeting, R16 meeting summaries), crashes, launch feedback | ≥ 300 `first_start`, ≥ 30 % still active in week 2 (`app_daily`), no open crash pattern, ≥ 150 stars |
 | 2 | People can pay. Paddle live before launch | checkout live before 8 Dec 09:00; ≥ 10 supporter sales; refunds < 5 % |
 | 3 | Psychotherapists: pre-sell, then build. Page live from 14 Dec, Mannheim mail, Capterra, a therapist advisor. First build only after pre-sales: a "practice mode" switch (notes mail off, auto-start off) | 10 conversations, 5 setup pre-sales or commitments (€490), 1 advisor. No 5 by end of January → pick another segment |
 
@@ -67,5 +67,11 @@ allowed when it shows real money.
 
 ## Decision log
 
-- 3 Dec 2026: strategy memo proposed; feature pause 4–17 Dec and "pre-sell
-  psychotherapy before building" await Robin.
+- 3 Dec 2026: strategy memo proposed.
+- 3 Dec 2026, Robin: feature pause yes, one week (4–10 Dec, through the
+  Product Hunt day): "lass uns die basics geil machen". Meeting summary
+  quality is the top quality gap and gets worked on first (R16).
+- 3 Dec 2026, Robin on positioning: free forever stays the lead argument,
+  and the message must also carry high quality ("in nichts nachstehen").
+  Quality claims go out only where a measurement backs them.
+- Open: "pre-sell psychotherapy before building", page from 14 Dec.

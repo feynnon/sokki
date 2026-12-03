@@ -369,7 +369,82 @@ impl Draft {
 pub trait Model {
     /// The model's reply to `user` under `system`.
     fn clean(&self, system: &str, user: &str) -> Result<String>;
+
+    /// Whether [`clean_many`](Self::clean_many) asks at the same time (Claude Code, one
+    /// process per request); a local server answers one request after another.
+    fn parallel(&self) -> bool {
+        false
+    }
+
+    /// The replies to several messages under `system`, in order.
+    fn clean_many(&self, system: &str, users: &[String]) -> Vec<Result<String>> {
+        users.iter().map(|u| self.clean(system, u)).collect()
+    }
 }
+
+/// The last step cut for parallel requests: sentence groups of at least `words` words, a last
+/// group under 10 words joined to the one before, at most `max` groups (larger groups then).
+pub fn parallel_groups(text: &str, words: usize, max: usize) -> Vec<String> {
+    let total = text.split_whitespace().count();
+    let target = words.max(total.div_ceil(max.max(1)));
+    let mut out = pieces(text, target);
+    if out.len() > 1
+        && out
+            .last()
+            .is_some_and(|g| g.split_whitespace().count() < 10)
+    {
+        let last = out.pop().unwrap_or_default();
+        if let Some(prev) = out.last_mut() {
+            prev.push(' ');
+            prev.push_str(&last);
+        }
+    }
+    out
+}
+
+/// Whether a paragraph is prose (no list line).
+fn prose(block: &str) -> bool {
+    !block.lines().any(|l| {
+        let t = l.trim_start();
+        t.starts_with("- ")
+            || t.starts_with("* ")
+            || t.split_once(". ")
+                .is_some_and(|(n, _)| !n.is_empty() && n.chars().all(|c| c.is_ascii_digit()))
+    })
+}
+
+/// The replies of the parallel groups as one text's blocks: where a group's last paragraph
+/// and the next group's first are both prose, they are one paragraph (the cut was ours, not
+/// the speaker's).
+pub fn join_groups(replies: &[String]) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for (i, r) in replies.iter().enumerate() {
+        let mut bl = blocks(r);
+        if i > 0 && !bl.is_empty() {
+            if let Some(prev) = out.last_mut() {
+                if prose(prev) && prose(&bl[0]) {
+                    let first = bl.remove(0);
+                    prev.push(' ');
+                    prev.push_str(&first);
+                }
+            }
+        }
+        out.extend(bl);
+    }
+    out
+}
+
+/// The last step (open paragraph and rest) goes out in parallel only from this many words on.
+/// Measured 3.12.2026 with warm processes: ~64 words 1.95 s in one request, 1.80 s split (and
+/// a paragraph break lost in 4 of 24 joins); ~100 words 2.44 → 1.94 s; ~150 words 3.22 →
+/// 2.11 s (`docs/research/dictation-cleanup-claude-2026-12.md`). 90 is between the measured
+/// sizes, an estimate.
+const PARALLEL_MIN_WORDS: usize = 90;
+/// Words per parallel group, and at most this many groups: a dictation whose whole text was
+/// left for the stop (317 words, no live step) took 3.03–3.13 s in 3 parts, just over the 3 s
+/// deadline (3.12.2026); 5 parts of ~65 words take about 2 s each.
+const PARALLEL_WORDS: usize = 25;
+const PARALLEL_MAX: usize = 5;
 
 /// The step logic of one dictation's cleanup.
 pub struct Live {
@@ -634,6 +709,16 @@ impl Live {
                 String::new()
             }
         );
+        let last_step_words =
+            self.open.split_whitespace().count() + rest.split_whitespace().count();
+        let groups = if model.parallel() && last_step_words >= PARALLEL_MIN_WORDS {
+            parallel_groups(&rest, PARALLEL_WORDS, PARALLEL_MAX)
+        } else {
+            Vec::new()
+        };
+        if groups.len() > 1 && !stop() {
+            return self.finish_parallel(model, &groups, progress);
+        }
         if ps.is_empty() {
             if !self.open.is_empty() {
                 self.committed.push(std::mem::take(&mut self.open));
@@ -650,6 +735,62 @@ impl Live {
             }
         }
         Ok(self.committed.join("\n\n"))
+    }
+
+    /// The last step as parallel requests, one per group (Claude Code): the first group with
+    /// the open paragraph, each later one with the groups before it, raw, as context. Robin
+    /// (3.12.2026) wanted the cleaned end sooner than one ~200-token answer allows.
+    fn finish_parallel(
+        &mut self,
+        model: &dyn Model,
+        groups: &[String],
+        progress: &mut dyn FnMut(String),
+    ) -> Result<String> {
+        let committed = self.committed.join("\n\n");
+        let mut before = String::new();
+        let mut users = Vec::new();
+        for (i, g) in groups.iter().enumerate() {
+            let (text, context) = if i == 0 {
+                let text = if self.open.is_empty() {
+                    g.clone()
+                } else {
+                    format!("{}\n\n{g}", self.open)
+                };
+                (text, committed.clone())
+            } else {
+                let context = [committed.as_str(), self.open.as_str(), before.trim()]
+                    .iter()
+                    .filter(|p| !p.is_empty())
+                    .copied()
+                    .collect::<Vec<_>>()
+                    .join("\n\n");
+                (g.clone(), context)
+            };
+            if i > 0 {
+                before.push(' ');
+            }
+            before.push_str(g);
+            users.push(user_message(&text, &context));
+        }
+        let t0 = Instant::now();
+        let replies: Result<Vec<String>> =
+            model.clean_many(&self.system, &users).into_iter().collect();
+        let replies = replies?;
+        let joined = join_groups(&replies);
+        if joined.is_empty() {
+            bail!("the model wrote nothing");
+        }
+        log::info!(
+            "Dictation cleanup: the last step in {} parallel parts, {:.2} s",
+            groups.len(),
+            t0.elapsed().as_secs_f64()
+        );
+        self.steps += groups.len();
+        self.open.clear();
+        self.committed.extend(joined);
+        let text = self.committed.join("\n\n");
+        progress(text.clone());
+        Ok(text)
     }
 
     /// The whole text as far as it is cleaned: the paragraphs cleaned so
@@ -756,18 +897,24 @@ const CLI_WAIT_MAX: Duration = Duration::from_secs(5 * 60);
 pub struct Claude {
     cli: CliCleanup,
     system: String,
-    next: Mutex<Option<Waiting>>,
+    /// Processes started ahead: as many as the last step's parallel parts.
+    ready: Mutex<Vec<Waiting>>,
 }
 
+/// Claude Code processes kept waiting (a typical last step has 2–3 parts; more start then).
+const CLI_READY: usize = 3;
+
 impl Claude {
-    /// Starts the first process at once, so the first step finds it ready.
+    /// Starts the processes at once, so the first steps find them ready.
     pub fn new(cli: CliCleanup, system: &str) -> Result<Self> {
         let first = Self::spawn(&cli, system)?;
-        Ok(Self {
+        let me = Self {
             cli,
             system: system.to_string(),
-            next: Mutex::new(Some(first)),
-        })
+            ready: Mutex::new(vec![first]),
+        };
+        me.refill();
+        Ok(me)
     }
 
     fn spawn(cli: &CliCleanup, system: &str) -> Result<Waiting> {
@@ -783,27 +930,36 @@ impl Claude {
             agent: None,
         })
     }
-}
 
-impl Model for Claude {
-    fn clean(&self, system: &str, user: &str) -> Result<String> {
-        let ready = self
-            .next
-            .lock()
-            .unwrap_or_else(|e| e.into_inner())
-            .take()
-            .filter(|w| system == self.system && w.age() < CLI_WAIT_MAX);
-        let waiting = match ready {
-            Some(w) => w,
-            None => Self::spawn(&self.cli, system)?,
-        };
-        // The next step's process starts while this one answers.
-        if system == self.system {
-            match Self::spawn(&self.cli, system) {
-                Ok(w) => *self.next.lock().unwrap_or_else(|e| e.into_inner()) = Some(w),
-                Err(e) => log::warn!("Dictation cleanup: Claude Code did not start ahead: {e:#}"),
+    /// Starts processes until [`CLI_READY`] wait.
+    fn refill(&self) {
+        let mut ready = self.ready.lock().unwrap_or_else(|e| e.into_inner());
+        ready.retain(|w| w.age() < CLI_WAIT_MAX);
+        while ready.len() < CLI_READY {
+            match Self::spawn(&self.cli, &self.system) {
+                Ok(w) => ready.push(w),
+                Err(e) => {
+                    log::warn!("Dictation cleanup: Claude Code did not start ahead: {e:#}");
+                    break;
+                }
             }
         }
+    }
+
+    /// A process for one request: a waiting one, or a new one.
+    fn take(&self, system: &str) -> Result<Waiting> {
+        if system == self.system {
+            let mut ready = self.ready.lock().unwrap_or_else(|e| e.into_inner());
+            while let Some(w) = ready.pop() {
+                if w.age() < CLI_WAIT_MAX {
+                    return Ok(w);
+                }
+            }
+        }
+        Self::spawn(&self.cli, system)
+    }
+
+    fn ask(waiting: Waiting, user: &str) -> Result<String> {
         let answer = waiting.ask(user, CLI_STEP_TIMEOUT)?;
         log::info!(
             "Dictation cleanup step: {:.2} s with {} (Claude Code)",
@@ -819,6 +975,39 @@ impl Model for Claude {
             bail!("Claude Code wrote nothing");
         }
         Ok(text)
+    }
+}
+
+impl Model for Claude {
+    fn clean(&self, system: &str, user: &str) -> Result<String> {
+        let waiting = self.take(system)?;
+        // The next step's process starts while this one answers.
+        self.refill();
+        Self::ask(waiting, user)
+    }
+
+    fn parallel(&self) -> bool {
+        true
+    }
+
+    fn clean_many(&self, system: &str, users: &[String]) -> Vec<Result<String>> {
+        let processes: Vec<Result<Waiting>> = users.iter().map(|_| self.take(system)).collect();
+        let out = std::thread::scope(|scope| {
+            let handles: Vec<_> = processes
+                .into_iter()
+                .zip(users)
+                .map(|(w, u)| scope.spawn(move || w.and_then(|w| Self::ask(w, u))))
+                .collect();
+            handles
+                .into_iter()
+                .map(|h| {
+                    h.join()
+                        .unwrap_or_else(|_| Err(anyhow::anyhow!("a Claude Code request panicked")))
+                })
+                .collect()
+        });
+        self.refill();
+        out
     }
 }
 
@@ -1782,6 +1971,77 @@ mod tests {
         assert_eq!(&text[at..], " und weiter");
         assert_eq!(after_prefix("hallo ich", &pre), None);
         assert_eq!(after_prefix("hallo", &pre), None);
+    }
+
+    #[test]
+    fn the_last_step_is_cut_into_up_to_three_sentence_groups() {
+        let text = "Eins zwei drei vier fünf sechs sieben acht neun zehn. \
+            Elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig. \
+            Einundzwanzig zweiundzwanzig dreiundzwanzig vierundzwanzig fünfundzwanzig. \
+            Eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf. \
+            Dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig einundzwanzig. \
+            Kurz.";
+        let g = parallel_groups(text, 25, 3);
+        assert_eq!(g.len(), 2, "{g:?}");
+        assert!(g[0].ends_with("fünfundzwanzig."), "{g:?}");
+        // A short last sentence joins the group before.
+        assert!(g[1].ends_with("Kurz."), "{g:?}");
+        let words: usize = g.iter().map(|x| x.split_whitespace().count()).sum();
+        assert_eq!(words, text.split_whitespace().count());
+        // Never more than the maximum: larger groups instead.
+        let long = "Ein Satz mit genau acht Wörtern hier drin. ".repeat(40);
+        assert!(parallel_groups(&long, 25, 3).len() <= 3);
+        assert!(parallel_groups(&long, 25, 5).len() <= 5);
+    }
+
+    #[test]
+    fn prose_at_a_cut_becomes_one_paragraph_and_lists_stay_apart() {
+        let joined = join_groups(&[
+            "Erster Absatz.\n\nZweiter Teil, der weitergeht".into(),
+            "und hier endet.\n\n- eins\n- zwei".into(),
+            "Danach wieder Text.".into(),
+        ]);
+        assert_eq!(
+            joined,
+            vec![
+                "Erster Absatz.",
+                "Zweiter Teil, der weitergeht und hier endet.",
+                "- eins\n- zwei",
+                "Danach wieder Text.",
+            ]
+        );
+    }
+
+    #[test]
+    fn a_parallel_model_gets_the_last_step_in_parts_at_once() {
+        use std::sync::Mutex as M;
+        struct Many(M<Vec<usize>>);
+        impl Model for Many {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                Ok(format!("[{}]", user.split_whitespace().count()))
+            }
+            fn parallel(&self) -> bool {
+                true
+            }
+            fn clean_many(&self, s: &str, users: &[String]) -> Vec<Result<String>> {
+                self.0.lock().unwrap().push(users.len());
+                users.iter().map(|u| self.clean(s, u)).collect()
+            }
+        }
+        let m = Many(M::new(Vec::new()));
+        let text = "Das ist der erste Satz mit einigen Wörtern darin, genug für eine Gruppe hier. \
+            Und das ist der zweite Satz, der ebenfalls genug Wörter hat für die nächste Gruppe. \
+            Und ein dritter Satz kommt noch dazu, damit es wirklich lang genug wird für zwei. "
+            .repeat(3);
+        let text = text.trim();
+        let mut live = Live::new(&[]);
+        let out = live.finish(&m, text).unwrap();
+        assert!(
+            m.0.lock().unwrap().iter().any(|&n| n >= 2),
+            "sent in parallel"
+        );
+        // The fake writes prose, so the parts join into one paragraph.
+        assert!(!out.contains("\n\n"), "{out}");
     }
 
     #[test]

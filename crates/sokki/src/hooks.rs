@@ -274,7 +274,9 @@ fn daemon_meeting(id: &str, kind: &str) -> Result<HookEvent> {
             duration_s: Some(r.duration_s),
             app: r.source_app,
             participants: r.speakers,
-            language: None,
+            // People and their tags live in the Mac app's contacts; the
+            // Linux service has none yet.
+            ..Default::default()
         },
     ))
 }

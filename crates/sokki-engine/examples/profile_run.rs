@@ -5,7 +5,11 @@
 //! cargo run --example profile_run -- tests/fixtures/coach-profile-meetings.json claude_cli OUT.html
 //!
 //! The meetings file: `[{id, title, started_ms, lines: [[start_s, speaker,
-//! is_me, text], …]}]`, made up (never real meetings).
+//! is_me, text], …]}]`, made up (never real meetings). A path ending in
+//! `.sqlite` is a search index instead (a copy of a test app's or your own,
+//! for checking a prompt on real meetings; the output stays on the Mac and
+//! never goes into the repo): the last `profile::MEETINGS` meetings, as the
+//! app reads them.
 use anyhow::Result;
 use meeting_core::summary::LlmSummarizer;
 use serde::Deserialize;
@@ -26,8 +30,18 @@ struct M {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let (file, provider, out) = (&args[1], &args[2], &args[3]);
+    let meetings: Vec<MeetingText> = if file.ends_with(".sqlite") {
+        let ix = sokki_index::Index::open(std::path::Path::new(file))?;
+        profile::read_meetings(&ix, profile::MEETINGS)?
+    } else {
+        from_json(file)?
+    };
+    run(&meetings, provider, out)
+}
+
+fn from_json(file: &str) -> Result<Vec<MeetingText>> {
     let ms: Vec<M> = serde_json::from_slice(&std::fs::read(file)?)?;
-    let meetings: Vec<MeetingText> = ms
+    Ok(ms
         .into_iter()
         .map(|m| {
             let lines: Vec<TurnLine> = m
@@ -51,9 +65,12 @@ fn main() -> Result<()> {
                 turns: turns(&lines),
             }
         })
-        .collect();
+        .collect())
+}
+
+fn run(meetings: &[MeetingText], provider: &str, out: &str) -> Result<()> {
     let mut settings = LlmSettings {
-        provider: provider.clone(),
+        provider: provider.to_string(),
         ..Default::default()
     };
     if let Ok(m) = std::env::var("SOKKI_CLI_MODEL") {
@@ -65,7 +82,7 @@ fn main() -> Result<()> {
     let mut chat = |system: &str, user: &str| llm.chat_plain(system, user);
     let t0 = Instant::now();
     let p = profile::write(
-        &meetings,
+        meetings,
         profile::Writer {
             chat: &mut chat,
             budget_tokens: 150_000,

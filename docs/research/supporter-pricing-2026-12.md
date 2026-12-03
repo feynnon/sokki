@@ -116,3 +116,20 @@ https://en.wikipedia.org/wiki/Decoy_effect
 Fees and regional prices: https://www.paddle.com/pricing ·
 https://developer.paddle.com/build/products/offer-localized-pricing/ ·
 https://www.paritydeals.com/integrations/paddle
+
+## Dropped from the design canvas (3 Dec 2026)
+
+The page "Offen" held three rows of drafts from 29 Nov 2026; all were
+removed once Robin decided (Paddle, €15 / €29 / €59, Ko-fi dropped):
+
+- **Spenden A1–A4** (donation card and sokki.org/sponsor with Ko-fi and
+  GitHub Sponsors): Ko-fi and GitHub Sponsors are gone; the page now sells
+  the three tiers through Paddle.
+- **Lizenz B1–B4** (where the supporter key is entered, via Polar): Polar was
+  replaced by Paddle because Polar has no PayPal
+  (`frictionless-checkout-2026-12.md`). The code is still pasted in Sokki
+  under Notes › Sokki line (like B4); a one-click hand-over into the app is
+  a possible later step.
+- **Stufen 1–4** (tier ladders 10/20/100, 10/25/99, 25/49/99 and "space free
+  for all"): replaced by the ladder above, based on the market and payer
+  research in this note.

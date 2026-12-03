@@ -738,7 +738,9 @@ impl Engine {
     }
 
     /// Starts the server in the background unless it runs or is starting.
-    pub fn warm(self: &Arc<Self>) {
+    /// `reason` goes into the log, so every load of the 5 GB model has a
+    /// cause there (3.12.2026: loads with no cause in the log).
+    pub fn warm(self: &Arc<Self>, reason: &str) {
         let mut st = self.lock();
         if let Some(server) = st.server.as_mut() {
             if server.running() {
@@ -753,6 +755,7 @@ impl Engine {
         st.starting = true;
         st.failed = None;
         drop(st);
+        log::info!("Dictation cleanup: starting the model: {reason}");
         let me = Arc::clone(self);
         std::thread::Builder::new()
             .name("cleanup-model".into())
@@ -881,17 +884,19 @@ impl Engine {
         words: &[String],
         on_change: impl Fn() + Send + 'static,
     ) -> Session {
-        self.begin_with(Live::new(words), on_change)
+        self.begin_with(Live::new(words), "a dictation started", on_change)
     }
 
     /// Like [`begin`](Self::begin), with the step logic set up by the caller
     /// (another piece size, for measuring).
+    /// `reason` names what started it, for the log.
     pub fn begin_with(
         self: &Arc<Self>,
         live: Live,
+        reason: &str,
         on_change: impl Fn() + Send + 'static,
     ) -> Session {
-        self.warm();
+        self.warm(reason);
         Session::start(Arc::clone(self), live, Box::new(on_change))
     }
 }

@@ -304,11 +304,15 @@ impl Handler for MacHandler {
         match request {
             Request::Pair { .. } => Err("Already handled.".into()),
             Request::Ping => {
-                // The phone keyboard pings when it opens: be ready to dictate.
-                if let Some(tm) = self.app.try_state::<Arc<TranscriptionManager>>() {
-                    tm.initiate_model_load(false);
+                let ready = ping_readies();
+                if ready.speech {
+                    if let Some(tm) = self.app.try_state::<Arc<TranscriptionManager>>() {
+                        tm.initiate_model_load(false);
+                    }
                 }
-                crate::dictation_cleanup::warm_for_phone(&self.app);
+                if ready.cleanup {
+                    crate::dictation_cleanup::warm_for_phone(&self.app);
+                }
                 Ok(hello())
             }
             Request::Upload { started_at, .. } => accept_upload(&self.app, &started_at, &body)
@@ -354,6 +358,28 @@ impl Handler for MacHandler {
             .inner()
             .clone();
         dictate_for_phone(&self.app, &tm, peer, audio, text)
+    }
+}
+
+/// What the Mac loads when the phone pings.
+#[derive(Debug, PartialEq)]
+struct Ready {
+    /// The speech model (Parakeet, 0.7 GB, loaded in 0.3 s).
+    speech: bool,
+    /// The dictation cleanup model (Gemma, 4.5–5 GB, 4–7 s).
+    cleanup: bool,
+}
+
+/// The phone keyboard pings whenever it opens, also to type, not only to
+/// dictate (`SokkiVoice.prepare`). The speech model loads, so a dictation
+/// that follows can run here. The cleanup model doesn't: on 3.12.2026 it
+/// loaded 7 times in 5 hours for one phone dictation, 5 GB each time, then
+/// stopped 2 minutes later. It starts with the dictation instead
+/// (`dictation_cleanup::begin_for_phone`), as for a dictation on the Mac.
+fn ping_readies() -> Ready {
+    Ready {
+        speech: true,
+        cleanup: false,
     }
 }
 
@@ -761,6 +787,21 @@ fn status_json(app: &AppHandle, id: &str) -> Option<Value> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The keyboard opening is no dictation: the 5 GB cleanup model must
+    /// not load for it (3.12.2026: loaded 7 times in 5 h, used once).
+    /// Only the small speech model loads, so a dictation that follows can
+    /// run on the Mac; the cleanup model starts with the dictation itself.
+    #[test]
+    fn a_ping_loads_the_speech_model_only() {
+        assert_eq!(
+            ping_readies(),
+            Ready {
+                speech: true,
+                cleanup: false
+            }
+        );
+    }
 
     #[test]
     fn codes_are_grouped_and_unambiguous() {

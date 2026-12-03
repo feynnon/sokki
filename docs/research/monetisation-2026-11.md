@@ -175,3 +175,46 @@ A fifth agent wrote the full report. That report is not in the repo: it sits at 
 66. https://www.ethicalads.io/publishers/faq/
 67. https://www.carbonads.net/join
 68. https://community.brave.app/t/saoirays-discussion-about-rewards-payout-amounts/591472
+
+## Update, 3 Dec 2026: decisions, law-firm market
+
+**Decided by Robin (3 Dec 2026):**
+- **Company tier: voluntary, yearly, with perks** (Slack channel, logo, rollout help, a rare reminder for people who said they use Sokki at work). No mandatory licence. Board card `firmenstufe`.
+- **No advertising at all**, also no on-device contextual tips. Only the small Sokki line under summaries stays. Partner links in the "Connect" step (card `partner-links`) are unaffected.
+
+**Law firms: market, features, switching.** Task: Robin asked what law firms' dictation tools do, what Sokki would need to serve them, and what makes them switch. One research agent.
+- Prices today: Philips SpeechLive workflow €18.90/month, Legal Direct €43.80, AI Assistant €49 (2026 intro) → €68.80 from 2027, yearly billing [69]; Dragon Legal 16 €942 one-time, Windows only, Dragon for Mac discontinued 2018 [70][71]; DATEV HighSpeech from €1,910 [72]; OM System ODMS R8 €179.99 one-time [73]. Wolters Kluwer DictNow cloud "currently not usable in an Apple environment" [74]. Dragon Legal Anywhere end of sale 31 Dec 2026 is reported by partners only, unverified [75]. Mac competitors already targeting Dragon leavers: Voibe, Voicy.
+- Expected features: SpeechMike/Digta handhelds and foot pedals; author → typist → review workflow; legal vocabulary, own word list, voice commands, typing at the cursor; AI drafts from dictation; Word/Outlook and firm-software integration; mobile app [69][76].
+- Mac share: no German figure. US proxy: 8.1% of lawyers on Mac (15.5% of solos) in 2015 [77]; German desktop web traffic ~21% Mac [78]. DATEV and classic RA-MICRO are Windows-only. Working guess 5–15% of lawyers on Mac, mostly solos (unverified).
+- Switching drivers: price (SpeechLive ~€525–825 per user per year), confidentiality (38.9% of firms not using AI name data protection [79]), Dragon leaving the desktop/Mac, 63.3% of German firms already use AI [79]. Barriers: Windows firm software, lack of knowledge (58.3%), integration (30.6%), existing devices and typist workflows, purchase through dictation dealers [79][80].
+- Market: 167,547 lawyers, 138,420 with individual admission [81]; in the WK survey over half of respondents were solo lawyers.
+- Gaps for firms of 1–10 lawyers, ranked: (1) German legal vocabulary and formatting (§, Abs., i.V.m., case numbers like "3 O 123/25", "neuer Absatz"), measured on a legal eval set, M; (2) a one-page confidentiality paper (no § 43e provider, no transfer abroad, no telemetry), reviewed by a lawyer, S; (3) Textbausteine, Word output and AI drafts (letter, file note), M; (4) SpeechMike/Digta button support, M; (5) typist hand-off with foot pedal, M–L; (6) client-meeting notes filed by case number, S–M; (7) iPhone dictation syncing without cloud, L; (8) Windows, L.
+- Start segment: solo lawyers and firms of 1–3 on Mac without typists, using browser firm software (RA-MICRO Essentials, Kleos, Advolux), dictating straight into the document. Build 1–3 first.
+
+69. https://www.speechlive.com/de/preise/
+70. https://www.software-express.de/preislisten/nuance/nuance-14151/
+71. https://www.macrumors.com/2018/10/24/nuance-discontinues-dragon-mac/
+72. https://www.datev.de/web/de/marktplatz/highspeech-das-digitale-diktat
+73. https://explore.omsystem.com/ie/en/odms-r8-single-license-for-dictation-module
+74. https://www.wolterskluwer.com/de-de/solutions/legal-software/spracherkennung/it-environments
+75. https://www.getvoibe.com/resources/dragon-professional-anywhere-end-of-life/
+76. https://www.wolterskluwer.com/de-de/solutions/legal-software/spracherkennung/statt-tippen
+77. https://www.americanbar.org/groups/law_practice/resources/tech-report/archive/solo-small-firm1/
+78. https://gs.statcounter.com/os-market-share/desktop/germany
+79. https://www.haufe.de/recht/kanzleimanagement/kleine-kanzleien-wollen-in-legal-tech-und-ki-investieren_222_673582.html
+80. https://marketplace.stp.one/en/products/philips-speechlive-pro
+81. https://www.beck-aktuell.de/rechtsbranche/anwaltschaft/zahl-anwaltskammern-mitgliederstatistik-2026-04-15
+
+## Update, 3 Dec 2026 (afternoon): target segment
+
+**Decided by Robin (3 Dec 2026):** the target is law firms that hold back on AI because of data protection ("Das hier! Lass uns das hier als target hernehmen").
+
+**Is it a good segment? Assessment (estimates marked):**
+- Size: 39% of lawyers name ethical and data-protection concerns as the biggest barrier to AI (Wolters Kluwer Future Ready Lawyer 2026, 810 lawyers incl. Germany) [82]; the German small-firm survey had 38.9% among firms not using AI [79]. Applied to 167,547 lawyers that is roughly 65,000 concerned lawyers; at a 5–15% Mac share about 3,000–10,000 reachable today (estimate). At €15 per seat per month and 5% uptake: about 150–500 seats, €27k–90k a year (estimate).
+- Why it fits: the pain is a legal duty, not taste (§ 43e BRAO contract and § 203 StGB for any outside provider [41]); every competitor in the table above is cloud or Windows; price anchor €525–825 per user per year; Sokki already works fully offline.
+- Risks: the claim "no § 43e contract needed" must be confirmed by a lawyer before any marketing; conservative buyers; Mac is a minority; legal-German recognition must be measured first.
+- Same argument, larger pool (all bound by § 203 StGB): tax advisers, about 89,000 (BStBK; DATEV-heavy, so mostly Windows) [83]; psychotherapists, 41,937 in care at the end of 2025 [84]; doctors only with a medical-device check. Lawyers first, psychotherapists the most promising second (unverified Mac share).
+
+82. https://www.wolterskluwer.com/de-de/news/wolters-kluwer-veroffentlicht-die-future-ready-lawyer-studie-2026
+83. https://www.datev-magazin.de/nachrichten-steuern-recht/steuern/bstbk-veroeffentlicht-berufsstatistik-2024-139035
+84. https://www.bundestag.de/presse/hib/kurzmeldungen-1161380

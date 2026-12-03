@@ -18,7 +18,7 @@
 //   ax focused                        prints the front app's bundle id, the focused field's
 //                                     value and its selected text, tab-separated
 // A label matches an element's title, description or value, exactly; with
-// a trailing "*" it matches as a prefix. click, type and key move the real
+// a trailing "*" it matches as a prefix; "AXCheckBox=Label" also needs the role. click, type and key move the real
 // mouse and keyboard: run those ONLY when nobody uses the Mac (night run).
 // press and set work in the background, also while Robin works. Needs
 // Accessibility for the caller.
@@ -43,6 +43,13 @@ func labels(_ e: AXUIElement) -> [String] {
 }
 
 func matches(_ e: AXUIElement, _ label: String) -> Bool {
+    // "AXCheckBox=Label": only an element of that role (a row's title and
+    // its switch often share the label, and the title comes first).
+    if label.hasPrefix("AX"), let eq = label.firstIndex(of: "=") {
+        let role = String(label[..<eq])
+        guard (attr(e, kAXRoleAttribute) as? String) == role else { return false }
+        return matches(e, String(label[label.index(after: eq)...]))
+    }
     if label.hasSuffix("*") {
         let p = String(label.dropLast())
         return labels(e).contains { $0.hasPrefix(p) }

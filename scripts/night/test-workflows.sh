@@ -135,9 +135,12 @@ step() { echo "ok: $*"; }
 step "the Workflows page is open"
 
 # 1. The default, on.
-"$ax" "$pid" press "Get my tasks done" 5 || fail "step 2: no switch for Get my tasks done"
+"$ax" "$pid" press "AXCheckBox=Get my tasks done" 5 || fail "step 2: no switch for Get my tasks done"
 for _ in $(seq 1 20); do [ "$(hook_on sokki-tasks)" = on ] && break; sleep 0.5; done
-[ "$(hook_on sokki-tasks)" = on ] || fail "step 2: hooks.toml has no sokki-tasks hook switched on ($(hook_on sokki-tasks))"
+[ "$(hook_on sokki-tasks)" = on ] || {
+  "$ax" "$pid" dump | grep -n -i -E "task|checkbox|claude|codex" | head -40
+  fail "step 2: hooks.toml has no sokki-tasks hook switched on ($(hook_on sokki-tasks))"
+}
 grep -q '"\$SOKKI_BIN" workflow tasks --agent' "$HOOKS/hooks.toml" || fail "step 2: the hook's run line is not Sokki's"
 step "Get my tasks done is on, its hook in hooks.toml"
 

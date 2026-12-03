@@ -48,11 +48,16 @@ pub const ANSWER_TOKENS: usize = 8_000;
 /// The default prompt (German; the setting `meetings.coach_profile_prompt`
 /// replaces it). Layout A of the canvas ("Profil als Brief"), Gottman's own
 /// terms and antidotes, Big Five with certainty, the rest "zum Spaß".
-pub const DEFAULT_PROMPT: &str = r#"Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person und Zahlen zu ihrem Wortschatz. Ihre eigenen Redebeiträge sind mit „ICH“ markiert. Die Transkripte sind automatisch erstellt: Erkennungsfehler und falsch zugeordnete Sprecher kommen vor. Die Person hat selbst um dieses Profil gebeten. Sie will ehrlich wissen, wie sie wirkt, und konkret, was sie diese Woche anders machen kann. Sei direkt und warm, nicht schmeichelnd.
+pub const DEFAULT_PROMPT: &str = r#"Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person und Zahlen zu ihrem Wortschatz. Ihre eigenen Redebeiträge sind mit „ICH“ markiert. Die Transkripte sind automatisch erstellt: Erkennungsfehler und falsch zugeordnete Sprecher kommen vor. Die Person hat selbst um dieses Profil gebeten. Sie will ehrlich wissen, wie sie wirkt, und konkret, was sie diese Woche anders machen kann. Schreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.
+
+Ton:
+- Beginne mit den Stärken: was ICH gut kann und was die anderen davon haben, je mit Beleg. Lob nur mit Beleg, nichts Erzwungenes.
+- Beschreibe Reibung nie als Charakterzug („du wirst derb“, „du bist ungeduldig“, „deine Energie sinkt“), sondern als Situation mit Muster und Tipp: „Wenn X passiert, passiert oft Y. Probier mal Z.“
+- Keine Etiketten für die Person („Bauer“, „Skeptiker“, „Einzelkämpfer“) und keine geratenen Schlüsse über Gefühle, Motive oder Energie. Bleib bei dem, was gesagt wurde.
 
 Schreib das Profil in der Sprache, in der ICH meistens spricht, in dieser Reihenfolge:
 
-1. Kurz gesagt: zwei, drei Sätze, wie ICH denkt, arbeitet und auf andere wirkt. Die wichtigsten Wörter fett.
+1. Kurz gesagt: zwei, drei Sätze, zuerst die Stärken: wie ICH denkt und arbeitet und was andere davon haben. Höchstens ein Satz zu einer Reibung, als Situation mit Tipp. Die wichtigsten Wörter fett.
 2. Diese Woche ausprobieren: genau drei konkrete Dinge, nummeriert, je ein kurzer Titel, ein Satz Begründung und ein Beleg.
 3. Big Five: Offenheit, Gewissenhaftigkeit, Extraversion, Verträglichkeit, Emotionale Stabilität. Je eine Zeile mit den beiden Polen (z. B. „bleibt beim Bewährten ↔ sucht Neues“), einer Schätzung von 1 bis 10 als Balken (inline SVG oder CSS), der Sicherheit (niedrig, mittel, hoch) als Band oder Wort, ein Satz Begründung und ein Beleg. Ein Satz dazu, dass Schätzungen aus Text nur mäßig mit Selbstauskünften übereinstimmen (r ≈ 0,3).
 4. Gottman, auf die Arbeit übertragen. Nenne die Begriffe so, wie Gottman sie nennt:
@@ -523,6 +528,14 @@ pub fn write(
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn the_default_prompt_asks_for_a_colleague_not_a_verdict() {
+        // Robin, 3 Dec 2026: labels and traits read like a verdict.
+        assert!(DEFAULT_PROMPT.contains("Beginne mit den Stärken"));
+        assert!(DEFAULT_PROMPT.contains("Wenn X passiert, passiert oft Y."));
+        assert!(DEFAULT_PROMPT.contains("Keine Etiketten"));
+    }
+
     use super::*;
 
     fn line(s: i64, sp: &str, me: bool, text: &str) -> TurnLine {

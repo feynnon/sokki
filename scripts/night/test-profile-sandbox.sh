@@ -177,7 +177,8 @@ echo "ok: Coach is open"
 # static meta refresh at 12 s.
 rows() {
   "$ax" "$pid" dump 2>/dev/null | awk -F'\t' '$1=="AXStaticText" {
-    if ($2 ~ /^(blocked|REACHED|pending|info)(:|$)/ && prev != "") print prev "\t" $2; prev=$2 }'
+    r = "^(blocked|REACHED|pending|info)(:|$)"
+    if ($2 ~ r && prev != "" && prev !~ r) print prev "\t" $2; prev=$2 }' | sort -u
 }
 expected=36
 for _ in $(seq 1 60); do
@@ -191,6 +192,10 @@ rows | awk -F'\t' '{printf "  %s → %s\n", $1, $2}'
 n="$(rows | wc -l | tr -d ' ')"
 [ "$n" -ge "$expected" ] || {
   echo "--- the window, as Accessibility sees it"; "$ax" "$pid" dump | head -80
+  # 0 windows is Accessibility seeing none: the app quit, or the screen
+  # locked or slept meanwhile (the page itself can't close the window).
+  kill -0 "$pid" 2>/dev/null && echo "app: still running (pid $pid)" || echo "app: gone (pid $pid)"
+  ioreg -n Root -d1 -a 2>/dev/null | grep -A1 ScreenIsLocked | grep -q true && echo "screen: locked" || echo "screen: unlocked"
   fail "step 2: only $n of $expected attempts readable in the page (navigated away?)"
 }
 reached="$(rows | awk -F'\t' '$2 !~ /^(blocked|info)/')"

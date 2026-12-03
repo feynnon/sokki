@@ -98,3 +98,32 @@ Drawn on the "Sokki app" canvas, page "Offen" (boards `Wort-1-Kuerzel` … `Wort
 2. Chromium uses the platform spell checker on macOS: https://chromium.googlesource.com/chromium/src/+/main/components/spellcheck/browser/spellcheck_platform_mac.mm
 3. Own test, 26 Nov 2026: a Swift tool calling `learnWord` / `unlearnWord` on a made-up word, checked from a second process.
 4. Code: `crates/sokki-autocorrect/src/lib.rs` (kept words), `src-tauri/src/learn_words.rs`, `crates/sokki-journal/src/mac.rs` (`spell_known`).
+
+## Filter check, 3 Dec 2026 (release manager)
+
+Task: count the dictionary pill's events on Robin's Mac a few days after
+0.2.46–0.2.49 and judge whether `autocorrect_add_words` can be on for
+everyone. Source: `dictionary_offers.jsonl` on that Mac, 29 Nov – 2 Dec 2026
+(counts only, no words).
+
+| Event | Count |
+|---|---|
+| first_seen | 107 |
+| typo (filtered, never offered) | 68 |
+| offered | 19 |
+| added | 2 |
+| declined | 7 |
+| edit | 1 |
+| variant | 8 |
+| kept_judged (LLM word judge) | 5 |
+| kept_asked | 1 |
+| two_ways / fix | 1 / 1 |
+
+- Of 19 offers, 10 faded without a reaction, 7 were declined, 2 added.
+- 7 of 19 offers lie within edit distance 2 of a known word (`near`), so
+  about a third of what still reaches the pill looks like a typo.
+- The filter already holds back 68 typos before any offer.
+- Since 0.2.100 (2 Dec) the switch is on for everyone (Robin's decision) and
+  the LLM word judge decides most words without a pill; the pill counts above
+  are mostly from before that. Next check: the same counts a week after
+  0.2.100.

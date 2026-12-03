@@ -158,7 +158,7 @@ pub fn begin(app: &AppHandle) {
         Some(n) => live.with_piece_words(n),
         None => live,
     };
-    let session = ENGINE.begin_with(live, redraw);
+    let session = ENGINE.begin_with(live, "a dictation started", redraw);
     // So the focused field is readable at the stop, for the instant paste.
     crate::instant_paste::wake();
     // A session left from an earlier dictation is dropped, which cancels it.
@@ -245,9 +245,12 @@ pub struct PhoneCleanup {
     stepped: Arc<std::sync::atomic::AtomicBool>,
 }
 
-/// The phone keyboard opened: start the cleanup model, when the cleanup is
-/// on and may run, so a dictation finds it loaded (4.4 s, 12.4 s from a
-/// cold disk on an M1 Pro). It stops again after [`IDLE`] unused.
+/// Starts the cleanup model ahead of a phone dictation, when the cleanup is
+/// on and may run (4.4 s, 12.4 s from a cold disk on an M1 Pro). It stops
+/// again after [`IDLE`] unused. Switched off (`phone_link::ping_readies`):
+/// the keyboard opens for typing far more often than for dictating, and
+/// each load costs 5 GB (3.12.2026). A phone dictation starts the model
+/// itself ([`begin_for_phone`]).
 pub fn warm_for_phone(app: &AppHandle) {
     let settings = get_settings(app);
     if settings.dictation_cleanup_enabled
@@ -259,7 +262,7 @@ pub fn warm_for_phone(app: &AppHandle) {
         )
         .is_none()
     {
-        ENGINE.warm();
+        ENGINE.warm("the phone keyboard opened");
     }
 }
 
@@ -284,7 +287,7 @@ pub fn begin_for_phone(app: &AppHandle) -> Option<PhoneCleanup> {
     let stepped = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let flag = stepped.clone();
     let live = sokki_engine::cleanup::Live::new(&settings.custom_words);
-    let session = ENGINE.begin_with(live, move || {
+    let session = ENGINE.begin_with(live, "a phone dictation started", move || {
         flag.store(true, std::sync::atomic::Ordering::SeqCst)
     });
     Some(PhoneCleanup {

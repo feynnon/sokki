@@ -266,26 +266,25 @@ export const WorkflowsPage: React.FC = () => {
     <div className="flex-1 min-h-0 flex">
       <div className="flex-1 min-w-0 overflow-y-auto">
         <div className="max-w-[760px] mx-auto px-10 pt-6 pb-10">
-          <div className="flex items-end gap-4">
-            <div className="flex-1 min-w-0">
-              <h1 className="text-[26px] font-bold tracking-[-.01em] leading-tight">
-                {t("workflows.title")}
-              </h1>
-              <p className="text-[14px] text-ink-2 mt-1">
-                {t("workflows.subtitle")}
-              </p>
-            </div>
+          <div className="flex items-center gap-4">
+            <h1 className="flex-1 min-w-0 font-display text-[26px] font-[650] leading-tight">
+              {t("workflows.title")}
+            </h1>
+            {/* Whole pixels: size="sm" lands on 11.25px text at the 15px
+                root and blurs. The plus has 2px of air inside its box, so
+                the left padding is 2px less to look even. */}
             <Button
-              size="sm"
               onClick={() => setPanel({ kind: "chat" })}
               data-testid="workflows-new"
+              className="!py-0 !pl-[10px] !pr-[12px] h-[30px] !text-[13px] leading-none inline-flex items-center gap-[6px] shrink-0"
             >
-              <span className="inline-flex items-center gap-1.5">
-                <Plus size={14} />
-                {t("workflows.new")}
-              </span>
+              <Plus size={15} strokeWidth={2.25} aria-hidden="true" />
+              {t("workflows.new")}
             </Button>
           </div>
+          <p className="text-[14px] text-ink-2 mt-1">
+            {t("workflows.subtitle")}
+          </p>
 
           {view.hooks_error && (
             <p className="mt-4 rounded-lg px-3 py-2 text-[12.5px] bg-error/10 text-error">

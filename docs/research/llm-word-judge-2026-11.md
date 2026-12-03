@@ -175,6 +175,50 @@ hear the same wrong form (journal names keep the old rule). 0.2.100–0.2.102
 had noted 98 words as tested without saving their pairs; the tested list
 moved to `hear_tested-2.txt`, so every Mac tests them once more.
 
+### Gemma verbessern (1.–3. Dez 2026)
+
+Task (Robin, 1 Dec): make the judge work with the built-in Gemma 4 E4B too,
+e.g. with more context. Set: `llm-word-judge` items, Robin's labels only
+(case-only words left out). Runs: `scripts/word-judge/gemma.sh`
+(llama-server from Sokki.app, the model card's sampling), scored against
+Sonnet on the same words. "Filter": a fix only to one of the Mac spell
+checker's suggestions for the typed word (`guesses` in items.jsonl).
+
+First 250 sections (where the filter was found; 58 real words, 83 typos):
+
+| Variant | Real words harmed | Typos fixed right | Median s/section |
+|---|---|---|---|
+| Gemma | 15 | 69 | 2.4 |
+| Gemma + filter | 4 | 63 | 2.4 |
+| Gemma + suggestions in the prompt | 16 | 72 | 2.9 |
+| same + filter | 9 | 67 | 2.9 |
+| same + reasoning on | 10 | 71 | 17.8 |
+| same + reasoning + filter | 9 | 67 | 17.8 |
+| Sonnet | 3 | 81 | – |
+| Sonnet + filter | 0 | 71 | – |
+
+Held out (sections 250–499, 247 judged; 60 real words, 95 typos):
+
+| Variant | Real words harmed | Typos fixed right |
+|---|---|---|
+| Gemma | 9 | 87 |
+| **Gemma + filter** | **5** | 82 |
+| Sonnet | 3 | 91 |
+| Sonnet + filter | 1 | 85 |
+
+Result: the filter is the one change that helps Gemma, and it holds on
+unseen sections: Gemma + filter harms 9 of 118 real words in all (7.6 %),
+Sonnet + filter 1 of 118, and fixes 145 of 178 typos right (Sonnet + filter
+156). More context (the suggestions in the prompt, also with reasoning) made
+Gemma change more real words, not fewer, and reasoning costs 7x the time.
+Not tried: voting over several samples, a bigger model (needs Robin's OK on
+the memory limit). In the app the filter needs the spell checker's guesses
+at judge time (not built).
+
+Decision (Robin, 3 Dec 2026, "wie du vorschlägst"): the Gemma judge stays
+off. 9 of 118 real words harmed is too many for a rule that repeats on every
+typing; `JUDGE_ON_DEVICE` stays off and the filter is not built.
+
 ## Decisions (measured)
 
 - **Case-only words stay autocorrect's job.** A word whose first letter's case flipped is a
@@ -190,7 +234,8 @@ moved to `hear_tested-2.txt`, so every Mac tests them once more.
   time the word is typed. Sonnet and Opus: 0.5 %. The judge uses the person's own model setting
   (`meetings.cli_model`; Robin: Sonnet), no override.
 - **No judge on the Mac's own model.** With the built-in Gemma (or Ollama) the judge stays off and
-  words are left as typed (`JUDGE_ON_DEVICE` off): it harmed 26 % of real words. When Claude Code
+  words are left as typed (`JUDGE_ON_DEVICE` off): it harmed 26 % of real words, and still
+  7.6 % with the spell-checker filter (Robin, 3 Dec 2026: stays off). When Claude Code
   or Codex fails, Sokki does not fall back to Gemma for the judge (summaries still do); the words
   wait 15 minutes and are tried again.
 - **A new word keeps the model's capitals only.** If the model spells a "new word" with other

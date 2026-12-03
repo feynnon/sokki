@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Why I built Sokki</title>
+<meta name="description" content="I wanted every meeting written down. Nothing I tried ticked all my boxes, so I built my own.">
+<link rel="canonical" href="https://sokki.org/about/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<meta property="og:title" content="Why I built Sokki">
+<meta property="og:description" content="I wanted every meeting written down. So I built my own.">
+<meta property="og:image" content="https://sokki.org/og.png">
+<meta property="og:url" content="https://sokki.org/about/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+.sign { margin-top: 40px; color: var(--ink); }
+.name-note { margin-top: 56px; }
+</style>
+</head>
+<body>
+<header class="wrap nav">
+<a href="/" class="brand" aria-label="Sokki home">
+<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+Sokki</a>
+<nav class="links" aria-label="Main"><a href="/privacy/" class="hide-sm">Privacy</a><a href="/github">GitHub</a></nav>
+</header>
+
+<main class="wrap narrow prose" style="padding-top: 96px">
+<p class="eyebrow">About</p>
+<h1 class="display">Why I built Sokki.</h1>
+
+<p style="margin-top: 48px">I wanted every meeting written down. Always. Notes and the full transcript, because that's the best context I can give an LLM.</p>
+<p>So I tried Fathom. Loved it, for a while. Then hosts started leaving its bot in the waiting room. And a spontaneous huddle? Set up the bot first. Every single time.</p>
+<p>So I tried Granola. No bot, perfect for quick calls. But on the free tier I only got the last 30 days, transcripts included. And the transcript is the part I actually need.</p>
+<p>On the side, dictation tools. Great, right up until the free credits ran out.</p>
+<p>Then I heard Superwhisper runs open-source models on your own Mac. Finally. I moved my meetings there. A few calls later my free words were gone, and Parakeet was locked. An open-source model. On my own Mac. Pay every month, or stop using it.</p>
+<p>That annoyed me hard.</p>
+<p>There had to be an open-source app that does all of this. I went looking. <a href="https://github.com/cjpais/Handy">Handy</a>: brilliant dictation, nothing else. VoiceInk: dictation only. Meetily: meetings, but who-said-what is paid. OpenWhispr: both, but the free tier counts your hours. Muesli: so close, but no speaker names yet. Every one ticked some of my boxes. None ticked all of them.</p>
+<p>So I built my own. The way I wanted it.</p>
+
+<h2 class="title">Free. Not a free tier. Free.</h2>
+<p>At its heart is Parakeet, NVIDIA's open-source speech model, the one I wasn't allowed to keep using. Hold a key, talk, let go, and the text is there. Almost perfect. Good speech-to-text is what everything else stands on, dictation and meeting notes alike. Without it, this whole thing would be pointless.</p>
+<p>Sokki is MIT, on <a href="/github">GitHub</a>, and it will always stay free. I will ask you to support it, with a one-time <a href="/sponsor/">supporter licence</a>. Don't hate me for it. Building this burns through a lot of tokens, and tokens are expensive.</p>
+<p>Have a go, and tell me what you like, what you don't, and what's missing for you: <a href="mailto:hello@sokki.org">hello@sokki.org</a>. I know what it's like when a tool almost fits.</p>
+
+<p class="sign">Robin</p>
+
+<p class="caption name-note">Sokki (速記, sokki) is Japanese for shorthand: 速, fast, and 記, to write down. Japan's first shorthand school opened in 1882 to record the coming parliament. Its upper house kept human shorthand writers for 134 years, until February 2024. Speech recognition took over.</p>
+
+<div class="buttons" style="margin-top: 48px">
+<a class="btn primary" href="/get/">Get Sokki</a>
+<a class="btn" href="/github">View on GitHub</a>
+</div>
+</main>
+
+<footer class="footer">
+<div class="wrap">
+<span>Sokki (速記): Japanese for shorthand. Built on <a href="https://github.com/cjpais/Handy">Handy</a>.</span>
+<nav aria-label="Footer"><a href="/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
+</div>
+</footer>
+</body>
+</html>

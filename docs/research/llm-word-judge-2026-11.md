@@ -162,6 +162,11 @@ learning (`learn_words.rs`) also hear-tests each Wörterbuch word once (40 a
 run), so a form Parakeet hears instead becomes an exact heard-as pair. Test
 app (`scripts/test-learn.sh`, made-up words): 3 words heard in the run,
 "Zylotrix" heard as "Xyletrix" and kept as a pair.
+Log check of 0.2.100 on Robin's Mac (3 Dec): word learning had stopped every
+10 minutes since 30 Nov, because with Claude Code as the model typed words may
+not be judged; so the hear test never ran. Fixed (c3f1b292a): typed words wait,
+the rest of the run counts and is saved; tested in the test app with
+`claude_cli`.
 
 ## Decisions (measured)
 

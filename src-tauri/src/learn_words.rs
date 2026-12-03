@@ -267,6 +267,8 @@ fn run(app: &AppHandle) -> Result<Outcome> {
     // matters is "dass ein Wort gehört wird und was es dann wirklich ist").
     let tested_file = dir.with_file_name(HEAR_TESTED_FILE);
     let mut tested = read_tested(&tested_file);
+    // noted only once the pairs are saved, so a run that stops loses no word
+    let mut newly_tested: Vec<String> = Vec::new();
     for w in s.custom_words.iter().chain(&s.meetings.glossary) {
         if out.dictionary_tested >= HEAR_PER_RUN {
             break;
@@ -298,9 +300,7 @@ fn run(app: &AppHandle) -> Result<Outcome> {
         }
         out.dictionary_tested += 1;
         tested.insert(k.clone());
-        if let Err(e) = append_tested(&tested_file, &k) {
-            log::warn!("Word learning: can't note a tested word: {e}");
-        }
+        newly_tested.push(k);
     }
 
     let report_to = report_path();
@@ -320,7 +320,17 @@ fn run(app: &AppHandle) -> Result<Outcome> {
         .filter(|c| c.messages >= learn::MIN_MESSAGES)
         .count();
     if !candidates.is_empty() {
-        let verdicts = judge(app, &s, &candidates)?;
+        // Typed text never leaves the Mac: with a CLI or cloud model the typed words wait,
+        // and the rest of the run (the user's fixes, the hear test) still counts. Until
+        // 0.2.100 the whole run stopped here and retried every 10 minutes.
+        let verdicts = if sokki_engine::llm::leaves_device(
+            &crate::meeting::process::engine_settings(&s).llm.provider,
+        ) {
+            log::info!("Word learning: typed words wait for a model on this Mac");
+            Vec::new()
+        } else {
+            judge(app, &s, &candidates)?
+        };
         for (c, add) in candidates.iter().zip(verdicts) {
             let now = c.messages >= learn::MIN_MESSAGES;
             let mut heard_forms = Vec::new();
@@ -400,6 +410,11 @@ fn run(app: &AppHandle) -> Result<Outcome> {
     }
     now.learn_words_last_run = sokki_journal::now_ms();
     settings::write_settings(app, now);
+    for k in newly_tested {
+        if let Err(e) = append_tested(&tested_file, &k) {
+            log::warn!("Word learning: can't note a tested word: {e}");
+        }
+    }
     Ok(out)
 }
 

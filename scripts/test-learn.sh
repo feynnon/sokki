@@ -147,4 +147,30 @@ check "a fixed dictation is learned as a pair" 'echo "$S" | jq -e ".vocabulary_h
 check "Wörterbuch words get the hear test once" 'grep -qx zylotrix "$DATA/hear_tested.txt" && grep -qx brennqvist "$DATA/hear_tested.txt"'
 echo "     Wörterbuch pairs: $(echo "$S" | jq -c '[.vocabulary_heard_as[] | select(.source == "dictionary")]')"
 check "the language model is gone" '! pgrep -f "^$TESTAPP/Contents/Resources/resources/llm/llama-server" >/dev/null'
+
+# Second run with a CLI as the language model (Claude Code, like most people with the
+# word judge): typed words wait, but the run goes on, hear-tests a new Wörterbuch word
+# and saves (until 0.2.100 it stopped and retried every 10 minutes).
+jq '.settings.meetings.llm_provider = "claude_cli"
+  | .settings.learn_words_last_run = 0
+  | .settings.meetings.glossary += ["Quellmatik"]' "$DATA/settings_store.json" > "$WORK/s.json"
+mv "$WORK/s.json" "$DATA/settings_store.json"
+FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
+open -g --env SOKKI_TEST_MIC="$WORK/say.wav" --env SOKKI_TEST_LEARN=1 -a "$TESTAPP"
+for _ in $(seq 1 600); do
+  tail -c +"$FROM" "$LOG" 2>/dev/null | grep -qE "Word learning: [0-9]+ candidates|Word learning stopped" && break
+  sleep 0.5
+done
+sleep 2
+quit_test_app
+sleep 2
+echo "--- log, CLI run"
+tail -c +"$FROM" "$LOG" | grep -E "Word learning" | grep -v "Loaded settings" || true
+S="$(jq -c '.settings' "$DATA/settings_store.json")"
+check "with a CLI the run goes on" '! tail -c +"$FROM" "$LOG" | grep -q "Word learning stopped"'
+check "with a CLI typed words wait" 'tail -c +"$FROM" "$LOG" | grep -q "typed words wait for a model on this Mac"'
+check "with a CLI a new Wörterbuch word gets the hear test" 'grep -qx quellmatik "$DATA/hear_tested.txt"'
+check "a tested word is not tested again" 'tail -c +"$FROM" "$LOG" | grep -q "candidates, 1 Wörterbuch words heard"'
+check "with a CLI the run is saved" '[[ $(echo "$S" | jq .learn_words_last_run) -gt 0 ]]'
+
 exit $fail

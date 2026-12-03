@@ -22,62 +22,193 @@ Sokki</a>
 <p class="eyebrow">Changelog</p>
 <h1 class="display">What changed.</h1>
 
+<h2 class="title" id="v0.2.116">0.2.116</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Rename a speaker and the summary follows: Sokki swaps the name right away, or lets your summary model tidy it when it’s ambiguous. Your own edits to a summary are never overwritten.</li>
+<li>Copy buttons in the notes mail: “Copy summary” and “Copy transcript” open sokki.org/copy, which copies the text. The text lives only in the link after the #, which never reaches a server.</li>
+<li>“Help improve Sokki” is now two switches, “Send error reports” and “Share usage” (if it was on, both stay on). Sokki may ask at most twice, half a year apart, never in your first week; “No” is as easy as “Yes”. After an error you can send just that one report.</li>
+</ul>
+
+<h2 class="title" id="v0.2.115">0.2.115</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Autocorrect stays smooth with a long typing history: learning your own words now reads only the last 60 days, in the background (before, a year of history could pause autocorrect for about 2 seconds once an hour).</li>
+<li>“Share my typos” sends repeated pairs once with a count, and waits a day if the server is busy.</li>
+<li>Supporters with the Community or Patron tier get an invite to Sokki’s Slack (instead of a GitHub space).</li>
+</ul>
+
+<h2 class="title" id="v0.2.114">0.2.114</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Fixed a crash when Sokki quits or restarts for an update while settings are being read. Crash reports now name the exact build.</li>
+<li>New, off by default: “Share my typos” in Settings › Sharing. When you turn it on, Sokki sends single word pairs (typo → fix, at most two words, never a sentence, no names) once a day to make autocorrect better for everyone. “Delete what was shared” removes them.</li>
+</ul>
+
+<h2 class="title" id="v0.2.113">0.2.113</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>The calendar reminder now comes three minutes before a meeting instead of one.</li>
+<li>“Share all my recordings” and the other data switches can no longer be turned off by an update or by setup running again. Only you change them, and every change is logged.</li>
+<li>Updates and model downloads now go through sokki.org first and are counted there as a plain number: no IP address, no ID, nothing about your Mac. If sokki.org is down, Sokki goes straight to GitHub or the model host.</li>
+<li>sokki.org sets no cookies any more; the payment page loads Paddle only when you click a tier.</li>
+</ul>
+
+<h2 class="title" id="v0.2.112">0.2.112</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Long dictations clean up faster with Claude: a long remaining part is split at sentence ends and cleaned in parallel (317 words in about 3 s instead of 12).</li>
+<li>Linux: builds again. Linux users get updates again (the last Linux build was 0.2.97).</li>
+</ul>
+
+<h2 class="title" id="v0.2.111">0.2.111</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Clean up dictations with your own Claude Code: a new switch “Clean up with Claude” in Settings › Dictation, shown when Claude Code is installed and signed in. Sonnet keeps your meaning; if Claude fails, the built-in model takes over.</li>
+<li>Instant paste also in fields Sokki can’t read (for example some chat composers): the raw text appears at once and its cleaned end replaces it a moment later.</li>
+<li>Pressing X after you stop never pastes your text twice.</li>
+<li>Coach profile: a little longer (about 1,200–1,500 words, every section with quotes) and, just for fun, your likely PrinciplesYou archetypes, clearly marked as an estimate from your meetings.</li>
+<li>Typing fixes: “wi rhaben” becomes “wir haben”, short forms like “iwas” count as words, and words you type often are never changed.</li>
+</ul>
+
+<h2 class="title" id="v0.2.110">0.2.110</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Shorter setup: six steps. Pick what you want Sokki for (dictation, meetings, fixing typos, workflows after meetings) and it only asks for what that needs. Speech model and meeting notes are one step, with your Claude Code or Codex as an option next to the built-in model.</li>
+<li>Sokki no longer asks for Screen Recording during setup or when a meeting starts. Meetings record without the screen; the bar offers “Allow now” afterwards if you want it.</li>
+<li>Word learning now also sees the first word of each message you type.</li>
+</ul>
+
+<h2 class="title" id="v0.2.109">0.2.109</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Coach settings: the gear on your profile opens a new Coach section in Settings. Choose the model for your profile, rewrite it every week, and see who last changed its prompt (you, Claude or the terminal). AI agents can read and change the prompt with <code>sokki coach prompt</code>.</li>
+<li>New sidebar icons: a lightning bolt for Workflows and a light bulb for Coach.</li>
+<li>Fewer wrong words while typing on your Mac: a held Shift (“UNterlagen”) is fixed and never learned, English verbs with German endings (“shippen”, “gemerged”) count as words, and a slip next to a much commoner word is treated as a typo.</li>
+</ul>
+
+<h2 class="title" id="v0.2.108">0.2.108</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Coach profile reads like a colleague, not a verdict: it opens with your strengths, each with a quote, and describes friction as a situation with a pattern and a tip. Click “Rewrite” on your profile to get the new version.</li>
+<li>Workflows page: the “New workflow” button sits in the title row and matches the other buttons.</li>
+<li>Less memory while you type on your phone: opening the Sokki keyboard no longer loads the cleanup model on your Mac (about 5 GB). It starts when you actually dictate.</li>
+</ul>
+
+<h2 class="title" id="v0.2.107">0.2.107</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Dictation is fast again: a two-minute dictation is ready about 0.4 seconds after you stop, also while your Mac is busy (before: 2 to 30 seconds). Sokki now transcribes while you speak and decodes only the last few seconds at the stop, instead of transcribing the whole recording a second time.</li>
+</ul>
+
+<h2 class="title" id="v0.2.106">0.2.106</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>The hear test for Dictionary words keeps a "heard as" pair only when both voices mishear the word the same way, so it no longer adds pairs the English voice made up for German words. Words are tested once more after this update.</li>
+</ul>
+
+<h2 class="title" id="v0.2.105">0.2.105</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Summaries from the built-in model mix up topics and owners about half as often: it now reads the transcript one speaker turn per line. Summaries from Claude, Codex and other models are unchanged.</li>
+</ul>
+
+<h2 class="title" id="v0.2.104">0.2.104</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Coach profile: your language model now designs your profile freely, with charts and scripts. It runs walled off from the rest of Sokki and can’t send anything off your Mac, not even through connection hints.</li>
+<li>The main window follows a theme changed in the settings file.</li>
+</ul>
+
+<h2 class="title" id="v0.2.103">0.2.103</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Word learning keeps going when your language model is Claude Code, Codex or a cloud model. Words you typed wait for a model on your Mac, but your own fixes and the hear test for Dictionary words now run, once a day instead of stopping every 10 minutes.</li>
+</ul>
+
+<h2 class="title" id="v0.2.102">0.2.102</h2>
+<p class="caption">3 Dec 2026</p>
+<ul>
+<li>Notes space: a quiet place to write, like slipping into Obsidian. Press ⇧⌘N or click "Notes" in the sidebar, and the meeting list and record bar step aside. It works on any folder of Markdown files, including your Obsidian vault: folder tree, live-preview editor, [[links]], ⌘K to jump to a note or find text, and edits from other apps show up at once. Your files stay plain Markdown.</li>
+<li>The sidebar group for meetings is now called "Meetings".</li>
+</ul>
+
+<h2 class="title" id="v0.2.101">0.2.101</h2>
+<p class="caption">2 Dec 2026</p>
+<ul>
+<li>Workflows: a new page in the sidebar shows everything Sokki does by itself after a meeting, with one switch per step: notes by mail, Slack, your own hooks. Turn on "Work off my tasks" and your Claude Code or Codex prepares each of your tasks from the meeting; you approve, Sokki sends. A chat sets up new workflows for you. More at sokki.org/workflows.</li>
+<li>New commands: <code>sokki workflow tasks|waiting|new</code>.</li>
+</ul>
+
+<h2 class="title" id="v0.2.100">0.2.100</h2>
+<p class="caption">2 Dec 2026</p>
+<ul>
+<li>Autocorrect and learning new words are now on for everyone. This update turns them on once; you can switch either off again in Settings, and it stays off.</li>
+<li>Daily word learning now also hear-tests the words in your Dictionary: Sokki says each word once, and if speech recognition hears it differently, that pair is fixed in every later dictation.</li>
+<li>Your Vocabulary no longer overwrites real words. Sokki used to swap ordinary words for similar-sounding Vocabulary entries; now a word the German or English dictionary knows stays as you said it. On 50 test meetings, wrong swaps fell from 413 to 7 while right fixes rose from 64 to 75.</li>
+<li>People tags: tag the people you meet with. "internal" or "external" comes from their email domain, your own tags are one click away, and Sokki offers to tag everyone from the same company at once. Meetings inherit their participants’ tags, so you can search, filter and run hooks by tag (<code>sokki --tag</code>).</li>
+<li>Coach profile: once a week your language model writes a profile of you (Big Five, Gottman, your vocabulary and three things for this week). Every quote is checked against the transcript and jumps to its place in the meeting.</li>
+<li>When your CLI model is down, the word judge stops after the first failed paragraph instead of trying every one.</li>
+<li>Supporter licences: sokki.org/sponsor now lists the tiers (from €15, one-time). Checkout opens soon. Supporters no longer see the milestone ask in the app.</li>
+</ul>
+
 <h2 class="title" id="v0.2.99">0.2.99</h2>
 <p class="caption">2 Dec 2026</p>
 <ul>
-<li>The ✕ after you stop a dictation no longer throws your words away: it skips the cleanup and types the raw text at once. Only the ✕ while you’re still recording discards. Hover it to see which one it does.</li>
-<li>Dictation cleanup gets at most 3 seconds after the transcript. Whatever isn’t cleaned by then goes in as spoken, so a long dictation never hangs on “Processing”.</li>
+<li>The X after you stop a dictation no longer throws your words away: it skips the cleanup and types the raw text at once. Only the X while you’re still recording discards. Hover the X to see which one it does.</li>
+<li>Dictation cleanup now has a hard 3-second limit after the transcript. Whatever isn’t cleaned by then goes in as spoken, so a long dictation never hangs on "Processing".</li>
 <li>A calmer search (⌘K): results sit under their meeting with the minute on the left, filters hide behind the slider button, and a click or ↩ opens the transcript at that minute.</li>
-<li>Search by meaning finds the right passage more often if you use Claude Code, Codex or OpenCode as your language model: it writes a short context line for each part of a meeting.</li>
+<li>Search by meaning gets better context: if you use a CLI model (Claude Code, Codex, or now OpenCode), it writes a short context line for each part of a meeting, which finds the right passage more often.</li>
 </ul>
 
 <h2 class="title" id="v0.2.98">0.2.98</h2>
 <p class="caption">2 Dec 2026</p>
 <ul>
-<li>When Claude Code or Codex hits its usage limit, Sokki notices the limit and when it resets, uses your local model until then, pauses word learning and Coach, and says so. <strong>Try now</strong> in Settings › Models checks early.</li>
-<li>sokki.org matches the latest releases again: demo video, privacy, facts and changelog.</li>
+<li>When your Claude Code or Codex CLI subscription hits its usage limit, Sokki now recognizes the limit and its reset time, falls back to your local model until it resets, pauses background word-judge and coach runs during the cooldown, and shows a clear notice plus a "Try now" button in Settings › Models.</li>
+<li>Updated sokki.org (demo video, privacy, facts, changelog) to match the latest releases.</li>
 </ul>
 
 <h2 class="title" id="v0.2.97">0.2.97</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>After-meeting notes no longer go out automatically for in-person meetings. Send one by hand, or turn on <strong>Also for in-person meetings</strong> in Settings › Meetings.</li>
-<li>Choose per person whether they get meeting notes by mail: on the Speakers page, or by clicking a speaker in a meeting.</li>
+<li>Automatic meeting summary emails now skip in-person meetings by default (you can still send manually, or opt in under Settings › Meetings › Notes by email).</li>
+<li>You can now choose per person whether they should generally receive meeting summaries — both on the Speakers page and directly when clicking a speaker inside a meeting.</li>
 </ul>
 
 <h2 class="title" id="v0.2.96">0.2.96</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>Screen videos are deleted after 90 days by default. Change it in Settings › Meetings (<strong>Keep screen videos</strong>) or with <code>sokki config meetings.keep_video_days</code>; <code>0</code> keeps them forever.</li>
-<li>The per-meeting switch to keep the audio is gone; how long audio stays is set once in Settings.</li>
+<li>Screen recordings of meetings are now automatically deleted after 90 days by default. Change the retention period anytime in Settings › Meetings ("Keep screen videos") or via <code>sokki config meetings.keep_video_days &lt;days&gt;</code> (<code>0</code> keeps them forever).</li>
+<li>Removed the per-meeting "Keep the audio" toggle from meeting notes to keep the reader clean.</li>
 </ul>
 
 <h2 class="title" id="v0.2.95">0.2.95</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>Meeting reminders and automatic note recipients use only your own calendars, not colleagues’ calendars shared with you.</li>
-<li>A meeting reminder shows its close button and pointing hand on hover, even while another app is in front.</li>
-<li>Finished notes no longer pile up banners in Notification Center.</li>
+<li>Meeting reminders and automatic note recipients now ignore colleagues’ shared calendars in Apple Calendar, showing only your own meetings.</li>
+<li>Hovering a meeting reminder while another app is in front now shows the close button and pointing hand without clicking first.</li>
+<li>Finished meeting notes no longer stack banners in macOS Notification Center.</li>
 </ul>
 
 <h2 class="title" id="v0.2.94">0.2.94</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>Notes can go out through Gmail for everyone: Google has approved Sokki. Connect Gmail in Settings, or keep using Apple Mail.</li>
+<li>Notes to everyone can now go out through Gmail for everyone: Google has approved Sokki. Connect Gmail in Settings, or keep using Apple Mail.</li>
+<li>The switch at the top of a meeting now says what it keeps: "Keep the audio". Notes, summary and transcript always stay.</li>
 </ul>
 
 <h2 class="title" id="v0.2.93">0.2.93</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>Right-click a meeting or note in the list to delete it. While a meeting records or is processed, Delete is greyed out and says why.</li>
-<li>Pairing a phone works only by scanning the code on your Mac.</li>
-<li>sokki.org is up to date again: a new demo video, the full changelog, current facts and privacy notes.</li>
+<li>Right-click a meeting or note in the list to delete it. If it was open, the next one opens. While a meeting records or is being processed, Delete is greyed out and says why.</li>
+<li>Pairing a phone now works only by scanning the code on your Mac. The copy button and the paste option are gone.</li>
+<li>sokki.org is up to date again: a new demo video, the full changelog, and current facts and privacy notes.</li>
 </ul>
 
 <h2 class="title" id="v0.2.92">0.2.92</h2>
 <p class="caption">1 Dec 2026</p>
 <ul>
-<li>When Sokki learns a word or a typo while you type, the word pill shows it: a typo gets Undo, a new word Edit and Undo. Several at once show as a count, and Show opens the list.</li>
+<li>When the language model learns a word or a typo while you type, the word pill now shows it. A typo gets Undo, and a new word gets Edit and Undo. When it learns several, the pill shows the count and Show opens the list.</li>
 </ul>
 
 <h2 class="title" id="v0.2.91">0.2.91</h2>

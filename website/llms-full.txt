@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -19,7 +19,7 @@ Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked
 | Bot in the call | No. Sokki records the Mac's microphone and the call's audio. |
 | Install | `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh \| bash`, `brew install feynnon/sokki/sokki`, or https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip |
 | Disk | 48 MB app, 0.9 GB speech and speaker models, 334 MB search model, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
-| Updates | Sokki updates itself from GitHub releases. |
+| Updates | Sokki updates itself from GitHub releases, asked for through sokki.org (GitHub directly if sokki.org is down). |
 | Origin | A fork of Handy (https://github.com/cjpais/Handy), the open-source dictation app by CJ Pais. Sokki (速記) is Japanese for shorthand. |
 
 ## Dictation
@@ -28,6 +28,7 @@ Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked
 - 25 languages with NVIDIA Parakeet (default). Whisper, Canary, Qwen-ASR and other models can be picked instead.
 - Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (on by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
 - Optional cleanup of the dictated text with a local language model. Cleanup gets at most 3 seconds after the transcript; what isn't cleaned by then is typed as spoken.
+- Clean up with Claude (Settings › Dictation, off by default, shown when Claude Code is installed and signed in): Claude Sonnet cleans the dictation through the user's own Claude Code; the dictated text then goes to Anthropic under the user's account. Offline or at the plan's limit, the built-in model cleans up.
 - The ✕ on the dictation pill discards while recording; after the stop it skips cleanup and types the raw transcript.
 - Autocorrect while typing (macOS, on by default): fixes typos at the space bar in apps where macOS does not, such as Chrome, Slack and Electron apps. Backspace undoes a fix. Never in password fields, terminals or password managers.
 
@@ -57,11 +58,12 @@ Facts as of release 0.2.99 (2 Dec 2026). Each fact names where it can be checked
 
 Audio, transcripts, notes and named voices stay on the Mac. Every connection Sokki makes is listed at https://sokki.org/privacy/ and in the README:
 
-- Model downloads (Hugging Face, Handy's mirror), once per model.
-- Update check (GitHub), at start; can be switched off.
+- Model downloads (Hugging Face, Handy's mirror), once per model; language models and some speech models are asked for through sokki.org, which counts the file name only.
+- Update check through sokki.org (GitHub if it doesn't answer), a minute after start and every 4 hours; it carries nothing about the user or the Mac; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
 - A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. With "Learn words and typos while typing" on (the default), paragraphs with a word the Mac does not know go to that model too.
-- Usage reports, sharing recordings, phone link: all off unless the user turns them on.
+- Clean up with Claude: dictated text goes to Anthropic through the user's Claude Code, only if turned on.
+- Usage reports, error reports, sharing recordings, Share my typos (single word pairs, typo → fix, never a sentence), phone link: all off unless the user turns them on.
 
 ## For AI agents
 

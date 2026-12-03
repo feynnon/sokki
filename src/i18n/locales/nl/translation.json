@@ -1588,7 +1588,9 @@
       "sharing": "Delen",
       "sharers": "{{people}}+ mensen delen hun opnames.",
       "autocorrectAddWords": "Woorden en typfouten leren tijdens het typen",
-      "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken. Vereist Claude Code, Codex of een cloudmodel als taalmodel (Modellen): het ingebouwde veranderde te veel juiste woorden."
+      "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken. Vereist Claude Code, Codex of een cloudmodel als taalmodel (Modellen): het ingebouwde veranderde te veel juiste woorden.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Geluid",

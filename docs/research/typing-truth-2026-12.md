@@ -70,7 +70,19 @@ reading, and it is unsure about capitals of English nouns in German sentences (b
 
 Own words plus "irgend" forms would have stopped 30 of the model's 80 wrong letter changes.
 
-## Users' data (proposal, not built)
+## Built (3 Dec, Robin: "wie vorgeschlagen umsetzen")
+
+- **Letter slipped across a space** (`Rules::boundary`, `Typos::boundary_slip`; live in
+  `sokki-autocorrect`: both words typed, one space, the pair replaced at once). It must also beat
+  what the model makes of the second word alone ("an dne" stays "an den"). Replay on all typing:
+  24 new fixes, 23 right (the 24th unclear), no labelled right word changed.
+- **"irgend" short forms** (`Rules::irgend`): iwas, iwie, iwo, iwelche … never changed. Replay:
+  labelled right words changed 47 -> 31.
+- **Own words** (`Typos::own_word`, `Autocorrect::set_own_words`): the app counts words typed key
+  by key in the journal (last 60 days, at most hourly); those typed 3+ times that no dictionary
+  or common word explains and with no common word one slip away are never changed.
+
+## Users' data (proposal)
 
 How others do it:
 - **Gboard** keeps typing on the phone and learns there (federated learning). Only model updates

@@ -953,3 +953,33 @@ fn a_typo_before_a_sentence_end_is_still_fixed_and_offers_wait_for_the_space() {
         "{got:?}"
     );
 }
+
+#[test]
+fn a_letter_slipped_across_the_space_is_moved_back() {
+    let mut ac = Autocorrect::new(typos(), None);
+    let f = Fake::new("com.google.Chrome");
+    let got = type_in(&mut ac, &f, "Ich glaube wi rhaben das ");
+    assert_eq!(
+        got,
+        vec![Outcome::Fixed {
+            typed: "wi rhaben".into(),
+            fix: "wir haben".into(),
+            exact: true
+        }]
+    );
+    assert_eq!(f.text.borrow().as_str(), "Ich glaube wir haben das ");
+    // two real words stay, and so do "irgend" short forms
+    let f = Fake::new("com.google.Chrome");
+    let got = type_in(&mut ac, &f, "Kannst du iwas an den Rand schreiben ");
+    assert!(got.is_empty(), "{got:?}");
+}
+
+#[test]
+fn own_words_typed_often_are_never_changed() {
+    let mut ac = Autocorrect::new(typos(), None);
+    // a made-up tool name next to a habitual typo of a common word: only the first is one's own
+    assert_eq!(ac.set_own_words(&["zorbix".into(), "cih".into()]), 1);
+    let f = Fake::new("com.google.Chrome");
+    let got = type_in(&mut ac, &f, "Das macht zorbix gut ");
+    assert!(got.is_empty(), "{got:?}");
+}

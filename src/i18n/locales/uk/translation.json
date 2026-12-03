@@ -1588,7 +1588,9 @@
       "sharing": "Обмін даними",
       "sharers": "{{people}}+ людей діляться своїми записами.",
       "autocorrectAddWords": "Вчити слова й помилки під час набору",
-      "autocorrectAddWordsDescription": "Коли ви робите паузу, ваша мовна модель перевіряє слова, яких Mac не знає: помилку відтепер виправлено, нове слово потрапляє до Словника. Нічого вирішувати не треба; Словник показує, що вивчив Sokki, з «Скасувати». Потрібна мовна модель Claude Code, Codex або хмарна (розділ «Моделі»): вбудована змінювала забагато правильних слів."
+      "autocorrectAddWordsDescription": "Коли ви робите паузу, ваша мовна модель перевіряє слова, яких Mac не знає: помилку відтепер виправлено, нове слово потрапляє до Словника. Нічого вирішувати не треба; Словник показує, що вивчив Sokki, з «Скасувати». Потрібна мовна модель Claude Code, Codex або хмарна (розділ «Моделі»): вбудована змінювала забагато правильних слів.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Звук",

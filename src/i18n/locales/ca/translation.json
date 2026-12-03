@@ -1588,7 +1588,9 @@
       "sharing": "Compartir",
       "sharers": "{{people}}+ persones comparteixen les seves gravacions.",
       "autocorrectAddWords": "Aprèn paraules i errades mentre escrius",
-      "autocorrectAddWordsDescription": "Quan fas una pausa, el teu model de llenguatge revisa les paraules que el Mac no coneix: una errada es corregeix d'ara endavant, una paraula nova va al Vocabulari. No has de decidir res; el Vocabulari mostra el que ha après Sokki, amb Desfés. Cal Claude Code, Codex o un model al núvol com a model de llenguatge (Models): l'integrat canviava massa paraules correctes."
+      "autocorrectAddWordsDescription": "Quan fas una pausa, el teu model de llenguatge revisa les paraules que el Mac no coneix: una errada es corregeix d'ara endavant, una paraula nova va al Vocabulari. No has de decidir res; el Vocabulari mostra el que ha après Sokki, amb Desfés. Cal Claude Code, Codex o un model al núvol com a model de llenguatge (Models): l'integrat canviava massa paraules correctes.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "So",

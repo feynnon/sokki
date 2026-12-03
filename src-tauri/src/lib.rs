@@ -1028,6 +1028,8 @@ pub fn run(cli_args: CliArgs) {
             dictation_cleanup::dictation_cleanup_model,
             dictation_cleanup::download_dictation_cleanup_model,
             dictation_cleanup::change_dictation_cleanup_setting,
+            dictation_cleanup::change_dictation_cleanup_cli_setting,
+            dictation_cleanup::change_dictation_cleanup_cli_model_setting,
             autocorrect::change_autocorrect_setting,
             autocorrect::change_autocorrect_add_words_setting,
             dictionary::dictionary_add_word,

@@ -256,6 +256,8 @@ pub struct Autocorrect {
     user_words: Vec<String>,
     /// the user's abbreviations, short form -> long form ([`Autocorrect::set_abbreviations`])
     abbreviations: Vec<(String, String)>,
+    /// words the user types often that are theirs ([`Autocorrect::set_own_words`]): never changed
+    own_words: Vec<String>,
     kept_file: Option<PathBuf>,
     /// The last read showed the field as before although keys were pressed: the app hasn't
     /// updated what Accessibility sees yet (Chrome takes a few ms). Look again soon.
@@ -283,6 +285,7 @@ impl Autocorrect {
             kept,
             user_words: Vec::new(),
             abbreviations: Vec::new(),
+            own_words: Vec::new(),
             kept_file,
             stale: false,
         }
@@ -310,6 +313,20 @@ impl Autocorrect {
             .set_targets(self.user_words.iter().cloned());
         self.refresh_personal();
         self.user_words.len()
+    }
+
+    /// Words the user typed key by key often (the host counts them in the journal): those that
+    /// are theirs ([`sokki_typos::Typos::own_word`]: no dictionary or common word, no common word
+    /// one slip away) are never changed (json, gstack, a project name in lower case). Returns how
+    /// many count.
+    pub fn set_own_words(&mut self, candidates: &[String]) -> usize {
+        self.own_words = candidates
+            .iter()
+            .filter(|w| self.typos.own_word(w))
+            .cloned()
+            .collect();
+        self.refresh_personal();
+        self.own_words.len()
     }
 
     /// The user's abbreviations (short form, long form): a short form typed key by key and
@@ -360,7 +377,12 @@ impl Autocorrect {
     }
 
     fn refresh_personal(&mut self) {
-        let words = self.kept.iter().chain(&self.user_words).cloned();
+        let words = self
+            .kept
+            .iter()
+            .chain(&self.user_words)
+            .chain(&self.own_words)
+            .cloned();
         self.typos.lexicon.set_personal(words.collect::<Vec<_>>());
     }
 
@@ -639,6 +661,35 @@ impl Autocorrect {
         // every letter of the word and the character after it were typed
         let typed_whole = run >= cursor - start;
         let fix = self.typos.correction(&word, &prev_refs, None);
+        // a letter slipped across the space before this word ("wi rhaben" -> "wir haben"): both
+        // words were typed key by key, with exactly one space between them
+        if typed_whole && start > 0 && u.char_before(start) == Some(' ') {
+            if let Some((pstart, pword, _)) = text::word_before(&u, start - 1) {
+                let both_typed = run >= cursor - pstart;
+                let kept = self.kept.contains(&sokki_typos::fold(&pword))
+                    || self.kept.contains(&sokki_typos::fold(&word));
+                if both_typed && !kept {
+                    let alone = fix.as_deref().filter(|f| *f != word);
+                    if let Some((a, b)) = self.typos.boundary_slip(&pword, &word, alone) {
+                        if !field.replaceable() {
+                            return Outcome::Skipped("field can't be replaced");
+                        }
+                        let typed = format!("{pword} {word}");
+                        let fixed = format!("{a} {b}");
+                        return self.replace(
+                            field,
+                            &text,
+                            pstart,
+                            &typed,
+                            &fixed,
+                            cursor,
+                            keys,
+                            keys_at_read,
+                        );
+                    }
+                }
+            }
+        }
         // the model also answers with the typed word itself (heißt -> heißt: about half of its
         // answers on edited German text); retyping it would only touch the field
         let may_continue = MAY_CONTINUE.contains(&end);

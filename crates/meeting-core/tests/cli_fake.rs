@@ -246,3 +246,64 @@ fn garbage_and_a_missing_cli_are_failures_not_panics() {
         .unwrap_err();
     assert_eq!(failure(&e), CliFailure::Missing, "{e:#}");
 }
+
+/// Claude Code started ahead of its request (`Waiting`, the dictation
+/// cleanup): the request goes in as one stream-json line, the answer comes
+/// back, and nothing leaves the process on the command line.
+#[test]
+fn a_waiting_claude_answers_one_request_sent_later() {
+    use meeting_core::cli_llm::{CliRequest, Waiting};
+    let fake = Fake::new("waiting", "ok");
+    let bin = fake.bin(CliKind::Claude);
+    let req = CliRequest {
+        kind: CliKind::Claude,
+        binary: &bin,
+        model: "sonnet",
+        system: "You clean up a dictated transcript. (test)",
+        prompt: "",
+        schema: None,
+        timeout: Duration::from_secs(20),
+        background: false,
+        agent: None,
+    };
+    let waiting = Waiting::start(&req).unwrap();
+    std::thread::sleep(Duration::from_millis(200));
+    let answer = waiting
+        .ask("also äh das ist ein Test", Duration::from_secs(20))
+        .unwrap();
+    assert_eq!(answer.text, "[cleaned] also das ist ein Test");
+    let calls = fake.calls();
+    assert!(calls.contains("--input-format stream-json"), "{calls}");
+    assert!(
+        calls.contains("--tools  ") || calls.contains("--tools "),
+        "{calls}"
+    );
+    assert!(
+        !calls.contains("das ist ein Test"),
+        "the text never goes on the command line"
+    );
+}
+
+/// A waiting process for a signed-out Claude Code reports it like `run`.
+#[test]
+fn a_waiting_claude_signed_out_is_a_logged_out_failure() {
+    use meeting_core::cli_llm::{CliRequest, Waiting};
+    let fake = Fake::new("waiting-out", "logged_out");
+    let bin = fake.bin(CliKind::Claude);
+    let req = CliRequest {
+        kind: CliKind::Claude,
+        binary: &bin,
+        model: "",
+        system: "You clean up a dictated transcript. (test)",
+        prompt: "",
+        schema: None,
+        timeout: Duration::from_secs(20),
+        background: false,
+        agent: None,
+    };
+    let e = Waiting::start(&req)
+        .unwrap()
+        .ask("Hallo", Duration::from_secs(20))
+        .unwrap_err();
+    assert_eq!(failure(&e), CliFailure::LoggedOut);
+}

@@ -1588,7 +1588,9 @@
       "sharing": "Partilha",
       "sharers": "{{people}}+ pessoas partilham as suas gravações.",
       "autocorrectAddWords": "Aprender palavras e erros ao digitar",
-      "autocorrectAddWordsDescription": "Quando você faz uma pausa, seu modelo de linguagem verifica palavras que o Mac não conhece: um erro é corrigido daqui em diante, uma palavra nova vai para o Vocabulário. Nada a decidir; o Vocabulário mostra o que o Sokki aprendeu, com Desfazer. Requer Claude Code, Codex ou um modelo na nuvem como modelo de linguagem (Modelos): o integrado alterava palavras certas demais."
+      "autocorrectAddWordsDescription": "Quando você faz uma pausa, seu modelo de linguagem verifica palavras que o Mac não conhece: um erro é corrigido daqui em diante, uma palavra nova vai para o Vocabulário. Nada a decidir; o Vocabulário mostra o que o Sokki aprendeu, com Desfazer. Requer Claude Code, Codex ou um modelo na nuvem como modelo de linguagem (Modelos): o integrado alterava palavras certas demais.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Som",

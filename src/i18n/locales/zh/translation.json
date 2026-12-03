@@ -1588,7 +1588,9 @@
       "sharing": "共享",
       "sharers": "{{people}}+ 人分享了他们的录音。",
       "autocorrectAddWords": "输入时学习新词和错字",
-      "autocorrectAddWordsDescription": "你停下来时，你的语言模型会检查 Mac 不认识的词：错字从此自动更正，新词加入词汇表。无需做决定；词汇表会列出 Sokki 学到的内容，并可撤销。 需要将 Claude Code、Codex 或云端模型设为语言模型（模型）：内置模型改动了太多正确的词。"
+      "autocorrectAddWordsDescription": "你停下来时，你的语言模型会检查 Mac 不认识的词：错字从此自动更正，新词加入词汇表。无需做决定；词汇表会列出 Sokki 学到的内容，并可撤销。 需要将 Claude Code、Codex 或云端模型设为语言模型（模型）：内置模型改动了太多正确的词。",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "声音",

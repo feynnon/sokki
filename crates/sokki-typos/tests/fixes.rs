@@ -235,3 +235,39 @@ fn a_built_typo_of_a_much_more_common_word_is_fixed() {
     off.rules.near_common = false;
     assert!(fixed(&off, "Das habe ich nicht erwratet.").is_empty());
 }
+
+#[test]
+fn a_letter_slipped_across_a_space_goes_back() {
+    let t = typos();
+    let got = fixed(&t, "Ich glaube wi rhaben das. Look at th emac now.");
+    assert!(
+        got.contains(&("wi rhaben".into(), "wir haben".into())),
+        "{got:?}"
+    );
+    assert!(
+        got.contains(&("th emac".into(), "the mac".into())),
+        "{got:?}"
+    );
+    // a typo of the second word alone stays that ("an dne" is "an den")
+    assert_eq!(t.boundary_slip("an", "dne", Some("den")), None);
+    assert_eq!(t.boundary_slip("an", "den", None), None);
+}
+
+#[test]
+fn irgend_short_forms_are_words() {
+    let t = typos();
+    for text in [
+        "Kannst du iwas machen?",
+        "Das ist iwie komisch.",
+        "Iwo liegt das.",
+    ] {
+        assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
+    }
+}
+
+#[test]
+fn own_words_are_not_habitual_typos() {
+    let t = typos();
+    assert!(t.own_word("zorbix"));
+    assert!(!t.own_word("cih") && !t.own_word("nicht") && !t.own_word("tracken"));
+}

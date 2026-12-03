@@ -47,6 +47,29 @@ fn with_enigo<T: Send + 'static>(
         .map_err(|_| "Main thread dropped the input request".to_string())?
 }
 
+/// Selects the `n` characters before the cursor with Shift+Left, for replacing the end of a
+/// paste in a field Sokki can't read (`instant_paste`).
+pub fn select_back(app_handle: &AppHandle, n: usize) -> Result<(), String> {
+    with_enigo(app_handle, move |enigo| {
+        enigo
+            .key(Key::Shift, Direction::Press)
+            .map_err(|e| format!("Failed to press Shift: {e}"))?;
+        let mut result = Ok(());
+        for i in 0..n {
+            if let Err(e) = enigo.key(Key::LeftArrow, Direction::Click) {
+                result = Err(format!("Failed to press Left: {e}"));
+                break;
+            }
+            // Let the app keep up with a long selection.
+            if i % 40 == 39 {
+                std::thread::sleep(std::time::Duration::from_millis(2));
+            }
+        }
+        let _ = enigo.key(Key::Shift, Direction::Release);
+        result
+    })
+}
+
 fn write_text_to_clipboard(app_handle: &AppHandle, text: &str) -> Result<(), String> {
     #[cfg(target_os = "linux")]
     if is_wayland() && is_wl_copy_available() {

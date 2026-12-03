@@ -800,20 +800,44 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
             format!("stopped after {} s", req.timeout.as_secs()),
         ));
     };
-    let parsed = match req.kind {
-        CliKind::Claude => parse_claude(&out, req.schema.is_some()),
-        CliKind::Codex => parse_codex(&out),
-        CliKind::OpenCode => parse_opencode(&out, req.schema.is_some()),
+    answer(
+        req.kind,
+        req.binary,
+        req.model,
+        &out,
+        &errtext,
+        &status.to_string(),
+        req.schema.is_some(),
+        elapsed,
+    )
+}
+
+/// The answer in a CLI's output, or its failure (a usage limit noted).
+#[allow(clippy::too_many_arguments)]
+fn answer(
+    kind: CliKind,
+    binary: &Path,
+    model: &str,
+    out: &str,
+    errtext: &str,
+    status: &str,
+    structured: bool,
+    elapsed: Duration,
+) -> Result<CliAnswer> {
+    let parsed = match kind {
+        CliKind::Claude => parse_claude(out, structured),
+        CliKind::Codex => parse_codex(out),
+        CliKind::OpenCode => parse_opencode(out, structured),
     };
     match parsed {
-        Ok((text, model)) => {
-            clear_limit(req.binary);
+        Ok((text, answered_by)) => {
+            clear_limit(binary);
             Ok(CliAnswer {
                 text,
-                model: if model.is_empty() {
-                    req.model.trim().to_string()
+                model: if answered_by.is_empty() {
+                    model.trim().to_string()
                 } else {
-                    model
+                    answered_by
                 },
                 elapsed,
             })
@@ -825,8 +849,8 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
                 why
             };
             let all = format!("{detail}\n{errtext}");
-            let event = match req.kind {
-                CliKind::Claude => claude_limit(&out),
+            let event = match kind {
+                CliKind::Claude => claude_limit(out),
                 CliKind::Codex | CliKind::OpenCode => None,
             };
             let failure = if event.is_some() {
@@ -835,7 +859,7 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
                 classify(&all)
             };
             let mut e = CliError {
-                kind: req.kind,
+                kind,
                 failure,
                 detail: shorten(&detail),
                 resets_at: None,
@@ -845,10 +869,10 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
                 let named = event
                     .flatten()
                     .or_else(|| reset_from_text(&all, chrono::Local::now()));
-                e.resets_at = Some(note_limit(req.binary, named));
+                e.resets_at = Some(note_limit(binary, named));
                 log::warn!(
                     "{} usage limit: resting until {} ({})",
-                    req.kind.label(),
+                    kind.label(),
                     e.resets_at.unwrap_or_default(),
                     if named.is_some() {
                         "the reset it named"
@@ -859,6 +883,160 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
             }
             Err(anyhow!(e))
         }
+    }
+}
+
+/// A Claude Code process started ahead of its one request, waiting for it
+/// on stdin (`--input-format stream-json`): the CLI's start and sign-in
+/// (about 0.5 s) happen before the text exists, so a short request is
+/// answered in the time the model takes. Measured 3.12.2026 for a dictation
+/// cleanup step of ~64 words: 1.2–1.3 s started ahead, 1.65 s started with
+/// the request, 2.2–2.7 s with `claude -p` and the text as argument
+/// (`docs/research/dictation-2s-2026-12.md`). One request per process, so
+/// no step sees another's text. Dropping it stops the process.
+pub struct Waiting {
+    kind: CliKind,
+    binary: PathBuf,
+    model: String,
+    child: Option<std::process::Child>,
+    started: Instant,
+    _scratch: Scratch,
+}
+
+impl Waiting {
+    /// Starts the CLI for one request under `system`; `req.prompt` is
+    /// ignored (it comes with [`ask`](Self::ask)). Claude Code only, no
+    /// schema, no agent.
+    pub fn start(req: &CliRequest) -> Result<Self> {
+        if req.kind != CliKind::Claude || req.agent.is_some() || req.schema.is_some() {
+            return Err(err(
+                req.kind,
+                CliFailure::Failed,
+                "a waiting process is for plain Claude Code requests only",
+            ));
+        }
+        if !req.binary.is_file() {
+            return Err(err(
+                req.kind,
+                CliFailure::Missing,
+                req.binary.display().to_string(),
+            ));
+        }
+        if let Some(until) = limited_until(req.binary) {
+            return Err(anyhow!(CliError {
+                kind: req.kind,
+                failure: CliFailure::Limit,
+                detail: "not asked while its usage limit holds".into(),
+                resets_at: Some(until),
+                held: true,
+            }));
+        }
+        let scratch = Scratch::new()?;
+        let mut cmd = command(req, &scratch.0)?;
+        cmd.args(["--input-format", "stream-json"]);
+        let child = cmd
+            .spawn()
+            .map_err(|e| err(req.kind, CliFailure::Missing, e.to_string()))?;
+        Ok(Self {
+            kind: req.kind,
+            binary: req.binary.to_path_buf(),
+            model: req.model.trim().to_string(),
+            child: Some(child),
+            started: Instant::now(),
+            _scratch: scratch,
+        })
+    }
+
+    /// How long the process has been waiting.
+    pub fn age(&self) -> Duration {
+        self.started.elapsed()
+    }
+
+    /// Sends `prompt` and waits up to `timeout` for the answer. A usage limit
+    /// is noted as with [`run`].
+    pub fn ask(mut self, prompt: &str, timeout: Duration) -> Result<CliAnswer> {
+        let asked = Instant::now();
+        let mut child = self.child.take().context_missing(self.kind)?;
+        let line = serde_json::json!({
+            "type": "user",
+            "message": {"role": "user", "content": prompt},
+        })
+        .to_string();
+        let mut stdin = child.stdin.take();
+        let writer = std::thread::spawn(move || {
+            if let Some(s) = stdin.as_mut() {
+                let _ = s.write_all(line.as_bytes());
+                let _ = s.write_all(b"\n");
+            }
+            // Dropping closes stdin: one request, then the CLI ends.
+        });
+        let mut stdout = child.stdout.take();
+        let mut stderr = child.stderr.take();
+        let out_reader = std::thread::spawn(move || {
+            let mut s = String::new();
+            if let Some(o) = stdout.as_mut() {
+                let _ = o.read_to_string(&mut s);
+            }
+            s
+        });
+        let err_reader = std::thread::spawn(move || {
+            let mut s = String::new();
+            if let Some(o) = stderr.as_mut() {
+                let _ = o.read_to_string(&mut s);
+            }
+            s
+        });
+        let status = loop {
+            if let Some(st) = child.try_wait()? {
+                break Some(st);
+            }
+            if asked.elapsed() >= timeout {
+                stop(&mut child);
+                break None;
+            }
+            std::thread::sleep(Duration::from_millis(10));
+        };
+        let _ = writer.join();
+        let out = out_reader.join().unwrap_or_default();
+        let errtext = err_reader.join().unwrap_or_default();
+        let Some(status) = status else {
+            return Err(err(
+                self.kind,
+                CliFailure::Timeout,
+                format!("stopped after {:.1} s", timeout.as_secs_f64()),
+            ));
+        };
+        answer(
+            self.kind,
+            &self.binary,
+            &self.model,
+            &out,
+            &errtext,
+            &status.to_string(),
+            false,
+            asked.elapsed(),
+        )
+    }
+}
+
+impl Drop for Waiting {
+    fn drop(&mut self) {
+        if let Some(mut child) = self.child.take() {
+            // Unused: stop it on a thread of its own, nobody waits for it.
+            let _ = std::thread::Builder::new()
+                .name("cli-stop".into())
+                .spawn(move || stop(&mut child));
+        }
+    }
+}
+
+trait ContextMissing<T> {
+    fn context_missing(self, kind: CliKind) -> Result<T>;
+}
+
+impl<T> ContextMissing<T> for Option<T> {
+    fn context_missing(self, kind: CliKind) -> Result<T> {
+        self.ok_or_else(|| err(kind, CliFailure::Failed, "the process is gone"))
     }
 }
 

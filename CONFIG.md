@@ -54,6 +54,8 @@ Most useful keys:
 | Custom words for dictation | `custom_words` |
 | Developer mode: Keep what I write | `keep_what_i_write`, `learn_words` |
 | Clean up dictations | `dictation_cleanup_enabled` |
+| `dictation_cleanup_cli` | `bool` | `false` | Clean up dictations with the person's own Claude Code instead of the built-in model, when Sokki finds it (`meetings.cli_path`, else where it looks). The dictation's text then goes to Anthropic under their account. If Claude Code fails, the built-in model takes over for that dictation. |
+| `dictation_cleanup_cli_model` | `string` | `""` | Claude's model for the dictation cleanup: `sonnet` or `haiku` (`opus` accepted). Empty: Sonnet. |
 | Fix typos as you type (macOS) | `autocorrect_enabled` |
 | Learn words and typos while typing (macOS) | `autocorrect_add_words` |
 | Abbreviations written out while typing (macOS) | `abbreviations` |

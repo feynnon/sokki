@@ -25,7 +25,7 @@ use crate::settings::get_settings;
 use log::{info, warn};
 use once_cell::sync::Lazy;
 use serde::Serialize;
-use sokki_engine::cleanup::{Engine, Session};
+use sokki_engine::cleanup::{CliCleanup, Engine, Session};
 use sokki_engine::llm::{self, CLEANUP_MODEL};
 use specta::Type;
 use std::sync::{Arc, Mutex};
@@ -53,6 +53,30 @@ const FINISH_TIMEOUT: Duration = Duration::from_secs(20);
 pub const STOP_DEADLINE: Duration = Duration::from_secs(3);
 
 static ENGINE: Lazy<Arc<Engine>> = Lazy::new(|| Engine::new(CLEANUP_MODEL, IDLE));
+
+/// Claude's model for the dictation cleanup when the setting names none.
+pub const DEFAULT_CLI_MODEL: &str = "sonnet";
+
+/// Claude Code for this dictation's cleanup, when the person turned it on
+/// and Sokki finds the CLI; `None`: the built-in model.
+fn cleanup_cli(settings: &crate::settings::AppSettings) -> Option<CliCleanup> {
+    if !settings.dictation_cleanup_cli {
+        return None;
+    }
+    let binary = llm::find_cli(
+        meeting_core::cli_llm::CliKind::Claude,
+        &settings.meetings.cli_path,
+    );
+    let Some(binary) = binary else {
+        warn!("Dictation cleanup: Claude Code is on, but Sokki doesn't find it; the built-in model cleans");
+        return None;
+    };
+    let model = match settings.dictation_cleanup_cli_model.trim() {
+        "" => DEFAULT_CLI_MODEL.to_string(),
+        m => m.to_string(),
+    };
+    Some(CliCleanup { binary, model })
+}
 
 struct Current {
     session: Session,
@@ -149,7 +173,8 @@ pub fn begin(app: &AppHandle) {
         info!("Dictation cleanup skipped: {why}; the transcript is pasted as it is");
         return;
     }
-    if !ENGINE.available() {
+    let cli = cleanup_cli(&settings);
+    if cli.is_none() && !ENGINE.available() {
         info!("Dictation cleanup is on, but its model is not downloaded");
         return;
     }
@@ -158,7 +183,10 @@ pub fn begin(app: &AppHandle) {
         Some(n) => live.with_piece_words(n),
         None => live,
     };
-    let session = ENGINE.begin_with(live, "a dictation started", redraw);
+    if let Some(c) = &cli {
+        info!("Dictation cleanup with Claude Code ({})", c.model);
+    }
+    let session = ENGINE.begin_cli(live, "a dictation started", cli, redraw);
     // So the focused field is readable at the stop, for the instant paste.
     crate::instant_paste::wake();
     // A session left from an earlier dictation is dropped, which cancels it.
@@ -254,6 +282,7 @@ pub struct PhoneCleanup {
 pub fn warm_for_phone(app: &AppHandle) {
     let settings = get_settings(app);
     if settings.dictation_cleanup_enabled
+        && !settings.dictation_cleanup_cli
         && ENGINE.available()
         && blocked(
             crate::actions::meeting_recording(app),
@@ -281,13 +310,14 @@ pub fn begin_for_phone(app: &AppHandle) -> Option<PhoneCleanup> {
         info!("Phone dictation cleanup skipped: {why}");
         return None;
     }
-    if !ENGINE.available() {
+    let cli = cleanup_cli(&settings);
+    if cli.is_none() && !ENGINE.available() {
         return None;
     }
     let stepped = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let flag = stepped.clone();
     let live = sokki_engine::cleanup::Live::new(&settings.custom_words);
-    let session = ENGINE.begin_with(live, "a phone dictation started", move || {
+    let session = ENGINE.begin_cli(live, "a phone dictation started", cli, move || {
         flag.store(true, std::sync::atomic::Ordering::SeqCst)
     });
     Some(PhoneCleanup {
@@ -533,7 +563,8 @@ pub async fn download_dictation_cleanup_model(app: AppHandle) -> Result<(), Stri
 /// there. Without the model (8 GB Macs, or not downloaded yet) the cleanup
 /// does nothing and the live panel keeps its three lines.
 pub fn active(app: &AppHandle) -> bool {
-    get_settings(app).dictation_cleanup_enabled && ENGINE.available()
+    let s = get_settings(app);
+    s.dictation_cleanup_enabled && (s.dictation_cleanup_cli || ENGINE.available())
 }
 
 #[tauri::command]
@@ -547,6 +578,39 @@ pub fn change_dictation_cleanup_setting(app: AppHandle, enabled: bool) -> Result
         cancel();
         stop_model();
     }
+    Ok(())
+}
+
+/// Claude Code cleans dictations instead of the built-in model (or not).
+#[tauri::command]
+#[specta::specta]
+pub fn change_dictation_cleanup_cli_setting(app: AppHandle, enabled: bool) -> Result<(), String> {
+    let mut settings = get_settings(&app);
+    settings.dictation_cleanup_cli = enabled;
+    crate::settings::write_settings(&app, settings);
+    crate::overlay::set_tall_live(active(&app));
+    if enabled {
+        // The built-in model's memory is free until Claude Code fails.
+        stop_model();
+    }
+    Ok(())
+}
+
+/// Claude's model for the dictation cleanup: "sonnet" or "haiku" ("" for
+/// [`DEFAULT_CLI_MODEL`]).
+#[tauri::command]
+#[specta::specta]
+pub fn change_dictation_cleanup_cli_model_setting(
+    app: AppHandle,
+    model: String,
+) -> Result<(), String> {
+    let model = model.trim().to_lowercase();
+    if !matches!(model.as_str(), "" | "sonnet" | "haiku" | "opus") {
+        return Err(format!("unknown model: {model}"));
+    }
+    let mut settings = get_settings(&app);
+    settings.dictation_cleanup_cli_model = model;
+    crate::settings::write_settings(&app, settings);
     Ok(())
 }
 

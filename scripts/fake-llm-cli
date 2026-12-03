@@ -143,6 +143,25 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "re
     fi ;;
 esac
 case "$*" in
+  *"You clean up a dictated transcript"*)
+    # The dictation cleanup (sokki_engine::cleanup, Claude Code started
+    # ahead with --input-format stream-json): the transcript part of the
+    # message (after the context of cleaned text, if any), with "äh" taken
+    # out and "[cleaned]" in front.
+    if [ "$mode" = ok ]; then
+      printf '%s' "$prompt" | python3 -I -c '
+import json, sys
+raw = sys.stdin.read().strip()
+try:
+    msg = json.loads(raw.splitlines()[0])["message"]["content"]
+except Exception:
+    msg = raw
+text = msg.split("of the transcript:", 1)[-1].strip()
+cleaned = "[cleaned] " + " ".join(w for w in text.split() if w.strip(",.") != "äh")
+print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "result": cleaned, "modelUsage": {"claude-fake-1": {}}}, ensure_ascii=False))
+'
+      exit 0
+    fi ;;
   *"You check words in a person's own typing"*)
     if [ "$mode" = ok ]; then
       printf '%s' "$prompt" | python3 -I -c '

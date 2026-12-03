@@ -1,0 +1,46 @@
+import { test, expect } from "@playwright/test";
+import { open } from "./fake-app";
+
+/**
+ * Dictations cleaned with the person's own Claude Code (Robin, 3.12.2026:
+ * "aufbereiten möglich wenn man CLI hinterlegt"): a switch under "Diktate
+ * aufräumen" in Settings › Diktat, only while Claude Code is on this Mac,
+ * signed in. A browser with a fake app; nothing starts Sokki or a CLI.
+ */
+
+const SHOTS = process.env.SHOT_DIR ?? "test-results/dictation-cleanup-claude";
+const CLAUDE = { provider: "claude_cli", path: "/opt/homebrew/bin/claude", logged_in: true };
+
+const calls = (page: import("@playwright/test").Page, cmd: string) =>
+  page.evaluate(
+    (c) => (window as any).__args.filter((x: any) => x[0] === c),
+    cmd,
+  );
+
+test("with Claude Code signed in, the switch shows and turns it on", async ({ page }) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "settings",
+    extra: { find_llm_clis: [CLAUDE] },
+  });
+  const row = page.getByText("Mit Claude aufräumen");
+  await expect(row).toBeVisible();
+  await expect(page.getByText(/geht dafür an Anthropic/)).toBeVisible();
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/settings-de.png` });
+  await page.getByRole("checkbox", { name: "Mit Claude aufräumen" }).click({ force: true });
+  const saved = await calls(page, "change_dictation_cleanup_cli_setting");
+  expect(saved.at(-1)[1]).toEqual({ enabled: true });
+});
+
+test("without Claude Code, or signed out, there is no switch", async ({ page }) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "settings",
+    extra: { find_llm_clis: [{ ...CLAUDE, logged_in: false }] },
+  });
+  await expect(page.getByText("Diktate aufräumen")).toBeVisible();
+  await expect(page.getByText("Mit Claude aufräumen")).toHaveCount(0);
+});

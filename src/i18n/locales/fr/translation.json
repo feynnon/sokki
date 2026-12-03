@@ -1588,7 +1588,9 @@
       "sharing": "Partage",
       "sharers": "{{people}}+ personnes partagent leurs enregistrements.",
       "autocorrectAddWords": "Apprendre mots et fautes de frappe en tapant",
-      "autocorrectAddWordsDescription": "Quand vous faites une pause, votre modèle de langage vérifie les mots que le Mac ne connaît pas : une faute est corrigée désormais, un nouveau mot va dans le Vocabulaire. Rien à décider ; le Vocabulaire liste ce que Sokki a appris, avec Annuler. Nécessite Claude Code, Codex ou un modèle cloud comme modèle de langage (Modèles) : le modèle intégré modifiait trop de mots corrects."
+      "autocorrectAddWordsDescription": "Quand vous faites une pause, votre modèle de langage vérifie les mots que le Mac ne connaît pas : une faute est corrigée désormais, un nouveau mot va dans le Vocabulaire. Rien à décider ; le Vocabulaire liste ce que Sokki a appris, avec Annuler. Nécessite Claude Code, Codex ou un modèle cloud comme modèle de langage (Modèles) : le modèle intégré modifiait trop de mots corrects.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Son",

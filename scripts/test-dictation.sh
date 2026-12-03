@@ -15,6 +15,10 @@
 #   OVERLAY=none scripts/test-dictation.sh ...  # the same run without live text (A/B)
 #   CLEANUP=1 scripts/test-dictation.sh ...     # with the dictation cleanup on
 #   CLEANUP=1 PIECE=60 scripts/test-dictation.sh ... # … live pieces of 60 words (default 30)
+#   CLEANUP=1 CLAUDE=1 scripts/test-dictation.sh ... # … cleaned by the person's Claude Code
+#                                               # (CLAUDE_MODEL=haiku|sonnet; real calls, made-up text only)
+#   CLEANUP=1 INSTANT=blind scripts/test-dictation.sh ... # … the instant paste for a field
+#                                               # Sokki can't read (keys instead of Accessibility)
 #   CLEANUP=1 INSTANT=1 scripts/test-dictation.sh ... # … the instant paste: logs the
 #                                               # draft ("first paste") and the edit
 #   (needs Sokki's cleanup model; the "not pasted" line then shows the
@@ -107,8 +111,11 @@ HOLD="${2:-$(echo "$LENGTH + 1" | bc)}"
 
 # The test app's settings: Robin's, minus everything that reaches outside it.
 mkdir -p "$DATA"
-jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]] && echo true || echo false)" '.settings.onboarding_completed = true
+jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]] && echo true || echo false)" \
+  --argjson claude "$([[ -n "${CLAUDE:-}" ]] && echo true || echo false)" --arg claude_model "${CLAUDE_MODEL:-}" '.settings.onboarding_completed = true
   | .settings.dictation_cleanup_enabled = $cleanup
+  | .settings.dictation_cleanup_cli = $claude
+  | .settings.dictation_cleanup_cli_model = $claude_model
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
   | .settings.update_checks_enabled = false
@@ -186,7 +193,7 @@ if [[ -n "${HOOKS:-}" ]]; then
 fi
 
 tail -c +"$FROM" "$LOG" \
-  | grep -E "Test mode|anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|Hook|ERROR|WARN" \
+  | grep -E "Test mode|anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|Claude Code|Hook|ERROR|WARN" \
   | grep -v "Loaded settings"
 if [[ -n "${HOOKS:-}" ]]; then
   # Each run's log: the hook's own output (the test's made-up data only).

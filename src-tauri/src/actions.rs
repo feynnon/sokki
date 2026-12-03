@@ -1333,12 +1333,12 @@ pub static ACTION_MAP: Lazy<HashMap<String, Arc<dyn ShortcutAction>>> = Lazy::ne
 #[cfg(test)]
 mod tests {
     use super::{
+        cleanup_output, skip_processing, skipped, Finishing, FINISHING, RECORDING_SESSION,
+    };
+    use super::{
         complete_unless_cancelled, is_blank_transcription, non_blank_post_processed_text,
         post_process_transcription, should_use_streaming_overlay, strip_invisible_chars,
         strip_think_block, PostProcessOutcome,
-    };
-    use super::{
-        cleanup_output, skip_processing, skipped, Finishing, FINISHING, RECORDING_SESSION,
     };
     use crate::dictation_cleanup::Cleanup;
     use crate::settings::{get_default_settings, AppSettings, OverlayStyle};
@@ -1557,7 +1557,10 @@ mod tests {
         assert!(!skipped.post_process_failed);
         let late = cleanup_output(raw, Cleanup::Late("Also der Text.\n\nrest".into()));
         assert_eq!(late.final_text, "Also der Text.\n\nrest");
-        assert_eq!(late.post_processed_text.as_deref(), Some("Also der Text.\n\nrest"));
+        assert_eq!(
+            late.post_processed_text.as_deref(),
+            Some("Also der Text.\n\nrest")
+        );
         assert!(!late.post_process_failed);
         let failed = cleanup_output(raw, Cleanup::Failed);
         assert_eq!(failed.final_text, raw);

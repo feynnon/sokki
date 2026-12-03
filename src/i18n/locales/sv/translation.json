@@ -1588,7 +1588,9 @@
       "sharing": "Delning",
       "sharers": "{{people}}+ personer delar sina inspelningar.",
       "autocorrectAddWords": "Lär dig ord och stavfel medan du skriver",
-      "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra. Kräver Claude Code, Codex eller en molnmodell som språkmodell (Modeller): den inbyggda ändrade för många rätta ord."
+      "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra. Kräver Claude Code, Codex eller en molnmodell som språkmodell (Modeller): den inbyggda ändrade för många rätta ord.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Ljud",

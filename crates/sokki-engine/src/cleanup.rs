@@ -18,9 +18,19 @@
 //! [`Live`] is the step logic (no threads, testable with a fake model);
 //! [`Session`] runs it on its own thread as text arrives; [`Engine`] keeps
 //! the model's server running between dictations.
+//!
+//! Or the person's own Claude Code ([`CliCleanup`], Robin 3.12.2026: "aufbereiten
+//! möglich wenn man CLI hinterlegt"): the same steps and prompt, each step a
+//! Claude Code process started ahead ([`meeting_core::cli_llm::Waiting`]).
+//! The last step took 1.2–1.5 s there against 2.5–2.8 s with Gemma. The
+//! dictation's text then goes to Anthropic under the person's account. When
+//! Claude fails (signed out, limit, no network), the built-in model takes
+//! over for the rest of that dictation.
 
 use crate::llm::{self, BuiltinModel, Server};
 use anyhow::{bail, Context, Result};
+use meeting_core::cli_llm::{self, CliKind, CliRequest, Waiting};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard};
@@ -342,6 +352,17 @@ impl Draft {
             (false, false) => format!("{}\n\n{}", self.fixed, self.rest),
         }
     }
+
+    /// Like [`text`](Self::text), with `rest` on one line: for a field Sokki can't read, where
+    /// the end is swapped by counting Shift+Left presses, which a line break would throw off
+    /// (rich editors count a pasted blank line as one or two). `rest` is swapped anyway.
+    pub fn text_one_line_rest(&self) -> String {
+        Draft {
+            fixed: self.fixed.clone(),
+            rest: self.rest.split_whitespace().collect::<Vec<_>>().join(" "),
+        }
+        .text()
+    }
 }
 
 /// The model one step talks to.
@@ -389,6 +410,11 @@ impl Live {
             snaps: Vec::new(),
             piece_words: LIVE_PIECE_WORDS,
         }
+    }
+
+    /// The system prompt every step runs under.
+    pub fn system(&self) -> &str {
+        &self.system
     }
 
     /// Cuts live pieces at `n` words instead of [`LIVE_PIECE_WORDS`].
@@ -465,7 +491,15 @@ impl Live {
             format!("{}\n\n{piece}", self.open)
         };
         let user = user_message(&text, &self.committed.join("\n\n"));
-        let reply = model.clean(&self.system, &user)?;
+        let reply = match model.clean(&self.system, &user) {
+            Ok(r) => r,
+            Err(e) => {
+                // Nothing changed: the same step may run again with
+                // another model.
+                self.snaps.pop();
+                return Err(e);
+            }
+        };
         self.steps += 1;
         let mut bl = blocks(&reply);
         if bl.is_empty() {
@@ -581,6 +615,11 @@ impl Live {
                 .join("\n\n"),
         };
         progress(draft.text());
+        // Skipped already (the X): the transcript goes in as it is, no draft.
+        if stop() {
+            log::info!("Dictation cleanup skipped before the last steps");
+            return Ok(draft.text());
+        }
         on_draft(draft);
         let ps = pieces(&rest, PIECE_WORDS);
         log::info!(
@@ -693,6 +732,108 @@ impl Model for Chat {
             t["draft_n"],
         );
         Ok(text)
+    }
+}
+
+/// Claude Code as the cleanup model: the CLI binary and its model alias
+/// ("sonnet", "haiku"; empty: Claude Code's default).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct CliCleanup {
+    pub binary: PathBuf,
+    pub model: String,
+}
+
+/// Longest wait for one Claude step. Expected 1–2 s; a stuck network must not
+/// hold the live steps for the 60 s a local step may take.
+const CLI_STEP_TIMEOUT: Duration = Duration::from_secs(20);
+
+/// A waiting process older than this is started afresh before use: a long
+/// pause in a dictation must not hit an idle connection the CLI dropped.
+const CLI_WAIT_MAX: Duration = Duration::from_secs(5 * 60);
+
+/// Claude Code behind [`Model`]: one process per step, the next one started
+/// as soon as a step is sent, so it is ready when the next piece is.
+pub struct Claude {
+    cli: CliCleanup,
+    system: String,
+    next: Mutex<Option<Waiting>>,
+}
+
+impl Claude {
+    /// Starts the first process at once, so the first step finds it ready.
+    pub fn new(cli: CliCleanup, system: &str) -> Result<Self> {
+        let first = Self::spawn(&cli, system)?;
+        Ok(Self {
+            cli,
+            system: system.to_string(),
+            next: Mutex::new(Some(first)),
+        })
+    }
+
+    fn spawn(cli: &CliCleanup, system: &str) -> Result<Waiting> {
+        Waiting::start(&CliRequest {
+            kind: CliKind::Claude,
+            binary: &cli.binary,
+            model: &cli.model,
+            system,
+            prompt: "",
+            schema: None,
+            timeout: CLI_STEP_TIMEOUT,
+            background: false,
+            agent: None,
+        })
+    }
+}
+
+impl Model for Claude {
+    fn clean(&self, system: &str, user: &str) -> Result<String> {
+        let ready = self
+            .next
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .take()
+            .filter(|w| system == self.system && w.age() < CLI_WAIT_MAX);
+        let waiting = match ready {
+            Some(w) => w,
+            None => Self::spawn(&self.cli, system)?,
+        };
+        // The next step's process starts while this one answers.
+        if system == self.system {
+            match Self::spawn(&self.cli, system) {
+                Ok(w) => *self.next.lock().unwrap_or_else(|e| e.into_inner()) = Some(w),
+                Err(e) => log::warn!("Dictation cleanup: Claude Code did not start ahead: {e:#}"),
+            }
+        }
+        let answer = waiting.ask(user, CLI_STEP_TIMEOUT)?;
+        log::info!(
+            "Dictation cleanup step: {:.2} s with {} (Claude Code)",
+            answer.elapsed.as_secs_f64(),
+            if answer.model.is_empty() {
+                "its default model"
+            } else {
+                answer.model.as_str()
+            },
+        );
+        let text = answer.text.trim().to_string();
+        if text.is_empty() {
+            bail!("Claude Code wrote nothing");
+        }
+        Ok(text)
+    }
+}
+
+/// A step's model: the built-in one's server, or Claude Code.
+enum StepModel {
+    Local(Chat),
+    Claude(Claude),
+}
+
+impl StepModel {
+    fn get(&self) -> &dyn Model {
+        match self {
+            StepModel::Local(m) => m,
+            StepModel::Claude(m) => m,
+        }
     }
 }
 
@@ -896,8 +1037,22 @@ impl Engine {
         reason: &str,
         on_change: impl Fn() + Send + 'static,
     ) -> Session {
-        self.warm(reason);
-        Session::start(Arc::clone(self), live, Box::new(on_change))
+        self.begin_cli(live, reason, None, on_change)
+    }
+
+    /// Like [`begin_with`](Self::begin_with); with `cli`, the steps go to
+    /// Claude Code and the built-in model starts only if Claude fails.
+    pub fn begin_cli(
+        self: &Arc<Self>,
+        live: Live,
+        reason: &str,
+        cli: Option<CliCleanup>,
+        on_change: impl Fn() + Send + 'static,
+    ) -> Session {
+        if cli.is_none() {
+            self.warm(reason);
+        }
+        Session::start(Arc::clone(self), live, cli, Box::new(on_change))
     }
 }
 
@@ -939,7 +1094,12 @@ pub enum Finished {
 const LOAD_WAIT: Duration = Duration::from_secs(60);
 
 impl Session {
-    fn start(engine: Arc<Engine>, mut live: Live, on_change: Box<dyn Fn() + Send>) -> Self {
+    fn start(
+        engine: Arc<Engine>,
+        mut live: Live,
+        cli: Option<CliCleanup>,
+        on_change: Box<dyn Fn() + Send>,
+    ) -> Self {
         let (tx, rx) = mpsc::channel::<Msg>();
         let view = Arc::new(Mutex::new(View::default()));
         let shared = Arc::clone(&view);
@@ -951,7 +1111,13 @@ impl Session {
             .name("dictation-cleanup".into())
             .spawn(move || {
                 let mut failed: Option<anyhow::Error> = None;
-                let mut model: Option<Chat> = None;
+                let mut cli = cli;
+                let mut model: Option<StepModel> = None;
+                // Claude Code starts with the dictation, so its first step
+                // finds a process ready.
+                if cli.is_some() {
+                    let _ = Self::model(&engine, &mut model, &mut cli, live.system());
+                }
                 for msg in rx {
                     match msg {
                         Msg::Text(text) => {
@@ -961,8 +1127,14 @@ impl Session {
                             let pieces = live.ready(&text);
                             *shared.lock().unwrap_or_else(|e| e.into_inner()) = live.view();
                             for piece in pieces {
-                                let r = Self::model(&engine, &mut model)
-                                    .and_then(|m| live.step(m, &piece, false));
+                                let mut r =
+                                    Self::model(&engine, &mut model, &mut cli, live.system())
+                                        .and_then(|m| live.step(m, &piece, false));
+                                if r.is_err() && Self::fall_back(&engine, &mut model, &mut cli, &r)
+                                {
+                                    r = Self::model(&engine, &mut model, &mut cli, live.system())
+                                        .and_then(|m| live.step(m, &piece, false));
+                                }
                                 if let Err(e) = r {
                                     log::warn!("Dictation cleanup: a live step failed: {e:#}");
                                     failed = Some(e);
@@ -979,20 +1151,37 @@ impl Session {
                                     f(d)
                                 }
                             };
+                            let mut finish =
+                                |model: &mut Option<StepModel>,
+                                 cli: &mut Option<CliCleanup>,
+                                 live: &mut Live| {
+                                    let system = live.system().to_string();
+                                    Self::model(&engine, model, cli, &system).and_then(|m| {
+                                        live.finish_until(
+                                            m,
+                                            &text,
+                                            &mut hand,
+                                            &mut |t| {
+                                                *progress_t
+                                                    .lock()
+                                                    .unwrap_or_else(|e| e.into_inner()) = Some(t)
+                                            },
+                                            &|| stop_t.load(Ordering::SeqCst),
+                                        )
+                                    })
+                                };
                             let r = match failed.take() {
                                 Some(e) => Err(e),
-                                None => Self::model(&engine, &mut model).and_then(|m| {
-                                    live.finish_until(
-                                        m,
-                                        &text,
-                                        &mut hand,
-                                        &mut |t| {
-                                            *progress_t.lock().unwrap_or_else(|e| e.into_inner()) =
-                                                Some(t)
-                                        },
-                                        &|| stop_t.load(Ordering::SeqCst),
-                                    )
-                                }),
+                                None => {
+                                    let mut r = finish(&mut model, &mut cli, &mut live);
+                                    if r.is_err()
+                                        && !stop_t.load(Ordering::SeqCst)
+                                        && Self::fall_back(&engine, &mut model, &mut cli, &r)
+                                    {
+                                        r = finish(&mut model, &mut cli, &mut live);
+                                    }
+                                    r
+                                }
                             };
                             let _ = reply.send(r);
                             break;
@@ -1020,11 +1209,59 @@ impl Session {
         }
     }
 
-    fn model<'a>(engine: &Engine, model: &'a mut Option<Chat>) -> Result<&'a Chat> {
+    /// The step's model: Claude Code while `cli` is set, else the built-in
+    /// model's server (waiting up to [`LOAD_WAIT`] for it to load).
+    fn model<'a>(
+        engine: &Arc<Engine>,
+        model: &'a mut Option<StepModel>,
+        cli: &mut Option<CliCleanup>,
+        system: &str,
+    ) -> Result<&'a dyn Model> {
         if model.is_none() {
-            *model = Some(engine.connect(LOAD_WAIT)?);
+            if let Some(c) = cli.clone() {
+                match Claude::new(c, system) {
+                    Ok(m) => *model = Some(StepModel::Claude(m)),
+                    Err(e) => {
+                        log::warn!(
+                            "Dictation cleanup: Claude Code is not usable ({e:#}); the built-in model takes over"
+                        );
+                        *cli = None;
+                        engine.warm("Claude Code failed");
+                    }
+                }
+            }
         }
-        Ok(model.as_ref().expect("set above"))
+        if model.is_none() {
+            *model = Some(StepModel::Local(engine.connect(LOAD_WAIT)?));
+        }
+        Ok(model.as_ref().expect("set above").get())
+    }
+
+    /// After a failed step: when it was Claude Code's, the built-in model
+    /// takes over for the rest of this dictation. Whether to try the step
+    /// again.
+    fn fall_back(
+        engine: &Arc<Engine>,
+        model: &mut Option<StepModel>,
+        cli: &mut Option<CliCleanup>,
+        r: &Result<impl Sized>,
+    ) -> bool {
+        if !matches!(model, Some(StepModel::Claude(_))) {
+            return false;
+        }
+        if let Err(e) = r {
+            let why = e
+                .downcast_ref::<cli_llm::CliError>()
+                .map(|c| c.failure.code())
+                .unwrap_or("failed");
+            log::warn!(
+                "Dictation cleanup: Claude Code failed ({why}: {e:#}); the built-in model takes over"
+            );
+        }
+        *model = None;
+        *cli = None;
+        engine.warm("Claude Code failed");
+        true
     }
 
     /// What is cleaned so far ([`Live::view`]), for the live panel.
@@ -1167,6 +1404,18 @@ mod tests {
         let mut w: Vec<String> = (0..n).map(|i| format!("{tag}{i}q")).collect();
         w[n - 1].push('.');
         w.join(" ")
+    }
+
+    #[test]
+    fn a_draft_for_a_blind_field_has_its_rest_on_one_line() {
+        let d = Draft {
+            fixed: "Erster Absatz.\n\n- eins\n- zwei".into(),
+            rest: "Offener Absatz:\n- drei\n\nund dann der rest".into(),
+        };
+        assert_eq!(
+            d.text_one_line_rest(),
+            "Erster Absatz.\n\n- eins\n- zwei\n\nOffener Absatz: - drei und dann der rest"
+        );
     }
 
     #[test]

@@ -578,6 +578,20 @@ pub struct AppSettings {
     /// On by default since 26.11.2026 (Robin: "Cleanup standardmäßig an").
     #[serde(default = "default_dictation_cleanup_enabled")]
     pub dictation_cleanup_enabled: bool,
+    /// Clean up dictations with the person's own Claude Code instead of the
+    /// built-in model, when Sokki finds it (`meetings.cli_path`, else where
+    /// `sokki_engine::llm::find_cli` looks). The dictation's text then goes
+    /// to Anthropic under their account. Sonnet changed no meaning in 15
+    /// real dictations (Gemma: 8), and its last step stays at 2.4–2.7 s
+    /// when the Mac is busy (3.12.2026). If Claude Code fails, the built-in
+    /// model takes over for that dictation. Off by default (Robin,
+    /// 3.12.2026: "aufbereiten möglich wenn man CLI hinterlegt").
+    #[serde(default)]
+    pub dictation_cleanup_cli: bool,
+    /// Claude's model for the dictation cleanup: "sonnet" or "haiku".
+    /// Empty: `dictation_cleanup::DEFAULT_CLI_MODEL`.
+    #[serde(default)]
+    pub dictation_cleanup_cli_model: String,
     /// Fix typos as you type, in the apps where macOS doesn't (Chrome, Slack,
     /// Claude …), with the phone keyboard's model (`autocorrect`). Backspace
     /// right after a fix undoes it. Never in Apple's apps, terminals, code
@@ -1666,6 +1680,8 @@ pub fn get_default_settings() -> AppSettings {
         external_script_path: None,
         filler_word_removal_enabled: default_filler_word_removal_enabled(),
         dictation_cleanup_enabled: default_dictation_cleanup_enabled(),
+        dictation_cleanup_cli: false,
+        dictation_cleanup_cli_model: String::new(),
         autocorrect_enabled: true,
         autocorrect_add_words: true,
         abbreviations: Vec::new(),

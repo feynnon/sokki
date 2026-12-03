@@ -17,6 +17,7 @@ import { AutoSubmit } from "../AutoSubmit";
 import { AppendTrailingSpace } from "../AppendTrailingSpace";
 import { FillerWordRemoval } from "../FillerWordRemoval";
 import { DictationCleanup } from "../DictationCleanup";
+import { DictationCleanupCli } from "../DictationCleanupCli";
 import { Autocorrect } from "../Autocorrect";
 import { VoiceActivityDetection } from "../VoiceActivityDetection";
 import { ModelUnloadTimeoutSetting } from "../ModelUnloadTimeout";
@@ -240,6 +241,7 @@ export const SokkiSettingsPage: React.FC = () => {
         />
         <DictationMode />
         <DictationCleanup descriptionMode="inline" grouped />
+        <DictationCleanupCli descriptionMode="inline" grouped />
         {activation !== "push_to_talk" && (
           <ShortcutInput
             shortcutId="cancel"

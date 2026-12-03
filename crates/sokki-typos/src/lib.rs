@@ -47,6 +47,20 @@ const COMPOUND_MIN: usize = 9;
 /// `Rules::near_common`: how common (zipf) the dictionary word one slip away must be, and how
 /// much commoner than the typed form. Measured 3.12.2026 (docs/research/typo-rules-2026-12.md).
 const NEAR_COMMON_ZIPF: f64 = 4.5;
+/// `Rules::boundary`: how common (zipf) both words must be after a letter moves across the space,
+/// and how much commoner the pair than the typed pair (sum of zipf). Measured 3.12.2026 on Robin's
+/// typing against Claude's truth (docs/research/typing-truth-2026-12.md): 20 right, 0 right words
+/// changed.
+const BOUNDARY_ZIPF: f64 = 4.0;
+const BOUNDARY_GAIN: f64 = 2.0;
+/// `Rules::irgend`: i + these is a colloquial "irgend-" form (iwas = irgendwas). On Robin's typing
+/// the model made 21 of its 80 wrong letter changes on them (iwas -> was).
+const IRGEND: [&str; 21] = [
+    "was", "wie", "wo", "wann", "wer", "wen", "wem", "welche", "welcher", "welches", "welchen",
+    "welchem", "wohin", "woher", "jemand", "eine", "einen", "einer", "einem", "ein", "wieso",
+];
+/// An own word (`Typos::own_word`) has no dictionary word at least this common one slip away.
+const OWN_WORD_NEAR_ZIPF: f64 = 4.0;
 const NEAR_COMMON_GAP: f64 = 1.5;
 const OOV_PER_LETTER: f64 = 0.25;
 const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzäöü";
@@ -267,6 +281,12 @@ fn chars(w: &str) -> Vec<char> {
     w.chars().collect()
 }
 
+/// iwas, iwie, Iwo, iwelche: "irgend" written as "i".
+fn irgend_form(typed: &str) -> bool {
+    let t = fold(typed);
+    t.strip_prefix('i').is_some_and(|r| IRGEND.contains(&r))
+}
+
 fn strip_end<'a>(w: &'a str, end: &str) -> &'a str {
     &w[..w.len() - end.len()]
 }
@@ -480,6 +500,11 @@ pub struct Rules {
     /// A built word (or web form) one slip from a much commoner dictionary word is a typo of it:
     /// erwratet, ncihts, tempalte, machem ([`Typos::near_common`]).
     pub near_common: bool,
+    /// A letter that slipped across a space ("wi rhaben" -> "wir haben"),
+    /// [`Typos::boundary_slip`].
+    pub boundary: bool,
+    /// German "irgend" short forms (iwas, iwie, iwo, iwelche) are words, never changed.
+    pub irgend: bool,
 }
 
 impl Default for Rules {
@@ -488,6 +513,8 @@ impl Default for Rules {
             shift_slip: true,
             denglish: true,
             near_common: true,
+            boundary: true,
+            irgend: true,
         }
     }
 }
@@ -584,6 +611,32 @@ impl Typos {
         for ws in sentence {
             let names: Vec<&str> = ws.iter().map(|(_, w)| w.as_str()).collect();
             for (i, (at, w)) in ws.iter().enumerate() {
+                // a letter slipped across the single space before this word
+                if i > 0 {
+                    let (pat, pw) = &ws[i - 1];
+                    let between: String = text
+                        .chars()
+                        .skip(pat + pw.chars().count())
+                        .take(at - pat - pw.chars().count())
+                        .collect();
+                    if between == " " {
+                        let mut prevs: Vec<&str> = vec![BOS];
+                        prevs.extend_from_slice(&names[..i]);
+                        let prevs = &prevs[prevs.len().saturating_sub(3)..];
+                        let alone = self.correction(w, prevs, None);
+                        if let Some((a, b)) = self.boundary_slip(pw, w, alone.as_deref()) {
+                            if out.last().is_some_and(|f: &Fix| f.start == *pat) {
+                                out.pop();
+                            }
+                            out.push(Fix {
+                                start: *pat,
+                                typed: format!("{pw} {w}"),
+                                fix: format!("{a} {b}"),
+                            });
+                            continue;
+                        }
+                    }
+                }
                 let mut prevs: Vec<&str> = vec![BOS];
                 prevs.extend_from_slice(&names[..i]);
                 let prevs = &prevs[prevs.len().saturating_sub(3)..];
@@ -603,6 +656,9 @@ impl Typos {
     /// sentence's words before it, nearest last, [`BOS`] where the sentence starts. `next`:
     /// the word after, if known.
     pub fn correction(&self, typed: &str, prevs: &[&str], next: Option<&str>) -> Option<String> {
+        if self.rules.irgend && irgend_form(typed) {
+            return None;
+        }
         if self.rules.shift_slip {
             if let Some(form) = self.shift_slip(typed) {
                 let fixed = self
@@ -1169,6 +1225,61 @@ impl Typos {
         }
         let rest: String = c[1..].iter().collect::<String>().to_lowercase();
         Some(format!("{}{rest}", c[0]))
+    }
+
+    /// A letter that slipped across the space between two typed words: the last letter of
+    /// `prev` belongs to `word` ("wi rhaben") or the first of `word` to `prev` ("wannw ir"). Some
+    /// with both words as meant when both are common and the pair much commoner than as typed;
+    /// never when both typed words are words, for acronyms, or the user's own words. `fixed`:
+    /// what the model makes of `word` alone, if anything: the pair must beat that too ("an dne"
+    /// is "an den", not "and ne").
+    pub fn boundary_slip(
+        &self,
+        prev: &str,
+        word: &str,
+        fixed: Option<&str>,
+    ) -> Option<(String, String)> {
+        if !self.rules.boundary {
+            return None;
+        }
+        let plain = |w: &str| {
+            w.chars().count() >= 2
+                && w.chars().all(|c| c.is_alphabetic())
+                && w.chars().filter(|c| c.is_uppercase()).count() < 2
+                && !self.lexicon.personal.contains(w)
+        };
+        if !plain(prev) || !plain(word) || (self.is_word(prev) && self.is_word(word)) {
+            return None;
+        }
+        let z = |w: &str| self.table.zipf(&fold(w));
+        let typed = z(prev) + z(fixed.unwrap_or(word)).max(z(word));
+        let (p, w) = (chars(prev), chars(word));
+        let options = [
+            (sub(&p, 0, p.len() - 1), format!("{}{word}", p[p.len() - 1])),
+            (format!("{prev}{}", w[0]), sub(&w, 1, w.len())),
+        ];
+        options.into_iter().find(|(a, b)| {
+            a.chars().count() >= 2
+                && b.chars().count() >= 2
+                && z(a) >= BOUNDARY_ZIPF
+                && z(b) >= BOUNDARY_ZIPF
+                && z(a) + z(b) > typed + BOUNDARY_GAIN
+        })
+    }
+
+    /// A word the user typed often (the host counts) that is theirs: no dictionary has it, it
+    /// is no common web word, and no common word is one slip away (so not a habitual typo like
+    /// "cih"). Such words are never changed ([`Lexicon::set_personal`]). On Robin's typing (3+
+    /// times): 818 right words kept, 24 typos kept, mostly names in lower case.
+    pub fn own_word(&self, w: &str) -> bool {
+        let t = fold(w);
+        t.chars().count() >= 3
+            && t.chars().all(|c| c.is_alphabetic())
+            && !self.is_word(w)
+            && self.table.zipf(&t) < COMMON
+            && !one_slip(&t).iter().any(|c| {
+                self.table.zipf(c) >= OWN_WORD_NEAR_ZIPF && !self.lexicon.forms(c).is_empty()
+            })
     }
 
     /// A word the dictionaries know (in any case), or one German builds from common ones

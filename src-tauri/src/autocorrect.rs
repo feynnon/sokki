@@ -65,6 +65,43 @@ pub fn kept_file(app: &AppHandle) -> Option<std::path::PathBuf> {
     )
 }
 
+/// How often a word must have been typed key by key to be a candidate own word.
+#[cfg(target_os = "macos")]
+const OWN_WORD_TIMES: usize = 3;
+
+/// Words the user typed key by key at least [`OWN_WORD_TIMES`] times in the journal (the last
+/// 60 days), as typed. Autocorrect keeps those that are theirs (`set_own_words`): on Robin's
+/// typing (3 Dec 2026) 818 right words kept, 24 typos kept, and 9 of the model's 80 wrong
+/// changes avoided (docs/research/typing-truth-2026-12.md).
+#[cfg(target_os = "macos")]
+fn typed_often(app: &AppHandle) -> Vec<String> {
+    let Some(dir) = crate::portable::app_data_dir(app)
+        .ok()
+        .map(|d| d.join("typing_log"))
+    else {
+        return Vec::new();
+    };
+    let since = sokki_journal::now_ms().saturating_sub(60 * 24 * 3600 * 1000);
+    let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
+    for e in sokki_journal::store::read_all(&dir) {
+        if e.written < since {
+            continue;
+        }
+        if let Some(words) = sokki_journal::learn::typed_words(&e) {
+            for w in words {
+                *counts.entry(w.to_string()).or_default() += 1;
+            }
+        }
+    }
+    let mut out: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, n)| *n >= OWN_WORD_TIMES)
+        .map(|(w, _)| w)
+        .collect();
+    out.sort();
+    out
+}
+
 /// Starts the autocorrect thread (idle while the switch is off).
 pub fn start(app: &AppHandle) {
     #[cfg(target_os = "macos")]
@@ -98,12 +135,30 @@ pub fn start(app: &AppHandle) {
         let words_app = app.clone();
         let dict_app = app.clone();
         let abbr_app = app.clone();
+        let own_app = app.clone();
+        let own_cache: std::sync::Mutex<Option<(std::time::Instant, Vec<String>)>> =
+            std::sync::Mutex::new(None);
         runner::start(runner::Options {
             keyboard: Box::new(move || keyboard_rows(&keyboard_app)),
             load: Box::new(move || sokki_typos::Typos::load(&tables, &lexicon)),
             kept_file,
             user_words: Box::new(move || {
                 crate::settings::get_settings(&words_app).all_vocabulary()
+            }),
+            // words typed key by key 3+ times: counted from the journal at most once an hour
+            own_words: Box::new(move || {
+                let mut cache = match own_cache.lock() {
+                    Ok(c) => c,
+                    Err(p) => p.into_inner(),
+                };
+                if let Some((at, words)) = cache.as_ref() {
+                    if at.elapsed() < std::time::Duration::from_secs(3600) {
+                        return words.clone();
+                    }
+                }
+                let words = typed_often(&own_app);
+                *cache = Some((std::time::Instant::now(), words.clone()));
+                words
             }),
             // the user's abbreviations, then their typo fixes and the other English spelling
             // (dictionary.rs), all written out the same way

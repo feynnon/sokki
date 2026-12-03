@@ -1,15 +1,18 @@
 //! Lab test of the instant paste's edit (`sokki_autocorrect::tail`) in a real app's focused
 //! text field: paste a made-up draft, wait as long as the cleanup's last step takes, replace
 //! its end, then press Cmd+Z twice and look at what comes back.
-//! `paste_edit <pid> <bundle id> <wait ms> <out file>`, started from the lab bundle
+//! `paste_edit <pid> <bundle id> <wait ms> <out file> [blind]`, started from the lab bundle
 //! (`scripts/autocorrect-lab.sh paste-edit …`) so it runs with the lab's Accessibility grant.
 //! Needs the app's window in front: run it only when nobody uses the Mac (the night run).
 //! Prints only what happened and the field's made-up text.
+//! `blind`: the edit Sokki makes where it can't read the field (T3 Code's composer):
+//! Shift+Left over the changed end (`tail::blind_tail`), then paste. The field is read only
+//! to check the result.
 use std::io::Write;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
-use sokki_autocorrect::tail::{replace_tail, same_text, TailEdit};
+use sokki_autocorrect::tail::{blind_tail, replace_tail, same_text, TailEdit};
 use sokki_autocorrect::{mac, Field};
 
 #[link(name = "CoreGraphics", kind = "framework")]
@@ -24,6 +27,8 @@ extern "C" {
 }
 
 const CMD: u64 = 0x0010_0000;
+const SHIFT: u64 = 0x0002_0000;
+const KEY_LEFT: u16 = 123;
 const KEY_V: u16 = 9;
 const KEY_Z: u16 = 6;
 
@@ -37,6 +42,23 @@ fn cmd_key(pid: i32, key: u16) {
             CGEventSetFlags(e, CMD);
             CGEventPostToPid(pid, e);
             CFRelease(e);
+        }
+    }
+}
+
+/// Shift+Left `n` times: what Sokki sends in a field it can't read.
+fn select_back(pid: i32, n: usize) {
+    for i in 0..n {
+        for down in [true, false] {
+            unsafe {
+                let e = CGEventCreateKeyboardEvent(std::ptr::null(), KEY_LEFT, down);
+                CGEventSetFlags(e, SHIFT);
+                CGEventPostToPid(pid, e);
+                CFRelease(e);
+            }
+        }
+        if i % 40 == 39 {
+            std::thread::sleep(Duration::from_millis(2));
         }
     }
 }
@@ -106,7 +128,24 @@ fn main() {
     ));
     std::thread::sleep(Duration::from_millis(wait_ms));
     let t1 = Instant::now();
-    let r = replace_tail(&field, DRAFT, CLEANED, &|| 0, 0, &|s| paste(pid, s));
+    let blind = a.get(5).is_some_and(|m| m == "blind");
+    let r = if blind {
+        match blind_tail(DRAFT, CLEANED) {
+            Some((n, tail)) => {
+                select_back(pid, n);
+                std::thread::sleep(Duration::from_millis(60));
+                paste(pid, &tail);
+                say(format!("blind: {n} chars selected back"));
+                TailEdit::Replaced {
+                    exact: false,
+                    chars: n,
+                }
+            }
+            None => TailEdit::Skipped("blind_tail found nothing to swap"),
+        }
+    } else {
+        replace_tail(&field, DRAFT, CLEANED, &|| 0, 0, &|s| paste(pid, s))
+    };
     say(format!("edit: {r:?} in {} ms", t1.elapsed().as_millis()));
     let now = field.value().unwrap_or_default();
     let cleaned_in = same_text(&now, &format!("{before}{CLEANED}"));
@@ -127,7 +166,8 @@ fn main() {
         "undo 2 brings the field back: {undo2}; text: {after2:?}"
     ));
     say(format!(
-        "RESULT app={app} draft={draft_in} edit={} exact={cleaned_in} undo1={undo1} undo2={undo2}",
+        "RESULT app={app} mode={} draft={draft_in} edit={} exact={cleaned_in} undo1={undo1} undo2={undo2}",
+        if blind { "blind" } else { "readable" },
         match r {
             TailEdit::Replaced { .. } => "replaced",
             TailEdit::Same => "same",

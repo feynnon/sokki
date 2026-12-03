@@ -7496,6 +7496,7 @@ dependencies = [
  "log",
  "sokki-keys",
  "sokki-typos",
+ "unicode-segmentation",
 ]
 
 [[package]]

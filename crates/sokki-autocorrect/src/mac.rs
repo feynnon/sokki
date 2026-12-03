@@ -262,6 +262,19 @@ pub fn describe(pid: i32) -> String {
     )
 }
 
+/// The role of the app's focused element ("AXTextArea", "AXGroup" …), without its text; None
+/// when nothing is focused, secure input is on, or the app doesn't answer in time.
+pub fn focused_role(pid: i32) -> Option<String> {
+    if secure_input() {
+        return None;
+    }
+    let app_el = El(Cf(unsafe { AXUIElementCreateApplication(pid) }));
+    unsafe { AXUIElementSetMessagingTimeout(app_el.0 .0, TIMEOUT_S) };
+    let el = app_el.element("AXFocusedUIElement")?;
+    unsafe { AXUIElementSetMessagingTimeout(el.0 .0, TIMEOUT_S) };
+    el.string("AXRole")
+}
+
 /// The focused field of the app in front, or None: no text field, a password or protected
 /// field, secure input, an app that doesn't answer in time, or an app Sokki leaves alone.
 /// `front`: the app in front, (pid, bundle id), from NSWorkspace (no Accessibility call).

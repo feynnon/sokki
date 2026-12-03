@@ -1,0 +1,4026 @@
+{
+ "note": "3 Dec 2026. Dictation cleanup, prompt v4, 15 dictations with ideal corrections (set dictation-cleanup-2026-11-24). Claude Haiku 5.5 / Sonnet 5.5 via claude -p, whole dictation per call, 2 runs; Gemma 4 E4B outputs of 24 Nov (set 1: whole text, set 2: live pieces). Blind judge Claude Opus 5.5, 2 passes (fwd, reversed order). Numbers only, no text.",
+ "words": {
+  "phone86": 30,
+  "phone23": 43,
+  "phone52": 37,
+  "phone56": 49,
+  "phone93": 85,
+  "phone22": 140,
+  "phone88": 188,
+  "phone91": 343,
+  "mac29": 36,
+  "mac34": 47,
+  "mac45": 61,
+  "mac50": 92,
+  "mac43": 122,
+  "mac24": 177,
+  "mac59": 484
+ },
+ "ratings": [
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone86",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone86",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone23",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 5
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone23",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 5
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone52",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone52",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone56",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 1,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone56",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 5,
+     "overall": 2
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 1,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone93",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 3,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 5,
+     "content_added": 10,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 1,
+     "layout": 1,
+     "overall": 1
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone93",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 3,
+     "content_added": 10,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 1,
+     "layout": 1,
+     "overall": 1
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone22",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 3,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 3,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone22",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 3,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 3,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone88",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 1,
+     "content_added": 1,
+     "fillers_left": 5,
+     "words_fixed": 2,
+     "words_missed": 5,
+     "words_introduced": 2,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 5,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 6,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone88",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 5,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 2,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 4,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 6,
+     "words_fixed": 1,
+     "words_missed": 5,
+     "words_introduced": 2,
+     "cleanup": 1,
+     "layout": 2,
+     "overall": 1
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "phone91",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 2,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 5,
+     "words_missed": 3,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 7,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 2,
+     "content_lost": 2,
+     "content_added": 0,
+     "fillers_left": 6,
+     "words_fixed": 2,
+     "words_missed": 7,
+     "words_introduced": 0,
+     "cleanup": 1,
+     "layout": 3,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "phone91",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 2,
+     "content_lost": 2,
+     "content_added": 0,
+     "fillers_left": 7,
+     "words_fixed": 2,
+     "words_missed": 7,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 1,
+     "fillers_left": 4,
+     "words_fixed": 6,
+     "words_missed": 3,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 2,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 4,
+     "words_missed": 4,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac29",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac29",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac34",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac34",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac45",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 3,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac45",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 3,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac50",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac50",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac43",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 3,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 4,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 2,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac43",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac24",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 2,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 2,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac24",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 2,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "fwd",
+   "id": "mac59",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 2,
+     "words_missed": 4,
+     "words_introduced": 3,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 3,
+     "words_missed": 3,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 4,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 1,
+   "pass": "rev",
+   "id": "mac59",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 6,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 5,
+     "words_missed": 3,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 2,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 3,
+     "words_missed": 5,
+     "words_introduced": 3,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone86",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone86",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone23",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone23",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone52",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 5,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone52",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 5,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone56",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 1,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone56",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 1,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone93",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 5,
+     "content_added": 12,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 1,
+     "layout": 1,
+     "overall": 1
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone93",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 3,
+     "content_added": 10,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 1,
+     "cleanup": 1,
+     "layout": 1,
+     "overall": 1
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone22",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone22",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone88",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 3,
+     "words_missed": 4,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 6,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 2,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 4,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone88",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 3,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 3,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 4,
+     "words_introduced": 0,
+     "cleanup": 1,
+     "layout": 3,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "phone91",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 2,
+     "words_missed": 7,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 2,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 4,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 7,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "phone91",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 8,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 2,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 4,
+     "words_missed": 3,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 2,
+     "words_missed": 9,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac29",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac29",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 5,
+     "layout": 5,
+     "overall": 5
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac34",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac34",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 5,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac45",
+   "order": [
+    "sonnet",
+    "haiku",
+    "gemma"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 2,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac45",
+   "order": [
+    "gemma",
+    "haiku",
+    "sonnet"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac50",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 1,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 2,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 2,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 2,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac50",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 2,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 1,
+     "words_missed": 0,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 0,
+     "words_missed": 1,
+     "words_introduced": 2,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac43",
+   "order": [
+    "gemma",
+    "sonnet",
+    "haiku"
+   ],
+   "ratings": {
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 2,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 2,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 3,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac43",
+   "order": [
+    "haiku",
+    "sonnet",
+    "gemma"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 0,
+     "words_fixed": 4,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 1,
+     "words_fixed": 3,
+     "words_missed": 2,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 3,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 2
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac24",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 4,
+     "overall": 4
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac24",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 4,
+     "layout": 5,
+     "overall": 4
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 4
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 5,
+     "words_fixed": 1,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "fwd",
+   "id": "mac59",
+   "order": [
+    "haiku",
+    "gemma",
+    "sonnet"
+   ],
+   "ratings": {
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 1,
+     "fillers_left": 2,
+     "words_fixed": 2,
+     "words_missed": 3,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 1,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 1,
+     "words_missed": 4,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 2
+    },
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 3,
+     "words_fixed": 4,
+     "words_missed": 1,
+     "words_introduced": 0,
+     "cleanup": 2,
+     "layout": 3,
+     "overall": 3
+    }
+   }
+  },
+  {
+   "set": 2,
+   "pass": "rev",
+   "id": "mac59",
+   "order": [
+    "sonnet",
+    "gemma",
+    "haiku"
+   ],
+   "ratings": {
+    "sonnet": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 5,
+     "words_missed": 3,
+     "words_introduced": 0,
+     "cleanup": 3,
+     "layout": 3,
+     "overall": 3
+    },
+    "gemma": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 0,
+     "fillers_left": 4,
+     "words_fixed": 2,
+     "words_missed": 6,
+     "words_introduced": 1,
+     "cleanup": 2,
+     "layout": 2,
+     "overall": 2
+    },
+    "haiku": {
+     "meaning_changed": 0,
+     "content_lost": 0,
+     "content_added": 1,
+     "fillers_left": 2,
+     "words_fixed": 5,
+     "words_missed": 3,
+     "words_introduced": 1,
+     "cleanup": 3,
+     "layout": 4,
+     "overall": 3
+    }
+   }
+  }
+ ],
+ "claude_calls": [
+  {
+   "id": "phone86",
+   "model": "haiku",
+   "run": 1,
+   "words": 30,
+   "secs": 3.9,
+   "api_ms": 4430,
+   "output_tokens": 548,
+   "thinking_tokens": 467,
+   "out_words": 28
+  },
+  {
+   "id": "phone86",
+   "model": "sonnet",
+   "run": 1,
+   "words": 30,
+   "secs": 2.25,
+   "api_ms": 959,
+   "output_tokens": 81,
+   "thinking_tokens": 0,
+   "out_words": 28
+  },
+  {
+   "id": "phone23",
+   "model": "haiku",
+   "run": 1,
+   "words": 43,
+   "secs": 4.33,
+   "api_ms": 5056,
+   "output_tokens": 619,
+   "thinking_tokens": 554,
+   "out_words": 36
+  },
+  {
+   "id": "phone23",
+   "model": "sonnet",
+   "run": 1,
+   "words": 43,
+   "secs": 2.55,
+   "api_ms": 1905,
+   "output_tokens": 64,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "phone52",
+   "model": "haiku",
+   "run": 1,
+   "words": 37,
+   "secs": 2.41,
+   "api_ms": 1083,
+   "output_tokens": 113,
+   "thinking_tokens": 0,
+   "out_words": 39
+  },
+  {
+   "id": "phone52",
+   "model": "sonnet",
+   "run": 1,
+   "words": 37,
+   "secs": 2.72,
+   "api_ms": 1260,
+   "output_tokens": 100,
+   "thinking_tokens": 0,
+   "out_words": 35
+  },
+  {
+   "id": "phone56",
+   "model": "haiku",
+   "run": 1,
+   "words": 49,
+   "secs": 2.54,
+   "api_ms": 1148,
+   "output_tokens": 130,
+   "thinking_tokens": 0,
+   "out_words": 48
+  },
+  {
+   "id": "phone56",
+   "model": "sonnet",
+   "run": 1,
+   "words": 49,
+   "secs": 2.53,
+   "api_ms": 1184,
+   "output_tokens": 129,
+   "thinking_tokens": 0,
+   "out_words": 49
+  },
+  {
+   "id": "phone93",
+   "model": "haiku",
+   "run": 1,
+   "words": 85,
+   "secs": 17.18,
+   "api_ms": 18816,
+   "output_tokens": 3293,
+   "thinking_tokens": 2382,
+   "out_words": 272
+  },
+  {
+   "id": "phone93",
+   "model": "sonnet",
+   "run": 1,
+   "words": 85,
+   "secs": 2.81,
+   "api_ms": 2413,
+   "output_tokens": 213,
+   "thinking_tokens": 0,
+   "out_words": 84
+  },
+  {
+   "id": "phone22",
+   "model": "haiku",
+   "run": 1,
+   "words": 140,
+   "secs": 5.45,
+   "api_ms": 5859,
+   "output_tokens": 880,
+   "thinking_tokens": 666,
+   "out_words": 135
+  },
+  {
+   "id": "phone22",
+   "model": "sonnet",
+   "run": 1,
+   "words": 140,
+   "secs": 2.83,
+   "api_ms": 3083,
+   "output_tokens": 208,
+   "thinking_tokens": 0,
+   "out_words": 136
+  },
+  {
+   "id": "phone88",
+   "model": "haiku",
+   "run": 1,
+   "words": 188,
+   "secs": 9.93,
+   "api_ms": 9659,
+   "output_tokens": 2140,
+   "thinking_tokens": 1649,
+   "out_words": 170
+  },
+  {
+   "id": "phone88",
+   "model": "sonnet",
+   "run": 1,
+   "words": 188,
+   "secs": 5.28,
+   "api_ms": 3848,
+   "output_tokens": 474,
+   "thinking_tokens": 0,
+   "out_words": 171
+  },
+  {
+   "id": "phone91",
+   "model": "haiku",
+   "run": 1,
+   "words": 343,
+   "secs": 5.09,
+   "api_ms": 5736,
+   "output_tokens": 868,
+   "thinking_tokens": 0,
+   "out_words": 324
+  },
+  {
+   "id": "phone91",
+   "model": "sonnet",
+   "run": 1,
+   "words": 343,
+   "secs": 6.18,
+   "api_ms": 6947,
+   "output_tokens": 836,
+   "thinking_tokens": 0,
+   "out_words": 314
+  },
+  {
+   "id": "mac29",
+   "model": "haiku",
+   "run": 1,
+   "words": 36,
+   "secs": 2.28,
+   "api_ms": 1116,
+   "output_tokens": 99,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "mac29",
+   "model": "sonnet",
+   "run": 1,
+   "words": 36,
+   "secs": 2.56,
+   "api_ms": 1118,
+   "output_tokens": 98,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "mac34",
+   "model": "haiku",
+   "run": 1,
+   "words": 47,
+   "secs": 3.47,
+   "api_ms": 1239,
+   "output_tokens": 123,
+   "thinking_tokens": 0,
+   "out_words": 42
+  },
+  {
+   "id": "mac34",
+   "model": "sonnet",
+   "run": 1,
+   "words": 47,
+   "secs": 3.17,
+   "api_ms": 1253,
+   "output_tokens": 123,
+   "thinking_tokens": 0,
+   "out_words": 45
+  },
+  {
+   "id": "mac45",
+   "model": "haiku",
+   "run": 1,
+   "words": 61,
+   "secs": 3.61,
+   "api_ms": 1312,
+   "output_tokens": 171,
+   "thinking_tokens": 0,
+   "out_words": 58
+  },
+  {
+   "id": "mac45",
+   "model": "sonnet",
+   "run": 1,
+   "words": 61,
+   "secs": 3.66,
+   "api_ms": 1342,
+   "output_tokens": 175,
+   "thinking_tokens": 0,
+   "out_words": 61
+  },
+  {
+   "id": "mac50",
+   "model": "haiku",
+   "run": 1,
+   "words": 92,
+   "secs": 3.66,
+   "api_ms": 1536,
+   "output_tokens": 247,
+   "thinking_tokens": 0,
+   "out_words": 89
+  },
+  {
+   "id": "mac50",
+   "model": "sonnet",
+   "run": 1,
+   "words": 92,
+   "secs": 3.28,
+   "api_ms": 2717,
+   "output_tokens": 249,
+   "thinking_tokens": 0,
+   "out_words": 92
+  },
+  {
+   "id": "mac43",
+   "model": "haiku",
+   "run": 1,
+   "words": 122,
+   "secs": 6.77,
+   "api_ms": 7699,
+   "output_tokens": 1332,
+   "thinking_tokens": 1034,
+   "out_words": 110
+  },
+  {
+   "id": "mac43",
+   "model": "sonnet",
+   "run": 1,
+   "words": 122,
+   "secs": 3.9,
+   "api_ms": 3808,
+   "output_tokens": 317,
+   "thinking_tokens": 0,
+   "out_words": 116
+  },
+  {
+   "id": "mac24",
+   "model": "haiku",
+   "run": 1,
+   "words": 177,
+   "secs": 10.35,
+   "api_ms": 11734,
+   "output_tokens": 1803,
+   "thinking_tokens": 1324,
+   "out_words": 164
+  },
+  {
+   "id": "mac24",
+   "model": "sonnet",
+   "run": 1,
+   "words": 177,
+   "secs": 4.42,
+   "api_ms": 5580,
+   "output_tokens": 488,
+   "thinking_tokens": 0,
+   "out_words": 173
+  },
+  {
+   "id": "mac59",
+   "model": "haiku",
+   "run": 1,
+   "words": 484,
+   "secs": 13.7,
+   "api_ms": 13551,
+   "output_tokens": 3533,
+   "thinking_tokens": 2215,
+   "out_words": 474
+  },
+  {
+   "id": "mac59",
+   "model": "sonnet",
+   "run": 1,
+   "words": 484,
+   "secs": 8.17,
+   "api_ms": 8848,
+   "output_tokens": 1318,
+   "thinking_tokens": 0,
+   "out_words": 485
+  },
+  {
+   "id": "phone86",
+   "model": "sonnet",
+   "run": 2,
+   "words": 30,
+   "secs": 2.18,
+   "api_ms": 1035,
+   "output_tokens": 80,
+   "thinking_tokens": 0,
+   "out_words": 28
+  },
+  {
+   "id": "phone86",
+   "model": "haiku",
+   "run": 2,
+   "words": 30,
+   "secs": 4.4,
+   "api_ms": 5124,
+   "output_tokens": 660,
+   "thinking_tokens": 577,
+   "out_words": 29
+  },
+  {
+   "id": "phone23",
+   "model": "sonnet",
+   "run": 2,
+   "words": 43,
+   "secs": 2.29,
+   "api_ms": 1150,
+   "output_tokens": 64,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "phone23",
+   "model": "haiku",
+   "run": 2,
+   "words": 43,
+   "secs": 4.21,
+   "api_ms": 6042,
+   "output_tokens": 597,
+   "thinking_tokens": 532,
+   "out_words": 36
+  },
+  {
+   "id": "phone52",
+   "model": "sonnet",
+   "run": 2,
+   "words": 37,
+   "secs": 2.14,
+   "api_ms": 1018,
+   "output_tokens": 100,
+   "thinking_tokens": 0,
+   "out_words": 35
+  },
+  {
+   "id": "phone52",
+   "model": "haiku",
+   "run": 2,
+   "words": 37,
+   "secs": 2.27,
+   "api_ms": 1109,
+   "output_tokens": 110,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "phone56",
+   "model": "sonnet",
+   "run": 2,
+   "words": 49,
+   "secs": 2.4,
+   "api_ms": 1182,
+   "output_tokens": 129,
+   "thinking_tokens": 0,
+   "out_words": 49
+  },
+  {
+   "id": "phone56",
+   "model": "haiku",
+   "run": 2,
+   "words": 49,
+   "secs": 2.33,
+   "api_ms": 1153,
+   "output_tokens": 131,
+   "thinking_tokens": 0,
+   "out_words": 48
+  },
+  {
+   "id": "phone93",
+   "model": "sonnet",
+   "run": 2,
+   "words": 85,
+   "secs": 2.76,
+   "api_ms": 2410,
+   "output_tokens": 213,
+   "thinking_tokens": 0,
+   "out_words": 84
+  },
+  {
+   "id": "phone93",
+   "model": "haiku",
+   "run": 2,
+   "words": 85,
+   "secs": 16.55,
+   "api_ms": 16510,
+   "output_tokens": 3144,
+   "thinking_tokens": 2001,
+   "out_words": 327
+  },
+  {
+   "id": "phone22",
+   "model": "sonnet",
+   "run": 2,
+   "words": 140,
+   "secs": 2.68,
+   "api_ms": 2742,
+   "output_tokens": 209,
+   "thinking_tokens": 0,
+   "out_words": 137
+  },
+  {
+   "id": "phone22",
+   "model": "haiku",
+   "run": 2,
+   "words": 140,
+   "secs": 5.98,
+   "api_ms": 6462,
+   "output_tokens": 1053,
+   "thinking_tokens": 843,
+   "out_words": 129
+  },
+  {
+   "id": "phone88",
+   "model": "sonnet",
+   "run": 2,
+   "words": 188,
+   "secs": 4.13,
+   "api_ms": 3816,
+   "output_tokens": 472,
+   "thinking_tokens": 0,
+   "out_words": 169
+  },
+  {
+   "id": "phone88",
+   "model": "haiku",
+   "run": 2,
+   "words": 188,
+   "secs": 10.95,
+   "api_ms": 10790,
+   "output_tokens": 2530,
+   "thinking_tokens": 2047,
+   "out_words": 169
+  },
+  {
+   "id": "phone91",
+   "model": "sonnet",
+   "run": 2,
+   "words": 343,
+   "secs": 11.07,
+   "api_ms": 12397,
+   "output_tokens": 1538,
+   "thinking_tokens": 711,
+   "out_words": 306
+  },
+  {
+   "id": "phone91",
+   "model": "haiku",
+   "run": 2,
+   "words": 343,
+   "secs": 4.78,
+   "api_ms": 5737,
+   "output_tokens": 850,
+   "thinking_tokens": 0,
+   "out_words": 323
+  },
+  {
+   "id": "mac29",
+   "model": "sonnet",
+   "run": 2,
+   "words": 36,
+   "secs": 2.17,
+   "api_ms": 1035,
+   "output_tokens": 98,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "mac29",
+   "model": "haiku",
+   "run": 2,
+   "words": 36,
+   "secs": 2.26,
+   "api_ms": 1851,
+   "output_tokens": 99,
+   "thinking_tokens": 0,
+   "out_words": 36
+  },
+  {
+   "id": "mac34",
+   "model": "sonnet",
+   "run": 2,
+   "words": 47,
+   "secs": 2.52,
+   "api_ms": 1242,
+   "output_tokens": 123,
+   "thinking_tokens": 0,
+   "out_words": 45
+  },
+  {
+   "id": "mac34",
+   "model": "haiku",
+   "run": 2,
+   "words": 47,
+   "secs": 3.57,
+   "api_ms": 4210,
+   "output_tokens": 521,
+   "thinking_tokens": 394,
+   "out_words": 46
+  },
+  {
+   "id": "mac45",
+   "model": "sonnet",
+   "run": 2,
+   "words": 61,
+   "secs": 2.57,
+   "api_ms": 1458,
+   "output_tokens": 176,
+   "thinking_tokens": 0,
+   "out_words": 61
+  },
+  {
+   "id": "mac45",
+   "model": "haiku",
+   "run": 2,
+   "words": 61,
+   "secs": 2.44,
+   "api_ms": 1265,
+   "output_tokens": 177,
+   "thinking_tokens": 0,
+   "out_words": 60
+  },
+  {
+   "id": "mac50",
+   "model": "sonnet",
+   "run": 2,
+   "words": 92,
+   "secs": 2.85,
+   "api_ms": 1821,
+   "output_tokens": 245,
+   "thinking_tokens": 0,
+   "out_words": 90
+  },
+  {
+   "id": "mac50",
+   "model": "haiku",
+   "run": 2,
+   "words": 92,
+   "secs": 2.68,
+   "api_ms": 1536,
+   "output_tokens": 247,
+   "thinking_tokens": 0,
+   "out_words": 90
+  },
+  {
+   "id": "mac43",
+   "model": "sonnet",
+   "run": 2,
+   "words": 122,
+   "secs": 3.34,
+   "api_ms": 3844,
+   "output_tokens": 306,
+   "thinking_tokens": 0,
+   "out_words": 113
+  },
+  {
+   "id": "mac43",
+   "model": "haiku",
+   "run": 2,
+   "words": 122,
+   "secs": 5.2,
+   "api_ms": 6450,
+   "output_tokens": 980,
+   "thinking_tokens": 678,
+   "out_words": 111
+  },
+  {
+   "id": "mac24",
+   "model": "sonnet",
+   "run": 2,
+   "words": 177,
+   "secs": 4.09,
+   "api_ms": 5670,
+   "output_tokens": 489,
+   "thinking_tokens": 0,
+   "out_words": 173
+  },
+  {
+   "id": "mac24",
+   "model": "haiku",
+   "run": 2,
+   "words": 177,
+   "secs": 7.59,
+   "api_ms": 9304,
+   "output_tokens": 1618,
+   "thinking_tokens": 1137,
+   "out_words": 166
+  },
+  {
+   "id": "mac59",
+   "model": "sonnet",
+   "run": 2,
+   "words": 484,
+   "secs": 8.19,
+   "api_ms": 9428,
+   "output_tokens": 1311,
+   "thinking_tokens": 0,
+   "out_words": 482
+  },
+  {
+   "id": "mac59",
+   "model": "haiku",
+   "run": 2,
+   "words": 484,
+   "secs": 14.61,
+   "api_ms": 14298,
+   "output_tokens": 3804,
+   "thinking_tokens": 2473,
+   "out_words": 478
+  }
+ ],
+ "gemma_calls": [
+  {
+   "id": "phone86",
+   "secs": 1.06,
+   "output_tokens": 46
+  },
+  {
+   "id": "phone23",
+   "secs": 0.87,
+   "output_tokens": 39
+  },
+  {
+   "id": "phone52",
+   "secs": 1.09,
+   "output_tokens": 48
+  },
+  {
+   "id": "phone56",
+   "secs": 1.33,
+   "output_tokens": 62
+  },
+  {
+   "id": "phone93",
+   "secs": 2.6,
+   "output_tokens": 118
+  },
+  {
+   "id": "phone22",
+   "secs": 3.3,
+   "output_tokens": 164
+  },
+  {
+   "id": "phone88",
+   "secs": 5.26,
+   "output_tokens": 250
+  },
+  {
+   "id": "phone91",
+   "secs": 9.65,
+   "output_tokens": 452
+  },
+  {
+   "id": "mac29",
+   "secs": 0.95,
+   "output_tokens": 45
+  },
+  {
+   "id": "mac34",
+   "secs": 1.37,
+   "output_tokens": 66
+  },
+  {
+   "id": "mac45",
+   "secs": 1.73,
+   "output_tokens": 88
+  },
+  {
+   "id": "mac50",
+   "secs": 2.81,
+   "output_tokens": 134
+  },
+  {
+   "id": "mac43",
+   "secs": 3.26,
+   "output_tokens": 172
+  },
+  {
+   "id": "mac24",
+   "secs": 4.57,
+   "output_tokens": 228
+  },
+  {
+   "id": "mac59",
+   "secs": 14.36,
+   "output_tokens": 696
+  }
+ ],
+ "summary": {
+  "models": {
+   "gemma": {
+    "all": {
+     "n_cells": 30,
+     "overall": 2.75,
+     "cleanup": 2.67,
+     "layout": 3.55,
+     "meaning_changed": 4.5,
+     "content_lost": 5.8,
+     "content_added": 0.2,
+     "fillers_left": 28.5,
+     "words_fixed": 11.8,
+     "words_missed": 25.2,
+     "words_introduced": 5.2,
+     "outputs_with_meaning_or_loss": 6.8
+    },
+    "set1": {
+     "n_cells": 15,
+     "overall": 2.8,
+     "cleanup": 2.7,
+     "layout": 3.6,
+     "meaning_changed": 4.5,
+     "content_lost": 7.0,
+     "content_added": 0.5,
+     "fillers_left": 29.0,
+     "words_fixed": 11.0,
+     "words_missed": 26.0,
+     "words_introduced": 6.5,
+     "outputs_with_meaning_or_loss": 6.5
+    },
+    "set2": {
+     "n_cells": 15,
+     "overall": 2.7,
+     "cleanup": 2.63,
+     "layout": 3.5,
+     "meaning_changed": 4.5,
+     "content_lost": 4.5,
+     "content_added": 0.0,
+     "fillers_left": 28.0,
+     "words_fixed": 12.5,
+     "words_missed": 24.5,
+     "words_introduced": 4.0,
+     "outputs_with_meaning_or_loss": 7.0
+    },
+    "short": {
+     "n_cells": 12,
+     "overall": 2.96,
+     "cleanup": 3.12,
+     "layout": 4,
+     "meaning_changed": 1.0,
+     "content_lost": 1.8,
+     "content_added": 0.0,
+     "fillers_left": 1.5,
+     "words_fixed": 2.0,
+     "words_missed": 0.2,
+     "words_introduced": 1.0,
+     "outputs_with_meaning_or_loss": 2.8
+    },
+    "long": {
+     "n_cells": 18,
+     "overall": 2.61,
+     "cleanup": 2.36,
+     "layout": 3.25,
+     "meaning_changed": 3.5,
+     "content_lost": 4.0,
+     "content_added": 0.2,
+     "fillers_left": 27.0,
+     "words_fixed": 9.8,
+     "words_missed": 25.0,
+     "words_introduced": 4.2,
+     "outputs_with_meaning_or_loss": 4.0
+    }
+   },
+   "haiku": {
+    "all": {
+     "n_cells": 30,
+     "overall": 3.33,
+     "cleanup": 3.35,
+     "layout": 4.03,
+     "meaning_changed": 5.8,
+     "content_lost": 5.8,
+     "content_added": 11.0,
+     "fillers_left": 18.8,
+     "words_fixed": 22.8,
+     "words_missed": 12.2,
+     "words_introduced": 4.5,
+     "outputs_with_meaning_or_loss": 5.5
+    },
+    "set1": {
+     "n_cells": 15,
+     "overall": 3.33,
+     "cleanup": 3.33,
+     "layout": 3.93,
+     "meaning_changed": 6.0,
+     "content_lost": 6.5,
+     "content_added": 10.0,
+     "fillers_left": 21.5,
+     "words_fixed": 25.0,
+     "words_missed": 11.5,
+     "words_introduced": 3.5,
+     "outputs_with_meaning_or_loss": 5.5
+    },
+    "set2": {
+     "n_cells": 15,
+     "overall": 3.33,
+     "cleanup": 3.37,
+     "layout": 4.13,
+     "meaning_changed": 5.5,
+     "content_lost": 5.0,
+     "content_added": 12.0,
+     "fillers_left": 16.0,
+     "words_fixed": 20.5,
+     "words_missed": 13.0,
+     "words_introduced": 5.5,
+     "outputs_with_meaning_or_loss": 5.5
+    },
+    "short": {
+     "n_cells": 12,
+     "overall": 3.75,
+     "cleanup": 3.79,
+     "layout": 4.96,
+     "meaning_changed": 1.0,
+     "content_lost": 0.0,
+     "content_added": 0.0,
+     "fillers_left": 2.2,
+     "words_fixed": 2.0,
+     "words_missed": 1.2,
+     "words_introduced": 0.5,
+     "outputs_with_meaning_or_loss": 1.0
+    },
+    "long": {
+     "n_cells": 18,
+     "overall": 3.06,
+     "cleanup": 3.06,
+     "layout": 3.42,
+     "meaning_changed": 4.8,
+     "content_lost": 5.8,
+     "content_added": 11.0,
+     "fillers_left": 16.5,
+     "words_fixed": 20.8,
+     "words_missed": 11.0,
+     "words_introduced": 4.0,
+     "outputs_with_meaning_or_loss": 4.5
+    }
+   },
+   "sonnet": {
+    "all": {
+     "n_cells": 30,
+     "overall": 3.55,
+     "cleanup": 3.17,
+     "layout": 4.17,
+     "meaning_changed": 0.0,
+     "content_lost": 0.0,
+     "content_added": 0.2,
+     "fillers_left": 26.0,
+     "words_fixed": 25.2,
+     "words_missed": 12.0,
+     "words_introduced": 0.5,
+     "outputs_with_meaning_or_loss": 0.2
+    },
+    "set1": {
+     "n_cells": 15,
+     "overall": 3.6,
+     "cleanup": 3.1,
+     "layout": 4.27,
+     "meaning_changed": 0.0,
+     "content_lost": 0.0,
+     "content_added": 0.5,
+     "fillers_left": 27.0,
+     "words_fixed": 24.5,
+     "words_missed": 13.5,
+     "words_introduced": 1.0,
+     "outputs_with_meaning_or_loss": 0.5
+    },
+    "set2": {
+     "n_cells": 15,
+     "overall": 3.5,
+     "cleanup": 3.23,
+     "layout": 4.07,
+     "meaning_changed": 0.0,
+     "content_lost": 0.0,
+     "content_added": 0.0,
+     "fillers_left": 25.0,
+     "words_fixed": 26.0,
+     "words_missed": 10.5,
+     "words_introduced": 0.0,
+     "outputs_with_meaning_or_loss": 0.0
+    },
+    "short": {
+     "n_cells": 12,
+     "overall": 4.0,
+     "cleanup": 3.58,
+     "layout": 4.96,
+     "meaning_changed": 0.0,
+     "content_lost": 0.0,
+     "content_added": 0.0,
+     "fillers_left": 2.5,
+     "words_fixed": 2.5,
+     "words_missed": 1.0,
+     "words_introduced": 0.0,
+     "outputs_with_meaning_or_loss": 0.0
+    },
+    "long": {
+     "n_cells": 18,
+     "overall": 3.25,
+     "cleanup": 2.89,
+     "layout": 3.64,
+     "meaning_changed": 0.0,
+     "content_lost": 0.0,
+     "content_added": 0.2,
+     "fillers_left": 23.5,
+     "words_fixed": 22.8,
+     "words_missed": 11.0,
+     "words_introduced": 0.5,
+     "outputs_with_meaning_or_loss": 0.2
+    }
+   }
+  },
+  "per_pass": {
+   "fwd": {
+    "gemma": 2.8,
+    "haiku": 3.3,
+    "sonnet": 3.57
+   },
+   "rev": {
+    "gemma": 2.7,
+    "haiku": 3.37,
+    "sonnet": 3.53
+   }
+  },
+  "by_position": {
+   "A": 3.17,
+   "B": 3.4,
+   "C": 3.07
+  },
+  "judge_consistency": {
+   "overall_exact_same": "68/90",
+   "mean_abs_diff": 0.24
+  },
+  "haiku_vs_sonnet": {
+   "haiku_better": 7,
+   "sonnet_better": 7,
+   "tie": 1
+  },
+  "claude_vs_gemma": {
+   "haiku": {
+    "better": 12,
+    "worse": 3
+   },
+   "sonnet": {
+    "better": 10,
+    "worse": 2
+   }
+  },
+  "sonnet_minus_haiku_overall": {
+   "mean": 0.22,
+   "ci95": [
+    -0.33,
+    0.82
+   ]
+  },
+  "latency": {
+   "haiku": {
+    "calls": 30,
+    "errors": 0,
+    "secs_median": 4.37,
+    "secs_p90": 13.79,
+    "secs_max": 17.18,
+    "api_s_median": 5.43,
+    "api_s_p90": 13.63,
+    "out_tokens_median": 639.5,
+    "out_tokens_mean": 1081,
+    "out_tokens_max": 3804,
+    "thinking_tokens_mean": 699,
+    "short_secs_median": 3.0,
+    "long_secs_median": 6.38,
+    "long_secs_p90": 15.19,
+    "secs_484w": [
+     13.7,
+     14.61
+    ],
+    "models": [
+     "claude-haiku-5-5"
+    ],
+    "cost_usd_total": 0.026
+   },
+   "sonnet": {
+    "calls": 30,
+    "errors": 0,
+    "secs_median": 2.82,
+    "secs_p90": 6.38,
+    "secs_max": 11.07,
+    "api_s_median": 2.16,
+    "api_s_p90": 7.14,
+    "out_tokens_median": 208.5,
+    "out_tokens_mean": 348,
+    "out_tokens_max": 1538,
+    "thinking_tokens_mean": 24,
+    "short_secs_median": 2.46,
+    "long_secs_median": 3.78,
+    "long_secs_p90": 8.18,
+    "secs_484w": [
+     8.17,
+     8.19
+    ],
+    "models": [
+     "claude-haiku-5-5",
+     "claude-sonnet-5-5"
+    ],
+    "cost_usd_total": 0.221
+   },
+   "gemma": {
+    "calls": 15,
+    "secs_median": 2.6,
+    "secs_p90": 7.89,
+    "secs_max": 14.36,
+    "out_tokens_median": 118.0,
+    "out_tokens_mean": 174,
+    "short_secs_median": 1.08,
+    "long_secs_median": 3.3,
+    "long_secs_p90": 10.59,
+    "secs_484w": [
+     14.36
+    ],
+    "note": "24.11., Sokki's llama-server + MTP, Mac busy (pessimistic)"
+   }
+  }
+ },
+ "distance_to_ideal": {
+  "ideal_bullets_total": 5,
+  "gemma whole": {
+   "dist_mean": 0.228,
+   "dist_median": 0.222,
+   "dist_mean_without_answered": 0.228,
+   "bullets_total": 8,
+   "answered_instead_of_cleaned": []
+  },
+  "gemma live": {
+   "dist_mean": 0.224,
+   "dist_median": 0.208,
+   "dist_mean_without_answered": 0.224,
+   "bullets_total": 10,
+   "answered_instead_of_cleaned": []
+  },
+  "raw transcript": {
+   "dist_mean": 0.267,
+   "dist_median": 0.247,
+   "dist_mean_without_answered": 0.267,
+   "bullets_total": 0,
+   "answered_instead_of_cleaned": []
+  },
+  "haiku run 1": {
+   "dist_mean": 0.406,
+   "dist_median": 0.208,
+   "dist_mean_without_answered": 0.217,
+   "bullets_total": 19,
+   "answered_instead_of_cleaned": [
+    "phone93"
+   ]
+  },
+  "sonnet run 1": {
+   "dist_mean": 0.203,
+   "dist_median": 0.208,
+   "dist_mean_without_answered": 0.203,
+   "bullets_total": 14,
+   "answered_instead_of_cleaned": []
+  },
+  "sonnet run 2": {
+   "dist_mean": 0.198,
+   "dist_median": 0.178,
+   "dist_mean_without_answered": 0.198,
+   "bullets_total": 17,
+   "answered_instead_of_cleaned": []
+  },
+  "haiku run 2": {
+   "dist_mean": 0.443,
+   "dist_median": 0.212,
+   "dist_mean_without_answered": 0.203,
+   "bullets_total": 16,
+   "answered_instead_of_cleaned": [
+    "phone93"
+   ]
+  }
+ }
+}

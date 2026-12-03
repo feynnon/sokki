@@ -1588,7 +1588,9 @@
       "sharing": "المشاركة",
       "sharers": "{{people}}+ شخص يشاركون تسجيلاتهم.",
       "autocorrectAddWords": "تعلّم الكلمات والأخطاء أثناء الكتابة",
-      "autocorrectAddWordsDescription": "عندما تتوقف، يفحص نموذج اللغة الكلمات التي لا يعرفها الـMac: يُصحَّح الخطأ من الآن، وتُضاف الكلمة الجديدة إلى المفردات. لا شيء لتقرره؛ تعرض المفردات ما تعلّمه Sokki مع «تراجع». يتطلب Claude Code أو Codex أو نموذجًا سحابيًا كنموذج لغة (النماذج): النموذج المدمج غيّر كلمات صحيحة كثيرة."
+      "autocorrectAddWordsDescription": "عندما تتوقف، يفحص نموذج اللغة الكلمات التي لا يعرفها الـMac: يُصحَّح الخطأ من الآن، وتُضاف الكلمة الجديدة إلى المفردات. لا شيء لتقرره؛ تعرض المفردات ما تعلّمه Sokki مع «تراجع». يتطلب Claude Code أو Codex أو نموذجًا سحابيًا كنموذج لغة (النماذج): النموذج المدمج غيّر كلمات صحيحة كثيرة.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "الصوت",

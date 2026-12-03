@@ -1588,7 +1588,9 @@
       "sharing": "Споделяне",
       "sharers": "{{people}}+ души споделят записите си.",
       "autocorrectAddWords": "Учене на думи и грешки при писане",
-      "autocorrectAddWordsDescription": "Когато спрете, езиковият ви модел проверява думите, които Mac не познава: грешката се поправя отсега нататък, новата дума влиза в Речника. Няма какво да решавате; Речникът показва наученото, с „Отмяна“. Изисква Claude Code, Codex или облачен модел като езиков модел (Модели): вграденият променяше твърде много правилни думи."
+      "autocorrectAddWordsDescription": "Когато спрете, езиковият ви модел проверява думите, които Mac не познава: грешката се поправя отсега нататък, новата дума влиза в Речника. Няма какво да решавате; Речникът показва наученото, с „Отмяна“. Изисква Claude Code, Codex или облачен модел като езиков модел (Модели): вграденият променяше твърде много правилни думи.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Звук",

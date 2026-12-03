@@ -1294,7 +1294,7 @@
         "opus": "Opus · genauer",
         "sonnet": "Sonnet · schneller",
         "default": "Codex-Standard",
-        "uses": "Schreibt Zusammenfassungen und Titel, später auch Antworten und Auswertungen. Diktate bleiben auf diesem Mac.",
+        "uses": "Schreibt Zusammenfassungen und Titel, später auch Antworten und Auswertungen. Diktate bleiben auf diesem Mac, außer du schaltest in den Einstellungen „Mit Claude aufräumen“ ein.",
         "ready": "Bereit. Transkripte gehen an {{vendor}}.",
         "signedOutLine": "{{name}} ist abgemeldet. Bis du dich anmeldest, schreibt Gemma auf diesem Mac.",
         "signIn": "Im Terminal anmelden",
@@ -1588,7 +1588,9 @@
       "sharing": "Teilen",
       "sharers": "{{people}}+ Personen teilen ihre Aufnahmen.",
       "autocorrectAddWords": "Wörter und Tippfehler beim Tippen lernen",
-      "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig. Braucht Claude Code, Codex oder ein Cloud-Modell als Sprachmodell (Modelle): Das eingebaute hat zu viele echte Wörter verändert."
+      "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig. Braucht Claude Code, Codex oder ein Cloud-Modell als Sprachmodell (Modelle): Das eingebaute hat zu viele echte Wörter verändert.",
+      "cleanupClaude": "Mit Claude aufräumen",
+      "cleanupClaudeDescription": "Über dein Claude Code: genauer als auf diesem Mac, und auch dann rechtzeitig fertig, wenn der Mac ausgelastet ist. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo räumt dieser Mac auf."
     },
     "sound": {
       "title": "Ton",

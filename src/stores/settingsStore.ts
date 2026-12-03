@@ -206,6 +206,10 @@ const settingUpdaters: {
     commands.changeFillerWordRemovalEnabledSetting(value as boolean),
   dictation_cleanup_enabled: (value) =>
     commands.changeDictationCleanupSetting(value as boolean),
+  dictation_cleanup_cli: (value) =>
+    commands.changeDictationCleanupCliSetting(value as boolean),
+  dictation_cleanup_cli_model: (value) =>
+    commands.changeDictationCleanupCliModelSetting(value as string),
   autocorrect_enabled: (value) =>
     commands.changeAutocorrectSetting(value as boolean),
   autocorrect_add_words: (value) =>

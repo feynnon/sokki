@@ -1588,7 +1588,9 @@
       "sharing": "共有",
       "sharers": "{{people}}+ 人が録音を共有しています。",
       "autocorrectAddWords": "入力中に単語と誤字を学習",
-      "autocorrectAddWordsDescription": "入力を止めると、言語モデルが Mac の知らない単語を確認します。誤字は今後自動で直り、新しい単語は語彙に入ります。決めることはありません。語彙ページに学習内容が「元に戻す」付きで表示されます。 言語モデル（モデル）に Claude Code、Codex またはクラウドモデルが必要です。内蔵モデルは正しい単語を変えすぎました。"
+      "autocorrectAddWordsDescription": "入力を止めると、言語モデルが Mac の知らない単語を確認します。誤字は今後自動で直り、新しい単語は語彙に入ります。決めることはありません。語彙ページに学習内容が「元に戻す」付きで表示されます。 言語モデル（モデル）に Claude Code、Codex またはクラウドモデルが必要です。内蔵モデルは正しい単語を変えすぎました。",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "サウンド",

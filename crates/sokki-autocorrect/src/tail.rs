@@ -124,9 +124,50 @@ pub fn replace_tail(
     }
 }
 
+/// For a field Sokki can't read (T3 Code's composer, other editors that show no text to
+/// Accessibility): how to swap the end of `pasted` for the end of `wanted` with keys alone.
+/// Returns how many characters (grapheme clusters, what one Shift+Left selects) to select
+/// back from the cursor, and the text to paste over them; `None` when nothing changed or the
+/// part to select spans a line break (rich editors count a pasted blank line as one or two
+/// steps, so the count would be wrong). Whole words are replaced.
+pub fn blind_tail(pasted: &str, wanted: &str) -> Option<(usize, String)> {
+    use unicode_segmentation::UnicodeSegmentation;
+    if same_text(pasted, wanted) {
+        return None;
+    }
+    let p: Vec<&str> = pasted.graphemes(true).collect();
+    let w: Vec<&str> = wanted.graphemes(true).collect();
+    let mut k = p.iter().zip(&w).take_while(|(a, b)| a == b).count();
+    // Back to the start of the word that differs.
+    while k > 0 && !p[k - 1].chars().all(char::is_whitespace) {
+        k -= 1;
+    }
+    let old = &p[k..];
+    if old.iter().any(|g| g.contains('\n') || g.contains('\r')) {
+        return None;
+    }
+    Some((old.len(), w[k..].concat()))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blind_tail_selects_only_the_changed_words_of_the_last_line() {
+        let pasted = "Erster Absatz, schon sauber.\n\nalso äh das ist der rest ";
+        let wanted = "Erster Absatz, schon sauber.\n\nDas ist der Rest.";
+        let (n, tail) = blind_tail(pasted, wanted).unwrap();
+        assert_eq!(n, "also äh das ist der rest ".chars().count());
+        assert_eq!(tail, "Das ist der Rest.");
+        // The same text: nothing to do.
+        assert_eq!(blind_tail("a b", "a  b"), None);
+        // An emoji or umlaut is one step of Shift+Left.
+        let (n, _) = blind_tail("ok 👍🏽 jo", "ok 👍🏽 ja").unwrap();
+        assert_eq!(n, 2);
+        // A change before the blank line can't be selected by count.
+        assert_eq!(blind_tail("eins\n\nzwei", "Eins\n\nzwei"), None);
+    }
     use std::cell::{Cell, RefCell};
 
     /// A text field: paste puts text over the selection, the cursor after it.

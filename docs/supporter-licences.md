@@ -45,9 +45,9 @@ It is a lock on trust (open source: anyone can patch it out locally).
 
 ## Going live (checklist)
 
-Seller: Robin as a sole trader (decided 2 Dec 2026; details private). The
-website's Impressum, privacy and terms switch to him on go-live day (branch
-`t3/sokki-sole-trader-website`), after the trade registration is through.
+On go-live day the website's Impressum, privacy and terms get the seller's
+details (branch `t3/sokki-sole-trader-website`, held out of `meetings` until
+then; details private).
 
 Robin only: sign up at Paddle (live and sandbox), set the password, pass the
 identity verification, add the payout bank account.

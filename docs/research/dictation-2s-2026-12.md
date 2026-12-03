@@ -151,3 +151,119 @@ Same dictation, cleanup on (Gemma 4 E4B, `CLEANUP=1`), one run each, 3.12.:
 - transcribe.cpp 0.4.2, `src/arch/parakeet/decoder.cpp`: "The predictor LSTM, encoder
   projection, and joint network all run as ggml backend graphs on a single shared CPU backend
   + persistent threadpool", threads = `n_threads` of the session, default min(8, cores).
+
+## 3 Dec: the raw text at once, and Claude for the cleanup?
+
+**Task** (Robin, 3.12.): use Claude through the CLI for the cleanup, cleaning during the
+dictation so that only the last part is left; and have the text appear as typed text as soon as
+the transcript is ready, with the last paragraph's cleanup changing only the end afterwards.
+What does that mean for the timing?
+
+**The raw text at once already exists: instant paste** (`instant-paste-2026-11.md`), but only
+where Sokki can read and select the field through Accessibility.
+- Robin's log, 2.12. (0.2.97–0.2.99, 8 dictations with the cleanup): the draft was pasted
+  3.7–10.7 s after the stop in 5 (it waited for the second run over the whole recording, gone
+  in 0.2.107); 3 were "not here (no readable text field in front)" and waited for the cleanup.
+- T3 Code, checked in the background (3.12., `AXFocusedUIElement` of the app in front): the
+  composer shows as `AXGroup` with an empty value and a selection range that can't be set, so
+  instant paste can't edit it and falls back to one paste after the cleanup.
+- Sokki Test with instant paste on (`INSTANT=1 CLEANUP=1`, made-up 2-minute dictation, 0.2.107
+  code, Gemma 4 E4B):
+
+  | Mac | Raw text in the field | Cleaned end replaced | Words left at the stop |
+  |---|---|---|---|
+  | idle | 0.36 s | 2.35 s | 30 |
+  | all cores busy | 0.38 s | 3.43 s (3 s deadline hit, raw end stayed) | 64 |
+  | all cores busy | 1.57 s¹ | 3.13 s | 30 |
+
+  ¹ a live cleanup step was still running at the stop; the draft waits for it.
+
+**Claude through the CLI as the cleanup model** (same system prompt "v4", made-up German pieces
+of 30–64 words, 3.12., Claude Code 2.1.332, flags as in `cli-llm-provider-2026-11.md`):
+
+| | Last piece (~64 words, 145–205 tokens) | Earlier pieces |
+|---|---|---|
+| Claude Haiku, process started with the recording (`--input-format stream-json`) | 1.15 s (first token 0.72 s) | 1.0–1.6 s |
+| Claude Sonnet, same | 1.23–1.45 s (first token 0.47–0.81 s) | 0.9–1.6 s |
+| Claude Opus, same | 1.53–2.09 s | 1.0–1.9 s |
+| `claude -p` per step (CLI starts each time) | Haiku 2.2 s, Sonnet 2.6–2.7 s, Opus 3.4 s | – |
+| Gemma 4 E4B on the Mac (Sokki today) | 2.5–2.8 s | 1.5–4.5 s |
+
+- With a warm Sonnet the last step ends about 1.2–1.5 s after the transcript, so the cleaned
+  dictation would be complete ~1.6–1.9 s after the stop, with or without instant paste. Live
+  steps of ~1 s also keep up with speech better than Gemma's 2.5 s, so fewer words should be left
+  at the stop (not measured).
+- Against it: the dictation text goes to Anthropic under the person's account (until now
+  "Dictations stay on the Mac", 30.11.); each dictation makes ~5–12 requests, which counts
+  against the plan's limits and is the terms' grey zone ("ordinary, individual usage");
+  offline or a slow network needs the Gemma fallback (exists for summaries: `run_job`,
+  `cli-subscription-limits-2026-12.md`).
+- Others: Wispr Flow targets < 700 ms from stop to text including cloud formatting
+  (https://wisprflow.ai/post/technical-challenges); a competitor measured 1.8 s
+  (https://lumevoice.com/blog/lumevoice-vs-wispr-flow). Superwhisper pastes after its hosted
+  polish step; users asked for the raw text first and the polished text after
+  (https://feedback.superwhisper.com/board/p/paste-the-improved-text-after-the-llm-post-processing).
+
+Runs: `$SOKKI_EVALS/runs/dictation-speed/` (instant paste: build-slot job 1203-124509-43178);
+Claude timings from `claude_bench.py` (scratch, made-up text only).
+
+## 3 Dec: built — Claude Code as the cleanup, raw text first in every field
+
+Robin (3.12.): "1. Genau wie du sagst, aufbereiten möglich wenn man CLI hinterlegt … 2. Ja
+gerne … wenn man dann 'processing' sieht und das x drückt, dann sollte das wirklich nur das
+processing killen. NIEMALS sollte das transcript verloren gehen."
+
+**Built.**
+- Settings › Diktat › "Mit Claude aufräumen" (`dictation_cleanup_cli`, off by default, shown
+  only with Claude Code found and signed in). Model `dictation_cleanup_cli_model`, default
+  Sonnet: `dictation-cleanup-claude-2026-12.md` (Sonnet: 0 of 15 real dictations with a meaning
+  error, Haiku 5, Gemma 8; Haiku thinks before answering and was slower on real dictations).
+- Each step is one Claude Code process started ahead and waiting on stdin
+  (`cli_llm::Waiting`, `--input-format stream-json`); the next one starts as soon as a step is
+  sent. One request per process: no step sees another's text. Started ahead: 1.2–1.3 s for a
+  ~64-word piece of made-up text; started with the request: 1.65 s.
+- Claude fails (signed out, limit, timeout of 20 s per step): the built-in model takes over for
+  the rest of that dictation (`Session::fall_back`). The built-in model isn't started while
+  Claude cleans (its 5 GB stay free).
+- Instant paste in fields Sokki can't read (`Mode::Blind`): the draft is pasted, then its
+  changed end is selected with Shift+Left (one press per grapheme) and the cleaned end pasted
+  over it. Only while the same app is in front, no key went down and no mouse button was
+  clicked since the paste, and only when the selected part has no line break
+  (`tail::blind_tail`). Not in terminals or code editors. The field can't be checked afterwards.
+- In such a field the draft's part still to be swapped (the open paragraph and the rest) goes in
+  on one line (`Draft::text_one_line_rest`): the first build pasted it with its blank line and
+  list breaks, so the change almost always lay behind a line break and the end stayed raw
+  ("left the draft: the change spans a line break", Sokki Test 3.12.). After the fix: raw text
+  0.42 s after the stop, end swapped 2.64 s after (180 characters), Sonnet.
+- The X after the stop: a draft that arrives after the X already sent the transcript is not
+  pasted any more (`instant_paste::claim_for_draft`; before, the text could go in twice). The
+  cleanup also hands no draft once it was skipped.
+
+**Measured in Sokki Test** (made-up 2-minute dictation, already clean text, 3.12., one run each
+unless noted; stop → raw text in the field / → cleaned end in):
+
+| Setup | Raw text | Cleaned | Last step |
+|---|---|---|---|
+| Sonnet, idle (2 runs) | 0.35–0.38 s | 2.8–2.9 s | 2.45–2.52 s |
+| Sonnet, live pieces of 15 words (2 runs) | 0.38–0.46 s | 2.7–2.9 s | 2.38–2.54 s (47 words left) |
+| Sonnet, all cores busy | 0.37 s | 3.1 s | 2.73 s |
+| Sonnet, idle, later run | 0.37 s | 3 s deadline hit | 3.83 s |
+| Haiku, idle | 0.38 s | 3 s deadline hit | > 3 s |
+| Gemma 4 E4B, idle | 0.63 s | 2.75 s | 2.11 s |
+| Gemma 4 E4B, all cores busy | 0.37 s | 3 s deadline hit | 3.06 s |
+
+- **Claude isn't faster than Gemma on an idle Mac in the app.** The single-call bench (1.2–1.5 s)
+  used a short made-up piece without context; the app's last step sends the context of cleaned
+  text plus the open paragraph and the rest (here 64 words, ~195 tokens written), and Sonnet's
+  API time varied 1.5–2.2 s for the same request within minutes. Claude's gains are accuracy
+  and that a busy Mac doesn't slow it.
+- **The raw text is in the field 0.35–0.46 s after the stop**, now also where Sokki can't read
+  the field. The cleaned end follows ~2.4–3 s later; the 3 s deadline leaves it raw when the
+  last step is slower.
+- Smaller live pieces don't help much: the open last paragraph is cleaned at the stop anyway.
+- **Next lever (not built):** split the last step at sentence ends and send the parts to Claude
+  in parallel (Gemma can't run them in parallel on one server). Expected ~1.2–1.5 s for the
+  cleaned end; needs a quality check of the joins.
+
+Night test, not run yet: `scripts/night/test-blind-paste.sh` (TextEdit and a Chrome
+contenteditable field: draft, Shift+Left edit, Cmd+Z twice).

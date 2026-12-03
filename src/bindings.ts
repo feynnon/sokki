@@ -1676,6 +1676,29 @@ async changeDictationCleanupSetting(enabled: boolean) : Promise<Result<null, str
     else return { status: "error", error: e  as any };
 }
 },
+/**
+ * Claude Code cleans dictations instead of the built-in model (or not).
+ */
+async changeDictationCleanupCliSetting(enabled: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_dictation_cleanup_cli_setting", { enabled }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Claude's model for the dictation cleanup: "sonnet" or "haiku" ("" for
+ * [`DEFAULT_CLI_MODEL`]).
+ */
+async changeDictationCleanupCliModelSetting(model: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("change_dictation_cleanup_cli_model_setting", { model }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async changeAutocorrectSetting(enabled: boolean) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("change_autocorrect_setting", { enabled }) };
@@ -3099,6 +3122,16 @@ reliable_paste?: boolean; typing_tool?: TypingTool; external_script_path?: strin
  * has tried it (release manager, 25.11.2026).
  */
 dictation_cleanup_enabled?: boolean; 
+/**
+ * Clean up dictations with the person's own Claude Code instead of the
+ * built-in model, when Sokki finds it. Off by default.
+ */
+dictation_cleanup_cli?: boolean; 
+/**
+ * Claude's model for the dictation cleanup: "sonnet" or "haiku".
+ * Empty: `dictation_cleanup::DEFAULT_CLI_MODEL`.
+ */
+dictation_cleanup_cli_model?: string; 
 /**
  * Fix typos as you type, in the apps where macOS doesn't (Chrome, Slack,
  * Claude …), with the phone keyboard's model (`autocorrect`). Backspace

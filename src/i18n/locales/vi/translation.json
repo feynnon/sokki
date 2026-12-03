@@ -1588,7 +1588,9 @@
       "sharing": "Chia sẻ",
       "sharers": "{{people}}+ người chia sẻ bản ghi của họ.",
       "autocorrectAddWords": "Học từ và lỗi gõ khi đang gõ",
-      "autocorrectAddWordsDescription": "Khi bạn dừng lại, mô hình ngôn ngữ kiểm tra các từ Mac chưa biết: lỗi gõ được sửa từ nay về sau, từ mới vào Từ vựng. Không cần quyết định gì; Từ vựng liệt kê những gì Sokki đã học, kèm Hoàn tác. Cần Claude Code, Codex hoặc mô hình đám mây làm mô hình ngôn ngữ (Mô hình): mô hình tích hợp đã đổi quá nhiều từ đúng."
+      "autocorrectAddWordsDescription": "Khi bạn dừng lại, mô hình ngôn ngữ kiểm tra các từ Mac chưa biết: lỗi gõ được sửa từ nay về sau, từ mới vào Từ vựng. Không cần quyết định gì; Từ vựng liệt kê những gì Sokki đã học, kèm Hoàn tác. Cần Claude Code, Codex hoặc mô hình đám mây làm mô hình ngôn ngữ (Mô hình): mô hình tích hợp đã đổi quá nhiều từ đúng.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Âm thanh",

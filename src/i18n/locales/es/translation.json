@@ -1588,7 +1588,9 @@
       "sharing": "Compartir",
       "sharers": "{{people}}+ personas comparten sus grabaciones.",
       "autocorrectAddWords": "Aprender palabras y erratas al escribir",
-      "autocorrectAddWordsDescription": "Cuando haces una pausa, tu modelo de lenguaje revisa las palabras que el Mac no conoce: una errata se corrige desde ahora, una palabra nueva va al Vocabulario. No tienes que decidir nada; el Vocabulario muestra lo aprendido, con Deshacer. Necesita Claude Code, Codex o un modelo en la nube como modelo de lenguaje (Modelos): el integrado cambiaba demasiadas palabras correctas."
+      "autocorrectAddWordsDescription": "Cuando haces una pausa, tu modelo de lenguaje revisa las palabras que el Mac no conoce: una errata se corrige desde ahora, una palabra nueva va al Vocabulario. No tienes que decidir nada; el Vocabulario muestra lo aprendido, con Deshacer. Necesita Claude Code, Codex o un modelo en la nube como modelo de lenguaje (Modelos): el integrado cambiaba demasiadas palabras correctas.",
+      "cleanupClaude": "Clean up with Claude",
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
     },
     "sound": {
       "title": "Sonido",

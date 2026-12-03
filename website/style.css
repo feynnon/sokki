@@ -155,3 +155,26 @@ img, svg { display: block; }
 .demo-wrap { position: relative; max-width: 1040px; margin: 96px auto 0; }
 .demo { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); background: var(--surface); }
 .demo-sound { position: absolute; right: 16px; bottom: 16px; background: rgba(14, 15, 17, 0.72); backdrop-filter: blur(8px); }
+
+/* Hero glow (design system: one per page, behind the hero object). */
+.hero { position: relative; overflow-x: clip; }
+.hero > *:not(.glow) { position: relative; }
+.glow { position: absolute; right: -160px; top: 360px; width: 900px; height: 640px; max-width: 100vw; background: radial-gradient(closest-side, rgba(30, 58, 110, 0.85), rgba(14, 15, 17, 0)); pointer-events: none; }
+.note-path { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.note-path .sent { color: #86c9a4; }
+
+/* Workflows on the home page (same cards as /workflows/). */
+.flows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 56px; text-align: left; }
+.flow { padding: 22px 24px; display: flex; flex-direction: column; gap: 10px; color: var(--ink); }
+.flow:hover { text-decoration: none; border-color: rgba(138, 180, 255, 0.45); }
+.flow h3 { margin: 0; font: 600 18px var(--display); letter-spacing: -0.01em; }
+.flow p { margin: 0; color: var(--ink-2); font-size: 15px; }
+.when { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; }
+.when span { padding: 3px 10px; border-radius: 999px; background: var(--raised); color: var(--ink-2); }
+.when span.to { color: var(--accent); background: rgba(138, 180, 255, 0.12); }
+
+/* CLI terminal card. */
+.term { overflow: hidden; background: #0b0c0e; }
+.term pre { margin: 0; padding: 22px 24px; font: 14px/1.8 var(--mono); color: var(--ink-2); white-space: pre; overflow-x: auto; }
+.term pre span { color: var(--ink-3); }
+@media (max-width: 700px) { .flows { grid-template-columns: repeat(1, minmax(0, 1fr)); } .glow { right: -40%; } }

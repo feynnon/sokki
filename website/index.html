@@ -74,21 +74,22 @@ Sokki</a>
 <a href="#dictation" class="hide-sm">Dictation</a>
 <a href="#meetings" class="hide-sm">Meetings</a>
 <a href="/workflows/" class="hide-sm">Workflows</a>
-<a href="#autocorrect" class="hide-sm">Autocorrect</a>
+<a href="#cli" class="hide-sm">CLI</a>
 <a href="/privacy/" class="hide-sm">Privacy</a>
 <a href="/github">GitHub</a>
 </nav>
 </header>
 
 <main>
-<section class="wrap center" style="padding-top: 120px">
+<section class="wrap center hero" style="padding-top: 120px">
+<div class="glow" aria-hidden="true"></div>
 <h1 class="display-xl">Everything you say and type, on your Mac.</h1>
 <p class="lead">Local, free, open source.</p>
 <div class="buttons" style="margin-top: 48px">
 <a class="btn primary" href="#download">Download for Mac</a>
 <a class="btn" href="/github">View on GitHub</a>
 </div>
-<p class="caption">Dictation, meeting notes and autocorrect.</p>
+<p class="caption">Dictation, meeting notes, autocorrect and workflows.</p>
 
 <div class="demo-wrap" id="demo">
 <video class="demo" autoplay muted loop playsinline preload="metadata" poster="/demo.jpg" width="1440" height="900" aria-label="Sokki in 45 seconds: dictation, meeting notes, autocorrect and vocabulary, your data">
@@ -103,21 +104,20 @@ Sokki</a>
 <div class="split">
 <div>
 <p class="eyebrow">Dictation</p>
-<h2 class="display">Speak anywhere.</h2>
-<p class="lead">Hold a key, talk, let go. The text lands at your cursor.</p>
+<h2 class="display">Speak. It’s formatted.</h2>
+<p class="lead">Hold a key, talk, let go. Ums out, lists in. Any app, 25 languages.</p>
 </div>
 <div class="card" style="padding: 28px; display: flex; flex-direction: column; gap: 20px">
 <div style="display: flex; align-items: center; gap: 10px"><span class="key">⌥ Space</span><span style="font-size: 15px; color: var(--ink-3)">hold</span></div>
-<div style="background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px">Thanks, Anna. I’ll send the agenda tonight.</div>
-<p style="margin: 0; font-size: 13px; color: var(--ink-3)">25 languages. Any app.</p>
+<div style="background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px">Note for Anna: the launch moves to Monday.<ul style="margin: 8px 0 0; padding-left: 20px"><li>Ben sends the final copy by Friday.</li><li>I’ll do two ad variants.</li></ul></div>
 </div>
 </div>
 </section>
 
 <section id="meetings" class="wrap sec">
 <p class="eyebrow">Meetings</p>
-<h2 class="display">Asks before it records.</h2>
-<p class="lead">Zoom, Teams, Meet, Slack, FaceTime. No bot joins. Notes in 3 min.</p>
+<h2 class="display">Asks before it records a call.</h2>
+<p class="lead">Zoom, Teams, Meet, Slack, FaceTime. No bot joins. Notes in 3 minutes, mailed to everyone in the call.</p>
 <article class="card note" aria-label="An example meeting note">
 <div class="note-head">
 <span class="headline">Launch plan for the spring campaign</span>
@@ -137,9 +137,21 @@ Sokki</a>
 <div><span>[00:11]</span> <b>You:</b> Monday works. I’ll set up the ads.</div>
 </div>
 </div>
-<div class="note-path">~/Notes/Meetings/2026-11-18 Launch plan.md</div>
+<div class="note-path"><span>~/Notes/Meetings/2026-11-18 Launch plan.md</span><span class="sent">Sent to Anna, Ben</span></div>
 </article>
-<p class="lead" style="margin-top: 32px">Then your own AI agent drafts the two ad variants, and you approve. <a href="/workflows/">What Sokki can do after a meeting</a></p>
+
+</section>
+
+<section id="workflows" class="wrap sec center">
+<p class="eyebrow">Workflows</p>
+<h2 class="display">The meeting ends. The work starts.</h2>
+<p class="lead">Sokki hands your tasks to the Claude Code or Codex you already use. You approve.</p>
+<div class="flows">
+<a href="/workflows/" class="card flow"><div class="when"><span>After every meeting</span><span class="to">Your agent</span></div><h3>Get your tasks done</h3><p>Drafts the mail, builds the sheet. Nothing goes out until you approve.</p></a>
+<a href="/workflows/" class="card flow"><div class="when"><span>After a huddle</span><span class="to">Slack</span></div><h3>Notes into the thread</h3><p>Summary and transcript where the huddle happened.</p></a>
+<a href="/workflows/" class="card flow"><div class="when"><span>After a customer call</span><span class="to">HubSpot</span></div><h3>Tasks into the CRM</h3><p>Next steps and the follow-up date on the contact.</p></a>
+</div>
+<p style="margin: 28px 0 0; font-size: 15px"><a href="/workflows/">All workflows</a></p>
 </section>
 
 <section id="autocorrect" class="wrap sec">
@@ -156,17 +168,34 @@ Sokki</a>
 </div>
 </section>
 
+<section id="cli" class="wrap sec">
+<div class="split">
+<div class="card term"><pre><span>$</span> sokki tasks --owner me --status open
+  Two ad variants        Launch plan · Mon
+<span>$</span> sokki search "budget" --since 14d
+  Budget stays at 4,000 € Launch plan · 02:40
+<span>$</span> sokki ask "what did Ben promise?"</pre></div>
+<div>
+<p class="eyebrow">CLI</p>
+<h2 class="display">Every meeting, in your terminal.</h2>
+<p class="lead">Search meetings, tasks and decisions. Your AI agent gets the same command.</p>
+<p style="margin: 24px 0 0; font-size: 15px"><a href="https://github.com/feynnon/sokki/blob/main/CLI.md">The sokki command</a></p>
+</div>
+</div>
+</section>
+
 <section id="privacy" class="wrap sec">
 <div class="split top">
 <div>
 <p class="eyebrow">Privacy</p>
 <h2 class="display">Stays on your Mac.</h2>
-<p class="lead">No account. No cloud. No bot in your call.</p>
+<p class="lead">No account. No bot in your call. Can run entirely on your Mac.</p>
 </div>
 <div>
 <div class="rows">
 <div class="row"><span>Audio</span><span>on your Mac, shared only if you choose</span></div>
-<div class="row"><span>Transcripts and notes</span><span>on your Mac</span></div>
+<div class="row"><span>Notes</span><span>on your Mac, mailed to the people in the call</span></div>
+<div class="row"><span>Summaries</span><span>on your Mac, or your Claude or ChatGPT plan</span></div>
 <div class="row"><span>Usage reports</span><span>off unless you opt in</span></div>
 <div class="row"><span>Cookies on this site</span><span>none</span></div>
 </div>
@@ -177,17 +206,19 @@ Sokki</a>
 
 <section class="wrap sec center">
 <h2 class="display">Free. Entirely.</h2>
-<p class="lead">Other apps charge a subscription to run open models on your own Mac. Sokki doesn’t. No trial, no limits, no paid tier.</p>
+<p class="lead">Superwhisper charges $8.49 a month to run Parakeet, a free model, on your own Mac. Sokki doesn’t. No trial, no limits, no paid tier.</p>
 <p style="margin: 24px 0 0; font-size: 15px"><a href="/why-free/">Why Sokki is free</a></p>
 </section>
 
 <section id="download" class="wrap sec center">
 <svg width="72" height="72" viewBox="0 0 64 64" style="margin: 0 auto" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+<h2 class="display" style="margin-top: 24px">Get Sokki.</h2>
+<div class="buttons" style="margin-top: 32px"><a class="btn primary" href="/download">Download for Mac</a></div>
 <div class="card cmd">
 <code id="install">curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash</code>
 <button type="button" class="btn small" data-copy="install">Copy command</button>
 </div>
-<p class="caption">Or <a href="/download">download the zip</a>. macOS 14.2 or later. Apple silicon.</p>
+<p class="caption">macOS 14.2 or later. Apple silicon.</p>
 </section>
 </main>
 

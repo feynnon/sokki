@@ -155,7 +155,7 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                     #[cfg(target_os = "macos")]
                     Some("record_screen") => {
                         log::info!("Meeting start with screen via call detection ({name})");
-                        // Without Screen Recording yet (macOS was just asked),
+                        // Without Screen Recording yet (the bar offers it afterwards),
                         // the meeting is still recorded, without the screen.
                         Some(
                             crate::video::start(&handle, Some(name.clone())).or_else(|e| {

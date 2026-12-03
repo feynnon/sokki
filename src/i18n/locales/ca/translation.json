@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimitzat per al xinès mandarí de Taiwan. Admet l'alternança de llengües."
-      }
+      },
+      "title": "Els teus models",
+      "subtitle": "Un escriu el que es diu. L'altre escriu les notes de la reunió després.",
+      "speech": "Veu → text",
+      "notes": "Notes de la reunió",
+      "recommended": "Recomanat",
+      "onMac": "En aquest Mac · {{size}}",
+      "change": "Canvia",
+      "gemmaLine": "En aquest Mac. No en surt res.",
+      "memory": "Necessita uns {{needs}}. El teu Mac en té {{has}}.",
+      "cliLine": "La teva subscripció de {{account}}, sense baixada. Unes dues vegades més ràpid.",
+      "found": "Trobat",
+      "consent": "Les teves transcripcions van a {{vendor}}, amb el teu compte de {{account}}. Si {{vendor}} les conserva, ho decideixes a la teva configuració allà. Els enregistraments es queden en aquest Mac; si {{account}} falla, Gemma escriu les notes.",
+      "noCliName": "Claude Code o Codex",
+      "noCliLine": "No trobat. Amb la teva subscripció de Claude o ChatGPT escriuen les notes, sense baixada.",
+      "searchAgain": "Torna a cercar",
+      "later": "Configura les notes més tard"
     },
     "errors": {
       "selectModel": "No s'ha pogut seleccionar el model"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Accessibilitat",
         "why": "Perquè la drecera funcioni a totes les aplicacions i el Sokki pugui escriure el text on tingueu el cursor.",
-        "stale": "El macOS encara té un Sokki antic a la llista. A Configuració del Sistema, selecciona Sokki, elimina'l amb –, torna a afegir Sokki amb + i després torna aquí."
+        "stale": "El macOS encara té un Sokki antic a la llista. A Configuració del Sistema, selecciona Sokki, elimina'l amb –, torna a afegir Sokki amb + i després torna aquí.",
+        "whyTypos": "Perquè Sokki corregeixi els errors mentre escrius, a qualsevol app."
       },
       "errors": {
         "checkFailed": "No s'han pogut comprovar els permisos. Torneu-ho a provar.",
@@ -118,7 +135,9 @@
         "inBrowser": "Acaba al navegador. És possible que Google digui que el Sokki encara no està verificat.",
         "without": "Continua sense",
         "noticeSend": "El Sokki demana a Google enviar correus en nom teu i veure la teva adreça. El Sokki no pot llegir el teu correu. Les notes van d’aquest Mac directament al Gmail."
-      }
+      },
+      "forTypos": "Per corregir errors d'escriptura.",
+      "hintAccessibility": "Permeteu l'accessibilitat per continuar"
     },
     "shell": {
       "back": "Enrere",
@@ -254,36 +273,17 @@
       "title": "Per a què faràs servir el Sokki?",
       "dictation": "Dictat",
       "meetings": "Reunions",
-      "asksFor": "Demana",
-      "later": "El que ometis es demanarà el primer cop que ho facis servir.",
-      "pickOne": "Tria’n almenys un per continuar"
-    },
-    "summary": {
-      "title": "Notes de les teves reunions",
-      "subtitle": "Després de cada reunió, un model de llenguatge escriu el resum, les decisions i les tasques.",
-      "local": "Funciona en aquest Mac. Les teves reunions no en surten mai.",
-      "memoryLabel": "Memòria",
-      "memory": "Necessita uns {{needs}}. El teu Mac en té {{has}}.",
-      "memoryUnknown": "Necessita uns {{needs}}.",
-      "noBuiltin": "Aquest Mac no pot executar el model integrat.",
-      "notesLabel": "Notes",
-      "notesWhen": "Uns 3 minuts després de penjar",
-      "downloading": "{{percent}} % · {{done}} de {{total}}",
-      "background": "Es baixa en segon pla",
-      "ready": "En aquest Mac",
-      "othersSmall": "Amb {{has}}, en queda massa poc per al macOS i les teves apps. Aquestes opcions funcionen:",
-      "othersNone": "Aquestes opcions funcionen:",
-      "ollama": "Ollama",
-      "ollamaLine": "Un model més petit que triïs tu, en aquest Mac",
-      "ownKey": "La teva pròpia clau",
-      "ownKeyLine": "Claude o GPT. La transcripció va a aquest proveïdor.",
-      "where": "Tria’n un més tard a Models → Model de llenguatge.",
-      "notNow": "Ara no",
-      "downloadAnyway": "Baixa igualment",
-      "retry": "Torna-ho a provar",
-      "cliFound": "Trobat en aquest Mac",
-      "cliLine": "La teva subscripció de {{account}}. Unes dues vegades més ràpid; la transcripció va a {{vendor}}.",
-      "noDownload": "Sense baixada"
+      "pickOne": "Tria’n almenys un per continuar",
+      "local": "Si vols, tot funciona en local al teu Mac.",
+      "dictationLine": "Parla en lloc d'escriure, a qualsevol app",
+      "meetingsLine": "Transcripció, resum, parlants",
+      "autocorrect": "Corregeix errors d'escriptura",
+      "autocorrectLine": "A Chrome, Slack, Gmail i més",
+      "workflows": "Fluxos de treball després de reunions",
+      "workflowsLine": "Fa les tasques de la reunió per tu",
+      "afterEachMeeting": "Comença després de cada reunió",
+      "usesPlan": "Fa servir la teva subscripció de {{account}}",
+      "usesPlanAny": "Fa servir la teva subscripció de Claude o ChatGPT"
     },
     "calendar": {
       "title": "Mai més una reunió sense notes",
@@ -847,8 +847,8 @@
           "demo": "Demostració",
           "try": "Prova-ho",
           "done": "Tot a punt",
-          "voice": "Les teves dades",
-          "calendar": "Calendari"
+          "calendar": "Calendari",
+          "purpose": "Per a què"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Reunió",
     "startWithScreen": "Reunió amb pantalla",
     "screenVideo": "Vídeo de la pantalla",
-    "screenNotAllowed": "Permet la gravació de pantalla per al Sokki a Configuració del Sistema i torna a obrir el Sokki.",
     "prompt": {
       "autoTitle": "Gravant tot sol",
       "autoSwitch": "Inici automàtic",
@@ -1526,7 +1525,9 @@
       "inDictionary": "al vocabulari",
       "undo": "Desfés",
       "failed": "No s’ha pogut corregir la paraula"
-    }
+    },
+    "screenOffer": "Aquesta reunió va anar sense la pantalla. La vols incloure la propera vegada? macOS reobre Sokki una vegada per això.",
+    "screenAllowNow": "Permet ara"
   },
   "sokki": {
     "nav": {

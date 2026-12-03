@@ -24,9 +24,9 @@ pub use stubs::*;
 #[cfg(not(target_os = "macos"))]
 const UNAVAILABLE: &str = "Screen recording needs macOS.";
 
-/// Starts a meeting with its screen. Returns the meeting id. The error
-/// "screen_not_allowed" means macOS was just asked for Screen Recording;
-/// if the screen fails otherwise, the meeting records without it.
+/// Starts a meeting with its screen. Returns the meeting id. If the screen
+/// can't be recorded (not allowed yet, or any other failure), the meeting
+/// records without it: a meeting is never lost.
 /// Stops with the meeting (the recording pill or `stop_meeting_recording`).
 #[tauri::command]
 #[specta::specta]
@@ -36,12 +36,8 @@ pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String>
         log::info!("Meeting with screen via the Sokki window");
         return tokio::task::spawn_blocking(move || {
             crate::video::start(&app, None).or_else(|e| {
-                // Without Screen Recording the bar says how to allow it.
-                // Any other failure still records the meeting, without the
-                // screen, as the call window does: a meeting is never lost.
-                if e == "screen_not_allowed" {
-                    return Err(e);
-                }
+                // Without Screen Recording, the bar offers to allow it once
+                // the meeting ends (`screen_offer`).
                 log::warn!("Meeting with screen: {e}; recording the meeting without it");
                 crate::meeting::start_meeting(&app, None)
             })
@@ -86,6 +82,27 @@ pub fn screen_permission() -> bool {
     return crate::video::screen_allowed();
     #[cfg(not(target_os = "macos"))]
     false
+}
+
+/// A meeting just recorded without its screen because Screen Recording
+/// isn't allowed: the idle bar offers "Allow now". False once allowed or
+/// dismissed.
+#[tauri::command]
+#[specta::specta]
+pub fn screen_offer() -> bool {
+    #[cfg(target_os = "macos")]
+    return crate::video::SCREEN_SKIPPED.load(std::sync::atomic::Ordering::Relaxed)
+        && !crate::video::screen_allowed();
+    #[cfg(not(target_os = "macos"))]
+    false
+}
+
+/// The bar's offer is closed (X, or "Allow now" was pressed).
+#[tauri::command]
+#[specta::specta]
+pub fn screen_offer_dismiss() {
+    #[cfg(target_os = "macos")]
+    crate::video::SCREEN_SKIPPED.store(false, std::sync::atomic::Ordering::Relaxed);
 }
 
 /// Asks macOS for Screen Recording (its own prompt, or System Settings when

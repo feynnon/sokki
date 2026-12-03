@@ -2,17 +2,20 @@ import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   AudioLines,
+  Bot,
   Check,
   Keyboard,
   Mail,
   Mic,
-  Monitor,
+  SpellCheck,
   Users,
   Volume2,
+  Webhook,
 } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore, type Uses } from "../onboardingStore";
+import { CLI_INFO, useFoundClis } from "../../settings/models/CliModels";
 
 interface PurposeProps {
   progress?: { index: number; count: number };
@@ -22,8 +25,12 @@ interface PurposeProps {
   gmail?: boolean;
 }
 
-/** "What will you use Sokki for?": Dictation and/or Meetings. The next
- * screen asks only for the permissions these need. */
+type Need = { label: string; icon: typeof Mic; found?: boolean };
+
+/** "What will you use Sokki for?": four uses, all picked at first (Robin,
+ * 3.12.2026). Each card says in one line what it does and, below, what it
+ * needs; the next screen asks only for those permissions. Workflows run
+ * after meetings, so picking them picks Meetings. */
 export const Purpose: React.FC<PurposeProps> = ({
   progress,
   onBack,
@@ -32,29 +39,58 @@ export const Purpose: React.FC<PurposeProps> = ({
 }) => {
   const { t } = useTranslation();
   const { uses, set } = useOnboardingStore();
-  const mic = { key: "microphone", icon: Mic };
-  const cards: {
-    key: keyof Uses;
-    icon: React.ReactNode;
-    needs: { key: string; icon: typeof Mic }[];
-  }[] = [
-    {
-      key: "dictation",
-      icon: <AudioLines size={20} aria-hidden="true" />,
-      needs: [mic, { key: "accessibility", icon: Keyboard }],
-    },
+  const { found } = useFoundClis();
+  const cli =
+    found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
+    found?.find((c) => c.logged_in);
+  const account = cli ? CLI_INFO[cli.provider]?.account : undefined;
+
+  const mic: Need = {
+    label: t("onboarding.permissions.microphone.name"),
+    icon: Mic,
+  };
+  const acc: Need = {
+    label: t("onboarding.permissions.accessibility.name"),
+    icon: Keyboard,
+  };
+  const cards: { key: keyof Uses; icon: typeof Mic; needs: Need[] }[] = [
+    { key: "dictation", icon: AudioLines, needs: [mic, acc] },
     {
       key: "meetings",
-      icon: <Users size={20} aria-hidden="true" />,
+      icon: Users,
       needs: [
         mic,
-        { key: "systemSound", icon: Volume2 },
-        { key: "screen", icon: Monitor },
-        ...(gmail ? [{ key: "gmail", icon: Mail }] : []),
+        { label: t("onboarding.permissions.systemSound.name"), icon: Volume2 },
+        ...(gmail
+          ? [{ label: t("onboarding.permissions.gmail.name"), icon: Mail }]
+          : []),
+      ],
+    },
+    { key: "autocorrect", icon: SpellCheck, needs: [acc] },
+    {
+      key: "workflows",
+      icon: Bot,
+      needs: [
+        { label: t("onboarding.purpose.afterEachMeeting"), icon: Webhook },
+        account
+          ? {
+              label: t("onboarding.purpose.usesPlan", { account }),
+              icon: Bot,
+              found: true,
+            }
+          : { label: t("onboarding.purpose.usesPlanAny"), icon: Bot },
       ],
     },
   ];
-  const none = !uses.dictation && !uses.meetings;
+
+  const toggle = (key: keyof Uses) => {
+    const next = { ...uses, [key]: !uses[key] };
+    if (key === "workflows" && next.workflows) next.meetings = true;
+    if (key === "meetings" && !next.meetings) next.workflows = false;
+    set({ uses: next });
+  };
+  const none = !uses.dictation && !uses.meetings && !uses.autocorrect;
+
   return (
     <OnboardingShell
       progress={progress}
@@ -72,32 +108,37 @@ export const Purpose: React.FC<PurposeProps> = ({
       }
     >
       <ScreenMain
-        header={<ScreenHeader title={t("onboarding.purpose.title")} />}
+        header={
+          <ScreenHeader
+            title={t("onboarding.purpose.title")}
+            sub={t("onboarding.purpose.local")}
+          />
+        }
       >
-        <div className="mx-auto grid w-full max-w-[480px] grid-cols-2 gap-3 text-start">
-          {cards.map(({ key, icon, needs }) => {
+        <div className="mx-auto grid w-full max-w-[560px] grid-cols-2 gap-3 text-start">
+          {cards.map(({ key, icon: Icon, needs }) => {
             const on = uses[key];
             return (
               <button
                 key={key}
                 type="button"
                 aria-pressed={on}
-                onClick={() => set({ uses: { ...uses, [key]: !on } })}
-                className={`flex flex-col items-start gap-[6px] rounded-panel border p-4 text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
+                onClick={() => toggle(key)}
+                className={`flex flex-col gap-1 rounded-panel border p-[14px] text-start transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
                   on
                     ? "border-logo-primary bg-logo-primary/10 shadow-[inset_0_0_0_1px_var(--color-logo-primary)]"
                     : "border-line-strong hover:bg-wash"
                 }`}
               >
-                <span className="mb-2 flex w-full items-start justify-between">
+                <span className="mb-1 flex w-full items-start justify-between">
                   <span
-                    className={`grid size-10 place-items-center rounded-[10px] ${
+                    className={`grid size-9 place-items-center rounded-[10px] ${
                       on
                         ? "bg-logo-primary/20 text-accent-ink"
                         : "bg-wash text-ink-2"
                     }`}
                   >
-                    {icon}
+                    <Icon size={18} aria-hidden="true" />
                   </span>
                   <span
                     className={`grid size-[22px] place-items-center rounded-full border-[1.5px] ${
@@ -112,26 +153,24 @@ export const Purpose: React.FC<PurposeProps> = ({
                 <span className="font-display text-row font-[650] leading-[1.3]">
                   {t(`onboarding.purpose.${key}`)}
                 </span>
-                <span className="mt-3 w-full border-t border-line pt-[10px] text-[12px] text-ink-3">
-                  <b className="mb-[6px] block font-semibold text-ink-2">
-                    {t("onboarding.purpose.asksFor")}
-                  </b>
-                  <span className="flex flex-col gap-[6px]">
-                    {needs.map(({ key: need, icon: Icon }) => (
-                      <span key={need} className="flex items-center gap-2">
-                        <Icon size={14} aria-hidden="true" />
-                        {t(`onboarding.permissions.${need}.name`)}
-                      </span>
-                    ))}
-                  </span>
+                <span className="truncate text-[12px] leading-[1.35] text-ink-3">
+                  {t(`onboarding.purpose.${key}Line`)}
+                </span>
+                <span className="mt-2 flex w-full flex-col gap-[5px] border-t border-line pt-2 text-[11.5px] text-ink-3">
+                  {needs.map(({ label, icon: NeedIcon, found: ok }) => (
+                    <span
+                      key={label}
+                      className={`flex items-center gap-2 ${ok ? "text-accent-ink" : ""}`}
+                    >
+                      <NeedIcon size={13} aria-hidden="true" />
+                      {label}
+                    </span>
+                  ))}
                 </span>
               </button>
             );
           })}
         </div>
-        <p className="mt-4 mb-0 text-small text-ink-3">
-          {t("onboarding.purpose.later")}
-        </p>
       </ScreenMain>
     </OnboardingShell>
   );

@@ -1,0 +1,333 @@
+import { test, expect, type Page } from "@playwright/test";
+import { open } from "./fake-app";
+import { catalog } from "@handy-computer/models";
+
+/**
+ * The shorter setup (Robin, 3.12.2026; canvas "Einrichtung-Wofuer-A",
+ * "Einrichtung-Kurz-A", "Einrichtung-Bildschirm-4"): What for (four uses,
+ * all picked), Permissions, Calendar, Models, Try, Done. A browser with a
+ * fake app behind it; made-up data. Screenshots: test-results/setup/ (or
+ * $SHOT_DIR).
+ */
+
+const SHOTS = process.env.SHOT_DIR ?? "test-results/setup";
+const GiB = 2 ** 30;
+
+/** The app's model list for the curated catalog, nothing downloaded. */
+const MODELS = catalog.curatedModels.map((m: any) => {
+  const file = m.files[m.quant] ?? Object.values(m.files)[0];
+  return {
+    id: `${m.repository}/${file.filename}`,
+    name: m.name,
+    description: m.description,
+    filename: file.filename,
+    source: { HuggingFace: { repo_id: m.repository, filename: file.filename } },
+    size_mb: Math.round(file.size / 1e6),
+    is_downloaded: false,
+    is_downloading: false,
+    partial_size: 0,
+    accuracy_score: 0,
+    speed_score: 0,
+    supports_translation: false,
+    is_recommended: false,
+    supported_languages: m.languages,
+    supports_language_selection: false,
+    is_custom: false,
+    supports_streaming: !!m.capabilities?.streaming,
+    supports_language_detection: false,
+  };
+});
+
+const claude = {
+  provider: "claude_cli",
+  path: "/opt/homebrew/bin/claude",
+  logged_in: true,
+};
+const all = {
+  dictation: true,
+  meetings: true,
+  autocorrect: true,
+  workflows: true,
+};
+const none = { mic: false, acc: false, scr: false };
+
+const shot = async (page: Page, name: string) => {
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
+const calls = (page: Page) =>
+  page.evaluate(() => (window as any).__calls as string[]);
+const args = (page: Page, cmd: string) =>
+  page.evaluate(
+    (cmd) =>
+      ((window as any).__args as [string, any][])
+        .filter(([c]) => c === cmd)
+        .map(([, a]) => a),
+    cmd,
+  );
+const saved = (page: Page) =>
+  page.evaluate(() =>
+    JSON.parse(localStorage.getItem("sokki.onboarding") ?? "null"),
+  );
+const card = (page: Page, name: RegExp) =>
+  page.getByRole("button", { name, pressed: undefined });
+
+/** Setup on `step`, with these uses and CLIs, nothing allowed yet. */
+const at = (
+  page: Page,
+  step: string,
+  o: {
+    lang?: "en" | "de";
+    uses?: Record<string, boolean>;
+    clis?: unknown[];
+    memory?: number;
+    extra?: Record<string, unknown>;
+  } = {},
+) =>
+  open(page, {
+    lang: o.lang ?? "de",
+    theme: "dark",
+    setup: {
+      saved: {
+        step,
+        uses: o.uses ?? all,
+        systemSoundAsked: step !== "purpose",
+      },
+    },
+    perms: none,
+    extra: {
+      get_available_models: MODELS,
+      summary_model_setup: {
+        memory_bytes: o.memory ?? 16 * GiB,
+        builtin: "missing",
+        download: null,
+      },
+      find_llm_clis: o.clis ?? [claude],
+      workflows_view: {
+        tasks: { on: false, agent: "claude", last_status: null, last_at: null },
+        hooks: [],
+        hooks_error: null,
+        hooks_file: "~/.config/sokki/hooks.toml",
+        waiting: [],
+        agents: [{ id: "claude", label: "Claude Code", installed: true }],
+        slack_available: false,
+        slack_connected: false,
+        gmail: null,
+      },
+      ...o.extra,
+    },
+  });
+
+test.describe("What for", () => {
+  test("four uses, all picked, each with what it needs", async ({ page }) => {
+    await at(page, "purpose");
+    await expect(
+      page.getByRole("heading", { name: "Wofür nutzt du Sokki?" }),
+    ).toBeVisible();
+    await expect(
+      page.getByText("Auf Wunsch läuft alles lokal auf deinem Mac."),
+    ).toBeVisible();
+    for (const name of [
+      /^Diktieren/,
+      /^Meetings/,
+      /^Tippfehler korrigieren/,
+      /^Workflows nach Meetings/,
+    ])
+      await expect(card(page, name)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Nutzt dein Claude-Abo")).toBeVisible();
+    await shot(page, "purpose-de");
+  });
+
+  test("Workflows need Meetings: dropping Meetings drops them, picking them picks Meetings", async ({
+    page,
+  }) => {
+    await at(page, "purpose", { clis: [] });
+    await card(page, /^Meetings/).click();
+    await expect(card(page, /^Workflows/)).toHaveAttribute(
+      "aria-pressed",
+      "false",
+    );
+    await card(page, /^Workflows/).click();
+    await expect(card(page, /^Meetings/)).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await expect(
+      page.getByText("Nutzt dein Claude- oder ChatGPT-Abo"),
+    ).toBeVisible();
+  });
+
+  test("what's unpicked is switched off; Workflows turn on the tasks workflow with the CLI found", async ({
+    page,
+  }) => {
+    await at(page, "purpose");
+    await card(page, /^Tippfehler/).click();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect
+      .poll(async () => (await args(page, "change_autocorrect_setting")).at(-1))
+      .toEqual({ enabled: false });
+    await expect
+      .poll(() => args(page, "workflows_set_tasks"))
+      .toEqual([{ on: true, agent: "claude" }]);
+    expect((await saved(page)).uses).toEqual({ ...all, autocorrect: false });
+  });
+
+  test("without a CLI, Workflows stay off until one is there", async ({
+    page,
+  }) => {
+    await at(page, "purpose", { clis: [] });
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect(
+      page.getByRole("heading", { name: /Berechtigung/ }),
+    ).toBeVisible();
+    expect(await args(page, "workflows_set_tasks")).toEqual([]);
+  });
+});
+
+test.describe("Permissions follow the uses", () => {
+  test("everything: microphone, accessibility, system sound; no Screen", async ({
+    page,
+  }) => {
+    await at(page, "permissions", { lang: "en" });
+    for (const row of ["Microphone", "Accessibility", "System sound"])
+      await expect(page.getByText(row, { exact: true })).toBeVisible();
+    await expect(page.getByText("Screen", { exact: true })).toHaveCount(0);
+    await shot(page, "permissions-all");
+  });
+
+  test("Dictation only (and typos): microphone and accessibility", async ({
+    page,
+  }) => {
+    await at(page, "permissions", {
+      lang: "en",
+      uses: { ...all, meetings: false, workflows: false },
+    });
+    await expect(page.getByText("Accessibility", { exact: true })).toBeVisible();
+    await expect(page.getByText("System sound", { exact: true })).toHaveCount(
+      0,
+    );
+  });
+
+  test("Meetings only: microphone and system sound, no restart", async ({
+    page,
+  }) => {
+    await at(page, "permissions", {
+      lang: "en",
+      uses: { dictation: false, meetings: true, autocorrect: false, workflows: true },
+    });
+    await expect(page.getByText("System sound", { exact: true })).toBeVisible();
+    await expect(page.getByText("Accessibility", { exact: true })).toHaveCount(
+      0,
+    );
+    await page.getByRole("button", { name: "Allow" }).first().click();
+    await expect
+      .poll(() => calls(page))
+      .toContain("plugin:macos-permissions|request_microphone_permission");
+    expect(await calls(page)).not.toContain("request_screen_permission");
+    expect((await saved(page)).relaunchPending).toBeUndefined();
+  });
+
+  test("typos only: just accessibility, no microphone", async ({ page }) => {
+    await at(page, "permissions", {
+      lang: "en",
+      uses: { dictation: false, meetings: false, autocorrect: true, workflows: false },
+    });
+    await expect(page.getByText("Accessibility", { exact: true })).toBeVisible();
+    await expect(page.getByText("Microphone", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("For fixing typos.")).toBeVisible();
+    await shot(page, "permissions-typos-only");
+  });
+});
+
+test.describe("Models: speech and meeting notes on one screen", () => {
+  test("16 GB with Claude Code: Gemma stays picked, Claude Code beside it", async ({
+    page,
+  }) => {
+    await at(page, "model");
+    await expect(
+      page.getByRole("heading", { name: "Deine Modelle" }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("radio", { name: /Gemma 4 E4B/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: /Claude Code/ })).toBeVisible();
+    await shot(page, "models-cli");
+    await page.getByRole("radio", { name: /Claude Code/ }).click();
+    await expect(page.getByText(/Deine Transkripte gehen an Anthropic/)).toBeVisible();
+    await shot(page, "models-cli-picked");
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect
+      .poll(async () => (await args(page, "set_meeting_settings")).at(-1))
+      .toMatchObject({
+        settings: { llm_provider: "claude_cli", summary_enabled: true },
+      });
+    expect(await calls(page)).not.toContain("pull_meeting_llm");
+  });
+
+  test("no CLI: a tile says how to get one, search again", async ({ page }) => {
+    await at(page, "model", { clis: [] });
+    await expect(page.getByText("Claude Code oder Codex")).toBeVisible();
+    await expect(page.getByRole("button", { name: /Erneut suchen/ })).toBeVisible();
+    await shot(page, "models-nocli");
+  });
+
+  test("8 GB with a CLI: the CLI is picked, Gemma says why not", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB });
+    await expect(
+      page.getByRole("radio", { name: /Claude Code/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText(/Dein Mac hat 8 GB/)).toBeVisible();
+    await shot(page, "models-8gb");
+  });
+
+  test("Dictation only keeps the speech model screen", async ({ page }) => {
+    await at(page, "model", {
+      lang: "en",
+      uses: { ...all, meetings: false, workflows: false },
+    });
+    await expect(page.getByRole("heading", { name: "Your models" })).toHaveCount(
+      0,
+    );
+    await expect(page.getByText(/Gemma/)).toHaveCount(0);
+  });
+});
+
+test.describe("the whole way", () => {
+  test("Meetings only ends after Models; Dictation goes on to the practice", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      lang: "en",
+      uses: { dictation: false, meetings: true, autocorrect: false, workflows: false },
+    });
+    await page.getByRole("button", { name: /^(Download|Continue)/ }).click();
+    await expect.poll(() => calls(page)).toContain("complete_onboarding");
+  });
+
+  test("returning user: Welcome back sits in the top bar, not over the title", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      setup: {
+        saved: {
+          step: "permissions",
+          uses: all,
+          systemSoundAsked: true,
+          welcomeBack: true,
+        },
+      },
+      perms: { mic: true, acc: true, scr: false },
+    });
+    const note = page.getByText(/Willkommen zurück/);
+    await expect(note).toBeVisible();
+    const title = page.getByRole("heading").first();
+    const n = (await note.boundingBox())!;
+    const h = (await title.boundingBox())!;
+    expect(n.y + n.height).toBeLessThanOrEqual(h.y);
+    await shot(page, "welcome-back-de");
+  });
+});

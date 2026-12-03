@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Dioptimalkan untuk Mandarin Taiwan. Mendukung alih kode."
-      }
+      },
+      "title": "Model-mu",
+      "subtitle": "Satu menulis apa yang diucapkan. Satu lagi menulis catatan rapat sesudahnya.",
+      "speech": "Ucapan → teks",
+      "notes": "Catatan rapat",
+      "recommended": "Disarankan",
+      "onMac": "Di Mac ini · {{size}}",
+      "change": "Ubah",
+      "gemmaLine": "Di Mac ini. Tidak ada yang keluar.",
+      "memory": "Butuh sekitar {{needs}}. Mac-mu punya {{has}}.",
+      "cliLine": "Langganan {{account}}-mu, tanpa unduhan. Sekitar dua kali lebih cepat.",
+      "found": "Ditemukan",
+      "consent": "Transkripmu dikirim ke {{vendor}}, lewat akun {{account}}-mu. Apakah {{vendor}} menyimpannya, tergantung pengaturanmu di sana. Rekaman tetap di Mac ini; jika {{account}} gagal, Gemma menulis catatannya.",
+      "noCliName": "Claude Code atau Codex",
+      "noCliLine": "Tidak ditemukan. Dengan langganan Claude atau ChatGPT-mu, mereka menulis catatan, tanpa unduhan.",
+      "searchAgain": "Cari lagi",
+      "later": "Atur catatan nanti"
     },
     "errors": {
       "selectModel": "Gagal memilih model"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Aksesibilitas",
         "why": "Agar pintasan Anda berfungsi di semua aplikasi, dan Sokki dapat mengetik teks di tempat kursor Anda berada.",
-        "stale": "macOS masih menyimpan Sokki versi lama di daftarnya. Di Pengaturan Sistem, pilih Sokki, hapus dengan –, tambahkan Sokki lagi dengan +, lalu kembali ke sini."
+        "stale": "macOS masih menyimpan Sokki versi lama di daftarnya. Di Pengaturan Sistem, pilih Sokki, hapus dengan –, tambahkan Sokki lagi dengan +, lalu kembali ke sini.",
+        "whyTypos": "Agar Sokki memperbaiki salah ketik saat kamu mengetik, di aplikasi apa pun."
       },
       "errors": {
         "checkFailed": "Gagal memeriksa izin. Silakan coba lagi.",
@@ -118,7 +135,9 @@
         "inBrowser": "Selesaikan di browser Anda. Google mungkin menyebut Sokki belum terverifikasi.",
         "without": "Lanjut tanpa",
         "noticeSend": "Sokki meminta izin Google untuk mengirim email atas nama Anda dan melihat alamat Anda. Sokki tidak bisa membaca email Anda. Catatan dikirim dari Mac ini langsung ke Gmail."
-      }
+      },
+      "forTypos": "Untuk memperbaiki salah ketik.",
+      "hintAccessibility": "Izinkan aksesibilitas untuk melanjutkan"
     },
     "shell": {
       "back": "Kembali",
@@ -254,36 +273,17 @@
       "title": "Untuk apa Anda akan memakai Sokki?",
       "dictation": "Dikte",
       "meetings": "Rapat",
-      "asksFor": "Meminta",
-      "later": "Yang Anda lewati akan ditanyakan saat pertama kali dipakai.",
-      "pickOne": "Pilih setidaknya satu untuk melanjutkan"
-    },
-    "summary": {
-      "title": "Catatan untuk rapat Anda",
-      "subtitle": "Setelah setiap rapat, model bahasa menulis ringkasan, keputusan, dan tugas.",
-      "local": "Berjalan di Mac ini. Rapat Anda tidak pernah keluar darinya.",
-      "memoryLabel": "Memori",
-      "memory": "Butuh sekitar {{needs}}. Mac Anda punya {{has}}.",
-      "memoryUnknown": "Butuh sekitar {{needs}}.",
-      "noBuiltin": "Mac ini tidak bisa menjalankan model bawaan.",
-      "notesLabel": "Catatan",
-      "notesWhen": "Sekitar 3 menit setelah Anda menutup panggilan",
-      "downloading": "{{percent}}% · {{done}} dari {{total}}",
-      "background": "Diunduh di latar belakang",
-      "ready": "Di Mac ini",
-      "othersSmall": "Dengan {{has}}, memori yang tersisa untuk macOS dan aplikasi Anda terlalu sedikit. Pilihan lain:",
-      "othersNone": "Pilihan lain:",
-      "ollama": "Ollama",
-      "ollamaLine": "Model lebih kecil pilihan Anda, di Mac ini",
-      "ownKey": "Kunci Anda sendiri",
-      "ownKeyLine": "Claude atau GPT. Transkrip dikirim ke penyedia tersebut.",
-      "where": "Pilih nanti di Model → Model bahasa.",
-      "notNow": "Nanti saja",
-      "downloadAnyway": "Tetap unduh",
-      "retry": "Coba lagi",
-      "cliFound": "Ditemukan di Mac ini",
-      "cliLine": "Langganan {{account}}-mu. Sekitar dua kali lebih cepat; transkrip dikirim ke {{vendor}}.",
-      "noDownload": "Tanpa unduhan"
+      "pickOne": "Pilih setidaknya satu untuk melanjutkan",
+      "local": "Kalau mau, semuanya berjalan lokal di Mac-mu.",
+      "dictationLine": "Bicara, bukan mengetik, di aplikasi apa pun",
+      "meetingsLine": "Transkrip, ringkasan, pembicara",
+      "autocorrect": "Perbaiki salah ketik",
+      "autocorrectLine": "Di Chrome, Slack, Gmail, dan lainnya",
+      "workflows": "Alur kerja setelah rapat",
+      "workflowsLine": "Mengerjakan tugas rapat untukmu",
+      "afterEachMeeting": "Mulai setelah setiap rapat",
+      "usesPlan": "Memakai langganan {{account}}-mu",
+      "usesPlanAny": "Memakai langganan Claude atau ChatGPT-mu"
     },
     "calendar": {
       "title": "Tak ada lagi rapat tanpa catatan",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Coba",
           "done": "Selesai",
-          "voice": "Data Anda",
-          "calendar": "Kalender"
+          "calendar": "Kalender",
+          "purpose": "Untuk apa"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Rapat",
     "startWithScreen": "Rapat dengan layar",
     "screenVideo": "Video layar",
-    "screenNotAllowed": "Izinkan Rekaman Layar untuk Sokki di Pengaturan Sistem, lalu buka ulang Sokki.",
     "prompt": {
       "autoTitle": "Merekam otomatis",
       "autoSwitch": "Mulai otomatis",
@@ -1526,7 +1525,9 @@
       "inDictionary": "di kosakata",
       "undo": "Urungkan",
       "failed": "Kata tidak dapat dikoreksi"
-    }
+    },
+    "screenOffer": "Rapat ini berjalan tanpa layar. Sertakan lain kali? macOS membuka ulang Sokki sekali untuk itu.",
+    "screenAllowNow": "Izinkan sekarang"
   },
   "sokki": {
     "nav": {

@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimized for Taiwanese Mandarin. Code-switching support."
-      }
+      },
+      "title": "Your models",
+      "subtitle": "One writes down what is said. One writes the meeting notes afterwards.",
+      "speech": "Speech → text",
+      "notes": "Meeting notes",
+      "recommended": "Recommended",
+      "onMac": "On this Mac · {{size}}",
+      "change": "Change",
+      "gemmaLine": "On this Mac. Nothing leaves it.",
+      "memory": "Needs about {{needs}}. Your Mac has {{has}}.",
+      "cliLine": "Your {{account}} plan, no download. About twice as fast.",
+      "found": "Found",
+      "consent": "Your transcripts go to {{vendor}}, under your {{account}} account. Whether {{vendor}} keeps them is up to your settings there. Recordings stay on this Mac; if {{account}} fails, Gemma writes the notes.",
+      "noCliName": "Claude Code or Codex",
+      "noCliLine": "Not found. With your Claude or ChatGPT plan they write the notes, no download.",
+      "searchAgain": "Search again",
+      "later": "Set up notes later"
     },
     "errors": {
       "selectModel": "Failed to select model"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Accessibility",
         "why": "So your shortcut works in every app, and Sokki can type the text where your cursor is.",
-        "stale": "macOS still has an older Sokki on its list. In System Settings, select Sokki, remove it with –, add Sokki again with +, then come back here."
+        "stale": "macOS still has an older Sokki on its list. In System Settings, select Sokki, remove it with –, add Sokki again with +, then come back here.",
+        "whyTypos": "So Sokki can fix typos as you type, in any app."
       },
       "errors": {
         "checkFailed": "Failed to check permissions. Please try again.",
@@ -118,7 +135,9 @@
         "inBrowser": "Finish in your browser. Google may say Sokki isn't verified yet.",
         "without": "Continue without",
         "noticeSend": "Sokki asks Google to send email on your behalf and to see your address. Sokki can't read your mail. Notes go from this Mac straight to Gmail."
-      }
+      },
+      "forTypos": "For fixing typos.",
+      "hintAccessibility": "Allow Accessibility to continue"
     },
     "shell": {
       "back": "Back",
@@ -254,36 +273,17 @@
       "title": "What will you use Sokki for?",
       "dictation": "Dictation",
       "meetings": "Meetings",
-      "asksFor": "Asks for",
-      "later": "Anything you skip asks when you first use it.",
-      "pickOne": "Pick at least one to continue"
-    },
-    "summary": {
-      "title": "Notes for your meetings",
-      "subtitle": "After each meeting, a language model writes the summary, decisions and tasks.",
-      "local": "Runs on this Mac. Your meetings never leave it.",
-      "memoryLabel": "Memory",
-      "memory": "Needs about {{needs}}. Your Mac has {{has}}.",
-      "memoryUnknown": "Needs about {{needs}}.",
-      "noBuiltin": "This Mac can't run the built-in model.",
-      "notesLabel": "Notes",
-      "notesWhen": "About 3 minutes after you hang up",
-      "downloading": "{{percent}}% · {{done}} of {{total}}",
-      "background": "Downloads in the background",
-      "ready": "On this Mac",
-      "othersSmall": "With {{has}}, that leaves too little for macOS and your apps. These work instead:",
-      "othersNone": "These work instead:",
-      "ollama": "Ollama",
-      "ollamaLine": "A smaller model of your choice, on this Mac",
-      "ownKey": "Your own key",
-      "ownKeyLine": "Claude or GPT. The transcript goes to that provider.",
-      "where": "Choose one later under Models → Language model.",
-      "notNow": "Not now",
-      "downloadAnyway": "Download anyway",
-      "retry": "Try again",
-      "cliFound": "Found on this Mac",
-      "cliLine": "Your {{account}} subscription. About twice as fast; the transcript goes to {{vendor}}.",
-      "noDownload": "No download"
+      "pickOne": "Pick at least one to continue",
+      "local": "Everything can run locally on your Mac.",
+      "dictationLine": "Speak instead of typing, in any app",
+      "meetingsLine": "Transcript, summary, speakers",
+      "autocorrect": "Fix typos",
+      "autocorrectLine": "In Chrome, Slack, Gmail and more",
+      "workflows": "Workflows after meetings",
+      "workflowsLine": "Gets your meeting tasks done",
+      "afterEachMeeting": "Starts after every meeting",
+      "usesPlan": "Uses your {{account}} plan",
+      "usesPlanAny": "Uses your Claude or ChatGPT plan"
     },
     "calendar": {
       "title": "Never a meeting without notes again",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Try it",
           "done": "All set",
-          "voice": "Your data",
-          "calendar": "Calendar"
+          "calendar": "Calendar",
+          "purpose": "What for"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Meeting",
     "startWithScreen": "Meeting with screen",
     "screenVideo": "Screen video",
-    "screenNotAllowed": "Allow Screen Recording for Sokki in System Settings, then reopen Sokki.",
     "prompt": {
       "autoTitle": "Recording on its own",
       "autoSwitch": "Auto start",
@@ -1526,7 +1525,9 @@
       "inDictionary": "in the Vocabulary",
       "undo": "Undo",
       "failed": "The word could not be corrected"
-    }
+    },
+    "screenOffer": "This meeting ran without the screen. Include it next time? macOS reopens Sokki once for it.",
+    "screenAllowNow": "Allow now"
   },
   "sokki": {
     "nav": {

@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimalizováno pro tchajwanskou mandarínštinu. Podpora přepínání jazyků."
-      }
+      },
+      "title": "Tvoje modely",
+      "subtitle": "Jeden zapisuje, co se řekne. Druhý potom píše zápis ze schůzky.",
+      "speech": "Řeč → text",
+      "notes": "Zápis ze schůzky",
+      "recommended": "Doporučeno",
+      "onMac": "Na tomto Macu · {{size}}",
+      "change": "Změnit",
+      "gemmaLine": "Na tomto Macu. Nic ho neopustí.",
+      "memory": "Potřebuje asi {{needs}}. Tvůj Mac má {{has}}.",
+      "cliLine": "Tvoje předplatné {{account}}, bez stahování. Asi dvakrát rychlejší.",
+      "found": "Nalezeno",
+      "consent": "Tvoje přepisy jdou do {{vendor}}, pod tvým účtem {{account}}. Zda je {{vendor}} uchová, určuje tvé nastavení tam. Nahrávky zůstávají na tomto Macu; když {{account}} selže, zápis napíše Gemma.",
+      "noCliName": "Claude Code nebo Codex",
+      "noCliLine": "Nenalezeno. S tvým předplatným Claude nebo ChatGPT píšou zápis, bez stahování.",
+      "searchAgain": "Hledat znovu",
+      "later": "Zápis nastavit později"
     },
     "errors": {
       "selectModel": "Nepodařilo se vybrat model"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Zpřístupnění",
         "why": "Aby vaše zkratka fungovala v každé aplikaci a Sokki mohl psát text tam, kde máte kurzor.",
-        "stale": "macOS má v seznamu stále starší Sokki. V Nastavení systému vyberte Sokki, odeberte ho pomocí –, znovu přidejte Sokki pomocí + a pak se vraťte sem."
+        "stale": "macOS má v seznamu stále starší Sokki. V Nastavení systému vyberte Sokki, odeberte ho pomocí –, znovu přidejte Sokki pomocí + a pak se vraťte sem.",
+        "whyTypos": "Aby Sokki opravoval překlepy při psaní, v jakékoli aplikaci."
       },
       "errors": {
         "checkFailed": "Nepodařilo se zkontrolovat oprávnění. Zkuste to prosím znovu.",
@@ -118,7 +135,9 @@
         "inBrowser": "Dokončete to v prohlížeči. Google může hlásit, že Sokki ještě není ověřený.",
         "without": "Pokračovat bez",
         "noticeSend": "Sokki žádá Google o povolení posílat e-maily vaším jménem a vidět vaši adresu. Vaši poštu číst nemůže. Poznámky jdou z tohoto Macu rovnou do Gmailu."
-      }
+      },
+      "forTypos": "Pro opravu překlepů.",
+      "hintAccessibility": "Pro pokračování povolte zpřístupnění"
     },
     "shell": {
       "back": "Zpět",
@@ -254,36 +273,17 @@
       "title": "K čemu budete Sokki používat?",
       "dictation": "Diktování",
       "meetings": "Schůzky",
-      "asksFor": "Žádá o",
-      "later": "Na to, co přeskočíte, se zeptáme při prvním použití.",
-      "pickOne": "Pro pokračování vyberte aspoň jedno"
-    },
-    "summary": {
-      "title": "Poznámky ke schůzkám",
-      "subtitle": "Po každé schůzce napíše jazykový model shrnutí, rozhodnutí a úkoly.",
-      "local": "Běží na tomto Macu. Vaše schůzky ho nikdy neopustí.",
-      "memoryLabel": "Paměť",
-      "memory": "Potřebuje asi {{needs}}. Váš Mac má {{has}}.",
-      "memoryUnknown": "Potřebuje asi {{needs}}.",
-      "noBuiltin": "Tento Mac nezvládne vestavěný model.",
-      "notesLabel": "Poznámky",
-      "notesWhen": "Asi 3 minuty po zavěšení",
-      "downloading": "{{percent}} % · {{done}} z {{total}}",
-      "background": "Stahuje se na pozadí",
-      "ready": "Na tomto Macu",
-      "othersSmall": "S {{has}} by zbylo příliš málo pro macOS a vaše aplikace. Místo toho funguje:",
-      "othersNone": "Místo toho funguje:",
-      "ollama": "Ollama",
-      "ollamaLine": "Menší model podle vašeho výběru, na tomto Macu",
-      "ownKey": "Vlastní klíč",
-      "ownKeyLine": "Claude nebo GPT. Přepis jde k tomuto poskytovateli.",
-      "where": "Vyberte později v Modely → Jazykový model.",
-      "notNow": "Teď ne",
-      "downloadAnyway": "Přesto stáhnout",
-      "retry": "Zkusit znovu",
-      "cliFound": "Nalezeno na tomto Macu",
-      "cliLine": "Tvoje předplatné {{account}}. Asi dvakrát rychlejší; přepis jde do {{vendor}}.",
-      "noDownload": "Bez stahování"
+      "pickOne": "Pro pokračování vyberte aspoň jedno",
+      "local": "Chceš-li, vše běží lokálně na tvém Macu.",
+      "dictationLine": "Mluv místo psaní, v jakékoli aplikaci",
+      "meetingsLine": "Přepis, shrnutí, mluvčí",
+      "autocorrect": "Oprava překlepů",
+      "autocorrectLine": "V Chrome, Slacku, Gmailu a dalších",
+      "workflows": "Workflow po schůzkách",
+      "workflowsLine": "Vyřídí úkoly ze schůzky za tebe",
+      "afterEachMeeting": "Spustí se po každé schůzce",
+      "usesPlan": "Využívá tvé předplatné {{account}}",
+      "usesPlanAny": "Využívá tvé předplatné Claude nebo ChatGPT"
     },
     "calendar": {
       "title": "Už nikdy schůzka bez poznámek",
@@ -847,8 +847,8 @@
           "demo": "Ukázka",
           "try": "Vyzkoušet",
           "done": "Hotovo",
-          "voice": "Tvoje data",
-          "calendar": "Kalendář"
+          "calendar": "Kalendář",
+          "purpose": "K čemu"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Schůzka",
     "startWithScreen": "Schůzka s obrazovkou",
     "screenVideo": "Video obrazovky",
-    "screenNotAllowed": "Povol Sokki Nahrávání obrazovky v Nastavení systému a pak Sokki znovu otevři.",
     "prompt": {
       "autoTitle": "Nahrává se samo",
       "autoSwitch": "Automatický start",
@@ -1526,7 +1525,9 @@
       "inDictionary": "ve slovníku",
       "undo": "Zpět",
       "failed": "Slovo se nepodařilo opravit"
-    }
+    },
+    "screenOffer": "Tato schůzka proběhla bez obrazovky. Příště ji zahrnout? macOS kvůli tomu jednou znovu spustí Sokki.",
+    "screenAllowNow": "Povolit nyní"
   },
   "sokki": {
     "nav": {

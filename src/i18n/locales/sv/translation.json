@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimerad för taiwanesisk mandarin. Stöd för kodväxling."
-      }
+      },
+      "title": "Dina modeller",
+      "subtitle": "En skriver ner det som sägs. En skriver mötesanteckningarna efteråt.",
+      "speech": "Tal → text",
+      "notes": "Mötesanteckningar",
+      "recommended": "Rekommenderas",
+      "onMac": "På den här Macen · {{size}}",
+      "change": "Ändra",
+      "gemmaLine": "På den här Macen. Inget lämnar den.",
+      "memory": "Behöver cirka {{needs}}. Din Mac har {{has}}.",
+      "cliLine": "Ditt {{account}}-abonnemang, ingen nedladdning. Ungefär dubbelt så snabbt.",
+      "found": "Hittad",
+      "consent": "Dina transkript går till {{vendor}}, under ditt {{account}}-konto. Om {{vendor}} sparar dem styr du där. Inspelningar stannar på den här Macen; om {{account}} misslyckas skriver Gemma anteckningarna.",
+      "noCliName": "Claude Code eller Codex",
+      "noCliLine": "Hittades inte. Med ditt Claude- eller ChatGPT-abonnemang skriver de anteckningarna, utan nedladdning.",
+      "searchAgain": "Sök igen",
+      "later": "Ställ in anteckningar senare"
     },
     "errors": {
       "selectModel": "Det gick inte att välja modell"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Hjälpmedel",
         "why": "Så att din genväg fungerar i alla appar och Sokki kan skriva texten där markören står.",
-        "stale": "macOS har fortfarande en äldre Sokki i listan. Markera Sokki i Systeminställningar, ta bort den med –, lägg till Sokki igen med + och kom sedan tillbaka hit."
+        "stale": "macOS har fortfarande en äldre Sokki i listan. Markera Sokki i Systeminställningar, ta bort den med –, lägg till Sokki igen med + och kom sedan tillbaka hit.",
+        "whyTypos": "Så att Sokki rättar stavfel medan du skriver, i vilken app som helst."
       },
       "errors": {
         "checkFailed": "Misslyckades med att kontrollera behörigheter. Försök igen.",
@@ -118,7 +135,9 @@
         "inBrowser": "Slutför i webbläsaren. Google kan säga att Sokki inte är verifierad än.",
         "without": "Fortsätt utan",
         "noticeSend": "Sokki ber Google om att få skicka e-post åt dig och se din adress. Sokki kan inte läsa din e-post. Anteckningarna går från den här Macen direkt till Gmail."
-      }
+      },
+      "forTypos": "För att rätta stavfel.",
+      "hintAccessibility": "Tillåt hjälpmedel för att fortsätta"
     },
     "shell": {
       "back": "Tillbaka",
@@ -254,36 +273,17 @@
       "title": "Vad ska du använda Sokki till?",
       "dictation": "Diktering",
       "meetings": "Möten",
-      "asksFor": "Frågar om",
-      "later": "Det du hoppar över frågar vi om första gången du använder det.",
-      "pickOne": "Välj minst ett för att fortsätta"
-    },
-    "summary": {
-      "title": "Anteckningar till dina möten",
-      "subtitle": "Efter varje möte skriver en språkmodell sammanfattningen, besluten och uppgifterna.",
-      "local": "Körs på den här Macen. Dina möten lämnar den aldrig.",
-      "memoryLabel": "Minne",
-      "memory": "Behöver cirka {{needs}}. Din Mac har {{has}}.",
-      "memoryUnknown": "Behöver cirka {{needs}}.",
-      "noBuiltin": "Den här Macen kan inte köra den inbyggda modellen.",
-      "notesLabel": "Anteckningar",
-      "notesWhen": "Cirka 3 minuter efter att du lagt på",
-      "downloading": "{{percent}} % · {{done}} av {{total}}",
-      "background": "Laddas ner i bakgrunden",
-      "ready": "På den här Macen",
-      "othersSmall": "Med {{has}} blir det för lite kvar för macOS och dina appar. Det här fungerar i stället:",
-      "othersNone": "Det här fungerar i stället:",
-      "ollama": "Ollama",
-      "ollamaLine": "En mindre modell som du väljer, på den här Macen",
-      "ownKey": "Din egen nyckel",
-      "ownKeyLine": "Claude eller GPT. Transkriptet skickas till den leverantören.",
-      "where": "Välj en senare under Modeller → Språkmodell.",
-      "notNow": "Inte nu",
-      "downloadAnyway": "Ladda ner ändå",
-      "retry": "Försök igen",
-      "cliFound": "Hittat på den här Macen",
-      "cliLine": "Ditt {{account}}-abonnemang. Ungefär dubbelt så snabbt; transkriptet går till {{vendor}}.",
-      "noDownload": "Ingen nedladdning"
+      "pickOne": "Välj minst ett för att fortsätta",
+      "local": "Om du vill körs allt lokalt på din Mac.",
+      "dictationLine": "Tala i stället för att skriva, i vilken app som helst",
+      "meetingsLine": "Transkript, sammanfattning, talare",
+      "autocorrect": "Rätta stavfel",
+      "autocorrectLine": "I Chrome, Slack, Gmail med mera",
+      "workflows": "Arbetsflöden efter möten",
+      "workflowsLine": "Fixar mötets uppgifter åt dig",
+      "afterEachMeeting": "Startar efter varje möte",
+      "usesPlan": "Använder ditt {{account}}-abonnemang",
+      "usesPlanAny": "Använder ditt Claude- eller ChatGPT-abonnemang"
     },
     "calendar": {
       "title": "Aldrig mer ett möte utan anteckningar",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Testa",
           "done": "Klart",
-          "voice": "Dina data",
-          "calendar": "Kalender"
+          "calendar": "Kalender",
+          "purpose": "Vad för"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Möte",
     "startWithScreen": "Möte med skärm",
     "screenVideo": "Skärmvideo",
-    "screenNotAllowed": "Tillåt Skärminspelning för Sokki i Systeminställningar och öppna sedan Sokki igen.",
     "prompt": {
       "autoTitle": "Spelar in av sig själv",
       "autoSwitch": "Autostart",
@@ -1526,7 +1525,9 @@
       "inDictionary": "i ordlistan",
       "undo": "Ångra",
       "failed": "Ordet kunde inte rättas"
-    }
+    },
+    "screenOffer": "Det här mötet gick utan skärmen. Ta med den nästa gång? macOS öppnar Sokki igen en gång för det.",
+    "screenAllowNow": "Tillåt nu"
   },
   "sokki": {
     "nav": {

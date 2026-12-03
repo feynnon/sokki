@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimisé pour le mandarin taïwanais. Prise en charge de l'alternance codique."
-      }
+      },
+      "title": "Vos modèles",
+      "subtitle": "L'un écrit ce qui est dit. L'autre rédige ensuite les notes de réunion.",
+      "speech": "Voix → texte",
+      "notes": "Notes de réunion",
+      "recommended": "Recommandé",
+      "onMac": "Sur ce Mac · {{size}}",
+      "change": "Changer",
+      "gemmaLine": "Sur ce Mac. Rien n'en sort.",
+      "memory": "Nécessite environ {{needs}}. Votre Mac a {{has}}.",
+      "cliLine": "Votre abonnement {{account}}, aucun téléchargement. Environ deux fois plus rapide.",
+      "found": "Trouvé",
+      "consent": "Vos transcriptions vont à {{vendor}}, sous votre compte {{account}}. Que {{vendor}} les conserve dépend de vos réglages là-bas. Les enregistrements restent sur ce Mac ; si {{account}} échoue, Gemma rédige les notes.",
+      "noCliName": "Claude Code ou Codex",
+      "noCliLine": "Introuvable. Avec votre abonnement Claude ou ChatGPT, ils rédigent les notes, sans téléchargement.",
+      "searchAgain": "Chercher à nouveau",
+      "later": "Configurer les notes plus tard"
     },
     "errors": {
       "selectModel": "Échec de la sélection du modèle"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Accessibilité",
         "why": "Pour que votre raccourci fonctionne dans toutes les apps et que Sokki puisse saisir le texte là où se trouve votre curseur.",
-        "stale": "macOS garde encore un ancien Sokki dans sa liste. Dans Réglages Système, sélectionnez Sokki, retirez-le avec –, ajoutez Sokki à nouveau avec +, puis revenez ici."
+        "stale": "macOS garde encore un ancien Sokki dans sa liste. Dans Réglages Système, sélectionnez Sokki, retirez-le avec –, ajoutez Sokki à nouveau avec +, puis revenez ici.",
+        "whyTypos": "Pour que Sokki corrige les fautes pendant que vous tapez, dans n'importe quelle app."
       },
       "errors": {
         "checkFailed": "Échec de la vérification des autorisations. Veuillez réessayer.",
@@ -118,7 +135,9 @@
         "inBrowser": "Terminez dans votre navigateur. Google peut indiquer que Sokki n’est pas encore vérifié.",
         "without": "Continuer sans",
         "noticeSend": "Sokki demande à Google d’envoyer des e-mails en votre nom et de voir votre adresse. Sokki ne peut pas lire vos e-mails. Les notes partent de ce Mac directement vers Gmail."
-      }
+      },
+      "forTypos": "Pour corriger les fautes de frappe.",
+      "hintAccessibility": "Autorisez l'accessibilité pour continuer"
     },
     "shell": {
       "back": "Retour",
@@ -254,36 +273,17 @@
       "title": "Pour quoi utiliserez-vous Sokki ?",
       "dictation": "Dictée",
       "meetings": "Réunions",
-      "asksFor": "Demande",
-      "later": "Ce que vous passez sera demandé à la première utilisation.",
-      "pickOne": "Choisissez-en au moins un pour continuer"
-    },
-    "summary": {
-      "title": "Des notes pour vos réunions",
-      "subtitle": "Après chaque réunion, un modèle de langage rédige le résumé, les décisions et les tâches.",
-      "local": "Fonctionne sur ce Mac. Vos réunions ne le quittent jamais.",
-      "memoryLabel": "Mémoire",
-      "memory": "Nécessite environ {{needs}}. Votre Mac a {{has}}.",
-      "memoryUnknown": "Nécessite environ {{needs}}.",
-      "noBuiltin": "Ce Mac ne peut pas exécuter le modèle intégré.",
-      "notesLabel": "Notes",
-      "notesWhen": "Environ 3 minutes après avoir raccroché",
-      "downloading": "{{percent}} % · {{done}} sur {{total}}",
-      "background": "Téléchargement en arrière-plan",
-      "ready": "Sur ce Mac",
-      "othersSmall": "Avec {{has}}, il reste trop peu pour macOS et vos apps. Ces options fonctionnent :",
-      "othersNone": "Ces options fonctionnent :",
-      "ollama": "Ollama",
-      "ollamaLine": "Un modèle plus petit de votre choix, sur ce Mac",
-      "ownKey": "Votre propre clé",
-      "ownKeyLine": "Claude ou GPT. La transcription est envoyée à ce fournisseur.",
-      "where": "Choisissez-en un plus tard dans Modèles → Modèle de langage.",
-      "notNow": "Pas maintenant",
-      "downloadAnyway": "Télécharger quand même",
-      "retry": "Réessayer",
-      "cliFound": "Trouvé sur ce Mac",
-      "cliLine": "Votre abonnement {{account}}. Environ deux fois plus rapide ; la transcription va à {{vendor}}.",
-      "noDownload": "Aucun téléchargement"
+      "pickOne": "Choisissez-en au moins un pour continuer",
+      "local": "Si vous le souhaitez, tout tourne en local sur votre Mac.",
+      "dictationLine": "Parlez au lieu de taper, dans n'importe quelle app",
+      "meetingsLine": "Transcription, résumé, intervenants",
+      "autocorrect": "Corriger les fautes de frappe",
+      "autocorrectLine": "Dans Chrome, Slack, Gmail et plus",
+      "workflows": "Workflows après les réunions",
+      "workflowsLine": "Fait les tâches de la réunion pour vous",
+      "afterEachMeeting": "Démarre après chaque réunion",
+      "usesPlan": "Utilise votre abonnement {{account}}",
+      "usesPlanAny": "Utilise votre abonnement Claude ou ChatGPT"
     },
     "calendar": {
       "title": "Plus jamais de réunion sans notes",
@@ -847,8 +847,8 @@
           "demo": "Démo",
           "try": "Essai",
           "done": "Tout est prêt",
-          "voice": "Vos données",
-          "calendar": "Calendrier"
+          "calendar": "Calendrier",
+          "purpose": "Pour quoi faire"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Réunion",
     "startWithScreen": "Réunion avec écran",
     "screenVideo": "Vidéo de l’écran",
-    "screenNotAllowed": "Autorisez l’enregistrement de l’écran pour Sokki dans Réglages Système, puis rouvrez Sokki.",
     "prompt": {
       "autoTitle": "Enregistrement automatique",
       "autoSwitch": "Démarrage auto",
@@ -1526,7 +1525,9 @@
       "inDictionary": "dans le vocabulaire",
       "undo": "Annuler",
       "failed": "Le mot n’a pas pu être corrigé"
-    }
+    },
+    "screenOffer": "Cette réunion s'est déroulée sans l'écran. L'inclure la prochaine fois ? macOS relance Sokki une fois pour cela.",
+    "screenAllowNow": "Autoriser maintenant"
   },
   "sokki": {
     "nav": {

@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Otimizado para mandarim taiwanês. Suporte para alternância de código."
-      }
+      },
+      "title": "Seus modelos",
+      "subtitle": "Um escreve o que é dito. Outro escreve as notas da reunião depois.",
+      "speech": "Fala → texto",
+      "notes": "Notas da reunião",
+      "recommended": "Recomendado",
+      "onMac": "Neste Mac · {{size}}",
+      "change": "Alterar",
+      "gemmaLine": "Neste Mac. Nada sai dele.",
+      "memory": "Precisa de cerca de {{needs}}. Seu Mac tem {{has}}.",
+      "cliLine": "Sua assinatura do {{account}}, sem download. Cerca de duas vezes mais rápido.",
+      "found": "Encontrado",
+      "consent": "Suas transcrições vão para a {{vendor}}, na sua conta do {{account}}. Se a {{vendor}} as guarda, depende das suas configurações lá. As gravações ficam neste Mac; se o {{account}} falhar, o Gemma escreve as notas.",
+      "noCliName": "Claude Code ou Codex",
+      "noCliLine": "Não encontrado. Com sua assinatura do Claude ou ChatGPT, eles escrevem as notas, sem download.",
+      "searchAgain": "Buscar novamente",
+      "later": "Configurar as notas depois"
     },
     "errors": {
       "selectModel": "Falha ao selecionar o modelo"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Acessibilidade",
         "why": "Para o seu atalho funcionar em todos os apps e o Sokki digitar o texto onde está o cursor.",
-        "stale": "O macOS ainda tem um Sokki antigo na lista. Nos Ajustes do Sistema, selecione o Sokki, remova-o com –, adicione o Sokki novamente com + e depois volte aqui."
+        "stale": "O macOS ainda tem um Sokki antigo na lista. Nos Ajustes do Sistema, selecione o Sokki, remova-o com –, adicione o Sokki novamente com + e depois volte aqui.",
+        "whyTypos": "Para o Sokki corrigir erros enquanto você digita, em qualquer app."
       },
       "errors": {
         "checkFailed": "Erro ao verificar permissões. Por favor, tente novamente.",
@@ -118,7 +135,9 @@
         "inBrowser": "Conclua no navegador. O Google pode dizer que o Sokki ainda não foi verificado.",
         "without": "Continuar sem",
         "noticeSend": "O Sokki pede ao Google para enviar e-mails em seu nome e ver seu endereço. O Sokki não pode ler seus e-mails. As notas vão deste Mac direto para o Gmail."
-      }
+      },
+      "forTypos": "Para corrigir erros de digitação.",
+      "hintAccessibility": "Permita a acessibilidade para continuar"
     },
     "shell": {
       "back": "Voltar",
@@ -254,36 +273,17 @@
       "title": "Para que você vai usar o Sokki?",
       "dictation": "Ditado",
       "meetings": "Reuniões",
-      "asksFor": "Pede acesso a",
-      "later": "O que você pular será pedido no primeiro uso.",
-      "pickOne": "Escolha pelo menos um para continuar"
-    },
-    "summary": {
-      "title": "Notas das suas reuniões",
-      "subtitle": "Depois de cada reunião, um modelo de linguagem escreve o resumo, as decisões e as tarefas.",
-      "local": "Roda neste Mac. Suas reuniões nunca saem dele.",
-      "memoryLabel": "Memória",
-      "memory": "Precisa de cerca de {{needs}}. Seu Mac tem {{has}}.",
-      "memoryUnknown": "Precisa de cerca de {{needs}}.",
-      "noBuiltin": "Este Mac não consegue rodar o modelo integrado.",
-      "notesLabel": "Notas",
-      "notesWhen": "Cerca de 3 minutos depois que você desligar",
-      "downloading": "{{percent}}% · {{done}} de {{total}}",
-      "background": "Baixa em segundo plano",
-      "ready": "Neste Mac",
-      "othersSmall": "Com {{has}}, sobra pouco para o macOS e seus apps. Estas opções funcionam:",
-      "othersNone": "Estas opções funcionam:",
-      "ollama": "Ollama",
-      "ollamaLine": "Um modelo menor à sua escolha, neste Mac",
-      "ownKey": "Sua própria chave",
-      "ownKeyLine": "Claude ou GPT. A transcrição vai para esse provedor.",
-      "where": "Escolha um depois em Modelos → Modelo de linguagem.",
-      "notNow": "Agora não",
-      "downloadAnyway": "Baixar mesmo assim",
-      "retry": "Tentar de novo",
-      "cliFound": "Encontrado neste Mac",
-      "cliLine": "Sua assinatura do {{account}}. Cerca de duas vezes mais rápido; a transcrição vai para a {{vendor}}.",
-      "noDownload": "Sem download"
+      "pickOne": "Escolha pelo menos um para continuar",
+      "local": "Se quiser, tudo roda localmente no seu Mac.",
+      "dictationLine": "Fale em vez de digitar, em qualquer app",
+      "meetingsLine": "Transcrição, resumo, falantes",
+      "autocorrect": "Corrija erros de digitação",
+      "autocorrectLine": "No Chrome, Slack, Gmail e mais",
+      "workflows": "Fluxos de trabalho após reuniões",
+      "workflowsLine": "Faz as tarefas da reunião por você",
+      "afterEachMeeting": "Começa após cada reunião",
+      "usesPlan": "Usa sua assinatura do {{account}}",
+      "usesPlanAny": "Usa sua assinatura do Claude ou ChatGPT"
     },
     "calendar": {
       "title": "Nunca mais uma reunião sem notas",
@@ -847,8 +847,8 @@
           "demo": "Demonstração",
           "try": "Experimente",
           "done": "Tudo pronto",
-          "voice": "Seus dados",
-          "calendar": "Calendário"
+          "calendar": "Calendário",
+          "purpose": "Para quê"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Reunião",
     "startWithScreen": "Reunião com tela",
     "screenVideo": "Vídeo da tela",
-    "screenNotAllowed": "Permita a Gravação de Tela para o Sokki nos Ajustes do Sistema e reabra o Sokki.",
     "prompt": {
       "autoTitle": "Gravando sozinho",
       "autoSwitch": "Início automático",
@@ -1526,7 +1525,9 @@
       "inDictionary": "no vocabulário",
       "undo": "Desfazer",
       "failed": "Não foi possível corrigir a palavra"
-    }
+    },
+    "screenOffer": "Esta reunião foi sem a tela. Incluir da próxima vez? O macOS reabre o Sokki uma vez para isso.",
+    "screenAllowNow": "Permitir agora"
   },
   "sokki": {
     "nav": {

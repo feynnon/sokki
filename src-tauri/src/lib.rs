@@ -996,6 +996,8 @@ pub fn run(cli_args: CliArgs) {
             commands::video::video_reveal,
             commands::video::screen_permission,
             commands::video::request_screen_permission,
+            commands::video::screen_offer,
+            commands::video::screen_offer_dismiss,
             commands::meeting::request_system_audio_permission,
             commands::voice::voice_data_stats,
             commands::voice::usage_totals,

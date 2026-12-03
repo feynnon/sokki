@@ -4,6 +4,7 @@
 //!     sokki-typos <tables dir> <lexicon dir> words   < lines    "prev words<TAB>word" -> fix or empty
 //!     sokki-typos <tables dir> <lexicon dir> known   < words    1 if a word (nothing to learn), else 0
 //!     sokki-typos <tables dir> <lexicon dir> english < words    1 if an English word in German form
+//!     sokki-typos <tables dir> <lexicon dir> zipf    < words    how common each word is (zipf)
 //!     sokki-typos <tables dir> <lexicon dir> report <journal dir> [--examples]
 //!         What Sokki would have fixed in the "Keep what I write" journal, per app: counts only;
 //!         --examples also prints each fix (the user's own text: never into a report or commit).
@@ -103,6 +104,13 @@ fn main() {
             for line in std::io::stdin().lock().lines() {
                 let w = line.unwrap();
                 writeln!(out, "{}", u8::from(typos.is_word(w.trim()))).unwrap();
+            }
+        }
+        "zipf" => {
+            // one word per line -> how common it is (zipf, 0 = not in the table)
+            for line in std::io::stdin().lock().lines() {
+                let w = line.unwrap();
+                writeln!(out, "{:.2}", typos.zipf(w.trim())).unwrap();
             }
         }
         "english" => {

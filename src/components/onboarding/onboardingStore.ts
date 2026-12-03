@@ -12,8 +12,6 @@ export type OnboardingStep =
   | "permissions"
   | "calendar"
   | "model"
-  | "summary"
-  | "voice"
   | "demo"
   | "try"
   | "done";
@@ -24,8 +22,6 @@ export const STEP_ORDER: OnboardingStep[] = [
   "permissions",
   "calendar",
   "model",
-  "summary",
-  "voice",
   "demo",
   "try",
   "done",
@@ -35,6 +31,10 @@ export const STEP_ORDER: OnboardingStep[] = [
 export interface Uses {
   dictation: boolean;
   meetings: boolean;
+  /** Fix typos as you type (Settings › Autocorrect). */
+  autocorrect: boolean;
+  /** "Aufgaben abarbeiten lassen" after each meeting; needs Meetings. */
+  workflows: boolean;
 }
 
 /** What the flow remembers between screens, and across a relaunch. */
@@ -56,9 +56,6 @@ interface Persisted {
   systemSoundAsked: boolean;
   /** Back after the Accessibility relaunch: Permissions says so. */
   welcomeBack: boolean;
-  /** Screen was asked for: macOS reopens Sokki once it's allowed, and the
-   * next start says "Welcome back" (not this one). */
-  relaunchPending: boolean;
   /** Which ways of using the shortcut they've done for real (Try it). */
   lessons: { hold: boolean; tap: boolean };
   /** Set when All set's panel jumps back to a screen; continuing returns here. */
@@ -88,10 +85,10 @@ const fresh = (): Persisted => ({
   modelId: null,
   extraModelId: null,
   downloadId: null,
-  uses: { dictation: true, meetings: true },
+  // Everything picked (Robin, 3.12.2026).
+  uses: { dictation: true, meetings: true, autocorrect: true, workflows: true },
   systemSoundAsked: false,
   welcomeBack: false,
-  relaunchPending: false,
   lessons: { hold: false, tap: false },
   returnTo: null,
   atLogin: true,
@@ -117,25 +114,36 @@ const load = (): Persisted => {
     const isId = (v: unknown) => v === null || typeof v === "string";
     const isBool = (v: unknown) => typeof v === "boolean";
     return {
-      step: pick("step", (v) => STEP_ORDER.includes(v as OnboardingStep)),
+      // Before 0.2.8x setup had "summary" (now part of "model") and
+      // "voice" (now only in Settings): resume on the screen that took over.
+      step:
+        fields.step === "summary"
+          ? "model"
+          : fields.step === "voice"
+            ? "demo"
+            : pick("step", (v) => STEP_ORDER.includes(v as OnboardingStep)),
       languages: pick("languages", isStringList),
       script: pick("script", (v) => CHINESE_SCRIPTS.some((c) => c.id === v)),
       modelId: pick("modelId", isId),
       extraModelId: pick("extraModelId", isId),
       downloadId: pick("downloadId", isId),
-      uses: pick(
-        "uses",
-        (v) =>
-          !!v &&
-          typeof v === "object" &&
-          isBool((v as Uses).dictation) &&
-          isBool((v as Uses).meetings),
-      ),
+      // Saved before 0.2.10x: two uses only; the new two start picked.
+      uses: {
+        ...base.uses,
+        ...pick(
+          "uses",
+          (v) =>
+            !!v &&
+            typeof v === "object" &&
+            isBool((v as Uses).dictation) &&
+            isBool((v as Uses).meetings),
+        ),
+      },
       systemSoundAsked: pick("systemSoundAsked", isBool),
-      // A start after the Screen prompt is the relaunch it was waiting for.
+      // Setup used to ask for Screen, and macOS reopened Sokki: a start
+      // after that prompt is the relaunch it was waiting for.
       welcomeBack:
         pick("welcomeBack", isBool) || fields.relaunchPending === true,
-      relaunchPending: false,
       returnTo: pick(
         "returnTo",
         (v) => v === null || STEP_ORDER.includes(v as OnboardingStep),
@@ -167,7 +175,6 @@ const save = (state: OnboardingState) => {
     uses: state.uses,
     systemSoundAsked: state.systemSoundAsked,
     welcomeBack: state.welcomeBack,
-    relaunchPending: state.relaunchPending,
     lessons: state.lessons,
     returnTo: state.returnTo,
     atLogin: state.atLogin,

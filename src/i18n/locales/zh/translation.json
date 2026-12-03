@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "针对台湾国语优化。支持语码转换。"
-      }
+      },
+      "title": "你的模型",
+      "subtitle": "一个记录所说的话，一个随后写会议笔记。",
+      "speech": "语音 → 文字",
+      "notes": "会议笔记",
+      "recommended": "推荐",
+      "onMac": "在这台 Mac 上 · {{size}}",
+      "change": "更改",
+      "gemmaLine": "在这台 Mac 上。不会外传。",
+      "memory": "约需 {{needs}}。你的 Mac 有 {{has}}。",
+      "cliLine": "你的 {{account}} 订阅，无需下载。约快一倍。",
+      "found": "已找到",
+      "consent": "你的转写会通过你的 {{account}} 账户发送给 {{vendor}}。{{vendor}} 是否保留，取决于你在那里的设置。录音保留在这台 Mac 上；若 {{account}} 失败，由 Gemma 写笔记。",
+      "noCliName": "Claude Code 或 Codex",
+      "noCliLine": "未找到。用你的 Claude 或 ChatGPT 订阅，它们即可写笔记，无需下载。",
+      "searchAgain": "重新搜索",
+      "later": "稍后设置笔记"
     },
     "errors": {
       "selectModel": "选择模型失败"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "辅助功能",
         "why": "这样快捷键在每个应用中都能使用，Sokki 也能把文字输入到光标所在的位置。",
-        "stale": "macOS 列表中仍有旧版 Sokki。请在系统设置中选择 Sokki，用 – 删除，再用 + 重新添加 Sokki，然后回到这里。"
+        "stale": "macOS 列表中仍有旧版 Sokki。请在系统设置中选择 Sokki，用 – 删除，再用 + 重新添加 Sokki，然后回到这里。",
+        "whyTypos": "让 Sokki 在你输入时纠正错别字，适用于任何应用。"
       },
       "errors": {
         "checkFailed": "检查权限失败。请重试。",
@@ -118,7 +135,9 @@
         "inBrowser": "请在浏览器中完成。Google 可能会提示 Sokki 尚未经过验证。",
         "without": "不连接，继续",
         "noticeSend": "Sokki 会请求 Google 允许代您发送邮件并查看您的地址。Sokki 无法读取您的邮件。笔记从这台 Mac 直接发往 Gmail。"
-      }
+      },
+      "forTypos": "用于纠正错别字。",
+      "hintAccessibility": "请允许使用辅助功能后继续"
     },
     "shell": {
       "back": "返回",
@@ -254,36 +273,17 @@
       "title": "您想用 Sokki 做什么？",
       "dictation": "听写",
       "meetings": "会议",
-      "asksFor": "需要",
-      "later": "跳过的项目会在您首次使用时再询问。",
-      "pickOne": "请至少选择一项后继续"
-    },
-    "summary": {
-      "title": "会议笔记",
-      "subtitle": "每次会议结束后，语言模型会写出摘要、决定和任务。",
-      "local": "在这台 Mac 上运行。您的会议绝不会离开它。",
-      "memoryLabel": "内存",
-      "memory": "约需 {{needs}}。您的 Mac 有 {{has}}。",
-      "memoryUnknown": "约需 {{needs}}。",
-      "noBuiltin": "这台 Mac 无法运行内置模型。",
-      "notesLabel": "笔记",
-      "notesWhen": "挂断后约 3 分钟",
-      "downloading": "{{percent}}% · {{done}} / {{total}}",
-      "background": "在后台下载",
-      "ready": "已在这台 Mac 上",
-      "othersSmall": "只有 {{has}} 的话，留给 macOS 和其他应用的内存就太少了。可以改用这些：",
-      "othersNone": "可以改用这些：",
-      "ollama": "Ollama",
-      "ollamaLine": "自选一个较小的模型，在这台 Mac 上运行",
-      "ownKey": "您自己的密钥",
-      "ownKeyLine": "Claude 或 GPT。转录内容会发送给该服务商。",
-      "where": "稍后可在“模型 → 语言模型”中选择。",
-      "notNow": "以后再说",
-      "downloadAnyway": "仍然下载",
-      "retry": "重试",
-      "cliFound": "在这台 Mac 上找到",
-      "cliLine": "你的 {{account}} 订阅。约快一倍；转写发送给 {{vendor}}。",
-      "noDownload": "无需下载"
+      "pickOne": "请至少选择一项后继续",
+      "local": "如果你愿意，一切都可在你的 Mac 上本地运行。",
+      "dictationLine": "用说代替打字，在任何应用中",
+      "meetingsLine": "转写、摘要、发言人",
+      "autocorrect": "纠正错别字",
+      "autocorrectLine": "在 Chrome、Slack、Gmail 等中",
+      "workflows": "会议后的工作流",
+      "workflowsLine": "替你完成会议中的任务",
+      "afterEachMeeting": "每次会议后启动",
+      "usesPlan": "使用你的 {{account}} 订阅",
+      "usesPlanAny": "使用你的 Claude 或 ChatGPT 订阅"
     },
     "calendar": {
       "title": "从此每场会议都有笔记",
@@ -847,8 +847,8 @@
           "demo": "演示",
           "try": "试一试",
           "done": "完成",
-          "voice": "您的数据",
-          "calendar": "日历"
+          "calendar": "日历",
+          "purpose": "用途"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "会议",
     "startWithScreen": "会议并录屏",
     "screenVideo": "屏幕视频",
-    "screenNotAllowed": "请在“系统设置”中允许 Sokki 进行屏幕录制，然后重新打开 Sokki。",
     "prompt": {
       "autoTitle": "正在自动录制",
       "autoSwitch": "自动开始",
@@ -1526,7 +1525,9 @@
       "inDictionary": "已加入词汇表",
       "undo": "撤销",
       "failed": "无法更正该词"
-    }
+    },
+    "screenOffer": "这次会议没有录屏。下次要包含吗？为此 macOS 会重新打开 Sokki 一次。",
+    "screenAllowNow": "立即允许"
   },
   "sokki": {
     "nav": {

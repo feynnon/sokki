@@ -14,11 +14,10 @@ import { useGmail } from "./useGmail";
 import type { ChineseScriptChoice } from "@/lib/utils/languageSuggestions";
 import { isChinese } from "@/lib/utils/languageSuggestions";
 import { Welcome } from "./screens/Welcome";
-import { Voice } from "./screens/Voice";
 import { Permissions } from "./screens/Permissions";
 import { Purpose } from "./screens/Purpose";
 import { Model } from "./screens/Model";
-import { Summary } from "./screens/Summary";
+import { ModelsStep } from "./screens/Models";
 import { Calendar } from "./screens/Calendar";
 import { Demo } from "./screens/Demo";
 import { TryIt } from "./screens/TryIt";
@@ -141,9 +140,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   if (!permissions.checked || !gmail.loaded) return null;
 
   // Sokki keeps first start short: what for, its permissions, the calendar
-  // (Meetings), the model,
-  // your data, then a practice round with the shortcut. The spoken
-  // languages come from the system (changeable under Models).
+  // (Meetings), the models (speech, and with Meetings who writes the
+  // notes), then a practice round with the shortcut. The spoken languages
+  // come from the system (changeable under Models). "Your data" is only in
+  // Settings, and Screen Recording is asked by the first "Meeting with
+  // screen" (Robin, 30.11.: "This is a long onboarding").
   const uses: Uses = store.uses;
   const steps = STEP_ORDER.filter(
     (s) =>
@@ -156,9 +157,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         s === "model" ||
         // The reminder before a meeting reads the calendar (macOS only).
         (s === "calendar" && uses.meetings && osType === "macos") ||
-        // The summary model is for meetings, which only macOS records.
-        (s === "summary" && uses.meetings && osType === "macos") ||
-        s === "voice" ||
         // The practice round is for the dictation shortcut.
         (uses.dictation && (s === "try" || s === "done"))),
   );
@@ -200,9 +198,34 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     if (!preview) clearOnboardingProgress();
   };
 
+  // Meetings record only on macOS; there the step also picks who writes
+  // the notes.
+  const notesToo = uses.meetings && osType === "macos";
   const chooseModel = (id: string) => {
     startModel(id);
     onward();
+  };
+
+  /** What's unpicked is off (Robin, 3.12.2026: all picked at first). */
+  const applyUses = async (picked: Uses) => {
+    if ((settings?.autocorrect_enabled ?? true) !== picked.autocorrect) {
+      await updateSetting("autocorrect_enabled", picked.autocorrect);
+      await updateSetting("autocorrect_add_words", picked.autocorrect);
+    }
+    // "Aufgaben abarbeiten lassen" with the CLI found: Claude Code first.
+    // Without one it stays off; the Workflows page says what it needs.
+    const view = await commands.workflowsView();
+    if (view.status !== "ok" || !view.data) return;
+    const found = await commands.findLlmClis();
+    const clis = (found.status === "ok" ? found.data : null) ?? [];
+    const cli =
+      clis.find((c) => c.logged_in && c.provider === "claude_cli") ??
+      clis.find((c) => c.logged_in);
+    const agent = cli?.provider === "codex_cli" ? "codex" : "claude";
+    if (picked.workflows && cli && !view.data.tasks.on)
+      await commands.workflowsSetTasks(true, agent);
+    else if (!picked.workflows && view.data.tasks.on)
+      await commands.workflowsSetTasks(false, view.data.tasks.agent);
   };
 
   const startModel = (id: string) => {
@@ -255,6 +278,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 ...meetings,
                 detection_enabled: picked.meetings,
               });
+            if (!preview) void applyUses(picked);
             onward();
           }}
         />
@@ -273,6 +297,15 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     case "calendar":
       return <Calendar progress={progress} onBack={back} onContinue={onward} />;
     case "model":
+      if (notesToo && store.returnTo !== "done")
+        return (
+          <ModelsStep
+            progress={progress}
+            models={models}
+            onBack={back}
+            onContinue={chooseModel}
+          />
+        );
       return (
         <Model
           progress={progress}
@@ -281,10 +314,6 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           onChoose={chooseModel}
         />
       );
-    case "summary":
-      return <Summary progress={progress} onBack={back} onContinue={onward} />;
-    case "voice":
-      return <Voice progress={progress} onBack={back} onContinue={next} />;
     case "demo":
       return (
         <Demo

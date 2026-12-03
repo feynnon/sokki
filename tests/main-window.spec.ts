@@ -258,25 +258,30 @@ test.describe("main window", () => {
       .toContain("start_meeting_with_screen");
   });
 
-  test("without Screen Recording the bar says how to allow it, on one line each", async ({
+  test("after a meeting that ran without the screen, the bar offers to allow it; never mid-meeting", async ({
     page,
   }) => {
     await open(page, {
       lang: "en",
       theme: "dark",
       section: "meetings",
-      extra: { start_meeting_with_screen: { __throw: "screen_not_allowed" } },
+      extra: { screen_offer: true },
     });
     await page.setViewportSize({ width: 820, height: 600 });
-    await page.getByRole("button", { name: "More recordings" }).click();
-    await page.getByRole("menuitem", { name: "Meeting with screen" }).click();
-    await expect(
-      page.getByText("Allow Screen Recording for Sokki in System Settings"),
-    ).toBeVisible();
+    const offer = page.getByTestId("screen-offer");
+    await expect(offer).toContainText("This meeting ran without the screen.");
     // The button keeps its label on one line.
     const start = page.getByRole("button", { name: /^Start meeting/ });
     expect((await start.boundingBox())!.height).toBeLessThan(40);
-    await shot(page, "c1-screen-not-allowed");
+    await shot(page, "c1-screen-offer");
+    await offer.getByRole("button", { name: "Allow now" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__calls))
+      .toContain("request_screen_permission");
+    expect(await page.evaluate(() => (window as any).__calls)).toContain(
+      "screen_offer_dismiss",
+    );
+    await expect(offer).toHaveCount(0);
   });
 
   test("a meeting's screen video opens from its … menu", async ({ page }) => {
@@ -558,14 +563,15 @@ test.describe("setup", () => {
     expect(m - n).toBe(0);
   });
 
-  test("Meetings only: microphone, system sound, screen; Screen needs a relaunch", async ({
+  test("Meetings only: microphone and system sound; Screen waits for the first meeting with screen", async ({
     page,
   }) => {
     await open(page, { lang: "en", theme: "dark", setup: {}, perms: none });
     await page.getByRole("button", { name: /^Dictation/ }).click();
+    await page.getByRole("button", { name: /^Fix typos/ }).click();
     await page.getByRole("button", { name: "Continue" }).click();
     await expect(
-      page.getByRole("heading", { name: "Three permissions, then you're set" }),
+      page.getByRole("heading", { name: "Two permissions, then you're set" }),
     ).toBeVisible();
     await expect(page.getByText("Accessibility", { exact: true })).toHaveCount(
       0,
@@ -573,32 +579,26 @@ test.describe("setup", () => {
     for (const [i, cmd] of [
       "plugin:macos-permissions|request_microphone_permission",
       "request_system_audio_permission",
-      "request_screen_permission",
     ].entries()) {
       await page.getByRole("button", { name: "Allow" }).first().click();
       await expect.poll(() => calls(page)).toContain(cmd);
       // System sound says "Asked": macOS can't tell whether it was allowed.
-      if (i < 2)
-        await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(i + 1, {
-          timeout: 5000,
-        });
+      await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(i + 1, {
+        timeout: 5000,
+      });
     }
-    // macOS reopens Sokki after Screen: the flow must come back here.
+    expect(await calls(page)).not.toContain("request_screen_permission");
     const saved = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("sokki.onboarding") ?? "null"),
     );
-    expect(saved.step).toBe("permissions");
-    expect(saved.relaunchPending).toBe(true);
-    // Not yet: "Welcome back" belongs to the start after the relaunch.
-    await expect(page.getByText("Welcome back.", { exact: false })).toHaveCount(
-      0,
-    );
-    await page.reload();
-    await expect(
-      page.getByText("Welcome back.", { exact: false }),
-    ).toBeVisible();
-    expect(saved.uses).toEqual({ dictation: false, meetings: true });
-    await shot(page, "setup-2-meetings-screen-waiting");
+    expect(saved.uses).toEqual({
+      dictation: false,
+      meetings: true,
+      autocorrect: false,
+      workflows: true,
+    });
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+    await shot(page, "setup-2-meetings-allowed");
   });
 
   test("after macOS reopens Sokki, setup is back on Permissions, all allowed", async ({
@@ -610,35 +610,36 @@ test.describe("setup", () => {
       setup: {
         saved: {
           step: "permissions",
-          uses: { dictation: false, meetings: true },
+          uses: {
+            dictation: false,
+            meetings: true,
+            autocorrect: false,
+            workflows: false,
+          },
           systemSoundAsked: true,
           welcomeBack: true,
         },
       },
-      perms: { mic: true, acc: false, scr: true },
+      perms: { mic: true, acc: false, scr: false },
     });
     await expect(
-      page.getByRole("heading", { name: "Three permissions, then you're set" }),
+      page.getByRole("heading", { name: "Two permissions, then you're set" }),
     ).toBeVisible();
-    await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(3);
+    await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
     await shot(page, "setup-2-welcome-back");
   });
 
-  test("with Dictation, Your data leads to the practice with your shortcut", async ({
+  test("with Dictation, setup ends with the practice and your shortcut", async ({
     page,
   }) => {
     await open(page, {
       lang: "en",
       theme: "dark",
       setup: {
-        saved: { step: "voice", uses: { dictation: true, meetings: true } },
+        saved: { step: "try", uses: { dictation: true, meetings: true } },
       },
     });
-    await expect(
-      page.getByRole("heading", { name: "Your data" }),
-    ).toBeVisible();
-    await page.getByRole("button", { name: "Continue" }).click();
     await expect(
       page.getByRole("heading", { name: "Give it a try!" }),
     ).toBeVisible();
@@ -651,21 +652,6 @@ test.describe("setup", () => {
     await shot(page, "setup-6-all-set");
     await page.getByRole("button", { name: "Done" }).click();
     await expect.poll(() => calls(page)).toContain("complete_onboarding");
-  });
-
-  test("Meetings only ends at Your data", async ({ page }) => {
-    await open(page, {
-      lang: "en",
-      theme: "dark",
-      setup: {
-        saved: { step: "voice", uses: { dictation: false, meetings: true } },
-      },
-    });
-    await page.getByRole("button", { name: "Continue" }).click();
-    await expect.poll(() => calls(page)).toContain("complete_onboarding");
-    await expect(
-      page.getByRole("heading", { name: "Give it a try!" }),
-    ).toHaveCount(0);
   });
 });
 

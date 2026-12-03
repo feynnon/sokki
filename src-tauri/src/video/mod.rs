@@ -188,9 +188,17 @@ pub fn request_screen() -> bool {
     test_file().is_some() || bridge::request_screen()
 }
 
+/// A meeting was asked to record the screen without Screen Recording
+/// allowed; it recorded without it. Once it ends, the bar offers "Allow now"
+/// (`commands::video::screen_offer`).
+pub static SCREEN_SKIPPED: std::sync::atomic::AtomicBool =
+    std::sync::atomic::AtomicBool::new(false);
+
 /// Starts a meeting with its screen. Returns the meeting id. Without Screen
-/// Recording yet, macOS is asked (it takes effect after Sokki reopens) and
-/// the error is "screen_not_allowed"; nothing is recorded then.
+/// Recording yet the error is "screen_not_allowed" and nothing is asked:
+/// allowing it makes macOS quit and reopen Sokki, which would end the
+/// meeting (Robin, 3.12.2026, canvas "Bildschirm 4"). Callers record the
+/// meeting without the screen; the bar offers to allow it afterwards.
 pub fn start(app: &AppHandle, source_app: Option<String>) -> Result<String, String> {
     let manager = app.state::<Arc<VideoManager>>();
     if manager.is_recording() {
@@ -198,10 +206,8 @@ pub fn start(app: &AppHandle, source_app: Option<String>) -> Result<String, Stri
     }
     let test = test_capture();
     if !test && !screen_allowed() {
-        // The test app never shows macOS's prompt.
-        if crate::test_mic::active() || !bridge::request_screen() {
-            return Err("screen_not_allowed".into());
-        }
+        SCREEN_SKIPPED.store(true, std::sync::atomic::Ordering::Relaxed);
+        return Err("screen_not_allowed".into());
     }
 
     let now = chrono::Local::now();

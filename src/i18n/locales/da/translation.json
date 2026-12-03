@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Optimeret til taiwansk mandarin. Understøtter kodeskift."
-      }
+      },
+      "title": "Dine modeller",
+      "subtitle": "Den ene skriver ned, hvad der bliver sagt. Den anden skriver mødenotaterne bagefter.",
+      "speech": "Tale → tekst",
+      "notes": "Mødenotater",
+      "recommended": "Anbefalet",
+      "onMac": "På denne Mac · {{size}}",
+      "change": "Skift",
+      "gemmaLine": "På denne Mac. Intet forlader den.",
+      "memory": "Kræver ca. {{needs}}. Din Mac har {{has}}.",
+      "cliLine": "Dit {{account}}-abonnement, ingen download. Cirka dobbelt så hurtigt.",
+      "found": "Fundet",
+      "consent": "Dine transskriptioner går til {{vendor}}, under din {{account}}-konto. Om {{vendor}} gemmer dem, bestemmer du dér. Optagelser bliver på denne Mac; svigter {{account}}, skriver Gemma notaterne.",
+      "noCliName": "Claude Code eller Codex",
+      "noCliLine": "Ikke fundet. Med dit Claude- eller ChatGPT-abonnement skriver de notaterne, uden download.",
+      "searchAgain": "Søg igen",
+      "later": "Opsæt notater senere"
     },
     "errors": {
       "selectModel": "Kunne ikke vælge model"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Hjælpemidler",
         "why": "Så din genvej virker i alle apps, og Sokki kan skrive teksten dér, hvor din markør er.",
-        "stale": "macOS har stadig en ældre Sokki på listen. Vælg Sokki i Systemindstillinger, fjern den med –, tilføj Sokki igen med +, og kom så tilbage hertil."
+        "stale": "macOS har stadig en ældre Sokki på listen. Vælg Sokki i Systemindstillinger, fjern den med –, tilføj Sokki igen med +, og kom så tilbage hertil.",
+        "whyTypos": "Så Sokki kan rette tastefejl, mens du skriver, i enhver app."
       },
       "errors": {
         "checkFailed": "Kunne ikke tjekke tilladelser. Prøv igen.",
@@ -118,7 +135,9 @@
         "inBrowser": "Gør det færdigt i din browser. Google siger måske, at Sokki ikke er bekræftet endnu.",
         "without": "Fortsæt uden",
         "noticeSend": "Sokki beder Google om lov til at sende e-mail på dine vegne og se din adresse. Sokki kan ikke læse din post. Noterne går fra denne Mac direkte til Gmail."
-      }
+      },
+      "forTypos": "Til at rette tastefejl.",
+      "hintAccessibility": "Tillad hjælpemidler for at fortsætte"
     },
     "shell": {
       "back": "Tilbage",
@@ -254,36 +273,17 @@
       "title": "Hvad vil du bruge Sokki til?",
       "dictation": "Diktering",
       "meetings": "Møder",
-      "asksFor": "Beder om",
-      "later": "Det, du springer over, spørger vi om, første gang du bruger det.",
-      "pickOne": "Vælg mindst ét for at fortsætte"
-    },
-    "summary": {
-      "title": "Noter til dine møder",
-      "subtitle": "Efter hvert møde skriver en sprogmodel resumé, beslutninger og opgaver.",
-      "local": "Kører på denne Mac. Dine møder forlader den aldrig.",
-      "memoryLabel": "Hukommelse",
-      "memory": "Kræver ca. {{needs}}. Din Mac har {{has}}.",
-      "memoryUnknown": "Kræver ca. {{needs}}.",
-      "noBuiltin": "Denne Mac kan ikke køre den indbyggede model.",
-      "notesLabel": "Noter",
-      "notesWhen": "Ca. 3 minutter efter, du har lagt på",
-      "downloading": "{{percent}} % · {{done}} af {{total}}",
-      "background": "Downloader i baggrunden",
-      "ready": "På denne Mac",
-      "othersSmall": "Med {{has}} er der for lidt tilbage til macOS og dine apps. Disse virker i stedet:",
-      "othersNone": "Disse virker i stedet:",
-      "ollama": "Ollama",
-      "ollamaLine": "En mindre model efter eget valg, på denne Mac",
-      "ownKey": "Din egen nøgle",
-      "ownKeyLine": "Claude eller GPT. Transskriptionen sendes til den udbyder.",
-      "where": "Vælg en senere under Modeller → Sprogmodel.",
-      "notNow": "Ikke nu",
-      "downloadAnyway": "Download alligevel",
-      "retry": "Prøv igen",
-      "cliFound": "Fundet på denne Mac",
-      "cliLine": "Dit {{account}}-abonnement. Cirka dobbelt så hurtigt; transskriptionen går til {{vendor}}.",
-      "noDownload": "Ingen download"
+      "pickOne": "Vælg mindst ét for at fortsætte",
+      "local": "Alt kan køre lokalt på din Mac, hvis du vil.",
+      "dictationLine": "Tal i stedet for at skrive, i enhver app",
+      "meetingsLine": "Transskription, resumé, talere",
+      "autocorrect": "Ret tastefejl",
+      "autocorrectLine": "I Chrome, Slack, Gmail og flere",
+      "workflows": "Workflows efter møder",
+      "workflowsLine": "Klarer opgaverne fra mødet for dig",
+      "afterEachMeeting": "Starter efter hvert møde",
+      "usesPlan": "Bruger dit {{account}}-abonnement",
+      "usesPlanAny": "Bruger dit Claude- eller ChatGPT-abonnement"
     },
     "calendar": {
       "title": "Aldrig mere et møde uden noter",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Prøv det",
           "done": "Klar",
-          "voice": "Dine data",
-          "calendar": "Kalender"
+          "calendar": "Kalender",
+          "purpose": "Hvad til"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Møde",
     "startWithScreen": "Møde med skærm",
     "screenVideo": "Skærmvideo",
-    "screenNotAllowed": "Tillad Skærmoptagelse for Sokki i Systemindstillinger, og åbn så Sokki igen.",
     "prompt": {
       "autoTitle": "Optager af sig selv",
       "autoSwitch": "Autostart",
@@ -1526,7 +1525,9 @@
       "inDictionary": "i ordforrådet",
       "undo": "Fortryd",
       "failed": "Ordet kunne ikke rettes"
-    }
+    },
+    "screenOffer": "Dette møde kørte uden skærmen. Med næste gang? macOS genåbner Sokki én gang for det.",
+    "screenAllowNow": "Tillad nu"
   },
   "sokki": {
     "nav": {

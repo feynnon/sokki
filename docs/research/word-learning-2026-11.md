@@ -43,6 +43,20 @@ Task: run word learning in report mode (`scripts/learn-review.sh`, Gemma 4 E4B, 
 - All 4 wrong "add" words were typos of a known word: one of a word already in Robin's glossary (1 letter apart), three of a German word macOS knows (one letter wrong, a missing umlaut, a wrong plural ending).
 - A check against macOS spelling guesses (`NSSpellChecker.guesses`, de and en, Damerau distance): "1 edit from a word macOS knows" catches those three, but also 3 right words (two product names and a surname, each 1 edit from an ordinary word). So that test alone drops good names. "At most 1 edit from a word already in the word list, and not that word" catches the glossary typo and nothing else.
 
+## Third check (3 Dec), rated with the typing-truth set
+
+Task: word learning in report mode (`scripts/learn-review.sh`, Gemma 4 E4B, 0.2.107) over
+Robin's journal (2,054 typed entries, 24 Nov – 3 Dec, 218 s). Rated with Claude's truth of the
+same paragraphs (`typing-truth-2026-12.md`), which agrees with Robin's own ratings on 15 of the
+17 words he rated on 26 Nov.
+
+- 64 unknown words. The model said "add" to 49 (10 now, 39 later): 38 right, 11 wrong (78 %).
+  It said "no" to 15: 13 right.
+- Of the 11 wrong: 3 were Shift held too long (UNterschrift, INteressenprofil, NUtzern; never
+  learned since the 3 Dec rules), 7 typos of a known word (a letter missing or extra, a missing
+  umlaut, a wrong vowel), 1 two words run together.
+- With the 3 Dec rules the run asks about 59 words and learns 9 now, not 10 (UNterschrift gone).
+
 ## How others do it (research agent, 24 Nov)
 
 - Wispr Flow learns from edits in the field after a paste (vocabulary only; a deleted word never comes back), reads context through Accessibility, skips password fields, banking and URL bars.
@@ -65,5 +79,4 @@ Sources: docs.wisprflow.ai/articles/4052411709, docs.wisprflow.ai/articles/46782
 
 ## Open
 
-- A third check after a week of writing, when more words are typed in 2+ messages.
 - Parakeet word list through CTC word spotting (proposed follow-up).

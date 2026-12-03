@@ -1222,8 +1222,9 @@ async meetingCalendarAccess(ask: boolean) : Promise<Result<string, string>> {
 }
 },
 /**
- * Starts a meeting with its screen. Returns the meeting id. The error
- * "screen_not_allowed" means macOS was just asked for Screen Recording.
+ * Starts a meeting with its screen. Returns the meeting id. If the screen
+ * can't be recorded (not allowed yet, or any other failure), the meeting
+ * records without it: a meeting is never lost.
  * Stops with the meeting (the recording pill or `stop_meeting_recording`).
  */
 async startMeetingWithScreen() : Promise<Result<string, string>> {
@@ -1239,6 +1240,20 @@ async startMeetingWithScreen() : Promise<Result<string, string>> {
  */
 async screenPermission() : Promise<boolean> {
     return await TAURI_INVOKE("screen_permission");
+},
+/**
+ * A meeting just recorded without its screen because Screen Recording
+ * isn't allowed: the idle bar offers "Allow now". False once allowed or
+ * dismissed.
+ */
+async screenOffer() : Promise<boolean> {
+    return await TAURI_INVOKE("screen_offer");
+},
+/**
+ * The bar's offer is closed (X, or "Allow now" was pressed).
+ */
+async screenOfferDismiss() : Promise<void> {
+    await TAURI_INVOKE("screen_offer_dismiss");
 },
 /**
  * Asks macOS for Screen Recording (its own prompt, or System Settings when

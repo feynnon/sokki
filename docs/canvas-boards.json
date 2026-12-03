@@ -284,7 +284,8 @@
     },
     "Setup-Purpose.dc.html": {
       "title": "1 Wofür nutzt du Sokki?",
-      "shots": ["main-window/setup-1-purpose-light-mac.png"]
+      "intro": "Vier Kacheln, alle vorgewählt; je eine Zeile und darunter, was sie braucht. Abgewählt heißt aus. Workflows hängen an Meetings.",
+      "shots": ["setup/purpose-de.png"]
     },
     "Setup-Permissions.dc.html": {
       "title": "2 Erlaubnisse (Diktat)",
@@ -295,16 +296,22 @@
       "shots": ["meeting-setup/setup-permissions-gmail-de.png"]
     },
     "Setup-WelcomeBack.dc.html": {
-      "title": "2 Welcome back",
-      "shots": ["main-window/setup-2-welcome-back.png"]
+      "title": "2 Willkommen zurück",
+      "intro": "Der Hinweis steht oben neben den Fortschrittsstrichen, nicht über dem Titel.",
+      "shots": ["setup/welcome-back-de.png"]
     },
-    "Setup-Summary-16.dc.html": {
-      "title": "3b Notizen (16 GB Mac)",
-      "shots": ["meeting-setup/setup-summary-16gb.png"]
+    "Setup-Models.dc.html": {
+      "title": "3 Deine Modelle",
+      "intro": "Sprachmodell und Meeting-Notizen auf einem Bildschirm (nur mit Meetings). Gemma bleibt vorgewählt, ein angemeldetes Claude Code oder Codex steht gleichwertig daneben; wer es wählt, liest, wohin die Transkripte gehen. Ohne CLI: gestrichelte Kachel mit „Erneut suchen“.",
+      "shots": [
+        "setup/models-cli.png",
+        "setup/models-cli-picked.png",
+        "setup/models-nocli.png"
+      ]
     },
-    "Setup-Summary-8.dc.html": {
-      "title": "3b Notizen (8 GB Mac)",
-      "shots": ["meeting-setup/setup-summary-8gb.png"]
+    "Setup-Models-8GB.dc.html": {
+      "title": "3 Deine Modelle (8-GB-Mac)",
+      "shots": ["setup/models-8gb.png"]
     },
     "Setup-TryIt.dc.html": {
       "title": "5 Give it a try",
@@ -314,6 +321,11 @@
       "volatile": "the drawn demo animates; scripts/ui-check.sh flags it only above 5 %",
       "title": "6 You're all set",
       "shots": ["main-window/setup-6-all-set.png"]
+    },
+    "Meeting-Bildschirm-Erlauben.dc.html": {
+      "title": "Nach einem Meeting ohne Bildschirm",
+      "intro": "„Meeting mit Bildschirm“ ohne Erlaubnis nimmt sofort ohne Bildschirm auf; erst danach bietet die Leiste „Jetzt erlauben“ an, weil macOS Sokki dafür neu startet.",
+      "shots": ["main-window/c1-screen-offer.png"]
     },
     "F5-Titel.dc.html": {
       "title": "Titel gleich nach dem Stopp",
@@ -336,10 +348,6 @@
       "crop": [0, 0, 160, 80],
       "shots": ["pill-open-meeting/pill-hover.png"]
     },
-    "Setup-YourData.dc.html": {
-      "title": "4 Your data",
-      "shots": ["canvas/Setup-YourData.png"]
-    },
     "S-Sprachmodell.dc.html": {
       "title": "Modelle › Sprachmodell",
       "shots": ["canvas/S-Sprachmodell.png"]
@@ -353,14 +361,6 @@
         "cli-llm/a-gewaehlt.png",
         "cli-llm/a-abgemeldet.png",
         "cli-llm/a-limit.png"
-      ]
-    },
-    "KI-Abo-Einrichtung.dc.html": {
-      "title": "Einrichtung: Claude Code neben Gemma",
-      "intro": "Ist ein angemeldetes Claude Code (oder Codex) da, bietet „Notizen für deine Meetings“ es neben Gemma an. Gemma bleibt vorgewählt; wer Claude wählt, liest dort, wohin die Transkripte gehen, und spart den Download.",
-      "shots": [
-        "meeting-setup/setup-summary-cli.png",
-        "meeting-setup/setup-summary-cli-picked.png"
       ]
     },
     "Wort-korrigieren.dc.html": {

@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Tayvan Mandarin Çincesi için optimize edilmiş. Dil değiştirme desteği."
-      }
+      },
+      "title": "Modellerin",
+      "subtitle": "Biri söyleneni yazar. Diğeri sonra toplantı notlarını yazar.",
+      "speech": "Konuşma → metin",
+      "notes": "Toplantı notları",
+      "recommended": "Önerilen",
+      "onMac": "Bu Mac'te · {{size}}",
+      "change": "Değiştir",
+      "gemmaLine": "Bu Mac'te. Hiçbir şey dışarı çıkmaz.",
+      "memory": "Yaklaşık {{needs}} gerekir. Mac'inde {{has}} var.",
+      "cliLine": "{{account}} aboneliğin, indirme yok. Yaklaşık iki kat hızlı.",
+      "found": "Bulundu",
+      "consent": "Dökümlerin, {{account}} hesabınla {{vendor}}'a gider. {{vendor}}'ın saklayıp saklamaması oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır; {{account}} başarısız olursa notları Gemma yazar.",
+      "noCliName": "Claude Code veya Codex",
+      "noCliLine": "Bulunamadı. Claude veya ChatGPT aboneliğinle notları yazarlar, indirme yok.",
+      "searchAgain": "Tekrar ara",
+      "later": "Notları sonra ayarla"
     },
     "errors": {
       "selectModel": "Model seçilemedi"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Erişilebilirlik",
         "why": "Kısayolunuz her uygulamada çalışsın ve Sokki metni imlecinizin bulunduğu yere yazabilsin diye.",
-        "stale": "macOS listesinde hâlâ eski bir Sokki var. Sistem Ayarları'nda Sokki'yi seçin, – ile kaldırın, + ile Sokki'yi yeniden ekleyin, sonra buraya dönün."
+        "stale": "macOS listesinde hâlâ eski bir Sokki var. Sistem Ayarları'nda Sokki'yi seçin, – ile kaldırın, + ile Sokki'yi yeniden ekleyin, sonra buraya dönün.",
+        "whyTypos": "Sokki, yazarken hataları her uygulamada düzeltebilsin diye."
       },
       "errors": {
         "checkFailed": "İzinler kontrol edilemedi. Lütfen tekrar deneyin.",
@@ -118,7 +135,9 @@
         "inBrowser": "Tarayıcınızda tamamlayın. Google, Sokki'nin henüz doğrulanmadığını söyleyebilir.",
         "without": "Bağlamadan devam et",
         "noticeSend": "Sokki, Google'dan sizin adınıza e-posta göndermek ve adresinizi görmek için izin ister. Sokki postalarınızı okuyamaz. Notlar bu Mac'ten doğrudan Gmail'e gider."
-      }
+      },
+      "forTypos": "Yazım hatalarını düzeltmek için.",
+      "hintAccessibility": "Devam etmek için erişilebilirliğe izin verin"
     },
     "shell": {
       "back": "Geri",
@@ -254,36 +273,17 @@
       "title": "Sokki'yi ne için kullanacaksınız?",
       "dictation": "Dikte",
       "meetings": "Toplantılar",
-      "asksFor": "İstenenler",
-      "later": "Atladığınız her şey ilk kullandığınızda sorulur.",
-      "pickOne": "Devam etmek için en az birini seçin"
-    },
-    "summary": {
-      "title": "Toplantılarınız için notlar",
-      "subtitle": "Her toplantıdan sonra bir dil modeli özeti, kararları ve görevleri yazar.",
-      "local": "Bu Mac'te çalışır. Toplantılarınız buradan hiç çıkmaz.",
-      "memoryLabel": "Bellek",
-      "memory": "Yaklaşık {{needs}} gerekir. Mac'inizde {{has}} var.",
-      "memoryUnknown": "Yaklaşık {{needs}} gerekir.",
-      "noBuiltin": "Bu Mac yerleşik modeli çalıştıramaz.",
-      "notesLabel": "Notlar",
-      "notesWhen": "Görüşmeyi kapattıktan yaklaşık 3 dakika sonra",
-      "downloading": "%{{percent}} · {{done}} / {{total}}",
-      "background": "Arka planda indirilir",
-      "ready": "Bu Mac'te",
-      "othersSmall": "{{has}} ile macOS ve uygulamalarınıza çok az yer kalır. Bunun yerine şunlar çalışır:",
-      "othersNone": "Bunun yerine şunlar çalışır:",
-      "ollama": "Ollama",
-      "ollamaLine": "Seçtiğiniz daha küçük bir model, bu Mac'te",
-      "ownKey": "Kendi anahtarınız",
-      "ownKeyLine": "Claude veya GPT. Transkript o sağlayıcıya gider.",
-      "where": "Daha sonra Modeller → Dil modeli bölümünden seçin.",
-      "notNow": "Şimdi değil",
-      "downloadAnyway": "Yine de indir",
-      "retry": "Tekrar dene",
-      "cliFound": "Bu Mac'te bulundu",
-      "cliLine": "{{account}} aboneliğin. Yaklaşık iki kat hızlı; döküm {{vendor}}'a gider.",
-      "noDownload": "İndirme yok"
+      "pickOne": "Devam etmek için en az birini seçin",
+      "local": "İstersen her şey Mac'inde yerel çalışır.",
+      "dictationLine": "Yazmak yerine konuş, her uygulamada",
+      "meetingsLine": "Döküm, özet, konuşmacılar",
+      "autocorrect": "Yazım hatalarını düzelt",
+      "autocorrectLine": "Chrome, Slack, Gmail ve daha fazlasında",
+      "workflows": "Toplantı sonrası iş akışları",
+      "workflowsLine": "Toplantıdaki görevleri senin için yapar",
+      "afterEachMeeting": "Her toplantıdan sonra başlar",
+      "usesPlan": "{{account}} aboneliğini kullanır",
+      "usesPlanAny": "Claude veya ChatGPT aboneliğini kullanır"
     },
     "calendar": {
       "title": "Artık notsuz toplantı yok",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Deneyin",
           "done": "Hazır",
-          "voice": "Verileriniz",
-          "calendar": "Takvim"
+          "calendar": "Takvim",
+          "purpose": "Ne için"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Toplantı",
     "startWithScreen": "Ekranlı toplantı",
     "screenVideo": "Ekran videosu",
-    "screenNotAllowed": "Sistem Ayarları'nda Sokki için Ekran Kaydı'na izin verin, sonra Sokki'yi yeniden açın.",
     "prompt": {
       "autoTitle": "Kendiliğinden kaydediyor",
       "autoSwitch": "Otomatik başlat",
@@ -1526,7 +1525,9 @@
       "inDictionary": "sözlükte",
       "undo": "Geri al",
       "failed": "Kelime düzeltilemedi"
-    }
+    },
+    "screenOffer": "Bu toplantı ekransız geçti. Gelecek sefere eklensin mi? macOS bunun için Sokki'yi bir kez yeniden açar.",
+    "screenAllowNow": "Şimdi izin ver"
   },
   "sokki": {
     "nav": {

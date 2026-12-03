@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Tối ưu hóa cho tiếng Quan Thoại Đài Loan. Hỗ trợ chuyển đổi ngôn ngữ."
-      }
+      },
+      "title": "Mô hình của bạn",
+      "subtitle": "Một mô hình ghi lại lời nói. Một mô hình viết ghi chú cuộc họp sau đó.",
+      "speech": "Giọng nói → văn bản",
+      "notes": "Ghi chú cuộc họp",
+      "recommended": "Đề xuất",
+      "onMac": "Trên Mac này · {{size}}",
+      "change": "Đổi",
+      "gemmaLine": "Trên Mac này. Không gì rời khỏi máy.",
+      "memory": "Cần khoảng {{needs}}. Mac của bạn có {{has}}.",
+      "cliLine": "Gói {{account}} của bạn, không cần tải. Nhanh khoảng gấp đôi.",
+      "found": "Đã tìm thấy",
+      "consent": "Bản ghi của bạn được gửi đến {{vendor}}, qua tài khoản {{account}} của bạn. {{vendor}} có giữ lại hay không tùy cài đặt của bạn ở đó. Bản thu âm vẫn ở trên Mac này; nếu {{account}} lỗi, Gemma sẽ viết ghi chú.",
+      "noCliName": "Claude Code hoặc Codex",
+      "noCliLine": "Không tìm thấy. Với gói Claude hoặc ChatGPT của bạn, chúng viết ghi chú, không cần tải.",
+      "searchAgain": "Tìm lại",
+      "later": "Thiết lập ghi chú sau"
     },
     "errors": {
       "selectModel": "Không thể chọn mô hình"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Trợ năng",
         "why": "Để phím tắt của bạn hoạt động trong mọi ứng dụng, và Sokki có thể gõ văn bản vào nơi con trỏ của bạn đang đứng.",
-        "stale": "macOS vẫn còn một Sokki cũ trong danh sách. Trong Cài đặt hệ thống, chọn Sokki, xóa bằng –, thêm lại Sokki bằng +, rồi quay lại đây."
+        "stale": "macOS vẫn còn một Sokki cũ trong danh sách. Trong Cài đặt hệ thống, chọn Sokki, xóa bằng –, thêm lại Sokki bằng +, rồi quay lại đây.",
+        "whyTypos": "Để Sokki sửa lỗi gõ khi bạn gõ, trong mọi ứng dụng."
       },
       "errors": {
         "checkFailed": "Không thể kiểm tra quyền. Vui lòng thử lại.",
@@ -118,7 +135,9 @@
         "inBrowser": "Hoàn tất trong trình duyệt. Google có thể báo Sokki chưa được xác minh.",
         "without": "Tiếp tục mà không kết nối",
         "noticeSend": "Sokki xin Google quyền gửi email thay bạn và xem địa chỉ của bạn. Sokki không thể đọc thư của bạn. Ghi chú đi thẳng từ Mac này đến Gmail."
-      }
+      },
+      "forTypos": "Để sửa lỗi gõ.",
+      "hintAccessibility": "Hãy cho phép trợ năng để tiếp tục"
     },
     "shell": {
       "back": "Quay lại",
@@ -254,36 +273,17 @@
       "title": "Bạn sẽ dùng Sokki để làm gì?",
       "dictation": "Đọc chính tả",
       "meetings": "Cuộc họp",
-      "asksFor": "Cần quyền",
-      "later": "Mục nào bạn bỏ qua sẽ được hỏi khi bạn dùng lần đầu.",
-      "pickOne": "Chọn ít nhất một mục để tiếp tục"
-    },
-    "summary": {
-      "title": "Ghi chú cho cuộc họp",
-      "subtitle": "Sau mỗi cuộc họp, một mô hình ngôn ngữ viết bản tóm tắt, quyết định và việc cần làm.",
-      "local": "Chạy trên Mac này. Cuộc họp của bạn không bao giờ rời khỏi máy.",
-      "memoryLabel": "Bộ nhớ",
-      "memory": "Cần khoảng {{needs}}. Mac của bạn có {{has}}.",
-      "memoryUnknown": "Cần khoảng {{needs}}.",
-      "noBuiltin": "Mac này không chạy được mô hình tích hợp.",
-      "notesLabel": "Ghi chú",
-      "notesWhen": "Khoảng 3 phút sau khi bạn gác máy",
-      "downloading": "{{percent}}% · {{done}} / {{total}}",
-      "background": "Tải xuống trong nền",
-      "ready": "Trên Mac này",
-      "othersSmall": "Với {{has}}, macOS và các ứng dụng của bạn sẽ còn quá ít bộ nhớ. Bạn có thể dùng:",
-      "othersNone": "Bạn có thể dùng:",
-      "ollama": "Ollama",
-      "ollamaLine": "Một mô hình nhỏ hơn tùy bạn chọn, trên Mac này",
-      "ownKey": "Khóa của riêng bạn",
-      "ownKeyLine": "Claude hoặc GPT. Bản ghi được gửi đến nhà cung cấp đó.",
-      "where": "Chọn sau trong Mô hình → Mô hình ngôn ngữ.",
-      "notNow": "Để sau",
-      "downloadAnyway": "Vẫn tải xuống",
-      "retry": "Thử lại",
-      "cliFound": "Tìm thấy trên máy Mac này",
-      "cliLine": "Gói {{account}} của bạn. Nhanh khoảng gấp đôi; bản ghi được gửi đến {{vendor}}.",
-      "noDownload": "Không cần tải"
+      "pickOne": "Chọn ít nhất một mục để tiếp tục",
+      "local": "Nếu muốn, mọi thứ chạy cục bộ trên Mac của bạn.",
+      "dictationLine": "Nói thay vì gõ, trong mọi ứng dụng",
+      "meetingsLine": "Bản ghi, tóm tắt, người nói",
+      "autocorrect": "Sửa lỗi gõ",
+      "autocorrectLine": "Trong Chrome, Slack, Gmail và hơn nữa",
+      "workflows": "Quy trình sau cuộc họp",
+      "workflowsLine": "Làm các việc từ cuộc họp cho bạn",
+      "afterEachMeeting": "Chạy sau mỗi cuộc họp",
+      "usesPlan": "Dùng gói {{account}} của bạn",
+      "usesPlanAny": "Dùng gói Claude hoặc ChatGPT của bạn"
     },
     "calendar": {
       "title": "Không còn cuộc họp nào thiếu ghi chú",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Thử xem",
           "done": "Hoàn tất",
-          "voice": "Dữ liệu của bạn",
-          "calendar": "Lịch"
+          "calendar": "Lịch",
+          "purpose": "Dùng để làm gì"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Cuộc họp",
     "startWithScreen": "Cuộc họp kèm màn hình",
     "screenVideo": "Video màn hình",
-    "screenNotAllowed": "Cho phép Sokki Ghi màn hình trong Cài đặt hệ thống, rồi mở lại Sokki.",
     "prompt": {
       "autoTitle": "Đang tự ghi",
       "autoSwitch": "Tự bắt đầu",
@@ -1526,7 +1525,9 @@
       "inDictionary": "trong từ vựng",
       "undo": "Hoàn tác",
       "failed": "Không sửa được từ"
-    }
+    },
+    "screenOffer": "Cuộc họp này diễn ra không có màn hình. Lần sau thêm vào? macOS sẽ mở lại Sokki một lần cho việc đó.",
+    "screenAllowNow": "Cho phép ngay"
   },
   "sokki": {
     "nav": {

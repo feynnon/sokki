@@ -1,0 +1,105 @@
+# What the maintainer's typos are, and which general rules catch them (3 Dec 2026)
+
+**Task.** Robin, 3 Dec 2026: look at all his spelling slips and find general rules (and
+generalisations of them) that catch them, not only the ones he suggested. Build a data set of
+what he typed raw, what autocorrect made of it, and what it should say (written by a language
+model), make it available to future agents, and look at it weekly. Then think about getting such
+data from users with their consent.
+
+## The data set: typing-truth (private)
+
+`$SOKKI_EVALS/typing-truth/` (README there; index `docs/evals.md`). Built by
+`scripts/typing-truth/build.py` (raw: autocorrect's logged fixes taken back; corrected: as sent),
+truth by `truth.py` (Claude Opus via `claude -p`, prompt `truth_prompt.md`: slips only, style and
+colloquial forms kept), compared by `analyse.py`, candidate rules tried by `rules_probe.py`.
+
+| Source | Paragraphs | Words typed key by key |
+|---|---|---|
+| Mac journal 26 Nov – 3 Dec (typed spans) | 2,846 | 41,333 |
+| `maintainer-typing` texts, 19 Nov (before Mac autocorrect) | 1,187 | 46,645 |
+| Phone journal 21–26 Nov | 181 | 2,504 |
+| **All** | **4,214** | **90,482** |
+
+Truth run: 119 + 4 calls, 0 failed, ~70 min with 6 calls at a time. Limits: the fix log starts
+30 Nov, so a typo autocorrect fixed before that is invisible (raw = corrected); truth is a model's
+reading, and it is unsure about capitals of English nouns in German sentences (below).
+
+**Truth as a rater.** On the 17 words Robin rated by hand on 26 Nov, the truth agrees with him on
+15 (88 %). The third word-learning check is rated with it (`word-learning-2026-11.md`).
+
+**A bug found on the way (KNOWN_ISSUES M11, fixed):** the journal took the first letter of 178 of
+2,145 messages for prefill, so their first word never counted as typed.
+
+## 2,370 slips by kind
+
+"App": what reached the field on the Mac (journal, 30 Nov on). "Model": the Mac model with the
+3 Dec rules run over the raw paragraph, as if every word were typed in its sentence.
+
+| Kind | Slips | Share | App fixed | Model fixes |
+|---|---|---|---|---|
+| Noun or name typed lower case | 1,090 | 46 % | 141 of 400 | 757 |
+| Two letters swapped | 431 | 18 % | 83 of 222 | 320 |
+| A letter missing | 273 | 12 % | 32 of 162 | 109 |
+| A space: a letter slipped across it, missing, extra | 187 | 8 % | 0 of 72 | 34 |
+| A letter extra | 133 | 6 % | 9 of 68 | 55 |
+| Shift or Caps Lock at the wrong time (UNterlagen, lEute) | 93 | 4 % | 0 of 58 | 50 |
+| A wrong letter | 68 | 3 % | 4 of 28 | 16 |
+| Umlaut or ß left out | 50 | 2 % | 10 of 32 | 38 |
+| Several slips, misspelt | 45 | 2 % | 0 of 28 | 1 |
+
+- The model fixes far more than reaches the app: swaps 74 % vs 37 %, missing letters 40 % vs
+  20 %. The gap is KNOWN_ISSUES M10 (a fix not applied when the field's text doesn't match the
+  keys), not the model.
+- The model changed 1,196 words the truth kept: 1,116 only in case (mostly English nouns
+  capitalised in German sentences, where the truth is unsure, and abbreviations Sokki writes out
+  on purpose), 80 in letters. Of the 80: 21 are "irgend" short forms (iwas → was, iwelche →
+  welche), 9 are words the writer uses often (tech words, product names), the rest single cases.
+- Missing letters at the end of a word (55) and slips the model is unsure about stay with the word
+  judge, which learns them as the writer's own pairs.
+
+## Rules tried (`rules_probe.py`, against truth)
+
+| Rule (general form) | Fixed right | Other | Right words changed |
+|---|---|---|---|
+| **A letter slipped across a space** ("wi rhaben", "th emac", "stuf flike"): move one letter across the space when both new words are common (zipf ≥ 4) and much commoner than the typed pair; never for acronyms or own words | 20 | 8 | **0** |
+| **Any odd capital from Shift timing** (Shift held too long, too late, inside): the word with the first letter's case kept, rest lower case, when that is a known word | 41 (held too long), 22 (all shapes, rarer forms) | 2–3 | 1–3 |
+| **Own words**: a form the writer typed 3+ times that no dictionary has and that has no common word (zipf ≥ 4) one slip away is never changed | 818 right words kept | — | 24 typos kept (mostly case: a product or project name in lower case) |
+| **"irgend" short forms** (i + was/wie/wo/welche …) are words | 79 kept right | — | 1 typo kept |
+| A missing space ("wielange"): an unknown word that is two common words | 1 | 4 | **15**: dropped |
+| A space inside a word: two tokens that join to a known word | 0 | 30 | 13: dropped (these are slips across the space, rule 1) |
+
+Own words plus "irgend" forms would have stopped 30 of the model's 80 wrong letter changes.
+
+## Users' data (proposal, not built)
+
+How others do it:
+- **Gboard** keeps typing on the phone and learns there (federated learning). Only model updates
+  leave the phone, with secure aggregation and differential privacy, while charging on Wi-Fi.
+  It is on by default and can be switched off.
+- **SwiftKey** asks first. With consent it sends occasional typing "snippets" to a Microsoft
+  improvement service, not linked to the account.
+- Google has also learned out-of-vocabulary words federated (arXiv 1903.10635).
+
+For Sokki:
+- What a rule search needs is the slip, not the text: (typed, meant) word pairs, the kind of
+  slip, the language, the keyboard layout, and the word before and after.
+- A user's own language model (Claude Code, Codex, a cloud model; the built-in Gemma judges too
+  badly, `llm-word-judge-2026-11.md`) can write the truth on their Mac. Only pairs whose meant
+  word is a dictionary word would leave, so names and private words never do.
+- Consent: a switch, like "Help improve Sokki". Its wording goes to Robin word for word before
+  shipping.
+- A paragraph of context would help rules more, but it is message text: only behind a second,
+  explicit switch, if at all.
+
+Sources: support.google.com/gboard/answer/12373137, arxiv.org/abs/2306.14793,
+arxiv.org/pdf/1903.10635, support.microsoft.com/en-us/topic/d737059d-8810-448e-b376-9af56171a37d.
+
+## Weekly
+
+`scripts/typing-truth/weekly.sh` adds the week's typing, writes its truth and runs the analysis
+and probe. A T3 task ("Autokorrektur: Wochenblick", Mondays 06:30) reads the results, proposes and
+measures at most 3 rules, adds a row here and hands the branch to the release manager.
+
+| Week | Typed words | Slips | Top kind | App fixed (swaps) | Note |
+|---|---|---|---|---|---|
+| to 3 Dec 2026 (all so far) | 90,482 | 2,370 | noun lower case (46 %) | 83 of 222 | first run |

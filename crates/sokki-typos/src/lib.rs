@@ -1177,6 +1177,11 @@ impl Typos {
         !self.lexicon.spellings(w).is_empty() || self.known(w)
     }
 
+    /// How common a word is on the web (zipf; 0 = not in the table), for measurements.
+    pub fn zipf(&self, w: &str) -> f64 {
+        self.table.zipf(&fold(w))
+    }
+
     /// An English word in a German form (tracken, shippen, gemerged, anpingen) that no dictionary
     /// lists: a word, so nothing to judge or learn. Off with `Rules::denglish`.
     pub fn english_word(&self, w: &str) -> bool {

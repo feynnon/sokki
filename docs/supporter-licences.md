@@ -8,7 +8,7 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
 | Tier | Price | Gives |
 |---|---|---|
 | Supporter | €15 | supporter code: Sokki line off, never asked again |
-| Community | €29 | + supporters' space (private repo `feynnon/sokki-supporters`), early builds, one roadmap vote |
+| Community | €29 | + supporters' space (private repo `feynnon/sokki-supporters`), early builds, one roadmap vote; later private skills (Robin 3 Dec 2026, not built yet: page and terms say "soon") |
 | Patron | €59 | + name in the credits |
 
 ## How it works
@@ -36,6 +36,13 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
 Tests: `node --test website-counter/test/*.test.mjs`,
 `cargo test -p sokki-engine supporter`.
 
+Private skills (decided 3 Dec 2026, see `docs/research/skills-2026-12.md`):
+skills are public by default; keeping one private needs the Community tier.
+The app can tell the tier from the code: the Worker signs `"tier"` into it
+(`supporter`, `community`, `patron`); `supporter.rs` ignores it today and has
+to read it once skills ship. Codes bought before then already carry the tier.
+It is a lock on trust (open source: anyone can patch it out locally).
+
 ## Going live (checklist)
 
 Seller: Robin as a sole trader (decided 2 Dec 2026; details private). The
@@ -48,7 +55,10 @@ identity verification, add the payout bank account.
 Then, by an agent, in Robin's logged-in Chrome:
 1. Sandbox first: catalog › product "Sokki supporter licence" (tax category
    standard digital goods), three one-time prices €15 / €29 / €59 (EUR base,
-   Paddle converts other currencies).
+   Paddle converts other currencies). Price descriptions (shown in checkout):
+   Supporter "Sokki line off, never asked again"; Community "+ supporters'
+   space, early builds, roadmap vote; soon: private skills"; Patron "+ your
+   name in the credits".
 2. Developer tools › Authentication: an API key with `transaction.read` only,
    and a client-side token. Save the API key to
    `~/.config/paddle/sandbox.env` (mode 600), never in chat.

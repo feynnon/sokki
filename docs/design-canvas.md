@@ -70,6 +70,7 @@ warnings only); republish the CHANGED boards. After publishing,
 | 30.11 | 0.2.72 (34fc1e49) | 54                      | 11      |
 | 30.11 | 0.2.78 (d2b81d71) | 59                      | 10      |
 | 1.12  | 0.2.84 (2adc6555) | 63                      | 10      |
+| 3.12  | 0.2.109 (9ef52a99) | 64                     | 8       |
 
 On 30.11. six boards left the canvas: "Stille-Mikro" (the same bar is on
 "Stille-Wechseln"), "S-Was-geteilt" and "S-Entwicklermodus-aus/-an" (on the

@@ -6,6 +6,7 @@ These are the measurements behind Sokki's choices of language model, prompt, liv
 
 | File | What it covers |
 |---|---|
+| `setup-shorter-2026-12.md` | First-run setup cut to six screens: four uses on "What for", one Models step with the person's CLI beside Gemma, Screen Recording offered after the first meeting with screen; the dropped canvas versions. |
 | `dictation-formatting-and-cleanup-2026-11.md` | Dictation layout with Qwen3.5 (0.8B–9B), voting, live chunking, forward-pass timing. Then word cleanup with Gemma 4 E4B, the model comparison, latency in MLX and in Sokki's llama-server (plain, n-gram, MTP), and the shipped setup rated blind. |
 | `meeting-summaries-2026-11.md` | Meeting summaries: Qwen3.5 4B and Gemma 4 E4B against Sokki's Qwen3.5 9B. Speed, memory, two blind rating rounds. |
 | `summary-citations-2026-11.md` | Citations in meeting summaries: the model's own cites, a follow-up question and word matching without a model, on 6 real and 5 made-up meetings. Content, reliability (blind LLM judges), latency. |

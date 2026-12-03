@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "台湾華語に最適化。コードスイッチングに対応。"
-      }
+      },
+      "title": "使用するモデル",
+      "subtitle": "1 つは話した内容を書き起こし、もう 1 つは後でミーティングノートを書きます。",
+      "speech": "音声 → テキスト",
+      "notes": "ミーティングノート",
+      "recommended": "おすすめ",
+      "onMac": "この Mac 上 · {{size}}",
+      "change": "変更",
+      "gemmaLine": "この Mac 上。外には出ません。",
+      "memory": "約 {{needs}} 必要です。この Mac は {{has}} です。",
+      "cliLine": "{{account}} のサブスクを利用、ダウンロード不要。約 2 倍速。",
+      "found": "見つかりました",
+      "consent": "文字起こしは、あなたの {{account}} アカウントで {{vendor}} に送られます。{{vendor}} が保存するかどうかは、そちらの設定次第です。録音はこの Mac に残り、{{account}} が失敗した場合は Gemma がノートを書きます。",
+      "noCliName": "Claude Code または Codex",
+      "noCliLine": "見つかりません。Claude か ChatGPT のサブスクで、ダウンロードなしでノートを書きます。",
+      "searchAgain": "再検索",
+      "later": "ノートは後で設定"
     },
     "errors": {
       "selectModel": "モデルの選択に失敗しました"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "アクセシビリティ",
         "why": "どのアプリでもショートカットが使え、Sokki がカーソル位置にテキストを入力できるようにします。",
-        "stale": "macOS のリストに古い Sokki が残っています。システム設定で Sokki を選び、– で削除し、+ で Sokki をもう一度追加してから、ここに戻ってください。"
+        "stale": "macOS のリストに古い Sokki が残っています。システム設定で Sokki を選び、– で削除し、+ で Sokki をもう一度追加してから、ここに戻ってください。",
+        "whyTypos": "入力中のタイプミスを、どのアプリでも Sokki が修正するため。"
       },
       "errors": {
         "checkFailed": "権限の確認に失敗しました。もう一度お試しください。",
@@ -118,7 +135,9 @@
         "inBrowser": "ブラウザで完了してください。Google に「Sokki は未確認」と表示されることがあります。",
         "without": "接続せずに続行",
         "noticeSend": "Sokki は Google に、あなたに代わってメールを送る権限とメールアドレスの確認を求めます。Sokki はメールを読めません。メモはこの Mac から直接 Gmail へ送られます。"
-      }
+      },
+      "forTypos": "タイプミスの修正用。",
+      "hintAccessibility": "続けるにはアクセシビリティを許可してください"
     },
     "shell": {
       "back": "戻る",
@@ -254,36 +273,17 @@
       "title": "Sokki を何に使いますか？",
       "dictation": "音声入力",
       "meetings": "ミーティング",
-      "asksFor": "必要な許可",
-      "later": "スキップしたものは、初めて使うときに確認します。",
-      "pickOne": "1つ以上選んで続行"
-    },
-    "summary": {
-      "title": "ミーティングのメモ",
-      "subtitle": "ミーティングのたびに、言語モデルが要約・決定事項・タスクを書きます。",
-      "local": "この Mac 上で動作。ミーティングが外に出ることはありません。",
-      "memoryLabel": "メモリ",
-      "memory": "約 {{needs}} 必要です。この Mac は {{has}} です。",
-      "memoryUnknown": "約 {{needs}} 必要です。",
-      "noBuiltin": "この Mac では内蔵モデルを実行できません。",
-      "notesLabel": "メモ",
-      "notesWhen": "通話終了から約3分後",
-      "downloading": "{{percent}}% · {{done}} / {{total}}",
-      "background": "バックグラウンドでダウンロード",
-      "ready": "この Mac 上",
-      "othersSmall": "{{has}} では macOS とアプリに残るメモリが少なすぎます。代わりにこちらが使えます：",
-      "othersNone": "代わりにこちらが使えます：",
-      "ollama": "Ollama",
-      "ollamaLine": "好きな小さめのモデルを、この Mac 上で",
-      "ownKey": "自分の API キー",
-      "ownKeyLine": "Claude または GPT。文字起こしはそのプロバイダに送られます。",
-      "where": "あとで「モデル → 言語モデル」で選べます。",
-      "notNow": "今はしない",
-      "downloadAnyway": "それでもダウンロード",
-      "retry": "再試行",
-      "cliFound": "この Mac で見つかりました",
-      "cliLine": "あなたの {{account}} サブスクリプション。約 2 倍速く、文字起こしは {{vendor}} に送られます。",
-      "noDownload": "ダウンロード不要"
+      "pickOne": "1つ以上選んで続行",
+      "local": "ご希望なら、すべて Mac 上で処理できます。",
+      "dictationLine": "入力の代わりに話す。どのアプリでも",
+      "meetingsLine": "文字起こし、要約、話者",
+      "autocorrect": "タイプミスを修正",
+      "autocorrectLine": "Chrome、Slack、Gmail など",
+      "workflows": "ミーティング後のワークフロー",
+      "workflowsLine": "ミーティングのタスクを代行",
+      "afterEachMeeting": "毎回のミーティング後に開始",
+      "usesPlan": "{{account}} のサブスクを利用",
+      "usesPlanAny": "Claude か ChatGPT のサブスクを利用"
     },
     "calendar": {
       "title": "もうメモのない会議はありません",
@@ -847,8 +847,8 @@
           "demo": "デモ",
           "try": "お試し",
           "done": "準備完了",
-          "voice": "あなたのデータ",
-          "calendar": "カレンダー"
+          "calendar": "カレンダー",
+          "purpose": "用途"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "ミーティング",
     "startWithScreen": "画面付きミーティング",
     "screenVideo": "画面の録画",
-    "screenNotAllowed": "システム設定で Sokki の画面収録を許可してから、Sokki を開き直してください。",
     "prompt": {
       "autoTitle": "自動で録音中",
       "autoSwitch": "自動開始",
@@ -1526,7 +1525,9 @@
       "inDictionary": "語彙に追加済み",
       "undo": "元に戻す",
       "failed": "単語を修正できませんでした"
-    }
+    },
+    "screenOffer": "このミーティングは画面なしで行われました。次回は含めますか？そのため macOS が Sokki を一度再起動します。",
+    "screenAllowNow": "今すぐ許可"
   },
   "sokki": {
     "nav": {

@@ -15,7 +15,12 @@ import { Model } from "./screens/Model";
 /** Onboarding screens reused later: a revoked permission, a retired model. */
 
 /** A returning user lost Microphone or Accessibility: just those again. */
-const RETURNING: Uses = { dictation: true, meetings: false };
+const RETURNING: Uses = {
+  dictation: true,
+  meetings: false,
+  autocorrect: false,
+  workflows: false,
+};
 
 export const ReturningPermissions: React.FC<{ onComplete: () => void }> = ({
   onComplete,

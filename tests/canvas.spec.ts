@@ -231,18 +231,6 @@ test("after naming everyone: recognise them from now on?", async ({ page }) => {
   await board(page, "S-Sprecher-merken");
 });
 
-test("setup step Your data", async ({ page }) => {
-  await open(page, {
-    lang: "en",
-    theme: "dark",
-    setup: {
-      saved: { step: "voice", uses: { dictation: true, meetings: true } },
-    },
-  });
-  await expect(page.getByRole("heading", { name: "Your data" })).toBeVisible();
-  await board(page, "Setup-YourData");
-});
-
 test("Modelle › Sprachmodell", async ({ page }) => {
   await open(page, { ...de, section: "models" });
   await page.getByRole("tab", { name: "Sprachmodell" }).click();

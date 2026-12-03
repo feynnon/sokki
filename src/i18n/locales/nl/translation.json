@@ -56,7 +56,23 @@
       "breeze-asr": {
         "name": "Breeze ASR",
         "description": "Geoptimaliseerd voor Taiwanees-Mandarijn. Ondersteunt codewisseling."
-      }
+      },
+      "title": "Je modellen",
+      "subtitle": "Eén schrijft op wat er gezegd wordt. Eén schrijft daarna de meeting-notities.",
+      "speech": "Spraak → tekst",
+      "notes": "Meeting-notities",
+      "recommended": "Aanbevolen",
+      "onMac": "Op deze Mac · {{size}}",
+      "change": "Wijzigen",
+      "gemmaLine": "Op deze Mac. Er verlaat niets.",
+      "memory": "Heeft ongeveer {{needs}} nodig. Je Mac heeft {{has}}.",
+      "cliLine": "Je {{account}}-abonnement, geen download. Ongeveer twee keer zo snel.",
+      "found": "Gevonden",
+      "consent": "Je transcripten gaan naar {{vendor}}, onder je {{account}}-account. Of {{vendor}} ze bewaart, regel je daar. Opnames blijven op deze Mac; valt {{account}} uit, dan schrijft Gemma de notities.",
+      "noCliName": "Claude Code of Codex",
+      "noCliLine": "Niet gevonden. Met je Claude- of ChatGPT-abonnement schrijven ze de notities, zonder download.",
+      "searchAgain": "Opnieuw zoeken",
+      "later": "Notities later instellen"
     },
     "errors": {
       "selectModel": "Model selecteren mislukt"
@@ -69,7 +85,8 @@
       "accessibility": {
         "name": "Toegankelijkheid",
         "why": "Zodat je sneltoets in elke app werkt en Sokki de tekst kan typen waar je cursor staat.",
-        "stale": "macOS heeft nog een oudere Sokki in de lijst. Selecteer Sokki in Systeeminstellingen, verwijder het met –, voeg Sokki opnieuw toe met + en kom dan hier terug."
+        "stale": "macOS heeft nog een oudere Sokki in de lijst. Selecteer Sokki in Systeeminstellingen, verwijder het met –, voeg Sokki opnieuw toe met + en kom dan hier terug.",
+        "whyTypos": "Zodat Sokki typefouten verbetert terwijl je typt, in elke app."
       },
       "errors": {
         "checkFailed": "Machtigingen controleren mislukt. Probeer het opnieuw.",
@@ -118,7 +135,9 @@
         "inBrowser": "Rond af in je browser. Google meldt misschien dat Sokki nog niet geverifieerd is.",
         "without": "Doorgaan zonder",
         "noticeSend": "Sokki vraagt Google om namens jou e-mail te versturen en je adres te zien. Sokki kan je e-mail niet lezen. Notities gaan van deze Mac rechtstreeks naar Gmail."
-      }
+      },
+      "forTypos": "Voor het verbeteren van typefouten.",
+      "hintAccessibility": "Sta toegankelijkheid toe om door te gaan"
     },
     "shell": {
       "back": "Terug",
@@ -254,36 +273,17 @@
       "title": "Waarvoor ga je Sokki gebruiken?",
       "dictation": "Dicteren",
       "meetings": "Meetings",
-      "asksFor": "Vraagt om",
-      "later": "Wat je overslaat, wordt gevraagd zodra je het voor het eerst gebruikt.",
-      "pickOne": "Kies er minstens één om door te gaan"
-    },
-    "summary": {
-      "title": "Notities voor je meetings",
-      "subtitle": "Na elke meeting schrijft een taalmodel de samenvatting, besluiten en taken.",
-      "local": "Draait op deze Mac. Je meetings verlaten hem nooit.",
-      "memoryLabel": "Geheugen",
-      "memory": "Heeft ongeveer {{needs}} nodig. Je Mac heeft {{has}}.",
-      "memoryUnknown": "Heeft ongeveer {{needs}} nodig.",
-      "noBuiltin": "Deze Mac kan het ingebouwde model niet draaien.",
-      "notesLabel": "Notities",
-      "notesWhen": "Ongeveer 3 minuten nadat je ophangt",
-      "downloading": "{{percent}}% · {{done}} van {{total}}",
-      "background": "Downloadt op de achtergrond",
-      "ready": "Op deze Mac",
-      "othersSmall": "Met {{has}} blijft er te weinig over voor macOS en je apps. Dit werkt wel:",
-      "othersNone": "Dit werkt wel:",
-      "ollama": "Ollama",
-      "ollamaLine": "Een kleiner model naar keuze, op deze Mac",
-      "ownKey": "Je eigen sleutel",
-      "ownKeyLine": "Claude of GPT. Het transcript gaat naar die aanbieder.",
-      "where": "Kies er later een via Modellen → Taalmodel.",
-      "notNow": "Niet nu",
-      "downloadAnyway": "Toch downloaden",
-      "retry": "Opnieuw proberen",
-      "cliFound": "Gevonden op deze Mac",
-      "cliLine": "Je {{account}}-abonnement. Ongeveer twee keer zo snel; het transcript gaat naar {{vendor}}.",
-      "noDownload": "Geen download"
+      "pickOne": "Kies er minstens één om door te gaan",
+      "local": "Als je wilt, draait alles lokaal op je Mac.",
+      "dictationLine": "Praat in plaats van typen, in elke app",
+      "meetingsLine": "Transcript, samenvatting, sprekers",
+      "autocorrect": "Typefouten verbeteren",
+      "autocorrectLine": "In Chrome, Slack, Gmail en meer",
+      "workflows": "Workflows na meetings",
+      "workflowsLine": "Doet de taken uit de meeting voor je",
+      "afterEachMeeting": "Start na elke meeting",
+      "usesPlan": "Gebruikt je {{account}}-abonnement",
+      "usesPlanAny": "Gebruikt je Claude- of ChatGPT-abonnement"
     },
     "calendar": {
       "title": "Nooit meer een meeting zonder notities",
@@ -847,8 +847,8 @@
           "demo": "Demo",
           "try": "Proberen",
           "done": "Klaar",
-          "voice": "Je gegevens",
-          "calendar": "Agenda"
+          "calendar": "Agenda",
+          "purpose": "Waarvoor"
         }
       },
       "onboardingRun": {
@@ -1355,7 +1355,6 @@
     "startPlain": "Meeting",
     "startWithScreen": "Meeting met scherm",
     "screenVideo": "Schermvideo",
-    "screenNotAllowed": "Sta Schermopname toe voor Sokki in Systeeminstellingen en open Sokki daarna opnieuw.",
     "prompt": {
       "autoTitle": "Neemt vanzelf op",
       "autoSwitch": "Autostart",
@@ -1526,7 +1525,9 @@
       "inDictionary": "in de woordenlijst",
       "undo": "Ongedaan maken",
       "failed": "Het woord kon niet worden gecorrigeerd"
-    }
+    },
+    "screenOffer": "Deze meeting liep zonder scherm. Volgende keer meenemen? macOS start Sokki daarvoor één keer opnieuw.",
+    "screenAllowNow": "Nu toestaan"
   },
   "sokki": {
     "nav": {

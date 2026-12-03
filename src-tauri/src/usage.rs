@@ -103,13 +103,13 @@ impl Timing {
 }
 
 /// Setup's screens, in order (`STEP_ORDER` in onboardingStore.ts), then
-/// "finished" when setup is completed.
-pub const SETUP_STEPS: [&str; 9] = [
+/// "finished" when setup is completed. "voice" (Your data) left setup on
+/// 3.12.2026: it is only in Settings now. "calendar" isn't counted.
+pub const SETUP_STEPS: [&str; 8] = [
     "welcome",
     "purpose",
     "permissions",
     "model",
-    "voice",
     "demo",
     "try",
     "done",
@@ -254,7 +254,6 @@ fn test_hooks(app: &AppHandle) {
             "purpose",
             "permissions",
             "model",
-            "voice",
             "try",
             "done",
             "finished",

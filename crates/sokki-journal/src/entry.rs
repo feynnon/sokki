@@ -99,17 +99,32 @@ fn runs(flags: &[bool]) -> Vec<[usize; 2]> {
     out
 }
 
+/// At most this many characters found in a field at its first read count as typed when as many
+/// keys were pressed just before: the read came a moment after the first key. On Robin's Mac
+/// (26 Nov – 3 Dec 2026) 178 of 2,145 entries began with their first typed letter as prefill,
+/// so their first word was never seen as typed (KNOWN_ISSUES M11).
+const FIRST_KEYS: usize = 3;
+
 impl<K> Field<K> {
-    fn open(now: u64, o: Observation<K>) -> Self {
+    fn open(now: u64, keys: u64, o: Observation<K>) -> Self {
+        let n = o.text.chars().count();
+        let first_keys = n > 0
+            && n <= FIRST_KEYS
+            && keys as usize >= n
+            && o.text.chars().all(|c| !c.is_whitespace());
         Field {
             key: o.key,
             app: o.app,
             hint: o.hint.chars().take(80).collect(),
             opened: now,
-            prefill: o.text.clone(),
-            typed: vec![false; o.text.chars().count()],
+            prefill: if first_keys {
+                String::new()
+            } else {
+                o.text.clone()
+            },
+            typed: vec![first_keys; n],
             last: o.text,
-            last_change: None,
+            last_change: first_keys.then_some(now),
             dictated: Vec::new(),
             replaceable: o.replaceable,
             credit: 0,
@@ -234,7 +249,7 @@ impl<K: PartialEq> Tracker<K> {
                 }
                 _ => {
                     done.extend(self.leave());
-                    self.current = Some(Field::open(now, o));
+                    self.current = Some(Field::open(now, keys, o));
                 }
             },
         }
@@ -272,6 +287,25 @@ mod tests {
             text: text.into(),
             replaceable: Some(true),
         })
+    }
+
+    #[test]
+    fn the_first_key_before_the_first_read_is_typed() {
+        let mut t = Tracker::new();
+        // the field is read only after its first key: "d" is typed, not prefill
+        assert!(t.observe(1, 1, read(1, "d")).is_empty());
+        assert!(t.observe(2, 9, read(1, "das passt")).is_empty());
+        let sent = t.observe(3, 1, read(1, ""));
+        assert_eq!(sent.len(), 1);
+        assert_eq!(sent[0].prefill, "");
+        assert_eq!(sent[0].typed, Some(vec![[0, 9]]));
+        // a draft that was there before stays prefill, also a short one with no key pressed
+        let mut t = Tracker::new();
+        assert!(t.observe(1, 0, read(1, "Hi")).is_empty());
+        assert!(t.observe(2, 4, read(1, "Hi Lea")).is_empty());
+        let left = t.observe(3, 0, None);
+        assert_eq!(left[0].prefill, "Hi");
+        assert_eq!(left[0].typed, Some(vec![[2, 6]]));
     }
 
     #[test]
@@ -332,8 +366,9 @@ mod tests {
         let mut t = Tracker::new();
         t.observe(1, 100, read(1, "already there"));
         assert!(t.observe(2, 100, read(2, "")).is_empty());
-        // Changed and changed back to what it held.
-        t.observe(3, 100, read(3, "a"));
+        // Changed and changed back to what it held (no key just before the first read: "a" was
+        // there already).
+        t.observe(3, 0, read(3, "a"));
         t.observe(4, 100, read(3, "ab"));
         t.observe(5, 100, read(3, "a"));
         assert!(t.observe(6, 100, None).is_empty());

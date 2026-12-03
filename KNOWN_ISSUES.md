@@ -187,7 +187,14 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   is tested on sample files.
 - Always records the main display; there is no screen or window picker.
 - After Screen Recording is allowed, macOS asks to quit and reopen Sokki;
-  nothing says so in Sokki after the reopen.
+  nothing says so in Sokki after the reopen. Since 3.12.2026 setup no
+  longer asks for it, and no meeting does either: a "Meeting with screen"
+  without the permission records at once without the screen, and once it
+  ends the bar offers "Allow now", so the reopen never ends a recording.
+  Not seen on a real Mac yet: whether macOS's prompt from "Allow now"
+  appears over Sokki's window or only in System Settings.
+- The "Allow now" offer lives in memory: a Sokki quit right after the
+  meeting forgets it, and the next "Meeting with screen" offers it again.
 - Setup asks for System sound by opening the tap for a moment; macOS has
   no way to read the answer, so the row says "Asked", not "Allowed".
 - Setup without Meetings turns off "Notice meetings"; picking Meetings
@@ -364,6 +371,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | M8 | A typo web text makes so often that the frequency table counts it as a word stays when it is not a swap of neighbouring letters (a missing or extra letter). The swap case ("nciht", "teh") is fixed on the Mac since 30.11.2026 (`web_typo`, `docs/research/web-typos-2026-11.md`); the phone keyboard (`Typos.kt`) and the Python twin still leave "nciht" | the same check in `Typos.kt` and `typo_model.py`, measured on the phone's QWERTZ; other slip kinds once a real case shows up |
 | M9 | A fix made at a dot inside an address ("lea.marx@…" → "Lea") shows for a moment and is taken back with the next letter (`Outcome::Address`, `docs/research/autocorrect-addresses-2026-11.md`); an address typed with a space after the first dot ("peec. ai") or ending in a dot is still a sentence end to Sokki | waiting at every dot would avoid the flicker but lose the fix of the last word of a message sent with Enter |
 | M10 | Autocorrect knows the fix but doesn't apply it: 256 of 881 fixes on Robin's Mac (30 Nov – 3 Dec), 230 in T3 Code, 15 in Slack, `edit not seen typed` in `autocorrect_fixes.jsonl` (e.g. claude → Claude 8×, google → Google 9×). The field's text read after the space doesn't match the keys pressed, so Sokki leaves the word. Only 7 such on 3 Dec (`docs/research/typo-rules-2026-12.md`) | find which reads don't fit in T3 Code (an Electron field), with the log line per miss |
+| M11 | **Fixed 2026-12-03:** the journal took a message's first typed letter for text that was there before (prefill): Sokki reads a field when a key is pressed, so its first read of a new message already held that letter. 178 of 2,145 entries (26 Nov – 3 Dec), so their first word never counted as typed for word learning and the word check | a first read holding at most 3 characters, no more than the keys just pressed, counts as typed (`sokki-journal` `Field::open`, test `the_first_key_before_the_first_read_is_typed`). Entries written before the fix keep it; `scripts/typing-truth/build.py` reads them that way too |
 
 ## Usage data, "Help improve Sokki" (2026-11-24)
 

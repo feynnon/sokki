@@ -258,6 +258,9 @@ pub struct Autocorrect {
     abbreviations: Vec<(String, String)>,
     /// words the user types often that are theirs ([`Autocorrect::set_own_words`]): never changed
     own_words: Vec<String>,
+    /// [`sokki_typos::Typos::own_word`] for every candidate seen: the hourly update checks only
+    /// new ones (a year of journal gives ~6,000 candidates, 0.2 s to check, 3 Dec 2026)
+    own_checked: std::collections::HashMap<String, bool>,
     kept_file: Option<PathBuf>,
     /// The last read showed the field as before although keys were pressed: the app hasn't
     /// updated what Accessibility sees yet (Chrome takes a few ms). Look again soon.
@@ -286,6 +289,7 @@ impl Autocorrect {
             user_words: Vec::new(),
             abbreviations: Vec::new(),
             own_words: Vec::new(),
+            own_checked: std::collections::HashMap::new(),
             kept_file,
             stale: false,
         }
@@ -320,11 +324,18 @@ impl Autocorrect {
     /// one slip away) are never changed (json, gstack, a project name in lower case). Returns how
     /// many count.
     pub fn set_own_words(&mut self, candidates: &[String]) -> usize {
-        self.own_words = candidates
-            .iter()
-            .filter(|w| self.typos.own_word(w))
-            .cloned()
-            .collect();
+        let mut own = Vec::new();
+        for w in candidates {
+            let typos = &self.typos;
+            if *self
+                .own_checked
+                .entry(w.clone())
+                .or_insert_with(|| typos.own_word(w))
+            {
+                own.push(w.clone());
+            }
+        }
+        self.own_words = own;
         self.refresh_personal();
         self.own_words.len()
     }

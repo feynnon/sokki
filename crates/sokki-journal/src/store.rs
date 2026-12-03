@@ -114,6 +114,37 @@ pub fn read_all(dir: &Path) -> Vec<Entry> {
     out
 }
 
+/// The entries written since `since` (ms since 1970), reading only the day files from the
+/// day before it on: a year of journal is ~100,000 entries, and reading all of it took 2 s
+/// (3 Dec 2026), where the last 60 days take a fraction.
+pub fn read_since(dir: &Path, since: u64) -> Vec<Entry> {
+    // a day earlier: day files are local days, `since` is UTC
+    let first = day_file(Path::new(""), since.saturating_sub(24 * 3600 * 1000))
+        .to_string_lossy()
+        .into_owned();
+    let mut out = Vec::new();
+    for folder in [dir.to_path_buf(), dir.join(PHONE_DIR)] {
+        for file in day_files(&folder) {
+            let name = file
+                .file_name()
+                .and_then(|n| n.to_str())
+                .unwrap_or_default();
+            if name < first.as_str() {
+                continue;
+            }
+            let Ok(text) = fs::read_to_string(&file) else {
+                continue;
+            };
+            out.extend(
+                text.lines()
+                    .filter_map(|l| serde_json::from_str::<Entry>(l).ok())
+                    .filter(|e| e.written >= since),
+            );
+        }
+    }
+    out
+}
+
 /// Deletes every journal file, the phone's included.
 pub fn delete_all(dir: &Path) -> io::Result<()> {
     match fs::remove_dir_all(dir) {
@@ -139,6 +170,23 @@ mod tests {
             typed: Some(vec![[0, text.chars().count()]]),
             replaceable: None,
         }
+    }
+
+    #[test]
+    fn read_since_skips_old_days() {
+        let tmp = tempfile::tempdir().unwrap();
+        let dir = tmp.path().join("typing_log");
+        let day = 24 * 3600 * 1000;
+        let noon = 1_795_521_600_000; // 2026-11-24, noon UTC
+        append(&dir, &entry(noon - 10 * day, "alt")).unwrap();
+        append(&dir, &entry(noon - day, "gestern")).unwrap();
+        append(&dir, &entry(noon, "heute")).unwrap();
+        let texts: Vec<String> = read_since(&dir, noon - day)
+            .into_iter()
+            .map(|e| e.text)
+            .collect();
+        assert_eq!(texts, ["gestern", "heute"]);
+        assert_eq!(read_since(&dir, 0).len(), 3);
     }
 
     #[test]

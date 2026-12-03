@@ -23,7 +23,11 @@
 //                        (~/.config/sokki/supporter-signing-key.jwk)
 //   SUPPORTERS_REPO      "owner/repo" of the private supporters' repo
 //   GITHUB_INVITE_TOKEN  secret, optional: fine-grained token with
-//                        Administration write on that repo only
+//                        Administration write on that repo only (unused
+//                        since the space moved to Slack, 3 Dec 2026)
+//   SLACK_WEBHOOK_URL    secret: incoming webhook of the private channel
+//                        where new Community/Patron buyers show up
+//   PADDLE_API_KEY needs customer.read too (the buyer's mail for Slack)
 
 export const CLAIM_PATH = "/api/supporter/claim";
 export const PERKS_PATH = "/api/supporter/perks";
@@ -97,12 +101,37 @@ async function paidTransaction(req, env) {
   return { txn, data, tier, body };
 }
 
-export async function claim(req, env) {
+export async function claim(req, env, ctx) {
   const t = await paidTransaction(req, env);
   if (t.error) return t.error;
+  if (t.tier !== "supporter" && ctx) ctx.waitUntil(tellSlack(env, t).catch((e) => console.log("slack", String(e))));
   const at = String(t.data.billed_at || t.data.created_at || new Date().toISOString()).slice(0, 10);
   const code = await sign(JSON.parse(env.SUPPORTER_SIGNING_JWK), { v: 1, via: "paddle", at, tier: t.tier });
   return json({ code, tier: t.tier });
+}
+
+/**
+ * Community and Patron get into Sokki's Slack: Robin invites them by mail.
+ * The Worker posts the buyer's mail address (from Paddle) once per order to
+ * a private channel via an incoming webhook (secret SLACK_WEBHOOK_URL).
+ */
+async function tellSlack(env, t) {
+  if (!env.SLACK_WEBHOOK_URL || !env.SALTS || !t.data.customer_id) return;
+  const key = `slack:${t.txn}`;
+  if (await env.SALTS.get(key)) return;
+  const api = env.PADDLE_ENV === "live" ? "https://api.paddle.com" : "https://sandbox-api.paddle.com";
+  const res = await fetch(`${api}/customers/${t.data.customer_id}`, {
+    headers: { authorization: `Bearer ${env.PADDLE_API_KEY}`, "paddle-version": "1" },
+  });
+  const email = res.ok ? (await res.json()).data?.email : "";
+  if (!email) return;
+  const sandbox = env.PADDLE_ENV === "live" ? "" : " (sandbox)";
+  const post = await fetch(env.SLACK_WEBHOOK_URL, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: `New ${t.tier} supporter${sandbox}: ${email} → invite to Slack (order ${t.txn})` }),
+  });
+  if (post.ok) await env.SALTS.put(key, "1", { expirationTtl: 60 * 60 * 24 * 400 });
 }
 
 const GITHUB_NAME = /^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/;

@@ -83,10 +83,7 @@ fn typed_often(app: &AppHandle) -> Vec<String> {
     };
     let since = sokki_journal::now_ms().saturating_sub(60 * 24 * 3600 * 1000);
     let mut counts: std::collections::HashMap<String, usize> = std::collections::HashMap::new();
-    for e in sokki_journal::store::read_all(&dir) {
-        if e.written < since {
-            continue;
-        }
+    for e in sokki_journal::store::read_since(&dir, since) {
         if let Some(words) = sokki_journal::learn::typed_words(&e) {
             for w in words {
                 *counts.entry(w.to_string()).or_default() += 1;
@@ -136,8 +133,11 @@ pub fn start(app: &AppHandle) {
         let dict_app = app.clone();
         let abbr_app = app.clone();
         let own_app = app.clone();
-        let own_cache: std::sync::Mutex<Option<(std::time::Instant, Vec<String>)>> =
-            std::sync::Mutex::new(None);
+        // (when counted, the words, a count running): counted in a thread of its own, so the
+        // autocorrect thread never waits for the journal (a year of it took 2 s, 3 Dec 2026)
+        let own_cache: std::sync::Arc<
+            std::sync::Mutex<(Option<std::time::Instant>, Vec<String>, bool)>,
+        > = Default::default();
         runner::start(runner::Options {
             keyboard: Box::new(move || keyboard_rows(&keyboard_app)),
             load: Box::new(move || sokki_typos::Typos::load(&tables, &lexicon)),
@@ -147,18 +147,29 @@ pub fn start(app: &AppHandle) {
             }),
             // words typed key by key 3+ times: counted from the journal at most once an hour
             own_words: Box::new(move || {
-                let mut cache = match own_cache.lock() {
+                let mut c = match own_cache.lock() {
                     Ok(c) => c,
                     Err(p) => p.into_inner(),
                 };
-                if let Some((at, words)) = cache.as_ref() {
-                    if at.elapsed() < std::time::Duration::from_secs(3600) {
-                        return words.clone();
-                    }
+                let due =
+                    c.0.is_none_or(|at| at.elapsed() >= std::time::Duration::from_secs(3600));
+                if due && !c.2 {
+                    c.2 = true;
+                    let (cache, app) = (own_cache.clone(), own_app.clone());
+                    std::thread::spawn(move || {
+                        let t = std::time::Instant::now();
+                        let words = typed_often(&app);
+                        log::info!(
+                            "autocorrect: {} words typed 3+ times, counted in {} ms",
+                            words.len(),
+                            t.elapsed().as_millis()
+                        );
+                        if let Ok(mut c) = cache.lock() {
+                            *c = (Some(std::time::Instant::now()), words, false);
+                        }
+                    });
                 }
-                let words = typed_often(&own_app);
-                *cache = Some((std::time::Instant::now(), words.clone()));
-                words
+                c.1.clone()
             }),
             // the user's abbreviations, then their typo fixes and the other English spelling
             // (dictionary.rs), all written out the same way

@@ -225,10 +225,7 @@ fn run(app: &AppHandle) -> Result<Outcome> {
         .context("no app data folder")?
         .join("typing_log");
     let since = sokki_journal::now_ms().saturating_sub(LOOK_BACK_MS);
-    let entries: Vec<_> = sokki_journal::store::read_all(&dir)
-        .into_iter()
-        .filter(|e| e.written >= since)
-        .collect();
+    let entries: Vec<_> = sokki_journal::store::read_since(&dir, since);
     let langs = spell_languages(&s);
     let mut is_known = |w: &str| known(w, &langs);
     let rejected: Vec<String> = s

@@ -29,8 +29,10 @@ A tiny Cloudflare Worker behind Sokki's **Your data** page:
 - With **Share my typos** on, an install sends word pairs once a day (`POST /typos`, at most
   200 a call): typed, meant, the kind of slip, what decided it (word judge, fix kept, fix undone,
   fix not made), language, keyboard layout and the word before. Letters only, never a sentence;
-  the app sends only dictionary words, no names. One row per pair and day (D1 `typos`);
-  `/forget` deletes them. Tests: `node --test counter/test/typos.test.mjs`.
+  the app sends only dictionary words, no names. One row per pair and day (D1 `typos`), a
+  repeated pair once with its count `n`; at most `KV_TYPO_ROWS_BUDGET` rows a day (default
+  30,000, D1's free plan writes 100,000), beyond it "try later". `/forget` deletes them. Tests:
+  `node --test counter/test/typos.test.mjs`.
 - **App pings:** the app reads `GET /total` a minute after start and every 6
   hours. A read with the app's user agent (`ureq/…`) sends one `app_ping` to
   PostHog under the fixed id `sokki-app`, with nothing from the request (no

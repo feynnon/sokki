@@ -162,3 +162,40 @@ test("perks: without a token the name is kept for later; tiers are checked", asy
   paddle({ status: "completed", items: [{ price: { id: "pri_a" } }] });
   assert.equal((await worker.fetch(postPerks({ txn: TXN, github: "octocat" }), e, ctx)).status, 400);
 });
+
+test("Community buyers show up once in Slack with their Paddle mail", async () => {
+  const { jwk } = await keys();
+  const store = kv();
+  const posts = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.startsWith("https://hooks.slack.test")) {
+      posts.push(JSON.parse(init.body).text);
+      return new Response("ok");
+    }
+    if (u.includes("/customers/")) return new Response(JSON.stringify({ data: { email: "ada@example.com" } }));
+    return new Response(JSON.stringify({ data: { status: "completed", customer_id: "ctm_1", items: [{ price: { id: "pri_b" } }] } }));
+  };
+  const e = env(jwk, { SALTS: store, SLACK_WEBHOOK_URL: "https://hooks.slack.test/x" });
+  for (let i = 0; i < 2; i++) {
+    const waits = [];
+    const c = { passThroughOnException() {}, waitUntil: (p) => waits.push(p) };
+    assert.equal((await worker.fetch(post({ txn: TXN }), e, c)).status, 200);
+    await Promise.all(waits);
+  }
+  assert.deepEqual(posts, [`New community supporter (sandbox): ada@example.com → invite to Slack (order ${TXN})`]);
+});
+
+test("Supporter tier doesn't go to Slack", async () => {
+  const { jwk } = await keys();
+  const posts = [];
+  globalThis.fetch = async (url) => {
+    if (String(url).startsWith("https://hooks.slack.test")) posts.push(1);
+    return new Response(JSON.stringify({ data: { status: "completed", customer_id: "ctm_1", items: [{ price: { id: "pri_a" } }] } }));
+  };
+  const waits = [];
+  const c = { passThroughOnException() {}, waitUntil: (p) => waits.push(p) };
+  await worker.fetch(post({ txn: TXN }), env(jwk, { SALTS: kv(), SLACK_WEBHOOK_URL: "https://hooks.slack.test/x" }), c);
+  await Promise.all(waits);
+  assert.equal(posts.length, 0);
+});

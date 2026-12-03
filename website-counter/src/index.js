@@ -57,7 +57,7 @@ export default {
     // Pages instead of answering with error 1101 (a 5xx for search engines).
     ctx.passThroughOnException();
     const url = new URL(req.url);
-    if (url.pathname === CLAIM_PATH) return claim(req, env);
+    if (url.pathname === CLAIM_PATH) return claim(req, env, ctx);
     if (url.pathname === PERKS_PATH) return perks(req, env);
     if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);

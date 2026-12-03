@@ -764,7 +764,13 @@ fn sync_in_background(app: AppHandle, force: bool) {
                         }
                     })
                 }
-                Err(e) => log::warn!("Your data: typos not sent: {e:#}"),
+                Err(e) => {
+                    log::warn!("Your data: typos not sent: {e:#}");
+                    if is_try_later(&e) {
+                        // the counter's budget for the day is used up: tomorrow, not sooner
+                        update_config(&d, |c| c.last_typos = now);
+                    }
+                }
             }
         }
         if config.support && now >= config.uploads_paused_until {

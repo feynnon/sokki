@@ -8,7 +8,7 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
 | Tier | Price | Gives |
 |---|---|---|
 | Supporter | €15 | supporter code: Sokki line off, never asked again |
-| Community | €29 | + supporters' space (private repo `feynnon/sokki-supporters`), early builds, one roadmap vote; later private skills (Robin 3 Dec 2026, not built yet: page and terms say "soon") |
+| Community | €29 | + Sokki's supporters' Slack (invite by mail), early builds, one roadmap vote; later private skills (Robin 3 Dec 2026, not built yet: page and terms say "soon") |
 | Patron | €59 | + name in the credits |
 
 ## How it works
@@ -28,10 +28,13 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
    (`src-tauri/src/milestones.rs`).
 4. Lost code: "Lost your code?" on the page takes the order id (`txn_…`) from
    Paddle's receipt and signs the code again.
-5. Community/Patron: the page asks for a GitHub name (and Patron a credits
-   name), `POST /api/supporter/perks`. Stored in KV `perk:<txn>`; with the
-   secret `GITHUB_INVITE_TOKEN` the Worker invites the name to
-   `feynnon/sokki-supporters` at once. List: `website-counter/scripts/perks.sh`.
+5. Community/Patron: the Worker reads the order's mail address from Paddle
+   once and posts it to a private channel in Sokki's Slack (incoming webhook,
+   secret `SLACK_WEBHOOK_URL`); Robin invites the address there. The free
+   Slack plan has no invite API, so this step stays manual (decided 3 Dec
+   2026; GitHub space dropped, Discord not used). Patron also enters a
+   credits name, `POST /api/supporter/perks`, kept in KV `perk:<txn>`
+   (`website-counter/scripts/perks.sh`).
 
 Tests: `node --test website-counter/test/*.test.mjs`,
 `cargo test -p sokki-engine supporter`.
@@ -74,9 +77,8 @@ Then, by an agent, in Robin's logged-in Chrome:
    keys, `PADDLE_ENV = "live"`.
 7. App: `SPONSORS_LIVE = true` in `MilestoneCard.tsx`; rename
    `.github/FUNDING.yml.off` to `FUNDING.yml`.
-8. Optional: a fine-grained GitHub token with Administration write on
-   `feynnon/sokki-supporters` only, as Worker secret `GITHUB_INVITE_TOKEN`.
-   Without it, run `scripts/perks.sh` and invite by hand.
+8. Slack: incoming webhook for the private admin channel as Worker secret
+   `SLACK_WEBHOOK_URL`; the Paddle API key needs `customer.read` as well.
 
 ## Test purchase (first real one, then refund)
 
@@ -92,7 +94,7 @@ card. Who: an agent prepares and watches, the buyer pays.
 | 4. Receipt mail from Paddle | Receipt with the order ID (`txn_…`) | Arrives at the buyer's address |
 | 5. In Sokki: Notes › Sokki line › Enter code, paste | "Thanks for your support." The Sokki line switch appears | `meetings.supporter_code` set; no milestone ask afterwards |
 | 6. "Lost your code?" with the order ID | Same code comes back | Works from another browser too |
-| 7. Community/Patron: GitHub name (+ credits name) | "Got it" or "Done, GitHub sends the invite" | `website-counter/scripts/perks.sh` lists it |
+| 7. Community/Patron: Slack note (+ Patron credits name) | Mail address appears in the Slack admin channel | Robin's invite arrives at the buyer |
 | 8. Refund | In Paddle: Transactions › the order › Refund (full) | Buyer gets refund mail; money back per payment method |
 
 Timing: steps 1–5 are the "under 2 minutes" part; measure them with a stopwatch.

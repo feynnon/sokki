@@ -983,3 +983,47 @@ fn own_words_typed_often_are_never_changed() {
     let got = type_in(&mut ac, &f, "Das macht zorbix gut ");
     assert!(got.is_empty(), "{got:?}");
 }
+
+/// How long the app's own-word count takes on a big journal (`src-tauri` `typed_often` +
+/// `set_own_words`): SOKKI_BENCH_JOURNAL=<typing_log folder> cargo test --release -- --ignored
+#[test]
+#[ignore]
+fn own_words_on_a_big_journal() {
+    let Ok(dir) = std::env::var("SOKKI_BENCH_JOURNAL") else {
+        return;
+    };
+    let t = std::time::Instant::now();
+    let since = sokki_journal::now_ms().saturating_sub(60 * 24 * 3600 * 1000);
+    let entries = sokki_journal::store::read_since(Path::new(&dir), since);
+    let mut counts: std::collections::HashMap<String, usize> = Default::default();
+    for e in &entries {
+        if let Some(words) = sokki_journal::learn::typed_words(e) {
+            for w in words {
+                *counts.entry(w.to_string()).or_default() += 1;
+            }
+        }
+    }
+    let often: Vec<String> = counts
+        .into_iter()
+        .filter(|(_, n)| *n >= 3)
+        .map(|(w, _)| w)
+        .collect();
+    let read = t.elapsed();
+    let mut ac = Autocorrect::new(typos(), None);
+    let t2 = std::time::Instant::now();
+    let own = ac.set_own_words(&often);
+    let first = t2.elapsed();
+    let t3 = std::time::Instant::now();
+    ac.set_own_words(&often);
+    eprintln!(
+        "again (hourly, nothing new): {:?}; first: {first:?}",
+        t3.elapsed()
+    );
+    eprintln!(
+        "{} entries (60 days): read and counted in {:?}; {} candidates, {own} own words in {:?}",
+        entries.len(),
+        read,
+        often.len(),
+        t2.elapsed()
+    );
+}

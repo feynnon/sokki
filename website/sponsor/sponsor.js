@@ -127,25 +127,18 @@
 
   perks.querySelector(".send-perks").addEventListener("click", async () => {
     const out = perks.querySelector(".perks-msg");
-    const github = perks.querySelector(".github").value.trim();
     const credit = perks.querySelector(".credit").value.trim();
-    if (!github && !credit) return;
+    if (!credit) return;
     out.textContent = "Sending…";
     const r = await fetch("/api/supporter/perks", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ txn: lastTxn, github, credit }),
+      body: JSON.stringify({ txn: lastTxn, credit }),
     }).catch(() => null);
     const d = r ? await r.json().catch(() => ({})) : {};
     out.textContent = r && r.ok
-      ? !github
-        ? "Got it, thank you!"
-        : d.invited
-          ? "Done. GitHub sends you the invite by mail."
-          : "Got it. I'll send the invite within a day."
-      : d.error === "no_such_github" || d.error === "bad_github"
-        ? "That GitHub name doesn't exist. Check the spelling."
-        : "That didn't work. Write to hello@sokki.org with your order ID.";
+      ? "Got it, thank you!"
+      : "That didn't work. Write to hello@sokki.org with your order ID.";
   });
 
   const restore = document.querySelector(".restore");

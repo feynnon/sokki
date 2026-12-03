@@ -113,6 +113,25 @@ word and a capitalised word before may not); the live counter took a made-up pai
 sentence (3 Dec). Consent wording: `sokki.voice.typos*` in `src/i18n/locales/*/translation.json`
 (de and en written for this, es, fr, it, nl, pt translated; the other locales show English).
 
+### Load on large data (3 Dec, Robin: "getestet, dass das hier gut performt auf großen Datensätzen?")
+
+Measured on the maintainer's real data, scaled up (numbers only):
+
+| What | Data | Before | After |
+|---|---|---|---|
+| Live autocorrect, all 3 Dec rules on | 472,760 words (texts ×10) | 0.17 ms/word, 82 MB | 0.18 ms/word (+8 %), 87 MB |
+| Own words: read and count the journal (hourly) | a year, 107,088 entries, 66 MB | 2.0 s, in the autocorrect thread (all files read) | 0.27 s in a thread of its own (`store::read_since`, last 60 days) |
+| Own words: the model's check | 6,310 candidates | 0.2 s every hour | 0.25 s once at start, 2 ms an hour after (`own_checked`) |
+| Filtering candidates with the Mac's spell checker | 5,900 words | — | 13.7 s: dropped |
+
+Word learning reads only its window too (`read_since`). The counter: D1's free plan writes
+100,000 rows a day for the whole account, a pair costs about two, and a heavy typer sends ~200 a
+day, so ~250 such sharers would fill it. So the app merges repeated pairs into one with a count
+(`typo_share::merge`, `n`), and the counter keeps typo writes within a daily budget
+(`KV_TYPO_ROWS_BUDGET`, default 30,000 rows), answering "try later" beyond it; the app then tries
+the next day, and what already went out stays sent. Workers Paid: 50 million rows a month
+included, then $1 per million (developers.cloudflare.com/d1/platform/pricing).
+
 ## Weekly
 
 `scripts/typing-truth/weekly.sh` adds the week's typing, writes its truth and runs the analysis

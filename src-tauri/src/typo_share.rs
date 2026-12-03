@@ -36,8 +36,10 @@ pub struct Pair {
     pub source: &'static str,
     pub lang: String,
     pub before: String,
-    /// ms since 1970
+    /// ms since 1970 (the newest, when several were merged)
     pub at: i64,
+    /// how often this pair came ([`merge`])
+    pub n: u32,
 }
 
 impl Pair {
@@ -51,6 +53,7 @@ impl Pair {
             "layout": layout,
             "before": self.before,
             "after": "",
+            "n": self.n,
         })
     }
 }
@@ -207,6 +210,7 @@ fn collect(app: &AppHandle, data: &Path, since: i64) -> Vec<Pair> {
                 lang: String::new(),
                 before: j.before.clone(),
                 at: j.t,
+                n: 1,
             });
         }
     }
@@ -238,11 +242,33 @@ fn collect(app: &AppHandle, data: &Path, since: i64) -> Vec<Pair> {
                     lang: String::new(),
                     before: String::new(),
                     at,
+                    n: 1,
                 });
             }
         }
     }
     out.sort_by_key(|p| p.at);
+    out
+}
+
+/// The same pair (typed, meant, source, word before) once, with how often it came: a fix the
+/// user makes daily ("claude" -> "Claude") is one row at the counter, not dozens. Oldest first.
+pub fn merge(pairs: Vec<Pair>) -> Vec<Pair> {
+    let mut by: std::collections::HashMap<(String, String, &'static str, String), Pair> =
+        std::collections::HashMap::new();
+    for p in pairs {
+        let key = (p.typed.clone(), p.meant.clone(), p.source, p.before.clone());
+        by.entry(key)
+            .and_modify(|q| {
+                q.n = q.n.saturating_add(p.n).min(1000);
+                q.at = q.at.max(p.at);
+            })
+            .or_insert(p);
+    }
+    let mut out: Vec<Pair> = by.into_values().collect();
+    out.sort_by(|a, b| {
+        (a.at, &a.typed, &a.before, a.source).cmp(&(b.at, &b.typed, &b.before, b.source))
+    });
     out
 }
 
@@ -265,7 +291,7 @@ fn layout(app: &AppHandle) -> String {
 }
 
 /// Sends the pairs gathered since `since` (ms). Returns the newest pair's time and how many
-/// were sent; Err leaves `since` for the next try.
+/// were sent; Err (nothing sent) leaves `since` for the next try.
 pub fn send(
     app: &AppHandle,
     data_dir: &Path,
@@ -292,7 +318,8 @@ pub fn send(
     let known = |w: &str, l: &str| sokki_journal::mac::spell_known(w, &[l.to_string()]);
     #[cfg(not(target_os = "macos"))]
     let known = |_: &str, _: &str| false;
-    let mut pairs = filter(collect(app, data_dir, since), &langs, &own, &known);
+    // merged first: the spell checker then looks at each pair once
+    let mut pairs = filter(merge(collect(app, data_dir, since)), &langs, &own, &known);
     pairs.truncate(PER_DAY);
     let layout = layout(app);
     let mut newest = since;
@@ -302,7 +329,14 @@ pub fn send(
             "id": id,
             "pairs": chunk.iter().map(|p| p.json(&layout)).collect::<Vec<_>>(),
         });
-        post(voice_dir, "typos", body)?;
+        if let Err(e) = post(voice_dir, "typos", body) {
+            if sent == 0 {
+                return Err(e);
+            }
+            // what went out stays sent; the rest comes with the next try
+            log::warn!("Your data: typos partly sent: {e:#}");
+            break;
+        }
         sent += chunk.len();
         newest = newest.max(chunk.iter().map(|p| p.at).max().unwrap_or(newest));
     }
@@ -326,7 +360,32 @@ mod tests {
             lang: String::new(),
             before: before.into(),
             at: 1,
+            n: 1,
         }
+    }
+
+    #[test]
+    fn the_same_pair_goes_once_with_its_count() {
+        let mut later = pair("claude", "Claude", "");
+        later.at = 5;
+        let got = merge(vec![
+            pair("claude", "Claude", ""),
+            pair("nciht", "nicht", "das"),
+            later,
+            pair("nciht", "nicht", ""),
+        ]);
+        let short: Vec<_> = got
+            .iter()
+            .map(|p| (p.typed.as_str(), p.before.as_str(), p.n, p.at))
+            .collect();
+        assert_eq!(
+            short,
+            vec![
+                ("nciht", "", 1, 1),
+                ("nciht", "das", 1, 1),
+                ("claude", "", 2, 5)
+            ]
+        );
     }
 
     #[test]

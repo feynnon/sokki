@@ -16,7 +16,7 @@
 //   POST /interest  {"id", "pow", "notice": 1700000000, "language": "de", "hours": 12}
 //   POST /tasks     {"id", "pow", "on": true, "languages": ["de"]}  "tell me about paid tasks"
 //   POST /typos     {"id", "pow", "pairs": [{"typed", "meant", "kind", "source", "lang",
-//                   "layout", "before", "after"}]}  "Share my typos": slips with the word
+//                   "layout", "before", "after", "n"}]}  "Share my typos": slips with the word
 //                   meant and the words around them, never a sentence (at most 200 a call)
 //   POST /leave     {"id", "pow"}   out of the count (both choices off)
 //   POST /forget    {"id", "pow"}   everything stored under the id, audio included,
@@ -202,7 +202,9 @@ async function forget(req, env, ctx) {
 // and deletions wait for the next day instead of failing halfway. With
 // Workers Paid, raise the budgets (vars KV_*_BUDGET in wrangler.toml).
 
-const KV_BUDGET_DEFAULT = { write: 900, delete: 900, list: 100, r2_write: 30000 };
+// typo_rows: D1 rows "Share my typos" may write a day (each pair ~2 with its key), so many
+// typo sharers can't use up the free plan's 100,000 rows written a day (KV_TYPO_ROWS_BUDGET).
+const KV_BUDGET_DEFAULT = { write: 900, delete: 900, list: 100, r2_write: 30000, typo_rows: 30000 };
 // KV files deleted within the /forget request itself; the rest goes hourly.
 const FORGET_NOW_MAX = 200;
 // Audio files deleted per hourly run (KV allows 1,000 operations per call).
@@ -663,7 +665,7 @@ export function cleanTypos(raw) {
   const out = [];
   for (const p of raw) {
     if (!p || typeof p !== "object") return null;
-    const { typed, meant, kind, source, lang, layout = "", before = "", after = "" } = p;
+    const { typed, meant, kind, source, lang, layout = "", before = "", after = "", n = 1 } = p;
     if (
       typeof typed !== "string" || typed.length > 40 || !TYPO_WORD.test(typed) ||
       typeof meant !== "string" || meant.length > 40 || !TYPO_WORD.test(meant) ||
@@ -671,11 +673,12 @@ export function cleanTypos(raw) {
       typeof lang !== "string" || !LANG.test(lang) ||
       typeof layout !== "string" || !TYPO_LAYOUT.test(layout) ||
       typeof before !== "string" || !TYPO_NEIGHBOUR.test(before) ||
-      typeof after !== "string" || !TYPO_NEIGHBOUR.test(after)
+      typeof after !== "string" || !TYPO_NEIGHBOUR.test(after) ||
+      !Number.isInteger(n) || n < 1 || n > 1000
     ) {
       return null;
     }
-    out.push({ typed, meant, kind, source, lang, layout, before, after });
+    out.push({ typed, meant, kind, source, lang, layout, before, after, n });
   }
   return out;
 }
@@ -688,15 +691,18 @@ async function typos(req, env) {
   if (error) return error;
   const pairs = cleanTypos(body.pairs);
   if (!pairs) return json({ error: "bad pairs" }, 400);
+  // the day's budget of rows; beyond it the app tries again tomorrow
+  const want = pairs.length * 2;
+  if ((await takeKv(env, "typo_rows", want)) < want) return tryLater();
   const t = now();
   const day = utcDay(t);
   await env.DB.batch(
     pairs.map((p) =>
       env.DB.prepare(
         `INSERT INTO typos (id, day, typed, meant, kind, source, lang, layout, before, after, n, received)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, 1, ?11)
-         ON CONFLICT(id, day, typed, meant, source, before, after) DO UPDATE SET n = n + 1, received = ?11`,
-      ).bind(body.id, day, p.typed, p.meant, p.kind, p.source, p.lang, p.layout, p.before, p.after, t),
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?12, ?11)
+         ON CONFLICT(id, day, typed, meant, source, before, after) DO UPDATE SET n = n + ?12, received = ?11`,
+      ).bind(body.id, day, p.typed, p.meant, p.kind, p.source, p.lang, p.layout, p.before, p.after, t, p.n),
     ),
   );
   return json({ ok: true, stored: pairs.length });

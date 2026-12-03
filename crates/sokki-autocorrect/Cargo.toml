@@ -13,3 +13,6 @@ unicode-segmentation = "1.12"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 sokki-keys = { path = "../sokki-keys" }
+
+[dev-dependencies]
+sokki-journal = { path = "../sokki-journal" }

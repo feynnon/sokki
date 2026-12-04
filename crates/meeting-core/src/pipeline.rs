@@ -228,7 +228,15 @@ fn transcribe_jobs(
         let pad_b = if job.pad_after { cfg.pad_s } else { 0.0 };
         let slice = slice_samples(&track.samples, job.start_s - pad_a, job.end_s + pad_b);
         match transcriber.transcribe(slice) {
-            Ok(t) => texts[i] = t,
+            Ok(t) => {
+                log::debug!(
+                    "Turn {:.2}-{:.2} s transcribed: {} words",
+                    job.start_s,
+                    job.end_s,
+                    t.split_whitespace().count()
+                );
+                texts[i] = t
+            }
             Err(e) => fail(details, track.kind, job.start_s, &e),
         }
     };
@@ -242,6 +250,12 @@ fn transcribe_jobs(
     let mut i = 0;
     while i < total {
         if let Some(words) = &from_pieces[i] {
+            log::debug!(
+                "Turn {:.2}-{:.2} s from the live transcript: {} words",
+                jobs[i].start_s,
+                jobs[i].end_s,
+                words.split_whitespace().count()
+            );
             if !words.is_empty() {
                 // A turn often starts mid-sentence of its piece; as its own
                 // line it starts with a capital, as the transcriber would
@@ -401,8 +415,17 @@ fn texts_from_pieces(
                     .copied()
                     .filter(|&j| shared(j) > 0.0 || touches(w, &jobs[j], cfg.pad_s))
                     .max_by(|&a, &b| shared(a).total_cmp(&shared(b)));
-                if let Some(j) = best.filter(|&j| usable[j]) {
-                    words[j].push(text);
+                match best {
+                    Some(j) if usable[j] => words[j].push(text),
+                    // Where a word of the live transcript goes missing from
+                    // the note (seen: "add", 2 of 7 sample runs, 4.12.2026).
+                    // Its turn is transcribed again from the audio.
+                    Some(_) => {}
+                    None => log::debug!(
+                        "A live word at {:.2}-{:.2} s is in no turn: dropped",
+                        w.start_s,
+                        w.end_s
+                    ),
                 }
             }
         }
@@ -683,9 +706,23 @@ fn plan_jobs(
     let mut skipped = true; // a new track starts a new window
     for turn in merge_turns(turns, cfg) {
         if turn.end_s - turn.start_s < cfg.min_turn_s {
+            log::debug!(
+                "Turn {:.2}-{:.2} s ({}) too short: skipped",
+                turn.start_s,
+                turn.end_s,
+                turn.speaker
+            );
             continue;
         }
-        if let (TrackKind::Mic, Some(system), Some(ecfg)) = (track.kind, system, cfg.echo.as_ref()) {
+        log::debug!(
+            "Turn {:.2}-{:.2} s ({}) on {:?}",
+            turn.start_s,
+            turn.end_s,
+            turn.speaker,
+            track.kind
+        );
+        if let (TrackKind::Mic, Some(system), Some(ecfg)) = (track.kind, system, cfg.echo.as_ref())
+        {
             let share = crate::echo::echo_share(
                 &track.samples,
                 &system.samples,

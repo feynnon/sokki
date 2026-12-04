@@ -224,7 +224,9 @@ if [ "$WINDOW" = 1 ]; then
   "$ax" "$pid" press "Add*" 5 || fail "step 1: no Add"
   step "1: Anna Berg named Bernd Kurz while the mail waits"
 
-  "$ax" "$pid" press "$T2" 10 || fail "step 2: the second meeting is not in the list"
+  # The card closes when the name is saved; the list may scroll.
+  sleep 1
+  "$ax" "$pid" press "$T2*" 10 || { "$ax" "$pid" dump | grep -iE "Mail \(Test\)|Kundentermin|Wochenplanung|AXGroup.*dialog" | head -20; fail "step 2: the second meeting is not in the list"; }
   "$ax" "$pid" wait "Notes go to*" 10 || fail "step 2: no waiting line"
   "$ax" "$pid" press "Don't send" 5 || fail "step 2: no Don't send"
   step "2: the second meeting's mail held"

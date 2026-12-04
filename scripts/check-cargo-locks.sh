@@ -2,7 +2,8 @@
 # Fails when a Cargo.lock that CI builds with --locked no longer matches its
 # crate's dependencies. Cheap (no compiling): `cargo metadata --locked`.
 #
-#   scripts/check-cargo-locks.sh
+#   scripts/check-cargo-locks.sh         # the locks a release builds with --locked
+#   scripts/check-cargo-locks.sh --all   # every Cargo.lock (merge gate)
 #
 # Why: crates/sokki has its own Cargo.lock and pulls in sokki-engine,
 # meeting-core and others by path. A change to one of those crates' Cargo.toml
@@ -17,6 +18,12 @@ set -euo pipefail
 REPO="$(cd "$(dirname "$0")/.." && pwd)"
 # Every directory a workflow builds with --locked.
 DIRS=(crates/sokki)
+# --all: every tracked lock, so a stale one shows at the merge that made it
+# stale, not weeks later (meeting-e2e and sokki-vault, found 2026-12-04).
+if [[ "${1:-}" == "--all" ]]; then
+  DIRS=()
+  while IFS= read -r f; do DIRS+=("$(dirname "$f")"); done < <(git -C "$REPO" ls-files '*Cargo.lock')
+fi
 for d in "${DIRS[@]}"; do
   if ! out="$(cd "$REPO/$d" && cargo metadata --locked --format-version 1 2>&1 >/dev/null)"; then
     echo "$d/Cargo.lock is out of date; the Linux release would fail on it." >&2

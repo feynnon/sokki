@@ -1,0 +1,59 @@
+#!/bin/bash
+# The checks a branch passes before it goes into `meetings`. Run it in the
+# branch's checkout; the release manager runs it before every merge, and a
+# side session can run it before its handover.
+#
+#   scripts/merge-gate.sh [BASE]          # BASE defaults to meetings
+#   WEBSITE_OK="Robin 4.12.: passt" scripts/merge-gate.sh
+#
+# Fast: no compiling. Robin approved it on 2026-12-04 (proposal 4 in
+# docs/research/engineering-rules-2026-12.md). Each failure names its cause.
+set -uo pipefail
+REPO="$(git rev-parse --show-toplevel)"
+cd "$REPO"
+BASE="${1:-meetings}"
+WANT="${SOKKI_COMMIT_EMAIL:-18052826+feynnon@users.noreply.github.com}"
+export PATH="$HOME/.rustup/toolchains/stable-aarch64-apple-darwin/bin:$HOME/.bun/bin:$PATH"
+fails=()
+step() { printf '%-22s' "$1"; }
+ok() { echo "ok${1:+  ($1)}"; }
+bad() { echo "FAIL"; printf '  %s\n' "$@"; fails+=("$CUR"); }
+
+CUR="private names"; step "$CUR"
+if out=$(scripts/name-scan.sh "$BASE...HEAD" 2>&1); then ok; else bad "$out"; fi
+
+CUR="commit authors"; step "$CUR"
+wrong=$(git log "$BASE..HEAD" --format='%h %ae %ce' | awk -v w="$WANT" '$2 != w || $3 != w')
+if [[ -z "$wrong" ]]; then ok; else
+  bad "Commits with a private address (the history goes public):" "$wrong" \
+      "Fix: git rebase $BASE --exec 'git commit --amend --no-edit --reset-author' with user.email=$WANT"
+fi
+
+CUR="Cargo.lock files"; step "$CUR"
+if out=$(scripts/check-cargo-locks.sh --all 2>&1); then ok; else bad "$out"; fi
+
+CUR="translations"; step "$CUR"
+if out=$(bun scripts/check-translations.ts 2>&1); then ok; else bad "$(echo "$out" | tail -8)"; fi
+
+CUR="ESLint"; step "$CUR"
+if [[ ! -d node_modules ]]; then ok "skipped: no node_modules here; the morning check runs it"
+elif out=$(bunx eslint src 2>&1); then ok; else bad "$(echo "$out" | tail -12)"; fi
+
+CUR="website approval"; step "$CUR"
+site=$(git diff --name-only "$BASE...HEAD" -- website/ | head -5)
+if [[ -z "$site" ]]; then ok "no website change"
+elif [[ -n "${WEBSITE_OK:-}" ]] || git log "$BASE..HEAD" --format=%B | grep -q '^Website-OK:'; then
+  ok "Website-OK: ${WEBSITE_OK:-$(git log "$BASE..HEAD" --format=%B | grep -m1 '^Website-OK:' | cut -c13-)}"
+else
+  bad "website/ changes go live with the next release (memory 'website merge = publish'):" \
+      "$site" \
+      "Merge only with Robin's OK: WEBSITE_OK=\"Robin <date>: <his words>\" scripts/merge-gate.sh," \
+      "and put the same 'Website-OK: …' line into the merge commit message."
+fi
+
+CUR="website facts"; step "$CUR"
+if out=$(bun scripts/check-website-facts.ts 2>&1); then ok "$(echo "$out" | tail -1)"; else bad "$out"; fi
+
+echo
+if [[ ${#fails[@]} -eq 0 ]]; then echo "merge-gate: all clear for $(git rev-parse --abbrev-ref HEAD) into $BASE"; exit 0; fi
+echo "merge-gate: ${#fails[@]} failed: ${fails[*]}"; exit 1

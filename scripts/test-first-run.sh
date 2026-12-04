@@ -132,7 +132,7 @@ press() {
   # main thread sampled idle both times). Not a dead end; run again.
   if "$ax" "$pid" dump 2>&1 | grep -q "windows: 0"; then
     sample "$pid" 1 -file "$work/idle.txt" >/dev/null 2>&1 || true
-    if awk '/^Call graph:/{f=1} f' "$work/idle.txt" | grep -m1 -A25 "main-thread" | grep -q "mach_msg2_trap"; then
+    if awk '/^Call graph:/{f=1} f' "$work/idle.txt" | grep -m1 -A60 "main-thread" | grep -q "mach_msg2_trap\|_BlockUntilNextEventMatchingListInMode"; then
       step "HARNESS: Accessibility lost the off-screen window; Sokki is idle, not stuck. Run again."
       exit 3
     fi

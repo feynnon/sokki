@@ -2260,6 +2260,37 @@ async undoNaming(id: string, speaker: string, name: string) : Promise<Result<nul
 }
 },
 /**
+ * Someone who was in meeting `id` but said nothing is added to it by hand,
+ * with their addresses when given: in the note's participants and the
+ * notes mail, not a speaker (`meeting/present.rs`).
+ */
+async addMeetingPerson(id: string, name: string, emails: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("add_meeting_person", { id, name, emails }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes someone added by hand out of meeting `id` again.
+ */
+async removeMeetingPerson(id: string, name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("remove_meeting_person", { id, name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Meeting `id`'s invitees who are neither a speaker nor added yet, to
+ * suggest when adding someone.
+ */
+async meetingInvited(id: string) : Promise<Invited[]> {
+    return await TAURI_INVOKE("meeting_invited", { id });
+},
+/**
  * Speaker `speaker` of meeting `id` is no person (the call's echo, noise):
  * their lines leave the transcript. Returns how many went; `undo_naming`
  * puts them back.
@@ -3868,7 +3899,13 @@ mail_at?: string | null;
 /**
  * The person said "Nicht senden": the automatic mail doesn't go.
  */
-mail_held?: boolean }
+mail_held?: boolean; 
+/**
+ * People who were in the meeting but said nothing, added by hand
+ * (Robin, 4 Dec 2026: someone joined the call unplanned and never
+ * spoke). In the note's participants and the mail, not a speaker.
+ */
+present?: string[] }
 /**
  * Settings for meeting notes. Every field falls back to its default when
  * missing, so older stores load unchanged.
@@ -4261,6 +4298,11 @@ total_hours: number }
 /**
  * A name proposed for a speaker of a meeting, for the app.
  */
+/**
+ * Someone Sokki may suggest for meeting `id`: invited to it, but not in
+ * it yet (neither a speaker nor added).
+ */
+export type Invited = { name: string; email: string | null }
 export type NameCandidate = { name: string; email: string | null; 
 /**
  * "voice": the same voice has this name elsewhere; "invited".

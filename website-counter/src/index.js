@@ -81,6 +81,7 @@ export default {
     const res = await page(upstream);
     if (res.status === 200 && (res.headers.get("content-type") || "").startsWith("text/html")) {
       countLater(ctx, req, env, url, "$pageview");
+      return markEntry(req, url, res);
     }
     return res;
   },
@@ -171,6 +172,31 @@ async function tally(env, event, props = {}, id = "sokki-app") {
   ]);
 }
 
+/**
+ * A page that starts a visit (the request didn't come from a sokki.org page)
+ * gets the pixel as /px?e=1, so a rendered entry page counts as one real
+ * visit ("web_render" with entry: true). Still a plain count of the page:
+ * the referrer is only compared with sokki.org, as for $referring_domain.
+ * The page then must not come back from the browser's cache, or a later
+ * click inside the site would reuse the entry version: no-cache, and no
+ * validators, so the browser fetches it again (GitHub Pages sets max-age=600).
+ */
+export async function markEntry(req, url, res) {
+  if (req.method !== "GET") return res;
+  let entry = true;
+  try {
+    entry = new URL(req.headers.get("referer") || "").hostname !== url.hostname;
+  } catch {}
+  const body = await res.text();
+  const headers = new Headers(res.headers);
+  headers.set("cache-control", "no-cache");
+  headers.delete("etag");
+  headers.delete("last-modified");
+  headers.delete("content-length");
+  const out = entry ? body.replace('<img src="/px"', '<img src="/px?e=1"') : body;
+  return new Response(out, { status: res.status, headers });
+}
+
 /** The counting pixel: a plain count of the page that loaded it. */
 function pixel(req, env, ctx, url) {
   if (req.method === "GET" && isPerson(req)) {
@@ -182,7 +208,16 @@ function pixel(req, env, ctx, url) {
     if (page) {
       const s = new URL(req.headers.get("referer")).searchParams.get("s") || "";
       ctx.waitUntil(
-        tally(env, "web_render", { $pathname: page, ...(s ? { link_tag: s.slice(0, 100) } : {}) }, "sokki-website").catch(() => {}),
+        tally(
+          env,
+          "web_render",
+          {
+            $pathname: page,
+            ...(s ? { link_tag: s.slice(0, 100) } : {}),
+            ...(url.searchParams.get("e") === "1" ? { entry: true } : {}),
+          },
+          "sokki-website",
+        ).catch(() => {}),
       );
     }
   }

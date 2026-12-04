@@ -405,9 +405,11 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
+| FR7 | Downloads of the notes model and the search model were cut off 5 s in by the sokki.org counting link's timeout | 6 of 6 tries on 4 Dec | fixed 4 Dec (`llm.rs download_file`): sokki.org only gives the redirect |
 | FR1 | A real meeting in the first ~8 min after opening (Gemma, 5.1 GB, still downloading) gets its note without summary; the summary is added once Gemma is on disk. The sample call already waits for Gemma (its Play button shows the download) | Start meeting right after setup | The card now says "follows once the notes model has downloaded"; with Claude Code/Codex picked there is no wait |
 | FR2 | A waiting summary waits for free memory without end; on a busy Mac it didn't come in 30 min, and a CLI's summary waited for the Mac's memory too | memory pressure level 2 the whole time | Fixed 3 Dec: only a model on this Mac waits for memory; the card says what it waits for ("5.6 GB needed, 2.1 GB free") with "Try now" and "Write with Claude Code"; after 10 min a notice |
 | FR3 | "Sokki" transcribed as "sake"/"Saki"/"Zocke" by 5 of 9 synthetic macOS voices, though "Sokki" is in the default vocabulary | `say` voices; real voices 32 of 32 right (meeting notes, dictations) | none until a real voice misses it: "sake" is a real word the swap must leave alone |
+| FR6 | When two voices sound alike, speaker detection can give 0.5–1.3 s of one person's sentence to the other; that sliver, transcribed alone, loses its word or makes some up | the sample meeting with Priya as bf_emma: 4 of 15 notes (fixed for the sample with another voice, 4 Dec) | transcribe a short turn together with its neighbours and give each word to the turn it falls in; a sliver rule was tried and reverted (it also takes a real short "Ja.") |
 | FR5 | Test harness only: macOS Accessibility sometimes lists no window for the transparent, off-screen test window | 3 of ~20 runs, Sokki idle in its event loop | `scripts/test-first-run.sh` says HARNESS (exit 3); run again |
 | FR4 | The search model (334 MB) downloads at the same time as the speech model | both start when setup reaches Try it | start it after the speech model too |
 

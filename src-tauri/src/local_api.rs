@@ -249,6 +249,20 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
                 Err(e) => Reply::error(e),
             }
         }
+        Request::MeetingAddPerson {
+            meeting,
+            name,
+            emails,
+        } => match crate::meeting::present::add(app, &meeting, &name, emails) {
+            Ok(_) => Reply::ok(),
+            Err(e) => Reply::error(format!("{e:#}")),
+        },
+        Request::MeetingRemovePerson { meeting, name } => {
+            match crate::meeting::present::remove(app, &meeting, &name) {
+                Ok(_) => Reply::ok(),
+                Err(e) => Reply::error(format!("{e:#}")),
+            }
+        }
         Request::Speakers { meeting } => {
             let store = app.state::<Arc<MeetingStore>>();
             let Some(record) = store.get(&meeting) else {

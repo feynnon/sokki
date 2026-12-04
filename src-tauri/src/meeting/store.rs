@@ -108,6 +108,25 @@ pub struct MeetingRecord {
     /// The person said "Nicht senden": the automatic mail doesn't go.
     #[serde(default)]
     pub mail_held: bool,
+    /// People who were in the meeting but said nothing, added by hand
+    /// (Robin, 4 Dec 2026: someone joined the call unplanned and never
+    /// spoke). In the note's participants and the mail, not a speaker.
+    #[serde(default)]
+    pub present: Vec<String>,
+}
+
+impl MeetingRecord {
+    /// Everyone in the meeting: its speakers, then those added by hand,
+    /// each once.
+    pub fn people(&self) -> Vec<String> {
+        let mut out: Vec<String> = Vec::new();
+        for p in self.speakers.iter().chain(self.present.iter()) {
+            if !out.contains(p) {
+                out.push(p.clone());
+            }
+        }
+        out
+    }
 }
 
 /// When the notes were mailed, and to whom.
@@ -424,6 +443,19 @@ mod tests {
         assert_eq!(r, before);
     }
 
+    #[test]
+    fn people_are_the_speakers_then_those_added_by_hand_once() {
+        let mut r = record("m", "2026-12-03T10:00:00+01:00", MeetingStatus::Done);
+        r.speakers = vec!["Ich".into(), "Lea".into()];
+        r.present = vec!["Mia".into(), "Lea".into()];
+        assert_eq!(r.people(), vec!["Ich", "Lea", "Mia"]);
+        // A record saved before the field loads with nobody added.
+        let mut v = serde_json::to_value(&r).unwrap();
+        v.as_object_mut().unwrap().remove("present");
+        let old: MeetingRecord = serde_json::from_value(v).unwrap();
+        assert!(old.present.is_empty());
+    }
+
     fn record(id: &str, started: &str, status: MeetingStatus) -> MeetingRecord {
         MeetingRecord {
             id: id.into(),
@@ -448,6 +480,7 @@ mod tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            present: Vec::new(),
         }
     }
 

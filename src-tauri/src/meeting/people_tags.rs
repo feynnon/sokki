@@ -67,7 +67,8 @@ impl Ctx {
     ) -> (Vec<String>, Vec<sokki_engine::hooks::PersonMeta>) {
         let mut seen: Vec<&String> = Vec::new();
         let mut people = Vec::new();
-        for sp in &r.speakers {
+        let all = r.people();
+        for sp in &all {
             if seen.contains(&sp) {
                 continue;
             }

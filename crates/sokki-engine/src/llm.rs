@@ -322,7 +322,11 @@ pub fn download_model(m: &BuiltinModel, mut progress: impl FnMut(PullProgress)) 
 /// Starts llama-server with `m` for one job; dropping the server stops it.
 /// `background`: macOS's background band (see [`open_with`]).
 pub fn start_server(m: &BuiltinModel, background: bool) -> Result<Server> {
-    let band = if background { Band::Background } else { Band::Normal };
+    let band = if background {
+        Band::Background
+    } else {
+        Band::Normal
+    };
     start_server_in(m, band)
 }
 
@@ -1375,7 +1379,12 @@ impl Server {
         let model = file_path(m.file).context("No folder for the model")?;
         let mut args: Vec<OsString> = vec!["--model".into(), model.into()];
         // One request at a time, with the model's context.
-        args.extend(["--ctx-size".into(), m.context.to_string().into(), "--parallel".into(), "1".into()]);
+        args.extend([
+            "--ctx-size".into(),
+            m.context.to_string().into(),
+            "--parallel".into(),
+            "1".into(),
+        ]);
         // The summary asks for JSON directly and a dictation is cleaned
         // as it is spoken; both models would think first otherwise.
         args.extend(["--jinja", "--reasoning", "off"].map(OsString::from));
@@ -1385,7 +1394,12 @@ impl Server {
         args.extend(["--cache-ram", "0", "--no-ui"].map(OsString::from));
         if let Some(draft) = m.draft {
             let path = file_path(draft.file).context("No folder for the model")?;
-            args.extend(["--spec-type".into(), "draft-mtp".into(), "--model-draft".into(), path.into()]);
+            args.extend([
+                "--spec-type".into(),
+                "draft-mtp".into(),
+                "--model-draft".into(),
+                path.into(),
+            ]);
         }
         Server::spawn(bin, m.id, args, band)
     }
@@ -1543,12 +1557,16 @@ pub(crate) fn download_file(
         .timeout_recv_body(Some(Duration::from_secs(60)))
         .build()
         .into();
-    // The sokki.org link gets a short connect timeout, so a sokki.org that is
-    // down costs seconds, not the 30 s a model host may need.
+    // The sokki.org link gets a short timeout, so a sokki.org that is down
+    // costs seconds, not the 30 s a model host may need. It only answers with
+    // the redirect: following it under the same 5 s cut every download of
+    // the built-in model and the search model off 5 s in ("timeout: receive
+    // response", 6 of 6 tries, 4.12.2026), so the file itself comes through
+    // the ordinary agent.
     let via_agent: ureq::Agent = ureq::Agent::config_builder()
         .timeout_connect(Some(crate::download_link::VIA_TIMEOUT))
         .timeout_recv_response(Some(crate::download_link::VIA_TIMEOUT))
-        .timeout_recv_body(Some(Duration::from_secs(60)))
+        .max_redirects(0)
         .build()
         .into();
     let call_with = |agent: &ureq::Agent, url: &str| {
@@ -1561,11 +1579,27 @@ pub(crate) fn download_file(
     let call = |url: &str| call_with(&agent, url);
     // Through sokki.org, which counts the download; straight from the host
     // when that fails (crate::download_link).
-    let via = crate::download_link::via_sokki(m.url).map(|v| call_with(&via_agent, &v));
+    let via = crate::download_link::via_sokki(m.url).map(|v| {
+        let answer = via_agent.get(&v).call()?;
+        let to = answer
+            .headers()
+            .get("location")
+            .and_then(|l| l.to_str().ok())
+            .filter(|_| answer.status().is_redirection())
+            .map(str::to_string);
+        match to {
+            Some(to) => call(&to),
+            // No redirect: sokki.org refused; the caller downloads directly.
+            None => Err(ureq::Error::StatusCode(answer.status().as_u16())),
+        }
+    });
     let mut resp = match via {
         Some(Ok(resp)) => resp,
         Some(Err(e)) => {
-            log::info!("sokki.org link for {} failed ({e}); downloading directly", m.url);
+            log::info!(
+                "sokki.org link for {} failed ({e}); downloading directly",
+                m.url
+            );
             call(m.url).with_context(|| format!("downloading {}", m.url))?
         }
         None => call(m.url).with_context(|| format!("downloading {}", m.url))?,

@@ -1511,6 +1511,27 @@ export async function open(page: Page, s: Scenario) {
           reason: "learned",
         }),
         undo_naming: () => null,
+        // Someone who was there but said nothing (meeting/present.rs).
+        add_meeting_person: (a) => {
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          const name = (a.name as string).trim();
+          if ((a.emails as string[]).length)
+            (w.__emails ??= {})[name] = a.emails;
+          if (
+            r &&
+            !r.speakers.includes(name) &&
+            !(r.present ?? []).includes(name)
+          )
+            r.present = [...(r.present ?? []), name];
+          return null;
+        },
+        remove_meeting_person: (a) => {
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          if (r)
+            r.present = (r.present ?? []).filter((p: string) => p !== a.name);
+          return null;
+        },
+        meeting_invited: () => [],
         meeting_mail_send_to: (a) => ({
           at: new Date().toISOString(),
           to: a.emails,

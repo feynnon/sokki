@@ -435,6 +435,9 @@ impl Daemon {
                     Err(e) => Reply::error(format!("deleting {meeting}: {e}")),
                 },
             },
+            Request::MeetingAddPerson { .. } | Request::MeetingRemovePerson { .. } => {
+                Reply::error("Adding a person to a meeting works on the Mac only so far.")
+            }
             Request::Speakers { meeting } => {
                 let dir = self.store.dir(&meeting);
                 let speakers = sokki_engine::speakers::load(&dir)

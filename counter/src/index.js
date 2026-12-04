@@ -1,3 +1,6 @@
+import { launchMetrics, refreshLaunchMetrics } from "./launch.js";
+import { COCKPIT_HTML } from "./cockpit.js";
+
 // Sokki's counter.
 //
 // Installs where "Help improve Sokki" or "Share all my recordings" is on
@@ -974,6 +977,7 @@ const ROUTES = {
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(drainForget(env));
+    ctx.waitUntil(refreshLaunchMetrics(env).catch((e) => console.log("launch", String(e))));
     ctx.waitUntil(
       drainAudio(env)
         .then(() => moveToR2(env))
@@ -983,6 +987,19 @@ export default {
   async fetch(req, env, ctx) {
     const { pathname } = new URL(req.url);
     if (req.method === "OPTIONS") return new Response(null, { headers: cors });
+    if (req.method === "GET" && pathname === "/launch-metrics") return launchMetrics(env, ctx);
+    if (req.method === "GET" && pathname === "/cockpit") {
+      return new Response(COCKPIT_HTML, {
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "X-Robots-Tag": "noindex, nofollow",
+          "Cache-Control": "public, max-age=300",
+        },
+      });
+    }
+    if (req.method === "GET" && pathname === "/robots.txt") {
+      return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain" } });
+    }
     if (req.method === "GET" && pathname === "/total") {
       if (env.POSTHOG_KEY && APP_AGENT.test(req.headers.get("user-agent") || "")) {
         ctx.waitUntil(ping(env).catch((e) => console.log("ping", String(e))));

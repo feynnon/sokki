@@ -60,6 +60,8 @@ sokki: dictation and meeting notes, on your computer.
 Usage:
   sokki meeting record|stop|toggle|dismiss   Record a meeting, or answer the question
   sokki meeting delete ID                    Delete a meeting (record and audio; the note stays)
+  sokki meeting add-person ID NAME [EMAIL]   Someone who was there but said nothing (macOS)
+  sokki meeting remove-person ID NAME        Take them out again
   sokki dictation start|stop|toggle|cancel   Dictate into the focused window
   sokki status [--json]                      What Sokki is doing
   sokki notes [--json] [-n N]                Recent meetings
@@ -180,6 +182,24 @@ fn run(words: &[&str]) -> Result<()> {
         ["meeting", "delete", id] => simple(Request::MeetingDelete {
             meeting: id.to_string(),
         }),
+        ["meeting", "add-person", id, rest @ ..] if !rest.is_empty() => {
+            // Words with an @ are the person's addresses, the rest the name.
+            let (emails, name): (Vec<&str>, Vec<&str>) = rest.iter().partition(|w| w.contains('@'));
+            if name.is_empty() {
+                bail!("sokki meeting add-person ID NAME [EMAIL ...]: the name is missing");
+            }
+            simple(Request::MeetingAddPerson {
+                meeting: id.to_string(),
+                name: name.join(" "),
+                emails: emails.iter().map(|e| e.to_string()).collect(),
+            })
+        }
+        ["meeting", "remove-person", id, name @ ..] if !name.is_empty() => {
+            simple(Request::MeetingRemovePerson {
+                meeting: id.to_string(),
+                name: name.join(" "),
+            })
+        }
         ["dictation", "start"] => simple(Request::DictationStart),
         ["dictation", "stop"] => simple(Request::DictationStop),
         ["dictation", "toggle"] => simple(Request::DictationToggle),

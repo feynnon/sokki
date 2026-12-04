@@ -37,10 +37,15 @@ ROOT = HERE.parent.parent
 OUT = ROOT / "src-tauri" / "resources" / "sample-meeting" / "call.flac"
 RATE = 24_000  # Kokoro's rate
 
+# Priya's voice is bf_isabella: with bf_emma the speaker detection gave
+# 0.5-1.3 s of her sentences to Maya (af_heart) in every run, and those
+# slivers lost or made up words in the note (4.12.2026; bf_isabella, af_nicole
+# and af_sky: none in 3 runs each).
 script = json.loads((HERE / "script.json").read_text())
 # The same pauses every build.
 rng = random.Random(7)
-pipe = KPipeline(lang_code="a")  # American English; bf_emma is British but reads fine
+# American English, and British English for the British voices (bf_*).
+pipes = {code: KPipeline(lang_code=code) for code in ("a", "b")}
 
 pieces: list[np.ndarray] = []
 truth = []
@@ -48,6 +53,7 @@ t = 0.6
 pieces.append(np.zeros(int(0.6 * RATE), dtype=np.float32))
 for speaker, text in script["lines"]:
     voice = script["voices"][speaker]
+    pipe = pipes["b" if voice.startswith("b") else "a"]
     audio = np.concatenate(
         [np.asarray(a, dtype=np.float32) for _, _, a in pipe(text, voice=voice)]
     )

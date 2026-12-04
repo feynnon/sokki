@@ -2,40 +2,84 @@
 
 Set up 2026-12-03 for the launch (plan of 3.12., deadline 5.12.).
 
-**Page:** https://claude.ai/artifact/8J3bTUG5LpPZuAAFCwDosp (Claude artifact,
-type "Data"). Launch numbers since 2026-11-24, when sokki.org's counter went
-live.
+**Page:** https://verbatim-counter.feynnon.workers.dev/cockpit (unlisted:
+`noindex`, the Worker's robots.txt disallows everything). The old Claude
+artifact https://claude.ai/artifact/8J3bTUG5LpPZuAAFCwDosp now only links
+there: a dashboard artifact can't fetch other hosts, and PostHog is no
+claude.ai connector. Launch numbers since 2026-11-24, when sokki.org's
+counter went live.
 
-## How the numbers get there
+## How the numbers get there (since 2026-12-04, no agent)
 
-PostHog is no claude.ai connector, and its key must not go into a page. So
-the page reads nothing live. Instead:
+Robin (2026-12-04): "Wenn du ein dashboard willst, dann Bau ein dashboard,
+lass nicht ein LLM immer wieder die datenabrufen." Until then an hourly T3
+task ran `launch-metrics.py` and wrote the artifact's store; that task is
+deleted.
 
-1. The T3 task "Launch-Cockpit" runs every hour and calls
-   `python3 counter/launch-metrics.py --out ~/.cache/sokki-launch-cockpit`.
-   The script asks PostHog EU (project 367071, key in
-   `~/.config/posthog/personal.key`, never printed) with HogQL, and GitHub
-   with `gh api`. It writes one JSON file per document, totals only.
-2. The task writes those files into the artifact's database with
-   `ArtifactData` (`list` for the versions, then one `batch` of `set` with
-   `if_version`).
-3. The page draws from that database.
+1. The counter Worker's hourly cron (`23 * * * *`, `counter/src/launch.js`)
+   asks PostHog EU (project 367071) with HogQL and GitHub's public API. Key:
+   Worker secret `POSTHOG_QUERY_KEY` (`wrangler secret put POSTHOG_QUERY_KEY`,
+   same personal key as `~/.config/posthog/personal.key`). It stores the
+   documents below in D1 (`cache`, key `launch_metrics`). If a copy is older
+   than 2 hours (missed cron, fresh deploy), the next request refreshes it.
+2. `GET https://verbatim-counter.feynnon.workers.dev/launch-metrics` serves
+   them as one public JSON object (CORS `*`, 5 min browser cache): totals
+   only, no ids, no IP addresses, no countries.
+3. `/cockpit` draws that JSON in the browser and reloads it every 10 minutes.
 
-## Data format (collection `data/launch/docs`)
+Agents and scripts read the numbers with
+`curl -s https://verbatim-counter.feynnon.workers.dev/launch-metrics`.
+`python3 counter/launch-metrics.py` still prints the same documents from
+your Mac (for checks: it uses `gh` with a login and its own key).
 
-Read with `ArtifactData get`, url above, collection `data/launch/docs`.
+New stars per day: GitHub's stargazer list needs a login, so the Worker adds
+the growth of the star count between two runs to that day; days before
+2026-12-04 come from the script's last run.
 
-| Doc | Fields |
+## Data format (`/launch-metrics`)
+
+One object with these keys:
+
+| Key | Fields |
 |---|---|
-| `daily` | `updated_at` (UTC), `rows`: one per day (Europe/Berlin) since 2026-11-24: `day`, `pageviews`, `rendered_views`, `views_hn`, `views_ph`, `views_linkedin`, `views_direct`, `views_other`, `download_clicks`, `github_clicks`, `zip_downloads`, `update_checks`, `apps_estimate`, `app_pings`, `first_starts`, `active_installs`, `new_stars` |
+| `daily` | `updated_at` (UTC), `rows`: one per day (Europe/Berlin) since 2026-11-24: `day`, `pageviews`, `rendered_views`, `real_visits`, `macs_low`, `macs_high`, `views_hn`, `views_ph`, `views_linkedin`, `views_direct`, `views_other`, `download_clicks`, `github_clicks`, `zip_downloads`, `update_checks`, `apps_estimate`, `app_pings`, `first_starts`, `active_installs`, `new_stars` |
 | `retention` | `updated_at`, `rows`: one per start week (Monday): `cohort`, `installs`, `week2_active`, `week2_rate` (0–1), `complete` (false while installs of that week can still reach day 14) |
 | `github` | `updated_at`, `stars`, `forks`, `watchers`, `zip_downloads` (all releases), `update_downloads` (.tar.gz the updater fetches), `releases`, `latest_release` |
 | `models` | `updated_at`, `rows`: one per model file: `file`, `repo`, `downloads` (requests since 24.11.), `last_7_days` |
 | `pages` | `updated_at`, `rows` (last 30 days, per page): `page`, `views`, `rendered` |
 | `transitions` | `updated_at`, `rows` (last 30 days): `from`, `to`, `count` (clicks between sokki.org pages) |
+| `sharing` | from the counter's own D1 tables, counts only: `errors_7d` and `usage_7d` (installs whose daily report in the last 7 days had "Send error reports" or "Share usage" on, from its `consent`; reports from before 0.2.116 count for both), `recordings_on` (installs with "Share all my recordings" on; the row goes when it's turned off), `recordings_7d` (installs that sent recordings in the last 7 days) |
 | `sales` | `updated_at`, `live` (false until Paddle is live), `status`, `purchases`, `revenue_eur` |
 
 ## Definitions
+
+The two numbers at the top (Robin, 2026-12-04: "Wieviele echte Menschen
+haben sokki.org gesehen? Wieviele Menschen nutzen die sokki app täglich? Und
+woher wissen wir beides?"):
+
+- **Real visits (`real_visits`, since 2026-12-04 09:30):** the website
+  Worker serves a page whose request didn't come from another sokki.org page
+  with the pixel as `/px?e=1` (`markEntry` in `website-counter/src/index.js`);
+  that pixel's `web_render` carries `entry: true`. So: visits that started
+  from outside and that a real browser showed. Still a plain count (no
+  cookie, no id; the referrer is only compared with sokki.org, as for
+  `$referring_domain`), so a person who comes twice counts twice, and one
+  whose browser blocks the image not at all. HTML pages are served with
+  `no-cache` and without validators so a cached entry version can't count a
+  later in-site click.
+- **Macs per day (`macs_low`–`macs_high`):** from the counter reads
+  (`app_ping`). A running app reads a minute after start and then every 6
+  hours of awake time (`NOTICE_EVERY_S`, a sleeping thread doesn't tick), so
+  one Mac sends 1 to 5 reads a day without a restart. High = reads, low =
+  reads / 5 (at least the installs reporting with "Help improve"). Apps
+  before 0.2.113 don't read; our own Macs count too. `apps_estimate`
+  (update checks ÷ average checks per reporting Mac) replaces the range once
+  reports carry `count_update_check`.
+
+
+- **Macs sharing data (`sharing`):** both switches are off until the user
+  turns them on in "Your data". On 2026-12-04 each count was 1, and that
+  one was our own Mac.
 
 - **Page views by source:** every page view (plain count, no visitor number
   since 3.12.2026), by the link tag `?s=` / `utm_source` / `ref` first, then
@@ -77,3 +121,10 @@ Read with `ArtifactData get`, url above, collection `data/launch/docs`.
 Known gaps: scanners that pose as a browser still count as visitors (see
 `website-counter/README.md`). Many apps (Slack, mail, X) send no referrer, so
 their visitors show as direct unless the link carries `?s=`.
+
+## Check after 0.2.116 (done 2026-12-04)
+
+0.2.116 (3.12., 22:51 UTC) brought the counting pixel and the app's update
+checks through sokki.org. On 4.12. both count: 3 rendered views, 4 update
+checks and 2 app pings by 09:30 Berlin (3.12.: 7 checks, 6 pings). No
+follow-up needed.

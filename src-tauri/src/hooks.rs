@@ -185,7 +185,7 @@ mod meetings {
             started_at: Some(r.started_at.clone()),
             duration_s: (r.duration_s > 0.0).then_some(r.duration_s),
             app: r.source_app.clone(),
-            participants: r.speakers.clone(),
+            participants: r.people(),
             tags,
             people,
             language: None,

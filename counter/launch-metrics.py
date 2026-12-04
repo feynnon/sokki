@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
-"""Pulls the launch numbers for the Launch-Cockpit dashboard
-(https://claude.ai/artifact/8J3bTUG5LpPZuAAFCwDosp) and prints them as JSON.
+"""Pulls the launch numbers for the Launch-Cockpit and prints them as JSON.
+
+Since 2026-12-04 the counter Worker computes the same numbers itself every
+hour (counter/src/launch.js, served at /launch-metrics and drawn at /cockpit);
+this script stays for checks from the Mac. Keep both in step.
 
 Sources: PostHog EU project 367071 (sokki.org's counter and the app's
 "Help improve Sokki" reports, see website-counter/README.md and
@@ -11,10 +14,8 @@ countries.
 The personal API key is read from ~/.config/posthog/personal.key and never
 printed.
 
-Output: {"daily": {...}, "retention": {...}, "github": {...},
-"sales": {...}}, one object per document in the artifact's store
-(collection data/launch/docs). The hourly T3 task "Launch-Cockpit" writes
-them there with ArtifactData. Run: python3 counter/launch-metrics.py
+Output: {"daily": {...}, "retention": {...}, "github": {...}, ...}, the
+same shape as the Worker's /launch-metrics. Run: python3 counter/launch-metrics.py
 """
 import datetime as dt
 import json
@@ -69,7 +70,7 @@ def daily():
         return days.setdefault(str(d), {
             "day": str(d), "pageviews": 0, "rendered_views": 0, "views_hn": 0, "views_ph": 0,
             "views_linkedin": 0, "views_direct": 0, "views_other": 0, "download_clicks": 0, "github_clicks": 0,
-            "zip_downloads": 0, "update_checks": 0, "apps_estimate": None, "app_pings": 0, "first_starts": 0, "active_installs": 0,
+            "zip_downloads": 0, "update_checks": 0, "apps_estimate": None, "app_pings": 0, "macs_low": 0, "macs_high": 0, "real_visits": 0, "first_starts": 0, "active_installs": 0,
             "new_stars": 0,
         })
 
@@ -101,12 +102,12 @@ def daily():
 
     # rendered_views: page views whose counting pixel loaded (browsers that
     # show the page; most bots don't load images).
-    for d, rendered in hogql(f"""
-        SELECT toDate(toTimeZone(timestamp, '{TZ}')) AS d, count()
+    for d, rendered, entries in hogql(f"""
+        SELECT toDate(toTimeZone(timestamp, '{TZ}')) AS d, count(), countIf(properties.entry = true)
         FROM events WHERE timestamp >= '{START}' AND event = 'web_render'
           AND coalesce(properties.link_tag, '') != 'selftest'
         GROUP BY d"""):
-        row(d)["rendered_views"] = rendered
+        row(d).update(rendered_views=rendered, real_visits=entries or 0)
 
     # app_pings: plain count of the app's reads of the counter's /total (a
     # minute after start and every 6 hours, also with updates off).
@@ -129,6 +130,12 @@ def daily():
     # Apps per day, estimated: all update checks divided by the average checks
     # per Mac and day of the installs that report (with consent) how often they
     # checked (count_update_check, from 0.2.114). Rough while few report.
+    # Macs per day as a range from the counter reads (at most 5 a day per Mac
+    # without a restart, at least 1); "Help improve" reports are a floor.
+    for r in days.values():
+        r["macs_high"] = r["app_pings"]
+        r["macs_low"] = min(r["app_pings"], max(r["active_installs"], -(-r["app_pings"] // 5)))
+
     rate = checks_per_app()
     for r in days.values():
         r["apps_estimate"] = round(r["update_checks"] / rate) if rate and r["update_checks"] else None

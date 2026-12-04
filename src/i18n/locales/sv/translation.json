@@ -1944,7 +1944,19 @@
       "askInternalWhy": "Då är alla därifrån interna, även nya.",
       "yesAll": "Ja, hela @{{domain}}",
       "noOnly": "Nej, bara {{name}}"
-    }
+    },
+    "addPerson": "Person",
+    "addPersonLabel": "Add someone who was there",
+    "whoElse": "Who else was there?",
+    "addHint": "Said nothing? They go into the note and get it by email.",
+    "add": "Add",
+    "present": "Was there, said nothing",
+    "presentMailsTo": "Was there, said nothing · gets the notes at {{email}}",
+    "presentNoMail": "Was there, said nothing · gets no notes: no address",
+    "notPresent": "Wasn't there",
+    "notPresentHint": "Out of the note and the mail",
+    "addedMail": "{{name}} was there without speaking and gets the notes.",
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
   },
   "search": {
     "title": "Sök",

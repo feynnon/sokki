@@ -22,6 +22,25 @@ Read @AGENTS.md
 - Releases: `scripts/release.sh`. It uploads the update feed (`latest.json`)
   that installed apps update from; a release made by hand has none.
 
+## Checks instead of rules
+
+Robin (2026-12-04): a correction that repeats becomes a check, not another
+line here (docs/research/engineering-rules-2026-12.md). What stops you:
+
+- `.githooks/` (every commit and merge): noreply author, no private names
+  in added lines (`scripts/name-scan.sh`). Don't bypass with `--no-verify`.
+- `scripts/merge-gate.sh`: run it before you hand a branch over; the
+  release manager runs it before every merge. website/ changes need
+  `Website-OK:` with Robin's words.
+- `scripts/check-website-facts.ts`: a changed default needs the matching
+  sentence on sokki.org.
+- `~/.claude/hooks/handover-check.py`: a turn that ends asking "archivieren?"
+  or "Soll ich …?", or a handover without TLDR and Next, is sent back once.
+- `~/.claude/hooks/mac-guard.py` logs (and, once Robin says so, blocks)
+  builds outside build-slot, `open -a` without `-g`, `pkill` by shared name,
+  deleting model/Playwright caches or Robin's data. Pass on purpose with
+  `SOKKI_GUARD_OK=<reason>`.
+
 ## Design canvas: only what is current
 
 The canvas "Sokki app" (https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK)

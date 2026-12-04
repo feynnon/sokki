@@ -169,3 +169,55 @@ by sound leaves real words alone ("sake" is one), so no rule was added
 Sample meetings and languages: setup asks no language; the spoken
 languages come from macOS (changeable in All set and under Models).
 
+## Round 3: Gemma until the first summary (4 Dec, morning)
+
+Task: time from opening Sokki to the sample meeting's first summary with
+Gemma, on a quiet Mac (memory pressure ≤ 1 at the start).
+
+| Run (4 Dec) | Speech model on disk | Gemma's download | Gemma on disk | Summary |
+|---|---|---|---|---|
+| 10:45, before the link fix | 123 s | failed 6 times, 5 s in each ("timeout: receive response"), retries got it through | ~34 min | waited for memory (pressure 2) the rest of the 30 min |
+| 11:23, link fixed | 183 s | first try, no failure (embedding model too: 25 s) | ~25 min (98 MB draft file took 15 min) | not reached: Accessibility lost the test window, setup never finished |
+| 12:00, link fixed | 157 s | first try, no failure | ~20 min (17 min at about 5 MB/s) | waited for memory (pressure 2, 38 % free) the rest of the 30 min |
+
+- **Bug found and fixed:** downloads of Gemma and the search model go
+  through sokki.org's counting link with a 5 s limit meant for sokki.org;
+  the same agent followed the redirect to Hugging Face and cut the 5 GB
+  body off after 5 s. sokki.org now only answers with the redirect
+  (`llm.rs download_file`, `max_redirects(0)`); since then 0 failures in
+  3 downloads.
+- **First summary:** on this busy Mac it never came within 30 min after
+  Gemma was on disk, because `memguard::memory_to_spare` held it (pressure 2).
+  The card says so ("5.6 GB needed, … free") and offers "Try now" (by hand,
+  not held by memory) and "Write with Claude Code". On an idle 16 GB Mac
+  expect it about a minute after Gemma is on disk (summary step median
+  44 s, `summary-mixups-2026-12.md`); still not measured on an idle Mac.
+- Today's line was slower than yesterday's (speech model 123–183 s against
+  87–99 s), so the first dictation took 133–158 s: still under 3 minutes.
+
+## Round 4: every word, every run (4 Dec, afternoon)
+
+The note still lost "add" or made up words ("and we can pepper") in 4 of 15
+runs. Debug lines (turn spans and word counts, no text) showed the cause:
+Sokki's speaker detection gave 0.48–1.28 s of Priya's sentence at 34–36 s
+to Maya, and that sliver, transcribed alone, came out empty or invented.
+
+- Tried first: a pipeline rule giving a sliver up to 0.8 s between two
+  turns of one speaker to that speaker. It fixed 2 of 4 cases, but the
+  slivers ran up to 1.28 s, and the rule also takes a real 0.8 s "Ja."
+  from its speaker (`pipeline::tests::short_turns_are_transcribed_together…`).
+  Reverted.
+- The cause is the two synthetic female voices (af_heart, bf_emma)
+  sounding alike to the detection. Five voices for Priya, the same
+  detection offline (`meeting-e2e` example `diarize_once`), 3 runs each,
+  seconds given to the wrong person: bf_emma 2.64, bf_alice 22.24,
+  bf_isabella 0, af_nicole 0, af_sky 0. Priya now speaks with bf_isabella
+  (Kokoro's British pipeline).
+- The new `call.flac`: 0 s to the wrong person in 3 detections, 0 word
+  errors from each of the 18 window starts (`sokki transcribe`).
+- In the app, 8 fresh-install runs in a row (Sokki Test First): live 0 /
+  264 and note 0 / 307 word errors in all 8 (one harness rerun).
+
+Real calls can show the same slivers when two voices sound alike: see
+KNOWN_ISSUES FR6.
+

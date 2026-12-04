@@ -1063,6 +1063,42 @@ fn test_voices(app: &tauri::AppHandle, id: &str) {
             }
         }
     }
+    // "+ Person": someone who was there but said nothing,
+    // SOKKI_TEST_ADD_PERSON="Mia Sand <mia@example.com>". Logs the
+    // meeting's people and the note's participants (meeting-add-person).
+    if let Ok(one) = std::env::var("SOKKI_TEST_ADD_PERSON") {
+        let (name, emails) = match one.split_once('<') {
+            Some((n, e)) => (
+                n.trim().to_string(),
+                vec![e.trim_end_matches('>').trim().to_string()],
+            ),
+            None => (one.trim().to_string(), Vec::new()),
+        };
+        let participants = || {
+            store
+                .get(id)
+                .and_then(|r| r.note_path)
+                .and_then(|p| std::fs::read_to_string(p).ok())
+                .map(|md| {
+                    md.lines()
+                        .skip_while(|l| !l.starts_with("participants:"))
+                        .skip(1)
+                        .take_while(|l| l.starts_with("  - "))
+                        .count()
+                })
+                .unwrap_or(0)
+        };
+        let before = participants();
+        match crate::meeting::present::add(app, id, &name, emails) {
+            Ok(r) => info!(
+                "Test mode: added a silent person; speakers {}, present {}, note participants {before} -> {}",
+                r.speakers.len(),
+                r.present.len(),
+                participants()
+            ),
+            Err(e) => warn!("Test mode: adding a person failed: {e:#}"),
+        }
+    }
     // "Send to everyone" after naming, as a click would; with
     // SOKKI_TEST_MAIL_DRY the send only logs who would get the notes.
     if std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some() {

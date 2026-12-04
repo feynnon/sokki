@@ -1944,7 +1944,19 @@
       "askInternalWhy": "Dann ist jeder von dort intern, auch wer neu dazukommt.",
       "yesAll": "Ja, alle @{{domain}}",
       "noOnly": "Nein, nur {{name}}"
-    }
+    },
+    "addPerson": "Person",
+    "addPersonLabel": "Jemanden hinzufügen, der dabei war",
+    "whoElse": "Wer war noch dabei?",
+    "addHint": "Hat nichts gesagt? Kommt in die Notiz und bekommt sie per Mail.",
+    "add": "Hinzufügen",
+    "present": "War dabei, hat nichts gesagt",
+    "presentMailsTo": "War dabei, hat nichts gesagt · bekommt die Notizen an {{email}}",
+    "presentNoMail": "War dabei, hat nichts gesagt · bekommt keine Notizen: keine Adresse",
+    "notPresent": "Nicht dabei",
+    "notPresentHint": "Raus aus Notiz und Mail",
+    "addedMail": "{{name}} war dabei, ohne zu sprechen, und bekommt die Notizen.",
+    "addedNoMail": "{{name}} war dabei, ohne zu sprechen. Ohne Adresse gehen keine Notizen raus."
   },
   "search": {
     "title": "Suchen",

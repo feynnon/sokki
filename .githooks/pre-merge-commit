@@ -1,0 +1,5 @@
+#!/bin/bash
+# Runs before a merge commit that needs no conflict resolution (a merge with
+# conflicts runs pre-commit instead).
+REPO="$(git rev-parse --show-toplevel)"
+exec "$REPO/.githooks/commit-checks.sh"

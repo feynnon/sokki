@@ -102,6 +102,17 @@ pub enum Request {
     /// Delete a meeting: its record and audio, as the app's Delete does. The
     /// note stays in the notes folder. Refused while it records or processes.
     MeetingDelete { meeting: String },
+    /// Someone who was in the meeting but said nothing: into the note's
+    /// participants and the notes mail, not a speaker. `emails` are kept
+    /// on the person (macOS).
+    MeetingAddPerson {
+        meeting: String,
+        name: String,
+        #[serde(default)]
+        emails: Vec<String>,
+    },
+    /// Takes someone added with `MeetingAddPerson` out again (macOS).
+    MeetingRemovePerson { meeting: String, name: String },
     DictationStart,
     DictationStop,
     DictationToggle,

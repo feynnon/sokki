@@ -33,6 +33,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki meeting delete ID` | Delete a meeting, as the app's Delete does: record and audio go, the note stays in the notes folder. Refused while it records or processes. IDs from `sokki notes --json`. |
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
+| `sokki meeting add-person ID NAME [EMAIL …]` | Someone who was in the meeting but said nothing (macOS): they go into the note's participants (search, tags, workflows) and get the notes mail like a named speaker. Words with an `@` are their addresses, kept on the person. `sokki meeting remove-person ID NAME` takes them out again. The transcript and summary stay. |
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |
 | `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `tag`, `untag`, `index` | Search what Sokki recorded and manage people tags (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |

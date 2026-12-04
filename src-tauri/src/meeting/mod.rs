@@ -42,6 +42,8 @@ pub mod people_tags;
 pub mod phone_link;
 pub mod phone_live;
 pub mod preload;
+#[cfg(target_os = "macos")]
+pub mod present;
 pub mod priority;
 pub mod process;
 pub mod prompt;
@@ -430,6 +432,7 @@ pub(crate) fn start_meeting_as(
         summary_updating: false,
         mail_at: None,
         mail_held: false,
+        present: Vec::new(),
     };
     if let Err(e) = store.insert(record) {
         log::warn!("Saving the meeting record failed: {e:#}");
@@ -738,6 +741,7 @@ mod resume_tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            present: Vec::new(),
         }
     }
 

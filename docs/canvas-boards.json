@@ -423,6 +423,13 @@
         "workflows/neu-ergebnis.png",
         "workflows/freigabe.png"
       ]
+    },
+    "S-Person-hinzufuegen.dc.html": {
+      "title": "Person hinzufügen",
+      "caption": "„+ Person“ am Ende der Sprecher: wer dabei war und nichts sagte, aus der Einladung oder von Sokki gekannt; danach ein gestrichelter Chip mit durchgestrichenem Mikro, in Notiz und Mail",
+      "intro": "Für jemanden, der im Call war, aber nichts gesagt hat: Er kommt in die Notiz (Teilnehmer, Suche, Workflows) und bekommt die Notizen per Mail. Transkript und Zusammenfassung bleiben.",
+      "shots": ["add-person/karte.png", "add-person/danach.png"],
+      "scale": 0.5
     }
   }
 }

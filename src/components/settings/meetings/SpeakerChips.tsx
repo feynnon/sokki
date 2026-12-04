@@ -1,9 +1,10 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Pause, Play, VolumeX } from "lucide-react";
+import { MicOff, Pause, Play, Plus, UserMinus, VolumeX } from "lucide-react";
 import {
   commands,
   events,
+  type Invited,
   type MeetingRecord,
   type NameCandidate,
   type PersonTagInfo,
@@ -75,11 +76,23 @@ export const SpeakerChips: React.FC<{
   // show who gets the notes and where (Robin, 27 Nov: "I see no email").
   const [mail, setMail] = useState<Record<string, string>>({});
   const [noMail, setNoMail] = useState<Record<string, boolean>>({});
-  const key = `${record.id}|${record.speakers.join(",")}|${record.status.kind}`;
+  const present = record.present ?? [];
+  // Someone added by hand who was there but said nothing (Robin, 4 Dec
+  // 2026): "+ Person" at the end of the chips, design A.
+  const [adding, setAdding] = useState(false);
+  const [presentCard, setPresentCard] = useState<string | null>(null);
+  const [added, setAdded] = useState<{ name: string; mail: boolean } | null>(
+    null,
+  );
+  const [invited, setInvited] = useState<Invited[]>([]);
+  const key = `${record.id}|${record.speakers.join(",")}|${present.join(",")}|${record.status.kind}`;
   useEffect(() => {
     if (record.status.kind !== "done" || editing) return;
     let live = true;
-    const named = record.speakers.filter((s) => !PLACEHOLDER.test(s));
+    const named = [
+      ...record.speakers.filter((s) => !PLACEHOLDER.test(s)),
+      ...present,
+    ];
     const load = () => {
       void Promise.all(
         named.map((s) =>
@@ -140,6 +153,12 @@ export const SpeakerChips: React.FC<{
         setPeople(list);
       })
       .catch(() => {});
+    void commands
+      .meetingInvited(record.id)
+      .then((list) => {
+        if (live && Array.isArray(list)) setInvited(list);
+      })
+      .catch(() => {});
     return () => {
       live = false;
     };
@@ -150,6 +169,56 @@ export const SpeakerChips: React.FC<{
   const or = t("speakers.or");
   const unnamed = record.speakers.some((s) => PLACEHOLDER.test(s));
   const isMe = (s: string) => s === user;
+
+  // The card hangs under the clicked chip (also when the chips wrap to a
+  // second row), kept inside the column.
+  const place = (chip: HTMLElement) => {
+    const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
+    const left = Math.max(0, Math.min(chip.offsetLeft, room));
+    const middle = chip.offsetLeft + chip.offsetWidth / 2 - left;
+    setAt({
+      top: chip.offsetTop + chip.offsetHeight + 8,
+      left,
+      arrow: Math.max(12, middle - 5),
+    });
+    setLast(null);
+    setRemoved(null);
+    setAdded(null);
+  };
+
+  const addPerson = async (name: string, emails: string[]) => {
+    setAdding(false);
+    const n = name.trim();
+    if (!n) return;
+    const known = emails.length > 0 || !!mail[n];
+    const r = await commands.addMeetingPerson(record.id, n, emails);
+    if (r.status === "ok") {
+      setAdded({
+        name: n,
+        mail: known || !!people.find((p) => p.name === n)?.emails.length,
+      });
+      onDone();
+    } else
+      notify({
+        title: t("speakers.saveFailed"),
+        detail: r.error,
+        level: "error",
+      });
+  };
+  const removePerson = async (name: string) => {
+    setPresentCard(null);
+    setAdded(null);
+    const r = await commands.removeMeetingPerson(record.id, name);
+    if (r.status === "ok") onDone();
+    else
+      notify({
+        title: t("speakers.saveFailed"),
+        detail: r.error,
+        level: "error",
+      });
+  };
+  const chipBase =
+    "h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary";
 
   const noSpeaker = async (sp: string) => {
     setEditing(null);
@@ -200,19 +269,12 @@ export const SpeakerChips: React.FC<{
                 aria-expanded={editing === sp}
                 title={title}
                 onClick={(e) => {
-                  const chip = e.currentTarget;
-                  const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
-                  const left = Math.max(0, Math.min(chip.offsetLeft, room));
-                  const middle = chip.offsetLeft + chip.offsetWidth / 2 - left;
-                  setAt({
-                    top: chip.offsetTop + chip.offsetHeight + 8,
-                    left,
-                    arrow: Math.max(12, middle - 5),
-                  });
-                  setLast(null);
+                  place(e.currentTarget);
+                  setAdding(false);
+                  setPresentCard(null);
                   setEditing(editing === sp ? null : sp);
                 }}
-                className={`h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${suggest ? "text-text bg-wash border border-logo-primary" : editing === sp ? "bg-wash text-text ring-1 ring-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
+                className={`${chipBase} ${suggest ? "text-text bg-wash border border-logo-primary" : editing === sp ? "bg-wash text-text ring-1 ring-logo-primary" : "bg-wash text-ink-2 hover:text-text"}`}
               >
                 {!suggest && !me && (
                   <span
@@ -224,8 +286,113 @@ export const SpeakerChips: React.FC<{
               </button>
             );
           })}
+        {present
+          .filter((n) => !record.speakers.includes(n))
+          .map((n) => {
+            const optedOut = !!noMail[n];
+            const title = optedOut
+              ? `${t("speakers.present")} · ${t("speakers.noMailOptOut")}`
+              : mail[n]
+                ? t("speakers.presentMailsTo", { email: mail[n] })
+                : t("speakers.presentNoMail");
+            return (
+              <button
+                key={`present-${n}`}
+                type="button"
+                aria-expanded={presentCard === n}
+                title={title}
+                onClick={(e) => {
+                  place(e.currentTarget);
+                  setEditing(null);
+                  setAdding(false);
+                  setPresentCard(presentCard === n ? null : n);
+                }}
+                className={`${chipBase} gap-1.5 border border-dashed border-ink-3 ${presentCard === n ? "text-text ring-1 ring-logo-primary" : "text-ink-2 hover:text-text"}`}
+              >
+                <span
+                  aria-hidden="true"
+                  className={`size-1.5 rounded-full shrink-0 ${mail[n] && !optedOut ? "bg-emerald-400" : "border border-ink-3"}`}
+                />
+                {n}
+                <MicOff
+                  aria-hidden="true"
+                  width={11}
+                  height={11}
+                  className="text-ink-3"
+                />
+              </button>
+            );
+          })}
+        <button
+          type="button"
+          aria-expanded={adding}
+          aria-label={t("speakers.addPersonLabel")}
+          title={t("speakers.addPersonLabel")}
+          onClick={(e) => {
+            place(e.currentTarget);
+            setEditing(null);
+            setPresentCard(null);
+            setAdding(!adding);
+          }}
+          className={`${chipBase} gap-1 ${adding ? "text-text ring-1 ring-logo-primary" : "border border-dashed border-ink-3 text-ink-3 hover:text-text"}`}
+        >
+          <Plus aria-hidden="true" width={11} height={11} />
+          {t("speakers.addPerson")}
+        </button>
       </div>
-      {unnamed && !editing && !last && !removed && (
+      {added && !editing && !adding && !presentCard && (
+        <p className="text-[12px] text-ink-2 flex flex-wrap items-center gap-x-1.5">
+          <span>
+            {added.mail
+              ? t("speakers.addedMail", { name: added.name })
+              : t("speakers.addedNoMail", { name: added.name })}
+          </span>
+          <button
+            type="button"
+            onClick={() => void removePerson(added.name)}
+            className="text-ink-2 underline underline-offset-2 hover:text-text cursor-pointer"
+          >
+            {t("speakers.undo")}
+          </button>
+        </p>
+      )}
+      {adding && (
+        <AddPanel
+          record={record}
+          people={people}
+          invited={invited}
+          isMe={isMe}
+          onAdd={(n, m) => void addPerson(n, m)}
+          onClose={() => setAdding(false)}
+          at={at}
+        />
+      )}
+      {presentCard && (
+        <PresentPanel
+          key={presentCard}
+          name={presentCard}
+          noMail={!!noMail[presentCard]}
+          onNoMailChange={(optOut) => {
+            const target = presentCard;
+            setNoMail((prev) => ({ ...prev, [target]: optOut }));
+            void commands.setPersonMailOptOut(target, optOut).then((r) => {
+              if (r.status !== "ok") {
+                setNoMail((prev) => ({ ...prev, [target]: !optOut }));
+                notify({
+                  title: t("speakers.saveFailed"),
+                  detail: r.error,
+                  level: "error",
+                });
+              } else onDone();
+            });
+          }}
+          onRemove={() => void removePerson(presentCard)}
+          onClose={() => setPresentCard(null)}
+          onDone={onDone}
+          at={at}
+        />
+      )}
+      {unnamed && !editing && !last && !removed && !added && !adding && (
         <p className="text-[12px] text-ink-3">{t("speakers.hint")}</p>
       )}
       {removed && !editing && (
@@ -841,5 +1008,286 @@ const VoiceOffer: React.FC<{ record: MeetingRecord }> = ({ record }) => {
       </div>
       {error && <p className="text-[12px] text-error select-text">{error}</p>}
     </div>
+  );
+};
+
+/** Closes a card on Esc or a click outside it (not on a chip, which
+ * toggles the card itself). */
+function useDismiss(card: React.RefObject<HTMLDivElement>, close: () => void) {
+  const closeRef = useRef(close);
+  closeRef.current = close;
+  useEffect(() => {
+    const down = (e: MouseEvent) => {
+      const target = e.target as Node;
+      const chip = (target as Element).closest?.("[aria-expanded]");
+      if (card.current && !card.current.contains(target) && !chip)
+        closeRef.current();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key === "Escape") closeRef.current();
+    };
+    document.addEventListener("mousedown", down);
+    document.addEventListener("keydown", key);
+    return () => {
+      document.removeEventListener("mousedown", down);
+      document.removeEventListener("keydown", key);
+    };
+  }, []);
+}
+
+const CardShell: React.FC<{
+  label: string;
+  at: { top: number; left: number; arrow: number };
+  card: React.RefObject<HTMLDivElement>;
+  children: React.ReactNode;
+}> = ({ label, at, card, children }) => (
+  <div
+    ref={card}
+    role="dialog"
+    aria-label={label}
+    style={{ top: at.top, left: at.left, width: PANEL_W }}
+    className="vb-card p-3 flex flex-col gap-2.5 absolute z-20 border border-line-strong shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
+  >
+    <span
+      aria-hidden="true"
+      style={{ left: at.arrow }}
+      className="absolute -top-[6px] size-[10px] rotate-45 bg-[var(--vb-card)] border-l border-t border-line-strong"
+    />
+    {children}
+  </div>
+);
+
+const FIELD =
+  "w-full h-8 px-2.5 rounded-md bg-wash border border-line text-[13px] text-text placeholder:text-ink-3 focus:outline-none focus:border-logo-primary";
+
+/** "+ Person": who else was there. Typing shows the meeting's invitees
+ * first, then everyone Sokki knows; a click adds one, Enter adds what's
+ * typed (with addresses for someone new). Esc or a click outside closes
+ * without adding (design A, Robin 4 Dec 2026). */
+const AddPanel: React.FC<{
+  record: MeetingRecord;
+  people: Person[];
+  invited: Invited[];
+  isMe: (name: string) => boolean;
+  onAdd: (name: string, emails: string[]) => void;
+  onClose: () => void;
+  at: { top: number; left: number; arrow: number };
+}> = ({ record, people, invited, isMe, onAdd, onClose, at }) => {
+  const { t } = useTranslation();
+  const keys = useKeyNames();
+  const card = useRef<HTMLDivElement>(null);
+  const [name, setName] = useState("");
+  const [emails, setEmails] = useState("");
+  useDismiss(card, onClose);
+  const inMeeting = new Set([...record.speakers, ...(record.present ?? [])]);
+  const typed = name.trim().toLowerCase();
+  const starts = (n: string) =>
+    !typed ||
+    n.toLowerCase().startsWith(typed) ||
+    n
+      .toLowerCase()
+      .split(/\s+/)
+      .some((w) => w.startsWith(typed));
+  // `keep`: addresses to keep on the person when added (an invitee's).
+  type Match = { name: string; sub: string; keep: string[] };
+  const matches: Match[] = [];
+  const push = (m: Match) => {
+    if (inMeeting.has(m.name) || isMe(m.name)) return;
+    if (matches.some((x) => x.name === m.name) || matches.length >= 5) return;
+    matches.push(m);
+  };
+  for (const i of invited)
+    if (starts(i.name))
+      push({
+        name: i.name,
+        sub: [t("speakers.invited"), i.email].filter(Boolean).join(" · "),
+        keep: i.email ? [i.email] : [],
+      });
+  if (typed)
+    for (const p of people)
+      if (!p.me && starts(p.name))
+        push({ name: p.name, sub: p.emails[0] ?? "", keep: [] });
+  // Enter takes the exact match, else the first (marked) one; with no
+  // match at all it's someone new, with an address field.
+  const exact = matches.find((m) => m.name.toLowerCase() === typed);
+  const chosen = typed ? (exact ?? matches[0]) : undefined;
+  const add = () => {
+    if (!typed) return;
+    if (chosen) onAdd(chosen.name, chosen.keep);
+    else onAdd(name, parseEmails(emails));
+  };
+  const onEnter = (e: React.KeyboardEvent) => {
+    if (e.key === "Enter") add();
+  };
+  return (
+    <CardShell label={t("speakers.whoElse")} at={at} card={card}>
+      <span className="text-[13px] text-ink-2">{t("speakers.whoElse")}</span>
+      <input
+        autoFocus
+        value={name}
+        placeholder={t("speakers.namePlaceholder")}
+        aria-label={t("speakers.name")}
+        onChange={(e) => setName(e.target.value)}
+        onKeyDown={onEnter}
+        className={FIELD}
+      />
+      {matches.length > 0 && (
+        <div className="flex flex-col -mx-1">
+          {matches.map((m) => (
+            <button
+              key={m.name}
+              type="button"
+              onClick={() => onAdd(m.name, m.keep)}
+              className={`flex items-center gap-2 px-1 py-1 rounded-md text-start hover:bg-wash cursor-pointer ${m === chosen ? "bg-wash" : ""}`}
+            >
+              <span
+                aria-hidden="true"
+                className="size-6 rounded-full grid place-items-center bg-wash text-[10px] font-semibold text-ink-2 shrink-0"
+              >
+                {initials(m.name)}
+              </span>
+              <span className="flex flex-col min-w-0">
+                <span className="text-[13px] font-medium truncate">
+                  {m.name}
+                </span>
+                {m.sub && (
+                  <span className="text-[11px] text-ink-3 truncate">
+                    {m.sub}
+                  </span>
+                )}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
+      {typed && !chosen && (
+        <input
+          value={emails}
+          placeholder={t("speakers.emails")}
+          aria-label={t("speakers.emails")}
+          onChange={(e) => setEmails(e.target.value)}
+          onKeyDown={onEnter}
+          className={FIELD}
+        />
+      )}
+      {typed ? (
+        <div className="flex justify-end">
+          <button
+            type="button"
+            onClick={add}
+            className="h-7 ps-3 pe-1.5 inline-flex items-center gap-2 rounded-[8px] text-[13px] font-medium text-white bg-background-ui hover:bg-background-ui-hover cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary"
+          >
+            {t("speakers.add")}
+            <Kbd onFill>{keys.enter}</Kbd>
+          </button>
+        </div>
+      ) : (
+        <p className="text-[11px] text-ink-3">{t("speakers.addHint")}</p>
+      )}
+    </CardShell>
+  );
+};
+
+/** The card of someone added by hand: their addresses (kept on close),
+ * whether they get the notes, and "Nicht dabei" to take them out. */
+const PresentPanel: React.FC<{
+  name: string;
+  noMail: boolean;
+  onNoMailChange: (optOut: boolean) => void;
+  onRemove: () => void;
+  onClose: () => void;
+  onDone: () => void;
+  at: { top: number; left: number; arrow: number };
+}> = ({ name, noMail, onNoMailChange, onRemove, onClose, onDone, at }) => {
+  const { t } = useTranslation();
+  const card = useRef<HTMLDivElement>(null);
+  const [emails, setEmails] = useState("");
+  const saved = useRef<string[]>([]);
+  const latest = useRef(emails);
+  latest.current = emails;
+  useEffect(() => {
+    let live = true;
+    void commands
+      .personEmails(name)
+      .then((list) => {
+        if (!live || !Array.isArray(list)) return;
+        saved.current = list;
+        setEmails((typed) => (typed ? typed : list.join(", ")));
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [name]);
+  const close = () => {
+    const mails = parseEmails(latest.current);
+    const same =
+      mails.length === saved.current.length &&
+      mails.every((m) => saved.current.includes(m));
+    if (!same) {
+      saved.current = mails;
+      void commands.setPersonEmails(name, mails).then((r) => {
+        if (r.status !== "ok")
+          notify({
+            title: t("speakers.saveFailed"),
+            detail: r.error,
+            level: "error",
+          });
+        else onDone();
+      });
+    }
+    onClose();
+  };
+  useDismiss(card, close);
+  return (
+    <CardShell label={name} at={at} card={card}>
+      <div className="flex flex-col">
+        <span className="text-[13px] font-medium">{name}</span>
+        <span className="text-[11px] text-ink-3 inline-flex items-center gap-1">
+          <MicOff aria-hidden="true" width={11} height={11} />
+          {t("speakers.present")}
+        </span>
+      </div>
+      <input
+        value={emails}
+        placeholder={t("speakers.emails")}
+        aria-label={t("speakers.emails")}
+        onChange={(e) => setEmails(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") close();
+        }}
+        className={FIELD}
+      />
+      <label className="flex items-center gap-2 text-[12px] text-ink-2 cursor-pointer">
+        <input
+          type="checkbox"
+          checked={!noMail}
+          onChange={(e) => onNoMailChange(!e.target.checked)}
+        />
+        <span>{t("speakers.mailSummaries")}</span>
+      </label>
+      <div className="flex flex-col pt-2 -mx-1 border-t border-line">
+        <button
+          type="button"
+          onClick={onRemove}
+          className="flex items-center gap-2 px-1 py-1 rounded-md text-start hover:bg-wash cursor-pointer"
+        >
+          <span
+            aria-hidden="true"
+            className="size-6 rounded-full grid place-items-center bg-wash text-ink-2 shrink-0"
+          >
+            <UserMinus width={13} height={13} />
+          </span>
+          <span className="flex flex-col min-w-0 flex-1">
+            <span className="text-[13px] font-medium">
+              {t("speakers.notPresent")}
+            </span>
+            <span className="text-[11px] text-ink-3">
+              {t("speakers.notPresentHint")}
+            </span>
+          </span>
+        </button>
+      </div>
+    </CardShell>
   );
 };

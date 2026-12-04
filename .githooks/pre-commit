@@ -1,0 +1,5 @@
+#!/bin/bash
+# Runs before every commit in every worktree (core.hooksPath = .githooks).
+# Robin approved these checks on 2026-12-04; docs/research/engineering-rules-2026-12.md.
+REPO="$(git rev-parse --show-toplevel)"
+exec "$REPO/.githooks/commit-checks.sh"

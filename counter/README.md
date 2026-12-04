@@ -33,6 +33,11 @@ A tiny Cloudflare Worker behind Sokki's **Your data** page:
   repeated pair once with its count `n`; at most `KV_TYPO_ROWS_BUDGET` rows a day (default
   30,000, D1's free plan writes 100,000), beyond it "try later". `/forget` deletes them. Tests:
   `node --test counter/test/typos.test.mjs`.
+- **Launch numbers:** the hourly cron also works out the launch cockpit's
+  totals from PostHog and GitHub (`src/launch.js`, secret
+  `POSTHOG_QUERY_KEY`) and serves them at `GET /launch-metrics` (public JSON,
+  totals only); `GET /cockpit` draws them (unlisted, noindex). See
+  `docs/launch-cockpit.md`. Tests: `node --test counter/test/launch.test.mjs`.
 - **App pings:** the app reads `GET /total` a minute after start and every 6
   hours. A read with the app's user agent (`ureq/…`) sends one `app_ping` to
   PostHog under the fixed id `sokki-app`, with nothing from the request (no

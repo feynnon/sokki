@@ -487,6 +487,27 @@ Goal (Robin): every speaker named in transcripts and summaries.
   with made-up voices: `CALENDAR=events.json NAME_SPEAKER="Speaker 2=…"
   KEEP_VOICES=all KEEP_MEETINGS=1 scripts/test-meeting.sh mic.wav system.wav`.
 
+### Someone who was there but said nothing (design A, Robin 2026-12-04)
+
+Someone joins a call unplanned, isn't in the invite and never speaks, so
+no speaker chip shows them. "+ Person" at the end of the speaker chips
+opens the same kind of card as a speaker's: the meeting's invitees who
+aren't in it yet first, then everyone Sokki knows; Enter takes the first
+match, a name with no match gets an address field. They show as a dashed
+chip with a crossed-out mic; their card holds their addresses, the mail
+switch and "Nicht dabei".
+
+- Data: `MeetingRecord.present` (`meeting/present.rs`), not a speaker:
+  the transcript, voices and summary stay as they are.
+- Note: added to the frontmatter `participants` (search, tags, workflows,
+  hooks read `MeetingRecord::people()`); written again after a reprocess.
+- Mail: with an address they get the notes like a named speaker
+  (`mail::speaker_addresses`). Added after the mail went: "Nachsenden".
+- CLI: `sokki meeting add-person ID NAME [EMAIL …]`, `remove-person`.
+- Tests: `tests/add-person.spec.ts`, `cargo test participant`
+  (meeting-core), `cargo test --lib meeting::store` (src-tauri).
+- The other three designs and why they went: `docs/research/meeting-add-person-2026-12.md`.
+
 ## Reminder before a calendar meeting
 
 Three minutes before a calendar event with a call link or other people, a

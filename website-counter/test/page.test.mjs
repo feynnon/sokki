@@ -120,3 +120,43 @@ test("Googlebot is served and not counted", async () => {
   assert.equal(res.status, 200);
   assert.equal(c.waits.length, 0);
 });
+
+// Real visits: an entry page's pixel says so (/px?e=1); a click inside the site doesn't.
+const page = (path, ua, referer) =>
+  new Request(`https://sokki.org${path}`, { headers: { "user-agent": ua, ...(referer ? { referer } : {}) } });
+const withPixel = () =>
+  new Response('<p>x</p><img src="/px" alt="" width="1" height="1" class="px">', {
+    headers: { "content-type": "text/html; charset=utf-8", etag: '"a"', "last-modified": "x", "cache-control": "max-age=600" },
+  });
+
+test("an entry page carries /px?e=1 and isn't reused from the browser cache", async () => {
+  upstream(withPixel);
+  const res = await worker.fetch(page("/", BROWSER, "https://news.ycombinator.com/"), env(), ctx());
+  const body = await res.text();
+  assert.match(body, /src="\/px\?e=1"/);
+  assert.equal(res.headers.get("cache-control"), "no-cache");
+  assert.equal(res.headers.get("etag"), null);
+  assert.equal(res.headers.get("last-modified"), null);
+});
+
+test("a click from another sokki.org page keeps the plain pixel", async () => {
+  upstream(withPixel);
+  const res = await worker.fetch(page("/get/", BROWSER, "https://sokki.org/"), env(), ctx());
+  assert.match(await res.text(), /src="\/px"/);
+});
+
+test("the pixel with e=1 counts a real visit, without it a plain render", async () => {
+  for (const [q, entry] of [["?e=1", true], ["", undefined]]) {
+    const sent = [];
+    globalThis.fetch = async (_u, init) => {
+      sent.push(...JSON.parse(init.body).batch);
+      return new Response("{}");
+    };
+    const c = ctx();
+    await worker.fetch(page("/px" + q, BROWSER, "https://sokki.org/get/"), env(), c);
+    await Promise.all(c.waits);
+    assert.equal(sent[0].event, "web_render");
+    assert.equal(sent[0].properties.entry, entry);
+    assert.equal(sent[0].properties.$pathname, "/get/");
+  }
+});

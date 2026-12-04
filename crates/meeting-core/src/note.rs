@@ -1353,6 +1353,99 @@ fn replace_whole(text: &str, from: &str, to: &str) -> String {
     out
 }
 
+/// A participants entry's name, without YAML quotes.
+fn participant_name(item: &str) -> String {
+    let v = item.trim();
+    if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
+        v[1..v.len() - 1].replace("\\\"", "\"").replace("\\\\", "\\")
+    } else if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') {
+        v[1..v.len() - 1].replace("''", "'")
+    } else {
+        v.to_string()
+    }
+}
+
+/// Rewrites the frontmatter `participants:` list with `f` (names, unquoted).
+/// Leaves notes without YAML frontmatter unchanged.
+fn edit_participants(md: &str, f: impl FnOnce(&mut Vec<String>)) -> String {
+    let Some(rest) = md.strip_prefix("---\n") else {
+        return md.to_string();
+    };
+    let Some(end) = rest.find("\n---") else {
+        return md.to_string();
+    };
+    let (fm, after) = (&rest[..end], &rest[end..]);
+    let mut names: Vec<String> = Vec::new();
+    let mut lines: Vec<String> = Vec::new();
+    let mut at: Option<usize> = None;
+    let mut in_list = false;
+    for l in fm.lines() {
+        if in_list {
+            if let Some(item) = l.trim_start().strip_prefix("- ") {
+                if l.starts_with(' ') || l.starts_with('-') {
+                    names.push(participant_name(item));
+                    continue;
+                }
+            }
+            in_list = false;
+        }
+        if let Some(v) = l.strip_prefix("participants:") {
+            at = Some(lines.len());
+            let v = v.trim();
+            if let Some(inline) = v.strip_prefix('[').and_then(|v| v.strip_suffix(']')) {
+                names.extend(
+                    inline
+                        .split(',')
+                        .map(participant_name)
+                        .filter(|n| !n.is_empty()),
+                );
+            } else {
+                in_list = true;
+            }
+            lines.push(String::new());
+            continue;
+        }
+        lines.push(l.to_string());
+    }
+    f(&mut names);
+    let block = if names.is_empty() {
+        "participants: []".to_string()
+    } else {
+        let mut b = "participants:".to_string();
+        for n in &names {
+            b.push_str(&format!("\n  - {}", yaml_scalar(n)));
+        }
+        b
+    };
+    match at {
+        Some(i) => lines[i] = block,
+        None => lines.push(block),
+    }
+    format!("---\n{}{}", lines.join("\n"), after)
+}
+
+/// Adds `name` to a meeting note's participants, at the end, unless it is
+/// there already: someone who was in the meeting but said nothing (Robin,
+/// 4 Dec 2026). The transcript and summary stay as they are.
+pub fn add_participant_in_markdown(md: &str, name: &str) -> String {
+    let name = name.trim();
+    if name.is_empty() {
+        return md.to_string();
+    }
+    edit_participants(md, |names| {
+        if !names.iter().any(|n| n == name) {
+            names.push(name.to_string());
+        }
+    })
+}
+
+/// Takes `name` out of a meeting note's participants only (not the
+/// transcript): for someone added by hand who wasn't there after all.
+pub fn remove_participant_in_markdown(md: &str, name: &str) -> String {
+    let name = name.trim();
+    edit_participants(md, |names| names.retain(|n| n != name))
+}
+
 /// Updates the frontmatter `tags:` line of a meeting note, always keeping
 /// `meeting` first and appending any unique, normalized participant tags.
 /// Leaves notes without YAML frontmatter unchanged.
@@ -1407,6 +1500,24 @@ pub fn set_frontmatter_tags(md: &str, tags: &[String]) -> String {
 #[cfg(test)]
 mod rename_tests {
     use super::rename_speaker_in_markdown as rename;
+
+    #[test]
+    fn a_silent_participant_is_added_and_removed_in_the_frontmatter_only() {
+        let md = "---\ntype: meeting\nparticipants:\n  - Ich\n  - \"Lea Brandt\"\nsource_app: Zoom\ntags: [meeting]\n---\n\n# Sync\n\n## Transkript\n\n**[00:00] Ich:** Hallo.\n";
+        let added = crate::note::add_participant_in_markdown(md, "Mia Sand");
+        assert!(added.contains("participants:\n  - Ich\n  - Lea Brandt\n  - Mia Sand\nsource_app: Zoom\n"));
+        assert!(added.ends_with("# Sync\n\n## Transkript\n\n**[00:00] Ich:** Hallo.\n"));
+        // Twice is once.
+        assert_eq!(crate::note::add_participant_in_markdown(&added, "Mia Sand"), added);
+        let removed = crate::note::remove_participant_in_markdown(&added, "Mia Sand");
+        assert!(removed.contains("participants:\n  - Ich\n  - Lea Brandt\nsource_app"));
+        // An empty list stays valid YAML; a note without frontmatter stays.
+        let empty = "---\ntype: meeting\nparticipants: []\ntags: [meeting]\n---\n\n# X\n";
+        let one = crate::note::add_participant_in_markdown(empty, "Mia Sand");
+        assert!(one.contains("participants:\n  - Mia Sand\ntags: [meeting]\n---"));
+        assert_eq!(crate::note::remove_participant_in_markdown(&one, "Mia Sand"), empty);
+        assert_eq!(crate::note::add_participant_in_markdown("# X\n", "Mia"), "# X\n");
+    }
 
     #[test]
     fn frontmatter_tags_keeps_meeting_first_and_updates_in_place() {

@@ -221,6 +221,7 @@ mod tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            present: Vec::new(),
         }
     }
 

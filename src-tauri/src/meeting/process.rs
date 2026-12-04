@@ -330,6 +330,10 @@ fn process(
             }
         })
         .inspect(super::title::write_typed_into_note)?;
+    #[cfg(target_os = "macos")]
+    if let Some(r) = store.get(id) {
+        super::present::write_into_note(store, &r);
+    }
     if out.summary_missing.is_none() {
         if let Ok(md) = std::fs::read_to_string(&out.note_path) {
             sokki_engine::speakers::mark_summary(&dir, &md);
@@ -1311,6 +1315,7 @@ mod tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            present: Vec::new(),
         }
     }
 

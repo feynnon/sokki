@@ -1357,6 +1357,46 @@ pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Resul
         .map_err(|e| format!("{e:#}"))
 }
 
+/// Someone who was in meeting `id` but said nothing is added to it by hand,
+/// with their addresses when given: in the note's participants and the
+/// notes mail, not a speaker (`meeting/present.rs`).
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn add_meeting_person(
+    app: AppHandle,
+    id: String,
+    name: String,
+    emails: Vec<String>,
+) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::present::add(&app, &id, &name, emails))
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|_| ())
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// Takes someone added by hand out of meeting `id` again.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn remove_meeting_person(app: AppHandle, id: String, name: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::present::remove(&app, &id, &name))
+        .await
+        .map_err(|e| e.to_string())?
+        .map(|_| ())
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// Meeting `id`'s invitees who are neither a speaker nor added yet, to
+/// suggest when adding someone.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_invited(app: AppHandle, id: String) -> Vec<meeting::present::Invited> {
+    meeting::present::invited(&app, &id)
+}
+
 /// A person's email addresses (empty when Sokki knows none).
 #[cfg(target_os = "macos")]
 #[tauri::command]

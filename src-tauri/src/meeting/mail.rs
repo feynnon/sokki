@@ -309,7 +309,8 @@ fn speaker_addresses(app: &AppHandle, r: &MeetingRecord, keep: bool) -> Vec<(Str
         .map(|i| (i.name, i.email))
         .collect();
     let mut out = Vec::new();
-    for name in &r.speakers {
+    // Those added by hand too: there, but silent (`present.rs`).
+    for name in &r.people() {
         if name.trim().is_empty() || sokki_engine::speakers::is_placeholder(name) {
             continue;
         }

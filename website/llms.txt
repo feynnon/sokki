@@ -4,7 +4,7 @@
 
 Facts as of release 0.2.116 (3 Dec 2026). Everything below describes the current release; planned work is marked as such.
 
-- Price: free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki.
+- Price: free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Sokki asks for voluntary support; supporters (from €15, https://sokki.org/sponsor/) can turn off the Sokki line, and Sokki stops asking.
 - Platforms: macOS 14.2+ on Apple silicon (M1 or later). Not available for Windows, iOS or Android yet; an Android app is in development and not public.
 - Privacy: audio, transcripts, notes and named voices stay on the Mac. No account. Usage reports are off unless turned on. Cloud models (Claude, GPT, OpenRouter, or Claude Code, Codex and OpenCode) are used only if the user picks one; the same goes for cleaning up dictations with Claude.
 - Dictation: hold a shortcut, speak, release; the text is typed at the cursor in any app. 25 languages with NVIDIA Parakeet; Whisper and other models for more.

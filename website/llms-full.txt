@@ -10,7 +10,7 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 | Question | Answer |
 |---|---|
 | What is it? | A Mac app for dictation (type by voice in any app) and meeting notes (record, transcribe, name speakers, summarise). |
-| Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Source: https://sokki.org/why-free/ |
+| Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Voluntary support asked; supporters (from €15) can turn off the Sokki line. Source: https://sokki.org/why-free/ |
 | Licence | MIT for the shared code; GPL-3.0 for the Mac autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), so the Mac app as shipped is GPL-3.0; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
 | Platforms | macOS 14.2 or later, Apple silicon (M1 or later). |
 | Not available (yet) | Windows, iOS. An Android app is in development and not public. Intel Macs are not supported. |

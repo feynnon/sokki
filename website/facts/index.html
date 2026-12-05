@@ -66,9 +66,9 @@
         { "@type": "Question", "name": "Does Sokki work offline?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. After the models download once, dictation, transcription, speaker detection and summaries run without internet." } },
         { "@type": "Question", "name": "Does a bot join my call?", "acceptedAnswer": { "@type": "Answer", "text": "No. Sokki records the microphone and the call's audio on the Mac." } },
         { "@type": "Question", "name": "Which platforms does Sokki run on?", "acceptedAnswer": { "@type": "Answer", "text": "macOS 14.2 or later on Apple silicon or Intel. On Intel Macs, summaries come from your Claude Code or Codex, as there is no built-in language model there. An Android app is in development and not public. There is no Windows or iOS version." } },
-        { "@type": "Question", "name": "Is Sokki a free alternative to Granola?", "acceptedAnswer": { "@type": "Answer", "text": "It does the same job, meeting notes without a bot, but transcribes and summarises on the Mac instead of in a cloud, and costs nothing. Granola runs on more platforms and has an MCP server; Sokki has neither yet." } },
+        { "@type": "Question", "name": "Is Sokki a free alternative to Granola?", "acceptedAnswer": { "@type": "Answer", "text": "It does the same job, meeting notes without a bot, but transcribes and summarises on the Mac instead of in a cloud, and costs nothing. Granola runs on more platforms. Both have an MCP server: Granola's is on its servers, Sokki's runs on your Mac." } },
         { "@type": "Question", "name": "Is Sokki a free alternative to Superwhisper?", "acceptedAnswer": { "@type": "Answer", "text": "For dictation and meetings on a Mac, yes. Parakeet, system audio and speaker separation are Pro features in Superwhisper ($8.49 a month) and free in Sokki. Superwhisper runs on more devices." } },
-        { "@type": "Question", "name": "Can AI agents use Sokki?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, through the sokki command (transcribe, ask, search, sql, config, with JSON output) and a Claude Code skill. Sokki has no MCP server yet." } }
+        { "@type": "Question", "name": "Can AI agents use Sokki?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, through a local, read-only MCP server (Claude Desktop, Claude Code, Codex, Cursor), the sokki command (transcribe, ask, search, sql, config, with JSON output) and a Claude Code skill. What a cloud agent reads leaves the Mac." } }
       ]
     }
   ]
@@ -113,7 +113,7 @@ Sokki</a>
 <li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account. In-person meetings only when you send them or turn that on.</li>
 <li><strong>Autocorrect.</strong> Fixes typos as you type in apps where macOS doesn’t, such as Chrome and Slack. On from the start; one switch turns it off.</li>
 <li><strong>Command line.</strong> <code>sokki transcribe</code>, <code>ask</code>, <code>search</code>, <code>sql</code>, <code>config</code> and more, with JSON output. <a href="https://github.com/feynnon/sokki/blob/main/CLI.md">CLI.md</a></li>
-<li><strong>For AI agents.</strong> A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> lets an agent search your meetings, transcribe files and ask the local model. No MCP server yet.</li>
+<li><strong>For AI agents.</strong> A local, read-only MCP server for Claude Desktop, Claude Code, Codex and Cursor: <code>sokki mcp connect</code> sets them up, and answers quote the transcript. A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> also lets an agent transcribe files and ask the local model.</li>
 </ul>
 
 <h2 class="title">Compared</h2>
@@ -130,7 +130,7 @@ Sokki</a>
 <tr><td>Dictation</td><td>yes</td><td>yes, beta</td><td>yes</td><td>not listed</td><td>not listed</td></tr>
 <tr><td>Open source</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
 <tr><td>Platforms</td><td>Mac</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS</td></tr>
-<tr><td>MCP server</td><td>no; CLI and skill</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+<tr><td>MCP server</td><td>yes, local, read only; CLI and skill</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
 </tbody>
 </table>
 </div>
@@ -138,9 +138,9 @@ Sokki</a>
 
 <h2 class="title">Questions</h2>
 <p><strong>Does it work offline?</strong> Yes. After the models download once, everything runs without internet.</p>
-<p><strong>Is it a free alternative to Granola?</strong> It does the same job, meeting notes without a bot, on your Mac instead of a cloud, for nothing. Granola runs on more platforms and has an MCP server; Sokki has neither yet.</p>
+<p><strong>Is it a free alternative to Granola?</strong> It does the same job, meeting notes without a bot, on your Mac instead of a cloud, for nothing. Granola runs on more platforms. Both have an MCP server: Granola's is on its servers, Sokki's runs on your Mac.</p>
 <p><strong>And to Superwhisper?</strong> On a Mac, yes. Parakeet, system audio and speaker separation are Pro in Superwhisper, at $8.49 a month. In Sokki they’re free. <a href="/why-free/">Why</a>.</p>
-<p><strong>Can AI agents use it?</strong> Yes, through the <code>sokki</code> command and the Claude Code skill. What a cloud agent reads leaves your Mac; Sokki logs each read on your Mac.</p>
+<p><strong>Can AI agents use it?</strong> Yes, through a local, read-only MCP server (Claude Desktop, Claude Code, Codex, Cursor), the <code>sokki</code> command and the Claude Code skill. What a cloud agent reads leaves your Mac; Sokki logs each read on your Mac.</p>
 <p><strong>Where’s my data?</strong> On your Mac. <a href="/privacy/">Every request that leaves</a>.</p>
 </main>
 

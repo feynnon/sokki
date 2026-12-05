@@ -133,8 +133,8 @@ reported cases, mostly on Windows
 Robin, 5 Dec: offered in setup, and in Settings (A). Where it reaches and the
 options beyond the Mac: [mcp-reach-2026-12.md](mcp-reach-2026-12.md).
 
-`DESIGN=1 bunx playwright test tests/mcp-setup-versions.spec.ts` draws them
-into the real pages; Robin has them as
+`tests/mcp-setup-versions.spec.ts` (removed once built; in git history) drew
+them into the real pages; Robin has them as
 <https://claude.ai/artifact/J7jcoUv5xCYr6rVDUo5FKt>. In all four Sokki writes
 the program's settings, one switch or click per program, and says what goes to
 the program's provider.
@@ -148,18 +148,28 @@ the program's provider.
 
 ## In setup: four versions (5 Dec 2026)
 
-Robin, 5 Dec: connect in setup, and in Settings. `DESIGN=1 bunx playwright
-test tests/mcp-onboarding-versions.spec.ts` draws them into the real setup
-screens; Robin has them as
-<https://claude.ai/artifact/6ZbPCsvddo3Mgu6mZ5GikW>. Open: which one, and
-whether the programs found start ticked.
+Robin, 5 Dec: connect in setup, and in Settings. `tests/mcp-onboarding-versions.spec.ts`
+(removed once built; in git history) drew them into the real setup screens; Robin has them as
+<https://claude.ai/artifact/6ZbPCsvddo3Mgu6mZ5GikW>.
+
+**Picked, 5 Dec: B**, the own step. A was recommended; Robin: it makes the
+"Models" step too complicated. Built with B's switches on, as drawn.
 
 | | Where | Note |
 |---|---|---|
-| A (recommended) | a block on "Models", programs ticked | no extra step; reached with Dictation or Meetings; the screen gets full |
-| B | an own step with a switch per program | clearest; one step more after setup was just shortened |
+| A | a block on "Models", programs ticked | no extra step; reached with Dictation or Meetings; the screen gets full |
+| B (picked) | an own step with a switch per program | clearest; one step more after setup was just shortened |
 | C | a fifth choice on "What for" | one tick; too early to understand, no choice per program |
 | D | an offer on "All set" with an example | connects only on a click; easy to miss, and Meetings-only never sees it |
+
+## In the app (5 Dec 2026)
+
+Setup step "Ask your AI about your meetings" after the models, and Settings ›
+AI programs (design A). Both run the bundled `sokki mcp status|connect|
+disconnect --json` (`src-tauri/src/commands/ai_programs.rs`); a test app only
+with a made-up `SOKKI_MCP_HOME`. UI: `tests/ai-programs.spec.ts`; the real
+app: `scripts/test-first-run.sh` (setup's Connect writes the made-up
+programs, the Codex switch in Settings takes Sokki out again).
 
 ## Not built
 

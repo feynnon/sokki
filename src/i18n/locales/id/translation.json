@@ -301,6 +301,19 @@
       "macConnected": "Kalender Mac terhubung",
       "note": "Hanya baca: Sokki melihat acaramu dan tidak mengubah apa pun. Semua tetap di Mac ini.",
       "later": "Nanti"
+    },
+    "ai": {
+      "title": "Tanyakan rapat Anda ke AI",
+      "subtitle": "“Apa yang saya janjikan ke Anna minggu lalu?” Jawabannya mengutip transkrip.",
+      "line": {
+        "claude-desktop": "Aplikasi di Mac ini",
+        "claude-code": "Di terminal dan IDE",
+        "codex": "Juga di aplikasi ChatGPT",
+        "cursor": "Editor di Mac ini"
+      },
+      "goes": "Yang mereka baca dari Sokki dikirim ke {{who}}. Mereka hanya bisa membaca. Berlaku mulai sesi berikutnya.",
+      "connect": "Hubungkan",
+      "untouched": "Yang dimatikan tidak berubah"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Program AI",
+    "description": "Tanyakan rapat, tugas, dan dikte Anda ke Claude, Codex, atau Cursor. Jawabannya mengutip transkrip.",
+    "off": {
+      "claude-desktop": "Aplikasi Claude di Mac ini.",
+      "claude-code": "Di terminal dan IDE.",
+      "codex": "Juga di aplikasi ChatGPT dan ekstensi IDE.",
+      "cursor": "Editor Cursor."
+    },
+    "on": {
+      "claude-desktop": "Terhubung.",
+      "claude-code": "Terhubung. Sesi baru sudah memilikinya.",
+      "codex": "Terhubung. Sesi baru sudah memilikinya.",
+      "cursor": "Terhubung. Berlaku setelah Cursor dimulai ulang."
+    },
+    "onReopen": "Terhubung. Berlaku setelah Claude dibuka lagi.",
+    "offReopen": "Terputus. Berlaku setelah Claude dibuka lagi.",
+    "reopen": "Buka ulang Claude",
+    "reconnect": "Hubungkan lagi",
+    "outdated": "Perlu dihubungkan lagi.",
+    "notHere": "Tidak ada di Mac ini.",
+    "taken": "Sudah ada server MCP lain bernama “sokki” di sana. Sokki tidak mengubahnya.",
+    "unreadable": "File pengaturannya tidak bisa dibaca. Sokki membiarkannya apa adanya.",
+    "leaves": "Yang dibaca program dari Sokki (transkrip, catatan, dikte, nama, alamat) ikut dalam percakapan ke penyedianya: Anthropic, OpenAI, atau Cursor. Sokki sendiri tidak mengirim apa pun. Program hanya bisa membaca.",
+    "or": "atau",
+    "cursorProvider": "Cursor dan penyedia AI-nya",
+    "connectFailed": "Gagal menghubungkan {{names}}",
+    "disconnectFailed": "Gagal memutuskan {{names}}",
+    "reopenFailed": "Gagal membuka ulang Claude"
   }
 }

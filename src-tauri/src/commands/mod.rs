@@ -1,3 +1,4 @@
+pub mod ai_programs;
 pub mod audio;
 pub mod coach;
 pub mod history;

@@ -2717,6 +2717,39 @@ async workflowsChat(messages: ChatMsg[], agent: string) : Promise<Result<ChatRep
  * (Claude Code: ~/.claude/skills, Codex: ~/.codex/skills), so they know
  * the `sokki` command and how to write hooks. Returns where it went.
  */
+async aiPrograms() : Promise<Result<AiPrograms, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ai_programs") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Connects (or disconnects) the given programs: Sokki writes their settings.
+ * An error names each program it couldn't change; the others are changed.
+ */
+async aiProgramsSet(ids: string[], on: boolean) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ai_programs_set", { ids, on }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Quits the Claude app and opens it again, so it reads its settings anew.
+ * Only on the person's click. Claude may ask before it quits; if it doesn't
+ * go, nothing else happens.
+ */
+async aiProgramsReopenClaude() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("ai_programs_reopen_claude") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async workflowsInstallSkill() : Promise<Result<string[], string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("workflows_install_skill") };
@@ -3166,6 +3199,34 @@ cites_unverified: number }
  * object, so a partial store can never fail the whole load (#1619).
  * Field-level defaults below take precedence where present.
  */
+export type AiProgram = { 
+/**
+ * `claude-desktop`, `claude-code`, `codex` or `cursor`.
+ */
+id: string; name: string; installed: boolean; state: AiProgramState }
+export type AiProgramState = "off" | "connected" | 
+/**
+ * Sokki's entry, but not in every file or for another `sokki`:
+ * connecting again repairs it.
+ */
+"outdated" | 
+/**
+ * Another server is called `sokki` there; Sokki leaves it alone.
+ */
+"taken" | 
+/**
+ * The program's settings can't be read; Sokki leaves them alone.
+ */
+"unreadable"
+export type AiPrograms = { 
+/**
+ * Empty where Sokki can't connect any (no `sokki` in this build).
+ */
+programs: AiProgram[]; 
+/**
+ * The Claude app has been running since before its entry changed here.
+ */
+reopen_claude: boolean }
 export type AppSettings = { 
 /**
  * Internal settings schema marker for one-time migrations. Fresh installs

@@ -301,6 +301,19 @@
       "macConnected": "היומן של ה-Mac מחובר",
       "note": "קריאה בלבד: Sokki רואה את האירועים שלך ולא משנה דבר. הם נשארים ב-Mac הזה.",
       "later": "אחר כך"
+    },
+    "ai": {
+      "title": "שאלו את ה-AI על הפגישות שלכם",
+      "subtitle": "„מה הבטחתי ל-Anna בשבוע שעבר?” התשובה מצטטת את התמליל.",
+      "line": {
+        "claude-desktop": "האפליקציה ב-Mac הזה",
+        "claude-code": "בטרמינל וב-IDE",
+        "codex": "גם באפליקציית ChatGPT",
+        "cursor": "העורך ב-Mac הזה"
+      },
+      "goes": "מה שהן קוראות מ-Sokki נשלח אל {{who}}. הן יכולות רק לקרוא. ייכנס לתוקף בסשן הבא.",
+      "connect": "חיבור",
+      "untouched": "מה שכבוי נשאר כמו שהוא"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "תוכנות AI",
+    "description": "שאלו את Claude, ‏Codex או Cursor על הפגישות, המשימות וההכתבות שלכם. התשובות מצטטות את התמליל.",
+    "off": {
+      "claude-desktop": "אפליקציית Claude ב-Mac הזה.",
+      "claude-code": "בטרמינל וב-IDE.",
+      "codex": "גם באפליקציית ChatGPT ובתוסף ה-IDE.",
+      "cursor": "העורך Cursor."
+    },
+    "on": {
+      "claude-desktop": "מחובר.",
+      "claude-code": "מחובר. זמין בסשנים חדשים.",
+      "codex": "מחובר. זמין בסשנים חדשים.",
+      "cursor": "מחובר. ייכנס לתוקף אחרי הפעלה מחדש של Cursor."
+    },
+    "onReopen": "מחובר. ייכנס לתוקף כש-Claude ייפתח מחדש.",
+    "offReopen": "מנותק. ייכנס לתוקף כש-Claude ייפתח מחדש.",
+    "reopen": "פתיחת Claude מחדש",
+    "reconnect": "חיבור מחדש",
+    "outdated": "צריך לחבר מחדש.",
+    "notHere": "לא נמצא ב-Mac הזה.",
+    "taken": "כבר יש שם שרת MCP אחר בשם „sokki”. ‏Sokki לא נוגע בו.",
+    "unreadable": "לא ניתן לקרוא את קובץ ההגדרות. ‏Sokki משאיר אותו כמו שהוא.",
+    "leaves": "מה שתוכנה קוראת מ-Sokki (תמלילים, הערות, הכתבות, שמות, כתובות) נשלח עם השיחה לספק שלה: Anthropic, ‏OpenAI או Cursor. ‏Sokki עצמו לא שולח דבר. התוכנות יכולות רק לקרוא.",
+    "or": "או",
+    "cursorProvider": "Cursor וספקי ה-AI שלו",
+    "connectFailed": "לא ניתן לחבר את {{names}}",
+    "disconnectFailed": "לא ניתן לנתק את {{names}}",
+    "reopenFailed": "לא ניתן לפתוח את Claude מחדש"
   }
 }

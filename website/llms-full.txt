@@ -92,7 +92,7 @@ mkdir -p ~/.claude/skills/sokki
 curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/docs/skills/sokki/SKILL.md -o ~/.claude/skills/sokki/SKILL.md
 ```
 
-MCP: Sokki has no MCP server yet. Agents use the `sokki` command, the skill, or the SQLite file directly.
+MCP: `sokki mcp` is a local MCP server over stdio, read only, with the tools search, get, list_meetings, list_tasks, list_decisions, list_dictations and list_people. Answers from meetings and dictations carry the transcript passage with its time. `sokki mcp connect claude-desktop|claude-code|codex|cursor|all` writes the program's settings. What a cloud model reads leaves the Mac. Agents with a shell can also use the `sokki` command, the skill, or the SQLite file directly.
 
 ## Comparison
 
@@ -108,7 +108,7 @@ Checked on 27 Nov 2026 on each vendor's own pages (sources below). "Cloud" means
 | Dictation in any app | Yes | Yes (beta) | Yes | Not listed | Not listed |
 | Open source | Yes | No | No | No | No |
 | Platforms | Mac | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
-| MCP server | No (CLI and skill) | Yes | Yes | Yes | Yes |
+| MCP server | Yes, local (also CLI and skill) | Yes | Yes | Yes | Yes |
 
 Sources:
 - Granola: https://www.granola.ai/pricing, https://www.granola.ai/security, https://docs.granola.ai/help-center/voice-typing/intro
@@ -132,7 +132,7 @@ Sources:
 
 **Does Sokki work offline?** Yes. After the models download once, dictation, transcription, speaker detection and summaries run without internet.
 
-**Is Sokki a free alternative to Granola?** It covers the same job, meeting notes without a bot, but transcribes and summarises on the Mac instead of in a cloud, and costs nothing. Granola runs on more platforms and has an MCP server; Sokki has neither yet.
+**Is Sokki a free alternative to Granola?** It covers the same job, meeting notes without a bot, but transcribes and summarises on the Mac instead of in a cloud, and costs nothing. Granola runs on more platforms. Both have an MCP server: Granola's is on its servers, Sokki's runs on your Mac.
 
 **Is Sokki a free alternative to Superwhisper?** For dictation and meetings on a Mac, yes: Parakeet, system audio and speaker separation are Pro features in Superwhisper ($8.49 a month) and free in Sokki. Superwhisper runs on more devices.
 
@@ -144,4 +144,4 @@ Sources:
 
 **Does it run on Windows, Linux, iPhone or Android?** The app is Mac only. Android is in development and not public. There is no Windows or iOS version.
 
-**Can AI agents use my meetings?** Yes, through the `sokki` command and the Claude Code skill. What a cloud agent reads leaves the Mac; Sokki logs each read locally.
+**Can AI agents use my meetings?** Yes, through the local MCP server, the `sokki` command and the Claude Code skill. What a cloud agent reads leaves the Mac; Sokki logs each read locally.

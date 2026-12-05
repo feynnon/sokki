@@ -19,6 +19,8 @@ import { Purpose } from "./screens/Purpose";
 import { Model } from "./screens/Model";
 import { ModelsStep } from "./screens/Models";
 import { Calendar } from "./screens/Calendar";
+import { AiProgramsStep } from "./screens/AiPrograms";
+import { canConnect, useAiPrograms } from "@/hooks/useAiPrograms";
 import { Demo } from "./screens/Demo";
 import { TryIt } from "./screens/TryIt";
 import { useOsType } from "@/hooks/useOsType";
@@ -65,6 +67,16 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   const offerGmail = useRef<boolean | null>(null);
   if (offerGmail.current === null && gmail.loaded)
     offerGmail.current = gmail.available && !gmail.connected;
+  // The same for the AI programs: offered when one on this Mac isn't
+  // connected at the first look.
+  const ai = useAiPrograms();
+  const offerAi = useRef<boolean | null>(null);
+  const [aiOff, setAiOff] = useState<string[]>([]);
+  if (offerAi.current === null && ai.view)
+    offerAi.current = ai.view.programs.some(canConnect);
+  const aiPrograms = (ai.view?.programs ?? []).filter(
+    (p) => p.installed && p.state !== "taken" && p.state !== "unreadable",
+  );
   const osType = useOsType();
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
@@ -146,6 +158,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   }, [preview]);
 
   if (!permissions.checked || !gmail.loaded) return null;
+  // Resuming on the AI programs waits for the look at them.
+  if (store.step === "ai" && !ai.view) return null;
 
   // Sokki keeps first start short: what for, its permissions, the calendar
   // (Meetings), the models (speech, and with Meetings who writes the
@@ -165,6 +179,11 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         s === "model" ||
         // The reminder before a meeting reads the calendar (macOS only).
         (s === "calendar" && uses.meetings && osType === "macos") ||
+        // "Ask your AI about your meetings"; Settings has it for everyone.
+        (s === "ai" &&
+          uses.meetings &&
+          aiPrograms.length > 0 &&
+          (!!offerAi.current || store.step === "ai")) ||
         // The practice round is for the dictation shortcut.
         (uses.dictation && (s === "try" || s === "done"))),
   );
@@ -326,6 +345,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
           models={models}
           onBack={store.returnTo ? () => go(store.returnTo!) : back}
           onChoose={chooseModel}
+        />
+      );
+    case "ai":
+      return (
+        <AiProgramsStep
+          progress={progress}
+          programs={aiPrograms}
+          off={aiOff}
+          setOff={setAiOff}
+          onWritten={() => void ai.load()}
+          onBack={back}
+          onContinue={onward}
         />
       );
     case "demo":

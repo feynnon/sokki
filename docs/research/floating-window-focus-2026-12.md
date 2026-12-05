@@ -103,3 +103,6 @@ no note.
   smaller (488 × 108 read as 440 × 99), so the script matches ranges.
 - `scripts/night/test-popup-focus.sh` (night run): real clicks on the X of
   both rows and on the pill's stop, TextEdit must stay in front.
+- 2026-12-05 evening: Robin confirmed that it works (released in 0.2.121).
+  The scripted real-click night run was cancelled and has not run; the script
+  stays for later checks.

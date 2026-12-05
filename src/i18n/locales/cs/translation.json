@@ -301,6 +301,19 @@
       "macConnected": "Kalendář Macu připojen",
       "note": "Jen čtení: Sokki vidí vaše události a nic nemění. Zůstávají na tomto Macu.",
       "later": "Později"
+    },
+    "ai": {
+      "title": "Ptejte se své AI na schůzky",
+      "subtitle": "„Co jsem minulý týden slíbil Anně?“ Odpověď cituje přepis.",
+      "line": {
+        "claude-desktop": "Aplikace na tomto Macu",
+        "claude-code": "V terminálu a v IDE",
+        "codex": "Také v aplikaci ChatGPT",
+        "cursor": "Editor na tomto Macu"
+      },
+      "goes": "Co si ze Sokki přečtou, jde k: {{who}}. Mohou jen číst. Platí od jejich další relace.",
+      "connect": "Připojit",
+      "untouched": "Vypnuté zůstane, jak je"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Programy AI",
+    "description": "Ptejte se Claude, Codexu nebo Cursoru na své schůzky, úkoly a diktáty. Odpovědi citují přepis.",
+    "off": {
+      "claude-desktop": "Aplikace Claude na tomto Macu.",
+      "claude-code": "V terminálu a v IDE.",
+      "codex": "Také v aplikaci ChatGPT a v rozšíření IDE.",
+      "cursor": "Editor Cursor."
+    },
+    "on": {
+      "claude-desktop": "Připojeno.",
+      "claude-code": "Připojeno. Nové relace to mají.",
+      "codex": "Připojeno. Nové relace to mají.",
+      "cursor": "Připojeno. Projeví se po restartu Cursoru."
+    },
+    "onReopen": "Připojeno. Projeví se po opětovném otevření Claude.",
+    "offReopen": "Odpojeno. Projeví se po opětovném otevření Claude.",
+    "reopen": "Znovu otevřít Claude",
+    "reconnect": "Připojit znovu",
+    "outdated": "Je třeba připojit znovu.",
+    "notHere": "Na tomto Macu není.",
+    "taken": "Jiný server MCP se tam už jmenuje „sokki“. Sokki ho nechává být.",
+    "unreadable": "Soubor nastavení nelze přečíst. Sokki ho ponechá beze změny.",
+    "leaves": "Co si program přečte ze Sokki (přepisy, poznámky, diktáty, jména, adresy), jde s konverzací jeho poskytovateli: Anthropic, OpenAI nebo Cursor. Sokki samo nic neodesílá. Programy mohou jen číst.",
+    "or": "nebo",
+    "cursorProvider": "Cursor a jeho poskytovatelé AI",
+    "connectFailed": "Nepodařilo se připojit {{names}}",
+    "disconnectFailed": "Nepodařilo se odpojit {{names}}",
+    "reopenFailed": "Claude se nepodařilo znovu otevřít"
   }
 }

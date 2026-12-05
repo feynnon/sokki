@@ -301,6 +301,19 @@
       "macConnected": "Calendario del Mac conectado",
       "note": "Solo lectura: Sokki ve tus eventos y no cambia nada. Se quedan en este Mac.",
       "later": "Más tarde"
+    },
+    "ai": {
+      "title": "Pregunta a tu IA por tus reuniones",
+      "subtitle": "«¿Qué le prometí a Anna la semana pasada?» La respuesta cita la transcripción.",
+      "line": {
+        "claude-desktop": "La app en este Mac",
+        "claude-code": "En el terminal y el IDE",
+        "codex": "También en la app de ChatGPT",
+        "cursor": "El editor en este Mac"
+      },
+      "goes": "Lo que lean de Sokki va a {{who}}. Solo pueden leer. Se aplica en su próxima sesión.",
+      "connect": "Conectar",
+      "untouched": "Desactivado, nada cambia"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Programas de IA",
+    "description": "Pregunta a Claude, Codex o Cursor por tus reuniones, tareas y dictados. Las respuestas citan la transcripción.",
+    "off": {
+      "claude-desktop": "La app de Claude en este Mac.",
+      "claude-code": "En el terminal y el IDE.",
+      "codex": "También en la app de ChatGPT y la extensión del IDE.",
+      "cursor": "El editor Cursor."
+    },
+    "on": {
+      "claude-desktop": "Conectado.",
+      "claude-code": "Conectado. Las sesiones nuevas lo tienen.",
+      "codex": "Conectado. Las sesiones nuevas lo tienen.",
+      "cursor": "Conectado. Se aplica al reiniciar Cursor."
+    },
+    "onReopen": "Conectado. Se aplica al volver a abrir Claude.",
+    "offReopen": "Desconectado. Se aplica al volver a abrir Claude.",
+    "reopen": "Reabrir Claude",
+    "reconnect": "Reconectar",
+    "outdated": "Hay que volver a conectarlo.",
+    "notHere": "No está en este Mac.",
+    "taken": "Allí ya hay otro servidor MCP llamado «sokki». Sokki no lo toca.",
+    "unreadable": "No se puede leer su archivo de ajustes. Sokki lo deja como está.",
+    "leaves": "Lo que un programa lee de Sokki (transcripciones, notas, dictados, nombres, direcciones) va con la conversación a su proveedor: Anthropic, OpenAI o Cursor. Sokki no envía nada. Los programas solo pueden leer.",
+    "or": "o",
+    "cursorProvider": "Cursor y sus proveedores de IA",
+    "connectFailed": "No se pudo conectar {{names}}",
+    "disconnectFailed": "No se pudo desconectar {{names}}",
+    "reopenFailed": "No se pudo reabrir Claude"
   }
 }

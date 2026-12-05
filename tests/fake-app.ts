@@ -1395,6 +1395,40 @@ export async function open(page: Page, s: Scenario) {
         },
         coach_default_prompt: () =>
           "Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person …\n\nSchreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.\n\n1. Kurz gesagt: zuerst die Stärken …",
+        // The AI programs (`sokki mcp`): all connected, so setup skips its
+        // step; a test passes its own states in `extra` or `__ai`.
+        ai_programs: () =>
+          (w.__ai ??= {
+            programs: [
+              ["claude-desktop", "Claude Desktop", true, "connected"],
+              ["claude-code", "Claude Code", true, "connected"],
+              ["codex", "Codex", true, "connected"],
+              ["cursor", "Cursor", false, "off"],
+            ].map(([id, name, installed, state]) => ({
+              id,
+              name,
+              installed,
+              state,
+            })),
+            reopen_claude: false,
+          }),
+        ai_programs_set: (a) => {
+          const view = (w.__ai ??= answers.ai_programs({}));
+          w.__ai = {
+            programs: view.programs.map((p: any) =>
+              a.ids.includes(p.id)
+                ? { ...p, state: a.on ? "connected" : "off" }
+                : p,
+            ),
+            reopen_claude:
+              view.reopen_claude || a.ids.includes("claude-desktop"),
+          };
+          return null;
+        },
+        ai_programs_reopen_claude: () => {
+          if (w.__ai) w.__ai.reopen_claude = false;
+          return null;
+        },
         find_llm_clis: () => [
           {
             provider: "claude_cli",

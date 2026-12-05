@@ -301,6 +301,19 @@
       "macConnected": "Đã kết nối lịch của Mac",
       "note": "Chỉ đọc: Sokki xem sự kiện của bạn và không thay đổi gì. Chúng ở lại trên Mac này.",
       "later": "Để sau"
+    },
+    "ai": {
+      "title": "Hỏi AI của bạn về các cuộc họp",
+      "subtitle": "“Tuần trước tôi đã hứa gì với Anna?” Câu trả lời trích dẫn bản chép lời.",
+      "line": {
+        "claude-desktop": "Ứng dụng trên máy Mac này",
+        "claude-code": "Trong terminal và IDE",
+        "codex": "Cả trong ứng dụng ChatGPT",
+        "cursor": "Trình soạn thảo trên máy Mac này"
+      },
+      "goes": "Những gì chúng đọc từ Sokki được gửi đến {{who}}. Chúng chỉ có thể đọc. Có hiệu lực từ phiên tiếp theo.",
+      "connect": "Kết nối",
+      "untouched": "Mục đã tắt giữ nguyên"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Chương trình AI",
+    "description": "Hỏi Claude, Codex hoặc Cursor về các cuộc họp, việc cần làm và bản đọc chính tả của bạn. Câu trả lời trích dẫn bản chép lời.",
+    "off": {
+      "claude-desktop": "Ứng dụng Claude trên máy Mac này.",
+      "claude-code": "Trong terminal và IDE.",
+      "codex": "Cả trong ứng dụng ChatGPT và tiện ích IDE.",
+      "cursor": "Trình soạn thảo Cursor."
+    },
+    "on": {
+      "claude-desktop": "Đã kết nối.",
+      "claude-code": "Đã kết nối. Các phiên mới đã có.",
+      "codex": "Đã kết nối. Các phiên mới đã có.",
+      "cursor": "Đã kết nối. Có hiệu lực sau khi khởi động lại Cursor."
+    },
+    "onReopen": "Đã kết nối. Có hiệu lực khi mở lại Claude.",
+    "offReopen": "Đã ngắt kết nối. Có hiệu lực khi mở lại Claude.",
+    "reopen": "Mở lại Claude",
+    "reconnect": "Kết nối lại",
+    "outdated": "Cần kết nối lại.",
+    "notHere": "Không có trên máy Mac này.",
+    "taken": "Ở đó đã có một máy chủ MCP khác tên “sokki”. Sokki để nguyên.",
+    "unreadable": "Không đọc được tệp cài đặt. Sokki giữ nguyên tệp.",
+    "leaves": "Những gì một chương trình đọc từ Sokki (bản chép lời, ghi chú, bản đọc, tên, địa chỉ) được gửi cùng cuộc trò chuyện đến nhà cung cấp của nó: Anthropic, OpenAI hoặc Cursor. Bản thân Sokki không gửi gì. Các chương trình chỉ có thể đọc.",
+    "or": "hoặc",
+    "cursorProvider": "Cursor và các nhà cung cấp AI của nó",
+    "connectFailed": "Không kết nối được {{names}}",
+    "disconnectFailed": "Không ngắt kết nối được {{names}}",
+    "reopenFailed": "Không mở lại được Claude"
   }
 }

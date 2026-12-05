@@ -301,6 +301,19 @@
       "macConnected": "Mac 캘린더 연결됨",
       "note": "읽기 전용: Sokki는 일정을 보기만 하고 아무것도 바꾸지 않습니다. 일정은 이 Mac에 남습니다.",
       "later": "나중에"
+    },
+    "ai": {
+      "title": "회의에 대해 AI에게 물어보세요",
+      "subtitle": "“지난주에 Anna에게 뭘 약속했지?” 답변은 녹취록을 인용합니다.",
+      "line": {
+        "claude-desktop": "이 Mac의 앱",
+        "claude-code": "터미널과 IDE에서",
+        "codex": "ChatGPT 앱에서도",
+        "cursor": "이 Mac의 편집기"
+      },
+      "goes": "Sokki에서 읽은 내용은 {{who}}(으)로 전송됩니다. 읽기만 가능합니다. 다음 세션부터 적용됩니다.",
+      "connect": "연결",
+      "untouched": "꺼 둔 항목은 그대로입니다"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "AI 프로그램",
+    "description": "회의, 할 일, 받아쓰기를 Claude, Codex, Cursor에 물어보세요. 답변은 녹취록을 인용합니다.",
+    "off": {
+      "claude-desktop": "이 Mac의 Claude 앱.",
+      "claude-code": "터미널과 IDE에서.",
+      "codex": "ChatGPT 앱과 IDE 확장에서도.",
+      "cursor": "Cursor 편집기."
+    },
+    "on": {
+      "claude-desktop": "연결됨.",
+      "claude-code": "연결됨. 새 세션에서 사용할 수 있습니다.",
+      "codex": "연결됨. 새 세션에서 사용할 수 있습니다.",
+      "cursor": "연결됨. Cursor를 다시 시작하면 적용됩니다."
+    },
+    "onReopen": "연결됨. Claude를 다시 열면 적용됩니다.",
+    "offReopen": "연결 해제됨. Claude를 다시 열면 적용됩니다.",
+    "reopen": "Claude 다시 열기",
+    "reconnect": "다시 연결",
+    "outdated": "다시 연결해야 합니다.",
+    "notHere": "이 Mac에 없습니다.",
+    "taken": "이미 “sokki”라는 다른 MCP 서버가 있습니다. Sokki는 건드리지 않습니다.",
+    "unreadable": "설정 파일을 읽을 수 없습니다. Sokki는 그대로 둡니다.",
+    "leaves": "프로그램이 Sokki에서 읽는 내용(녹취록, 메모, 받아쓰기, 이름, 주소)은 대화와 함께 제공업체(Anthropic, OpenAI, Cursor)로 전송됩니다. Sokki 자체는 아무것도 보내지 않습니다. 프로그램은 읽기만 할 수 있습니다.",
+    "or": "또는",
+    "cursorProvider": "Cursor와 해당 AI 제공업체",
+    "connectFailed": "{{names}} 연결 실패",
+    "disconnectFailed": "{{names}} 연결 해제 실패",
+    "reopenFailed": "Claude를 다시 열 수 없습니다"
   }
 }

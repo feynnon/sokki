@@ -301,6 +301,19 @@
       "macConnected": "Mac 日历已连接",
       "note": "只读:Sokki 只查看你的日程,不做任何更改。日程留在这台 Mac 上。",
       "later": "以后再说"
+    },
+    "ai": {
+      "title": "向你的 AI 询问会议内容",
+      "subtitle": "“上周我答应了 Anna 什么？”回答会引用转录原文。",
+      "line": {
+        "claude-desktop": "这台 Mac 上的应用",
+        "claude-code": "在终端和 IDE 中",
+        "codex": "也适用于 ChatGPT 应用",
+        "cursor": "这台 Mac 上的编辑器"
+      },
+      "goes": "它们从 Sokki 读取的内容会发送给 {{who}}。它们只能读取。下次会话起生效。",
+      "connect": "连接",
+      "untouched": "关闭的项保持不变"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "AI 程序",
+    "description": "向 Claude、Codex 或 Cursor 询问你的会议、任务和听写。回答会引用转录原文。",
+    "off": {
+      "claude-desktop": "这台 Mac 上的 Claude 应用。",
+      "claude-code": "在终端和 IDE 中。",
+      "codex": "也适用于 ChatGPT 应用和 IDE 扩展。",
+      "cursor": "Cursor 编辑器。"
+    },
+    "on": {
+      "claude-desktop": "已连接。",
+      "claude-code": "已连接。新会话中可用。",
+      "codex": "已连接。新会话中可用。",
+      "cursor": "已连接。重启 Cursor 后生效。"
+    },
+    "onReopen": "已连接。重新打开 Claude 后生效。",
+    "offReopen": "已断开。重新打开 Claude 后生效。",
+    "reopen": "重新打开 Claude",
+    "reconnect": "重新连接",
+    "outdated": "需要重新连接。",
+    "notHere": "这台 Mac 上没有。",
+    "taken": "那里已有另一个名为“sokki”的 MCP 服务器。Sokki 不会改动它。",
+    "unreadable": "无法读取其设置文件。Sokki 保持原样。",
+    "leaves": "程序从 Sokki 读取的内容（转录、笔记、听写、姓名、地址）会随对话发送给其提供商：Anthropic、OpenAI 或 Cursor。Sokki 本身不发送任何内容。这些程序只能读取。",
+    "or": "或",
+    "cursorProvider": "Cursor 及其 AI 提供商",
+    "connectFailed": "无法连接 {{names}}",
+    "disconnectFailed": "无法断开 {{names}}",
+    "reopenFailed": "无法重新打开 Claude"
   }
 }

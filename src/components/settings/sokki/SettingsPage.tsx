@@ -27,6 +27,7 @@ import { LogDirectory } from "../debug/LogDirectory";
 import { KeepRecordings } from "./KeepRecordings";
 import { SoundGroup } from "./SoundPage";
 import { SharingGroup } from "./SharingGroup";
+import { AiProgramsGroup } from "./AiProgramsGroup";
 import { DeveloperGroup } from "./DeveloperGroup";
 import { Page, PageHeader, Segmented } from "./parts";
 import { CoachGroup } from "./CoachGroup";
@@ -272,6 +273,7 @@ export const SokkiSettingsPage: React.FC = () => {
         <AutostartToggle descriptionMode="inline" grouped />
         <KeepRecordings />
       </SettingsGroup>
+      <AiProgramsGroup />
       <DeveloperGroup />
       <button
         type="button"

@@ -301,6 +301,19 @@
       "macConnected": "Macens kalender ansluten",
       "note": "Endast läsning: Sokki ser dina händelser och ändrar inget. De stannar på den här Macen.",
       "later": "Senare"
+    },
+    "ai": {
+      "title": "Fråga din AI om dina möten",
+      "subtitle": "”Vad lovade jag Anna förra veckan?” Svaret citerar transkriptet.",
+      "line": {
+        "claude-desktop": "Appen på den här Macen",
+        "claude-code": "I terminalen och IDE:n",
+        "codex": "Även i ChatGPT-appen",
+        "cursor": "Redigeraren på den här Macen"
+      },
+      "goes": "Det de läser från Sokki går till {{who}}. De kan bara läsa. Gäller från deras nästa session.",
+      "connect": "Anslut",
+      "untouched": "Avstängt ändras inget"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "AI-program",
+    "description": "Fråga Claude, Codex eller Cursor om dina möten, uppgifter och diktat. Svaren citerar transkriptet.",
+    "off": {
+      "claude-desktop": "Claude-appen på den här Macen.",
+      "claude-code": "I terminalen och IDE:n.",
+      "codex": "Även i ChatGPT-appen och IDE-tillägget.",
+      "cursor": "Redigeraren Cursor."
+    },
+    "on": {
+      "claude-desktop": "Ansluten.",
+      "claude-code": "Ansluten. Nya sessioner har det.",
+      "codex": "Ansluten. Nya sessioner har det.",
+      "cursor": "Ansluten. Gäller efter omstart av Cursor."
+    },
+    "onReopen": "Ansluten. Gäller när Claude öppnas igen.",
+    "offReopen": "Frånkopplad. Gäller när Claude öppnas igen.",
+    "reopen": "Öppna Claude igen",
+    "reconnect": "Anslut igen",
+    "outdated": "Behöver anslutas igen.",
+    "notHere": "Finns inte på den här Macen.",
+    "taken": "En annan MCP-server där heter redan ”sokki”. Sokki rör den inte.",
+    "unreadable": "Inställningsfilen går inte att läsa. Sokki lämnar den oförändrad.",
+    "leaves": "Det ett program läser från Sokki (transkript, anteckningar, diktat, namn, adresser) går med samtalet till leverantören: Anthropic, OpenAI eller Cursor. Sokki skickar inget självt. Programmen kan bara läsa.",
+    "or": "eller",
+    "cursorProvider": "Cursor och dess AI-leverantörer",
+    "connectFailed": "Det gick inte att ansluta {{names}}",
+    "disconnectFailed": "Det gick inte att koppla från {{names}}",
+    "reopenFailed": "Det gick inte att öppna Claude igen"
   }
 }

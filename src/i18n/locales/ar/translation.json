@@ -301,6 +301,19 @@
       "macConnected": "تقويم Mac مربوط",
       "note": "قراءة فقط: يرى Sokki مواعيدك ولا يغيّر شيئًا. تبقى على هذا الـ Mac.",
       "later": "لاحقًا"
+    },
+    "ai": {
+      "title": "اسأل الذكاء الاصطناعي عن اجتماعاتك",
+      "subtitle": "«ماذا وعدتُ Anna الأسبوع الماضي؟» الإجابة تقتبس من النص المفرّغ.",
+      "line": {
+        "claude-desktop": "التطبيق على هذا الـ Mac",
+        "claude-code": "في الطرفية وبيئة التطوير",
+        "codex": "وأيضًا في تطبيق ChatGPT",
+        "cursor": "المحرر على هذا الـ Mac"
+      },
+      "goes": "ما تقرؤه من Sokki يذهب إلى {{who}}. تقرأ فقط. يسري من جلستها القادمة.",
+      "connect": "توصيل",
+      "untouched": "ما هو متوقف يبقى كما هو"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "برامج الذكاء الاصطناعي",
+    "description": "اسأل Claude أو Codex أو Cursor عن اجتماعاتك ومهامك وإملاءاتك. الإجابات تقتبس من النص المفرّغ.",
+    "off": {
+      "claude-desktop": "تطبيق Claude على هذا الـ Mac.",
+      "claude-code": "في الطرفية وبيئة التطوير.",
+      "codex": "وأيضًا في تطبيق ChatGPT وإضافة بيئة التطوير.",
+      "cursor": "محرر Cursor."
+    },
+    "on": {
+      "claude-desktop": "متصل.",
+      "claude-code": "متصل. متاح في الجلسات الجديدة.",
+      "codex": "متصل. متاح في الجلسات الجديدة.",
+      "cursor": "متصل. يسري بعد إعادة تشغيل Cursor."
+    },
+    "onReopen": "متصل. يسري عند إعادة فتح Claude.",
+    "offReopen": "غير متصل. يسري عند إعادة فتح Claude.",
+    "reopen": "إعادة فتح Claude",
+    "reconnect": "إعادة الاتصال",
+    "outdated": "يحتاج إلى إعادة الاتصال.",
+    "notHere": "ليس على هذا الـ Mac.",
+    "taken": "يوجد هناك خادم MCP آخر باسم «sokki». لا يمسّه Sokki.",
+    "unreadable": "تعذرت قراءة ملف الإعدادات. يتركه Sokki كما هو.",
+    "leaves": "ما يقرؤه البرنامج من Sokki (النصوص المفرّغة والملاحظات والإملاءات والأسماء والعناوين) يذهب مع المحادثة إلى مزوّده: Anthropic أو OpenAI أو Cursor. لا يرسل Sokki شيئًا بنفسه. البرامج تقرأ فقط.",
+    "or": "أو",
+    "cursorProvider": "Cursor ومزوّدي الذكاء الاصطناعي لديه",
+    "connectFailed": "تعذر توصيل {{names}}",
+    "disconnectFailed": "تعذر فصل {{names}}",
+    "reopenFailed": "تعذرت إعادة فتح Claude"
   }
 }

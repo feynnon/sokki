@@ -162,7 +162,7 @@
     },
     "S-Einstellungen.dc.html": {
       "title": "Einstellungen",
-      "caption": "Einstellungen, ganze Seite: Teilen, Darstellung, Diktat, Tippen, Meetings, Ton, App, Entwicklermodus",
+      "caption": "Einstellungen, ganze Seite: Teilen, Darstellung, Diktat, Tippen, Meetings, Ton, App, KI-Programme, Entwicklermodus",
       "shots": ["canvas/S-Einstellungen.png"]
     },
     "S-Meeting-Einstellungen.dc.html": {
@@ -219,6 +219,11 @@
         "meeting-reminder/calendar-off-de.png",
         "meeting-reminder/calendar-on-de.png"
       ]
+    },
+    "Einrichtung-KI-Programme.dc.html": {
+      "title": "Einrichtung: KI-Programme",
+      "caption": "Einrichtung, eigener Schritt nach den Modellen (nur mit Meetings, nur wenn ein gefundenes Programm noch nicht verbunden ist): je Programm ein Schalter, an; darunter, an wen geht, was sie lesen. „Verbinden“ schreibt ihre Einstellungen",
+      "shots": ["ai-programs/setup-ai-de.png"]
     },
     "Einrichtung-4-Erst-zeigen.dc.html": {
       "title": "Einrichtung: Kalender",

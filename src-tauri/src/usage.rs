@@ -120,7 +120,7 @@ impl Timing {
 
 /// Setup's screens, in order (`STEP_ORDER` in onboardingStore.ts), then
 /// "finished" when setup is completed. "voice" (Your data) left setup on
-/// 3.12.2026: it is only in Settings now. "calendar" isn't counted.
+/// 3.12.2026: it is only in Settings now. "calendar" and "ai" aren't counted.
 pub const SETUP_STEPS: [&str; 8] = [
     "welcome",
     "purpose",

@@ -21,7 +21,7 @@
 
 **Why Sokki exists.** Superwhisper puts Parakeet, a free open model, behind its $8.49-a-month Pro plan, though it runs on your own Mac. Local models should cost nothing. So I built Sokki: dictation, meeting notes and autocorrect in one app, free and open source for good. – Robin
 
-**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex). No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
+**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex). No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. For agents: a `sokki` command, a Claude Code skill and a local, read-only MCP server. Not yet: Windows, iOS, Android. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
 
 ## How it differs
 
@@ -104,6 +104,7 @@ sokki ask "Three bullets:" < notes.md      # the local model, nothing leaves the
 sokki search "budget" --since 30d --json   # meetings, decisions, tasks, dictations
 sokki sql "SELECT title, started_at FROM meetings ORDER BY started_ms DESC LIMIT 5"
 sokki config meetings.keep_audio_days 7    # any setting
+sokki mcp connect all                      # Claude Desktop, Claude Code, Codex, Cursor
 ```
 
 Every command: [CLI.md](CLI.md). For Claude Code, add the skill:
@@ -113,7 +114,9 @@ mkdir -p ~/.claude/skills/sokki
 curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/docs/skills/sokki/SKILL.md -o ~/.claude/skills/sokki/SKILL.md
 ```
 
-No MCP server yet. Run your own commands after each meeting: [HOOKS.md](HOOKS.md).
+With `sokki mcp connect`, Claude Desktop, Claude Code, Codex and Cursor read your meetings, decisions, tasks and dictations over MCP. The server runs on your Mac, only reads, and quotes the transcript in its answers. What a cloud model reads leaves your Mac with the conversation.
+
+Run your own commands after each meeting: [HOOKS.md](HOOKS.md).
 
 ## Stays on your Mac.
 

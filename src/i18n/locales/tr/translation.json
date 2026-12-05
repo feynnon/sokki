@@ -301,6 +301,19 @@
       "macConnected": "Mac takvimi bağlı",
       "note": "Yalnızca okuma: Sokki etkinliklerini görür, hiçbir şeyi değiştirmez. Bu Mac'te kalırlar.",
       "later": "Sonra"
+    },
+    "ai": {
+      "title": "Toplantılarını yapay zekâna sor",
+      "subtitle": "“Geçen hafta Anna’ya ne söz verdim?” Yanıt dökümden alıntı yapar.",
+      "line": {
+        "claude-desktop": "Bu Mac’teki uygulama",
+        "claude-code": "Terminalde ve IDE’de",
+        "codex": "ChatGPT uygulamasında da",
+        "cursor": "Bu Mac’teki düzenleyici"
+      },
+      "goes": "Sokki’den okudukları {{who}} tarafına gider. Yalnızca okuyabilirler. Sonraki oturumlarında geçerli olur.",
+      "connect": "Bağla",
+      "untouched": "Kapalı olanlarda hiçbir şey değişmez"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Yapay zekâ programları",
+    "description": "Toplantılarını, görevlerini ve dikteleri Claude, Codex veya Cursor’a sor. Yanıtlar dökümden alıntı yapar.",
+    "off": {
+      "claude-desktop": "Bu Mac’teki Claude uygulaması.",
+      "claude-code": "Terminalde ve IDE’de.",
+      "codex": "ChatGPT uygulamasında ve IDE eklentisinde de.",
+      "cursor": "Cursor düzenleyicisi."
+    },
+    "on": {
+      "claude-desktop": "Bağlı.",
+      "claude-code": "Bağlı. Yeni oturumlarda var.",
+      "codex": "Bağlı. Yeni oturumlarda var.",
+      "cursor": "Bağlı. Cursor yeniden başlatılınca geçerli olur."
+    },
+    "onReopen": "Bağlı. Claude yeniden açılınca geçerli olur.",
+    "offReopen": "Bağlantı kesildi. Claude yeniden açılınca geçerli olur.",
+    "reopen": "Claude’u yeniden aç",
+    "reconnect": "Yeniden bağla",
+    "outdated": "Yeniden bağlanması gerekiyor.",
+    "notHere": "Bu Mac’te yok.",
+    "taken": "Orada “sokki” adlı başka bir MCP sunucusu var. Sokki ona dokunmaz.",
+    "unreadable": "Ayar dosyası okunamıyor. Sokki onu olduğu gibi bırakır.",
+    "leaves": "Bir programın Sokki’den okuduğu şeyler (dökümler, notlar, dikteler, adlar, adresler) konuşmayla birlikte sağlayıcısına gider: Anthropic, OpenAI veya Cursor. Sokki kendisi hiçbir şey göndermez. Programlar yalnızca okuyabilir.",
+    "or": "veya",
+    "cursorProvider": "Cursor ve yapay zekâ sağlayıcıları",
+    "connectFailed": "{{names}} bağlanamadı",
+    "disconnectFailed": "{{names}} bağlantısı kesilemedi",
+    "reopenFailed": "Claude yeniden açılamadı"
   }
 }

@@ -301,6 +301,19 @@
       "macConnected": "Agenda van de Mac verbonden",
       "note": "Alleen lezen: Sokki ziet je afspraken en verandert niets. Ze blijven op deze Mac.",
       "later": "Later"
+    },
+    "ai": {
+      "title": "Vraag je AI naar je vergaderingen",
+      "subtitle": "“Wat heb ik Anna vorige week beloofd?” Het antwoord citeert het transcript.",
+      "line": {
+        "claude-desktop": "De app op deze Mac",
+        "claude-code": "In de terminal en de IDE",
+        "codex": "Ook in de ChatGPT-app",
+        "cursor": "De editor op deze Mac"
+      },
+      "goes": "Wat ze uit Sokki lezen, gaat naar {{who}}. Ze kunnen alleen lezen. Geldt vanaf hun volgende sessie.",
+      "connect": "Verbinden",
+      "untouched": "Uitgeschakeld verandert er niets"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "AI-programma’s",
+    "description": "Vraag Claude, Codex of Cursor naar je vergaderingen, taken en dictaten. Antwoorden citeren het transcript.",
+    "off": {
+      "claude-desktop": "De Claude-app op deze Mac.",
+      "claude-code": "In de terminal en de IDE.",
+      "codex": "Ook in de ChatGPT-app en de IDE-extensie.",
+      "cursor": "De editor Cursor."
+    },
+    "on": {
+      "claude-desktop": "Verbonden.",
+      "claude-code": "Verbonden. Nieuwe sessies hebben het.",
+      "codex": "Verbonden. Nieuwe sessies hebben het.",
+      "cursor": "Verbonden. Geldt na een herstart van Cursor."
+    },
+    "onReopen": "Verbonden. Geldt zodra Claude opnieuw is geopend.",
+    "offReopen": "Losgekoppeld. Geldt zodra Claude opnieuw is geopend.",
+    "reopen": "Claude opnieuw openen",
+    "reconnect": "Opnieuw verbinden",
+    "outdated": "Moet opnieuw verbonden worden.",
+    "notHere": "Niet op deze Mac.",
+    "taken": "Daar heet al een andere MCP-server “sokki”. Sokki laat die met rust.",
+    "unreadable": "Het instellingenbestand is niet te lezen. Sokki laat het zoals het is.",
+    "leaves": "Wat een programma uit Sokki leest (transcripten, notities, dictaten, namen, adressen), gaat met het gesprek naar de aanbieder: Anthropic, OpenAI of Cursor. Sokki zelf verstuurt niets. De programma’s kunnen alleen lezen.",
+    "or": "of",
+    "cursorProvider": "Cursor en zijn AI-aanbieders",
+    "connectFailed": "Verbinden met {{names}} is mislukt",
+    "disconnectFailed": "Loskoppelen van {{names}} is mislukt",
+    "reopenFailed": "Claude opnieuw openen is mislukt"
   }
 }

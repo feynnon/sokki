@@ -301,6 +301,19 @@
       "macConnected": "Kalendarz Maca połączony",
       "note": "Tylko odczyt: Sokki widzi Twoje wydarzenia i niczego nie zmienia. Zostają na tym Macu.",
       "later": "Później"
+    },
+    "ai": {
+      "title": "Pytaj swoją AI o spotkania",
+      "subtitle": "„Co obiecałem Annie w zeszłym tygodniu?” Odpowiedź cytuje transkrypcję.",
+      "line": {
+        "claude-desktop": "Aplikacja na tym Macu",
+        "claude-code": "W terminalu i IDE",
+        "codex": "Także w aplikacji ChatGPT",
+        "cursor": "Edytor na tym Macu"
+      },
+      "goes": "To, co przeczytają z Sokki, trafia do: {{who}}. Mogą tylko czytać. Zadziała od następnej sesji.",
+      "connect": "Połącz",
+      "untouched": "Wyłączone pozostaje bez zmian"
     }
   },
   "modelTable": {
@@ -2295,5 +2308,35 @@
       "saving": "saving …",
       "error": "not saved"
     }
+  },
+  "aiPrograms": {
+    "title": "Programy AI",
+    "description": "Pytaj Claude, Codex lub Cursor o swoje spotkania, zadania i dyktanda. Odpowiedzi cytują transkrypcję.",
+    "off": {
+      "claude-desktop": "Aplikacja Claude na tym Macu.",
+      "claude-code": "W terminalu i IDE.",
+      "codex": "Także w aplikacji ChatGPT i rozszerzeniu IDE.",
+      "cursor": "Edytor Cursor."
+    },
+    "on": {
+      "claude-desktop": "Połączono.",
+      "claude-code": "Połączono. Mają to nowe sesje.",
+      "codex": "Połączono. Mają to nowe sesje.",
+      "cursor": "Połączono. Zadziała po ponownym uruchomieniu Cursora."
+    },
+    "onReopen": "Połączono. Zadziała po ponownym otwarciu Claude.",
+    "offReopen": "Rozłączono. Zadziała po ponownym otwarciu Claude.",
+    "reopen": "Otwórz Claude ponownie",
+    "reconnect": "Połącz ponownie",
+    "outdated": "Wymaga ponownego połączenia.",
+    "notHere": "Brak na tym Macu.",
+    "taken": "Inny serwer MCP nazywa się tam już „sokki”. Sokki go nie rusza.",
+    "unreadable": "Nie można odczytać pliku ustawień. Sokki zostawia go bez zmian.",
+    "leaves": "To, co program czyta z Sokki (transkrypcje, notatki, dyktanda, nazwiska, adresy), trafia wraz z rozmową do jego dostawcy: Anthropic, OpenAI lub Cursor. Sokki samo nic nie wysyła. Programy mogą tylko czytać.",
+    "or": "lub",
+    "cursorProvider": "Cursor i jego dostawcy AI",
+    "connectFailed": "Nie udało się połączyć: {{names}}",
+    "disconnectFailed": "Nie udało się rozłączyć: {{names}}",
+    "reopenFailed": "Nie udało się ponownie otworzyć Claude"
   }
 }

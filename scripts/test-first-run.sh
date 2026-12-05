@@ -84,6 +84,12 @@ work="$(mktemp -d)"
 say -v Samantha -o "$work/say.aiff" "Hi, this is my first dictation with Sokki. Let's see how fast it shows up."
 afconvert -f WAVE -d LEI16@16000 -c 1 "$work/say.aiff" "$work/say.wav"
 
+# Made-up AI programs: setup offers to connect Sokki to them. In test mode the
+# app only ever writes under SOKKI_MCP_HOME, never the person's own programs.
+aihome="$work/aihome"
+mkdir -p "$aihome/.claude" "$aihome/.codex"
+ai_has() { grep -q "$TESTAPP/Contents/Resources/resources/bin/sokki" "$1" 2>/dev/null; }
+
 FROM=$(($(stat -f %z "$LOG" 2>/dev/null || echo 0) + 1))
 t0=$(python3 -c 'import time; print(time.time())')
 since() { python3 -c "import time; print(f'{time.time()-$t0:6.1f}')"; }
@@ -91,6 +97,7 @@ step() { echo "$(since)s  $*"; }
 
 open -g --env SOKKI_TEST_MIC="$work/say.wav" --env SOKKI_TEST_WINDOW=1 \
   --env SOKKI_TEST_FIRST_RUN=1 --env HF_HOME="$HF" --env SOKKI_TEST_NOTES_DIR="$DATA/notes" \
+  --env SOKKI_MCP_HOME="$aihome" \
   ${PARALLEL:+--env SOKKI_TEST_PARALLEL_DOWNLOADS=1} -a "$TESTAPP"
 step "app opened"
 pid=""
@@ -163,6 +170,15 @@ think; press 10 "Later"                                  # Calendar
 think
 if [ "${NOTES:-}" = later ]; then press 10 "Set up notes later"; sleep 0.5; fi
 press 20 "AXButton=Download*" "AXButton=Continue"        # Models
+"$ax" "$pid" wait "Ask your AI about your meetings" 15 >/dev/null || fail "setup did not offer the AI programs"
+think; press 10 "AXButton=Connect"                       # AI programs
+for _ in $(seq 1 40); do
+  ai_has "$aihome/.claude.json" && ai_has "$aihome/.codex/config.toml" && break
+  sleep 0.25
+done
+ai_has "$aihome/.claude.json" && ai_has "$aihome/.codex/config.toml" \
+  || fail "setup's Connect did not write the AI programs' settings"
+step "AI programs connected (Claude Code and Codex, made up)"
 step "on Try it; waiting for the speech model and the dictation"
 for _ in $(seq 1 1200); do
   tail -c +"$FROM" "$LOG" 2>/dev/null | grep -q "Test mode, not pasted" && break
@@ -181,6 +197,17 @@ else
 fi
 "$ax" "$pid" wait "No meeting today? Hear a sample." 5 >/dev/null && step "Meetings page offers the sample call" \
   || step "no sample call on screen"
+# Settings > AI programs: turning Codex off takes Sokki out of its settings.
+if press 10 "AXButton=Settings*" && "$ax" "$pid" wait "AI programs" 10 >/dev/null; then
+  press 10 "AXCheckBox=Codex" || true
+  for _ in $(seq 1 40); do ai_has "$aihome/.codex/config.toml" || break; sleep 0.25; done
+  ai_has "$aihome/.codex/config.toml" && fail "the Codex switch in Settings did not disconnect"
+  ai_has "$aihome/.claude.json" || fail "the Codex switch changed Claude Code too"
+  step "Settings: Codex disconnected, Claude Code still connected"
+  press 5 "AXButton=Meetings*" || true
+else
+  fail "Settings did not show the AI programs"
+fi
 # The first meeting: the sample call, started by the test mode once setup
 # is done (silent), and its note, which needs the notes model.
 if [ -z "${NO_MEETING:-}" ]; then

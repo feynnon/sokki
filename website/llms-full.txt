@@ -1,6 +1,6 @@
 # Sokki: full facts
 
-> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon.
+> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
 Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
@@ -12,12 +12,12 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 | What is it? | A Mac app for dictation (type by voice in any app) and meeting notes (record, transcribe, name speakers, summarise). |
 | Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Voluntary support asked; supporters (from €15) can turn off the Sokki line. Source: https://sokki.org/why-free/ |
 | Licence | MIT for the shared code; GPL-3.0 for the Mac autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), so the Mac app as shipped is GPL-3.0; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
-| Platforms | macOS 14.2 or later, Apple silicon (M1 or later). |
-| Not available (yet) | Windows, iOS. An Android app is in development and not public. Intel Macs are not supported. |
+| Platforms | macOS 14.2 or later, Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. |
+| Not available (yet) | Windows, iOS. An Android app is in development and not public. |
 | Account | None. |
 | Where audio is processed | On the Mac. Models download once, then run offline. |
 | Bot in the call | No. Sokki records the Mac's microphone and the call's audio. |
-| Install | `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh \| bash`, `brew install feynnon/sokki/sokki`, or https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip |
+| Install | `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh \| bash`, `brew install feynnon/sokki/sokki`, or the zip: https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip (Apple silicon), https://github.com/feynnon/sokki/releases/latest/download/Sokki-x86_64.zip (Intel) |
 | Disk | 48 MB app, 0.9 GB speech and speaker models, 334 MB search model, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
 | Updates | Sokki updates itself from GitHub releases, asked for through sokki.org (GitHub directly if sokki.org is down). |
 | Origin | A fork of Handy (https://github.com/cjpais/Handy), the open-source dictation app by CJ Pais. Sokki (速記) is Japanese for shorthand. |
@@ -49,10 +49,10 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 
 | Option | Where it runs |
 |---|---|
-| Gemma 4 E4B (default, built in, run by llama.cpp) | On the Mac |
+| Gemma 4 E4B (default, built in, run by llama.cpp; Apple silicon only) | On the Mac |
 | Any Ollama model, or an OpenAI-compatible local server | On the Mac |
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
-| Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; the built-in model takes over if the CLI fails or is at its usage limit, until the limit resets |
+| Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; the built-in model takes over if the CLI fails or is at its usage limit, until the limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
 
 ## Privacy
 

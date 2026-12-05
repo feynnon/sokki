@@ -8,13 +8,15 @@
 # first. Build from the commit you want to ship (public main).
 #
 # Files, all uploaded to the release:
-#   Sokki-<v>-arm64.zip          install.sh downloads this
-#   Sokki-arm64.zip              the same zip under a fixed name, for the
-#                                README's Download button
+#   Sokki-<v>-<arch>.zip         install.sh downloads this (arch: arm64 for
+#                                Apple silicon, x86_64 for Intel Macs)
+#   Sokki-<arch>.zip             the same zip under a fixed name, for the
+#                                Download buttons
 #                                (releases/latest/download/Sokki-arm64.zip)
-#   Sokki-<v>-arm64.app.tar.gz   the app, for the updater
-#   latest.json                  the update feed: version, notes, the tar.gz
-#                                URL and its signature
+#   Sokki-<v>-<arch>.app.tar.gz  the app, for the updater
+#   latest.json                  the update feed: version, notes, and per
+#                                platform (darwin-aarch64, darwin-x86_64) the
+#                                tar.gz URL and its signature
 #
 # The updater only installs packages signed with the key whose public half is
 # in brands/sokki/tauri.conf.json. Its private half is ~/.config/sokki/updater.key
@@ -85,66 +87,100 @@ sign() { codesign --force --options runtime --timestamp --sign "$IDENTITY" "$@";
 # The tag also starts the Linux release, which builds with --locked.
 "$REPO/scripts/check-cargo-locks.sh"
 
+# Intel Macs get their own build (no built-in language model: summaries and
+# cleanup only through the person's Claude Code or Codex;
+# docs/research/intel-mac-2026-12.md), cross-compiled here.
+rustup target list --installed 2>/dev/null | grep -qx x86_64-apple-darwin \
+  || rustup target add x86_64-apple-darwin
+
 source "$REPO/scripts/build-lock.sh"
-BUILD_SLOT_PRIORITY=release build_lock_acquire  # a release goes first in the queue
-"$REPO/scripts/build-llama-server.sh"  # the built-in language model
-LLAMA="$REPO/src-tauri/resources/llm/llama-server"
-[[ -f "$LLAMA" ]] && sign "$LLAMA"  # Tauri signs only the main binary
-"$REPO/scripts/build-sokki-cli.sh"  # the `sokki` command line, linked by install.sh
-sign "$REPO/src-tauri/resources/bin/sokki"
-[[ -d "$REPO/node_modules" ]] || (cd "$REPO" && bun install --frozen-lockfile)
-(cd "$REPO" && bun run tauri build --bundles app --config "src-tauri/brands/sokki/tauri.conf.json")
-build_lock_release
-
-APP="$BUNDLE_DIR/Sokki.app"
 rm -rf "$OUT" && mkdir -p "$OUT"
+
+# Builds, signs, notarises and packs one architecture.
+#   build_arch <arch: arm64|x86_64> [cargo target]
+# Without a target it builds for this Mac (arm64), in the usual folders, so
+# the arm64 build reuses what earlier releases compiled.
+# Leaves $OUT/Sokki-<v>-<arch>.zip, Sokki-<arch>.zip, the updater's
+# Sokki-<v>-<arch>.app.tar.gz and its signature in SIG_<arch>.
+build_arch() {
+  local arch="$1" target="${2:-}"
+  local bundle_dir="$BUNDLE_DIR" target_args=()
+  if [[ -n "$target" ]]; then
+    bundle_dir="$REPO/src-tauri/target/$target/release/bundle/macos"
+    target_args=(--target "$target")
+  fi
+  BUILD_SLOT_PRIORITY=release build_lock_acquire  # a release goes first in the queue
+  # The built-in language model (arm64 only; the Intel build removes it).
+  TARGET="$target" "$REPO/scripts/build-llama-server.sh"
+  local llama="$REPO/src-tauri/resources/llm/llama-server"
+  [[ -f "$llama" ]] && sign "$llama"  # Tauri signs only the main binary
+  # The `sokki` command line, linked by install.sh.
+  TARGET="$target" "$REPO/scripts/build-sokki-cli.sh"
+  sign "$REPO/src-tauri/resources/bin/sokki"
+  [[ -d "$REPO/node_modules" ]] || (cd "$REPO" && bun install --frozen-lockfile)
+  (cd "$REPO" && bun run tauri build --bundles app ${target_args[@]+"${target_args[@]}"} \
+    --config "src-tauri/brands/sokki/tauri.conf.json")
+  build_lock_release
+
+  local app="$bundle_dir/Sokki.app"
+  local zip="Sokki-$VERSION-$arch.zip" tgz="Sokki-$VERSION-$arch.app.tar.gz"
+  file -b "$app/Contents/MacOS/sokki" | grep -q "$([[ $arch == arm64 ]] && echo arm64 || echo x86_64)" \
+    || { echo "$app is not a $arch build" >&2; exit 1; }
+
+  # Check every signature before Apple does: notarisation takes minutes.
+  codesign --verify --deep --strict "$app"
+  while IFS= read -r -d '' f; do
+    file -b "$f" | grep -q Mach-O || continue
+    info="$(codesign -dvv "$f" 2>&1)"
+    grep -qF "Authority=$IDENTITY" <<<"$info" && grep -q "flags=.*runtime" <<<"$info" \
+      && grep -q "^Timestamp=" <<<"$info" \
+      || { echo "not Developer ID + hardened runtime + timestamp: ${f#$app/}" >&2; exit 1; }
+  done < <(find "$app/Contents" -type f -print0)
+
+  echo "Notarising the $arch build (usually a few minutes)…"
+  ditto -c -k --keepParent "$app" "$OUT/notarize.zip"
+  xcrun notarytool submit "$OUT/notarize.zip" "${NOTARY_AUTH[@]}" \
+    --wait --output-format json > "$OUT/notary.json"
+  rm "$OUT/notarize.zip"
+  if [[ "$(jq -r .status "$OUT/notary.json")" != Accepted ]]; then
+    xcrun notarytool log "$(jq -r .id "$OUT/notary.json")" "${NOTARY_AUTH[@]}" "$OUT/notary-log.json" || true
+    echo "Apple did not accept the $arch build: $OUT/notary.json, $OUT/notary-log.json" >&2; exit 1
+  fi
+  rm "$OUT/notary.json"
+  xcrun stapler staple "$app"
+  xcrun stapler validate "$app"
+  spctl --assess --type execute -vv "$app" 2>&1 | grep -q "source=Notarized Developer ID" \
+    || { echo "Gatekeeper does not see a notarised app" >&2; spctl --assess --type execute -vv "$app"; exit 1; }
+
+  # Tauri packed the updater archive before stapling; pack and sign it again.
+  ditto -c -k --keepParent "$app" "$OUT/$zip"
+  cp "$OUT/$zip" "$OUT/Sokki-$arch.zip"  # fixed name for the Download buttons
+  COPYFILE_DISABLE=1 tar -czf "$OUT/$tgz" -C "$bundle_dir" Sokki.app
+  (cd "$REPO" && bun run tauri signer sign "$OUT/$tgz" >/dev/null)
+  printf -v "SIG_$arch" '%s' "$(cat "$OUT/$tgz.sig")"
+  rm "$OUT/$tgz.sig"
+}
+
+build_arch x86_64 x86_64-apple-darwin
+# arm64 last, so the bundle's resources end as Apple silicon has them.
+build_arch arm64
 ZIP="Sokki-$VERSION-arm64.zip"
-TGZ="Sokki-$VERSION-arm64.app.tar.gz"
-
-# Check every signature before Apple does: notarisation takes minutes.
-codesign --verify --deep --strict "$APP"
-while IFS= read -r -d '' f; do
-  file -b "$f" | grep -q Mach-O || continue
-  info="$(codesign -dvv "$f" 2>&1)"
-  grep -qF "Authority=$IDENTITY" <<<"$info" && grep -q "flags=.*runtime" <<<"$info" \
-    && grep -q "^Timestamp=" <<<"$info" \
-    || { echo "not Developer ID + hardened runtime + timestamp: ${f#$APP/}" >&2; exit 1; }
-done < <(find "$APP/Contents" -type f -print0)
-
-echo "Notarising (usually a few minutes)…"
-ditto -c -k --keepParent "$APP" "$OUT/notarize.zip"
-xcrun notarytool submit "$OUT/notarize.zip" "${NOTARY_AUTH[@]}" \
-  --wait --output-format json > "$OUT/notary.json"
-rm "$OUT/notarize.zip"
-if [[ "$(jq -r .status "$OUT/notary.json")" != Accepted ]]; then
-  xcrun notarytool log "$(jq -r .id "$OUT/notary.json")" "${NOTARY_AUTH[@]}" "$OUT/notary-log.json" || true
-  echo "Apple did not accept the build: $OUT/notary.json, $OUT/notary-log.json" >&2; exit 1
-fi
-xcrun stapler staple "$APP"
-xcrun stapler validate "$APP"
-spctl --assess --type execute -vv "$APP" 2>&1 | grep -q "source=Notarized Developer ID" \
-  || { echo "Gatekeeper does not see a notarised app" >&2; spctl --assess --type execute -vv "$APP"; exit 1; }
-
-# Tauri packed the updater archive before stapling; pack and sign it again.
-ditto -c -k --keepParent "$APP" "$OUT/$ZIP"
-cp "$OUT/$ZIP" "$OUT/Sokki-arm64.zip"  # fixed name for the README's Download button
-COPYFILE_DISABLE=1 tar -czf "$OUT/$TGZ" -C "$BUNDLE_DIR" Sokki.app
-(cd "$REPO" && bun run tauri signer sign "$OUT/$TGZ" >/dev/null)
+URL="https://github.com/$GH_REPO/releases/download/$TAG"
 jq -n \
   --arg version "$VERSION" \
   --arg notes "$(cat "$NOTES")" \
   --arg date "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --arg sig "$(cat "$OUT/$TGZ.sig")" \
-  --arg url "https://github.com/$GH_REPO/releases/download/$TAG/$TGZ" \
+  --arg sig "$SIG_arm64" --arg url "$URL/Sokki-$VERSION-arm64.app.tar.gz" \
+  --arg sig_x86 "$SIG_x86_64" --arg url_x86 "$URL/Sokki-$VERSION-x86_64.app.tar.gz" \
   '{version: $version, notes: $notes, pub_date: $date,
-    platforms: {"darwin-aarch64": {signature: $sig, url: $url}}}' > "$OUT/latest.json"
-rm "$OUT/$TGZ.sig" "$OUT/notary.json"
+    platforms: {"darwin-aarch64": {signature: $sig, url: $url},
+                "darwin-x86_64": {signature: $sig_x86, url: $url_x86}}}' > "$OUT/latest.json"
 echo "Release files in $OUT:"
 ls -lh "$OUT"
 
 if [[ "$PUBLISH" == "--publish" ]]; then
   gh release create "$TAG" -R "$GH_REPO" --title "Sokki $VERSION" --notes-file "$NOTES" \
-    "$OUT/$ZIP" "$OUT/Sokki-arm64.zip" "$OUT/$TGZ" "$OUT/latest.json"
+    "$OUT"/Sokki-*.zip "$OUT"/Sokki-*.app.tar.gz "$OUT/latest.json"
   echo "Published https://github.com/$GH_REPO/releases/tag/$TAG"
 
   # The Homebrew tap (`brew install feynnon/sokki/sokki`): point its cask at
@@ -152,10 +188,46 @@ if [[ "$PUBLISH" == "--publish" ]]; then
   TAP="${SOKKI_TAP:-$HOME/PycharmProjects/homebrew-sokki}"
   CASK="$TAP/Casks/sokki.rb"
   if [[ -f "$CASK" ]] && gh auth status >/dev/null 2>&1; then
+    # The whole cask, written fresh: one zip and sha256 per architecture.
     SHA="$(shasum -a 256 "$OUT/$ZIP" | cut -d' ' -f1)"
+    SHA_X86="$(shasum -a 256 "$OUT/Sokki-$VERSION-x86_64.zip" | cut -d' ' -f1)"
+    write_cask() {
+      cat <<CASK
+cask "sokki" do
+  arch arm: "arm64", intel: "x86_64"
+
+  version "$VERSION"
+  sha256 arm:   "$SHA",
+         intel: "$SHA_X86"
+
+  url "https://github.com/feynnon/sokki/releases/download/v#{version}/Sokki-#{version}-#{arch}.zip"
+  name "Sokki"
+  desc "Local dictation and meeting notes"
+  homepage "https://sokki.org/"
+
+  livecheck do
+    url :url
+    strategy :github_latest
+  end
+
+  auto_updates true
+  depends_on macos: :sonoma
+
+  app "Sokki.app"
+
+  zap trash: [
+    "~/Library/Application Support/org.sokki.app",
+    "~/Library/Caches/org.sokki.app",
+    "~/Library/Logs/org.sokki.app",
+    "~/Library/Preferences/org.sokki.app.plist",
+    "~/Library/Saved Application State/org.sokki.app.savedState",
+    "~/Library/WebKit/org.sokki.app",
+  ]
+end
+CASK
+    }
     git -C "$TAP" pull -q --ff-only \
-      && sed -i '' -e "s/^  version \".*\"/  version \"$VERSION\"/" \
-                   -e "s/^  sha256 \".*\"/  sha256 \"$SHA\"/" "$CASK" \
+      && write_cask > "$CASK" \
       && git -C "$TAP" -c user.name="Robin Dehde" \
            -c user.email=18052826+feynnon@users.noreply.github.com \
            commit -q -m "Sokki $VERSION" Casks/sokki.rb \

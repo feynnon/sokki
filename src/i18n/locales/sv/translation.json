@@ -72,7 +72,9 @@
       "noCliName": "Claude Code eller Codex",
       "noCliLine": "Hittades inte. Med ditt Claude- eller ChatGPT-abonnemang skriver de anteckningarna, utan nedladdning.",
       "searchAgain": "Sök igen",
-      "later": "Ställ in anteckningar senare"
+      "later": "Ställ in anteckningar senare",
+      "consentNoGemma": "Dina transkriptioner går till {{vendor}}, under ditt {{account}}-konto. Om {{vendor}} sparar dem styr du i dina inställningar där. Inspelningar stannar på den här Macen.",
+      "consentNoGemmaClaude": "Dina transkriptioner och dikteringar går till {{vendor}}, under ditt {{account}}-konto. Om {{vendor}} sparar dem styr du i dina inställningar där. Inspelningar stannar på den här Macen."
     },
     "errors": {
       "selectModel": "Det gick inte att välja modell"
@@ -1304,7 +1306,11 @@
         "signIn": "Logga in i Terminal",
         "limitedLine": "{{name}} har nått sin gräns. Till {{time}} skriver Gemma på den här Macen.",
         "tryNow": "Försök nu",
-        "missing": "{{name}} finns inte längre på den här Macen. Gemma skriver på den här Macen."
+        "missing": "{{name}} finns inte längre på den här Macen. Gemma skriver på den här Macen.",
+        "consentFallbackNone": "Om {{account}} misslyckas eller når sin gräns skriver Sokki anteckningarna när det fungerar igen.",
+        "signedOutLineNone": "{{name}} är utloggad. Logga in så att Sokki kan skriva anteckningar.",
+        "limitedLineNone": "{{name}} har nått sin gräns. Anteckningar väntar till {{time}}.",
+        "missingNone": "{{name}} finns inte längre på den här Macen, så Sokki skriver inga anteckningar."
       }
     },
     "renameSpeaker": "Byt namn på talare",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Lär dig ord och stavfel medan du skriver",
       "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra. Kräver Claude Code, Codex eller en molnmodell som språkmodell (Modeller): den inbyggda ändrade för många rätta ord.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Ljud",

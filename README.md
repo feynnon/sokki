@@ -13,7 +13,7 @@
   <a href="https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip"><img src="docs/assets/download-mac.svg" alt="Download for Mac" width="280"></a>
 </p>
 
-<p align="center"><sub>31 MB · Apple silicon · macOS 14.2 or later · No account</sub></p>
+<p align="center"><sub>31 MB · Apple silicon or Intel · macOS 14.2 or later · No account</sub></p>
 
 <p align="center"><sub>Built on <a href="https://github.com/cjpais/Handy">Handy</a> by CJ Pais. <b>Sokki</b> (速記) is Japanese for shorthand. <a href="https://sokki.org">sokki.org</a></sub></p>
 
@@ -21,7 +21,7 @@
 
 **Why Sokki exists.** Superwhisper puts Parakeet, a free open model, behind its $8.49-a-month Pro plan, though it runs on your own Mac. Local models should cost nothing. So I built Sokki: dictation, meeting notes and autocorrect in one app, free and open source for good. – Robin
 
-**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon. No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
+**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex). No account. Speech, speakers and summaries run on your Mac, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. A `sokki` command and a Claude Code skill for agents. Not yet: Windows, iOS, Android, an MCP server. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
 
 ## How it differs
 
@@ -67,7 +67,7 @@ A 20 min call is ready about 3 min after you hang up, on an M-series Mac.
 
 ## What you need
 
-- A Mac with Apple silicon, macOS 14.2 or later.
+- A Mac with Apple silicon or Intel, macOS 14.2 or later. On Intel there is no built-in language model: summaries come from your Claude Code or Codex, and dictation cleanup from Claude Code ([why](docs/research/intel-mac-2026-12.md)).
 - 0.9 GB for the speech and speaker models, downloaded once.
 - For summaries on your Mac: 5.1 GB more, and 5.6 GB of memory while a summary runs. Sokki offers the model under **Models → Language model**. Or pick Claude or GPT there with your own key.
 
@@ -146,6 +146,8 @@ cd sokki
 bun install
 scripts/build-and-install.sh            # builds Sokki and installs it to /Applications
 ```
+
+The Intel build is cross-compiled on the same Mac: `rustup target add x86_64-apple-darwin`, then `TARGET=x86_64-apple-darwin scripts/test-dictation.sh --build` for a test app, or `scripts/release.sh`, which builds both.
 
 [MEETINGS.md](MEETINGS.md) explains the meeting pipeline, the code layout and the test harness; [CONFIG.md](CONFIG.md) lists every setting. The meeting code lives in `crates/` (platform-independent Rust) and `src-tauri/src/meeting/`.
 

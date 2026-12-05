@@ -8,6 +8,9 @@
 #
 #   scripts/test-dictation.sh --build          # build the test app (once per code change)
 #   PROFILE=release scripts/test-dictation.sh --build  # … with the shipping profile
+#   TARGET=x86_64-apple-darwin TEST_ID=org.sokki.testintel TEST_NAME="Sokki Test Intel" \
+#     scripts/test-dictation.sh --build         # … the Intel build (runs here under Rosetta:
+#                                               # checks it works, not how fast)
 #   SOKKI_SHARED_TARGET=1 scripts/test-dictation.sh --build  # … in the build folder all
 #                                               # checkouts share (scripts/target-dir.sh)
 #   scripts/test-dictation.sh                  # a German sentence spoken by `say` (to a file, silent)
@@ -80,7 +83,12 @@ if [[ "${1:-}" == "--build" ]]; then
   # PROFILE: fastrelease (default; no LTO, see src-tauri/Cargo.toml) or
   # release (exactly what scripts/release.sh ships, several times slower).
   PROFILE="${PROFILE:-fastrelease}"
-  (cd "$REPO" && bun run tauri build --bundles app \
+  # TARGET: another architecture (x86_64-apple-darwin: Intel Macs).
+  TARGET_ARGS=() OUT_DIR="$TARGET_DIR/$PROFILE"
+  if [[ -n "${TARGET:-}" ]]; then
+    TARGET_ARGS=(--target "$TARGET") OUT_DIR="$TARGET_DIR/$TARGET/$PROFILE"
+  fi
+  (cd "$REPO" && bun run tauri build --bundles app ${TARGET_ARGS[@]+"${TARGET_ARGS[@]}"} \
     --config src-tauri/brands/sokki/tauri.conf.json \
     --config "{\"identifier\":\"$ID\",\"productName\":\"$NAME\",\"bundle\":{\"createUpdaterArtifacts\":false}}" \
     -- --profile "$PROFILE")
@@ -89,7 +97,7 @@ if [[ "${1:-}" == "--build" ]]; then
   quit_test_app
   mkdir -p "$HOME/Applications"
   rm -rf "$TESTAPP"
-  cp -R "$TARGET_DIR/$PROFILE/bundle/macos/$NAME.app" "$TESTAPP"
+  cp -R "$OUT_DIR/bundle/macos/$NAME.app" "$TESTAPP"
   build_lock_release
   echo "Built $TESTAPP"
   exit 0

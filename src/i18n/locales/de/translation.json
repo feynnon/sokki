@@ -72,7 +72,9 @@
       "noCliName": "Claude Code oder Codex",
       "noCliLine": "Nicht gefunden. Mit deinem Claude- oder ChatGPT-Abo schreiben sie die Notizen, ohne Download.",
       "searchAgain": "Erneut suchen",
-      "later": "Notizen später einrichten"
+      "later": "Notizen später einrichten",
+      "consentNoGemma": "Deine Transkripte gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac.",
+      "consentNoGemmaClaude": "Deine Transkripte und Diktate gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac."
     },
     "errors": {
       "selectModel": "Modellauswahl fehlgeschlagen"
@@ -1304,7 +1306,11 @@
         "signIn": "Im Terminal anmelden",
         "limitedLine": "{{name}} hat sein Limit erreicht. Bis {{time}} schreibt Gemma auf diesem Mac.",
         "tryNow": "Jetzt versuchen",
-        "missing": "{{name}} ist nicht mehr auf diesem Mac. Gemma auf diesem Mac schreibt."
+        "missing": "{{name}} ist nicht mehr auf diesem Mac. Gemma auf diesem Mac schreibt.",
+        "consentFallbackNone": "Fällt {{account}} aus oder ist das Limit erreicht, schreibt Sokki die Notizen, sobald es wieder geht.",
+        "signedOutLineNone": "{{name}} ist abgemeldet. Melde dich an, damit Sokki Notizen schreibt.",
+        "limitedLineNone": "{{name}} hat sein Limit erreicht. Notizen warten bis {{time}}.",
+        "missingNone": "{{name}} ist nicht mehr auf diesem Mac, daher schreibt Sokki keine Notizen."
       }
     },
     "renameSpeaker": "Sprecher umbenennen",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Wörter und Tippfehler beim Tippen lernen",
       "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig. Braucht Claude Code, Codex oder ein Cloud-Modell als Sprachmodell (Modelle): Das eingebaute hat zu viele echte Wörter verändert.",
       "cleanupClaude": "Mit Claude aufräumen",
-      "cleanupClaudeDescription": "Über dein Claude Code: genauer als auf diesem Mac, und auch dann rechtzeitig fertig, wenn der Mac ausgelastet ist. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo räumt dieser Mac auf."
+      "cleanupClaudeDescription": "Über dein Claude Code: genauer als auf diesem Mac, und auch dann rechtzeitig fertig, wenn der Mac ausgelastet ist. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo räumt dieser Mac auf.",
+      "cleanupClaudeDescriptionNone": "Über dein Claude Code. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo fügt Sokki ein, was du gesagt hast, so wie es ist."
     },
     "sound": {
       "title": "Ton",

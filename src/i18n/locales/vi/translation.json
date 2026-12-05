@@ -72,7 +72,9 @@
       "noCliName": "Claude Code hoặc Codex",
       "noCliLine": "Không tìm thấy. Với gói Claude hoặc ChatGPT của bạn, chúng viết ghi chú, không cần tải.",
       "searchAgain": "Tìm lại",
-      "later": "Thiết lập ghi chú sau"
+      "later": "Thiết lập ghi chú sau",
+      "consentNoGemma": "Bản ghi lời của bạn được gửi tới {{vendor}}, bằng tài khoản {{account}} của bạn. {{vendor}} có giữ chúng hay không tùy vào cài đặt của bạn ở đó. Bản ghi âm vẫn ở trên máy Mac này.",
+      "consentNoGemmaClaude": "Bản ghi lời và nội dung đọc chính tả của bạn được gửi tới {{vendor}}, bằng tài khoản {{account}} của bạn. {{vendor}} có giữ chúng hay không tùy vào cài đặt của bạn ở đó. Bản ghi âm vẫn ở trên máy Mac này."
     },
     "errors": {
       "selectModel": "Không thể chọn mô hình"
@@ -1304,7 +1306,11 @@
         "signIn": "Đăng nhập trong Terminal",
         "limitedLine": "{{name}} đã chạm giới hạn. Đến {{time}}, Gemma trên máy Mac này sẽ viết.",
         "tryNow": "Thử ngay",
-        "missing": "{{name}} không còn trên máy Mac này. Gemma trên máy Mac này sẽ viết."
+        "missing": "{{name}} không còn trên máy Mac này. Gemma trên máy Mac này sẽ viết.",
+        "consentFallbackNone": "Nếu {{account}} lỗi hoặc chạm giới hạn, Sokki sẽ viết ghi chú khi nó hoạt động lại.",
+        "signedOutLineNone": "{{name}} đã đăng xuất. Hãy đăng nhập để Sokki có thể viết ghi chú.",
+        "limitedLineNone": "{{name}} đã chạm giới hạn. Ghi chú chờ đến {{time}}.",
+        "missingNone": "{{name}} không còn trên máy Mac này nên Sokki không viết ghi chú."
       }
     },
     "renameSpeaker": "Đổi tên người nói",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Học từ và lỗi gõ khi đang gõ",
       "autocorrectAddWordsDescription": "Khi bạn dừng lại, mô hình ngôn ngữ kiểm tra các từ Mac chưa biết: lỗi gõ được sửa từ nay về sau, từ mới vào Từ vựng. Không cần quyết định gì; Từ vựng liệt kê những gì Sokki đã học, kèm Hoàn tác. Cần Claude Code, Codex hoặc mô hình đám mây làm mô hình ngôn ngữ (Mô hình): mô hình tích hợp đã đổi quá nhiều từ đúng.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Âm thanh",

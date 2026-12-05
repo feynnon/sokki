@@ -716,6 +716,7 @@ pub struct MeetingSettings {
     /// letters.
     pub glossary: Vec<String>,
     /// Write a summary, decisions and action items with a language model.
+    /// Intel Macs: off until Claude Code or Codex is picked (no built-in model there).
     pub summary_enabled: bool,
     /// The coach: after each note, the summary's language model marks
     /// moments where someone showed a conversation pattern (takes a task,
@@ -930,6 +931,11 @@ impl MeetingSettings {
     }
 }
 
+/// An Intel Mac build: no built-in language model (llama-server ships only
+/// for Apple silicon), so summaries and dictation cleanup run only through
+/// the person's Claude Code or Codex (docs/research/intel-mac-2026-12.md).
+pub const INTEL_MAC: bool = cfg!(all(target_os = "macos", target_arch = "x86_64"));
+
 impl Default for MeetingSettings {
     fn default() -> Self {
         Self {
@@ -937,7 +943,9 @@ impl Default for MeetingSettings {
             user_name: "Ich".to_string(),
             diarization_enabled: true,
             glossary: Vec::new(),
-            summary_enabled: true,
+            // Intel Macs have no built-in model: summaries wait until the
+            // person picks Claude Code or Codex (setup or Modelle).
+            summary_enabled: !INTEL_MAC,
             coach_enabled: true,
             coach_profile_prompt: String::new(),
             coach_profile_prompt_by: String::new(),

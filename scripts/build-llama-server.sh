@@ -20,6 +20,13 @@ SRC="$CACHE/src-$TAG"
 OUT="$CACHE/llama-server-$TAG"
 DEST="$REPO/src-tauri/resources/llm/llama-server"
 
+# TARGET (as for cargo): an Intel build ships no built-in model, so no
+# arm64 server may be left in the bundle's resources.
+if [[ "${TARGET:-}" == x86_64-apple-darwin ]]; then
+  rm -f "$DEST"
+  echo "Intel build: no built-in language model; removed $DEST."
+  exit 0
+fi
 if [[ "$(uname -s)-$(uname -m)" != "Darwin-arm64" ]]; then
   echo "The built-in language model needs a Mac with Apple silicon; skipping llama-server."
   exit 0

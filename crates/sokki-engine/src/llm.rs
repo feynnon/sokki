@@ -55,9 +55,13 @@ impl Default for LlmSettings {
     }
 }
 
-/// The built-in model where llama.cpp is shipped (Macs with Apple
-/// silicon); Ollama elsewhere.
-pub const DEFAULT_PROVIDER: &str = if cfg!(all(target_os = "macos", target_arch = "aarch64")) {
+/// The built-in model on Macs; Ollama elsewhere. Intel Macs ship no
+/// llama-server (Gemma is too slow on their CPUs, and Metal on their AMD
+/// GPUs is broken in llama.cpp; docs/research/intel-mac-2026-12.md), so
+/// there summaries start off and run only through a coding CLI the person
+/// picks (Robin, 4.12.2026: "nur über die Claude Code subs oder Codex");
+/// "builtin" is just the value that sends nothing anywhere until then.
+pub const DEFAULT_PROVIDER: &str = if cfg!(target_os = "macos") {
     BUILTIN
 } else {
     "local"
@@ -287,8 +291,11 @@ pub fn replaced_model_waiting() -> bool {
 }
 
 /// Whether this build ships llama-server, which runs the built-in models.
+/// Never on Intel Macs, even if a stray arm64 server sits in the bundle:
+/// they run only the person's CLI (docs/research/intel-mac-2026-12.md).
 pub fn builtin_server_available() -> bool {
-    builtin_server().is_some_and(|p| p.exists())
+    !cfg!(all(target_os = "macos", target_arch = "x86_64"))
+        && builtin_server().is_some_and(|p| p.exists())
 }
 
 /// Downloads all of a model's files, resuming partial downloads; progress

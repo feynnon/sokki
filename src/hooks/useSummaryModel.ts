@@ -125,3 +125,16 @@ export function gigabytes(bytes: number, lang: string, digits = 1): string {
 export function macMemory(bytes: number, lang: string): string {
   return `${new Intl.NumberFormat(lang).format(Math.round(bytes / 2 ** 30))} GB`;
 }
+
+/** Whether this build has no built-in model at all (Intel Macs: no
+ * llama-server, docs/research/intel-mac-2026-12.md). Then nothing takes
+ * over when a CLI fails, and Gemma is never offered. `null` while asking. */
+export function useNoBuiltinModel(): boolean | null {
+  const [none, setNone] = useState<boolean | null>(null);
+  useEffect(() => {
+    void commands.summaryModelSetup().then((r) => {
+      setNone(r.status === "ok" && r.data?.builtin === "unavailable");
+    });
+  }, []);
+  return none;
+}

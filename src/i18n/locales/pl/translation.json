@@ -72,7 +72,9 @@
       "noCliName": "Claude Code lub Codex",
       "noCliLine": "Nie znaleziono. Z Twoją subskrypcją Claude lub ChatGPT piszą notatki, bez pobierania.",
       "searchAgain": "Szukaj ponownie",
-      "later": "Skonfiguruj notatki później"
+      "later": "Skonfiguruj notatki później",
+      "consentNoGemma": "Twoje transkrypcje trafiają do {{vendor}}, na Twoje konto {{account}}. To, czy {{vendor}} je przechowuje, zależy od Twoich ustawień tam. Nagrania zostają na tym Macu.",
+      "consentNoGemmaClaude": "Twoje transkrypcje i dyktowania trafiają do {{vendor}}, na Twoje konto {{account}}. To, czy {{vendor}} je przechowuje, zależy od Twoich ustawień tam. Nagrania zostają na tym Macu."
     },
     "errors": {
       "selectModel": "Nie udało się wybrać modelu"
@@ -1304,7 +1306,11 @@
         "signIn": "Zaloguj się w Terminalu",
         "limitedLine": "{{name}} osiągnął limit. Do {{time}} pisze Gemma na tym Macu.",
         "tryNow": "Spróbuj teraz",
-        "missing": "{{name}} nie ma już na tym Macu. Pisze Gemma na tym Macu."
+        "missing": "{{name}} nie ma już na tym Macu. Pisze Gemma na tym Macu.",
+        "consentFallbackNone": "Jeśli {{account}} zawiedzie lub osiągnie limit, Sokki napisze notatki, gdy znów zadziała.",
+        "signedOutLineNone": "{{name}} jest wylogowany. Zaloguj się, aby Sokki mógł pisać notatki.",
+        "limitedLineNone": "{{name}} osiągnął limit. Notatki czekają do {{time}}.",
+        "missingNone": "{{name}} nie ma już na tym Macu, więc Sokki nie pisze notatek."
       }
     },
     "renameSpeaker": "Zmień nazwę mówcy",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Ucz się słów i literówek podczas pisania",
       "autocorrectAddWordsDescription": "Gdy robisz przerwę, twój model językowy sprawdza słowa, których Mac nie zna: literówka jest odtąd poprawiana, nowe słowo trafia do Słownika. Nic do decydowania; Słownik pokazuje, czego Sokki się nauczył, z Cofnij. Wymaga Claude Code, Codex lub modelu w chmurze jako modelu językowego (Modele): wbudowany zmieniał zbyt wiele poprawnych słów.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Dźwięk",

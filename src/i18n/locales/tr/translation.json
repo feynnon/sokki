@@ -72,7 +72,9 @@
       "noCliName": "Claude Code veya Codex",
       "noCliLine": "Bulunamadı. Claude veya ChatGPT aboneliğinle notları yazarlar, indirme yok.",
       "searchAgain": "Tekrar ara",
-      "later": "Notları sonra ayarla"
+      "later": "Notları sonra ayarla",
+      "consentNoGemma": "Dökümlerin {{account}} hesabınla {{vendor}}'e gider. {{vendor}}'in bunları saklayıp saklamayacağı oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır.",
+      "consentNoGemmaClaude": "Dökümlerin ve diktelerin {{account}} hesabınla {{vendor}}'e gider. {{vendor}}'in bunları saklayıp saklamayacağı oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır."
     },
     "errors": {
       "selectModel": "Model seçilemedi"
@@ -1304,7 +1306,11 @@
         "signIn": "Terminal'de giriş yap",
         "limitedLine": "{{name}} limitine ulaştı. {{time}} saatine kadar bu Mac'teki Gemma yazar.",
         "tryNow": "Şimdi dene",
-        "missing": "{{name}} artık bu Mac'te değil. Gemma bu Mac'te yazar."
+        "missing": "{{name}} artık bu Mac'te değil. Gemma bu Mac'te yazar.",
+        "consentFallbackNone": "{{account}} başarısız olursa veya sınırına ulaşırsa, Sokki notları tekrar çalıştığında yazar.",
+        "signedOutLineNone": "{{name}} oturumu kapalı. Sokki'nin not yazabilmesi için oturum aç.",
+        "limitedLineNone": "{{name}} sınırına ulaştı. Notlar {{time}} saatine kadar bekler.",
+        "missingNone": "{{name}} artık bu Mac'te değil, bu yüzden Sokki not yazmıyor."
       }
     },
     "renameSpeaker": "Konuşmacıyı yeniden adlandır",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Yazarken kelime ve yazım hatalarını öğren",
       "autocorrectAddWordsDescription": "Ara verdiğinizde dil modeliniz Mac'in bilmediği kelimeleri kontrol eder: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime Sözlük'e eklenir. Karar vermeniz gerekmez; Sözlük, Sokki'nin öğrendiklerini Geri al ile gösterir. Dil modeli olarak Claude Code, Codex veya bir bulut modeli gerekir (Modeller): yerleşik model çok fazla doğru kelimeyi değiştirdi.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Ses",

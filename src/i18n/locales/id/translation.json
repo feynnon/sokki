@@ -72,7 +72,9 @@
       "noCliName": "Claude Code atau Codex",
       "noCliLine": "Tidak ditemukan. Dengan langganan Claude atau ChatGPT-mu, mereka menulis catatan, tanpa unduhan.",
       "searchAgain": "Cari lagi",
-      "later": "Atur catatan nanti"
+      "later": "Atur catatan nanti",
+      "consentNoGemma": "Transkripmu dikirim ke {{vendor}}, dengan akun {{account}}-mu. Apakah {{vendor}} menyimpannya tergantung pengaturanmu di sana. Rekaman tetap di Mac ini.",
+      "consentNoGemmaClaude": "Transkrip dan diktemu dikirim ke {{vendor}}, dengan akun {{account}}-mu. Apakah {{vendor}} menyimpannya tergantung pengaturanmu di sana. Rekaman tetap di Mac ini."
     },
     "errors": {
       "selectModel": "Gagal memilih model"
@@ -1304,7 +1306,11 @@
         "signIn": "Masuk di Terminal",
         "limitedLine": "{{name}} mencapai batasnya. Hingga {{time}}, Gemma di Mac ini yang menulis.",
         "tryNow": "Coba sekarang",
-        "missing": "{{name}} sudah tidak ada di Mac ini. Gemma di Mac ini yang menulis."
+        "missing": "{{name}} sudah tidak ada di Mac ini. Gemma di Mac ini yang menulis.",
+        "consentFallbackNone": "Jika {{account}} gagal atau mencapai batasnya, Sokki menulis catatan setelah berfungsi lagi.",
+        "signedOutLineNone": "{{name}} sudah keluar. Masuk agar Sokki bisa menulis catatan.",
+        "limitedLineNone": "{{name}} mencapai batasnya. Catatan menunggu hingga {{time}}.",
+        "missingNone": "{{name}} tidak ada lagi di Mac ini, jadi Sokki tidak menulis catatan."
       }
     },
     "renameSpeaker": "Ganti nama pembicara",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Pelajari kata dan salah ketik saat mengetik",
       "autocorrectAddWordsDescription": "Saat Anda berhenti, model bahasa Anda memeriksa kata yang tidak dikenal Mac: salah ketik diperbaiki mulai sekarang, kata baru masuk ke Kosakata. Tidak ada yang perlu diputuskan; Kosakata menampilkan yang dipelajari Sokki, dengan Urungkan. Memerlukan Claude Code, Codex, atau model cloud sebagai model bahasa (Model): model bawaan mengubah terlalu banyak kata yang benar.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Suara",

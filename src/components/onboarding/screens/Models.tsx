@@ -55,10 +55,14 @@ export const ModelsStep: React.FC<ModelsProps> = ({
   // the person makes, with where the transcript goes beside it (Robin,
   // 3.12.2026, docs/strategy.md); on such a Mac it is recommended.
   const small = summary.state !== "ready" && !summary.fits;
+  // An Intel Mac: no Gemma at all; notes come only from the person's CLI
+  // (Robin, 4.12.2026), recommended and picked by them, as on a small Mac.
+  const noGemma = summary.state === "unavailable";
   const gemmaReady = summary.state === "ready";
   const [speechOpen, setSpeechOpen] = useState(false);
   const [notes, setNotes] = useState<NotesPick | null>(null);
-  const pickedNotes: NotesPick = notes ?? (small ? "later" : "gemma");
+  const pickedNotes: NotesPick =
+    notes ?? (small || noGemma ? "later" : "gemma");
 
   const pick = models.picks.find((p) => p.role === "pick") ?? models.picks[0];
   const speechId = modelId ?? downloadId ?? pick?.model.id ?? null;
@@ -97,6 +101,10 @@ export const ModelsStep: React.FC<ModelsProps> = ({
           llm_provider: cli.provider,
           cli_model: "",
         });
+        // Without Gemma, Claude Code cleans the dictations too: the
+        // consent line names them.
+        if (noGemma && cli.provider === "claude_cli")
+          await commands.changeDictationCleanupCliSetting(true);
         await refreshSettings();
       }
     }
@@ -201,19 +209,22 @@ export const ModelsStep: React.FC<ModelsProps> = ({
           </div>
           <div className="h-[18px]" />
           {label(t("onboarding.models.notes"))}
-          <div className="grid grid-cols-2 gap-[10px]">
-            {tile(
-              "gemma",
-              <Sparkles size={16} />,
-              "Gemma 4 E4B",
-              small
-                ? t("onboarding.models.memory", {
-                    needs: gigabytes(SUMMARY_NEEDS_BYTES, lang),
-                    has: macMemory(summary.memory, lang),
-                  })
-                : t("onboarding.models.gemmaLine"),
-              gigabytes(SUMMARY_DOWNLOAD_BYTES, lang),
-            )}
+          <div
+            className={`grid gap-[10px] ${noGemma ? "grid-cols-1" : "grid-cols-2"}`}
+          >
+            {!noGemma &&
+              tile(
+                "gemma",
+                <Sparkles size={16} />,
+                "Gemma 4 E4B",
+                small
+                  ? t("onboarding.models.memory", {
+                      needs: gigabytes(SUMMARY_NEEDS_BYTES, lang),
+                      has: macMemory(summary.memory, lang),
+                    })
+                  : t("onboarding.models.gemmaLine"),
+                gigabytes(SUMMARY_DOWNLOAD_BYTES, lang),
+              )}
             {cli && info ? (
               tile(
                 "cli",
@@ -222,7 +233,7 @@ export const ModelsStep: React.FC<ModelsProps> = ({
                 t("onboarding.models.cliLine", { account: info.account }),
                 <span className="ms-[6px] rounded-full border border-logo-primary/50 px-[6px] text-[10.5px] font-medium text-accent-ink">
                   {t(
-                    small
+                    small || noGemma
                       ? "onboarding.models.recommended"
                       : "onboarding.models.found",
                   )}
@@ -256,10 +267,17 @@ export const ModelsStep: React.FC<ModelsProps> = ({
               <p className="m-0 flex items-start gap-[8px] text-start text-small leading-[1.45] text-ink-2">
                 <Cloud size={14} className="mt-[3px] shrink-0 text-ink-3" />
                 <span>
-                  {t("onboarding.models.consent", {
-                    vendor: info.vendor,
-                    account: info.account,
-                  })}
+                  {t(
+                    noGemma
+                      ? info === CLI_INFO.claude_cli
+                        ? "onboarding.models.consentNoGemmaClaude"
+                        : "onboarding.models.consentNoGemma"
+                      : "onboarding.models.consent",
+                    {
+                      vendor: info.vendor,
+                      account: info.account,
+                    },
+                  )}
                 </span>
               </p>
             )}

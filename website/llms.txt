@@ -1,11 +1,11 @@
 # Sokki
 
-> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon.
+> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
 
 Facts as of release 0.2.116 (3 Dec 2026). Everything below describes the current release; planned work is marked as such.
 
 - Price: free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Sokki asks for voluntary support; supporters (from €15, https://sokki.org/sponsor/) can turn off the Sokki line, and Sokki stops asking.
-- Platforms: macOS 14.2+ on Apple silicon (M1 or later). Not available for Windows, iOS or Android yet; an Android app is in development and not public.
+- Platforms: macOS 14.2+ on Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. Not available for Windows, iOS or Android yet; an Android app is in development and not public.
 - Privacy: audio, transcripts, notes and named voices stay on the Mac. No account. Usage reports are off unless turned on. Cloud models (Claude, GPT, OpenRouter, or Claude Code, Codex and OpenCode) are used only if the user picks one; the same goes for cleaning up dictations with Claude.
 - Dictation: hold a shortcut, speak, release; the text is typed at the cursor in any app. 25 languages with NVIDIA Parakeet; Whisper and other models for more.
 - Meetings: when Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once, then records the microphone and the call as two tracks, removes echo, detects speakers, and writes a Markdown note with summary, decisions, tasks with owners and the full transcript. A 20-minute call is ready about 3 minutes after it ends on an M-series Mac.
@@ -20,7 +20,7 @@ Facts as of release 0.2.116 (3 Dec 2026). Everything below describes the current
 
 ## Get Sokki
 
-- [Install](https://sokki.org/get/): `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash`, or `brew install feynnon/sokki/sokki`, or the [zip](https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip)
+- [Install](https://sokki.org/get/): `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash`, or `brew install feynnon/sokki/sokki`, or the zip ([Apple silicon](https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip), [Intel](https://github.com/feynnon/sokki/releases/latest/download/Sokki-x86_64.zip))
 - [Releases and changelog](https://github.com/feynnon/sokki/releases)
 
 ## Docs

@@ -72,7 +72,9 @@
       "noCliName": "Claude Code o Codex",
       "noCliLine": "No encontrado. Con tu suscripción de Claude o ChatGPT escriben las notas, sin descarga.",
       "searchAgain": "Buscar de nuevo",
-      "later": "Configurar las notas más tarde"
+      "later": "Configurar las notas más tarde",
+      "consentNoGemma": "Tus transcripciones van a {{vendor}}, con tu cuenta de {{account}}. Si {{vendor}} las guarda depende de tu configuración allí. Las grabaciones se quedan en este Mac.",
+      "consentNoGemmaClaude": "Tus transcripciones y dictados van a {{vendor}}, con tu cuenta de {{account}}. Si {{vendor}} los guarda depende de tu configuración allí. Las grabaciones se quedan en este Mac."
     },
     "errors": {
       "selectModel": "Error al seleccionar el modelo"
@@ -1304,7 +1306,11 @@
         "signIn": "Iniciar sesión en Terminal",
         "limitedLine": "{{name}} ha alcanzado su límite. Hasta las {{time}}, escribe Gemma en este Mac.",
         "tryNow": "Probar ahora",
-        "missing": "{{name}} ya no está en este Mac. Escribe Gemma en este Mac."
+        "missing": "{{name}} ya no está en este Mac. Escribe Gemma en este Mac.",
+        "consentFallbackNone": "Si {{account}} falla o llega a su límite, Sokki escribe las notas cuando vuelva a funcionar.",
+        "signedOutLineNone": "{{name}} tiene la sesión cerrada. Inicia sesión para que Sokki escriba notas.",
+        "limitedLineNone": "{{name}} ha llegado a su límite. Las notas esperan hasta las {{time}}.",
+        "missingNone": "{{name}} ya no está en este Mac, así que Sokki no escribe notas."
       }
     },
     "renameSpeaker": "Renombrar hablante",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Aprender palabras y erratas al escribir",
       "autocorrectAddWordsDescription": "Cuando haces una pausa, tu modelo de lenguaje revisa las palabras que el Mac no conoce: una errata se corrige desde ahora, una palabra nueva va al Vocabulario. No tienes que decidir nada; el Vocabulario muestra lo aprendido, con Deshacer. Necesita Claude Code, Codex o un modelo en la nube como modelo de lenguaje (Modelos): el integrado cambiaba demasiadas palabras correctas.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Sonido",

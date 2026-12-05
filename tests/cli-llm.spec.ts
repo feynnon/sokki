@@ -196,3 +196,26 @@ test("without a CLI the page is as before", async ({ page }) => {
     page.getByText("Mit deinem Abo · auf diesem Mac gefunden"),
   ).toBeHidden();
 });
+
+test("Intel Mac: no Gemma or Ollama, and nothing takes over when the CLI fails", async ({
+  page,
+}) => {
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: false, llm_provider: "builtin" },
+    extra: {
+      find_llm_clis: [CLAUDE, CODEX],
+      summary_model_setup: {
+        memory_bytes: 16 * 2 ** 30,
+        builtin: "unavailable",
+        download: null,
+      },
+    },
+  });
+  await expect(page.getByText("Claude Code", { exact: true })).toBeVisible();
+  await expect(page.getByText("Gemma 4 E4B", { exact: true })).toHaveCount(0);
+  await expect(page.getByText(/via Ollama/)).toHaveCount(0);
+  await page.getByText("Claude Code", { exact: true }).click();
+  await expect(page.getByText(/sobald es wieder geht/)).toBeVisible();
+  await expect(page.getByText(/Gemma/)).toHaveCount(0);
+  await page.screenshot({ path: `${SHOTS}/intel-zustimmung.png` });
+});

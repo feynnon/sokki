@@ -72,7 +72,9 @@
       "noCliName": "Claude Code أو Codex",
       "noCliLine": "لم يُعثر عليهما. باشتراكك في Claude أو ChatGPT يكتبان الملاحظات، بلا تنزيل.",
       "searchAgain": "ابحث مجددًا",
-      "later": "إعداد الملاحظات لاحقًا"
+      "later": "إعداد الملاحظات لاحقًا",
+      "consentNoGemma": "تذهب نصوصك المفرغة إلى {{vendor}} عبر حسابك في {{account}}. احتفاظ {{vendor}} بها يتوقف على إعداداتك هناك. تبقى التسجيلات على هذا الماك.",
+      "consentNoGemmaClaude": "تذهب نصوصك المفرغة وإملاءاتك إلى {{vendor}} عبر حسابك في {{account}}. احتفاظ {{vendor}} بها يتوقف على إعداداتك هناك. تبقى التسجيلات على هذا الماك."
     },
     "errors": {
       "selectModel": "فشل تحديد النموذج"
@@ -1304,7 +1306,11 @@
         "signIn": "سجّل الدخول في Terminal",
         "limitedLine": "وصل {{name}} إلى حده. حتى {{time}} يكتب Gemma على هذا الماك.",
         "tryNow": "حاول الآن",
-        "missing": "{{name}} لم يعد على هذا الـMac. يكتب Gemma على هذا الـMac."
+        "missing": "{{name}} لم يعد على هذا الـMac. يكتب Gemma على هذا الـMac.",
+        "consentFallbackNone": "إذا تعطل {{account}} أو بلغ حده، يكتب Sokki الملاحظات عندما يعمل مجددًا.",
+        "signedOutLineNone": "تم تسجيل الخروج من {{name}}. سجّل الدخول ليتمكن Sokki من كتابة الملاحظات.",
+        "limitedLineNone": "بلغ {{name}} حده. تنتظر الملاحظات حتى {{time}}.",
+        "missingNone": "لم يعد {{name}} على هذا الماك، لذا لا يكتب Sokki ملاحظات."
       }
     },
     "renameSpeaker": "إعادة تسمية المتحدث",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "تعلّم الكلمات والأخطاء أثناء الكتابة",
       "autocorrectAddWordsDescription": "عندما تتوقف، يفحص نموذج اللغة الكلمات التي لا يعرفها الـMac: يُصحَّح الخطأ من الآن، وتُضاف الكلمة الجديدة إلى المفردات. لا شيء لتقرره؛ تعرض المفردات ما تعلّمه Sokki مع «تراجع». يتطلب Claude Code أو Codex أو نموذجًا سحابيًا كنموذج لغة (النماذج): النموذج المدمج غيّر كلمات صحيحة كثيرة.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "الصوت",

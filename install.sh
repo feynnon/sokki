@@ -15,7 +15,16 @@ say() { printf '\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 
 [[ "$(uname -s)" == "Darwin" ]] || fail "Sokki runs on macOS only."
-[[ "$(uname -m)" == "arm64" ]] || fail "Sokki needs a Mac with Apple Silicon (M1 or later)."
+# Apple silicon or Intel: each has its own zip. An Intel Mac writes notes and
+# cleans dictations only through your Claude Code or Codex (no built-in model).
+# Under Rosetta `uname -m` says x86_64 on Apple silicon too; ask the hardware.
+if [[ "$(sysctl -n hw.optional.arm64 2>/dev/null)" == 1 ]]; then
+  ARCH=arm64
+elif [[ "$(uname -m)" == "x86_64" ]]; then
+  ARCH=x86_64
+else
+  fail "Sokki needs a Mac with Apple silicon or Intel."
+fi
 major="$(sw_vers -productVersion | cut -d. -f1)"
 if (( major < 14 )); then
   say "Note: recording calls (system audio) needs macOS 14.2 or later. Dictation works on older versions."
@@ -23,8 +32,8 @@ fi
 
 say "Looking up the latest release…"
 url="$(curl -fsSL "https://api.github.com/repos/$REPO/releases/latest" \
-  | grep -o '"browser_download_url": *"[^"]*arm64\.zip"' | head -1 | cut -d'"' -f4)"
-[[ -n "$url" ]] || fail "No release found at https://github.com/$REPO/releases"
+  | grep -o "\"browser_download_url\": *\"[^\"]*-$ARCH\\.zip\"" | head -1 | cut -d'"' -f4)"
+[[ -n "$url" ]] || fail "No $ARCH release found at https://github.com/$REPO/releases"
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

@@ -72,7 +72,9 @@
       "noCliName": "Claude Code или Codex",
       "noCliLine": "Не найдены. С твоей подпиской Claude или ChatGPT они пишут заметки, без загрузки.",
       "searchAgain": "Искать снова",
-      "later": "Настроить заметки позже"
+      "later": "Настроить заметки позже",
+      "consentNoGemma": "Ваши расшифровки уходят в {{vendor}}, под вашим аккаунтом {{account}}. Хранит ли их {{vendor}}, зависит от ваших настроек там. Записи остаются на этом Mac.",
+      "consentNoGemmaClaude": "Ваши расшифровки и диктовки уходят в {{vendor}}, под вашим аккаунтом {{account}}. Хранит ли их {{vendor}}, зависит от ваших настроек там. Записи остаются на этом Mac."
     },
     "errors": {
       "selectModel": "Не удалось выбрать модель"
@@ -1304,7 +1306,11 @@
         "signIn": "Войти в Терминале",
         "limitedLine": "{{name}} достиг лимита. До {{time}} пишет Gemma на этом Mac.",
         "tryNow": "Попробовать сейчас",
-        "missing": "{{name}} больше нет на этом Mac. Пишет Gemma на этом Mac."
+        "missing": "{{name}} больше нет на этом Mac. Пишет Gemma на этом Mac.",
+        "consentFallbackNone": "Если {{account}} не сработает или упрётся в лимит, Sokki напишет заметки, когда он снова заработает.",
+        "signedOutLineNone": "{{name}}: вы вышли из аккаунта. Войдите, чтобы Sokki мог писать заметки.",
+        "limitedLineNone": "{{name}} достиг лимита. Заметки ждут до {{time}}.",
+        "missingNone": "{{name}} больше нет на этом Mac, поэтому Sokki не пишет заметки."
       }
     },
     "renameSpeaker": "Переименовать спикера",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Учить слова и опечатки при наборе",
       "autocorrectAddWordsDescription": "Когда вы делаете паузу, ваша языковая модель проверяет слова, которых Mac не знает: опечатка с этого момента исправляется, новое слово попадает в Словарь. Ничего решать не нужно; в Словаре видно, что выучил Sokki, с кнопкой «Отменить». Нужна языковая модель Claude Code, Codex или облачная (раздел «Модели»): встроенная меняла слишком много правильных слов.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Звук",

@@ -72,7 +72,9 @@
       "noCliName": "Claude Code 또는 Codex",
       "noCliLine": "찾을 수 없음. 내 Claude 또는 ChatGPT 구독으로 다운로드 없이 노트를 써요.",
       "searchAgain": "다시 검색",
-      "later": "노트는 나중에 설정"
+      "later": "노트는 나중에 설정",
+      "consentNoGemma": "전사본은 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관하는지는 그곳의 설정에 따라 다릅니다. 녹음은 이 Mac에 남습니다.",
+      "consentNoGemmaClaude": "전사본과 받아쓰기는 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관하는지는 그곳의 설정에 따라 다릅니다. 녹음은 이 Mac에 남습니다."
     },
     "errors": {
       "selectModel": "모델을 선택하지 못했습니다"
@@ -1304,7 +1306,11 @@
         "signIn": "터미널에서 로그인",
         "limitedLine": "{{name}}의 한도에 도달했습니다. {{time}}까지 이 Mac의 Gemma가 작성합니다.",
         "tryNow": "지금 시도",
-        "missing": "{{name}}가 더 이상 이 Mac에 없습니다. 이 Mac의 Gemma가 씁니다."
+        "missing": "{{name}}가 더 이상 이 Mac에 없습니다. 이 Mac의 Gemma가 씁니다.",
+        "consentFallbackNone": "{{account}}가 실패하거나 한도에 도달하면, 다시 작동할 때 Sokki가 노트를 씁니다.",
+        "signedOutLineNone": "{{name}}에서 로그아웃되어 있습니다. Sokki가 노트를 쓸 수 있도록 로그인하세요.",
+        "limitedLineNone": "{{name}}이(가) 한도에 도달했습니다. 노트는 {{time}}까지 기다립니다.",
+        "missingNone": "{{name}}이(가) 이 Mac에 더 이상 없어서 Sokki가 노트를 쓰지 않습니다."
       }
     },
     "renameSpeaker": "화자 이름 변경",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "입력하면서 단어와 오타 학습",
       "autocorrectAddWordsDescription": "입력을 멈추면 언어 모델이 Mac이 모르는 단어를 확인합니다. 오타는 앞으로 고쳐지고, 새 단어는 어휘에 추가됩니다. 결정할 것은 없으며, 어휘 페이지에서 학습한 내용을 실행 취소와 함께 볼 수 있습니다. 언어 모델(모델)로 Claude Code, Codex 또는 클라우드 모델이 필요합니다. 내장 모델은 올바른 단어를 너무 많이 바꿨습니다.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "사운드",

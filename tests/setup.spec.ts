@@ -81,6 +81,8 @@ const at = (
     uses?: Record<string, boolean>;
     clis?: unknown[];
     memory?: number;
+    /** "unavailable": an Intel Mac, no built-in model at all. */
+    builtin?: string;
     extra?: Record<string, unknown>;
   } = {},
 ) =>
@@ -99,7 +101,7 @@ const at = (
       get_available_models: MODELS,
       summary_model_setup: {
         memory_bytes: o.memory ?? 16 * GiB,
-        builtin: "missing",
+        builtin: o.builtin ?? "missing",
         download: null,
       },
       find_llm_clis: o.clis ?? [claude],
@@ -319,6 +321,47 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     ).toBeVisible();
     await expect(page.getByText(/Dein Mac hat 8 GB/)).toBeVisible();
     await shot(page, "models-8gb");
+  });
+
+  test("Intel Mac: no Gemma tile; Claude Code recommended, and picking it cleans dictations too", async ({
+    page,
+  }) => {
+    await at(page, "model", { builtin: "unavailable" });
+    await expect(page.getByRole("radio", { name: /Gemma/ })).toHaveCount(0);
+    await expect(
+      page.getByRole("radio", { name: /Claude Code.*Empfohlen/ }),
+    ).toHaveAttribute("aria-checked", "false");
+    await shot(page, "models-intel");
+    await page.getByRole("radio", { name: /Claude Code/ }).click();
+    await expect(
+      page.getByText(/Deine Transkripte und Diktate gehen an Anthropic/),
+    ).toBeVisible();
+    await expect(page.getByText(/schreibt Gemma/)).toHaveCount(0);
+    await shot(page, "models-intel-picked");
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect
+      .poll(async () => (await args(page, "set_meeting_settings")).at(-1))
+      .toMatchObject({
+        settings: { llm_provider: "claude_cli", summary_enabled: true },
+      });
+    await expect
+      .poll(
+        async () => await args(page, "change_dictation_cleanup_cli_setting"),
+      )
+      .toEqual([{ enabled: true }]);
+    expect(await calls(page)).not.toContain("pull_meeting_llm");
+  });
+
+  test("Intel Mac, set up later: nothing is sent anywhere", async ({
+    page,
+  }) => {
+    await at(page, "model", { builtin: "unavailable" });
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    expect(await args(page, "set_meeting_settings")).toHaveLength(0);
+    expect(await calls(page)).not.toContain("pull_meeting_llm");
+    expect(await calls(page)).not.toContain(
+      "change_dictation_cleanup_cli_setting",
+    );
   });
 
   test("Dictation only keeps the speech model screen", async ({ page }) => {

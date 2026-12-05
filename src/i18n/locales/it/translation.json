@@ -72,7 +72,9 @@
       "noCliName": "Claude Code o Codex",
       "noCliLine": "Non trovato. Con il tuo abbonamento Claude o ChatGPT scrivono gli appunti, senza download.",
       "searchAgain": "Cerca di nuovo",
-      "later": "Configura gli appunti più tardi"
+      "later": "Configura gli appunti più tardi",
+      "consentNoGemma": "Le tue trascrizioni vanno a {{vendor}}, con il tuo account {{account}}. Se {{vendor}} le conserva dipende dalle tue impostazioni lì. Le registrazioni restano su questo Mac.",
+      "consentNoGemmaClaude": "Le tue trascrizioni e dettature vanno a {{vendor}}, con il tuo account {{account}}. Se {{vendor}} le conserva dipende dalle tue impostazioni lì. Le registrazioni restano su questo Mac."
     },
     "errors": {
       "selectModel": "Impossibile selezionare il modello"
@@ -1304,7 +1306,11 @@
         "signIn": "Accedi nel Terminale",
         "limitedLine": "{{name}} ha raggiunto il limite. Fino alle {{time}} scrive Gemma su questo Mac.",
         "tryNow": "Riprova ora",
-        "missing": "{{name}} non è più su questo Mac. Scrive Gemma su questo Mac."
+        "missing": "{{name}} non è più su questo Mac. Scrive Gemma su questo Mac.",
+        "consentFallbackNone": "Se {{account}} non funziona o raggiunge il limite, Sokki scrive le note appena torna a funzionare.",
+        "signedOutLineNone": "{{name}} è disconnesso. Accedi perché Sokki possa scrivere le note.",
+        "limitedLineNone": "{{name}} ha raggiunto il limite. Le note aspettano fino alle {{time}}.",
+        "missingNone": "{{name}} non è più su questo Mac, quindi Sokki non scrive note."
       }
     },
     "renameSpeaker": "Rinomina interlocutore",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Impara parole e refusi mentre scrivi",
       "autocorrectAddWordsDescription": "Quando fai una pausa, il tuo modello linguistico controlla le parole che il Mac non conosce: un refuso viene corretto da ora in poi, una parola nuova va nel Vocabolario. Niente da decidere; il Vocabolario mostra cosa ha imparato Sokki, con Annulla. Richiede Claude Code, Codex o un modello cloud come modello linguistico (Modelli): quello integrato cambiava troppe parole giuste.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Suono",

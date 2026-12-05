@@ -5,6 +5,7 @@ import { commands, type FoundLlmCli, type LlmStatus } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { formatResetTime } from "@/lib/utils/format";
+import { useNoBuiltinModel } from "@/hooks/useSummaryModel";
 
 /** The coding CLIs Sokki can use as its language model, by provider id
  * (`CLI_PROVIDERS` in crates/sokki-engine/src/llm.rs). `models`: the
@@ -68,6 +69,8 @@ export const CliConsentList: React.FC<{ provider: string }> = ({
 }) => {
   const { t } = useTranslation();
   const info = CLI_INFO[provider];
+  // No Gemma in this build (Intel Macs): nothing takes over.
+  const none = useNoBuiltinModel() === true;
   const item = (icon: React.ReactNode, text: string) => (
     <li className="flex gap-[9px] text-ink-2">
       <span className="mt-[2px] shrink-0 text-ink-3">{icon}</span>
@@ -89,7 +92,12 @@ export const CliConsentList: React.FC<{ provider: string }> = ({
       )}
       {item(
         <Cpu size={15} aria-hidden="true" />,
-        t("meetings.lm.cli.consentFallback", { account: info.account }),
+        t(
+          none
+            ? "meetings.lm.cli.consentFallbackNone"
+            : "meetings.lm.cli.consentFallback",
+          { account: info.account },
+        ),
       )}
     </ul>
   );
@@ -143,6 +151,8 @@ export const CliSelected: React.FC<{
 }> = ({ provider, model, onModel, onSignedIn }) => {
   const { t, i18n } = useTranslation();
   const info = CLI_INFO[provider];
+  const none = useNoBuiltinModel() === true;
+  const tail = none ? "None" : "";
   const [status, setStatus] = useState<LlmStatus | null>(null);
   const refresh = useCallback(async () => {
     const r = await commands.meetingLlmStatus(false);
@@ -214,16 +224,18 @@ export const CliSelected: React.FC<{
           <div className="flex flex-col gap-[8px]">
             <span>
               {state === "logged_out"
-                ? t("meetings.lm.cli.signedOutLine", { name: info.name })
+                ? t(`meetings.lm.cli.signedOutLine${tail}`, {
+                    name: info.name,
+                  })
                 : state === "limited"
-                  ? t("meetings.lm.cli.limitedLine", {
+                  ? t(`meetings.lm.cli.limitedLine${tail}`, {
                       name: info.name,
                       time: formatResetTime(
                         Number(status?.detail),
                         i18n.language,
                       ),
                     })
-                  : t("meetings.lm.cli.missing", { name: info.name })}
+                  : t(`meetings.lm.cli.missing${tail}`, { name: info.name })}
             </span>
             <span className="flex items-center gap-[8px]">
               {state === "logged_out" && (

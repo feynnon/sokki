@@ -72,7 +72,9 @@
       "noCliName": "Claude Code ou Codex",
       "noCliLine": "Não encontrado. Com sua assinatura do Claude ou ChatGPT, eles escrevem as notas, sem download.",
       "searchAgain": "Buscar novamente",
-      "later": "Configurar as notas depois"
+      "later": "Configurar as notas depois",
+      "consentNoGemma": "Suas transcrições vão para a {{vendor}}, na sua conta {{account}}. Se a {{vendor}} as guarda depende das suas configurações lá. As gravações ficam neste Mac.",
+      "consentNoGemmaClaude": "Suas transcrições e ditados vão para a {{vendor}}, na sua conta {{account}}. Se a {{vendor}} os guarda depende das suas configurações lá. As gravações ficam neste Mac."
     },
     "errors": {
       "selectModel": "Falha ao selecionar o modelo"
@@ -1304,7 +1306,11 @@
         "signIn": "Entrar no Terminal",
         "limitedLine": "{{name}} atingiu o limite. Até {{time}}, escreve o Gemma neste Mac.",
         "tryNow": "Tentar agora",
-        "missing": "{{name}} não está mais neste Mac. O Gemma escreve neste Mac."
+        "missing": "{{name}} não está mais neste Mac. O Gemma escreve neste Mac.",
+        "consentFallbackNone": "Se o {{account}} falhar ou atingir o limite, o Sokki escreve as notas quando voltar a funcionar.",
+        "signedOutLineNone": "{{name}} está desconectado. Entre para que o Sokki escreva notas.",
+        "limitedLineNone": "{{name}} atingiu o limite. As notas esperam até {{time}}.",
+        "missingNone": "{{name}} não está mais neste Mac, então o Sokki não escreve notas."
       }
     },
     "renameSpeaker": "Renomear falante",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "Aprender palavras e erros ao digitar",
       "autocorrectAddWordsDescription": "Quando você faz uma pausa, seu modelo de linguagem verifica palavras que o Mac não conhece: um erro é corrigido daqui em diante, uma palavra nova vai para o Vocabulário. Nada a decidir; o Vocabulário mostra o que o Sokki aprendeu, com Desfazer. Requer Claude Code, Codex ou um modelo na nuvem como modelo de linguagem (Modelos): o integrado alterava palavras certas demais.",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "Som",

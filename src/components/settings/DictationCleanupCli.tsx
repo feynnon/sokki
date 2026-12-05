@@ -4,6 +4,7 @@ import { SettingContainer } from "../ui/SettingContainer";
 import { Switch } from "../ui/Switch";
 import { useSettings } from "../../hooks/useSettings";
 import { useFoundClis } from "./models/CliModels";
+import { useNoBuiltinModel } from "../../hooks/useSummaryModel";
 
 interface DictationCleanupCliProps {
   descriptionMode?: "inline" | "tooltip";
@@ -19,6 +20,8 @@ export const DictationCleanupCli: React.FC<DictationCleanupCliProps> =
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating } = useSettings();
     const { found } = useFoundClis();
+    // No built-in model (Intel Macs): nothing cleans when Claude fails.
+    const none = useNoBuiltinModel() === true;
     const cleanup = getSetting("dictation_cleanup_enabled") ?? true;
     const enabled = getSetting("dictation_cleanup_cli") ?? false;
     const claude = found?.find((c) => c.provider === "claude_cli");
@@ -31,7 +34,11 @@ export const DictationCleanupCli: React.FC<DictationCleanupCliProps> =
     return (
       <SettingContainer
         title={label}
-        description={t("sokki.settings.cleanupClaudeDescription")}
+        description={t(
+          none
+            ? "sokki.settings.cleanupClaudeDescriptionNone"
+            : "sokki.settings.cleanupClaudeDescription",
+        )}
         descriptionMode={descriptionMode}
         grouped={grouped}
       >

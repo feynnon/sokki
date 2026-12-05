@@ -9,6 +9,8 @@ import {
   type MeetingSettings as MeetingSettingsType,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useNoBuiltinModel } from "@/hooks/useSummaryModel";
+import { useOsType } from "@/hooks/useOsType";
 import { Radio } from "@/components/ui/Radio";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
@@ -344,6 +346,12 @@ export const LanguageModels: React.FC = () => {
   const { found, refresh: refreshClis } = useFoundClis();
   // The CLI whose consent card is open.
   const [asking, setAsking] = useState<string | null>(null);
+  // An Intel Mac: no Gemma, and Ollama's CPU models are too slow and too
+  // weak there, so only the person's CLI or a cloud model is offered
+  // (Robin, 4.12.2026; docs/research/intel-mac-2026-12.md).
+  const noBuiltin = useNoBuiltinModel();
+  const osType = useOsType();
+  const onlyRemote = noBuiltin === true && osType === "macos";
   const m = settings?.meetings as MeetingSettingsType | undefined;
   if (!m) return null;
   const selected = selectedLanguageModel(m);
@@ -465,19 +473,20 @@ export const LanguageModels: React.FC = () => {
       <p className="px-[14px] pt-[6px] pb-[10px] text-small text-ink-3">
         {t("meetings.lm.intro")}
       </p>
-      {section(
-        t("meetings.lm.onThisMac"),
-        LANGUAGE_MODELS.filter(
-          (o) => !(o.value.split("|")[0] in PROVIDER_NAMES),
-        ).map((o) =>
-          row(o.value, {
-            name: o.name,
-            line: t(o.lineKey),
-            right: o.right,
-            tag: o.tagKey && t(o.tagKey),
-          }),
-        ),
-      )}
+      {!onlyRemote &&
+        section(
+          t("meetings.lm.onThisMac"),
+          LANGUAGE_MODELS.filter(
+            (o) => !(o.value.split("|")[0] in PROVIDER_NAMES),
+          ).map((o) =>
+            row(o.value, {
+              name: o.name,
+              line: t(o.lineKey),
+              right: o.right,
+              tag: o.tagKey && t(o.tagKey),
+            }),
+          ),
+        )}
       {clis.length > 0 &&
         section(t("meetings.lm.cli.section"), clis.map(cliRow))}
       {section(

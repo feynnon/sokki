@@ -72,7 +72,9 @@
       "noCliName": "Claude Code 或 Codex",
       "noCliLine": "未找到。用你的 Claude 或 ChatGPT 订阅，它们即可写笔记，无需下载。",
       "searchAgain": "重新搜索",
-      "later": "稍后设置笔记"
+      "later": "稍后设置笔记",
+      "consentNoGemma": "你的转写会以你的 {{account}} 账户发送给 {{vendor}}。{{vendor}} 是否保留它们取决于你在那里的设置。录音留在这台 Mac 上。",
+      "consentNoGemmaClaude": "你的转写和听写会以你的 {{account}} 账户发送给 {{vendor}}。{{vendor}} 是否保留它们取决于你在那里的设置。录音留在这台 Mac 上。"
     },
     "errors": {
       "selectModel": "选择模型失败"
@@ -1304,7 +1306,11 @@
         "signIn": "在终端中登录",
         "limitedLine": "{{name}} 已达到额度上限。{{time}} 前由这台 Mac 上的 Gemma 撰写。",
         "tryNow": "立即重试",
-        "missing": "{{name}} 已不在这台 Mac 上。由这台 Mac 上的 Gemma 撰写。"
+        "missing": "{{name}} 已不在这台 Mac 上。由这台 Mac 上的 Gemma 撰写。",
+        "consentFallbackNone": "如果 {{account}} 出错或达到限额，Sokki 会在它恢复后写笔记。",
+        "signedOutLineNone": "{{name}} 已退出登录。请登录，以便 Sokki 写笔记。",
+        "limitedLineNone": "{{name}} 已达到限额。笔记将等到 {{time}}。",
+        "missingNone": "{{name}} 已不在这台 Mac 上，因此 Sokki 不写笔记。"
       }
     },
     "renameSpeaker": "重命名发言者",
@@ -1606,7 +1612,8 @@
       "autocorrectAddWords": "输入时学习新词和错字",
       "autocorrectAddWordsDescription": "你停下来时，你的语言模型会检查 Mac 不认识的词：错字从此自动更正，新词加入词汇表。无需做决定；词汇表会列出 Sokki 学到的内容，并可撤销。 需要将 Claude Code、Codex 或云端模型设为语言模型（模型）：内置模型改动了太多正确的词。",
       "cleanupClaude": "Clean up with Claude",
-      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up."
+      "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
     },
     "sound": {
       "title": "声音",

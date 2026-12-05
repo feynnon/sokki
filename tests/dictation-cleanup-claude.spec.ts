@@ -9,7 +9,11 @@ import { open } from "./fake-app";
  */
 
 const SHOTS = process.env.SHOT_DIR ?? "test-results/dictation-cleanup-claude";
-const CLAUDE = { provider: "claude_cli", path: "/opt/homebrew/bin/claude", logged_in: true };
+const CLAUDE = {
+  provider: "claude_cli",
+  path: "/opt/homebrew/bin/claude",
+  logged_in: true,
+};
 
 const calls = (page: import("@playwright/test").Page, cmd: string) =>
   page.evaluate(
@@ -17,7 +21,9 @@ const calls = (page: import("@playwright/test").Page, cmd: string) =>
     cmd,
   );
 
-test("with Claude Code signed in, the switch shows and turns it on", async ({ page }) => {
+test("with Claude Code signed in, the switch shows and turns it on", async ({
+  page,
+}) => {
   await open(page, {
     lang: "de",
     theme: "dark",
@@ -29,12 +35,16 @@ test("with Claude Code signed in, the switch shows and turns it on", async ({ pa
   await expect(page.getByText(/geht dafür an Anthropic/)).toBeVisible();
   await row.scrollIntoViewIfNeeded();
   await page.screenshot({ path: `${SHOTS}/settings-de.png` });
-  await page.getByRole("checkbox", { name: "Mit Claude aufräumen" }).click({ force: true });
+  await page
+    .getByRole("checkbox", { name: "Mit Claude aufräumen" })
+    .click({ force: true });
   const saved = await calls(page, "change_dictation_cleanup_cli_setting");
   expect(saved.at(-1)[1]).toEqual({ enabled: true });
 });
 
-test("without Claude Code, or signed out, there is no switch", async ({ page }) => {
+test("without Claude Code, or signed out, there is no switch", async ({
+  page,
+}) => {
   await open(page, {
     lang: "de",
     theme: "dark",
@@ -43,4 +53,28 @@ test("without Claude Code, or signed out, there is no switch", async ({ page }) 
   });
   await expect(page.getByText("Diktate aufräumen")).toBeVisible();
   await expect(page.getByText("Mit Claude aufräumen")).toHaveCount(0);
+});
+
+test("Intel Mac: no built-in model, so a failed Claude pastes the dictation as it is", async ({
+  page,
+}) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "settings",
+    extra: {
+      find_llm_clis: [CLAUDE],
+      summary_model_setup: {
+        memory_bytes: 16 * 2 ** 30,
+        builtin: "unavailable",
+        download: null,
+      },
+    },
+  });
+  const row = page.getByText("Mit Claude aufräumen");
+  await expect(row).toBeVisible();
+  await expect(page.getByText(/so wie es ist/)).toBeVisible();
+  await expect(page.getByText(/räumt dieser Mac auf/)).toHaveCount(0);
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: `${SHOTS}/settings-intel-de.png` });
 });

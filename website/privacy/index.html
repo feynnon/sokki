@@ -44,8 +44,8 @@ Sokki</a>
 <div class="row"><span>Send error reports</span><span>off until you turn it on</span></div>
 <div class="row"><span>Share usage</span><span>off until you turn it on</span></div>
 <div class="row"><span>One error report</span><span>only when you press Send on it</span></div>
-<div class="row"><span>Share all my recordings</span><span>off until you turn it on</span></div>
-<div class="row"><span>Ask me when there’s a buyer</span><span>off until you turn it on</span></div>
+<div class="row"><span>Share my texts</span><span>off until you turn it on; never audio</span></div>
+<div class="row"><span>Share the sound of my dictations</span><span>off until you turn it on; never meetings</span></div>
 <div class="row"><span>Share my typos</span><span>off until you turn it on; once a day</span></div>
 <div class="row"><span>Phone link</span><span>off until you turn it on</span></div>
 <div class="row"><span>Cloud language model</span><span>only if you pick one</span></div>
@@ -76,13 +76,13 @@ Sokki</a>
 </ul>
 <p>Sokki counts these on your Mac and sends them only once a switch is on; the first report includes what was counted before, such as setup. If you turned them on when Sokki asked, the first report says which time it asked (setup, or the first or second ask after a note). Sokki asks at most twice, at least six months apart, and only while both are off; a “No” never leaves your Mac. The counter passes the report on to PostHog in Frankfurt for charts, without your IP address. <strong>Delete what was shared</strong> deletes it there too.</p>
 <p><strong>One error report.</strong> With Send error reports off, an error or a crash may ask “Send this error to Sokki?”. Only if you press Send, Sokki sends that one report under a new random ID: the error, Sokki’s version, your Mac’s model and macOS, and the last half hour of warnings and errors from Sokki’s log, blanked as above. Nothing is sent for “Don’t send”.</p>
-<p>With <strong>Share usage</strong> or <strong>Share all my recordings</strong> on, at most hourly: how many of your own recordings you keep, and how many hours per language. Never audio, never anyone’s words.</p>
+<p>With <strong>Share usage</strong>, <strong>Share my texts</strong> or <strong>Share the sound of my dictations</strong> on, at most hourly: how many of your own recordings you keep, and how many hours per language. Never audio, never anyone’s words.</p>
 
-<h3>Share all my recordings</h3>
-<p>Off until you turn it on. Then Sokki uploads every recording of your own voice on this Mac, unchanged, with its transcript. Recordings can contain names, numbers and what people near you said. Sokki may use them to improve Sokki and for open speech models, and may share or sell them.</p>
-
-<h3>Ask me when there’s a buyer</h3>
-<p>Off until you turn it on. Sokki compares buyer messages with the hours you keep, on your Mac. Nothing leaves until you answer <strong>I’m interested</strong>; then Sokki sends the random ID, the message, the language and the matching hours.</p>
+<h3>Share my texts</h3>
+<p>Off until you turn it on, in Settings or when setup asks. Then, under the same random ID, Sokki uploads the text of your dictations and of your parts in meetings, unchanged, and each new one after it. Never audio. Texts can contain names, numbers and what you say about others. Sokki uses them only to improve the models and rules that run Sokki, such as cleaning up dictations. Sokki doesn’t pass them on or sell them. <strong>Delete what was shared</strong> deletes them.</p>
+<h3>Share the sound of my dictations</h3>
+<p>Off until you turn it on, in Settings, or in setup after you said yes and turned on <strong>Share my texts</strong>. Then, under the same random ID, Sokki uploads the audio of your dictations with their text, compressed (Opus), and each new dictation after it. Never audio from meetings. Dictations hold your voice and can contain names and numbers. Sokki uses them only to check what speech recognition mishears and what cleanup gets wrong, and to measure new speech models against them. Sokki doesn’t pass them on or sell them. <strong>Delete what was shared</strong> deletes them.</p>
+<p>Sokki sells no data. Until December 2026 Settings also offered “Share all my recordings” (audio with its transcript) and “Ask me when there’s a buyer”. Both are gone for new choices; whoever still has one on sees it in Settings and can turn it off. Recordings shared that way are used only to improve Sokki and for open speech models, never sold.</p>
 
 <h3>Share my typos</h3>
 <p>Off until you turn it on. Then, under the same random ID, once a day, word pairs that help make Sokki’s autocorrect better. Sokki already has them on your Mac: words your own language model judged as typos, and Sokki’s fixes you kept, undid or that didn’t arrive. For each pair:</p>
@@ -170,7 +170,7 @@ Sokki</a>
 <h2 class="title">Who and why</h2>
 <p>Responsible: Robin Dehde, Loristraße 12, 80335 München, <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</p>
 <ul>
-<li><strong>Your consent</strong> (Art. 6(1)(a) GDPR): Send error reports, Share usage, one error report you send, Share all my recordings, Share my typos, I’m interested, the phone link, cloud models and connected accounts. Turn the switch off or disconnect to withdraw it.</li>
+<li><strong>Your consent</strong> (Art. 6(1)(a) GDPR): Send error reports, Share usage, one error report you send, Share my texts, Share the sound of my dictations, Share my typos, the phone link, cloud models and connected accounts, and Share all my recordings or I’m interested where still on. Turn the switch off or disconnect to withdraw it.</li>
 <li><strong>Our legitimate interest</strong> (Art. 6(1)(f) GDPR) in a working, safe, up-to-date app and website: model downloads, updates, messages from Sokki, plain counts of how often sokki.org’s pages are viewed and which sites link to them, and, from plain counts of the app’s update checks, counter requests and model downloads, roughly how many copies of Sokki run and which models they use.</li>
 </ul>
 <p>Who processes it: Cloudflare runs the counter and keeps shared data (R2 in the EU, Workers KV and D1) until you delete it; it counts writes per IP address in memory to stop abuse and stores none. GitHub hosts the website and the updates, Cloudflare passes on requests to it, PostHog keeps the counts and the error and usage reports in Frankfurt. Hugging Face and Handy’s mirror host the models, n0 the phone link’s address service and relays. Cloudflare, GitHub, PostHog and Hugging Face are US companies.</p>

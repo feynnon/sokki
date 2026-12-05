@@ -251,8 +251,8 @@
     },
     "done": {
       "title": "Alles bereit",
-      "subMac": "Sokki ist jetzt in deiner Menüleiste. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
-      "subTray": "Sokki ist jetzt in deinem Infobereich. Halte <keys/> gedrückt oder tippe darauf, um in jeder App zu sprechen.",
+      "subMac": "Sokki ist jetzt in der Menüleiste. Halte oder tippe <keys/>, um zu sprechen.",
+      "subTray": "Sokki ist jetzt im Infobereich. Halte oder tippe <keys/>, um zu sprechen.",
       "hint": "Du kannst das später in den Einstellungen ändern",
       "markLabel": "Sokki",
       "atLogin": "Sokki beim Anmelden starten",
@@ -301,6 +301,24 @@
       "macConnected": "Mac-Kalender verbunden",
       "note": "Nur lesen: Sokki sieht deine Termine und ändert nichts. Sie bleiben auf diesem Mac.",
       "later": "Später"
+    },
+    "share": {
+      "title": "Sokki besser machen?",
+      "sub": "Teile Fehler und welche Funktionen du nutzt, unter einer zufälligen ID. Nie deine Aufnahmen.",
+      "subMore": "Mehr teilt Sokki nur, wenn du es hier einschaltest.",
+      "no": "Nein danke",
+      "yes": "Ja, teilen",
+      "yesDone": "Fehlerberichte und Nutzung werden geteilt.",
+      "change": "Ändern",
+      "moreTitle": "Noch mehr helfen?",
+      "moreSub": "Freiwillig. Damit prüfen wir an echten Fällen, was Sokki falsch hört und falsch aufräumt.",
+      "texts": "Auch meine Texte",
+      "textsLine": "Was du sagst, als Text. Nie Audio.",
+      "audio": "Auch den Ton meiner Diktate",
+      "audioLine": "Nur Diktate, nie Meetings.",
+      "hintChange": "Jederzeit änderbar unter „Deine Daten“.",
+      "hintTexts": "Nur um Sokki zu verbessern. Nie verkauft.",
+      "hintAudio": "Nur um Sokki zu testen und zu verbessern. Nie verkauft."
     },
     "ai": {
       "title": "Frag deine KI nach deinen Meetings",
@@ -1683,6 +1701,16 @@
         "text": "Welche Funktionen du wie viel nutzt, unter einer zufälligen ID.",
         "link": "Was geteilt wird"
       },
+      "texts": {
+        "title": "Meine Texte teilen",
+        "text": "Was du diktierst und in Meetings sagst, als Text. Nie Audio. Nur um Sokki zu verbessern.",
+        "link": "Was geteilt wird"
+      },
+      "dictation_audio": {
+        "title": "Den Ton meiner Diktate teilen",
+        "text": "Der Ton deiner Diktate mit ihrem Text, nie aus Meetings. Nur um Sokki zu testen und zu verbessern.",
+        "link": "Was geteilt wird"
+      },
       "buyers": {
         "title": "Frag mich, wenn es einen Käufer gibt",
         "text": "Deine Aufnahmen bleiben auf diesem Mac. Will eine Firma Aufnahmen wie deine kaufen, fragt Sokki dich zuerst, und du bekämst einen Anteil am Gewinn."
@@ -1703,8 +1731,16 @@
         "usageHeading": "Nutzung"
       },
       "supportSheet": {
-        "text": "Jede Aufnahme auf diesem Mac geht mit ihrem Transkript unverändert an Sokki, auch jede neue. Sokki darf sie nutzen, um Sokki zu verbessern, für Open-Source-Sprachmodelle, und sie weitergeben oder verkaufen. Am Verkauf bist du nicht beteiligt.",
+        "text": "Jede Aufnahme auf diesem Mac geht mit ihrem Transkript unverändert an Sokki, auch jede neue. Sokki darf sie nutzen, um Sokki zu verbessern, und für Open-Source-Sprachmodelle. Sokki verkauft sie nicht.",
         "footer": "In Meetings nur die Stellen, die dir zugeordnet sind; wer neben dir spricht, kann darin vorkommen. Bildschirm- und Kameravideos bleiben auf deinem Mac. Du kannst jederzeit aufhören; schon Genutztes lässt sich nicht zurückholen."
+      },
+      "textsSheet": {
+        "text": "Der Text deiner Diktate und deiner Stellen in Meetings geht unverändert an Sokki, auch jeder neue, unter einer zufälligen ID. Nie Audio. Sokki nutzt ihn nur, um die Modelle und Regeln zu verbessern, mit denen Sokki läuft, etwa das Aufräumen von Diktaten. Sokki gibt ihn nicht weiter und verkauft ihn nicht.",
+        "footer": "Texte können Namen und Zahlen enthalten, in Meetings auch, was du über andere sagst. Du kannst jederzeit aufhören; „Geteiltes löschen“ unter „Deine Daten“ löscht alles."
+      },
+      "dictationAudioSheet": {
+        "text": "Der Ton deiner Diktate geht mit ihrem Text an Sokki, auch jedes neue Diktat, komprimiert und unter einer zufälligen ID. Nie Ton aus Meetings. Sokki nutzt ihn nur, um zu prüfen, was die Spracherkennung falsch hört und was das Aufräumen falsch macht, und um neue Sprachmodelle daran zu messen. Sokki gibt ihn nicht weiter und verkauft ihn nicht.",
+        "footer": "Diktate enthalten deine Stimme und können Namen und Zahlen enthalten. Du kannst jederzeit aufhören; „Geteiltes löschen“ unter „Deine Daten“ löscht alles."
       },
       "buyer": {
         "title": "Jemand möchte Daten auf {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Abbrechen",
       "space": "Leertaste",
       "shareErrors": "Du sendest Fehlerberichte, unter einer zufälligen ID. Keine Aufnahmen.",
-      "shareUsage": "Du teilst die Nutzung, unter einer zufälligen ID. Keine Aufnahmen."
+      "shareUsage": "Du teilst die Nutzung, unter einer zufälligen ID. Keine Aufnahmen.",
+      "shareTexts": "Du teilst die Texte deiner Aufnahmen. Nie Audio.",
+      "shareDictationAudio": "Du teilst die Texte deiner Aufnahmen und den Ton deiner Diktate. Nie Ton aus Meetings."
     },
     "message": {
       "later": "Später",

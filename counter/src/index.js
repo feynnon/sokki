@@ -15,7 +15,11 @@ import { COCKPIT_HTML } from "./cockpit.js";
 //   POST /report    {"id", "pow", "clips": 12, "seconds": {"de": 3600}, "donate": false}
 //   POST /usage     {"id", "pow", ...daily report...}
 //   POST /donate    {"id", "pow", "clip", "language", "source", "seconds", "text", "audio": "<base64 FLAC>"}
-//                   audio into R2 (FILES), or Workers KV (AUDIO) without it
+//                   "audio" only from installs that share all recordings
+//                   (donate = 1, FLAC) or the sound of their dictations
+//                   (donate = 3, Ogg Opus, dictations only); "Share my texts"
+//                   (donate = 2) sends text only. Audio into R2 (FILES), or
+//                   Workers KV (AUDIO) without it
 //   POST /interest  {"id", "pow", "notice": 1700000000, "language": "de", "hours": 12}
 //   POST /tasks     {"id", "pow", "on": true, "languages": ["de"]}  "tell me about paid tasks"
 //   POST /typos     {"id", "pow", "pairs": [{"typed", "meant", "kind", "source", "lang",
@@ -39,7 +43,8 @@ import { COCKPIT_HTML } from "./cockpit.js";
 // - writes are rate limited per IP address (counted in memory by Cloudflare,
 //   never stored);
 // - hours can only grow as fast as real time passes;
-// - uploads only for sharers, FLAC only, and the audio store has a cap.
+// - uploads only for sharers, FLAC or (dictations only) Ogg Opus, and the
+//   audio store has a cap.
 
 const ID = /^[0-9a-f]{32}$/;
 const POW = /^[0-9a-f]{1,16}$/;
@@ -139,7 +144,11 @@ async function report(req, env) {
   if (prev && seconds.total > sum(JSON.parse(prev.seconds)) + (t - prev.updated) + 3600) {
     return json({ error: "implausible growth" }, 422);
   }
-  const donate = body.donate === true ? 1 : 0;
+  // 1: "Share all my recordings" (audio and text); 3: "Also the sound of
+  // my dictations" (dictations' Opus audio and text, since 5 Dec 2026);
+  // 2: "Share my texts" (text only, never audio; since 4 Dec 2026).
+  const donate =
+    body.donate === true ? 1 : body.dictation_audio === true ? 3 : body.texts === true ? 2 : 0;
   await env.DB.prepare(
     `INSERT INTO installs (id, clips, seconds, updated, donate) VALUES (?1, ?2, ?3, ?4, ?5)
      ON CONFLICT(id) DO UPDATE SET clips = ?2, seconds = ?3, updated = ?4, donate = ?5`,
@@ -172,7 +181,8 @@ async function forget(req, env, ctx) {
   await env.DB.batch([
     env.DB.prepare(
       `INSERT INTO forget_audio (key, id, bytes, received, store)
-       SELECT id || '/' || clip || '.flac', id, bytes, ?2, ?3 FROM donations WHERE id = ?1
+       SELECT d.id || '/' || d.clip || ${AUDIO_EXT_SQL}, d.id, d.bytes, ?2, ?3
+       FROM donations d WHERE d.id = ?1 AND d.bytes > 0
        ON CONFLICT(key, store) DO NOTHING`,
     ).bind(body.id, t, env.FILES ? "r2" : "kv"),
     // A last look in KV for files D1 doesn't know (an upload cut off halfway).
@@ -180,7 +190,7 @@ async function forget(req, env, ctx) {
       `INSERT INTO forget_sweep (id, received, touched) VALUES (?1, ?2, ?2)
        ON CONFLICT(id) DO UPDATE SET touched = ?2`,
     ).bind(body.id, t),
-    ...["installs", "usage", "interest", "donations", "tasks", "typos"].map((tb) =>
+    ...["installs", "usage", "interest", "donations", "opus_clips", "tasks", "typos"].map((tb) =>
       env.DB.prepare(`DELETE FROM ${tb} WHERE id = ?1`).bind(body.id),
     ),
     env.DB.prepare(
@@ -773,21 +783,43 @@ async function donate(req, env) {
   ) {
     return json({ error: "bad clip" }, 400);
   }
+  // Only installs that share (their count says donate = 1, 2 or 3).
+  const donor = await env.DB.prepare("SELECT donate FROM installs WHERE id = ?1").bind(id).first();
+  if (!donor || ![1, 2, 3].includes(donor.donate)) {
+    return json({ error: "not a supporter" }, 403);
+  }
+  // The sound of dictations: a meeting's part goes as text only, like
+  // "Share my texts" (the app sends it only with that on too).
+  const textOnly = donor.donate === 2 || (donor.donate === 3 && source !== "dictation");
+  if (textOnly) {
+    // "Share my texts": the text only. Audio from such an install, or of a
+    // meeting, is refused.
+    if (body.audio !== undefined) return json({ error: "texts only" }, 400);
+    const prevText = await env.DB.prepare("SELECT bytes FROM donations WHERE id = ?1 AND clip = ?2")
+      .bind(id, clip)
+      .first();
+    if (prevText && prevText.bytes > 0) return json({ error: "already shared with audio" }, 409);
+    await env.DB.prepare(
+      `INSERT INTO donations (id, clip, language, source, seconds, bytes, text, received)
+       VALUES (?1, ?2, ?3, ?4, ?5, 0, ?6, ?7)
+       ON CONFLICT(id, clip) DO UPDATE SET text = ?6, received = ?7`,
+    )
+      .bind(id, clip, language, source, Math.round(seconds * 100) / 100, text, now())
+      .run();
+    return json({ ok: true });
+  }
   const audio = typeof body.audio === "string" ? base64Bytes(body.audio) : null;
-  // FLAC files start with "fLaC".
-  if (
-    !audio ||
-    audio.length < 64 ||
-    audio.length > MAX_CLIP_BYTES ||
-    String.fromCharCode(...audio.slice(0, 4)) !== "fLaC"
-  ) {
+  // FLAC files start with "fLaC", Ogg Opus with "OggS" (the sound of
+  // dictations, donate = 3, takes only that).
+  const magic = audio ? String.fromCharCode(...audio.slice(0, 4)) : "";
+  const ext = donor.donate === 3 ? (magic === "OggS" ? "opus" : null) : magic === "fLaC" ? "flac" : null;
+  if (!audio || audio.length < 64 || audio.length > MAX_CLIP_BYTES || !ext) {
     return json({ error: "bad audio" }, 400);
   }
-  // Only installs that share all recordings (their count says donate = 1).
-  const donor = await env.DB.prepare("SELECT donate FROM installs WHERE id = ?1").bind(id).first();
-  if (!donor || donor.donate !== 1) return json({ error: "not a supporter" }, 403);
   // A clip sent again replaces the earlier upload of it.
-  const prev = await env.DB.prepare("SELECT bytes FROM donations WHERE id = ?1 AND clip = ?2")
+  const prev = await env.DB.prepare(
+    `SELECT d.bytes, ${AUDIO_EXT_SQL} AS ext FROM donations d WHERE d.id = ?1 AND d.clip = ?2`,
+  )
     .bind(id, clip)
     .first();
   const delta = audio.length - (prev ? prev.bytes : 0);
@@ -797,7 +829,7 @@ async function donate(req, env) {
   const kind = env.FILES ? "r2_write" : "write";
   if ((await takeKv(env, kind, 1)) < 1) return tryLater();
   try {
-    await (env.FILES || env.AUDIO).put(`${id}/${clip}.flac`, audio);
+    await (env.FILES || env.AUDIO).put(`${id}/${clip}.${ext}`, audio);
   } catch (e) {
     console.log(`${kind} put`, String(e));
     await kvExhausted(env, kind);
@@ -813,9 +845,26 @@ async function donate(req, env) {
     env.DB.prepare(
       "UPDATE cache SET value = CAST(value AS INTEGER) + ?1, updated = ?2 WHERE key = 'audio_bytes'",
     ).bind(delta, t),
+    ext === "opus"
+      ? env.DB.prepare("INSERT INTO opus_clips (id, clip) VALUES (?1, ?2) ON CONFLICT DO NOTHING").bind(id, clip)
+      : env.DB.prepare("DELETE FROM opus_clips WHERE id = ?1 AND clip = ?2").bind(id, clip),
+    // The same clip in the other format before: that file goes.
+    ...(prev && prev.bytes > 0 && prev.ext !== `.${ext}`
+      ? [
+          env.DB.prepare(
+            `INSERT INTO forget_audio (key, id, bytes, received, store) VALUES (?1, ?2, 0, ?3, ?4)
+             ON CONFLICT(key, store) DO NOTHING`,
+          ).bind(`${id}/${clip}${prev.ext}`, id, t, env.FILES ? "r2" : "kv"),
+        ]
+      : []),
   ]);
   return json({ ok: true });
 }
+
+/** A donation's audio file ends in ".opus" when it's in `opus_clips` (the
+ * sound of dictations), else ".flac". SQL over `donations d`. */
+const AUDIO_EXT_SQL = `CASE WHEN EXISTS (SELECT 1 FROM opus_clips o WHERE o.id = d.id AND o.clip = d.clip)
+  THEN '.opus' ELSE '.flac' END`;
 
 /** "Try again tomorrow": 503 with the seconds until KV's limits reset. */
 function tryLater() {

@@ -47,6 +47,15 @@ CREATE TABLE IF NOT EXISTS donations (
   PRIMARY KEY (id, clip)
 );
 
+-- The donations whose audio is Ogg Opus (<id>/<clip>.opus): "Also the
+-- sound of my dictations" (since 5 Dec 2026). Every other donation with
+-- audio is FLAC (<id>/<clip>.flac).
+CREATE TABLE IF NOT EXISTS opus_clips (
+  id TEXT NOT NULL,
+  clip TEXT NOT NULL,
+  PRIMARY KEY (id, clip)
+);
+
 -- "Tell me about paid recording tasks": who ticked it, and the languages
 -- of their own recordings (a task could be offered in those).
 CREATE TABLE IF NOT EXISTS tasks (

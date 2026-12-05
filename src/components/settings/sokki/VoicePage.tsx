@@ -55,7 +55,8 @@ export const SokkiVoicePage: React.FC = () => {
 
   // Uploads run in the background; while sharing is on, the delete button
   // for shared data appears once something was shared.
-  const sharing = stats?.support ?? false;
+  const sharing =
+    (stats?.support || stats?.texts || stats?.dictation_audio) ?? false;
   useEffect(() => {
     if (!sharing) return;
     const timer = window.setInterval(() => void load(), 5000);

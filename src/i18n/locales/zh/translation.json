@@ -302,6 +302,24 @@
       "note": "只读:Sokki 只查看你的日程,不做任何更改。日程留在这台 Mac 上。",
       "later": "以后再说"
     },
+    "share": {
+      "title": "帮助改进 Sokki？",
+      "sub": "以随机 ID 分享错误和您使用的功能。绝不分享您的录音。",
+      "subMore": "只有您在这里开启，Sokki 才会分享更多内容。",
+      "no": "不用了",
+      "yes": "好的，分享",
+      "yesDone": "错误报告和使用情况会被分享。",
+      "change": "更改",
+      "moreTitle": "想再多帮点忙？",
+      "moreSub": "可选。借此我们可以在真实案例中检查 Sokki 听错了什么、整理错了什么。",
+      "texts": "也分享我的文字",
+      "textsLine": "您说的内容，以文字形式。绝不包含音频。",
+      "audio": "也分享我听写的声音",
+      "audioLine": "仅限听写，绝不包括会议。",
+      "hintChange": "随时可在“您的数据”中更改。",
+      "hintTexts": "仅用于改进 Sokki。绝不出售。",
+      "hintAudio": "仅用于测试和改进 Sokki。绝不出售。"
+    },
     "ai": {
       "title": "向你的 AI 询问会议内容",
       "subtitle": "“上周我答应了 Anna 什么？”回答会引用转录原文。",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "分享我的文字",
+        "text": "您听写的内容和在会议中说的话，以文字形式。绝不包含音频。仅用于改进 Sokki。",
+        "link": "分享哪些内容"
+      },
+      "dictation_audio": {
+        "title": "分享我听写的声音",
+        "text": "您听写的声音及其文字，绝不包括会议中的声音。仅用于测试和改进 Sokki。",
+        "link": "分享哪些内容"
+      },
       "buyers": {
         "title": "有买家时问我",
         "text": "您的录音保留在这台 Mac 上。如果有公司想购买像您这样的录音，Sokki 会先征求您的同意，您还会获得一部分利润。"
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "这台 Mac 上的每段录音及其转录都会原样发送给 Sokki，之后的每段新录音也是如此。Sokki 可将其用于改进 Sokki、用于开源语音模型，以及分享或出售。出售所得您不会获得分成。",
         "footer": "在会议中，只发送标记为您的部分；您附近说话的人也可能出现在其中。屏幕和摄像头视频绝不会离开您的 Mac。您可以随时停止；已使用的数据无法撤回。"
+      },
+      "textsSheet": {
+        "text": "您听写的文字和您在会议中所说内容的文字会原样发送给 Sokki，之后每条新的也一样，均以随机 ID 发送。绝不包含音频。Sokki 仅将其用于改进运行 Sokki 的模型和规则，例如整理听写。Sokki 不会将其转交他人，也不会出售。",
+        "footer": "文字可能包含姓名和数字，在会议中还可能包含您谈论他人的内容。您可以随时停止；在“您的数据”中点“删除已分享的内容”即可全部删除。"
+      },
+      "dictationAudioSheet": {
+        "text": "您听写的声音会连同文字发送给 Sokki，之后每条新的听写也一样，经过压缩并以随机 ID 发送。绝不包含会议中的声音。Sokki 仅将其用于检查语音识别听错了什么、整理做错了什么，以及用它来衡量新的语音模型。Sokki 不会将其转交他人，也不会出售。",
+        "footer": "听写包含您的声音，也可能包含姓名和数字。您可以随时停止；在“您的数据”中点“删除已分享的内容”即可全部删除。"
       },
       "buyer": {
         "title": "有人想要{{language}}数据",
@@ -1824,7 +1860,9 @@
       "cancel": "取消",
       "space": "空格",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "您分享录音的文字。绝不分享音频。",
+      "shareDictationAudio": "您分享录音的文字和听写的声音。绝不分享会议中的声音。"
     },
     "message": {
       "later": "稍后",

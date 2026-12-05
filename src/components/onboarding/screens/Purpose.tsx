@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React from "react";
 import { useTranslation } from "react-i18next";
 import {
   AudioLines,
@@ -16,19 +16,13 @@ import { Button } from "../../ui/Button";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore, type Uses } from "../onboardingStore";
 import { CLI_INFO, useFoundClis } from "../../settings/models/CliModels";
-import { SharedSheet } from "../../settings/sokki/DataChoices";
 
 interface PurposeProps {
   progress?: { index: number; count: number };
   onBack?: () => void;
-  /** `optin`: the answer to "Sokki besser machen?", `null` if not
-   * answered (counts as no). */
-  onContinue: (uses: Uses, optin: boolean | null) => void;
+  onContinue: (uses: Uses) => void;
   /** Meetings also asks for Gmail (optional), when this build has it. */
   gmail?: boolean;
-  /** Ask "Sokki besser machen?" here: once, the first of at most two asks
-   * (Robin 3 Dec 2026; `optin.rs`). */
-  askOptin?: boolean;
 }
 
 type Need = { label: string; icon: typeof Mic; found?: boolean };
@@ -42,12 +36,8 @@ export const Purpose: React.FC<PurposeProps> = ({
   onBack,
   onContinue,
   gmail = false,
-  askOptin = false,
 }) => {
   const { t } = useTranslation();
-  // Nothing picked at first: Planet49, and "Nein" as easy as "Ja".
-  const [optin, setOptin] = useState<boolean | null>(null);
-  const [sheet, setSheet] = useState(false);
   const { uses, set } = useOnboardingStore();
   const { found } = useFoundClis();
   const cli =
@@ -104,60 +94,18 @@ export const Purpose: React.FC<PurposeProps> = ({
     set({ uses: next });
   };
   const none = !uses.dictation && !uses.meetings && !uses.autocorrect;
-  // In the footer beside "Weiter": the screen has no room below the cards.
-  const optinRow = (
-    <div
-      role="group"
-      aria-labelledby="setup-optin-title"
-      className="flex items-center gap-3 text-start"
-    >
-      <span className="min-w-0 flex-1 leading-[1.35]">
-        <span
-          id="setup-optin-title"
-          className="block text-[13px] font-[650] text-text"
-        >
-          {t("sokki.optin.title")}
-        </span>
-        <span className="block text-[11.5px] text-ink-3">
-          {t("sokki.optin.body")}{" "}
-          <button
-            type="button"
-            onClick={() => setSheet(true)}
-            className="cursor-pointer text-accent-ink hover:underline focus:outline-none focus-visible:underline"
-          >
-            {t("sokki.optin.link")}
-          </button>
-        </span>
-      </span>
-      {([false, true] as const).map((yes) => (
-        <button
-          key={String(yes)}
-          type="button"
-          aria-pressed={optin === yes}
-          onClick={() => setOptin(yes)}
-          className={`h-8 shrink-0 px-3.5 cursor-pointer rounded-[10px] border text-[13px] font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-logo-primary ${
-            optin === yes
-              ? "border-logo-primary bg-logo-primary/15 text-text shadow-[inset_0_0_0_1px_var(--color-logo-primary)]"
-              : "border-line-strong text-text hover:bg-wash"
-          }`}
-        >
-          {t(yes ? "sokki.optin.yes" : "sokki.optin.no")}
-        </button>
-      ))}
-    </div>
-  );
 
   return (
     <OnboardingShell
       progress={progress}
       onBack={onBack}
-      hint={none ? t("onboarding.purpose.pickOne") : askOptin ? optinRow : ""}
+      hint={none ? t("onboarding.purpose.pickOne") : ""}
       primary={
         <Button
           variant="primary"
           size="lg"
           disabled={none}
-          onClick={() => onContinue(uses, askOptin ? optin : null)}
+          onClick={() => onContinue(uses)}
         >
           {t("onboarding.shell.continue")}
         </Button>
@@ -227,7 +175,6 @@ export const Purpose: React.FC<PurposeProps> = ({
             );
           })}
         </div>
-        <SharedSheet open={sheet} onClose={() => setSheet(false)} />
       </ScreenMain>
     </OnboardingShell>
   );

@@ -302,6 +302,24 @@
       "note": "Endast läsning: Sokki ser dina händelser och ändrar inget. De stannar på den här Macen.",
       "later": "Senare"
     },
+    "share": {
+      "title": "Hjälpa till att göra Sokki bättre?",
+      "sub": "Dela fel och vilka funktioner du använder, under ett slumpmässigt ID. Aldrig dina inspelningar.",
+      "subMore": "Sokki delar mer bara om du slår på det här.",
+      "no": "Nej tack",
+      "yes": "Ja, dela",
+      "yesDone": "Felrapporter och användning delas.",
+      "change": "Ändra",
+      "moreTitle": "Vill du hjälpa till mer?",
+      "moreSub": "Valfritt. Med det kontrollerar vi på verkliga fall vad Sokki hör fel och städar fel.",
+      "texts": "Även mina texter",
+      "textsLine": "Det du säger, som text. Aldrig ljud.",
+      "audio": "Även ljudet från mina diktat",
+      "audioLine": "Bara diktat, aldrig möten.",
+      "hintChange": "Ändra detta när som helst under Dina data.",
+      "hintTexts": "Bara för att förbättra Sokki. Säljs aldrig.",
+      "hintAudio": "Bara för att testa och förbättra Sokki. Säljs aldrig."
+    },
     "ai": {
       "title": "Fråga din AI om dina möten",
       "subtitle": "”Vad lovade jag Anna förra veckan?” Svaret citerar transkriptet.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Dela mina texter",
+        "text": "Det du dikterar och säger i möten, som text. Aldrig ljud. Bara för att förbättra Sokki.",
+        "link": "Vad som delas"
+      },
+      "dictation_audio": {
+        "title": "Dela ljudet från mina diktat",
+        "text": "Ljudet från dina diktat med deras text, aldrig från möten. Bara för att testa och förbättra Sokki.",
+        "link": "Vad som delas"
+      },
       "buyers": {
         "title": "Fråga mig när det finns en köpare",
         "text": "Dina inspelningar stannar på den här Macen. Om ett företag vill köpa inspelningar som dina frågar Sokki dig först, och du får en del av vinsten."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Varje inspelning på den här Macen och dess transkript går oförändrade till Sokki, liksom varje ny efter det. Sokki får använda dem för att förbättra Sokki, för talmodeller med öppen källkod och för att dela eller sälja dem. Du får ingen del av en försäljning.",
         "footer": "I möten bara de delar som är märkta som du; någon som pratar nära dig kan höras i dem. Skärm- och kameravideo lämnar aldrig din Mac. Du kan sluta när som helst; data som redan använts kan inte kallas tillbaka."
+      },
+      "textsSheet": {
+        "text": "Texten från dina diktat och från det du säger i möten går oförändrad till Sokki, även varje ny därefter, under ett slumpmässigt ID. Aldrig ljud. Sokki använder den bara för att förbättra de modeller och regler som Sokki körs med, till exempel städningen av diktat. Sokki lämnar inte ut den och säljer den inte.",
+        "footer": "Texter kan innehålla namn och siffror, och i möten det du säger om andra. Du kan sluta när som helst; ”Radera det som delats” under Dina data raderar allt."
+      },
+      "dictationAudioSheet": {
+        "text": "Ljudet från dina diktat går till Sokki med deras text, även varje nytt diktat därefter, komprimerat och under ett slumpmässigt ID. Aldrig ljud från möten. Sokki använder det bara för att kontrollera vad taligenkänningen hör fel och vad städningen gör fel, och för att mäta nya talmodeller mot det. Sokki lämnar inte ut det och säljer det inte.",
+        "footer": "Diktat innehåller din röst och kan innehålla namn och siffror. Du kan sluta när som helst; ”Radera det som delats” under Dina data raderar allt."
       },
       "buyer": {
         "title": "Någon vill ha data på {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Avbryt",
       "space": "Mellanslag",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Du delar texterna från dina inspelningar. Aldrig ljud.",
+      "shareDictationAudio": "Du delar texterna från dina inspelningar och ljudet från dina diktat. Aldrig ljud från möten."
     },
     "message": {
       "later": "Senare",

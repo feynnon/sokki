@@ -323,6 +323,16 @@
       "title": "3 Deine Modelle (8-GB-Mac)",
       "shots": ["setup/models-8gb.png"]
     },
+    "Setup-Share.dc.html": {
+      "title": "4 Sokki besser machen?",
+      "intro": "Eigener Schritt nach den Modellen, nur wenn die Frage fällig ist. Eine Frage, „Nein danke“ und „Ja, teilen“ gleich groß; erst nach dem Ja „Noch mehr helfen?“ mit Texten und dem Ton der Diktate, beide aus (der Ton erst mit den Texten). Robin wählte E am 5.12.",
+      "scale": 0.5,
+      "shots": [
+        "setup/share-de.png",
+        "setup/share-yes-de.png",
+        "setup/share-audio-de.png"
+      ]
+    },
     "Setup-TryIt.dc.html": {
       "title": "5 Give it a try",
       "shots": ["main-window/setup-5-try.png"]

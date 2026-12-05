@@ -228,3 +228,115 @@ service. Not decided here; flagged to the CEO.
 
 Not verified: the 2021/2022 DSK versions (only v1.2 read), Beck/Taeger
 commentary, Raycast's setting, the official Omnibus text.
+
+## 4 Dec 2026: the setup question gets its own step; no selling of data
+
+**Task (Robin, 4 Dec, on 0.2.116's "Wofür nutzt du Sokki?"):** "Voll
+awkward, 4 Dinger und unten drunter dann noch die Frage zum Daten teilen?
+Das muss besser werden." Four versions on the canvas (page "Offen"):
+
+|                                        | What                                                                                                                                | Decision                                                         |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------- |
+| **1 · Own step, three tiles (picked)** | A screen after the models: "Nichts teilen" / "Metadaten teilen" / a third tier, none picked; "Weiter" without a pick shares nothing | Robin: "voll cool"                                               |
+| 2 · Own step, No / Yes                 | One question, two equal buttons, a click answers                                                                                    | dropped: a whole screen for a yes/no, no room for the third tier |
+| 3 · Card right after setup             | The existing card in the main window after "Fertig"                                                                                 | dropped: a popup on the first look at the app                    |
+| 4 · No setup ask                       | Only the card after the first week                                                                                                  | dropped: no error reports from the first week                    |
+
+Why the own step is back: the "Your data" step left setup on 3 Dec only to
+make setup shorter (`setup-shorter-2026-12.md`); this one is a single click
+and shows only when the ask is due (`optin_setup_due`), so a returning user
+never sees it.
+
+**No selling (Robin, 4 Dec):** "Ich würde bei Sokki mal das Verkaufen von
+Daten so generell rausnehmen. Erstmal rauskommentieren … Stattdessen: auch
+fragen, ob die Texte (nie Audio) hergenommen werden können, um die
+Algorithmen, die Sokki powern, zu verbessern."
+
+- New switch **"Meine Texte teilen" / "Share my texts"** (`Choice::Texts`,
+  `texts` in `voice-data/config.json`): the text of the user's own clips
+  (dictations, and their own parts in meetings), never audio, only to
+  improve Sokki. Uploads go through the same `/donate` path without the
+  `audio` field (`upload_body`, unit test `texts_switch_sends_text_never_audio`);
+  the counter marks such installs `donate = 2` and refuses audio from them
+  (`counter/test/counter.test.mjs`).
+- The setup's third tile "Auch Texte teilen" turns on error reports, usage
+  and texts. Each switch through its own setter, logged.
+- **"Share all my recordings"** (audio, "may sell") and **"Ask me when
+  there's a buyer"** are no longer offered: Settings shows them only to
+  whoever has one on, so it can be turned off. Buyer messages are off
+  (`BUYERS_OFFERED = false` in `voice_data.rs`); the code stays. The
+  share-all sheet no longer says Sokki may sell or pass on recordings.
+- Legal frame unchanged: three tiles of the same size, nothing picked
+  (Planet49; DSK OH Digitale Dienste Rz. 135); the texts tile says on the
+  tile "never audio" and, when picked, "Only to improve Sokki. Never sold";
+  its sheet says texts can hold names, numbers and what is said about
+  others (informed consent, Art. 7 GDPR). Still the first of at most two
+  asks.
+- Side fix: the German "Alles bereit" subtitle ran into the picture below
+  on two lines; shorter text, test in `tests/setup.spec.ts`.
+
+## 5 Dec 2026: one question first, then "Noch mehr helfen?"; the sound of dictations
+
+**Task (Robin, 4–5 Dec):** a fourth level, the audio of dictations, for two
+purposes: our own test set (what speech recognition mishears, what cleanup
+gets wrong, whether a new open-source model is better or worse) and maybe
+later an open dataset. "Zeig mir das Design … mit den Stufen, die ja
+aufeinander aufbauen, evtl. kann man das noch intuitiver darstellen." Then:
+"Was wäre der ‚don't make me think' way diese Info abzufragen und möglichst
+ein Buy-in zu bekommen?"
+
+Five versions, photographed from the fake app (HTML page for Robin:
+https://claude.ai/artifact/5jLkXUeWWC2LMbXBNxSAGn):
+
+| | What | Decision |
+|---|---|---|
+| A · Stapel | four equal tiles, blocks stacking inside (each level the one before plus one block) | dropped: narrow tiles, small text |
+| B · four tiles with ticks | the 4 Dec tiles plus one | dropped: the ladder has to be read from ticks |
+| C · slider | one slider, four stops, what's shared lights up below | dropped: a slider means "set an amount" (volume), not "answer a question"; you learn a stop by trying it; reads as "the further the better" (mild nudges add up, DSK Rz. 128) |
+| D · rings | rings around "Dein Mac", a list beside them | dropped: picture and list say the same twice; the rings need decoding |
+| **E · Yes/No, then more (picked)** | two equal buttons; only after "Ja, teilen" a card "Noch mehr helfen?" with two switches, both off; the sound locked until texts are on | Robin: "E ist gut" |
+
+Why E: one plain question everyone knows; whoever said no is done in one
+click; the deeper levels are read only by who already said yes. Rules kept:
+"Nein danke" and "Ja, teilen" the same size, "Nein" a real button (DSK
+Rz. 130, 131, 135); nothing pre-set (Planet49); no "!" or guilt (EDPB
+03/2022); no money (EDPB 08/2024); each switch set by its own click.
+Rising tiles (an earlier A) were dropped because the most-sharing tile was
+the biggest.
+
+**Only dictations, only for us (for now):** dictations hold only the user's
+own voice, unlike meetings. No open dataset is promised: dictations hold
+mails, names and addresses, and what is published can't be taken back. If
+Sokki wants to publish one later, it asks those who share audio again, for
+that purpose.
+
+**Compression.** 61 of the maintainer's dictations (1,959 s; numbers only),
+16 kHz mono; `ffmpeg -c:a libopus -application voip`; size and how much
+Sokki's own transcript (`sokki transcribe`, Parakeet, first 20 clips by
+name, 1,136 words) changes against the original:
+
+| Format | KB/s | vs FLAC | transcript words changed |
+|---|---|---|---|
+| WAV | 32.0 | 2.6× | – |
+| FLAC (lossless) | 12.25 | 1× | 0.00 % (re-encoded and transcribed again: deterministic) |
+| Opus 48 kbit/s | 5.09 | 2.4× smaller | 1.06 % |
+| **Opus 32 kbit/s (built)** | 3.51 | 3.5× smaller | 1.67 % |
+| Opus 24 kbit/s | 2.71 | 4.5× smaller | 2.29 % |
+| Opus 16 kbit/s | 1.85 | 6.6× smaller | 2.38 % |
+
+"Changed" is against the FLAC's transcript, not against the truth: a change
+can also fix a word. 32 kbit/s is the middle: at 9 GB of R2 a heavy
+dictator (10 min a day) fills about 2 MB a day instead of 7. The bitrate
+is one constant (`SPEECH_BITRATE`, `audio_toolkit/audio/opus_writer.rs`).
+Scripts: `$SOKKI_EVALS/runs/opus-share/` (`wer.py`, `baseline.py`, `wer_hi.py`).
+
+**Built:** `Choice::DictationAudio` / `dictation_audio` in
+`voice-data/config.json`; `Config::upload_for` sends a dictation's text with
+Ogg Opus (own Ogg writer over libopus, `opus_writer.rs`), a meeting's text
+only with "Share my texts", never its audio; "Share all my recordings"
+keeps FLAC. The counter marks such installs `donate = 3`, takes only Ogg
+Opus, only for dictations, stores `<id>/<clip>.opus` and lists those in
+`opus_clips` so "Delete what was shared" finds them (`counter/schema.sql`;
+run it on D1 before deploying). Settings › Sharing has the switch too.
+Tests: `tests/setup.spec.ts`, `tests/data-choices.spec.ts`,
+`counter/test/forget.test.mjs`, `voice_data::tests`, `opus_writer::tests`.

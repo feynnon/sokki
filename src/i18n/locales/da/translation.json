@@ -302,6 +302,24 @@
       "note": "Kun læsning: Sokki ser dine begivenheder og ændrer intet. De bliver på denne Mac.",
       "later": "Senere"
     },
+    "share": {
+      "title": "Hjælp med at gøre Sokki bedre?",
+      "sub": "Del fejl og hvilke funktioner du bruger, under et tilfældigt ID. Aldrig dine optagelser.",
+      "subMore": "Sokki deler kun mere, hvis du slår det til her.",
+      "no": "Nej tak",
+      "yes": "Ja, del",
+      "yesDone": "Fejlrapporter og brug deles.",
+      "change": "Skift",
+      "moreTitle": "Vil du hjælpe mere?",
+      "moreSub": "Valgfrit. Så tjekker vi på rigtige tilfælde, hvad Sokki hører forkert og rydder forkert op i.",
+      "texts": "Også mine tekster",
+      "textsLine": "Det, du siger, som tekst. Aldrig lyd.",
+      "audio": "Også lyden af mine diktater",
+      "audioLine": "Kun diktater, aldrig møder.",
+      "hintChange": "Skift det når som helst under Dine data.",
+      "hintTexts": "Kun for at forbedre Sokki. Sælges aldrig.",
+      "hintAudio": "Kun for at teste og forbedre Sokki. Sælges aldrig."
+    },
     "ai": {
       "title": "Spørg din AI om dine møder",
       "subtitle": "“Hvad lovede jeg Anna i sidste uge?” Svaret citerer transskriptionen.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Del mine tekster",
+        "text": "Det, du dikterer og siger i møder, som tekst. Aldrig lyd. Kun for at forbedre Sokki.",
+        "link": "Hvad der deles"
+      },
+      "dictation_audio": {
+        "title": "Del lyden af mine diktater",
+        "text": "Lyden af dine diktater med deres tekst, aldrig fra møder. Kun for at teste og forbedre Sokki.",
+        "link": "Hvad der deles"
+      },
       "buyers": {
         "title": "Spørg mig, når der er en køber",
         "text": "Dine optagelser bliver på denne Mac. Hvis en virksomhed vil købe optagelser som dine, spørger Sokki dig først, og du får en andel af overskuddet."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Hver optagelse på denne Mac og dens transskription går uændret til Sokki, og hver ny efter den. Sokki må bruge dem til at forbedre Sokki, til open source-talemodeller og til at dele eller sælge dem. Du får ingen andel af et salg.",
         "footer": "I møder kun de dele, der er markeret som dig; en person, der taler i nærheden af dig, kan være med i dem. Skærm- og kameravideo forlader aldrig din Mac. Du kan stoppe når som helst; data, der allerede er brugt, kan ikke kaldes tilbage."
+      },
+      "textsSheet": {
+        "text": "Teksten fra dine diktater og fra det, du siger i møder, sendes uændret til Sokki, også hver ny derefter, under et tilfældigt ID. Aldrig lyd. Sokki bruger den kun til at forbedre de modeller og regler, Sokki kører med, fx oprydning i diktater. Sokki giver den ikke videre og sælger den ikke.",
+        "footer": "Tekster kan indeholde navne og tal og i møder det, du siger om andre. Du kan stoppe når som helst; »Slet det delte« under Dine data sletter det hele."
+      },
+      "dictationAudioSheet": {
+        "text": "Lyden af dine diktater sendes til Sokki med deres tekst, også hvert nyt diktat derefter, komprimeret og under et tilfældigt ID. Aldrig lyd fra møder. Sokki bruger den kun til at tjekke, hvad talegenkendelsen hører forkert, og hvad oprydningen gør forkert, og til at måle nye talemodeller op imod den. Sokki giver den ikke videre og sælger den ikke.",
+        "footer": "Diktater indeholder din stemme og kan indeholde navne og tal. Du kan stoppe når som helst; »Slet det delte« under Dine data sletter det hele."
       },
       "buyer": {
         "title": "Nogen vil have data på {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Annuller",
       "space": "Mellemrum",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Du deler teksterne fra dine optagelser. Aldrig lyd.",
+      "shareDictationAudio": "Du deler teksterne fra dine optagelser og lyden af dine diktater. Aldrig lyd fra møder."
     },
     "message": {
       "later": "Senere",

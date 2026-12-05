@@ -302,6 +302,24 @@
       "note": "Tylko odczyt: Sokki widzi Twoje wydarzenia i niczego nie zmienia. Zostają na tym Macu.",
       "later": "Później"
     },
+    "share": {
+      "title": "Pomóc ulepszyć Sokki?",
+      "sub": "Udostępniaj błędy i informacje, z których funkcji korzystasz, pod losowym ID. Nigdy Twoich nagrań.",
+      "subMore": "Sokki udostępnia więcej tylko wtedy, gdy włączysz to tutaj.",
+      "no": "Nie, dziękuję",
+      "yes": "Tak, udostępnij",
+      "yesDone": "Raporty błędów i dane o użyciu są udostępniane.",
+      "change": "Zmień",
+      "moreTitle": "Chcesz pomóc bardziej?",
+      "moreSub": "Opcjonalne. Dzięki temu sprawdzamy na prawdziwych przypadkach, co Sokki źle słyszy i źle porządkuje.",
+      "texts": "Także moje teksty",
+      "textsLine": "To, co mówisz, jako tekst. Nigdy audio.",
+      "audio": "Także dźwięk moich dyktowań",
+      "audioLine": "Tylko dyktowania, nigdy spotkania.",
+      "hintChange": "Zmienisz to w każdej chwili w Twoje dane.",
+      "hintTexts": "Tylko do ulepszania Sokki. Nigdy na sprzedaż.",
+      "hintAudio": "Tylko do testowania i ulepszania Sokki. Nigdy na sprzedaż."
+    },
     "ai": {
       "title": "Pytaj swoją AI o spotkania",
       "subtitle": "„Co obiecałem Annie w zeszłym tygodniu?” Odpowiedź cytuje transkrypcję.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Udostępniaj moje teksty",
+        "text": "To, co dyktujesz i mówisz na spotkaniach, jako tekst. Nigdy audio. Tylko do ulepszania Sokki.",
+        "link": "Co jest udostępniane"
+      },
+      "dictation_audio": {
+        "title": "Udostępniaj dźwięk moich dyktowań",
+        "text": "Dźwięk Twoich dyktowań wraz z ich tekstem, nigdy ze spotkań. Tylko do testowania i ulepszania Sokki.",
+        "link": "Co jest udostępniane"
+      },
       "buyers": {
         "title": "Zapytaj mnie, gdy pojawi się kupiec",
         "text": "Twoje nagrania zostają na tym Macu. Jeśli firma zechce kupić nagrania takie jak Twoje, Sokki najpierw Cię zapyta, a Ty dostaniesz udział w zysku."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Każde nagranie na tym Macu i jego transkrypcja trafiają do Sokki bez zmian, a także każde kolejne. Sokki może ich używać do ulepszania Sokki, do otwartych modeli mowy oraz do udostępniania lub sprzedaży. Nie dostajesz udziału w sprzedaży.",
         "footer": "Ze spotkań tylko fragmenty oznaczone jako Ty; ktoś mówiący w pobliżu może się w nich znaleźć. Wideo z ekranu i kamery nigdy nie opuszcza Twojego Maca. Możesz przestać w każdej chwili; już użytych danych nie da się wycofać."
+      },
+      "textsSheet": {
+        "text": "Tekst Twoich dyktowań i tego, co mówisz na spotkaniach, trafia do Sokki bez zmian, a także każdy nowy po nim, pod losowym ID. Nigdy audio. Sokki używa go tylko do ulepszania modeli i reguł, na których działa Sokki, np. porządkowania dyktowań. Sokki nikomu go nie przekazuje i go nie sprzedaje.",
+        "footer": "Teksty mogą zawierać imiona i liczby, a na spotkaniach to, co mówisz o innych. Możesz przestać w każdej chwili; „Usuń udostępnione dane” w Twoje dane usuwa wszystko."
+      },
+      "dictationAudioSheet": {
+        "text": "Dźwięk Twoich dyktowań trafia do Sokki wraz z ich tekstem, a także każde nowe dyktowanie po nim, skompresowany i pod losowym ID. Nigdy dźwięku ze spotkań. Sokki używa go tylko do sprawdzania, co rozpoznawanie mowy źle słyszy i co porządkowanie robi źle, oraz do mierzenia na nim nowych modeli mowy. Sokki nikomu go nie przekazuje i go nie sprzedaje.",
+        "footer": "Dyktowania zawierają Twój głos i mogą zawierać imiona i liczby. Możesz przestać w każdej chwili; „Usuń udostępnione dane” w Twoje dane usuwa wszystko."
       },
       "buyer": {
         "title": "Ktoś chce danych w języku: {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Anuluj",
       "space": "Spacja",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Udostępniasz teksty swoich nagrań. Nigdy audio.",
+      "shareDictationAudio": "Udostępniasz teksty swoich nagrań i dźwięk swoich dyktowań. Nigdy dźwięku ze spotkań."
     },
     "message": {
       "later": "Później",

@@ -1,0 +1,60 @@
+# Open-source alternative directories: rating, listing, traffic (5 Dec 2026)
+
+**Task (Robin, 5 Dec 2026):** find pages that list open-source replacements
+for paid tools, rated by people; then: how does a tool get listed there, and
+do people actually use them to find tools? Relevant for the Sokki launch
+(planned Tue 8 Dec, see `launch-date-outreach-2026-11.md`).
+
+## Which directories carry a human rating signal
+
+| Site | Signal | Open-source filter | Listing |
+|---|---|---|---|
+| alternativeto.net | user likes + comments per app | URL `?license=opensource` works | free account → "Suggest new application"; backlog of "several thousand apps", no promised date; paid priority review 1–2 business days (fee shown at checkout, not on the FAQ; "does not buy approval"); developers can get edit access to their own page |
+| saashub.com | mostly "social mentions" count, very few reviews | separate `/open-source/<x>-alternatives` page; unreliable (tags Discord and Telegram as open source) | free; "SaaSHub Submit" pushes a verified product to 110 other directories |
+| openalternative.co | none shown (no likes, votes, reviews) | everything is open source | form (name, URLs, proprietary alternative it replaces); reviewed for open-source licence + active maintenance; details on `/submit` need sign-in |
+| OPEN_SRC.ME | claims community upvotes | – | domain did not resolve on 5 Dec 2026 |
+
+AlternativeTo FAQ rules that matter for us: no links/emails in descriptions;
+no advertising via user profiles or lists; incentivised upvotes or sock
+accounts can make "the algorithm drop" a product's rank; it declines "a thin
+wrapper around someone else's model" (Sokki runs its own local models, so it
+is not that, but the description should say so).
+
+## Is anyone using them
+
+- AlternativeTo: about 3.75 M visits in Jan 2026, average session 6 min
+  (Semrush estimate; Similarweb figures need an account). Pages rank in Google
+  for "<tool> alternative", which is where most of the traffic comes from.
+- OpenAlternative: testimonials on its own pages claim a 10–20 % traffic bump
+  from a homepage feature. Self-reported, treat as promotional.
+- SaaSHub tracks ~425 inbound links to AlternativeTo vs 5 mentions of
+  OpenAlternative: AlternativeTo is the one people link to.
+
+## The category Sokki would land in
+
+`alternativeto.net/software/otter-ai/?license=opensource` on 5 Dec 2026:
+12 of 50 open-source Otter.ai alternatives, top likes Diktafon 24,
+oTranscribe 18, anarlog 17, Yogurt 12, Amurex 12, VoiceInk 9, Meetily 4.
+The open-source meeting-notes category is thin: a few dozen likes put an
+app near the top. The page is not sorted strictly by likes.
+
+## Sokki's status against the requirements
+
+Public repo, MIT + GPL-3.0 (the shipped Mac app is GPL-3.0), notarized
+releases, homepage sokki.org: meets OpenAlternative's open-source and
+maintenance check. No Sokki page found on 5 Dec 2026: SaaSHub `/sokki`
+returns 404, OpenAlternative `/sokki` serves its generic page, and a site
+search on alternativeto.net finds nothing (direct fetches get 403). Natural parents on AlternativeTo: Otter.ai, Granola,
+Wispr Flow, Superwhisper (via "Suggest Alternatives" on each page).
+
+## Sources
+
+- https://alternativeto.net/faq
+- https://alternativeto.net/software/slack/?license=opensource
+- https://alternativeto.net/software/otter-ai/?license=opensource
+- https://www.saashub.com/submit
+- https://www.saashub.com/open-source/slack-alternatives
+- https://www.saashub.com/compare-alternativeto-vs-openalternative
+- https://openalternative.co/alternatives/slack
+- https://ideaproof.io/launch-directories/open-alternative
+- https://pl.semrush.com/website/alternativeto.net/overview

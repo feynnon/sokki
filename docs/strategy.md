@@ -39,6 +39,31 @@ leaves it.
 | 2 | People can pay. Paddle live before launch | checkout live before 8 Dec 09:00; ≥ 10 supporter sales; refunds < 5 % |
 | 3 | Psychotherapists: pre-sell, then build. Page live from 14 Dec, Mannheim mail, Capterra, a therapist advisor. First build only after pre-sales: a "practice mode" switch (notes mail off, auto-start off, no upload of recordings: "Share all my recordings" locked off) | 10 conversations, 5 setup pre-sales or commitments (€490), 1 advisor. No 5 by end of January → pick another segment |
 
+## How users find Sokki (Robin, 5 Dec 2026: "I want users!")
+
+Channels in order of when they start. Each one links to the others, so
+launch traffic also lifts the pages that keep bringing people afterwards.
+
+1. **Directories, before the launch (5–6 Dec):** AlternativeTo (the one with
+   real human ratings and ~3.75M visits a month), OpenAlternative, SaaSHub.
+   Also suggest Sokki as an alternative on the Otter.ai, Granola, Wispr Flow
+   and Superwhisper pages. The open-source Otter alternatives there have
+   at most 24 likes, so a few dozen honest likes put Sokki on top.
+   Research: `docs/research/oss-directories-2026-12.md`.
+2. **Launch (8 Dec Show HN and press, 10 Dec Product Hunt):** the posts link
+   the AlternativeTo page; testers are asked once, without a reward, to like
+   it (no bought or rewarded votes).
+3. **Communities that share the cause:** OccupySaaS (open-source rebuilds of
+   paid SaaS, ~1,000 on Discord). They only rebuild themselves and don't adopt
+   outside projects, so Sokki proposes meeting notes and dictation as a
+   target that is "already occupied", and Robin introduces himself on Discord.
+4. **After the launch:** claim developer access on AlternativeTo, update the
+   page with every release, check the category ranking in the weekly
+   CEO review.
+
+Measure: likes and category rank on AlternativeTo, and visits to sokki.org
+that come from the directories.
+
 ## Parked until at least 4 Jan 2027
 
 Android keyboard, Play Store and phone cleanup · further autocorrect and
@@ -61,13 +86,16 @@ at €490 setup plus €15/month care ≈ €110k setup and €41k a year. Then 
 
 ## Fixed (decided earlier by Robin)
 
-MIT; trademark once usage is clear; no ads, no data sale, no voice-data
+MIT core, Mac app as shipped GPL-3.0 (autocorrect); trademark once usage is clear; no ads, no data sale, no voice-data
 programme, no grants; supporter tiers via Paddle; product-led first, sales
 allowed when it shows real money.
 
 ## Decision log
 
 - 3 Dec 2026: strategy memo proposed.
+- 5 Dec 2026, Robin: "I want users!" Directories (AlternativeTo first) and
+  OccupySaaS become user channels; the side session that researched them
+  submits Sokki.
 - 3 Dec 2026, Robin: feature pause yes, one week (4–10 Dec, through the
   Product Hunt day): "lass uns die basics geil machen". Meeting summary
   quality is the top quality gap and gets worked on first (R16).

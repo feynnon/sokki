@@ -349,3 +349,43 @@ test("once KV is moved to R2, deleting never lists KV", async () => {
   assert.equal(count(e, "SELECT COUNT(*) FROM forget_sweep"), 0, "last look done in R2");
   assert.equal(r2FilesOf(e, ID), 0);
 });
+
+// ----- "Also the sound of my dictations" (donate = 3, 5 Dec 2026) -----
+
+const OPUS = Buffer.concat([Buffer.from("OggS"), Buffer.alloc(100)]).toString("base64");
+
+test("the sound of dictations: Opus for dictations, text only for meetings, gone on forget", async () => {
+  const e = r2env();
+  // a known install (no proof of work needed) turns on the sound of dictations
+  e.DB.db.prepare("INSERT INTO installs (id, clips, seconds, updated, donate) VALUES (?, 0, '{}', 0, 2)").run(ID);
+  assert.equal((await call(e, "/report", { id: ID, clips: 2, seconds: { de: 10 }, donate: false, texts: true, dictation_audio: true })).status, 200);
+  assert.equal(count(e, "SELECT donate FROM installs"), 3);
+  // a dictation as Opus lands as .opus
+  assert.equal((await call(e, "/donate", { ...clip(1), audio: OPUS })).status, 200);
+  assert.ok(e.FILES.store.has(`${ID}/${clip(1).clip}.opus`));
+  // FLAC isn't taken from such an install, nor audio of a meeting
+  assert.equal((await call(e, "/donate", { ...clip(2), audio: FLAC })).status, 400);
+  const meeting = { ...clip(3), clip: clip(3).clip.replace("dictation", "meeting"), source: "meeting" };
+  assert.equal((await call(e, "/donate", { ...meeting, audio: OPUS })).status, 400);
+  // its text alone is fine
+  const { audio, ...text } = meeting;
+  assert.equal((await call(e, "/donate", text)).status, 200);
+  assert.equal(count(e, "SELECT COUNT(*) FROM donations WHERE bytes = 0"), 1);
+  assert.equal(e.FILES.store.size, 1);
+  // "Delete what was shared" finds the .opus file
+  const r = await call(e, "/forget", { id: ID });
+  assert.deepEqual(r.body, { ok: true, pending: 0 });
+  assert.equal(e.FILES.store.size, 0);
+  assert.equal(count(e, "SELECT COUNT(*) FROM opus_clips"), 0);
+});
+
+test("a clip first shared as FLAC, then as Opus, leaves no FLAC behind", async () => {
+  const e = r2env();
+  e.DB.db.prepare("INSERT INTO installs (id, clips, seconds, updated, donate) VALUES (?, 0, '{}', 0, 1)").run(ID);
+  assert.equal((await call(e, "/donate", clip(1))).status, 200);
+  e.DB.db.prepare("UPDATE installs SET donate = 3").run();
+  assert.equal((await call(e, "/donate", { ...clip(1), audio: OPUS })).status, 200);
+  await drainAudio(e, { max: 100 });
+  assert.deepEqual([...e.FILES.store.keys()], [`${ID}/${clip(1).clip}.opus`]);
+  assert.equal(await storedBytes(e), 104);
+});

@@ -96,6 +96,9 @@ symphonia = { version = "0.5.5", features = ["aac", "alac", "isomp4", "mp3", "ai
 # Builds libopus from source with cmake. 0.2 is the last for symphonia 0.5;
 # 0.2.3 and older drop 120 ms stereo packets (too small a buffer).
 symphonia-adapter-libopus = "0.2.9"
+# Encodes the sound of shared dictations as Opus (audio_toolkit/audio/opus_writer.rs);
+# the same libopus the adapter above builds.
+opusic-sys = "0.7"
 # Resamples a decoded file to 16 kHz; the version sokki-recorder already uses.
 rubato = "5"
 # test-backend: the fake microphone of test mode (src/test_mic.rs).

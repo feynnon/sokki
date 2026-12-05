@@ -57,6 +57,11 @@ pub fn counter_url() -> Option<&'static str> {
     option_env!("SOKKI_COUNTER_URL").filter(|u| !u.is_empty())
 }
 
+/// Buyer messages ("Ask me when there's a buyer"). Off since 4 Dec 2026:
+/// Robin, "das verkaufen von Daten so generell rausnehmen. Erstmal
+/// rauskommentieren". The code stays; turning this on brings them back.
+const BUYERS_OFFERED: bool = false;
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 struct Config {
     /// "Share usage" (was "Help improve Sokki", which also held the error
@@ -72,9 +77,21 @@ struct Config {
     /// before that `donate`).
     #[serde(default, alias = "donate")]
     support: bool,
-    /// "Ask me when there's a buyer": buyer messages are shown.
+    /// "Ask me when there's a buyer": buyer messages are shown. Not
+    /// offered since 4 Dec 2026 (Robin: no selling of data); kept so whoever
+    /// has it on can turn it off.
     #[serde(default)]
     buyers: bool,
+    /// "Share my texts": the texts of the user's own recordings (never
+    /// audio) go to Sokki, only to improve the models and rules that run
+    /// Sokki (Robin, 4 Dec 2026).
+    #[serde(default)]
+    texts: bool,
+    /// "Auch den Ton meiner Diktate" / "Also the sound of my dictations":
+    /// the audio of dictations (never of meetings) goes up with their text,
+    /// as Opus, only to test and improve Sokki (Robin, 5 Dec 2026).
+    #[serde(default)]
+    dictation_audio: bool,
     /// "Tell me about paid recording tasks": interest only; nothing is
     /// recorded for it.
     #[serde(default)]
@@ -189,6 +206,10 @@ pub struct VoiceDataStats {
     pub support: bool,
     /// "Ask me when there's a buyer" is on.
     pub buyers: bool,
+    /// "Share my texts" is on.
+    pub texts: bool,
+    /// "Also the sound of my dictations" is on.
+    pub dictation_audio: bool,
     /// The counter holds something of this install ("Delete what was shared").
     pub shared: bool,
     pub clips: u32,
@@ -313,8 +334,14 @@ pub enum Choice {
     Improve,
     /// "Send error reports".
     Errors,
-    /// "Share all my recordings".
+    /// "Share all my recordings". Not offered since 4 Dec 2026.
     Support,
+    /// "Share my texts": text only, never audio.
+    Texts,
+    /// "Also the sound of my dictations": dictations' audio (Opus) with
+    /// their text, never meetings'.
+    #[serde(rename = "dictation_audio")]
+    DictationAudio,
     /// "Ask me when there's a buyer".
     Buyers,
     /// "Share my typos" (`crate::typo_share`).
@@ -368,6 +395,8 @@ fn set_choice_in(d: &Path, choice: Choice, on: bool) -> Result<bool> {
         Choice::Improve => &mut c.improve,
         Choice::Errors => &mut errors,
         Choice::Support => &mut c.support,
+        Choice::Texts => &mut c.texts,
+        Choice::DictationAudio => &mut c.dictation_audio,
         Choice::Buyers => &mut c.buyers,
         Choice::Typos => &mut c.typos,
     };
@@ -601,10 +630,12 @@ fn stats_in(dir: &Path) -> VoiceDataStats {
         errors: config.errors.unwrap_or(false),
         support: config.support,
         buyers: config.buyers,
+        texts: config.texts,
+        dictation_audio: config.dictation_audio,
         shared: config.shared,
         typos: config.typos,
         typos_sent: config.typos_sent,
-        buyer: if config.support || !config.buyers {
+        buyer: if !BUYERS_OFFERED || config.support || !config.buyers {
             None
         } else {
             config.buyer
@@ -721,7 +752,7 @@ fn sync_in_background(app: AppHandle, force: bool) {
             return;
         }
         let now = chrono::Utc::now().timestamp();
-        let counted = config.improve || config.support;
+        let counted = config.improve || config.support || config.texts || config.dictation_audio;
         if counted && (force || now - config.last_report >= REPORT_EVERY_S) {
             let s = stats_in(&d);
             match post(
@@ -732,6 +763,8 @@ fn sync_in_background(app: AppHandle, force: bool) {
                     "clips": s.clips,
                     "seconds": s.seconds_by_language,
                     "donate": config.support,
+                    "texts": config.texts,
+                    "dictation_audio": config.dictation_audio,
                 }),
             ) {
                 Ok(()) => update_config(&d, |c| {
@@ -821,7 +854,7 @@ fn sync_in_background(app: AppHandle, force: bool) {
                 }
             }
         }
-        if config.support && now >= config.uploads_paused_until {
+        if config.uploads_anything() && now >= config.uploads_paused_until {
             donate_pending(&d);
         }
     });
@@ -864,6 +897,13 @@ pub fn forget(app: &AppHandle) -> Result<bool> {
     }
     update_config(&d, |c| {
         log_consent(Choice::Support, c.support, false, ChangedBy::UserForget);
+        log_consent(Choice::Texts, c.texts, false, ChangedBy::UserForget);
+        log_consent(
+            Choice::DictationAudio,
+            c.dictation_audio,
+            false,
+            ChangedBy::UserForget,
+        );
         c.install_id = new_install_id();
         c.shared = false;
         c.last_report = 0;
@@ -871,6 +911,8 @@ pub fn forget(app: &AppHandle) -> Result<bool> {
         c.tasks_reported = false;
         // Otherwise the new id would upload everything again.
         c.support = false;
+        c.texts = false;
+        c.dictation_audio = false;
         c.uploads_paused_until = 0;
         // typo pairs sent before are gone too; "Share my typos" goes on with the new id
         c.typos_sent = 0;
@@ -1052,6 +1094,77 @@ fn mark_donated(dir: &Path, file: &str, status: &str) {
 }
 
 /// A kept recording as FLAC (lossless, about half the size of WAV).
+/// One upload to the counter's `/donate`: the clip's text, and its audio
+/// only with "Share all my recordings" (`audio` is `None` for "Share my
+/// texts").
+fn upload_body(
+    install_id: &str,
+    stem: &str,
+    language: &str,
+    clip: &Clip,
+    audio: Option<&[u8]>,
+) -> serde_json::Value {
+    use base64::Engine;
+    let mut body = serde_json::json!({
+        "id": install_id,
+        "clip": stem,
+        "language": language,
+        "source": clip.source,
+        "seconds": clip.seconds,
+        "text": clip.text,
+    });
+    if let Some(audio) = audio {
+        body["audio"] = base64::engine::general_purpose::STANDARD
+            .encode(audio)
+            .into();
+    }
+    body
+}
+
+/// What goes up for one kept recording.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Upload {
+    /// Its text only ("Share my texts").
+    Text,
+    /// Text and lossless audio ("Share all my recordings", no longer offered).
+    Flac,
+    /// Text and Opus audio ("Also the sound of my dictations").
+    Opus,
+}
+
+impl Config {
+    /// Something is set to go up.
+    fn uploads_anything(&self) -> bool {
+        self.support || self.texts || self.dictation_audio
+    }
+
+    /// What goes up for a recording from `source` ("dictation", "meeting").
+    fn upload_for(&self, source: &str) -> Option<Upload> {
+        if self.support {
+            Some(Upload::Flac)
+        } else if self.dictation_audio && source == "dictation" {
+            Some(Upload::Opus)
+        } else if self.texts {
+            Some(Upload::Text)
+        } else {
+            None
+        }
+    }
+}
+
+fn audio_bytes(wav: &Path, kind: Upload) -> Result<Vec<u8>> {
+    match kind {
+        Upload::Opus => {
+            let samples = crate::audio_toolkit::read_wav_samples(wav)?;
+            crate::audio_toolkit::audio::encode_ogg_opus(
+                &samples,
+                crate::audio_toolkit::audio::SPEECH_BITRATE,
+            )
+        }
+        _ => flac_bytes(wav),
+    }
+}
+
 fn flac_bytes(wav: &Path) -> Result<Vec<u8>> {
     let mut reader = hound::WavReader::open(wav)?;
     let spec = reader.spec();
@@ -1103,33 +1216,36 @@ fn donate_pending(dir: &Path) {
             continue;
         }
         let config = read_config(dir);
-        if !config.support || config.install_id.is_empty() {
+        if !config.uploads_anything() || config.install_id.is_empty() {
             break;
         }
         let language = normalize_language(clip.language.as_deref());
-        let audio = match flac_bytes(&dir.join(&clip.file)) {
-            Ok(a) => a,
-            Err(e) => {
-                log::warn!("Your data: {} not readable: {e:#}", clip.file);
-                mark_donated(dir, &clip.file, "kept:unreadable");
-                continue;
-            }
+        // "Share my texts" alone sends the text, never the audio; the sound
+        // of dictations only dictations' audio, as Opus.
+        let audio = match config.upload_for(&clip.source) {
+            None => continue,
+            Some(Upload::Text) => None,
+            Some(kind) => match audio_bytes(&dir.join(&clip.file), kind) {
+                Ok(a) => Some(a),
+                Err(e) => {
+                    log::warn!("Your data: {} not readable: {e:#}", clip.file);
+                    mark_donated(dir, &clip.file, "kept:unreadable");
+                    continue;
+                }
+            },
         };
         let stem = clip
             .file
             .trim_start_matches("clips/")
             .trim_end_matches(".wav")
             .to_string();
-        use base64::Engine;
-        let body = serde_json::json!({
-            "id": config.install_id,
-            "clip": stem,
-            "language": language,
-            "source": clip.source,
-            "seconds": clip.seconds,
-            "text": clip.text,
-            "audio": base64::engine::general_purpose::STANDARD.encode(&audio),
-        });
+        let body = upload_body(
+            &config.install_id,
+            &stem,
+            &language,
+            &clip,
+            audio.as_deref(),
+        );
         match post(dir, "donate", body) {
             Ok(()) => {
                 mark_donated(dir, &clip.file, "sent");
@@ -1160,7 +1276,14 @@ fn donate_pending(dir: &Path) {
         update_config(dir, |c| c.shared = true);
     }
     if sent > 0 {
-        log::info!("Your data: uploaded {sent} recordings");
+        log::info!(
+            "Your data: uploaded {sent} recordings ({})",
+            match read_config(dir) {
+                c if c.support => "with audio",
+                c if c.dictation_audio => "dictations with Opus audio",
+                _ => "text only",
+            }
+        );
     }
     DONATING.store(false, Ordering::SeqCst);
 }
@@ -1691,7 +1814,7 @@ fn check_notice(app: &AppHandle) {
     let german = german(app);
     let (title, body) = match serde_json::from_str::<BuyerNotice>(&text) {
         Ok(notice) => {
-            if config.support || !config.buyers {
+            if !BUYERS_OFFERED || config.support || !config.buyers {
                 return;
             }
             let lang = normalize_language(Some(&notice.language));
@@ -1833,6 +1956,79 @@ mod tests {
         let c = read_config(d.path());
         assert!(!c.improve && c.support && c.buyers);
         assert_eq!(c.install_id, "ab");
+    }
+
+    /// "Share my texts" (2026-12-04): its own switch, and its uploads carry
+    /// the text but never audio.
+    #[test]
+    fn texts_switch_sends_text_never_audio() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(
+            d.path().join(CONFIG),
+            r#"{"improve": true, "install_id": "ab"}"#,
+        )
+        .unwrap();
+        set_choice_in(d.path(), Choice::Texts, true).unwrap();
+        let c = read_config(d.path());
+        assert!(c.texts && c.improve && !c.support);
+        let clip: Clip = serde_json::from_value(serde_json::json!({
+            "file": "clips/dictation-x.wav",
+            "source": "dictation",
+            "seconds": 4.0,
+            "text": "Ein erfundener Satz.",
+            "language": "de",
+            "created": 0,
+        }))
+        .unwrap();
+        let text_only = upload_body("ab", "dictation-x", "de", &clip, None);
+        assert_eq!(text_only["text"], "Ein erfundener Satz.");
+        assert!(text_only.get("audio").is_none());
+        let with_audio = upload_body("ab", "dictation-x", "de", &clip, Some(b"fLaC...."));
+        assert!(with_audio.get("audio").is_some());
+    }
+
+    /// "Also the sound of my dictations": dictations go up with Opus audio,
+    /// meetings never with audio (only their text, and only with "Share my
+    /// texts"); "Share all my recordings" keeps sending FLAC.
+    #[test]
+    fn dictation_audio_sends_dictations_as_opus_never_meetings() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::write(d.path().join(CONFIG), r#"{"install_id": "ab"}"#).unwrap();
+        set_choice_in(d.path(), Choice::DictationAudio, true).unwrap();
+        let c = read_config(d.path());
+        assert!(c.dictation_audio && c.uploads_anything() && !c.texts && !c.support);
+        assert_eq!(c.upload_for("dictation"), Some(Upload::Opus));
+        assert_eq!(c.upload_for("meeting"), None);
+        set_choice_in(d.path(), Choice::Texts, true).unwrap();
+        let c = read_config(d.path());
+        assert_eq!(c.upload_for("dictation"), Some(Upload::Opus));
+        assert_eq!(c.upload_for("meeting"), Some(Upload::Text));
+        let all = Config {
+            support: true,
+            dictation_audio: true,
+            ..Default::default()
+        };
+        assert_eq!(all.upload_for("meeting"), Some(Upload::Flac));
+        // Two made-up seconds of noisy sound (a pure tone would suit FLAC
+        // too well), as a kept clip, come out as Ogg Opus, much smaller.
+        let wav = d.path().join("dictation-x.wav");
+        let mut seed = 12345u32;
+        let tone: Vec<f32> = (0..32_000)
+            .map(|i| {
+                seed = seed.wrapping_mul(1_103_515_245).wrapping_add(12_345);
+                let noise = (seed >> 16) as f32 / 65_536.0 - 0.5;
+                0.2 * (i as f32 * 0.07).sin() + 0.2 * noise
+            })
+            .collect();
+        crate::audio_toolkit::save_wav_file(&wav, &tone).unwrap();
+        let bytes = audio_bytes(&wav, Upload::Opus).unwrap();
+        assert_eq!(&bytes[..4], b"OggS");
+        assert!(bytes.len() < flac_bytes(&wav).unwrap().len() / 2);
+        // the setup's ladder key reaches the frontend as "dictation_audio"
+        assert_eq!(
+            serde_json::to_string(&Choice::DictationAudio).unwrap(),
+            "\"dictation_audio\""
+        );
     }
 
     /// "Help improve Sokki" split in two (2026-12-03): whoever had it on

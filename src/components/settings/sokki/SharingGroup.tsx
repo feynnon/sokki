@@ -29,7 +29,8 @@ export const SharingGroup: React.FC = () => {
 
   // Uploads run in the background; while sharing is on, "Shared so far"
   // follows them.
-  const sharing = stats?.support ?? false;
+  const sharing =
+    (stats?.support || stats?.texts || stats?.dictation_audio) ?? false;
   useEffect(() => {
     if (!sharing) return;
     const timer = window.setInterval(() => void load(), 5000);
@@ -43,7 +44,8 @@ export const SharingGroup: React.FC = () => {
       : null;
   // Shown while sharing, once anything was shared.
   const shared =
-    stats.support && stats.donated_clips > 0
+    (stats.support || stats.texts || stats.dictation_audio) &&
+    stats.donated_clips > 0
       ? t("sokki.voice.donated", {
           duration: duration(stats.donated_seconds),
         })
@@ -65,6 +67,8 @@ export const SharingGroup: React.FC = () => {
             improve: stats.improve,
             buyers: stats.buyers,
             support: stats.support,
+            texts: stats.texts,
+            dictation_audio: stats.dictation_audio,
             typos: stats.typos,
           }}
           onChange={(key, on) => {

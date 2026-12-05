@@ -16,6 +16,7 @@ import { isChinese } from "@/lib/utils/languageSuggestions";
 import { Welcome } from "./screens/Welcome";
 import { Permissions } from "./screens/Permissions";
 import { Purpose } from "./screens/Purpose";
+import { Share, type ShareLevel } from "./screens/Share";
 import { Model } from "./screens/Model";
 import { ModelsStep } from "./screens/Models";
 import { Calendar } from "./screens/Calendar";
@@ -177,6 +178,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       (s === "purpose" ||
         s === "permissions" ||
         s === "model" ||
+        // "Sokki besser machen?": once, never in a preview (optin.rs).
+        (s === "share" && askOptin) ||
         // The reminder before a meeting reads the calendar (macOS only).
         (s === "calendar" && uses.meetings && osType === "macos") ||
         // "Ask your AI about your meetings"; Settings has it for everyone.
@@ -255,6 +258,18 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       await commands.workflowsSetTasks(false, view.data.tasks.agent);
   };
 
+  /** Setup's "Sokki besser machen?": every yes turns on error reports and
+   * usage (`optin.rs`, logged as from setup); "texts" also "Share my texts",
+   * "audio" that and "Also the sound of my dictations". Each switch only by
+   * this click, one at a time. */
+  const answerShare = async (level: ShareLevel) => {
+    await commands.optinSetupAnswer(level !== "none");
+    if (level === "texts" || level === "audio")
+      await commands.voiceDataSetChoice("texts", true);
+    if (level === "audio")
+      await commands.voiceDataSetChoice("dictation_audio", true);
+  };
+
   const startModel = (id: string) => {
     if (!preview) downloadPick(models, id, store.downloadId);
     store.set({
@@ -292,14 +307,8 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <Purpose
           progress={progress}
           gmail={osType === "macos" && !!offerGmail.current}
-          askOptin={askOptin}
           onBack={progress.index > 0 ? back : undefined}
-          onContinue={(picked, optin) => {
-            if (askOptin && !preview) {
-              // Asked once: also "Weiter" without an answer is a no.
-              setAskOptin(false);
-              void commands.optinSetupAnswer(optin);
-            }
+          onContinue={(picked) => {
             // Without Meetings, calls don't offer to record.
             const meetings = settings?.meetings;
             if (
@@ -312,6 +321,17 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
                 detection_enabled: picked.meetings,
               });
             if (!preview) void applyUses(picked);
+            onward();
+          }}
+        />
+      );
+    case "share":
+      return (
+        <Share
+          progress={progress}
+          onBack={back}
+          onContinue={(level: ShareLevel) => {
+            if (!preview) void answerShare(level);
             onward();
           }}
         />

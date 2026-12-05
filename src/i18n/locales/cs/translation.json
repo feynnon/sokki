@@ -302,6 +302,24 @@
       "note": "Jen čtení: Sokki vidí vaše události a nic nemění. Zůstávají na tomto Macu.",
       "later": "Později"
     },
+    "share": {
+      "title": "Pomoct vylepšit Sokki?",
+      "sub": "Sdílej chyby a to, které funkce používáš, pod náhodným ID. Nikdy tvoje nahrávky.",
+      "subMore": "Víc Sokki sdílí, jen když to tady zapneš.",
+      "no": "Ne, díky",
+      "yes": "Ano, sdílet",
+      "yesDone": "Hlášení chyb a používání se sdílí.",
+      "change": "Změnit",
+      "moreTitle": "Chceš pomoct ještě víc?",
+      "moreSub": "Volitelné. Díky tomu na skutečných případech ověřujeme, co Sokki špatně slyší a špatně uklízí.",
+      "texts": "I moje texty",
+      "textsLine": "Co říkáš, jako text. Nikdy zvuk.",
+      "audio": "I zvuk mých diktátů",
+      "audioLine": "Jen diktáty, nikdy schůzky.",
+      "hintChange": "Kdykoli to změníš v Tvoje data.",
+      "hintTexts": "Jen pro vylepšení Sokki. Nikdy se neprodává.",
+      "hintAudio": "Jen pro testování a vylepšení Sokki. Nikdy se neprodává."
+    },
     "ai": {
       "title": "Ptejte se své AI na schůzky",
       "subtitle": "„Co jsem minulý týden slíbil Anně?“ Odpověď cituje přepis.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Sdílet moje texty",
+        "text": "Co diktuješ a říkáš na schůzkách, jako text. Nikdy zvuk. Jen pro vylepšení Sokki.",
+        "link": "Co se sdílí"
+      },
+      "dictation_audio": {
+        "title": "Sdílet zvuk mých diktátů",
+        "text": "Zvuk tvých diktátů s jejich textem, nikdy ze schůzek. Jen pro testování a vylepšení Sokki.",
+        "link": "Co se sdílí"
+      },
       "buyers": {
         "title": "Zeptej se mě, až se najde kupec",
         "text": "Tvoje nahrávky zůstávají na tomto Macu. Když bude nějaká firma chtít koupit nahrávky jako ty tvoje, Sokki se tě nejdřív zeptá a dostal bys podíl ze zisku."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Každá nahrávka na tomto Macu a její přepis jdou do Sokki beze změny, stejně jako každá další nová. Sokki je smí použít ke zlepšení Sokki, pro open-source modely řeči a ke sdílení nebo prodeji. Z prodeje nedostaneš žádný podíl.",
         "footer": "Ve schůzkách jen části označené jako ty; může v nich být i někdo, kdo mluví poblíž. Video obrazovky a kamery nikdy neopustí tvůj Mac. Můžeš kdykoli přestat; už použitá data nejde vzít zpět."
+      },
+      "textsSheet": {
+        "text": "Text tvých diktátů a toho, co říkáš na schůzkách, jde beze změny do Sokki, stejně jako každý nový po něm, pod náhodným ID. Nikdy zvuk. Sokki ho používá jen ke zlepšování modelů a pravidel, na kterých Sokki běží, například uklízení diktátů. Sokki ho nikomu nepředává a neprodává.",
+        "footer": "Texty můžou obsahovat jména a čísla a na schůzkách i to, co říkáš o ostatních. Kdykoli můžeš přestat; „Smazat, co bylo sdíleno“ v Tvoje data smaže všechno."
+      },
+      "dictationAudioSheet": {
+        "text": "Zvuk tvých diktátů jde do Sokki s jejich textem, stejně jako každý nový diktát po něm, komprimovaný a pod náhodným ID. Nikdy zvuk ze schůzek. Sokki ho používá jen k ověření, co rozpoznávání řeči špatně slyší a co uklízení dělá špatně, a k měření nových modelů řeči na něm. Sokki ho nikomu nepředává a neprodává.",
+        "footer": "Diktáty obsahují tvůj hlas a můžou obsahovat jména a čísla. Kdykoli můžeš přestat; „Smazat, co bylo sdíleno“ v Tvoje data smaže všechno."
       },
       "buyer": {
         "title": "Někdo chce data v jazyce {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Zrušit",
       "space": "Mezerník",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Sdílíš texty svých nahrávek. Nikdy zvuk.",
+      "shareDictationAudio": "Sdílíš texty svých nahrávek a zvuk svých diktátů. Nikdy zvuk ze schůzek."
     },
     "message": {
       "later": "Později",

@@ -302,6 +302,24 @@
       "note": "Alleen lezen: Sokki ziet je afspraken en verandert niets. Ze blijven op deze Mac.",
       "later": "Later"
     },
+    "share": {
+      "title": "Sokki helpen verbeteren?",
+      "sub": "Deel fouten en welke functies je gebruikt, onder een willekeurige ID. Nooit je opnamen.",
+      "subMore": "Sokki deelt alleen meer als je dat hier aanzet.",
+      "no": "Nee, bedankt",
+      "yes": "Ja, delen",
+      "yesDone": "Foutrapporten en gebruik worden gedeeld.",
+      "change": "Wijzigen",
+      "moreTitle": "Nog meer helpen?",
+      "moreSub": "Optioneel. Zo controleren we aan de hand van echte gevallen wat Sokki verkeerd hoort en verkeerd opschoont.",
+      "texts": "Ook mijn teksten",
+      "textsLine": "Wat je zegt, als tekst. Nooit audio.",
+      "audio": "Ook het geluid van mijn dictaten",
+      "audioLine": "Alleen dictaten, nooit meetings.",
+      "hintChange": "Wijzig dit altijd onder Je gegevens.",
+      "hintTexts": "Alleen om Sokki te verbeteren. Nooit verkocht.",
+      "hintAudio": "Alleen om Sokki te testen en te verbeteren. Nooit verkocht."
+    },
     "ai": {
       "title": "Vraag je AI naar je vergaderingen",
       "subtitle": "“Wat heb ik Anna vorige week beloofd?” Het antwoord citeert het transcript.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Mijn teksten delen",
+        "text": "Wat je dicteert en zegt in meetings, als tekst. Nooit audio. Alleen om Sokki te verbeteren.",
+        "link": "Wat wordt gedeeld"
+      },
+      "dictation_audio": {
+        "title": "Het geluid van mijn dictaten delen",
+        "text": "Het geluid van je dictaten met hun tekst, nooit uit meetings. Alleen om Sokki te testen en te verbeteren.",
+        "link": "Wat wordt gedeeld"
+      },
       "buyers": {
         "title": "Vraag het me als er een koper is",
         "text": "Je opnamen blijven op deze Mac. Wil een bedrijf opnamen zoals de jouwe kopen, dan vraagt Sokki het jou eerst, en krijg je een deel van de winst."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Elke opname op deze Mac en het transcript ervan gaan ongewijzigd naar Sokki, en elke nieuwe daarna ook. Sokki mag ze gebruiken om Sokki te verbeteren, voor opensource-spraakmodellen, en om ze te delen of te verkopen. Je krijgt geen deel van een verkoop.",
         "footer": "In meetings alleen de delen die als jou zijn gelabeld; iemand die vlak bij je praat kan erin zitten. Scherm- en camerabeelden verlaten je Mac nooit. Je kunt altijd stoppen; al gebruikte gegevens kunnen niet worden teruggehaald."
+      },
+      "textsSheet": {
+        "text": "De tekst van je dictaten en van wat je in meetings zegt gaat ongewijzigd naar Sokki, ook elke nieuwe daarna, onder een willekeurige ID. Nooit audio. Sokki gebruikt die alleen om de modellen en regels te verbeteren waarmee Sokki werkt, zoals het opschonen van dictaten. Sokki geeft die niet door en verkoopt die niet.",
+        "footer": "Teksten kunnen namen en getallen bevatten, en in meetings wat je over anderen zegt. Je kunt altijd stoppen; „Gedeelde gegevens verwijderen” onder Je gegevens verwijdert alles."
+      },
+      "dictationAudioSheet": {
+        "text": "Het geluid van je dictaten gaat met hun tekst naar Sokki, ook elk nieuw dictaat daarna, gecomprimeerd en onder een willekeurige ID. Nooit geluid uit meetings. Sokki gebruikt het alleen om te controleren wat de spraakherkenning verkeerd hoort en wat het opschonen fout doet, en om nieuwe spraakmodellen ermee te meten. Sokki geeft het niet door en verkoopt het niet.",
+        "footer": "Dictaten bevatten je stem en kunnen namen en getallen bevatten. Je kunt altijd stoppen; „Gedeelde gegevens verwijderen” onder Je gegevens verwijdert alles."
       },
       "buyer": {
         "title": "Iemand wil {{language}}-gegevens",
@@ -1824,7 +1860,9 @@
       "cancel": "Annuleren",
       "space": "Spatie",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Je deelt de teksten van je opnamen. Nooit audio.",
+      "shareDictationAudio": "Je deelt de teksten van je opnamen en het geluid van je dictaten. Nooit geluid uit meetings."
     },
     "message": {
       "later": "Later",

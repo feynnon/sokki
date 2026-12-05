@@ -134,8 +134,8 @@ Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is de
 | Send error reports | Off. When on, once a day: crashes, errors and how fast Sokki is, Mac model and macOS version, under a random ID | Sokki's counter |
 | Share usage | Off. When on, once a day: usage counts, hours per language, Mac model and macOS version, under a random ID | Sokki's counter |
 | One error report | Only when you press **Send** on an error or crash: that one report, under a new random ID | Sokki's counter |
-| Ask me when there's a buyer | Off. Nothing leaves until you answer a buyer message | Sokki's counter |
-| Share all my recordings | Off. When on, uploads your recordings and their transcripts unchanged, for Sokki to use, share or sell | Sokki's counter |
+| Share my texts | Off. When on, uploads the text of your dictations and your parts in meetings, never audio, only to improve Sokki; never sold | Sokki's counter |
+| Share the sound of my dictations | Off. When on (setup offers it only after "Share my texts"), uploads your dictations' audio, compressed, with their text; never audio from meetings; only to test and improve Sokki; never sold | Sokki's counter |
 
 Ollama, if you use it, runs on your Mac. No account. No usage reports unless you turn them on. Details: [sokki.org/privacy](https://sokki.org/privacy/) and [`counter/`](counter/). Check it yourself with a network monitor such as [LuLu](https://objective-see.org/products/lulu.html).
 

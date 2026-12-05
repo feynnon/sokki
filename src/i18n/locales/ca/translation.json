@@ -302,6 +302,24 @@
       "note": "Només lectura: Sokki veu els teus esdeveniments i no canvia res. Es queden en aquest Mac.",
       "later": "Més tard"
     },
+    "share": {
+      "title": "Ajudar a millorar el Sokki?",
+      "sub": "Comparteix errors i quines funcions fas servir, amb un ID aleatori. Mai les teves gravacions.",
+      "subMore": "El Sokki només comparteix més si ho actives aquí.",
+      "no": "No, gràcies",
+      "yes": "Sí, comparteix",
+      "yesDone": "Es comparteixen els informes d’errors i l’ús.",
+      "change": "Canvia",
+      "moreTitle": "Vols ajudar més?",
+      "moreSub": "Opcional. Amb això comprovem en casos reals què entén malament el Sokki i què endreça malament.",
+      "texts": "També els meus textos",
+      "textsLine": "El que dius, com a text. Mai àudio.",
+      "audio": "També el so dels meus dictats",
+      "audioLine": "Només dictats, mai reunions.",
+      "hintChange": "Ho pots canviar quan vulguis a Les teves dades.",
+      "hintTexts": "Només per millorar el Sokki. No es ven mai.",
+      "hintAudio": "Només per provar i millorar el Sokki. No es ven mai."
+    },
     "ai": {
       "title": "Pregunta a la teva IA sobre les reunions",
       "subtitle": "«Què vaig prometre a l’Anna la setmana passada?» La resposta cita la transcripció.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Comparteix els meus textos",
+        "text": "El que dictes i dius a les reunions, com a text. Mai àudio. Només per millorar el Sokki.",
+        "link": "Què es comparteix"
+      },
+      "dictation_audio": {
+        "title": "Comparteix el so dels meus dictats",
+        "text": "El so dels teus dictats amb el seu text, mai de reunions. Només per provar i millorar el Sokki.",
+        "link": "Què es comparteix"
+      },
       "buyers": {
         "title": "Pregunta’m quan hi hagi un comprador",
         "text": "Les teves gravacions es queden en aquest Mac. Si una empresa vol comprar gravacions com les teves, el Sokki t’ho pregunta primer, i rebries una part del benefici."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Cada gravació d’aquest Mac i la seva transcripció van al Sokki sense canvis, i també cada gravació nova. El Sokki les pot fer servir per millorar el Sokki, per a models de veu de codi obert, i per compartir-les o vendre-les. No reps cap part d’una venda.",
         "footer": "A les reunions, només les parts etiquetades com a tu; algú que parli a prop teu hi pot sortir. El vídeo de la pantalla i de la càmera no surt mai del teu Mac. Pots deixar-ho quan vulguis; les dades ja utilitzades no es poden recuperar."
+      },
+      "textsSheet": {
+        "text": "El text dels teus dictats i del que dius a les reunions arriba al Sokki sense canvis, i també cada un de nou després, amb un ID aleatori. Mai àudio. El Sokki el fa servir només per millorar els models i les regles amb què funciona el Sokki, com ara endreçar els dictats. El Sokki no el cedeix a ningú ni el ven.",
+        "footer": "Els textos poden contenir noms i números i, a les reunions, el que dius sobre altres persones. Ho pots deixar quan vulguis; «Elimina el que s’ha compartit» a Les teves dades ho esborra tot."
+      },
+      "dictationAudioSheet": {
+        "text": "El so dels teus dictats arriba al Sokki amb el seu text, i també cada dictat nou després, comprimit i amb un ID aleatori. Mai so de reunions. El Sokki el fa servir només per comprovar què entén malament el reconeixement de veu i què fa malament l’endreçament, i per mesurar-hi nous models de veu. El Sokki no el cedeix a ningú ni el ven.",
+        "footer": "Els dictats contenen la teva veu i poden contenir noms i números. Ho pots deixar quan vulguis; «Elimina el que s’ha compartit» a Les teves dades ho esborra tot."
       },
       "buyer": {
         "title": "Algú vol dades en {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Cancel·la",
       "space": "Espai",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Comparteixes els textos de les teves gravacions. Mai àudio.",
+      "shareDictationAudio": "Comparteixes els textos de les teves gravacions i el so dels teus dictats. Mai so de reunions."
     },
     "message": {
       "later": "Més tard",

@@ -403,7 +403,9 @@ function fixtures(s: Scenario) {
       improve: true,
       errors: true,
       support: false,
-      buyers: true,
+      buyers: false,
+      texts: false,
+      dictation_audio: false,
       shared: false,
       buyer: null,
       clips: s.empty ? 0 : 412,
@@ -1395,6 +1397,18 @@ export async function open(page: Page, s: Scenario) {
         },
         coach_default_prompt: () =>
           "Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person …\n\nSchreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.\n\n1. Kurz gesagt: zuerst die Stärken …",
+        // Settings asks for the dictation cleanup's model: on disk here.
+        dictation_cleanup_model: () => ({
+          state: "ready",
+          size: 5_075_824_736,
+          download: null,
+        }),
+        // The built-in summary model, on a Mac with room for it.
+        summary_model_setup: () => ({
+          memory_bytes: 16 * 2 ** 30,
+          builtin: "ready",
+          download: null,
+        }),
         // The AI programs (`sokki mcp`): all connected, so setup skips its
         // step; a test passes its own states in `extra` or `__ai`.
         ai_programs: () =>

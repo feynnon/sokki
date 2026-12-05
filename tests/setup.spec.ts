@@ -501,41 +501,195 @@ test("after setup with Meetings, the Meetings page opens, not Your data", async 
   await shot(page, "after-setup-meetings");
 });
 
-test.describe("Sokki besser machen? (once, in setup)", () => {
-  const args = (page: Page) =>
+// "Sokki besser machen?" on its own step after the models (Robin 5 Dec
+// 2026 picked E: one plain question with two equal buttons; only after a
+// yes, texts and the sound of dictations, both off). Before: three tiles,
+// and before that a row squeezed under the four use cards.
+test.describe("Sokki besser machen? (its own step, once)", () => {
+  const answers = (page: Page) =>
     page.evaluate(() =>
       ((window as any).__args as [string, any][])
-        .filter(([c]) => c === "optin_setup_answer")
-        .map(([, a]) => a),
+        .filter(
+          ([c]) => c === "optin_setup_answer" || c === "voice_data_set_choice",
+        )
+        .map(([c, a]) => [c, a]),
     );
+  const atShare = (page: Page, lang: "de" | "en" = "de") =>
+    at(page, "share", { lang, extra: { optin_setup_due: true } });
 
-  test("nothing picked at first; Ja, then Weiter, answers yes", async ({
+  test("one question, Nein danke and Ja, teilen the same size", async ({
     page,
   }) => {
-    await at(page, "purpose", { extra: { optin_setup_due: true } });
-    const group = page.getByRole("group", { name: "Sokki besser machen?" });
-    await expect(group).toBeVisible();
-    const yes = group.getByRole("button", { name: "Ja" });
-    const no = group.getByRole("button", { name: "Nein" });
-    await expect(yes).toHaveAttribute("aria-pressed", "false");
-    await expect(no).toHaveAttribute("aria-pressed", "false");
-    await shot(page, "purpose-optin-de");
-    await yes.click();
-    await expect(yes).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("button", { name: "Weiter" }).click();
-    await expect.poll(() => args(page)).toEqual([{ yes: true }]);
+    await atShare(page);
+    const no = page.getByRole("button", { name: "Nein danke" });
+    const yes = page.getByRole("button", { name: "Ja, teilen" });
+    const [a, b] = [await no.boundingBox(), await yes.boundingBox()];
+    expect(Math.round(a!.width)).toBe(Math.round(b!.width));
+    expect(Math.round(a!.height)).toBe(Math.round(b!.height));
+    // nothing more to read before the answer, and no "Weiter" to skip it
+    await expect(page.getByText("Noch mehr helfen?")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Weiter" })).toHaveCount(0);
+    await shot(page, "share-de");
   });
 
-  test("Weiter without an answer counts as no", async ({ page }) => {
-    await at(page, "purpose", { extra: { optin_setup_due: true } });
-    await page.getByRole("button", { name: "Weiter" }).click();
-    await expect.poll(() => args(page)).toEqual([{ yes: null }]);
-  });
-
-  test("not asked when it isn't due", async ({ page }) => {
-    await at(page, "purpose");
+  test("Nein danke answers no in one click and turns nothing on", async ({
+    page,
+  }) => {
+    await atShare(page);
+    await page.getByRole("button", { name: "Nein danke" }).click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual([["optin_setup_answer", { yes: false }]]);
     await expect(
-      page.getByRole("group", { name: "Sokki besser machen?" }),
+      page.getByRole("heading", { name: "Sokki besser machen?" }),
     ).toHaveCount(0);
   });
+
+  test("Ja, teilen: metadata only, the extras stay off", async ({ page }) => {
+    await atShare(page);
+    await page.getByRole("button", { name: "Ja, teilen" }).click();
+    await expect(page.getByText("Noch mehr helfen?")).toBeVisible();
+    const texts = page.getByRole("checkbox", { name: "Auch meine Texte" });
+    const sound = page.getByRole("checkbox", {
+      name: "Auch den Ton meiner Diktate",
+    });
+    await expect(texts).not.toBeChecked();
+    await expect(sound).not.toBeChecked();
+    // the sound comes with the texts: off and locked until they're on
+    await expect(sound).toBeDisabled();
+    await shot(page, "share-yes-de");
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual([["optin_setup_answer", { yes: true }]]);
+  });
+
+  test("Auch meine Texte also turns on Share my texts", async ({ page }) => {
+    await atShare(page);
+    await page.getByRole("button", { name: "Ja, teilen" }).click();
+    await page
+      .getByRole("checkbox", { name: "Auch meine Texte" })
+      .locator("xpath=..")
+      .click();
+    await expect(
+      page.getByText("Nur um Sokki zu verbessern. Nie verkauft."),
+    ).toBeVisible();
+    await shot(page, "share-texts-de");
+    await page
+      .getByRole("button", { name: "Was geteilt wird" })
+      .first()
+      .click();
+    await expect(
+      page.getByText(/Nie Audio\. Sokki nutzt ihn nur/),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "OK" }).click();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual([
+        ["optin_setup_answer", { yes: true }],
+        ["voice_data_set_choice", { choice: "texts", on: true }],
+      ]);
+  });
+
+  test("Auch den Ton meiner Diktate: texts and the sound, never meetings", async ({
+    page,
+  }) => {
+    await atShare(page);
+    await page.getByRole("button", { name: "Ja, teilen" }).click();
+    await page
+      .getByRole("checkbox", { name: "Auch meine Texte" })
+      .locator("xpath=..")
+      .click();
+    const sound = page.getByRole("checkbox", {
+      name: "Auch den Ton meiner Diktate",
+    });
+    await expect(sound).toBeEnabled();
+    await sound.locator("xpath=..").click();
+    await expect(sound).toBeChecked();
+    await expect(
+      page.getByText("Nur um Sokki zu testen und zu verbessern. Nie verkauft."),
+    ).toBeVisible();
+    await shot(page, "share-audio-de");
+    await page.getByRole("button", { name: "Was geteilt wird" }).nth(1).click();
+    await expect(page.getByText(/Nie Ton aus Meetings\./)).toBeVisible();
+    await shot(page, "share-audio-sheet-de");
+    await page.getByRole("button", { name: "OK" }).click();
+    // texts off takes the sound with it
+    await page
+      .getByRole("checkbox", { name: "Auch meine Texte" })
+      .locator("xpath=..")
+      .click();
+    await expect(sound).not.toBeChecked();
+    await page
+      .getByRole("checkbox", { name: "Auch meine Texte" })
+      .locator("xpath=..")
+      .click();
+    await sound.locator("xpath=..").click();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual([
+        ["optin_setup_answer", { yes: true }],
+        ["voice_data_set_choice", { choice: "texts", on: true }],
+        ["voice_data_set_choice", { choice: "dictation_audio", on: true }],
+      ]);
+  });
+
+  test("Ändern goes back to the question with everything off", async ({
+    page,
+  }) => {
+    await atShare(page);
+    await page.getByRole("button", { name: "Ja, teilen" }).click();
+    await page
+      .getByRole("checkbox", { name: "Auch meine Texte" })
+      .locator("xpath=..")
+      .click();
+    await page.getByRole("button", { name: "Ändern" }).click();
+    await page.getByRole("button", { name: "Nein danke" }).click();
+    await expect
+      .poll(() => answers(page))
+      .toEqual([["optin_setup_answer", { yes: false }]]);
+  });
+
+  test("English", async ({ page }) => {
+    await atShare(page, "en");
+    await expect(
+      page.getByRole("heading", { name: "Help make Sokki better?" }),
+    ).toBeVisible();
+    await shot(page, "share-en");
+  });
+
+  test("never on What for", async ({ page }) => {
+    await at(page, "purpose", { extra: { optin_setup_due: true } });
+    await expect(page.getByText("Sokki besser machen?")).toHaveCount(0);
+  });
+
+  test("skipped when it isn't due", async ({ page }) => {
+    await at(page, "share");
+    await expect(
+      page.getByRole("heading", { name: "Sokki besser machen?" }),
+    ).toHaveCount(0);
+  });
+});
+
+// "Alles bereit" in German ran into the picture below on two lines (seen
+// 4 Dec 2026); the subtitle stays on one line.
+test("Alles bereit: the German subtitle fits one line", async ({ page }) => {
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    setup: { saved: { step: "try", uses: all } },
+  });
+  await page.getByRole("button", { name: "Überspringen" }).click();
+  await expect(page.getByRole("heading", { name: "Alles bereit" })).toBeVisible(
+    {
+      timeout: 5000,
+    },
+  );
+  await page.waitForTimeout(1500);
+  const sub = page.getByText(/Sokki ist jetzt in der Menüleiste/);
+  const box = await sub.boundingBox();
+  expect(box!.height).toBeLessThan(40);
+  await shot(page, "all-set-de");
 });

@@ -4649,9 +4649,18 @@ export type Choice =
  */
 "errors" | 
 /**
- * "Share all my recordings".
+ * "Share all my recordings". Not offered since 4 Dec 2026.
  */
 "support" | 
+/**
+ * "Share my texts": text only, never audio.
+ */
+"texts" | 
+/**
+ * "Also the sound of my dictations": dictations' audio (Opus) with
+ * their text, never meetings'.
+ */
+"dictation_audio" | 
 /**
  * "Ask me when there's a buyer".
  */
@@ -4680,6 +4689,14 @@ support: boolean;
  * "Ask me when there's a buyer" is on.
  */
 buyers: boolean; 
+/**
+ * "Share my texts" is on.
+ */
+texts: boolean; 
+/**
+ * "Also the sound of my dictations" is on.
+ */
+dictation_audio: boolean; 
 /**
  * The counter holds something of this install ("Delete what was shared").
  */

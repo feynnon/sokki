@@ -302,6 +302,24 @@
       "note": "Sola lettura: Sokki vede i tuoi eventi e non cambia nulla. Restano su questo Mac.",
       "later": "Più tardi"
     },
+    "share": {
+      "title": "Aiutare a migliorare Sokki?",
+      "sub": "Condividi gli errori e quali funzioni usi, con un ID casuale. Mai le tue registrazioni.",
+      "subMore": "Sokki condivide di più solo se lo attivi qui.",
+      "no": "No, grazie",
+      "yes": "Sì, condividi",
+      "yesDone": "Segnalazioni di errore e utilizzo vengono condivisi.",
+      "change": "Modifica",
+      "moreTitle": "Vuoi aiutare di più?",
+      "moreSub": "Facoltativo. Così verifichiamo su casi reali cosa Sokki capisce male e ripulisce male.",
+      "texts": "Anche i miei testi",
+      "textsLine": "Quello che dici, come testo. Mai l’audio.",
+      "audio": "Anche il suono delle mie dettature",
+      "audioLine": "Solo dettature, mai riunioni.",
+      "hintChange": "Puoi cambiarlo quando vuoi in I tuoi dati.",
+      "hintTexts": "Solo per migliorare Sokki. Mai venduto.",
+      "hintAudio": "Solo per testare e migliorare Sokki. Mai venduto."
+    },
     "ai": {
       "title": "Chiedi alla tua IA delle tue riunioni",
       "subtitle": "«Cosa ho promesso ad Anna la settimana scorsa?» La risposta cita la trascrizione.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Condividi i miei testi",
+        "text": "Ciò che detti e dici nelle riunioni, come testo. Mai l’audio. Solo per migliorare Sokki.",
+        "link": "Cosa viene condiviso"
+      },
+      "dictation_audio": {
+        "title": "Condividi il suono delle mie dettature",
+        "text": "Il suono delle tue dettature con il loro testo, mai dalle riunioni. Solo per testare e migliorare Sokki.",
+        "link": "Cosa viene condiviso"
+      },
       "buyers": {
         "title": "Chiedimelo quando c’è un acquirente",
         "text": "Le tue registrazioni restano su questo Mac. Se un’azienda vuole acquistare registrazioni come le tue, Sokki te lo chiede prima e riceveresti una parte del profitto."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Ogni registrazione su questo Mac e la sua trascrizione vanno a Sokki senza modifiche, e così ogni nuova dopo di essa. Sokki può usarle per migliorare Sokki, per modelli vocali open source e per condividerle o venderle. Non ricevi alcuna parte di una vendita.",
         "footer": "Nelle riunioni, solo le parti etichettate come te; chi parla vicino a te può esserci dentro. I video dello schermo e della fotocamera non lasciano mai il tuo Mac. Puoi smettere quando vuoi; i dati già usati non possono essere ritirati."
+      },
+      "textsSheet": {
+        "text": "Il testo delle tue dettature e di ciò che dici nelle riunioni va a Sokki senza modifiche, e così ogni nuovo testo successivo, con un ID casuale. Mai l’audio. Sokki lo usa solo per migliorare i modelli e le regole con cui funziona Sokki, come la pulizia delle dettature. Sokki non lo cede a nessuno e non lo vende.",
+        "footer": "I testi possono contenere nomi e numeri e, nelle riunioni, ciò che dici di altre persone. Puoi smettere quando vuoi; «Elimina ciò che è stato condiviso» in I tuoi dati elimina tutto."
+      },
+      "dictationAudioSheet": {
+        "text": "Il suono delle tue dettature va a Sokki con il loro testo, e così ogni nuova dettatura successiva, compresso e con un ID casuale. Mai il suono delle riunioni. Sokki lo usa solo per verificare cosa il riconoscimento vocale capisce male e cosa la pulizia sbaglia, e per valutare su di esso nuovi modelli vocali. Sokki non lo cede a nessuno e non lo vende.",
+        "footer": "Le dettature contengono la tua voce e possono contenere nomi e numeri. Puoi smettere quando vuoi; «Elimina ciò che è stato condiviso» in I tuoi dati elimina tutto."
       },
       "buyer": {
         "title": "Qualcuno cerca dati in {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Annulla",
       "space": "Spazio",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Condividi i testi delle tue registrazioni. Mai l’audio.",
+      "shareDictationAudio": "Condividi i testi delle tue registrazioni e il suono delle tue dettature. Mai il suono delle riunioni."
     },
     "message": {
       "later": "Più tardi",

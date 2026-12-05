@@ -302,6 +302,24 @@
       "note": "Hanya baca: Sokki melihat acaramu dan tidak mengubah apa pun. Semua tetap di Mac ini.",
       "later": "Nanti"
     },
+    "share": {
+      "title": "Bantu membuat Sokki lebih baik?",
+      "sub": "Bagikan error dan fitur yang Anda gunakan, dengan ID acak. Rekaman Anda tidak pernah dibagikan.",
+      "subMore": "Sokki hanya membagikan lebih banyak jika Anda mengaktifkannya di sini.",
+      "no": "Tidak, terima kasih",
+      "yes": "Ya, bagikan",
+      "yesDone": "Laporan error dan penggunaan dibagikan.",
+      "change": "Ubah",
+      "moreTitle": "Ingin membantu lebih banyak?",
+      "moreSub": "Opsional. Dengan ini kami memeriksa pada kasus nyata apa yang salah didengar Sokki dan salah dirapikan.",
+      "texts": "Teks saya juga",
+      "textsLine": "Apa yang Anda ucapkan, sebagai teks. Tidak pernah audio.",
+      "audio": "Suara dikte saya juga",
+      "audioLine": "Hanya dikte, tidak pernah rapat.",
+      "hintChange": "Ubah kapan saja di Data Anda.",
+      "hintTexts": "Hanya untuk meningkatkan Sokki. Tidak pernah dijual.",
+      "hintAudio": "Hanya untuk menguji dan meningkatkan Sokki. Tidak pernah dijual."
+    },
     "ai": {
       "title": "Tanyakan rapat Anda ke AI",
       "subtitle": "“Apa yang saya janjikan ke Anna minggu lalu?” Jawabannya mengutip transkrip.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Bagikan teks saya",
+        "text": "Apa yang Anda diktekan dan ucapkan dalam rapat, sebagai teks. Tidak pernah audio. Hanya untuk meningkatkan Sokki.",
+        "link": "Apa yang dibagikan"
+      },
+      "dictation_audio": {
+        "title": "Bagikan suara dikte saya",
+        "text": "Suara dikte Anda beserta teksnya, tidak pernah dari rapat. Hanya untuk menguji dan meningkatkan Sokki.",
+        "link": "Apa yang dibagikan"
+      },
       "buyers": {
         "title": "Tanya saya jika ada pembeli",
         "text": "Rekaman Anda tetap di Mac ini. Jika ada perusahaan yang ingin membeli rekaman seperti milik Anda, Sokki bertanya dulu kepada Anda, dan Anda mendapat bagian dari keuntungannya."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Setiap rekaman di Mac ini beserta transkripnya dikirim ke Sokki tanpa diubah, begitu pula setiap rekaman baru setelahnya. Sokki boleh memakainya untuk meningkatkan Sokki, untuk model ucapan open source, serta untuk membagikan atau menjualnya. Anda tidak mendapat bagian dari penjualan.",
         "footer": "Di rapat, hanya bagian yang diberi label Anda; orang yang berbicara di dekat Anda bisa ikut terekam. Video layar dan kamera tidak pernah keluar dari Mac Anda. Anda bisa berhenti kapan saja; data yang sudah dipakai tidak bisa ditarik kembali."
+      },
+      "textsSheet": {
+        "text": "Teks dikte Anda dan apa yang Anda ucapkan dalam rapat dikirim ke Sokki tanpa diubah, begitu juga setiap yang baru sesudahnya, dengan ID acak. Tidak pernah audio. Sokki menggunakannya hanya untuk meningkatkan model dan aturan yang menjalankan Sokki, seperti merapikan dikte. Sokki tidak meneruskannya ke pihak lain dan tidak menjualnya.",
+        "footer": "Teks dapat berisi nama dan angka, dan dalam rapat, apa yang Anda katakan tentang orang lain. Anda dapat berhenti kapan saja; “Hapus yang telah dibagikan” di Data Anda menghapus semuanya."
+      },
+      "dictationAudioSheet": {
+        "text": "Suara dikte Anda dikirim ke Sokki beserta teksnya, begitu juga setiap dikte baru sesudahnya, dikompresi dan dengan ID acak. Tidak pernah suara dari rapat. Sokki menggunakannya hanya untuk memeriksa apa yang salah didengar oleh pengenalan ucapan dan apa yang salah dirapikan, serta untuk mengukur model ucapan baru dengannya. Sokki tidak meneruskannya ke pihak lain dan tidak menjualnya.",
+        "footer": "Dikte berisi suara Anda dan dapat berisi nama dan angka. Anda dapat berhenti kapan saja; “Hapus yang telah dibagikan” di Data Anda menghapus semuanya."
       },
       "buyer": {
         "title": "Seseorang menginginkan data {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Batal",
       "space": "Spasi",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Anda membagikan teks rekaman Anda. Tidak pernah audio.",
+      "shareDictationAudio": "Anda membagikan teks rekaman Anda dan suara dikte Anda. Tidak pernah suara dari rapat."
     },
     "message": {
       "later": "Nanti",

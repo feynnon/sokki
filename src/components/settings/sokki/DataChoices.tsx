@@ -12,13 +12,19 @@ export interface DataChoiceValues {
   improve: boolean;
   /** "Ask me when there's a buyer". */
   buyers: boolean;
-  /** "Share all my recordings". */
+  /** "Share all my recordings". Not offered since 4 Dec 2026; shown only
+   * while on, so it can be turned off. */
   support: boolean;
+  /** "Share my texts": text only, never audio. */
+  texts: boolean;
+  /** "Also the sound of my dictations": dictations' audio with their text,
+   * never meetings' (Settings and setup). */
+  dictation_audio?: boolean;
   /** "Share my typos" (Settings only). */
   typos?: boolean;
 }
 
-type Sheet = "shared" | "support" | "typos";
+type Sheet = "shared" | "support" | "texts" | "dictation_audio" | "typos";
 
 const TYPO_ITEMS = ["pair", "around", "kind"] as const;
 
@@ -68,6 +74,93 @@ export const SharedSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
   );
 };
 
+/** "What this means" for "Share all my recordings", also opened from
+ * setup's question (`Share`). */
+export const SupportSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
+  open,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      title={t("sokki.voice.support.title")}
+      closeLabel={t("common.close")}
+      onOpenChange={(o) => !o && onClose()}
+    >
+      <div className="flex flex-col gap-3 text-body leading-[1.5]">
+        <p>{t("sokki.voice.supportSheet.text")}</p>
+        <p className="text-small leading-[1.45] text-ink-2">
+          {t("sokki.voice.supportSheet.footer")}
+        </p>
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" onClick={onClose}>
+            {t("sokki.voice.ok")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};
+
+/** "What's shared" for "Share my texts", also opened from setup's question
+ * (`Share`). */
+export const TextsSheet: React.FC<{ open: boolean; onClose: () => void }> = ({
+  open,
+  onClose,
+}) => {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      title={t("sokki.voice.texts.title")}
+      closeLabel={t("common.close")}
+      onOpenChange={(o) => !o && onClose()}
+    >
+      <div className="flex flex-col gap-3 text-body leading-[1.5]">
+        <p>{t("sokki.voice.textsSheet.text")}</p>
+        <p className="text-small leading-[1.45] text-ink-2">
+          {t("sokki.voice.textsSheet.footer")}
+        </p>
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" onClick={onClose}>
+            {t("sokki.voice.ok")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};
+
+/** "What's shared" for "Also the sound of my dictations", also opened from
+ * setup's question (`Share`). */
+export const DictationAudioSheet: React.FC<{
+  open: boolean;
+  onClose: () => void;
+}> = ({ open, onClose }) => {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open={open}
+      title={t("sokki.voice.dictation_audio.title")}
+      closeLabel={t("common.close")}
+      onOpenChange={(o) => !o && onClose()}
+    >
+      <div className="flex flex-col gap-3 text-body leading-[1.5]">
+        <p>{t("sokki.voice.dictationAudioSheet.text")}</p>
+        <p className="text-small leading-[1.45] text-ink-2">
+          {t("sokki.voice.dictationAudioSheet.footer")}
+        </p>
+        <div className="flex justify-end">
+          <Button variant="primary" size="sm" onClick={onClose}>
+            {t("sokki.voice.ok")}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+};
+
 /** "What's shared" and "What this means", opened from the choices' links. */
 const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
   sheet,
@@ -84,20 +177,12 @@ const Sheets: React.FC<{ sheet: Sheet | null; onClose: () => void }> = ({
   return (
     <>
       <SharedSheet open={sheet === "shared"} onClose={onClose} />
-      <Dialog
-        open={sheet === "support"}
-        title={t("sokki.voice.support.title")}
-        closeLabel={t("common.close")}
-        onOpenChange={(open) => !open && onClose()}
-      >
-        <div className="flex flex-col gap-3 text-body leading-[1.5]">
-          <p>{t("sokki.voice.supportSheet.text")}</p>
-          <p className="text-small leading-[1.45] text-ink-2">
-            {t("sokki.voice.supportSheet.footer")}
-          </p>
-          {ok}
-        </div>
-      </Dialog>
+      <SupportSheet open={sheet === "support"} onClose={onClose} />
+      <TextsSheet open={sheet === "texts"} onClose={onClose} />
+      <DictationAudioSheet
+        open={sheet === "dictation_audio"}
+        onClose={onClose}
+      />
       <Dialog
         open={sheet === "typos"}
         title={t("sokki.voice.typos.title")}
@@ -133,17 +218,35 @@ export const DataChoices: React.FC<{
 }> = ({ value, onChange, variant }) => {
   const { t } = useTranslation();
   const [sheet, setSheet] = useState<Sheet | null>(null);
+  // "Ask me when there's a buyer" and "Share all my recordings" (audio,
+  // which Sokki could sell) aren't offered since 4 Dec 2026 (Robin: "das
+  // verkaufen von Daten so generell rausnehmen"); they show only while on,
+  // so whoever has one on can turn it off.
   const all: { key: keyof DataChoiceValues; sheet?: Sheet }[] = [
     { key: "errors", sheet: "shared" },
     { key: "improve", sheet: "shared" },
-    { key: "buyers" },
-    { key: "support", sheet: "support" },
+    { key: "texts", sheet: "texts" },
+    { key: "dictation_audio", sheet: "dictation_audio" },
+    ...(value.buyers ? [{ key: "buyers" as const }] : []),
+    ...(value.support
+      ? [{ key: "support" as const, sheet: "support" as const }]
+      : []),
     { key: "typos", sheet: "typos" },
   ];
   const rows =
     variant === "switch"
-      ? all.filter((r) => r.key !== "typos" || value.typos !== undefined)
-      : all.filter((r) => r.key !== "support" && r.key !== "typos");
+      ? all.filter(
+          (r) =>
+            (r.key !== "typos" || value.typos !== undefined) &&
+            (r.key !== "dictation_audio" ||
+              value.dictation_audio !== undefined),
+        )
+      : all.filter(
+          (r) =>
+            r.key !== "texts" &&
+            r.key !== "typos" &&
+            r.key !== "dictation_audio",
+        );
   const set = (key: keyof DataChoiceValues, on: boolean) => onChange(key, on);
   const sheetLink = (key: keyof DataChoiceValues, to?: Sheet) =>
     to && (

@@ -147,6 +147,22 @@ test.describe("setup", () => {
     ]);
   });
 
+  test("with the share question due: models, then Sokki besser machen?, then the AI programs", async ({
+    page,
+  }) => {
+    await setup(page, "model", {
+      ai: FRESH,
+      extra: { optin_setup_due: true },
+    });
+    await page.getByRole("button", { name: "Weiter", exact: true }).click();
+    const share = page.getByRole("heading", { name: "Sokki besser machen?" });
+    await expect(share).toBeVisible();
+    await page.getByRole("button", { name: "Nein danke", exact: true }).click();
+    await expect(heading(page)).toBeVisible();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await expect(share).toBeVisible();
+  });
+
   test("Back shows what was chosen, as written", async ({ page }) => {
     // Stateful answers: what Connect writes is what the next look finds.
     await page.addInitScript(
@@ -233,6 +249,9 @@ test.describe("settings", () => {
   test("a switch per program; turning one writes its settings", async ({
     page,
   }) => {
+    // A command the fake app doesn't answer shows up as a page error.
+    const errors: string[] = [];
+    page.on("pageerror", (e) => errors.push(e.message));
     await open(page, { lang: "de", theme: "dark", section: "settings" });
     await page.evaluate((ai) => ((window as any).__ai = ai), mixed);
     await page.evaluate(() => window.dispatchEvent(new Event("focus")));
@@ -259,6 +278,7 @@ test.describe("settings", () => {
       group.getByRole("button", { name: "Claude neu öffnen" }),
     ).toHaveCount(0);
     expect(await sent(page, "ai_programs_reopen_claude")).toHaveLength(1);
+    expect(errors).toEqual([]);
   });
 
   test("outdated reconnects; another server's name and a broken file stay alone", async ({

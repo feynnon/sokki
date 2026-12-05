@@ -64,13 +64,17 @@ const SharingLine: React.FC<{
   const { t } = useTranslation();
   const text = stats.support
     ? t("sokki.home.shareAll")
-    : stats.improve && stats.errors
-      ? t("sokki.home.shareImprove")
-      : stats.errors
-        ? t("sokki.home.shareErrors")
-        : stats.improve
-          ? t("sokki.home.shareUsage")
-          : t("sokki.home.shareNothing");
+    : stats.dictation_audio
+      ? t("sokki.home.shareDictationAudio")
+      : stats.texts
+        ? t("sokki.home.shareTexts")
+        : stats.improve && stats.errors
+          ? t("sokki.home.shareImprove")
+          : stats.errors
+            ? t("sokki.home.shareErrors")
+            : stats.improve
+              ? t("sokki.home.shareUsage")
+              : t("sokki.home.shareNothing");
   return (
     <>
       <Label>{t("sokki.home.sharing")}</Label>

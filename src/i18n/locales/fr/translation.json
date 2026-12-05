@@ -302,6 +302,24 @@
       "note": "Lecture seule : Sokki voit vos événements et ne change rien. Ils restent sur ce Mac.",
       "later": "Plus tard"
     },
+    "share": {
+      "title": "Aider à améliorer Sokki ?",
+      "sub": "Partagez les erreurs et les fonctions que vous utilisez, sous un ID aléatoire. Jamais vos enregistrements.",
+      "subMore": "Sokki ne partage davantage que si vous l’activez ici.",
+      "no": "Non merci",
+      "yes": "Oui, partager",
+      "yesDone": "Les rapports d’erreur et l’usage sont partagés.",
+      "change": "Modifier",
+      "moreTitle": "Envie d’aider davantage ?",
+      "moreSub": "Facultatif. Cela nous permet de vérifier sur des cas réels ce que Sokki entend mal et nettoie mal.",
+      "texts": "Mes textes aussi",
+      "textsLine": "Ce que vous dites, en texte. Jamais l’audio.",
+      "audio": "Le son de mes dictées aussi",
+      "audioLine": "Seulement les dictées, jamais les réunions.",
+      "hintChange": "Modifiable à tout moment dans Vos données.",
+      "hintTexts": "Uniquement pour améliorer Sokki. Jamais vendu.",
+      "hintAudio": "Uniquement pour tester et améliorer Sokki. Jamais vendu."
+    },
     "ai": {
       "title": "Interrogez votre IA sur vos réunions",
       "subtitle": "« Qu’ai-je promis à Anna la semaine dernière ? » La réponse cite la transcription.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Partager mes textes",
+        "text": "Ce que vous dictez et dites en réunion, en texte. Jamais l’audio. Uniquement pour améliorer Sokki.",
+        "link": "Ce qui est partagé"
+      },
+      "dictation_audio": {
+        "title": "Partager le son de mes dictées",
+        "text": "Le son de vos dictées avec leur texte, jamais celui des réunions. Uniquement pour tester et améliorer Sokki.",
+        "link": "Ce qui est partagé"
+      },
       "buyers": {
         "title": "Me demander quand il y a un acheteur",
         "text": "Vos enregistrements restent sur ce Mac. Si une entreprise veut acheter des enregistrements comme les vôtres, Sokki vous demande d’abord, et vous recevez une part du bénéfice."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Chaque enregistrement de ce Mac et sa transcription vont à Sokki sans modification, ainsi que chaque nouvel enregistrement. Sokki peut les utiliser pour améliorer Sokki, pour des modèles vocaux open source, et pour les partager ou les vendre. Vous ne recevez aucune part d’une vente.",
         "footer": "Dans les réunions, seulement les passages attribués à vous ; une personne qui parle près de vous peut s’y trouver. La vidéo de l’écran et de la caméra ne quitte jamais votre Mac. Vous pouvez arrêter à tout moment ; les données déjà utilisées ne peuvent pas être récupérées."
+      },
+      "textsSheet": {
+        "text": "Le texte de vos dictées et de ce que vous dites en réunion est envoyé à Sokki tel quel, ainsi que chaque nouveau texte ensuite, sous un ID aléatoire. Jamais l’audio. Sokki l’utilise uniquement pour améliorer les modèles et les règles qui font fonctionner Sokki, comme le nettoyage des dictées. Sokki ne le transmet à personne et ne le vend pas.",
+        "footer": "Les textes peuvent contenir des noms et des chiffres et, en réunion, ce que vous dites d’autres personnes. Vous pouvez arrêter à tout moment ; « Supprimer ce qui a été partagé » dans Vos données supprime tout."
+      },
+      "dictationAudioSheet": {
+        "text": "Le son de vos dictées est envoyé à Sokki avec leur texte, ainsi que chaque nouvelle dictée ensuite, compressé et sous un ID aléatoire. Jamais le son des réunions. Sokki l’utilise uniquement pour vérifier ce que la reconnaissance vocale entend mal et ce que le nettoyage fait mal, et pour évaluer de nouveaux modèles vocaux sur cette base. Sokki ne le transmet à personne et ne le vend pas.",
+        "footer": "Les dictées contiennent votre voix et peuvent contenir des noms et des chiffres. Vous pouvez arrêter à tout moment ; « Supprimer ce qui a été partagé » dans Vos données supprime tout."
       },
       "buyer": {
         "title": "Quelqu’un veut des données en {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Annuler",
       "space": "Espace",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Vous partagez les textes de vos enregistrements. Jamais l’audio.",
+      "shareDictationAudio": "Vous partagez les textes de vos enregistrements et le son de vos dictées. Jamais le son des réunions."
     },
     "message": {
       "later": "Plus tard",

@@ -112,3 +112,55 @@ test("one error the user sent: relayed as app_error_report, no daily figures", (
   assert.equal(out[0].properties.code, "TranscriptionFailed");
   assert.equal(out.some((e) => e.event === "app_daily"), false);
 });
+
+// "Share my texts" (4 Dec 2026): text only, never audio.
+async function postDonate(body, donate) {
+  const db = fakeDB({
+    "SELECT donate FROM installs": { donate },
+    "FROM installs WHERE id": { 1: 1 },
+  });
+  const res = await worker.fetch(
+    new Request("https://counter/donate", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+    { DB: db, DONATE_LIMIT: { limit: async () => ({ success: true }) } },
+    { waitUntil: () => {} },
+  );
+  return { status: res.status, calls: db.calls, body: await res.json() };
+}
+const clip = {
+  id: ID,
+  clip: "dictation-20261204-101010123-ab12",
+  language: "de",
+  source: "dictation",
+  seconds: 4,
+  text: "Ein erfundener Satz.",
+};
+
+test("an install sharing texts stores the text without audio", async () => {
+  const r = await postDonate(clip, 2);
+  assert.equal(r.status, 200);
+  assert.ok(
+    r.calls.some(
+      (s) => s.includes("INSERT INTO donations") && s.includes("0, ?6"),
+    ),
+  );
+});
+
+test("an install sharing texts can't send audio", async () => {
+  const r = await postDonate({ ...clip, audio: "ZkxhQw==" }, 2);
+  assert.equal(r.status, 400);
+  assert.ok(!r.calls.some((s) => s.includes("INSERT INTO donations")));
+});
+
+test("an install sharing all recordings still needs audio", async () => {
+  const r = await postDonate(clip, 1);
+  assert.equal(r.status, 400);
+  assert.equal(r.body.error, "bad audio");
+});
+
+test("an install that shares nothing is refused", async () => {
+  const r = await postDonate(clip, 0);
+  assert.equal(r.status, 403);
+});

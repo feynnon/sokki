@@ -302,6 +302,24 @@
       "note": "Yalnızca okuma: Sokki etkinliklerini görür, hiçbir şeyi değiştirmez. Bu Mac'te kalırlar.",
       "later": "Sonra"
     },
+    "share": {
+      "title": "Sokki'yi geliştirmeye yardım eder misiniz?",
+      "sub": "Hataları ve hangi özellikleri kullandığınızı rastgele bir kimlikle paylaşın. Kayıtlarınız asla paylaşılmaz.",
+      "subMore": "Sokki daha fazlasını yalnızca burada açarsanız paylaşır.",
+      "no": "Hayır, teşekkürler",
+      "yes": "Evet, paylaş",
+      "yesDone": "Hata raporları ve kullanım paylaşılıyor.",
+      "change": "Değiştir",
+      "moreTitle": "Daha fazla yardım etmek ister misiniz?",
+      "moreSub": "İsteğe bağlı. Bununla, Sokki'nin neyi yanlış duyduğunu ve neyi yanlış temizlediğini gerçek örnekler üzerinde kontrol ediyoruz.",
+      "texts": "Metinlerim de",
+      "textsLine": "Söyledikleriniz, metin olarak. Ses asla paylaşılmaz.",
+      "audio": "Dikte seslerim de",
+      "audioLine": "Yalnızca dikteler, toplantılar asla.",
+      "hintChange": "Bunu istediğiniz zaman Verileriniz bölümünden değiştirin.",
+      "hintTexts": "Yalnızca Sokki'yi geliştirmek için. Asla satılmaz.",
+      "hintAudio": "Yalnızca Sokki'yi test etmek ve geliştirmek için. Asla satılmaz."
+    },
     "ai": {
       "title": "Toplantılarını yapay zekâna sor",
       "subtitle": "“Geçen hafta Anna’ya ne söz verdim?” Yanıt dökümden alıntı yapar.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Metinlerimi paylaş",
+        "text": "Dikte ettikleriniz ve toplantılarda söyledikleriniz, metin olarak. Ses asla paylaşılmaz. Yalnızca Sokki'yi geliştirmek için.",
+        "link": "Neler paylaşılır"
+      },
+      "dictation_audio": {
+        "title": "Dikte seslerimi paylaş",
+        "text": "Diktelerinizin sesi metinleriyle birlikte; toplantılardan asla. Yalnızca Sokki'yi test etmek ve geliştirmek için.",
+        "link": "Neler paylaşılır"
+      },
       "buyers": {
         "title": "Bir alıcı olduğunda bana sor",
         "text": "Kayıtlarınız bu Mac'te kalır. Bir şirket sizinkiler gibi kayıtlar satın almak isterse Sokki önce size sorar ve kârdan pay alırsınız."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Bu Mac'teki her kayıt ve transkripti, sonrasındaki her yeni kayıtla birlikte değiştirilmeden Sokki'ye gider. Sokki bunları Sokki'yi geliştirmek, açık kaynak konuşma modelleri için ve paylaşmak ya da satmak için kullanabilir. Satıştan pay almazsınız.",
         "footer": "Toplantılarda yalnızca siz olarak etiketlenen bölümler; yakınınızda konuşan biri de bunlarda olabilir. Ekran ve kamera videosu Mac'inizden asla çıkmaz. İstediğiniz zaman durdurabilirsiniz; kullanılmış veriler geri alınamaz."
+      },
+      "textsSheet": {
+        "text": "Diktelerinizin ve toplantılarda söylediklerinizin metni, sonraki her yenisiyle birlikte, değiştirilmeden ve rastgele bir kimlikle Sokki'ye gider. Ses asla gitmez. Sokki bunu yalnızca Sokki'yi çalıştıran modelleri ve kuralları (örneğin diktelerin temizlenmesini) geliştirmek için kullanır. Sokki bunu kimseye aktarmaz ve satmaz.",
+        "footer": "Metinler adlar ve sayılar, toplantılarda ise başkaları hakkında söyledikleriniz içerebilir. İstediğiniz zaman durdurabilirsiniz; Verileriniz bölümündeki “Paylaşılanları sil” hepsini siler."
+      },
+      "dictationAudioSheet": {
+        "text": "Diktelerinizin sesi, sonraki her yeni dikteyle birlikte, metniyle beraber sıkıştırılmış olarak ve rastgele bir kimlikle Sokki'ye gider. Toplantılardan ses asla gitmez. Sokki bunu yalnızca konuşma tanımanın neyi yanlış duyduğunu ve temizlemenin neyi yanlış yaptığını kontrol etmek ve yeni konuşma modellerini bununla ölçmek için kullanır. Sokki bunu kimseye aktarmaz ve satmaz.",
+        "footer": "Dikteler sesinizi içerir ve adlar ve sayılar içerebilir. İstediğiniz zaman durdurabilirsiniz; Verileriniz bölümündeki “Paylaşılanları sil” hepsini siler."
       },
       "buyer": {
         "title": "Biri {{language}} verisi istiyor",
@@ -1824,7 +1860,9 @@
       "cancel": "İptal",
       "space": "Boşluk",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Kayıtlarınızın metinlerini paylaşıyorsunuz. Ses asla paylaşılmaz.",
+      "shareDictationAudio": "Kayıtlarınızın metinlerini ve diktelerinizin sesini paylaşıyorsunuz. Toplantılardan ses asla paylaşılmaz."
     },
     "message": {
       "later": "Sonra",

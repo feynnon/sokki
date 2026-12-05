@@ -302,6 +302,24 @@
       "note": "Chỉ đọc: Sokki xem sự kiện của bạn và không thay đổi gì. Chúng ở lại trên Mac này.",
       "later": "Để sau"
     },
+    "share": {
+      "title": "Giúp Sokki tốt hơn?",
+      "sub": "Chia sẻ lỗi và những tính năng bạn dùng, dưới một ID ngẫu nhiên. Không bao giờ chia sẻ bản ghi của bạn.",
+      "subMore": "Sokki chỉ chia sẻ thêm nếu bạn bật ở đây.",
+      "no": "Không, cảm ơn",
+      "yes": "Có, chia sẻ",
+      "yesDone": "Báo cáo lỗi và dữ liệu sử dụng được chia sẻ.",
+      "change": "Thay đổi",
+      "moreTitle": "Muốn giúp thêm?",
+      "moreSub": "Tùy chọn. Nhờ đó chúng tôi kiểm tra trên các trường hợp thực tế những gì Sokki nghe sai và làm gọn sai.",
+      "texts": "Cả văn bản của tôi",
+      "textsLine": "Những gì bạn nói, dưới dạng văn bản. Không bao giờ có âm thanh.",
+      "audio": "Cả âm thanh bản đọc chính tả của tôi",
+      "audioLine": "Chỉ bản đọc chính tả, không bao giờ cuộc họp.",
+      "hintChange": "Thay đổi bất cứ lúc nào trong Dữ liệu của bạn.",
+      "hintTexts": "Chỉ để cải thiện Sokki. Không bao giờ bán.",
+      "hintAudio": "Chỉ để thử nghiệm và cải thiện Sokki. Không bao giờ bán."
+    },
     "ai": {
       "title": "Hỏi AI của bạn về các cuộc họp",
       "subtitle": "“Tuần trước tôi đã hứa gì với Anna?” Câu trả lời trích dẫn bản chép lời.",
@@ -1683,6 +1701,16 @@
         "text": "Which features you use and how much, under a random ID.",
         "link": "What's shared"
       },
+      "texts": {
+        "title": "Chia sẻ văn bản của tôi",
+        "text": "Những gì bạn đọc chính tả và nói trong cuộc họp, dưới dạng văn bản. Không bao giờ có âm thanh. Chỉ để cải thiện Sokki.",
+        "link": "Những gì được chia sẻ"
+      },
+      "dictation_audio": {
+        "title": "Chia sẻ âm thanh bản đọc chính tả của tôi",
+        "text": "Âm thanh bản đọc chính tả của bạn kèm văn bản, không bao giờ từ cuộc họp. Chỉ để thử nghiệm và cải thiện Sokki.",
+        "link": "Những gì được chia sẻ"
+      },
       "buyers": {
         "title": "Hỏi tôi khi có người mua",
         "text": "Bản ghi của bạn ở lại trên Mac này. Nếu một công ty muốn mua những bản ghi như của bạn, Sokki sẽ hỏi bạn trước, và bạn sẽ nhận một phần lợi nhuận."
@@ -1705,6 +1733,14 @@
       "supportSheet": {
         "text": "Mọi bản ghi trên Mac này và bản chép lời của nó được gửi nguyên vẹn đến Sokki, cùng mọi bản ghi mới sau đó. Sokki có thể dùng chúng để cải thiện Sokki, cho các mô hình giọng nói mã nguồn mở, và để chia sẻ hoặc bán. Bạn không nhận phần nào từ việc bán.",
         "footer": "Trong cuộc họp, chỉ những phần được gắn nhãn là bạn; người nói gần bạn có thể có trong đó. Video màn hình và camera không bao giờ rời khỏi Mac của bạn. Bạn có thể dừng bất cứ lúc nào; dữ liệu đã dùng không thể thu hồi."
+      },
+      "textsSheet": {
+        "text": "Văn bản các bản đọc chính tả của bạn và những gì bạn nói trong cuộc họp được gửi nguyên vẹn đến Sokki, kể cả mỗi bản mới sau đó, dưới một ID ngẫu nhiên. Không bao giờ có âm thanh. Sokki chỉ dùng nó để cải thiện các mô hình và quy tắc giúp Sokki hoạt động, chẳng hạn như làm gọn bản đọc chính tả. Sokki không chuyển nó cho ai và không bán nó.",
+        "footer": "Văn bản có thể chứa tên và số, và trong cuộc họp là những gì bạn nói về người khác. Bạn có thể dừng bất cứ lúc nào; “Xóa những gì đã chia sẻ” trong Dữ liệu của bạn sẽ xóa tất cả."
+      },
+      "dictationAudioSheet": {
+        "text": "Âm thanh bản đọc chính tả của bạn được gửi đến Sokki kèm văn bản, kể cả mỗi bản đọc chính tả mới sau đó, đã nén và dưới một ID ngẫu nhiên. Không bao giờ có âm thanh từ cuộc họp. Sokki chỉ dùng nó để kiểm tra những gì nhận dạng giọng nói nghe sai và những gì bước làm gọn làm sai, và để đo các mô hình giọng nói mới dựa trên nó. Sokki không chuyển nó cho ai và không bán nó.",
+        "footer": "Bản đọc chính tả chứa giọng nói của bạn và có thể chứa tên và số. Bạn có thể dừng bất cứ lúc nào; “Xóa những gì đã chia sẻ” trong Dữ liệu của bạn sẽ xóa tất cả."
       },
       "buyer": {
         "title": "Có người muốn dữ liệu {{language}}",
@@ -1824,7 +1860,9 @@
       "cancel": "Hủy",
       "space": "Phím cách",
       "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings."
+      "shareUsage": "You share usage under a random ID. No recordings.",
+      "shareTexts": "Bạn chia sẻ văn bản các bản ghi của mình. Không bao giờ có âm thanh.",
+      "shareDictationAudio": "Bạn chia sẻ văn bản các bản ghi của mình và âm thanh bản đọc chính tả. Không bao giờ có âm thanh từ cuộc họp."
     },
     "message": {
       "later": "Để sau",

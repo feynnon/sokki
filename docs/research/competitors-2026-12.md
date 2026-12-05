@@ -1,5 +1,7 @@
 # Dictation and meeting-notes apps: market overview (December 2026)
 
+Per-app files, the feature matrix and the gap list: [`competitors/`](competitors/README.md) (5 Dec 2026).
+
 Checked 3 Dec 2026, from each vendor's own pricing page, docs, privacy policy or GitHub repo
 (fetched that day; a few prices were served in EUR because the fetch came from the EU). Nothing
 here is from memory. Prices and plans change often: re-check before quoting this after
@@ -67,6 +69,46 @@ the built-in summary model is clearly behind the user's own Claude Code (`KNOWN_
 | Handy (Sokki's base) | free, MIT | no ("One tool, one job") | Local | dictation only; open bugs, e.g. #502 pastes the clipboard instead of the spoken text | free, offline, Mac/Windows/Linux | handy.computer, github.com/cjpais/Handy |
 | OpenWhispr | Free: local dictation unlimited, cloud 2,000 words/week, 5 h meetings/month; Pro $6.67/user/month yearly | yes | Local or cloud | metered cloud tiers; 280 open issues, e.g. #462 Whisper hallucinations in silence, #1280 note recording ignores the custom endpoint | MIT, Mac/Windows/Linux, meetings with diarization | openwhispr.com/pricing, github.com/OpenWhispr/openwhispr |
 | VoiceInk | $25+ once after a 7-day trial (source GPL-3.0) | no ("not planned", #31, #199) | Local | Mac and dictation only | local Whisper and Parakeet, one-time price | tryvoiceink.com/buy, github.com/Beingpax/VoiceInk |
+
+## Re-check, 5 Dec 2026: Wispr Flow, OpenWhispr, MacWhisper
+
+**Task (Robin, 5 Dec):** a tester asked "what's the advantage over Wispr Flow, OpenWhispr & co?";
+research what these three really do so the answer doesn't underrate them. Vendor pages and README
+only, fetched 5 Dec.
+
+- **All three take meeting notes without a bot.** "Meetings without a bot" is no edge over any of
+  them. Wispr Flow's Notetaker: Mac, Windows, iPhone; speakers named, summary, next steps; Zoom,
+  Meet, Teams, Slack huddles, in person. MacWhisper: "Automatically record meetings in Zoom, Teams,
+  Webex, Skype, Chime, Discord", with start/end detection. OpenWhispr: auto-detects Zoom, Teams,
+  FaceTime, plus calendar links (Google, Microsoft, Apple).
+- **Wispr Flow** stays cloud-only ("Transcription always occurs on the cloud"). "Privacy Mode" is now
+  the "Improve the model for everyone" switch; audio is discarded after transcription. Dictation
+  extras: styles per app, snippets, dictionary, Command Mode. Free plan: a weekly word allowance
+  (homepage FAQ: 2,000 words). Pro $12/month yearly, $15 monthly.
+- **OpenWhispr** is the closest open-source rival. MIT; macOS (Apple silicon and Intel), Windows,
+  Linux; iOS app with Pro. Local speech models Whisper, Parakeet, Cohere Transcribe; "local speaker
+  diarization ... with voice fingerprint recognition across meetings, no cloud required"; local LLM
+  via llama.cpp; "all core features ... work with local models or cloud providers"; custom
+  dictionary learned from corrections; voice agent (Agent mode is Pro); file and YouTube import;
+  semantic search; MCP server and API. Free: 5 h of meeting recordings a month (the README lists
+  it under OpenWhispr Cloud; whether local-only meetings count is not stated). Pro $80/year:
+  20 h meetings; Business $160/year: unlimited.
+- **MacWhisper** is local and strongest at files: formats, YouTube, batch, watch folders, subtitle
+  export, speaker recognition, Notion/Obsidian/webhook export, CLI. Dictation with app-specific
+  prompts; summaries and chat through your own API key or Ollama/LM Studio. Closed source. Pro now
+  €64 once (was €69 on 3 Dec, fetched from the EU). Dictation and meeting detection only in the
+  direct download, not the App Store version.
+
+**What is left for Sokki against these three** (Sokki facts from README.md on `meetings`, 5 Dec):
+autocorrect while typing in apps macOS leaves alone (none of the three has it); summaries on the
+Mac with a built-in model and no setup (MacWhisper needs Ollama/LM Studio or a key; OpenWhispr's
+local summaries not confirmed); no paid tier and no meeting-hour cap (OpenWhispr 5 h/month free,
+MacWhisper Pro €64, Wispr cloud); open source (vs Wispr, MacWhisper). Against OpenWhispr the gap is
+small: it runs on Windows and Linux and has an iOS app, Sokki doesn't.
+
+Sources: wisprflow.ai, wisprflow.ai/pricing, wisprflow.ai/privacy, wisprflow.ai/data-controls
+(updated 18 Aug 2026); openwhispr.com, openwhispr.com/pricing, github.com/OpenWhispr/openwhispr;
+macwhisper.com, docs.macwhisper.com (article 40, updated 6 Aug 2026).
 
 ## Not verified
 

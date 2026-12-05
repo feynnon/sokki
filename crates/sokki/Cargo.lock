@@ -1395,6 +1395,7 @@ dependencies = [
  "sokki-engine",
  "sokki-index",
  "toml",
+ "toml_edit",
  "transcribe-cpp",
  "ureq 3.5.2",
 ]

@@ -55,7 +55,7 @@ const LIST_FLAGS: [&str; 8] = [
     "--max-tokens",
 ];
 
-fn open(env: &Env) -> Result<Index> {
+pub(crate) fn open(env: &Env) -> Result<Index> {
     let ix = Index::open(&env.paths.index)?;
     match sokki_index::sync(&ix, &env.paths) {
         Ok(r) => {
@@ -114,12 +114,31 @@ fn audit(env: &Env, cmd: &str, out: &Value) {
     if let Some(c) = out["source"]["cite"].as_str() {
         ids.insert(0, c.to_string());
     }
+    log_access(
+        env,
+        &caller(),
+        cmd,
+        &out["query"],
+        &out["filters_applied"],
+        ids,
+    );
+}
+
+/// One line in `agent-access.log`. No content: the ids only.
+pub(crate) fn log_access(
+    env: &Env,
+    caller: &str,
+    cmd: &str,
+    query: &Value,
+    filters: &Value,
+    ids: Vec<String>,
+) {
     let line = json!({
         "at": sokki_index::time::local_rfc3339(sokki_index::time::now_ms()),
-        "caller": caller(),
+        "caller": caller,
         "cmd": cmd,
-        "query": out["query"],
-        "filters": out["filters_applied"],
+        "query": query,
+        "filters": filters,
         "ids": ids,
     });
     if let Ok(mut f) = std::fs::OpenOptions::new()
@@ -411,7 +430,7 @@ fn items(env: &Env, words: &[&str], kind: &str) -> Result<()> {
 
 /// `--due-by`: YYYY-MM-DD, today, tomorrow, or a number of days ahead
 /// ("7d"), as the day it means.
-fn due_day(s: &str) -> Result<String> {
+pub(crate) fn due_day(s: &str) -> Result<String> {
     let today = chrono::Local::now().date_naive();
     let day = match s {
         "today" => today,

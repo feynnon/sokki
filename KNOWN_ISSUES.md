@@ -465,6 +465,16 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | IX26 | Short recordings (1–2 min scraps, mic tests) get summaries with invented decisions and tasks, and they show up in search and answers | ask eval 30.11.: 4 of 4 scraps on one day had made-up points | no summary under a minimum of speech; mark tests as such |
 | IX27 | One name in many spellings across meetings (a product name in 6, a competitor in 7), so searching for it misses meetings | ask eval 30.11. | the Wörterbuch's words as hints for transcription; search the known spellings together |
 
+## MCP server (2026-12-05, `sokki mcp`, `docs/research/mcp-server-2026-12.md`)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| MC1 | Not tried with the Claude Desktop app or Cursor: neither is on the build Mac | the files are written as their docs say and each entry starts the server in a test; Claude Code, Codex and the official Python SDK were tried for real | connect once on a Mac that has them |
+| MC2 | Claude Desktop reads its settings at start and has rewritten them in reported cases, dropping `mcpServers` ([claude-code#32345](https://github.com/anthropics/claude-code/issues/32345), [#37286](https://github.com/anthropics/claude-code/issues/37286); mostly Windows) | connected while Claude is open: `sokki mcp status` may later say not connected | quit Claude before connecting if it happens once; the setup screen shows the state as it is in the file |
+| MC3 | Not tried with macOS refusing the program that started `sokki mcp` the notes folder (tested with file permissions only) | macOS may ask "… would like to access files in your Documents folder" in the AI program's name; refused, answers come from the index as the app last wrote it | try with a fresh program; if the question confuses, let the server read only the index |
+| MC4 | The app has no screen for it yet: only `sokki mcp connect` | – | four designs, Robin picks |
+| MC5 | One run with a real model and a planted instruction is no proof against prompt injection; the server can't change anything, but the client may have tools that can | Claude Sonnet 5.5 flagged the planted sentence and ignored it (1 run) | keep the server read only; say it in the setup screen |
+
 ## Hooks (2026-11-26, HOOKS.md)
 
 | # | Problem | Example | Fix idea |

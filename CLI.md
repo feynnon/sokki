@@ -37,6 +37,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |
 | `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `tag`, `untag`, `index` | Search what Sokki recorded and manage people tags (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |
+| `sokki mcp [status\|connect\|disconnect]` | Claude Desktop, Claude Code, Codex and Cursor read Sokki over MCP (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
 | `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
@@ -281,6 +282,53 @@ prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next profile
 uses the new prompt; `sokki coach profile --again` writes one now. Setting
 Sokki's own text unchanged counts as Sokki's. macOS only.
 
+### AI programs: `sokki mcp`
+
+Claude Desktop, Claude Code, Codex and Cursor read your meetings, decisions,
+tasks and dictations through Sokki's local MCP server.
+
+```bash
+sokki mcp connect all                 # every one of the four that is on this computer
+sokki mcp connect claude-code codex   # or name them: claude-desktop, claude-code, codex, cursor
+sokki mcp status [--json]             # connected or not, and each program's settings file
+sokki mcp disconnect codex            # or all
+```
+
+- The program starts `sokki mcp` itself and talks to it over stdin and stdout:
+  no port, no network, nothing runs while no program uses it, and it works
+  while Sokki is closed. macOS and Linux.
+- It only reads. What a program reads (transcripts, notes, dictations, names,
+  addresses) goes to its AI provider with the conversation. Sokki itself sends
+  nothing. Private meetings and the sample stay out, as in `sokki search`.
+- `connect` writes the program's own settings (restart Claude Desktop and
+  Cursor afterwards; new Claude Code and Codex sessions have it). It keeps
+  everything else in the file, and leaves a file it can't read, or another
+  server called `sokki`, alone.
+
+| Program | Settings file |
+|---|---|
+| Claude Desktop | `claude_desktop_config.json` in `~/Library/Application Support/Claude/` (Linux `~/.config/Claude/`) |
+| Claude Code | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json` |
+| Codex (CLI, IDE extension, ChatGPT desktop) | `~/.codex/config.toml`, or `$CODEX_HOME` |
+| Cursor | `~/.cursor/mcp.json` |
+
+| Tool | Arguments |
+|---|---|
+| `search` | `query`; `person`, `tag`, `since`, `until`, `kind`, `app`, `limit`, `cursor`, `max_tokens` |
+| `get` | `id` (a meeting or any cite); `window`, `cursor`, `max_tokens` |
+| `list_meetings` | `person`, `tag`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
+| `list_tasks` | `owner`, `status`, `due_by`, `person`, `tag`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
+| `list_decisions` | `query`, `person`, `tag`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
+| `list_dictations` | `query`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
+| `list_people` | `tag`, `limit`, `cursor`, `max_tokens` |
+
+Every answer from a meeting or dictation quotes the passage with its cite
+(`m:<id>@mm:ss`, `n:<id>`, `d:<id>`). A hit in a summary, task or decision
+comes back as the transcript turn behind it. Answers are about 4,000 tokens
+(`max_tokens` up to 12,000) and page with `next_cursor`. Each call is a line in
+`agent-access.log`. Research and tests:
+[docs/research/mcp-server-2026-12.md](docs/research/mcp-server-2026-12.md).
+
 ### Settings: `sokki config`
 
 Every setting in [CONFIG.md](CONFIG.md) is a `KEY`: its dotted name, as in
@@ -314,6 +362,7 @@ sokki config notes_space_dir "~/Notizen"           # the notes space's folder (N
 | `SOKKI_SOCKET` | `<data folder>/sokki.sock` (Linux: `$XDG_RUNTIME_DIR/sokki/sokki.sock`) | the local API |
 | `SOKKI_INDEX` | `index.sqlite` in the data folder | the search index |
 | `SOKKI_HOOK` | `cli` | who added an item or a section |
+| `SOKKI_MCP_HOME` | none: your home folder | `mcp status/connect/disconnect`: look for the programs and their settings only under this folder (tests) |
 | `SOKKI_BY` | `Claude` in a Claude Code session, else `Terminal` | who changed the coach's prompt (`coach prompt --set`) |
 | `SOKKI_MODEL` | none: the built-in model, or `meetings.llm_model` when `meetings.llm_provider` is `local` | `ask`: this Ollama model instead |
 | `SOKKI_APP_BIN` | the installed app's binary | `transcribe` |
@@ -328,8 +377,8 @@ mkdir -p ~/.claude/skills/sokki
 curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/docs/skills/sokki/SKILL.md -o ~/.claude/skills/sokki/SKILL.md
 ```
 
-Sokki has no MCP server. An agent uses the `sokki` command, the skill, or
-`index.sqlite` directly. A summary for agents that don't know Sokki:
+Programs without a shell use [`sokki mcp`](#ai-programs-sokki-mcp). A summary
+for agents that don't know Sokki:
 [sokki.org/llms.txt](https://sokki.org/llms.txt).
 
 Made-up data to try it without real meetings:

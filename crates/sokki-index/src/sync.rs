@@ -852,9 +852,17 @@ fn fingerprints(ix: &Index) -> Result<HashMap<String, String>> {
     Ok(rows)
 }
 
+/// The meeting's note, if there is one. A note this program may not look at
+/// (macOS keeps a program it never let into the notes folder out, such as an
+/// AI client that started `sokki mcp`) is there, not gone: reading it fails
+/// and the meeting keeps its rows.
 fn note_path_of(r: &Record) -> Option<PathBuf> {
     let p = PathBuf::from(r.note_path.as_deref()?);
-    p.is_file().then_some(p)
+    match std::fs::metadata(&p) {
+        Ok(m) => m.is_file().then_some(p),
+        Err(e) if e.kind() == std::io::ErrorKind::PermissionDenied => Some(p),
+        Err(_) => None,
+    }
 }
 
 /// The meetings the index should hold.
@@ -913,15 +921,22 @@ pub fn sync(ix: &Index, p: &Paths) -> Result<SyncReport> {
             if rec.is_some_and(|r| r.sample || r.private) || own_notes_private(&path) {
                 continue;
             }
-            // A meeting note marked private hides its own notes too.
-            if rec
-                .and_then(note_path_of)
-                .and_then(|n| std::fs::read_to_string(n).ok())
-                .is_some_and(|md| parse::note(&md).front.private)
-            {
-                continue;
-            }
             let id = format!("n:{mid}");
+            // A meeting note marked private hides its own notes too.
+            if let Some(note) = rec.and_then(note_path_of) {
+                match std::fs::read_to_string(note) {
+                    Ok(md) if parse::note(&md).front.private => continue,
+                    // Can't be read, so nobody knows: leave them as they are.
+                    Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
+                        if known.remove(&id).is_some() {
+                            seen.insert(id);
+                            report.unchanged += 1;
+                        }
+                        continue;
+                    }
+                    _ => {}
+                }
+            }
             seen.insert(id.clone());
             let fp = hash(&[&crate::db::SCHEMA.to_string(), &stamp(&path)]);
             let before = known.remove(&id);

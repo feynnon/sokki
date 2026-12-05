@@ -7,6 +7,7 @@
 mod args;
 mod client;
 mod hooks;
+mod mcp;
 mod memory;
 mod paths;
 // Plain files (meeting.json), also read by `sokki hooks` on the Mac.
@@ -96,7 +97,7 @@ const MEMORY: [&str; 13] = [
 ];
 
 fn print_help() {
-    print!("{HELP}{PLATFORM_HELP}\n{}", memory::HELP);
+    print!("{HELP}{PLATFORM_HELP}\n{}\n{}", memory::HELP, mcp::HELP);
 }
 
 #[cfg(target_os = "macos")]
@@ -147,6 +148,9 @@ fn flag(words: &[&str], f: &str) -> bool {
 }
 
 fn run(words: &[&str]) -> Result<()> {
+    if words.first() == Some(&"mcp") && !flag(words, "--help") && !flag(words, "-h") {
+        return mcp::run(&memory_env, &words[1..]);
+    }
     if let Some(cmd) = words.first() {
         if MEMORY.contains(cmd) && !flag(words, "--help") && !flag(words, "-h") {
             return memory::run(&memory_env()?, words);

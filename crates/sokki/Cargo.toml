@@ -17,8 +17,11 @@ log = "0.4"
 env_logger = { version = "0.11", default-features = false, features = ["humantime"] }
 serde = { version = "1", features = ["derive"] }
 # preserve_order: `sokki config` rewrites the Mac's settings file in its
-# own key order.
-serde_json = { version = "1", features = ["preserve_order"] }
+# own key order. float_roundtrip: `sokki mcp connect` rewrites other
+# programs' settings; their numbers stay as they were.
+serde_json = { version = "1", features = ["preserve_order", "float_roundtrip"] }
+# Codex's config.toml, edited with its comments kept (`sokki mcp connect`).
+toml_edit = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 libc = "0.2"
 ureq = { version = "3", default-features = false, features = ["rustls"] }

@@ -24,6 +24,7 @@
 //! SQL ([`sql`], the views in [`db`]); whatever a cloud agent reads leaves
 //! the computer.
 
+pub mod cited;
 pub mod coach;
 pub mod db;
 pub mod due;

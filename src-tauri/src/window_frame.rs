@@ -13,10 +13,16 @@
 //! 1176 × 735; 16" → 1382 × 868; a 27" display → 1600 × 1000. Larger than
 //! that, a meeting's text lines get too long to read. See
 //! `docs/research/main-window-size-2026-11.md`.
+//!
+//! An update (the app's own, or a release install) quits Sokki and starts the
+//! new version. That start is not the person opening Sokki, so the window
+//! comes back only as it was ([`Comeback`]): until 2026-12-05 it opened after
+//! every update, also for someone who had it closed.
 
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::OnceLock;
 use std::time::Duration;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, WebviewWindow};
 
@@ -166,6 +172,118 @@ pub fn restore(app: &AppHandle, window: &WebviewWindow, min: (f64, f64)) {
     }
 }
 
+const AT_QUIT_FILE: &str = "window-at-quit.json";
+/// A new version starting this soon after the old one quit is an update
+/// restarting Sokki (the install itself takes seconds).
+const RESTART_WITHIN_S: u64 = 120;
+
+/// What the main window was like when Sokki last quit.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct AtQuit {
+    pub version: String,
+    /// Unix seconds.
+    pub at: u64,
+    /// The window was on screen (not closed, hidden or minimized).
+    pub open: bool,
+    /// Sokki was the app in front.
+    pub front: bool,
+}
+
+/// How the main window comes up at this start.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Comeback {
+    /// A normal start: the settings decide.
+    Normal,
+    /// Back after an update, and the window was closed: it stays closed.
+    Closed,
+    /// Back after an update, and the window was open behind other apps: it
+    /// comes back behind them.
+    Behind,
+    /// Back after an update, and Sokki was in front: in front again.
+    Front,
+}
+
+pub fn comeback_after(saved: Option<&AtQuit>, version: &str, now: u64) -> Comeback {
+    match saved {
+        Some(q) if q.version != version && now.saturating_sub(q.at) <= RESTART_WITHIN_S => {
+            match (q.open, q.front) {
+                (false, _) => Comeback::Closed,
+                (true, false) => Comeback::Behind,
+                (true, true) => Comeback::Front,
+            }
+        }
+        _ => Comeback::Normal,
+    }
+}
+
+fn unix_s() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0)
+}
+
+/// Whether Sokki is the app in front. Main thread.
+fn in_front() -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        objc2::MainThreadMarker::new()
+            .is_some_and(|mtm| objc2_app_kit::NSApplication::sharedApplication(mtm).isActive())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        false
+    }
+}
+
+/// Notes the window's state for the next start. Call at quit, on the main
+/// thread.
+pub fn note_at_quit(app: &AppHandle) {
+    let Ok(p) = crate::portable::resolve_app_data(app, AT_QUIT_FILE) else {
+        return;
+    };
+    let open = app
+        .get_webview_window("main")
+        .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
+    let state = AtQuit {
+        version: app.package_info().version.to_string(),
+        at: unix_s(),
+        open,
+        front: open && in_front(),
+    };
+    log::info!(
+        "Main window at quit: open {}, in front {}",
+        state.open,
+        state.front
+    );
+    if let Err(e) = serde_json::to_string(&state)
+        .map_err(std::io::Error::from)
+        .and_then(|json| std::fs::write(p, json))
+    {
+        log::warn!("Main window: could not note its state at quit: {e}");
+    }
+}
+
+/// How this start brings the window up. Reads the note from the last quit
+/// once and removes it, so it counts for one start only.
+pub fn comeback(app: &AppHandle) -> Comeback {
+    static THIS_START: OnceLock<Comeback> = OnceLock::new();
+    *THIS_START.get_or_init(|| {
+        let Ok(p) = crate::portable::resolve_app_data(app, AT_QUIT_FILE) else {
+            return Comeback::Normal;
+        };
+        let saved: Option<AtQuit> = std::fs::read_to_string(&p)
+            .ok()
+            .and_then(|text| serde_json::from_str(&text).ok());
+        let _ = std::fs::remove_file(&p);
+        comeback_after(
+            saved.as_ref(),
+            &app.package_info().version.to_string(),
+            unix_s(),
+        )
+    })
+}
+
 static GENERATION: AtomicU64 = AtomicU64::new(0);
 
 /// Call on every move or resize of the main window: saves its frame once it
@@ -245,6 +363,40 @@ mod tests {
             width,
             height,
         }
+    }
+
+    fn quit(open: bool, front: bool) -> AtQuit {
+        AtQuit {
+            version: "0.2.1".into(),
+            at: 1_000,
+            open,
+            front,
+        }
+    }
+
+    #[test]
+    fn after_an_update_the_window_comes_back_as_it_was() {
+        let back = |q: AtQuit| comeback_after(Some(&q), "0.2.2", 1_008);
+        assert_eq!(back(quit(false, false)), Comeback::Closed);
+        assert_eq!(back(quit(true, false)), Comeback::Behind);
+        assert_eq!(back(quit(true, true)), Comeback::Front);
+    }
+
+    #[test]
+    fn a_person_opening_sokki_gets_a_normal_start() {
+        let closed = quit(false, false);
+        // The same version: quit and opened again, not an update.
+        assert_eq!(
+            comeback_after(Some(&closed), "0.2.1", 1_008),
+            Comeback::Normal
+        );
+        // Long after the quit.
+        assert_eq!(
+            comeback_after(Some(&closed), "0.2.2", 5_000),
+            Comeback::Normal
+        );
+        // No note (first start, or Sokki didn't quit properly).
+        assert_eq!(comeback_after(None, "0.2.2", 1_008), Comeback::Normal);
     }
 
     #[test]

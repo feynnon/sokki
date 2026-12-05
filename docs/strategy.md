@@ -37,7 +37,7 @@ leaves it.
 |---|---|---|
 | 1 | Launch brings people who stay. Feature pause 4–10 Dec: start new work only for first-impression bugs (setup, first dictation, first meeting, R16 meeting summaries), crashes, checkout, launch feedback; finished, tested work still ships | ≥ 300 `first_start`, ≥ 30 % still active in week 2 (`app_daily`), no open crash pattern, ≥ 150 stars |
 | 2 | People can pay. Paddle live before launch | checkout live before 8 Dec 09:00; ≥ 10 supporter sales; refunds < 5 % |
-| 3 | Psychotherapists: pre-sell, then build. Page live from 14 Dec, Mannheim mail, Capterra, a therapist advisor. First build only after pre-sales: a "practice mode" switch (notes mail off, auto-start off) | 10 conversations, 5 setup pre-sales or commitments (€490), 1 advisor. No 5 by end of January → pick another segment |
+| 3 | Psychotherapists: pre-sell, then build. Page live from 14 Dec, Mannheim mail, Capterra, a therapist advisor. First build only after pre-sales: a "practice mode" switch (notes mail off, auto-start off, no upload of recordings: "Share all my recordings" locked off) | 10 conversations, 5 setup pre-sales or commitments (€490), 1 advisor. No 5 by end of January → pick another segment |
 
 ## Parked until at least 4 Jan 2027
 
@@ -77,6 +77,9 @@ allowed when it shows real money.
 - 3 Dec 2026, Robin: psychotherapy yes: page from 14 Dec, build for
   practices only after 5 setup pre-sales; "practice mode" (notes mail off)
   before any practice marketing.
+- 5 Dec 2026, Robin: the terms get a liability clause under German law
+  (§ 309 No. 7 BGB) in place of "as is, without warranty"; practice mode
+  locks "Share all my recordings" off.
 - 3 Dec 2026: better meeting summaries are the top quality lever. Plan:
   measure Codex (included in every ChatGPT plan, also free) and a larger
   on-device model for Macs with lots of memory against the R16 set; let

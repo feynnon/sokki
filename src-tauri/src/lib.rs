@@ -18,6 +18,7 @@ mod config_watch;
 mod dictation_cleanup;
 mod dictionary;
 pub mod engine_supervisor;
+mod floating;
 mod helpers;
 mod hooks;
 mod hover_timer;
@@ -153,16 +154,7 @@ pub(crate) fn show_main_window(app: &AppHandle) {
         // while Robin works (scripts/night/*, Robin 2026-11-30).
         if test_mic::window() {
             if let Some(w) = app.get_webview_window("main") {
-                // macOS keeps 40 px of a window on screen: the window is
-                // also fully transparent and lets clicks through.
-                let _ = w.set_position(tauri::PhysicalPosition::new(-30_000, -30_000));
-                let _ = w.set_ignore_cursor_events(true);
-                #[cfg(target_os = "macos")]
-                if let Ok(ptr) = w.ns_window() {
-                    // SAFETY: the live NSWindow behind `w`; show_main_window
-                    // runs on the main thread.
-                    unsafe { &*(ptr as *const objc2_app_kit::NSWindow) }.setAlphaValue(0.0);
-                }
+                floating::park_off_screen(&w);
                 let _ = w.show();
                 log::info!("Test mode: the main window is off-screen, for Accessibility tests");
             }
@@ -197,6 +189,23 @@ pub(crate) fn show_main_window(app: &AppHandle) {
     );
 }
 
+/// The main window on screen, behind other apps and without bringing Sokki
+/// forward: how it comes back after an update when it was open but not in
+/// front (`window_frame::Comeback`). Main thread.
+fn show_main_window_behind(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    if !test_mic::active() {
+        if let Some(w) = app.get_webview_window("main") {
+            if let Ok(ptr) = w.ns_window() {
+                // SAFETY: the live NSWindow behind `w`, on the main thread.
+                unsafe { &*(ptr as *const objc2_app_kit::NSWindow) }.orderBack(None);
+                return;
+            }
+        }
+    }
+    show_main_window(app);
+}
+
 /// Choose the macOS activation policy the process *launches* with.
 ///
 /// Must run between `build()` and `run()`: that is the only point where
@@ -211,8 +220,9 @@ pub(crate) fn show_main_window(app: &AppHandle) {
 /// the supported direction.
 ///
 /// Mirrors the show-window decision in `setup`: the app launches without a
-/// Dock icon only when it will start hidden (setting or `--start-hidden`) AND a
-/// tray icon is available (setting and not `--no-tray`). With no tray the Dock
+/// Dock icon only when it will start hidden (setting, `--start-hidden`, or back
+/// after an update with the window closed) AND a tray icon is available
+/// (setting and not `--no-tray`). With no tray the Dock
 /// icon stays as the only way back into the app (#903). Headless one-shot
 /// runs are left alone.
 #[cfg(target_os = "macos")]
@@ -232,7 +242,8 @@ fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
         return;
     }
-    if should_hide && tray_available {
+    let closed_before = window_frame::comeback(app.handle()) == window_frame::Comeback::Closed;
+    if (should_hide || closed_before) && tray_available {
         log::info!("Starting hidden with tray available: launching as Accessory (no Dock icon)");
         app.set_activation_policy(tauri::ActivationPolicy::Accessory);
     }
@@ -1560,8 +1571,27 @@ pub fn run(cli_args: CliArgs) {
             // anyway. Without a tray icon, the dock is the only way back in.
             // Keep in sync with `apply_startup_activation_policy` (macOS).
             let tray_available = settings.show_tray_icon && !cli_args.no_tray;
-            if should_force_show || !should_hide || !tray_available {
-                show_main_window(&app_handle);
+            // Back after an update, the window comes back only as it was;
+            // without a tray a closed one leaves the Dock icon to open it.
+            use window_frame::Comeback;
+            match window_frame::comeback(&app_handle) {
+                _ if should_force_show => show_main_window(&app_handle),
+                Comeback::Normal => {
+                    if !should_hide || !tray_available {
+                        show_main_window(&app_handle);
+                    }
+                }
+                Comeback::Closed => {
+                    log::info!("Back after an update: the main window was closed and stays closed")
+                }
+                Comeback::Behind => {
+                    log::info!("Back after an update: the main window comes back behind other apps");
+                    show_main_window_behind(&app_handle);
+                }
+                Comeback::Front => {
+                    log::info!("Back after an update: Sokki was in front and comes back there");
+                    show_main_window(&app_handle);
+                }
             }
 
             Ok(())
@@ -1636,6 +1666,7 @@ pub fn run(cli_args: CliArgs) {
         tauri::RunEvent::ExitRequested { code, .. } => quit::note_requested(*code),
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Exit => {
+            window_frame::note_at_quit(app);
             meeting::finalize_on_exit(app);
             local_api::stop(app);
             hooks::flush();

@@ -78,12 +78,18 @@ fn statuses(homes: &Homes) -> Result<(String, Vec<clients::Status>)> {
 
 fn state_words(s: &clients::Status) -> &'static str {
     match s.state {
+        State::Off if !s.installed => "not on this computer",
+        state => file_words(state),
+    }
+}
+
+fn file_words(state: State) -> &'static str {
+    match state {
         State::Connected => "connected",
         State::Outdated => "needs connecting again",
         State::Taken => "another server is called sokki there",
         State::Unreadable => "settings can't be read",
-        State::Off if s.installed => "not connected",
-        State::Off => "not on this computer",
+        State::Off => "not connected",
     }
 }
 
@@ -94,7 +100,15 @@ fn report(homes: &Homes, json: bool) -> Result<()> {
         return Ok(());
     }
     for s in &list {
-        println!("{:<15} {:<38} {}", s.id, state_words(s), s.config);
+        // Several accounts: each file with its own state.
+        if s.files.len() > 1 {
+            println!("{:<15} {}", s.id, state_words(s));
+            for f in &s.files {
+                println!("{:<15} {:<38} {}", "", file_words(f.state), f.config);
+            }
+        } else {
+            println!("{:<15} {:<38} {}", s.id, state_words(s), s.config);
+        }
         if let Some(p) = &s.problem {
             println!("{:<15} {p}", "");
         }
@@ -143,7 +157,7 @@ fn set(homes: &Homes, on: bool, who: &[&str], json: bool) -> Result<()> {
                             println!("{}: connected. {}\n  {}", c.name(), c.then(), leaves(c))
                         }
                         (true, false) => println!("{}: already connected.", c.name()),
-                        (false, true) => println!("{}: disconnected. {}", c.name(), c.then()),
+                        (false, true) => println!("{}: disconnected. {}", c.name(), c.then_off()),
                         (false, false) => println!("{}: wasn't connected.", c.name()),
                     }
                 }

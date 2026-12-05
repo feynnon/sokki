@@ -595,7 +595,9 @@ fn show_overlay_state(app_handle: &AppHandle, state: &str) {
     let settings = settings::get_settings(app_handle);
     // Test mode shows nothing on Robin's screen; its live text goes to the log.
     if settings.overlay_style == OverlayStyle::None
-        || (crate::test_mic::active() && !crate::test_mic::show_windows())
+        || (crate::test_mic::active()
+            && !crate::test_mic::show_windows()
+            && !crate::test_mic::pill_off_screen())
     {
         return;
     }
@@ -672,9 +674,19 @@ fn show_overlay_state_on_main(app_handle: &AppHandle, state: &str) {
             };
             let pos_calc_elapsed = pos_started.elapsed() - set_pos_elapsed;
 
+            #[cfg(target_os = "macos")]
+            if crate::test_mic::pill_off_screen() {
+                crate::floating::park_off_screen(&overlay_window);
+            }
             let show_started = std::time::Instant::now();
             let _ = overlay_window.show();
             let show_elapsed = show_started.elapsed();
+            // `tauri-nspanel` sets the non-activating style afterwards, which
+            // alone doesn't keep a click on the pill's X from bringing Sokki
+            // forward. Done at every show: set at launch, while the pill is
+            // hidden, the window server's tag didn't always arrive.
+            #[cfg(target_os = "macos")]
+            crate::floating::keep_focus(&overlay_window);
 
             // On Windows, aggressively re-assert "topmost" in the native Z-order after showing
             #[cfg(target_os = "windows")]

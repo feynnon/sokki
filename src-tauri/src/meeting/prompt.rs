@@ -317,11 +317,13 @@ pub(super) fn meeting_key(app: &AppHandle) -> String {
 
 /// Builds the clear window; the page draws its own row or card. True once
 /// the window is up. Called off the main thread (it waits for it). In test
-/// mode the window is built hidden.
+/// mode the window is built hidden, or off every screen with
+/// `SOKKI_TEST_WINDOW`.
 fn show(app: &AppHandle, url: String, width: f64, height: f64) -> bool {
     let handle = app.clone();
     let (tx, rx) = std::sync::mpsc::channel::<bool>();
-    let visible = !crate::test_mic::active() || crate::test_mic::show_windows();
+    let off_screen = crate::test_mic::window() && !crate::test_mic::show_windows();
+    let visible = !crate::test_mic::active() || crate::test_mic::show_windows() || off_screen;
     // A window left from the last question goes first; a new one with the
     // same label can't be built until it is gone.
     destroy(app);
@@ -347,7 +349,13 @@ fn show(app: &AppHandle, url: String, width: f64, height: f64) -> bool {
             .visible(visible)
             .build();
         match built {
-            Ok(_) => {
+            Ok(w) => {
+                // "Not now" and the other answers leave the person where
+                // they were.
+                crate::floating::keep_focus(&w);
+                if off_screen {
+                    crate::floating::park_off_screen(&w);
+                }
                 log::info!("Meeting prompt shown");
                 let _ = tx.send(true);
             }
@@ -364,7 +372,7 @@ fn hide(app: &AppHandle) {
     destroy(app);
 }
 
-/// Removes the window for good. Not `close()`: the app's close handler
+/// Removes the window for good (`crate::floating::destroy`). Not `close()`: the app's close handler
 /// (`lib.rs`, meant for the main window) turns every close into a hide, so
 /// the hidden window stayed, and every later question failed with "a webview
 /// with label `meeting_prompt` already exists". Only the first call after a
@@ -373,7 +381,7 @@ fn destroy(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(w) = handle.get_webview_window(LABEL) {
-            let _ = w.destroy();
+            crate::floating::destroy(&w);
         }
     });
 }

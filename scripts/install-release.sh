@@ -47,5 +47,6 @@ if pgrep -f "/Applications/Sokki.app/Contents/MacOS/" >/dev/null; then
 fi
 rm -rf /Applications/Sokki.app
 ditto "$WORK/app/Sokki.app" /Applications/Sokki.app
-open -a Sokki
+# In the background: Sokki brings its window back only as it was.
+open -g -a Sokki
 echo "Installed Sokki $VERSION."

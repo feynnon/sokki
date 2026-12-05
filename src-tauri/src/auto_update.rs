@@ -147,8 +147,8 @@ async fn daily_update(app: &AppHandle) {
             Ok(false) => return mark_today(app),
             Ok(true) if busy(app).is_none() => {
                 mark_today(app);
-                let hidden = !window_open(app);
-                if let Err(e) = install_and_restart(app, hidden) {
+                // Nobody asked: Sokki comes back without taking focus.
+                if let Err(e) = install_and_restart(app, false) {
                     log::warn!("Update: {e:#}");
                 }
                 return;
@@ -182,10 +182,13 @@ pub fn update_now(app: AppHandle) -> Result<(), String> {
     if let Some(what) = busy(&app) {
         return Err(format!("not now: {what}"));
     }
-    install_and_restart(&app, false).map_err(|e| format!("{e:#}"))
+    install_and_restart(&app, true).map_err(|e| format!("{e:#}"))
 }
 
-fn install_and_restart(app: &AppHandle, hidden: bool) -> anyhow::Result<()> {
+/// `asked`: the person pressed "Update now" in Sokki's window, so the new
+/// version may come to the front. Either way the window comes back as it was
+/// (`window_frame::Comeback`).
+fn install_and_restart(app: &AppHandle, asked: bool) -> anyhow::Result<()> {
     let Some(r) = lock_ready().take() else {
         anyhow::bail!("no update downloaded");
     };
@@ -196,11 +199,7 @@ fn install_and_restart(app: &AppHandle, hidden: bool) -> anyhow::Result<()> {
     log::info!("Update: installed {}; restarting", r.update.version);
     // `open` once this process is gone, so the single-instance check lets the
     // new one start.
-    let script = format!(
-        "while kill -0 {} 2>/dev/null; do sleep 0.2; done; open -a \"$0\"{}",
-        std::process::id(),
-        if hidden { " --args --start-hidden" } else { "" }
-    );
+    let script = restart_script(std::process::id(), asked);
     std::process::Command::new("/bin/sh")
         .args(["-c", &script])
         .arg(&bundle)
@@ -208,6 +207,13 @@ fn install_and_restart(app: &AppHandle, hidden: bool) -> anyhow::Result<()> {
         .context("restart")?;
     app.exit(0);
     Ok(())
+}
+
+/// Waits for process `pid` to be gone, then starts the bundle in `$0`; with
+/// `-g` (in the background) unless the person asked for the update.
+fn restart_script(pid: u32, asked: bool) -> String {
+    let background = if asked { "" } else { "-g " };
+    format!("while kill -0 {pid} 2>/dev/null; do sleep 0.2; done; open {background}-a \"$0\"")
 }
 
 fn lock_ready() -> std::sync::MutexGuard<'static, Option<Ready>> {
@@ -229,12 +235,6 @@ fn busy(app: &AppHandle) -> Option<&'static str> {
         )
     });
     processing.then_some("a meeting is being processed")
-}
-
-fn window_open(app: &AppHandle) -> bool {
-    app.get_webview_window("main")
-        .and_then(|w| w.is_visible().ok())
-        .unwrap_or(false)
 }
 
 fn day_file(app: &AppHandle) -> Option<PathBuf> {
@@ -313,4 +313,15 @@ fn screen_locked() -> bool {
 #[cfg(not(target_os = "macos"))]
 fn screen_locked() -> bool {
     false
+}
+
+#[cfg(test)]
+mod tests {
+    use super::restart_script;
+
+    #[test]
+    fn an_update_nobody_asked_for_restarts_in_the_background() {
+        assert!(restart_script(7, false).ends_with("done; open -g -a \"$0\""));
+        assert!(restart_script(7, true).ends_with("done; open -a \"$0\""));
+    }
 }

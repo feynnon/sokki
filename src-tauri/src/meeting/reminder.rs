@@ -560,9 +560,11 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
     // Test mode builds it hidden; with SOKKI_TEST_WINDOW it shows, but far
     // off every screen, fully transparent and letting clicks through, so
     // its page runs as on screen while nothing shows (as the main window,
-    // `show_main_window`).
-    let off_screen = crate::test_mic::window();
-    let visible = !crate::test_mic::active() || off_screen;
+    // `show_main_window`). SOKKI_TEST_SHOW_WINDOWS shows it, for the night
+    // run's real mouse.
+    let show_windows = crate::test_mic::show_windows();
+    let off_screen = crate::test_mic::window() && !show_windows;
+    let visible = !crate::test_mic::active() || off_screen || show_windows;
     destroy(app);
     let gone_by = Instant::now() + Duration::from_secs(2);
     while app.get_webview_window(LABEL).is_some() && Instant::now() < gone_by {
@@ -589,16 +591,14 @@ fn show(app: &AppHandle, rows: &[Reminder]) -> bool {
             .build();
         match &built {
             Err(e) => log::warn!("Meeting reminder could not be shown: {e}"),
-            Ok(w) if off_screen => {
-                let _ = w.set_position(tauri::PhysicalPosition::new(-30_000, -30_000));
-                let _ = w.set_ignore_cursor_events(true);
-                #[cfg(target_os = "macos")]
-                if let Ok(ptr) = w.ns_window() {
-                    // SAFETY: the live NSWindow behind `w`, on the main thread.
-                    unsafe { &*(ptr as *const objc2_app_kit::NSWindow) }.setAlphaValue(0.0);
+            Ok(w) => {
+                // The X (and every button but the gear) leaves the person
+                // where they were.
+                crate::floating::keep_focus(w);
+                if off_screen {
+                    crate::floating::park_off_screen(w);
                 }
             }
-            Ok(_) => {}
         }
         let _ = tx.send(built.is_ok());
     });
@@ -618,7 +618,7 @@ fn destroy(app: &AppHandle) {
     let handle = app.clone();
     let _ = app.run_on_main_thread(move || {
         if let Some(w) = handle.get_webview_window(LABEL) {
-            let _ = w.destroy();
+            crate::floating::destroy(&w);
         }
     });
 }

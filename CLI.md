@@ -300,15 +300,20 @@ sokki mcp disconnect codex            # or all
 - It only reads. What a program reads (transcripts, notes, dictations, names,
   addresses) goes to its AI provider with the conversation. Sokki itself sends
   nothing. Private meetings and the sample stay out, as in `sokki search`.
-- `connect` writes the program's own settings (restart Claude Desktop and
-  Cursor afterwards; new Claude Code and Codex sessions have it). It keeps
-  everything else in the file, and leaves a file it can't read, or another
-  server called `sokki`, alone.
+- `connect` writes the program's own settings. It keeps everything else in the
+  file, and leaves a file it can't read, or another server called `sokki`,
+  alone.
+- When a program has it: Claude Desktop and Cursor after a restart. Claude
+  Code and Codex in every new session, and in a resumed one. A running session
+  doesn't, and keeps it after `disconnect` until it ends. (A Claude Code
+  session driven over the SDK takes it after an `mcp_reconnect` request, a
+  Codex app server after `config/mcpServer/reload`; the terminal's `/mcp`
+  doesn't find a server added since the session started.)
 
 | Program | Settings file |
 |---|---|
 | Claude Desktop | `claude_desktop_config.json` in `~/Library/Application Support/Claude/` (Linux `~/.config/Claude/`) |
-| Claude Code | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json` |
+| Claude Code | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json`; and `.claude.json` in `~/.claude` and every `~/.claude-*` where there is one (further accounts) |
 | Codex (CLI, IDE extension, ChatGPT desktop) | `~/.codex/config.toml`, or `$CODEX_HOME` |
 | Cursor | `~/.cursor/mcp.json` |
 

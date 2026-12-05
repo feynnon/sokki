@@ -82,6 +82,15 @@ pub fn show_windows() -> bool {
     active() && std::env::var_os("SOKKI_TEST_SHOW_WINDOWS").is_some_and(|v| !v.is_empty())
 }
 
+/// The dictation pill is shown during the test dictation, off every screen
+/// and fully transparent, so its window can be read in the background
+/// (`scripts/test-popup-focus.sh dictation`; `SOKKI_TEST_PILL=1`).
+pub fn pill_off_screen() -> bool {
+    active()
+        && !show_windows()
+        && std::env::var_os("SOKKI_TEST_PILL").is_some_and(|v| !v.is_empty())
+}
+
 /// A fresh install's setup is tested (`scripts/test-first-run.sh`,
 /// `SOKKI_TEST_FIRST_RUN=1`): the window shows setup off-screen, macOS's
 /// permissions are simulated (asking grants at once, no system window,

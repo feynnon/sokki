@@ -50,8 +50,10 @@ macOS banner, which people can silence per app (Apple HIG Notifications:
   and must not cover the top right, where questions come.
 - **Window:** no frame, transparent, always on top, on every Space, not in
   the Dock or ⌘-Tab, `focused(false)`, `accept_first_mouse(true)`: a click
-  works at once even though Sokki isn't the active app. Never steals focus;
-  the person keeps typing in Zoom or Mail. Source: `prompt.rs` `show()`.
+  works at once even though Sokki isn't the active app. A non-activating
+  panel (`floating::keep_focus`): neither showing nor clicking it steals
+  focus; the person keeps typing in Zoom or Mail. Source: `prompt.rs`
+  `show()`.
 - **Several at once** stack downwards with 8 px between rows
   (`reminder.rs`, `ROW_GAP`).
 - **Test mode** builds the window hidden (`SOKKI_TEST_MIC`); no test puts a
@@ -131,7 +133,11 @@ pill back at once. The window's footer still says it for 20 s.
 ## Staying out of the way (decided)
 
 - Never takes focus, never comes in front of the window the person types in
-  (`focused(false)`).
+  (`focused(false)`), **also not on a click**: closing or answering a row
+  leaves the person where they were (Robin 05.12.2026: "ich will dann
+  einfach weitermachen"). Every floating window goes through
+  `floating::keep_focus`; only the gear and a click on the recording pill's
+  body open Sokki.
 - No sound, no bounce in the Dock.
 - One surface per event; a newer one replaces the older of the same kind
   (`prompt.rs` bumps `round`, so a late click can't answer the next

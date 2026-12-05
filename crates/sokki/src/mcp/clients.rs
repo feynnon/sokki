@@ -14,7 +14,11 @@
 //! - Claude Desktop: `claude_desktop_config.json`, key `mcpServers`
 //!   (modelcontextprotocol.io/docs/develop/connect-local-servers)
 //! - Claude Code, all projects: `~/.claude.json`, or `.claude.json` in
-//!   `CLAUDE_CONFIG_DIR` (code.claude.com/docs/en/mcp)
+//!   `CLAUDE_CONFIG_DIR` (code.claude.com/docs/en/mcp). A person with a
+//!   second account has a second file (the docs' example is
+//!   `CLAUDE_CONFIG_DIR=~/.claude-work`, code.claude.com/docs/en/env-vars);
+//!   every one found in `~/.claude` and `~/.claude-*` gets the entry too, so
+//!   "Claude Code" means each of them.
 //! - Codex (CLI, IDE and ChatGPT's desktop app): `config.toml` in
 //!   `~/.codex` or `CODEX_HOME`, table `mcp_servers`
 //!   (developers.openai.com/codex/mcp)
@@ -85,9 +89,17 @@ impl Client {
     pub fn then(self) -> &'static str {
         match self {
             Client::ClaudeDesktop => "Quit Claude and open it again.",
-            Client::ClaudeCode => "New Claude Code sessions have it.",
-            Client::Codex => "New Codex sessions have it.",
+            Client::ClaudeCode => "New Claude Code sessions have it; running ones don't.",
+            Client::Codex => "New Codex sessions have it; running ones don't.",
             Client::Cursor => "Restart Cursor.",
+        }
+    }
+
+    /// The same, after taking the entry out.
+    pub fn then_off(self) -> &'static str {
+        match self {
+            Client::ClaudeCode | Client::Codex => "Running sessions keep it until they end.",
+            Client::ClaudeDesktop | Client::Cursor => self.then(),
         }
     }
 }
@@ -166,6 +178,36 @@ impl Homes {
         }
     }
 
+    /// Every settings file of the program: [`Self::config_file`] first, and
+    /// for Claude Code the files of other accounts that are there.
+    pub fn config_files(&self, client: Client) -> Vec<PathBuf> {
+        let mut files = vec![self.config_file(client)];
+        if client != Client::ClaudeCode {
+            return files;
+        }
+        let mut dirs: Vec<PathBuf> = std::fs::read_dir(&self.home)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| {
+                let name = e.file_name();
+                let name = name.to_string_lossy();
+                name == ".claude" || name.starts_with(".claude-")
+            })
+            .map(|e| e.path())
+            .collect();
+        dirs.sort();
+        for dir in std::iter::once(self.home.clone()).chain(dirs) {
+            let file = dir.join(".claude.json");
+            // The same file twice, by another name or through a link, once.
+            let real = |p: &Path| std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+            if file.is_file() && files.iter().all(|f| real(f) != real(&file)) {
+                files.push(file);
+            }
+        }
+        files
+    }
+
     fn has_app(&self, name: &str) -> bool {
         self.app_dirs.iter().any(|d| d.join(name).is_dir())
     }
@@ -173,7 +215,7 @@ impl Homes {
     /// Whether the program is on this computer, judged by what it leaves
     /// behind.
     pub fn installed(&self, client: Client) -> bool {
-        let file = self.config_file(client).is_file();
+        let file = self.config_files(client).iter().any(|f| f.is_file());
         file || match client {
             Client::ClaudeDesktop => {
                 self.claude_desktop_dir().is_dir() || self.has_app("Claude.app")
@@ -210,10 +252,33 @@ pub struct Status {
     pub installed: bool,
     pub state: State,
     pub config: String,
+    /// One per settings file: more than one with several accounts.
+    pub files: Vec<FileState>,
     pub goes_to: &'static str,
     pub then: &'static str,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub problem: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FileState {
+    pub config: String,
+    pub state: State,
+}
+
+/// One state for all of a program's files: a file Sokki has to leave alone
+/// counts first, and files that differ need connecting again.
+fn overall(files: &[FileState]) -> State {
+    let any = |s: State| files.iter().any(|f| f.state == s);
+    if any(State::Unreadable) {
+        State::Unreadable
+    } else if any(State::Taken) {
+        State::Taken
+    } else if files.windows(2).any(|w| w[0].state != w[1].state) {
+        State::Outdated
+    } else {
+        files.first().map_or(State::Off, |f| f.state)
+    }
 }
 
 /// The entry as found in a program's file.
@@ -441,22 +506,36 @@ fn edit(client: Client, text: Option<&str>, command: Option<&str>) -> Result<Opt
 }
 
 pub fn status(homes: &Homes, client: Client, command: &str) -> Status {
-    let path = homes.config_file(client);
-    let found = read(&path).and_then(|t| entry_of(client, t.as_deref()));
-    let (state, problem) = match found {
-        Ok(None) => (State::Off, None),
-        Ok(Some(e)) => (e.state(command), None),
-        Err(e) => (State::Unreadable, Some(format!("{e:#}"))),
-    };
+    let mut problems = Vec::new();
+    let files: Vec<FileState> = homes
+        .config_files(client)
+        .into_iter()
+        .map(|path| {
+            let found = read(&path).and_then(|t| entry_of(client, t.as_deref()));
+            let state = match found {
+                Ok(None) => State::Off,
+                Ok(Some(e)) => e.state(command),
+                Err(e) => {
+                    problems.push(format!("{}: {e:#}", path.display()));
+                    State::Unreadable
+                }
+            };
+            FileState {
+                config: path.to_string_lossy().into_owned(),
+                state,
+            }
+        })
+        .collect();
     Status {
         id: client.id(),
         name: client.name(),
         installed: homes.installed(client),
-        state,
-        config: path.to_string_lossy().into_owned(),
+        state: overall(&files),
+        config: homes.config_file(client).to_string_lossy().into_owned(),
+        files,
         goes_to: client.goes_to(),
         then: client.then(),
-        problem,
+        problem: (!problems.is_empty()).then(|| problems.join("; ")),
     }
 }
 
@@ -497,14 +576,30 @@ fn replace(path: &Path, seen: Option<&str>, new: &str) -> Result<bool> {
     written.with_context(|| format!("can't write {}", target.display()))
 }
 
+/// Changes every settings file of the program. One that can't be changed
+/// doesn't keep the others from being changed; it is reported afterwards.
 fn change(homes: &Homes, client: Client, command: Option<&str>) -> Result<bool> {
-    let path = homes.config_file(client);
+    let mut changed = false;
+    let mut failed = Vec::new();
+    for path in homes.config_files(client) {
+        match change_file(&path, client, command) {
+            Ok(c) => changed |= c,
+            Err(e) => failed.push(format!("{e:#}")),
+        }
+    }
+    if !failed.is_empty() {
+        bail!("{}", failed.join("; "));
+    }
+    Ok(changed)
+}
+
+fn change_file(path: &Path, client: Client, command: Option<&str>) -> Result<bool> {
     for _ in 0..5 {
-        let text = read(&path)?;
+        let text = read(path)?;
         let new = edit(client, text.as_deref(), command)
             .with_context(|| format!("left {} as it is", path.display()))?;
         let Some(new) = new else { return Ok(false) };
-        if replace(&path, text.as_deref(), &new)? {
+        if replace(path, text.as_deref(), &new)? {
             return Ok(true);
         }
         std::thread::sleep(std::time::Duration::from_millis(100));
@@ -569,6 +664,49 @@ mod tests {
             assert!(!disconnect(&h, c).unwrap());
             assert!(!h.config_file(c).exists());
         }
+        let _ = std::fs::remove_dir_all(&h.home);
+    }
+
+    #[test]
+    fn claude_code_means_every_account() {
+        let mut h = homes("accounts");
+        let other = h.home.join(".claude-work");
+        std::fs::create_dir_all(&other).unwrap();
+        std::fs::create_dir_all(h.home.join(".claude-empty")).unwrap();
+        let main = put(&h, Client::ClaudeCode, "{\"mine\": 1}\n");
+        let second = other.join(".claude.json");
+        std::fs::write(&second, "{\"theirs\": 2}\n").unwrap();
+        // From the app (no variable) and from a terminal of either account.
+        for dir in [None, Some(other.clone())] {
+            h.claude_config_dir = dir;
+            assert!(connect(&h, Client::ClaudeCode, CMD).unwrap());
+            for p in [&main, &second] {
+                assert!(text(p).contains("\"sokki\""), "{}", p.display());
+            }
+            let s = status(&h, Client::ClaudeCode, CMD);
+            assert_eq!((s.state, s.files.len()), (State::Connected, 2));
+            assert!(disconnect(&h, Client::ClaudeCode).unwrap());
+            for (p, key) in [(&main, "mine"), (&second, "theirs")] {
+                let v: Value = serde_json::from_str(&text(p)).unwrap();
+                assert!(v["mcpServers"].get("sokki").is_none());
+                assert!(v[key].is_number(), "the rest stays");
+            }
+        }
+        assert!(!h.home.join(".claude-empty/.claude.json").exists());
+        // One account missing: connecting again repairs it.
+        h.claude_config_dir = None;
+        connect(&h, Client::ClaudeCode, CMD).unwrap();
+        std::fs::write(&second, "{}").unwrap();
+        assert_eq!(status(&h, Client::ClaudeCode, CMD).state, State::Outdated);
+        // A broken file stays as it is and doesn't hold back the other.
+        std::fs::write(&main, "{}").unwrap();
+        std::fs::write(&second, "not json").unwrap();
+        assert!(connect(&h, Client::ClaudeCode, CMD).is_err());
+        assert!(text(&main).contains("\"sokki\""));
+        assert_eq!(text(&second), "not json");
+        let s = status(&h, Client::ClaudeCode, CMD);
+        assert_eq!(s.state, State::Unreadable);
+        assert!(s.problem.unwrap().contains(".claude-work"));
         let _ = std::fs::remove_dir_all(&h.home);
     }
 

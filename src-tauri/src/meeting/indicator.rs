@@ -22,8 +22,15 @@ const HEIGHT: f64 = 40.0;
 const STOP: f64 = 28.0;
 const STOP_INSET: f64 = 6.0;
 
+/// Whether the pill gets a window: always, but in test mode only off every
+/// screen (`SOKKI_TEST_WINDOW`) or when the test asks to see it
+/// (`SOKKI_TEST_SHOW_WINDOWS`).
+fn wanted() -> bool {
+    !crate::test_mic::active() || crate::test_mic::show_windows() || crate::test_mic::window()
+}
+
 pub fn show(app: &AppHandle) {
-    if crate::test_mic::active() && !crate::test_mic::show_windows() {
+    if !wanted() {
         return; // no window on the developer's screen
     }
     let handle = app.clone();
@@ -54,10 +61,16 @@ pub fn show(app: &AppHandle) {
         .accept_first_mouse(true)
         .build();
         match built {
-            #[cfg(target_os = "macos")]
-            Ok(window) => add_glass(&window),
-            #[cfg(not(target_os = "macos"))]
-            Ok(_) => {}
+            Ok(window) => {
+                // "Beenden" on the pill leaves the person where they were;
+                // a click on its body still opens the meeting.
+                crate::floating::keep_focus(&window);
+                #[cfg(target_os = "macos")]
+                add_glass(&window);
+                if crate::test_mic::window() && !crate::test_mic::show_windows() {
+                    crate::floating::park_off_screen(&window);
+                }
+            }
             Err(e) => log::warn!("Recording indicator could not be shown: {e}"),
         }
     });
@@ -91,9 +104,7 @@ const NOTE_HOLD: std::time::Duration = std::time::Duration::from_secs(4);
 /// "Hovering on disappearing boxes should always freeze the timer").
 pub fn flash_no_speech(app: &AppHandle) {
     use tauri::Emitter;
-    if (crate::test_mic::active() && !crate::test_mic::show_windows())
-        || app.get_webview_window(LABEL).is_none()
-    {
+    if !wanted() || app.get_webview_window(LABEL).is_none() {
         return;
     }
     let recording = |app: &AppHandle| {

@@ -153,6 +153,12 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | X26 | Intel Macs (since 4.12.): speed never measured on a real Intel Mac. The Intel build was tested only under Rosetta on the M1 Pro, which proves it works, not how fast: a dictation of 35 words transcribed in 13.7 s there, speaker detection took 46 s and 268 s for 30 s of audio (Sortformer on the CPU; Rosetta translates AVX2 slowly). Estimates from sources: Parakeet ~8–10× real time on an 8-core i9 (`docs/research/intel-mac-2026-12.md`) | measure on a GitHub `macos-15-intel` runner (made-up recording, `SOKKI_TEST_MIC`) and from the first Intel user's log; if speaker detection is too slow there, switch it off by default on Intel |
 | X27 | Intel Macs: no built-in language model (no llama-server for x86_64; Gemma too slow on the CPU, Metal on AMD GPUs broken in llama.cpp). Summaries run only through Claude Code or Codex, dictation cleanup only through Claude Code. Without one, meetings get no summary (setup says so) and dictations are pasted uncleaned; a failed or rate-limited CLI means the summary waits, nothing takes over. Search by meaning (EmbeddingGemma) is off too, plain word search stays | by design (Robin, 4.12.2026: "Gemma … macht für die keinen Sinn"); revisit only if an Intel user asks for offline summaries |
 
+- Builds log "stripping debug info with `rust-objcopy` failed: signal: 6"
+  (35 build-slot logs since 29.11., release builds of 1.–3.12. among them):
+  the toolchain's `rust-objcopy` aborts on a missing library, so those
+  binaries kept their debug info, and each abort leaves a macOS crash report.
+  Not fixed.
+
 ## Found in the first real call (2026-11-17)
 
 | # | Problem | Status |
@@ -469,11 +475,15 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
-| MC1 | Not tried with the Claude Desktop app or Cursor: neither is on the build Mac | the files are written as their docs say and each entry starts the server in a test; Claude Code, Codex and the official Python SDK were tried for real | connect once on a Mac that has them |
-| MC2 | Claude Desktop reads its settings at start and has rewritten them in reported cases, dropping `mcpServers` ([claude-code#32345](https://github.com/anthropics/claude-code/issues/32345), [#37286](https://github.com/anthropics/claude-code/issues/37286); mostly Windows) | connected while Claude is open: `sokki mcp status` may later say not connected | quit Claude before connecting if it happens once; the setup screen shows the state as it is in the file |
+| MC1 | Not tried: a question typed into the Claude app or the ChatGPT app, and Cursor (not installed) | both apps start `sokki mcp` after connecting (5.12., real settings); Claude Code and Codex call it | ask one question in each app; Cursor on a Mac that has it |
+| MC2 | Claude Desktop reads its settings at start and has rewritten them in reported cases, dropping `mcpServers` ([claude-code#32345](https://github.com/anthropics/claude-code/issues/32345), [#37286](https://github.com/anthropics/claude-code/issues/37286); mostly Windows) | connected while Claude is open: `sokki mcp status` may later say not connected. Not seen on 5.12. (app 18.35363.2 rewrote the file at its restart and kept the entry; one run) | quit Claude before connecting if it happens once; the setup screen shows the state as it is in the file |
 | MC3 | Not tried with macOS refusing the program that started `sokki mcp` the notes folder (tested with file permissions only) | macOS may ask "… would like to access files in your Documents folder" in the AI program's name; refused, answers come from the index as the app last wrote it | try with a fresh program; if the question confuses, let the server read only the index |
 | MC4 | The app has no screen for it yet: only `sokki mcp connect` | – | four designs, Robin picks |
 | MC5 | One run with a real model and a planted instruction is no proof against prompt injection; the server can't change anything, but the client may have tools that can | Claude Sonnet 5.5 flagged the planted sentence and ignored it (1 run) | keep the server read only; say it in the setup screen |
+| MC6 | A session that runs while you connect doesn't get Sokki (and keeps it after disconnect) | Claude Code and Codex, SDK, app server and terminal (5.12.); the terminal's `/mcp reconnect sokki` says "not found" | the setup screen says "from the next session"; nothing in Sokki can push it into a running one |
+| MC7 | Fixed 5.12.: `connect claude-code` wrote only one account's settings | a Mac with `~/.claude-…` for a second account: that account had no Sokki | – |
+| MC8 | A further Claude account kept anywhere else than `~/.claude` or `~/.claude-*` is found only from a terminal that sets its `CLAUDE_CONFIG_DIR` | – | add it once a real case shows up |
+| MC9 | Codex asks for resources although the server declares tools only, and logs a warning | Codex app server and ChatGPT app logs, 5.12.; calls work | answer with empty lists, if it ever shows to the person |
 
 ## Hooks (2026-11-26, HOOKS.md)
 
@@ -530,6 +540,34 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
   calendar counts again. sokki.log says how many were left out.
 - A reminder closed with X comes back after Sokki restarts (the closed set
   is only in memory). Seen 2026-12-01 after an update restart.
+- A test app with a new bundle id can put a Keychain password dialog on the
+  screen: with the installed app's settings copied, opening Settings in the
+  test app reads a real Keychain item whose access list doesn't name it
+  (Sokki keeps only the Google tokens there). Seen 2026-12-05 11:10
+  with `TEST_ID=org.sokki.test.focus scripts/test-meeting-reminder.sh`, case
+  `settings`; the dialog stayed up after the app quit. Test mode should not
+  read the real items. Not fixed; run that script only as "Sokki Test" or
+  "Sokki Test Reminder" until then.
+
+## Popups and focus (2026-12-05, `docs/research/floating-window-focus-2026-12.md`)
+
+- **Fixed 2026-12-05:** a click on a meeting row or a pill (also its X)
+  made Sokki the active app, and its main window came forward once the row
+  was gone (Robin: "wenn ein Meeting aufpoppt, ich das x klicke … dann ist
+  sokki danach offen"). Every floating window is now a non-activating panel
+  (`floating.rs`). Needs a private AppKit call (`_setPreventsActivation:`);
+  sokki.log warns if a macOS update drops it.
+- Not yet seen with a real click: the night run clicks the X and the stop
+  button (`scripts/night/test-popup-focus.sh`) and checks that a click on
+  the recording pill's body still opens Sokki (`test-pill-click.sh`). The
+  gear's way into Settings uses the same call and has no test of its own.
+- Seen only with the screen locked: right after a start the dictation pill's
+  tag didn't arrive within 30 s (the log warns "the tag didn't stick"). It is
+  set again at every show. A warning like that with the screen in use would
+  be a real failure.
+- **Fixed 2026-12-05:** every update and release install left the main window
+  on screen. It now comes back as it was. The first update to that version
+  still opens it once.
 
 ## Language model through the person's CLI (`claude_cli`, `codex_cli`, 2026-11-30)
 

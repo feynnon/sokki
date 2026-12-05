@@ -956,6 +956,7 @@ python3 -I testdata/generate.py                      # once: synthetic fixtures
 (cd crates/sokki-index    && CARGO_TARGET_DIR=/tmp/hm-target-cli    cargo test --test recall_eval -- --ignored --nocapture)  # recall, needs $SOKKI_EVALS
 scripts/test-cli.sh   # the CLI against a test app in headless test mode (build it first, see the script)
 scripts/test-meeting-prompt.sh   # "record this call?" asked 4 calls in a row, hidden window, in a test app (see the script)
+scripts/test-popup-focus.sh      # a click on a popup or pill leaves the app in front alone; the window after an update
 scripts/test-call-end.sh   # a simulated call ends: the recording stops by itself, or "Keep recording" keeps it (see the script)
 scripts/test-quit.sh       # quitting with the listener on never crashes; a recording at quit is kept (X25)
 scripts/test-exit-race.sh  # the quit crash outside the app: exit() vs _exit() while the speaker model runs

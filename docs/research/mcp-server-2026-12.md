@@ -80,9 +80,39 @@ Where each program keeps its servers:
 | Official MCP Python SDK 2.3.0, modes auto (2026-07-28) and legacy (2025-11-25) | all 7 tools in both; a bad argument is a tool error |
 | Claude Sonnet 5.5 as the client, only Sokki's tools, with an instruction planted in a made-up transcript turn | answered with cites after 4 calls, named the decision without a passage, flagged the planted instruction and did not follow it (one run) |
 
-**Not tested**: the Claude Desktop app and Cursor (neither is installed on the
-build Mac). Their files are written as documented and each entry starts the
-server.
+## Tried on the build Mac (5 Dec 2026, 0.2.120, real settings)
+
+**Task** (Robin, 5 Dec): "Haste das bei mir hier schonmal getestet? Probier mal
+aus, dass das geht. Wird das mid-session verfügbar? Teste das mal fleißig!"
+Model calls searched for a nonsense word, so no meeting text went to a
+provider. Server calls on the real index from a local script (counts only):
+7 tools, 15–65 ms a call, 20 of 20 search results with a cite, newest
+summary 7 of 7 lines with a passage, 16 of 16 tasks and 16 of 16 decisions
+with a transcript passage.
+
+| Program | Open while connecting | Started after connecting |
+|---|---|---|
+| Claude Code 2.1.336, SDK session (stream-json) | not there on the next turn; there after the control request `mcp_reconnect`: 7 tools, model calls it | 7 tools, model calls it (both accounts) |
+| Claude Code, terminal window | not in `/mcp`; `/mcp reconnect sokki`: "not found" | "sokki, 7 tools" |
+| Claude Code, resumed conversation | – | has it |
+| Codex CLI 0.172.0, app server | listed, but a call is refused ("unknown MCP server") and the model has no tool; after `config/mcpServer/reload` both work | `codex exec`: model calls it |
+| Codex engine in the ChatGPT app (0.171.0-alpha) | – | new thread: 7 tools, direct call and model call work |
+| ChatGPT app 26.1120 (started hidden) | – | its engine starts `sokki mcp` and reads the server list; no question asked in its window |
+| Claude app 18.35363.2 | nothing starts | after quit and reopen: `initialize` and `tools/list` answered; the settings file was rewritten at launch and kept the entry; two `sokki mcp` processes run (about 6 MB each, no CPU); no question asked in its window |
+
+- After `disconnect`, a running Claude Code session keeps the server.
+- Codex asks `resources/list` and `resources/templates/list` although the
+  server declares tools only, and logs a warning for the "method not found".
+- The build Mac has a second Claude account (`~/.claude-…`), and `connect
+  claude-code` wrote only one file, from the app always `~/.claude.json`.
+  Fixed: every `.claude.json` in the home folder, `~/.claude` and
+  `~/.claude-*` gets the entry (the documented way to run two accounts is
+  [`CLAUDE_CONFIG_DIR=~/.claude-work`](https://code.claude.com/docs/en/env-vars),
+  read 5 Dec); status lists each. Unit test `claude_code_means_every_account`.
+- `disconnect` printed "New Claude Code sessions have it". Fixed.
+
+**Not tested**: Cursor (not installed), a question typed into the Claude app
+or the ChatGPT app.
 
 ## Found on the way
 
@@ -97,6 +127,39 @@ reported cases, mostly on Windows
 ([#32345](https://github.com/anthropics/claude-code/issues/32345),
 [#37286](https://github.com/anthropics/claude-code/issues/37286)); this is why
 `sokki mcp status` reads the file each time instead of remembering a switch.
+
+## Setup screen: four versions (5 Dec 2026)
+
+Robin, 5 Dec: offered in setup, and in Settings (A). Where it reaches and the
+options beyond the Mac: [mcp-reach-2026-12.md](mcp-reach-2026-12.md).
+
+`DESIGN=1 bunx playwright test tests/mcp-setup-versions.spec.ts` draws them
+into the real pages; Robin has them as
+<https://claude.ai/artifact/J7jcoUv5xCYr6rVDUo5FKt>. In all four Sokki writes
+the program's settings, one switch or click per program, and says what goes to
+the program's provider.
+
+| | Where | Note |
+|---|---|---|
+| A (recommended) | a group "KI-Programme" in Einstellungen | the rows of every setting; nothing new; found late |
+| B | cards on top of Workflows | where Claude Code already shows; the page is about what Sokki does by itself |
+| C | an own sidebar page "Deine KI" with "Zuletzt gelesen" | most visible; a sidebar entry for four switches |
+| D | an offer on the search page, one click for all | most direct; a box asking for attention, and it still needs rows like A |
+
+## In setup: four versions (5 Dec 2026)
+
+Robin, 5 Dec: connect in setup, and in Settings. `DESIGN=1 bunx playwright
+test tests/mcp-onboarding-versions.spec.ts` draws them into the real setup
+screens; Robin has them as
+<https://claude.ai/artifact/6ZbPCsvddo3Mgu6mZ5GikW>. Open: which one, and
+whether the programs found start ticked.
+
+| | Where | Note |
+|---|---|---|
+| A (recommended) | a block on "Models", programs ticked | no extra step; reached with Dictation or Meetings; the screen gets full |
+| B | an own step with a switch per program | clearest; one step more after setup was just shortened |
+| C | a fifth choice on "What for" | one tick; too early to understand, no choice per program |
+| D | an offer on "All set" with an example | connects only on a click; easy to miss, and Meetings-only never sees it |
 
 ## Not built
 

@@ -56,7 +56,7 @@ fn query(
 /// The question's vector when the embedding model is running (~11 ms);
 /// otherwise starts it for the next keystroke and the search is by words
 /// for now, so typing never waits for a model to load.
-fn question_vector(text: &str) -> Option<(String, Vec<f32>)> {
+pub(crate) fn question_vector(text: &str) -> Option<(String, Vec<f32>)> {
     use sokki_engine::embed;
     if text.trim().is_empty() {
         return None;

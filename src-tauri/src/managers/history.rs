@@ -342,6 +342,24 @@ impl HistoryManager {
         Ok(entry)
     }
 
+    /// The newest pasted texts that went into `app` (cleaned when there is
+    /// a cleaned text), newest first: the tone examples for writing mode.
+    pub fn recent_texts_for_app(&self, app: &str, n: usize) -> Vec<String> {
+        let rows = self.get_connection().and_then(|c| {
+            let mut st = c.prepare(
+                "SELECT coalesce(nullif(post_processed_text, ''), transcription_text) \
+                 FROM transcription_history WHERE target_app = ?1 \
+                 AND transcription_text != '' ORDER BY timestamp DESC LIMIT ?2",
+            )?;
+            let rows = st
+                .query_map(rusqlite::params![app, n as i64], |r| r.get::<_, String>(0))?
+                .filter_map(|r| r.ok())
+                .collect::<Vec<_>>();
+            Ok(rows)
+        });
+        rows.unwrap_or_default()
+    }
+
     /// Records which app a dictation went into. Best effort: the index
     /// shows no app when it fails.
     pub fn set_target_app(&self, id: i64, app: Option<&str>) {

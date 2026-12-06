@@ -547,7 +547,20 @@ pub(crate) async fn process_transcription_output(
     let mut post_process_prompt: Option<String> = None;
     let mut post_process_failed = false;
 
-    if post_process {
+    if post_process && crate::writing::on(&settings) {
+        // Writing mode (beta): the transcript is an instruction; the draft is
+        // pasted, or the transcript when no model answered.
+        match crate::writing::draft(app, &final_text).await {
+            Ok(text) => {
+                post_processed_text = Some(text.clone());
+                final_text = text;
+            }
+            Err(e) => {
+                warn!("Writing mode: no draft ({e:#}); pasting the instruction as transcribed");
+                post_process_failed = true;
+            }
+        }
+    } else if post_process {
         // A reply that's blank once cleaned is no better than none.
         let outcome = match tokio::time::timeout(
             POST_PROCESS_TIMEOUT,
@@ -772,6 +785,9 @@ impl ShortcutAction for TranscribeAction {
             // cleaned up as it is spoken.
             if !self.post_process {
                 crate::dictation_cleanup::begin(app);
+            } else if crate::writing::on(&settings) {
+                // Writing mode (beta): reads the screen and starts the model now.
+                crate::writing::begin(app);
             }
             crate::hooks::dictation_started();
         } else {

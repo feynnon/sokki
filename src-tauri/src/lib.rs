@@ -69,6 +69,7 @@ pub mod webkit_renderer;
 mod window_frame;
 mod word_judge;
 mod word_lists;
+mod writing;
 
 pub use cli::CliArgs;
 #[cfg(debug_assertions)]

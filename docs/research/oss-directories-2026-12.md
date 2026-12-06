@@ -47,6 +47,30 @@ returns 404, OpenAlternative `/sokki` serves its generic page, and a site
 search on alternativeto.net finds nothing (direct fetches get 403). Natural parents on AlternativeTo: Otter.ai, Granola,
 Wispr Flow, Superwhisper (via "Suggest Alternatives" on each page).
 
+## Submissions (6 Dec 2026)
+
+Robin: "do it, yes … don't pay money for anything".
+
+- **AlternativeTo: submitted, free queue.** Account `sokki`, signed in with
+  the feynnon GitHub account. Licence GPL-3.0, pricing Free, platforms Mac +
+  Homebrew, released 2026-11-18, icon and two screenshots from the public
+  repo. Alternatives linked: Handy STT, Otter.ai, Granola, Wispr Flow,
+  Superwhisper. Page: https://alternativeto.net/software/sokki/ (pending
+  review). After submitting, the site offers paid review: priority $15,
+  "human content review" $29, both declined.
+- **OpenAlternative: not submitted.** Its guidelines require 50+ stars, or
+  250+ if the repo is under 6 months old (Sokki: 4 stars), a commit within
+  3 months, and no "rebranded forks". Submit once the repo passes 250 stars;
+  name the Handy origin and what Sokki adds. Free listings go live one per
+  weekday ("a few months" wait); paid packages skip the queue.
+- **SaaSHub: left to Robin.** Its submit page says AI agents should ask
+  their human to submit, and continuing accepts its terms. Form:
+  saashub.com/services/submit, website URL first, then categories and
+  competitors (missing competitors push a product to the back of the queue);
+  verifying with an email on the product's domain raises priority.
+- **Name clash:** GitHub has two other macOS dictation repos called "sokki"
+  (yansfil/sokki, Okabe-Junya/sokki). Neither is on AlternativeTo.
+
 ## Sources
 
 - https://alternativeto.net/faq

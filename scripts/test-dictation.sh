@@ -28,6 +28,12 @@
 #   cleaned text, "live text" the transcript)
 #   HOOKS=dir scripts/test-dictation.sh ...     # run the hooks in dir/hooks.toml (HOOKS.md)
 #                                               # and print each run's log
+#   WRITE=1 SCREEN=screen.json scripts/test-dictation.sh instruction.wav
+#                                               # writing mode (beta, `writing.rs`): the
+#                                               # recording is an instruction, SCREEN stands in
+#                                               # for the app in front (made-up JSON: app,
+#                                               # selection, field, window); logs the draft.
+#                                               # CALENDAR=events.json: made-up calendar
 #   SOKKI_TEST_LLM=1 scripts/test-dictation.sh  # also start the built-in language
 #                                               # model once (bundled server, Sokki's
 #                                               # downloaded model, linked, not copied)
@@ -120,7 +126,8 @@ HOLD="${2:-$(echo "$LENGTH + 1" | bc)}"
 # The test app's settings: Robin's, minus everything that reaches outside it.
 mkdir -p "$DATA"
 jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]] && echo true || echo false)" \
-  --argjson claude "$([[ -n "${CLAUDE:-}" ]] && echo true || echo false)" --arg claude_model "${CLAUDE_MODEL:-}" '.settings.onboarding_completed = true
+  --argjson claude "$([[ -n "${CLAUDE:-}" ]] && echo true || echo false)" --arg claude_model "${CLAUDE_MODEL:-}" \
+  --argjson write "$([[ -n "${WRITE:-}" ]] && echo true || echo false)" '.settings.onboarding_completed = true
   | .settings.dictation_cleanup_enabled = $cleanup
   | .settings.dictation_cleanup_cli = $claude
   | .settings.dictation_cleanup_cli_model = $claude_model
@@ -130,7 +137,8 @@ jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]]
   | .settings.show_tray_icon = false
   | .settings.overlay_style = $overlay
   | .settings.meetings.detection_enabled = false
-  | .settings.meetings.phone_link_enabled = false' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
+  | .settings.meetings.phone_link_enabled = false
+  | .settings.writing_beta = $write' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
 # Never start a build that could still reset a macOS permission.
 if strings "$TESTAPP/Contents/MacOS/sokki" | grep -q /usr/bin/tccutil; then
@@ -178,6 +186,9 @@ open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]
   ${CHUNK:+--env SOKKI_TEST_CHUNK_S="$CHUNK"} \
   ${THREADS:+--env SOKKI_TEST_DECODE_THREADS="$THREADS"} \
   ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} \
+  ${WRITE:+--env SOKKI_TEST_WRITE=1} \
+  ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$(cd "$(dirname "$CALENDAR")" && pwd)/$(basename "$CALENDAR")"} \
+  ${SCREEN:+--env SOKKI_TEST_WRITING_SCREEN="$(cd "$(dirname "$SCREEN")" && pwd)/$(basename "$SCREEN")"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(cd "$HOOKS" && pwd)"} -a "$TESTAPP"
 # Wait for the paste: the dictation itself, then up to 60 s more.
 for _ in $(seq 1 $(( (${HOLD%.*} + 63) * 2 ))); do

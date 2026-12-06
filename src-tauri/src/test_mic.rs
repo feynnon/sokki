@@ -367,10 +367,17 @@ pub fn drive(app: &tauri::AppHandle) {
     }
     std::thread::spawn(move || {
         std::thread::sleep(Duration::from_secs(3));
-        info!("Test mode: dictation starts ({hold:.1}s)");
-        crate::signal_handle::send_transcription_input(&app, "transcribe", "test");
+        // `SOKKI_TEST_WRITE=1`: the post-processing key, so writing mode
+        // (`writing.rs`) runs when `writing_beta` is on.
+        let binding = if std::env::var_os("SOKKI_TEST_WRITE").is_some() {
+            "transcribe_with_post_process"
+        } else {
+            "transcribe"
+        };
+        info!("Test mode: dictation starts ({hold:.1}s, {binding})");
+        crate::signal_handle::send_transcription_input(&app, binding, "test");
         std::thread::sleep(Duration::from_secs_f64(hold));
-        crate::signal_handle::send_transcription_input(&app, "transcribe", "test");
+        crate::signal_handle::send_transcription_input(&app, binding, "test");
     });
 }
 

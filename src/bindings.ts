@@ -3320,7 +3320,21 @@ airpods_mode?: boolean; keyboard_implementation?: KeyboardImplementation; show_t
  * after the target app actually reads the transcript, instead of after a
  * fixed delay. See `paste_tx`. macOS and Windows only.
  */
-reliable_paste?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; 
+reliable_paste?: boolean; 
+/**
+ * Beta, macOS: writing mode (`writing.rs`). The post-processing key
+ * (⌥⇧Space) records an instruction ("reply that Friday works"); Sokki
+ * reads the app in front (selection, field, the window's text), finds
+ * passages in the meetings and pastes what a language model writes.
+ * Off by default; `sokki config writing_beta true` turns it on
+ * (docs/research/scribe-mode-2026-12.md).
+ */
+writing_beta?: boolean; 
+/**
+ * Writing mode with Claude Code instead of the built-in model: the
+ * instruction, the window's text and the passages go to Anthropic.
+ */
+writing_beta_claude?: boolean; typing_tool?: TypingTool; external_script_path?: string | null; filler_word_removal_enabled?: boolean; 
 /**
  * Clean up each dictation with the built-in cleanup model before it
  * is pasted (`dictation_cleanup`): fillers, repetitions and

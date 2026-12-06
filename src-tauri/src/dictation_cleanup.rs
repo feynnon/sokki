@@ -159,6 +159,40 @@ fn log_panel(cleaned: &str, committed: &str, tentative: &str) {
     }
 }
 
+/// Starts the built-in model for writing mode (`writing.rs`), unless a
+/// meeting or a local summary model needs the memory. Returns why not.
+pub fn warm_for_writing(app: &AppHandle) -> Result<(), &'static str> {
+    if let Some(why) = blocked(
+        crate::actions::meeting_recording(app),
+        crate::meeting::process::busy(),
+        llm::local_job_running(),
+    ) {
+        return Err(why);
+    }
+    if !ENGINE.available() {
+        return Err("the built-in model is not downloaded");
+    }
+    ENGINE.warm("writing mode started");
+    Ok(())
+}
+
+/// One answer from the built-in model for writing mode, waiting up to
+/// `wait` for the model to load.
+pub fn ask_for_writing(system: &str, user: &str, wait: Duration) -> anyhow::Result<String> {
+    ENGINE.ask("writing mode", system, user, wait)
+}
+
+/// Claude Code for writing mode when `writing_beta_claude` is on, with the
+/// dictation cleanup's Claude model.
+pub fn writing_cli(settings: &crate::settings::AppSettings) -> Option<CliCleanup> {
+    if !settings.writing_beta_claude {
+        return None;
+    }
+    let mut s = settings.clone();
+    s.dictation_cleanup_cli = true;
+    cleanup_cli(&s)
+}
+
 /// A dictation starts: begins its cleanup, if it is on.
 pub fn begin(app: &AppHandle) {
     let settings = get_settings(app);

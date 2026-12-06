@@ -565,6 +565,18 @@ pub struct AppSettings {
     /// fixed delay. See `paste_tx`. macOS and Windows only.
     #[serde(default)]
     pub reliable_paste: bool,
+    /// Beta, macOS: writing mode (`writing.rs`). The post-processing key
+    /// (⌥⇧Space) records an instruction ("reply that Friday works"); Sokki
+    /// reads the app in front (selection, field, the window's text), finds
+    /// passages in the meetings and pastes what a language model writes.
+    /// Off by default; `sokki config writing_beta true` turns it on
+    /// (docs/research/scribe-mode-2026-12.md).
+    #[serde(default)]
+    pub writing_beta: bool,
+    /// Writing mode with Claude Code instead of the built-in model: the
+    /// instruction, the window's text and the passages go to Anthropic.
+    #[serde(default)]
+    pub writing_beta_claude: bool,
     #[serde(default = "default_typing_tool")]
     pub typing_tool: TypingTool,
     #[serde(default)]
@@ -1166,6 +1178,12 @@ pub struct HeardAs {
 }
 
 impl AppSettings {
+    /// Whether the post-processing key (⌥⇧Space) is registered: for Post
+    /// Process, or for writing mode (beta, macOS).
+    pub fn post_process_key_on(&self) -> bool {
+        self.post_process_enabled || (cfg!(target_os = "macos") && self.writing_beta)
+    }
+
     /// "Heard as" pairs for dictation.
     pub fn heard_as_pairs(&self) -> Vec<(String, String)> {
         self.vocabulary_heard_as
@@ -1685,6 +1703,8 @@ pub fn get_default_settings() -> AppSettings {
         app_language: default_app_language(),
         theme: default_theme(),
         experimental_enabled: false,
+        writing_beta: false,
+        writing_beta_claude: false,
         lazy_stream_close: false,
         airpods_mode: false,
         keyboard_implementation: KeyboardImplementation::default(),

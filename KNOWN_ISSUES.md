@@ -625,3 +625,13 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | NS7 | Not tested on Robin's real vault yet (on purpose): only made-up folders in tests. Large vaults (thousands of notes) and iCloud Drive folders not measured | – | after the release: open it once, check `Notes space: N notes indexed in X ms` in the log |
 | NS8 | Changing `notes_space_dir` from outside (`sokki config`) takes effect the next time the space opens, not while it is open | – | reopen on the settings watcher's change |
 
+
+## Writing mode (beta, 2026-12-06, `writing.rs`, `docs/research/scribe-mode-2026-12.md`)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| WR1 | Gemma still answers a question on screen with a status nothing backs, despite the rule against it | made-up Slack "Gab es Probleme?", no passage → "Es lief gut." | a check that every claim in the draft has a passage (as the summary's cited quotes), or Claude Code (`writing_beta_claude`) |
+| WR2 | Off by default and only through `sokki config writing_beta true`; no switch in Settings, no own pill state ("Schreibt …" shows as the cleanup's working state) | – | settings row and pill once Robin has tried it |
+| WR3 | Reads only the app in front: Chrome pages (Gmail) only while visible; no drafts ahead of time, no "answer later" | – | stages 2–3 of the research note |
+| WR4 | Real reading of Slack/Mail/Chrome plus the paste is not tested end to end on a real screen yet; the test app reads a made-up screen file | – | Robin's first tries, or a night run |
+| WR5 | One rewrite took 6.1 s after the stop where the same case took 1.6 s before | made-up Mail selection, 2nd run | log the model's timings per draft; check whether the model reloaded |

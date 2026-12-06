@@ -100,6 +100,19 @@ fn apply_side_effects(app: &AppHandle, before: &AppSettings, after: &AppSettings
             }
         }
     }
+    // Post Process or writing mode (beta) turned on or off: its key.
+    if before.post_process_key_on() != after.post_process_key_on() {
+        if let Some(binding) = after.bindings.get("transcribe_with_post_process").cloned() {
+            let r = if after.post_process_key_on() {
+                crate::shortcut::register_shortcut(app, binding)
+            } else {
+                crate::shortcut::unregister_shortcut(app, binding)
+            };
+            if let Err(e) = r {
+                warn!("The post-processing key could not be changed: {e}");
+            }
+        }
+    }
     if before.theme != after.theme {
         crate::shortcut::apply_window_theme(app, after.theme.clone());
         // Every window's page sets its own `data-theme` (the main window

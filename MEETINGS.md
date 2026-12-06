@@ -514,9 +514,9 @@ Three minutes before a calendar event with a call link or other people, a
 compact row shows top right (`meeting/reminder.rs`, page
 `src/meeting-prompt/` with `kind=reminder`; Robin's pick 2026-11-29,
 canvas page "Sokki heute", boards
-[Erinnerung-vor-dem-Meeting](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-vor-dem-Meeting)
+[Erinnerung-vor-dem-Meeting](https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF#artboard-Erinnerung-vor-dem-Meeting)
 and
-[Erinnerung-Einstellungen](https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK#artboard-Erinnerung-Einstellungen);
+[Erinnerung-Einstellungen](https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF#artboard-Erinnerung-Einstellungen);
 screenshots of the built window in `docs/assets/meeting-reminder/`): the Sokki mark, the time and title, a gear, and one button.
 With a call link the button names the service ("Zoom", "Meet", "Teams") and
 joins it: the recording starts first, then the link opens. In person it says

@@ -43,7 +43,7 @@ line here (docs/research/engineering-rules-2026-12.md). What stops you:
 
 ## Design canvas: only what is current
 
-The canvas "Sokki app" (https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK)
+The canvas "Sokki app" (https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF)
 shows Sokki as it is, so every session can see what is current. Robin
 (2026-11-29): "alte Ideen raus, nur was gerade noch implementiert ist bleibt
 drin … immer aufräumen am Ende."

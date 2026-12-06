@@ -1,6 +1,9 @@
 # The design canvas "Sokki app"
 
-https://claude.ai/artifact/11YDPuqYDQYMwLA2bMcTNK. The rules for what goes
+https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF, with Sokki's design system
+https://claude.ai/artifact/SGLc5cDZ9H5iztnNZPeksE installed. Both were recreated on
+6.12.2026 on Robin's second Claude account, which couldn't open the first ones;
+30 drawn boards of old open questions were lost (no copy on disk). The rules for what goes
 on it are in `CLAUDE.md` ("Design canvas: only what is current"). This page
 says how the page "Sokki heute" is kept true to the app.
 

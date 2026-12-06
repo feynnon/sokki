@@ -522,7 +522,7 @@ fn register_all(app: &AppHandle, state: &NativeKeysState) {
             continue;
         }
         // Skip post-processing shortcut when the feature is disabled
-        if id == "transcribe_with_post_process" && !user_settings.post_process_enabled {
+        if id == "transcribe_with_post_process" && !user_settings.post_process_key_on() {
             continue;
         }
 

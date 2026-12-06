@@ -1205,6 +1205,23 @@ impl Engine {
         }
     }
 
+    /// One request outside a dictation's cleanup (writing mode): starts the
+    /// server if needed, waits up to `wait` for it, and holds it while the
+    /// request runs, so the idle watcher doesn't stop it underneath.
+    pub fn ask(
+        self: &Arc<Self>,
+        reason: &str,
+        system: &str,
+        user: &str,
+        wait: Duration,
+    ) -> Result<String> {
+        self.warm(reason);
+        self.hold();
+        let r = self.connect(wait).and_then(|chat| chat.clean(system, user));
+        self.release();
+        r
+    }
+
     /// Begins one dictation's cleanup: starts the server if needed and
     /// cleans pieces as [`Session::text`] hands them in. `on_change` runs
     /// (on the session's thread) after each live step, when

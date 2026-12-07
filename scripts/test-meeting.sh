@@ -82,6 +82,14 @@
 #                                                     # without the screen: in, out, in again. Two
 #                                                     # videos must come out, each press must answer
 #                                                     # within 50 ms, and the meeting goes on
+#   SCREEN_GRANT_AT=3 SCREEN_FAIL=denied WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
+#                                                     # the window's button without Screen Recording:
+#                                                     # Sokki asks, records nothing, and starts the
+#                                                     # meeting with screen by itself within 1 s of
+#                                                     # the (simulated) grant 3 s later
+#   SCREEN_REOPEN=1 WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
+#                                                     # Sokki reopened by macOS after the grant: the
+#                                                     # waiting meeting with screen starts at launch
 #   NOTES_DIR=dir KEEP_MEETINGS=1 scripts/test-meeting.sh ... # notes in dir, kept across runs
 #                                                     # (a temporary folder otherwise)
 #   KEEP_MEETINGS=1 scripts/test-meeting.sh ...       # keep the test app's earlier meetings
@@ -265,6 +273,11 @@ fi
 
 quit_test_app
 sleep 1
+if [[ -n "${SCREEN_REOPEN:-}" ]]; then
+  # As if the click had asked a minute ago and macOS now reopens Sokki.
+  mkdir -p "$WORK/videos"
+  echo "{\"asked_at_s\":$(( $(date +%s) - 60 )),\"source_app\":\"Test\"}" > "$WORK/videos/.start_with_screen.json"
+fi
 # Only the test app's own meetings: a run cut short by quitting would
 # otherwise be processed at this launch, next to the new one.
 [[ -n "${KEEP_MEETINGS:-}" ]] || rm -rf "$DATA/meetings"
@@ -293,6 +306,8 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
   ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} \
+  ${SCREEN_GRANT_AT:+--env SOKKI_TEST_SCREEN_GRANT_AT_S="$SCREEN_GRANT_AT"} \
+  ${SCREEN_REOPEN:+--env SOKKI_TEST_SCREEN_REOPEN=1} \
   ${SCREEN_TOGGLE:+--env SOKKI_TEST_SCREEN_TOGGLE_AT_S="$SCREEN_TOGGLE" --env SOKKI_TEST_SCREEN="$(abs "${SCREEN:-$WITH_SCREEN}")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
   -a "$TESTAPP"
 
@@ -344,7 +359,28 @@ if [[ -n "${HOOKS:-}" ]]; then
     echo "--- $f"; cat "$f"
   done
 fi
-if [[ -n "${SCREEN_TOGGLE:-}" ]]; then
+if [[ -n "${SCREEN_REOPEN:-}" ]]; then
+  RESULT=PASS
+  grep -q "Sokki reopened; meeting .* with screen started" "$WORK/log.txt" || { echo "SCREEN_REOPEN: the waiting meeting didn't start at launch"; RESULT=FAIL; }
+  grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_REOPEN: no video"; RESULT=FAIL; }
+  [[ ! -e "$WORK/videos/.start_with_screen.json" ]] || { echo "SCREEN_REOPEN: the waiting start is still there"; RESULT=FAIL; }
+  echo "SCREEN_REOPEN: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${SCREEN_GRANT_AT:-}" ]]; then
+  # Nothing records while Sokki waits; once allowed, the meeting with screen
+  # starts by itself and its video comes out.
+  RESULT=PASS
+  grep -q "would ask macOS now" "$WORK/log.txt" || { echo "SCREEN_GRANT: Sokki didn't ask"; RESULT=FAIL; }
+  WAIT=$(sed -n 's/.*the waiting meeting with screen records \([0-9.]*\)s after the click.*/\1/p' "$WORK/log.txt" | head -1)
+  if [[ -z "$WAIT" ]]; then echo "SCREEN_GRANT: the meeting never started"; RESULT=FAIL
+  else echo "SCREEN_GRANT: allowed after ${SCREEN_GRANT_AT}s, recording ${WAIT}s after the click"
+    (( $(echo "$WAIT < $SCREEN_GRANT_AT + 1" | bc) )) || { echo "SCREEN_GRANT: started more than 1 s after the grant"; RESULT=FAIL; }
+  fi
+  grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || { echo "SCREEN_GRANT: the screen didn't record"; RESULT=FAIL; }
+  grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_GRANT: no video"; RESULT=FAIL; }
+  echo "SCREEN_GRANT_AT=$SCREEN_GRANT_AT: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${SCREEN_TOGGLE:-}" ]]; then
   # In, out, in: one video per stretch with the screen in.
   RESULT=PASS
   PRESSES=$(echo "$SCREEN_TOGGLE" | tr ',' '\n' | grep -c .)

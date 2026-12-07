@@ -193,7 +193,7 @@ fn read_meta(folder: &Path) -> Option<VideoMeta> {
 
 /// Whether the screen may be recorded. Never asks.
 pub fn screen_allowed() -> bool {
-    if test_failure().as_deref() == Some("denied") {
+    if test_denied() {
         return false;
     }
     test_file().is_some() || bridge::sources()["screen"] == "allowed"
@@ -244,6 +244,155 @@ pub fn request_screen() -> bool {
 /// (`commands::video::screen_offer`).
 pub static SCREEN_SKIPPED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
+
+/// Test mode: Screen Recording counts as not allowed
+/// (`SOKKI_TEST_SCREEN_FAIL=denied`, until the test allows it).
+fn test_denied() -> bool {
+    test_failure().as_deref() == Some("denied")
+        && !TEST_GRANTED.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Test mode: Screen Recording was "allowed" (`SOKKI_TEST_SCREEN_GRANT_AT_S`
+/// seconds after Sokki asked, with `SOKKI_TEST_SCREEN_FAIL=denied`).
+static TEST_GRANTED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// A "Meeting with screen" from the window that waits for Screen Recording.
+/// Robin (7.12.2026): the click should "Permission geben & restart sokki,
+/// und dann direkt mit Recording starten". The file holds when it was asked
+/// and the call app, so the meeting starts by itself once it is allowed:
+/// still in this run, or after macOS's "Quit & Reopen".
+const PENDING_FILE: &str = ".start_with_screen.json";
+/// A wait older than this is dropped: nobody expects a recording to start
+/// by itself much later.
+const PENDING_MAX_S: u64 = 300;
+static WAITING: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[derive(Serialize, Deserialize)]
+struct Pending {
+    asked_at_s: u64,
+    source_app: Option<String>,
+}
+
+fn now_s() -> u64 {
+    now_us() / 1_000_000
+}
+
+/// The waiting start, if it is recent enough.
+fn pending_from(text: &str, now: u64) -> Option<Pending> {
+    let p: Pending = serde_json::from_str(text).ok()?;
+    (now.saturating_sub(p.asked_at_s) <= PENDING_MAX_S).then_some(p)
+}
+
+fn pending_path() -> PathBuf {
+    videos_dir().join(PENDING_FILE)
+}
+
+/// The window's "Meeting with screen": records at once when the screen may
+/// be recorded. When it may not, asks macOS (its prompt, or System Settings
+/// › Screen Recording once it has asked before) and starts the meeting with
+/// the screen by itself as soon as it is allowed, without another click.
+/// Allowing makes macOS quit and reopen Sokki; the reopened Sokki finds the
+/// waiting start ([`resume_pending`]). Before anything records there is no
+/// meeting to lose. Err("screen_permission_pending") while it waits.
+pub fn start_or_ask(app: &AppHandle, source_app: Option<String>) -> Result<String, String> {
+    let test = test_capture() && !test_denied();
+    if test || screen_allowed() {
+        return start(app, source_app);
+    }
+    let pending = Pending {
+        asked_at_s: now_s(),
+        source_app: source_app.clone(),
+    };
+    let _ = std::fs::create_dir_all(videos_dir());
+    if let Ok(text) = serde_json::to_string(&pending) {
+        let _ = std::fs::write(pending_path(), text);
+    }
+    if crate::test_mic::active() {
+        log::info!("Screen video: Screen Recording not allowed; would ask macOS now (test mode)");
+        if let Some(at) = std::env::var("SOKKI_TEST_SCREEN_GRANT_AT_S")
+            .ok()
+            .and_then(|s| s.parse::<f64>().ok())
+        {
+            std::thread::spawn(move || {
+                std::thread::sleep(std::time::Duration::from_secs_f64(at));
+                log::info!("Test mode: Screen Recording allowed {at:.0}s after asking");
+                TEST_GRANTED.store(true, std::sync::atomic::Ordering::Relaxed);
+            });
+        }
+    } else {
+        log::info!("Screen video: Screen Recording not allowed; asking macOS, the meeting with screen starts once it is");
+        request_screen();
+    }
+    if !WAITING.swap(true, std::sync::atomic::Ordering::Relaxed) {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            wait_for_permission(&app, source_app);
+            WAITING.store(false, std::sync::atomic::Ordering::Relaxed);
+        });
+    }
+    Err("screen_permission_pending".into())
+}
+
+/// Starts the waiting meeting as soon as the screen may be recorded, in
+/// this run (if macOS tells this process without a restart), for at most
+/// [`PENDING_MAX_S`].
+fn wait_for_permission(app: &AppHandle, source_app: Option<String>) {
+    let asked = std::time::Instant::now();
+    while asked.elapsed().as_secs() < PENDING_MAX_S {
+        std::thread::sleep(std::time::Duration::from_millis(250));
+        if !pending_path().exists() {
+            return; // started elsewhere, or dropped
+        }
+        if screen_allowed() {
+            let _ = std::fs::remove_file(pending_path());
+            log::info!(
+                "Screen video: Screen Recording allowed {:.1} s after asking; the meeting with screen starts now",
+                asked.elapsed().as_secs_f64()
+            );
+            if let Err(e) = start(app, source_app) {
+                log::warn!("Screen video: the waiting meeting didn't start: {e}");
+            }
+            return;
+        }
+    }
+    let _ = std::fs::remove_file(pending_path());
+    log::info!(
+        "Screen video: Screen Recording not allowed within {PENDING_MAX_S} s; nothing recorded"
+    );
+}
+
+/// At launch: a "Meeting with screen" waited for Screen Recording, and
+/// macOS reopened Sokki after it was allowed. Starts it now. A wait that is
+/// still not allowed goes on waiting; an old one is dropped.
+pub fn resume_pending(app: &AppHandle) {
+    let path = pending_path();
+    let Ok(text) = std::fs::read_to_string(&path) else {
+        return;
+    };
+    let Some(pending) = pending_from(&text, now_s()) else {
+        let _ = std::fs::remove_file(&path);
+        log::info!("Screen video: an old waiting meeting with screen was dropped");
+        return;
+    };
+    if !screen_allowed() {
+        if !WAITING.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                wait_for_permission(&app, pending.source_app);
+                WAITING.store(false, std::sync::atomic::Ordering::Relaxed);
+            });
+        }
+        return;
+    }
+    let _ = std::fs::remove_file(&path);
+    let waited = now_s().saturating_sub(pending.asked_at_s);
+    match start(app, pending.source_app) {
+        Ok(id) => log::info!(
+            "Screen video: Screen Recording allowed and Sokki reopened; meeting {id} with screen started ({waited} s after the click)"
+        ),
+        Err(e) => log::warn!("Screen video: the waiting meeting didn't start after the reopen: {e}"),
+    }
+}
 
 /// How long the capture may take to start before Sokki gives up on the
 /// screen (the meeting itself already records). ScreenCaptureKit waits
@@ -296,7 +445,7 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
         log::info!("Screen video: already recording for meeting {meeting_id}");
         return Ok(());
     }
-    let test = test_capture() && test_failure().as_deref() != Some("denied");
+    let test = test_capture() && !test_denied();
     if !test && !screen_allowed() {
         SCREEN_SKIPPED.store(true, std::sync::atomic::Ordering::Relaxed);
         screen_failed(
@@ -860,6 +1009,17 @@ pub fn resume(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+
+    #[test]
+    fn a_waiting_start_counts_for_five_minutes() {
+        let text = r#"{"asked_at_s":1000,"source_app":"Zoom"}"#;
+        let p = super::pending_from(text, 1000 + 120).expect("fresh");
+        assert_eq!(p.source_app.as_deref(), Some("Zoom"));
+        assert!(super::pending_from(text, 1000 + 300).is_some());
+        assert!(super::pending_from(text, 1000 + 301).is_none());
+        assert!(super::pending_from("not json", 1000).is_none());
+    }
+
     use super::*;
 
     /// The capture gets the measured setting: scaled down, a few frames a

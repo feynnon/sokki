@@ -1531,6 +1531,11 @@ pub fn run(cli_args: CliArgs) {
 
             initialize_core_logic(&app_handle);
 
+            // A "Meeting with screen" that waited for Screen Recording:
+            // macOS reopened Sokki after it was allowed, so start it now.
+            #[cfg(target_os = "macos")]
+            video::resume_pending(&app_handle);
+
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates
             // the Carbon fallback. See secure_input.rs and issue #1578.

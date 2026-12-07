@@ -108,14 +108,56 @@ screen: start 239 ms, 12 frames in 6 s at 2 fps, 1670×1080 HEVC, average
 brightness 49–51 of 255 (a dark-mode screen, not black). The recording
 was deleted unseen.
 
+Size, real screen, 7.12.2026 (same harness, 60 s while the Mac was in
+use, deleted unseen): 1670×1080 HEVC, 114 frames in 60.1 s (the screen
+changed in almost every half second), 459 KB = 0.46 MB per minute of
+video. With the meeting's sound (AAC 32 kbit/s mono, 0.24 MB/min) about
+0.7 MB per minute, 42 MB per hour. The bench's 0.27 MB/min
+(`screen-recording-size-2026-11.md`) was for calmer screens. The render
+copies the encoded video unchanged; today's changes touch only the sound.
+
 Several screens: Sokki records the main display (`CGMainDisplayID`, the
 one with the menu bar); `screen_config` sends `display: null`. A picker
 like Chrome's would use macOS 14's `SCContentSharingPicker`; not built.
+
+## Ask first, then record by itself (7.12.2026)
+
+Task: Robin, after 0.2.127 recorded his meeting without the screen ("not
+allowed"): the click on "Meeting mit Bildschirm" should "Permission geben &
+restart sokki (2s max), und dann direkt mit Recording starten".
+
+- The window's button without Screen Recording (`video::start_or_ask`):
+  nothing records; Sokki asks macOS (its prompt the first time, System
+  Settings › Screen Recording after that) and writes
+  `~/Movies/Sokki/.start_with_screen.json`. As soon as the screen may be
+  recorded, the meeting with screen starts by itself: in the same run if
+  macOS tells the running Sokki (checked every 250 ms), or at the launch
+  after macOS's "Quit & Reopen" (`video::resume_pending`). A wait older than
+  5 min is dropped; nothing starts by surprise later.
+- What no app can do: flip the Screen Recording switch (macOS allows only
+  the person, in System Settings), and macOS then asks "Quit & Reopen"
+  itself. So "2 s" holds for Sokki's part, not the person's two clicks.
+- Whether `CGPreflightScreenCaptureAccess` turns true in the running
+  process after the grant is not documented; developers report stale
+  results (Apple forums threads 818415, 819406). Untested here: no session
+  may grant it.
+- The call row and the calendar reminder still record at once without the
+  screen (the call already runs; waiting would lose its sound), as does the
+  pill's button mid-meeting.
+
+Tests: `SCREEN_GRANT_AT=3 SCREEN_FAIL=denied WITH_SCREEN=… scripts/test-meeting.sh`
+(asks, records nothing, starts 3.1 s after the click, 0.1 s after the
+simulated grant, video ready: PASS); `SCREEN_REOPEN=1 WITH_SCREEN=…` (a
+start that waited 61 s is picked up at launch, video ready, the file gone:
+PASS); `video::tests::a_waiting_start_counts_for_five_minutes`.
 
 ## Sources
 
 - Apple, `SCContentSharingPicker` (macOS 14, the system's own picker for
   a display, window or app): https://developer.apple.com/documentation/screencapturekit/sccontentsharingpicker
+- Apple Developer Forums: https://developer.apple.com/forums/thread/818415,
+  https://developer.apple.com/forums/thread/819406 (stale screen capture
+  permission results).
 - Apple, `CGRequestScreenCaptureAccess`: prompts only if the app has no
   decision yet (https://developer.apple.com/documentation/coregraphics/cgrequestscreencaptureaccess()).
 - Sokki logs of 7.12.2026 (no "Screen video" line), PostHog project

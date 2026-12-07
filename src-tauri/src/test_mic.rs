@@ -46,6 +46,12 @@
 //! screen" (`crate::video`), into `SOKKI_VIDEOS_DIR`: the real screen when
 //! the test app may record it (never asked for here), else the
 //! `SOKKI_TEST_SCREEN` file; it logs the finished video.
+//! With `SOKKI_TEST_SCREEN_FAIL=denied`, `SOKKI_TEST_SCREEN_GRANT_AT_S=<s>`
+//! starts it as the window's button does without Screen Recording: Sokki
+//! asks, nothing records, and the meeting with screen starts by itself once
+//! the test "allows" it, s seconds later (`video::start_or_ask`).
+//! `SOKKI_TEST_SCREEN_REOPEN=1` (with a waiting start written by the
+//! test): the launch after macOS's "Quit & Reopen" starts that meeting.
 //! `SOKKI_TEST_SCREEN_TOGGLE_AT_S=<s>,<s>,…` presses the recording pill's
 //! screen button at those seconds into the first meeting
 //! ([`toggle_screen_later`]): the screen joins a meeting that already
@@ -741,6 +747,56 @@ fn start_timed(app: &tauri::AppHandle, which: &str) -> Option<String> {
     let note = (which == "first").then(|| test_note(app)).flatten();
     let started = if let Some(note) = &note {
         crate::meeting::start_meeting_from_note(app, note)
+    } else if which == "first"
+        && with_screen()
+        && std::env::var_os("SOKKI_TEST_SCREEN_REOPEN").is_some()
+    {
+        // Sokki was "reopened" by macOS after Screen Recording was allowed:
+        // the waiting meeting with screen starts by itself at launch
+        // (`video::resume_pending`); the test only watches for it.
+        use tauri::Manager;
+        let meetings = app.state::<std::sync::Arc<crate::meeting::MeetingManager>>();
+        let waited = Instant::now();
+        loop {
+            if let Some(id) = meetings.active_id() {
+                info!(
+                    "Test mode: the meeting with screen started by itself after the reopen ({id})"
+                );
+                break Ok(id);
+            }
+            if waited.elapsed() > Duration::from_secs(30) {
+                break Err("no meeting started after the reopen".to_string());
+            }
+            std::thread::sleep(Duration::from_millis(50));
+        }
+    } else if which == "first"
+        && with_screen()
+        && std::env::var_os("SOKKI_TEST_SCREEN_GRANT_AT_S").is_some()
+    {
+        // The window's button without Screen Recording: asks, then starts
+        // by itself once it is allowed (`video::start_or_ask`).
+        match crate::video::start_or_ask(app, Some("Test".into())) {
+            Err(e) if e == "screen_permission_pending" => {
+                info!("Test mode: the meeting with screen waits for Screen Recording");
+                use tauri::Manager;
+                let meetings = app.state::<std::sync::Arc<crate::meeting::MeetingManager>>();
+                let waited = Instant::now();
+                loop {
+                    if let Some(id) = meetings.active_id() {
+                        info!(
+                            "Test mode: the waiting meeting with screen records {:.1}s after the click",
+                            waited.elapsed().as_secs_f64()
+                        );
+                        break Ok(id);
+                    }
+                    if waited.elapsed() > Duration::from_secs(60) {
+                        break Err("the waiting meeting never started".to_string());
+                    }
+                    std::thread::sleep(Duration::from_millis(50));
+                }
+            }
+            other => other,
+        }
     } else if which == "first" && with_screen() {
         crate::video::start(app, Some("Test".into()))
     } else {

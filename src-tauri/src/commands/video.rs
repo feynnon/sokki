@@ -24,9 +24,10 @@ pub use stubs::*;
 #[cfg(not(target_os = "macos"))]
 const UNAVAILABLE: &str = "Screen recording needs macOS.";
 
-/// Starts a meeting with its screen. Returns the meeting id. If the screen
-/// can't be recorded (not allowed yet, or any other failure), the meeting
-/// records without it: a meeting is never lost.
+/// Starts a meeting with its screen. Returns the meeting id. Without Screen
+/// Recording allowed it asks macOS first and starts the meeting by itself
+/// once it is (`video::start_or_ask`; Err "screen_permission_pending"
+/// meanwhile). Any other screen failure: the meeting records without it.
 /// Stops with the meeting (the recording pill or `stop_meeting_recording`).
 #[tauri::command]
 #[specta::specta]
@@ -34,10 +35,9 @@ pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String>
     #[cfg(target_os = "macos")]
     {
         log::info!("Meeting with screen via the Sokki window");
-        // The meeting records at once; the screen joins it in the
-        // background, and a screen that can't be recorded is shown and
-        // logged there (`video::add_to_meeting`).
-        return tokio::task::spawn_blocking(move || crate::video::start(&app, None))
+        // Allowed: the meeting records at once; the screen joins it in the
+        // background (`video::add_to_meeting`). Not allowed: asks first.
+        return tokio::task::spawn_blocking(move || crate::video::start_or_ask(&app, None))
             .await
             .map_err(|e| e.to_string())?;
     }

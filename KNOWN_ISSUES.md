@@ -219,6 +219,12 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   ends the bar offers "Allow now", so the reopen never ends a recording.
   Not seen on a real Mac yet: whether macOS's prompt from "Allow now"
   appears over Sokki's window or only in System Settings.
+- Since 7.12.2026 the window's "Meeting with screen" without the
+  permission asks first and starts by itself once it is allowed (also
+  after macOS's "Quit & Reopen"); untested on a real Mac, since no session
+  may grant it. Whether the running Sokki sees the grant without the
+  reopen is unknown. The call row and calendar reminder still record
+  without the screen and offer "Allow now" afterwards.
 - The "Allow now" offer lives in memory: a Sokki quit right after the
   meeting forgets it, and the next "Meeting with screen" offers it again.
 - 7.12.2026: the app's own Mac had no Screen Recording grant for

@@ -169,7 +169,10 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     set({ busy: true });
     try {
       const r = await commands.startMeetingWithScreen();
-      if (r.status === "error") console.error(r.error);
+      // Without Screen Recording Sokki asks macOS first and starts the
+      // meeting by itself once it is allowed (video::start_or_ask).
+      if (r.status === "error" && r.error !== "screen_permission_pending")
+        console.error(r.error);
       await get().reload();
     } finally {
       set({ busy: false });

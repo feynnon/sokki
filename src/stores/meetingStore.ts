@@ -340,16 +340,26 @@ export function watchMeetings(): () => void {
   const offOpen = listen<OpenMeetingEvent>("open-meeting", (e) =>
     onOpenMeeting(e.payload),
   );
-  // The meeting reminder's gear (meeting/reminder.rs): Meetings › Settings
-  // at the reminder switch.
+  // A row's gear (meeting/reminder.rs): Meetings › Settings at the
+  // reminder switch, or at the chat notice choice (`focus` "chat").
   // The hash makes a Meetings page that mounts for it open there.
-  const offReminderSettings = listen("open-meeting-settings", () => {
-    window.location.hash = "meeting-reminders-setting";
-    window.dispatchEvent(
-      new CustomEvent("sokki-open-section", { detail: "meetings" }),
-    );
-    window.dispatchEvent(new Event("sokki-open-meeting-settings"));
-  });
+  const offReminderSettings = listen<{ focus?: string }>(
+    "open-meeting-settings",
+    (e) => {
+      const chat = e.payload?.focus === "chat";
+      window.location.hash = chat
+        ? "meeting-chat-notice-setting"
+        : "meeting-reminders-setting";
+      window.dispatchEvent(
+        new CustomEvent("sokki-open-section", { detail: "meetings" }),
+      );
+      window.dispatchEvent(
+        new CustomEvent("sokki-open-meeting-settings", {
+          detail: chat ? "chat" : "reminders",
+        }),
+      );
+    },
+  );
   const offLevel = listen<{
     mic: number;
     system: number;

@@ -44,6 +44,10 @@
 //! screen" (`crate::video`), into `SOKKI_VIDEOS_DIR`: the real screen when
 //! the test app may record it (never asked for here), else the
 //! `SOKKI_TEST_SCREEN` file; it logs the finished video.
+//! `SOKKI_TEST_SCREEN_TOGGLE_AT_S=<s>,<s>,…` presses the recording pill's
+//! screen button at those seconds into the first meeting
+//! ([`toggle_screen_later`]): the screen joins a meeting that already
+//! records, leaves it, joins again; each stretch is its own video.
 
 use std::path::PathBuf;
 use std::sync::OnceLock;
@@ -127,6 +131,45 @@ pub fn meeting() -> bool {
 /// The test meeting also records the screen ("Meeting with screen").
 pub fn with_screen() -> bool {
     meeting() && std::env::var_os("SOKKI_TEST_WITH_SCREEN").is_some_and(|v| !v.is_empty())
+}
+
+/// `SOKKI_TEST_SCREEN_TOGGLE_AT_S`: when to press the pill's screen button.
+fn screen_toggles() -> Vec<f64> {
+    if !meeting() {
+        return Vec::new();
+    }
+    std::env::var("SOKKI_TEST_SCREEN_TOGGLE_AT_S")
+        .unwrap_or_default()
+        .split(',')
+        .filter_map(|s| s.trim().parse::<f64>().ok())
+        .collect()
+}
+
+/// Presses the recording pill's screen button at each of
+/// [`screen_toggles`], the way the pill does
+/// (`commands::video::toggle_meeting_screen`), and logs what it answered
+/// and how fast.
+#[cfg(target_os = "macos")]
+fn toggle_screen_later(app: &tauri::AppHandle, id: &str) {
+    let times = screen_toggles();
+    if times.is_empty() {
+        return;
+    }
+    let app = app.clone();
+    let id = id.to_string();
+    std::thread::spawn(move || {
+        let begun = Instant::now();
+        for at in times {
+            let wait = Duration::from_secs_f64(at).saturating_sub(begun.elapsed());
+            std::thread::sleep(wait);
+            let click = Instant::now();
+            let r = crate::video::toggle(&app);
+            info!(
+                "Test mode: screen button pressed {at:.0}s into meeting {id}: {r:?} ({:.1} ms)",
+                click.elapsed().as_secs_f64() * 1000.0
+            );
+        }
+    });
 }
 
 /// The call side of a test meeting, played in place of the system audio.
@@ -801,6 +844,8 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
     };
     type_own_notes(app, &id);
     click_pill_later(app, "first", &id);
+    #[cfg(target_os = "macos")]
+    toggle_screen_later(app, &id);
     std::thread::sleep(Duration::from_secs_f64(hold));
     log_title(app, &id, "before the stop");
     let stopped = Instant::now();
@@ -840,7 +885,7 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
                     "Test mode: meeting processed {:.1}s after the stop",
                     stopped.elapsed().as_secs_f64()
                 );
-                if with_screen() {
+                if with_screen() || !screen_toggles().is_empty() {
                     log_video(&id, stopped);
                 }
                 return;
@@ -866,36 +911,42 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
 /// `scripts/test-meeting.sh` to check its resolution, frame rate and size.
 fn log_video(id: &str, stopped: Instant) {
     while stopped.elapsed() < Duration::from_secs(300) {
-        let found = crate::video::list()
+        let found: Vec<_> = crate::video::list()
             .into_iter()
-            .find(|m| m.meeting_id == id);
+            .filter(|m| m.meeting_id == id)
+            .collect();
         // A screen that never started leaves no folder
         // (SOKKI_TEST_SCREEN_FAIL); the meeting was processed by now.
-        if found.is_none() && stopped.elapsed() > Duration::from_secs(5) {
+        if found.is_empty() && stopped.elapsed() > Duration::from_secs(5) {
             warn!("Test mode: the screen video: none for meeting {id}");
             return;
         }
-        if let Some(meta) = found {
-            match meta.status.as_str() {
-                "ready" => {
-                    let file = std::path::Path::new(&meta.folder)
-                        .join(meta.rendered.as_deref().unwrap_or_default());
-                    let bytes = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
-                    info!(
-                        "Test mode: screen video ready {:.1}s after the stop: {} ({bytes} bytes, {:.1}s recorded, {})",
-                        stopped.elapsed().as_secs_f64(),
-                        file.display(),
-                        meta.duration_s,
-                        if crate::video::test_capture() { "test file" } else { "real capture" }
-                    );
-                    return;
-                }
-                "failed" => {
+        let finished = found
+            .iter()
+            .all(|m| m.status == "ready" || m.status == "failed");
+        if !found.is_empty() && finished {
+            // Oldest first: the order they were recorded in.
+            for meta in found.iter().rev() {
+                if meta.status == "failed" {
                     warn!("Test mode: the screen video failed: {:?}", meta.error);
-                    return;
+                    continue;
                 }
-                _ => {}
+                let file = std::path::Path::new(&meta.folder)
+                    .join(meta.rendered.as_deref().unwrap_or_default());
+                let bytes = std::fs::metadata(&file).map(|m| m.len()).unwrap_or(0);
+                info!(
+                    "Test mode: screen video ready {:.1}s after the stop: {} ({bytes} bytes, {:.1}s recorded, {})",
+                    stopped.elapsed().as_secs_f64(),
+                    file.display(),
+                    meta.duration_s,
+                    if crate::video::test_capture() { "test file" } else { "real capture" }
+                );
             }
+            info!(
+                "Test mode: {} screen video(s) for meeting {id}",
+                found.len()
+            );
+            return;
         }
         std::thread::sleep(Duration::from_millis(200));
     }

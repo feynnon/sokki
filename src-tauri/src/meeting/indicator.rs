@@ -21,6 +21,10 @@ const HEIGHT: f64 = 40.0;
 /// The stop button: this wide, this far in from the pill's right edge.
 const STOP: f64 = 28.0;
 const STOP_INSET: f64 = 6.0;
+/// The screen button left of stop (macOS only: Robin's pick A, 7.12.2026),
+/// as wide as stop, the pill's 12 px gap between them.
+const SCREEN_BUTTON: bool = cfg!(target_os = "macos");
+const GAP: f64 = 12.0;
 
 /// Whether the pill gets a window: always, but in test mode only off every
 /// screen (`SOKKI_TEST_WINDOW`) or when the test asks to see it
@@ -607,6 +611,7 @@ fn track_hover(app: &AppHandle) {
     use std::sync::Mutex;
     use tauri::Emitter;
     static OVER: AtomicBool = AtomicBool::new(false);
+    static OVER_SCREEN: AtomicBool = AtomicBool::new(false);
     static OVER_PILL: AtomicBool = AtomicBool::new(false);
     static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());
 
@@ -622,20 +627,28 @@ fn track_hover(app: &AppHandle) {
                     w.scale_factor().ok()?,
                 ))
             });
-        let (over, over_pill) = match mouse {
+        let Parts {
+            stop: over,
+            screen: over_screen,
+            body: over_pill,
+        } = match mouse {
             Some(((x, y), size, scale)) => {
                 let width = size.width as f64 / scale;
-                pill_parts(width, (x, y))
+                pill_parts(width, (x, y), SCREEN_BUTTON)
             }
-            None => (false, false),
+            None => Parts::default(),
         };
         if let Ok(mut pointer) = POINTER.lock() {
-            pointer.update("meeting", over || over_pill);
+            pointer.update("meeting", over || over_screen || over_pill);
         }
         let was_over = OVER.swap(over, Ordering::Relaxed);
+        let was_screen = OVER_SCREEN.swap(over_screen, Ordering::Relaxed);
         let was_pill = OVER_PILL.swap(over_pill, Ordering::Relaxed);
         if was_over != over {
             let _ = handle.emit_to(LABEL, "meeting-indicator-hover", over);
+        }
+        if was_screen != over_screen {
+            let _ = handle.emit_to(LABEL, "meeting-indicator-hover-screen", over_screen);
         }
         if was_pill != over_pill {
             let _ = handle.emit_to(LABEL, "meeting-indicator-hover-pill", over_pill);
@@ -643,15 +656,29 @@ fn track_hover(app: &AppHandle) {
     });
 }
 
-/// Whether a point in the pill window's page (CSS px from its top left) is
-/// on the stop button, or on the rest of the pill (which opens the meeting).
-/// The pill is the window's top 40 px; the tooltip below it is neither.
-fn pill_parts(width: f64, (x, y): (f64, f64)) -> (bool, bool) {
+/// Which part of the pill the mouse is on.
+#[derive(Debug, Default, PartialEq)]
+struct Parts {
+    stop: bool,
+    screen: bool,
+    /// The rest of the pill, which opens the meeting.
+    body: bool,
+}
+
+/// Which part of the pill a point in its window's page (CSS px from its top
+/// left) is on: the stop button, the screen button left of it (when the
+/// pill has one) or the rest. The pill is the window's top 40 px; the
+/// tooltip below it is none of them.
+fn pill_parts(width: f64, (x, y): (f64, f64), screen_button: bool) -> Parts {
     let stop = crate::pointer::Rect {
         x: width - STOP_INSET - STOP,
         y: (HEIGHT - STOP) / 2.0,
         w: STOP,
         h: STOP,
+    };
+    let screen = crate::pointer::Rect {
+        x: width - STOP_INSET - STOP - GAP - STOP,
+        ..stop
     };
     let pill = crate::pointer::Rect {
         x: 0.0,
@@ -659,8 +686,13 @@ fn pill_parts(width: f64, (x, y): (f64, f64)) -> (bool, bool) {
         w: width,
         h: HEIGHT,
     };
-    let over = stop.contains((x, y));
-    (over, pill.contains((x, y)) && !over)
+    let on_stop = stop.contains((x, y));
+    let on_screen = screen_button && screen.contains((x, y));
+    Parts {
+        stop: on_stop,
+        screen: on_screen,
+        body: pill.contains((x, y)) && !on_stop && !on_screen,
+    }
 }
 
 #[cfg(test)]
@@ -685,14 +717,31 @@ mod tests {
 
     #[test]
     fn the_hand_shows_over_the_stop_button_and_the_rest_of_the_pill_only() {
-        // A 120 px wide pill: stop button from x 86 to 114, y 6 to 34.
-        assert_eq!(pill_parts(120.0, (100.0, 20.0)), (true, false));
-        assert_eq!(pill_parts(120.0, (20.0, 20.0)), (false, true));
-        // the gap right of the stop button is still the pill
-        assert_eq!(pill_parts(120.0, (117.0, 20.0)), (false, true));
+        let stop = Parts {
+            stop: true,
+            ..Parts::default()
+        };
+        let screen = Parts {
+            screen: true,
+            ..Parts::default()
+        };
+        let body = Parts {
+            body: true,
+            ..Parts::default()
+        };
+        // A 160 px wide pill: stop button from x 126 to 154, y 6 to 34;
+        // the screen button from x 86 to 114.
+        assert_eq!(pill_parts(160.0, (140.0, 20.0), true), stop);
+        assert_eq!(pill_parts(160.0, (100.0, 20.0), true), screen);
+        assert_eq!(pill_parts(160.0, (20.0, 20.0), true), body);
+        // the gaps between and right of the buttons are still the pill
+        assert_eq!(pill_parts(160.0, (120.0, 20.0), true), body);
+        assert_eq!(pill_parts(160.0, (157.0, 20.0), true), body);
+        // a pill without the screen button (not macOS)
+        assert_eq!(pill_parts(160.0, (100.0, 20.0), false), body);
         // the tooltip under the pill, and outside the window
-        assert_eq!(pill_parts(120.0, (20.0, 50.0)), (false, false));
-        assert_eq!(pill_parts(120.0, (-1.0, 20.0)), (false, false));
+        assert_eq!(pill_parts(160.0, (20.0, 50.0), true), Parts::default());
+        assert_eq!(pill_parts(160.0, (-1.0, 20.0), true), Parts::default());
     }
 
     #[test]

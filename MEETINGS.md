@@ -80,10 +80,16 @@ Icons are drawn as SVG in
    one started by hand while the call ran, not for one started before it.
    Approach from [Lark](https://github.com/bkoleo/lark) (MIT).
    - **Notice in the meeting chat** (`meeting/chat_notice.rs`, crate
-     `meeting-chat`; switch `meetings.chat_notice_enabled`, off by default):
-     when a recording runs during a detected call, Sokki posts one line
-     into the call's chat, once per call, from the user's account: Zoom
-     and Teams apps, Google Meet in Chrome, Arc, Edge and Brave. Through
+     `meeting-chat`; `meetings.chat_notice`: `never` by default, `ask`,
+     `always`): when a recording runs during a detected call, Sokki posts
+     one line into the call's chat, once per call, from the user's account:
+     Zoom and Teams apps, Google Meet in Chrome, Arc, Edge and Brave. With
+     `ask` a row top right says "Du nimmst auf" with one button "Im
+     Zoom-Chat mitteilen" (`prompt.rs` `Kind::ChatNotice`); the X or 20 s
+     without a click post nothing, the gear opens the choice in Settings.
+     The line is Sokki's ("Ich nehme lokal mit Sokki auf. Wer das nicht
+     möchte, schreibt „stopp“.", neither "du" nor "Sie") or the user's own
+     (`meetings.chat_notice_text`). Through
      Accessibility: find the meeting window (it has a "leave" button),
      find the chat field (opening the chat with its button or shortcut),
      bring the app forward for a moment, set or type the text, Return,
@@ -365,9 +371,10 @@ advice, and the second point is not built yet.
 
 1. **Sokki tells people.** In every online meeting format, the others learn
    that Sokki records:
-   - a line in the meeting chat when recording starts; anyone who types
-     "stop" stops Sokki and deletes the recording (branch `chat-notice`,
-     Sokki Board card "Hinweis im Meeting-Chat");
+   - a line in the meeting chat when recording starts (off by default;
+     the user picks "ask every time" or "always", `meetings.chat_notice`); anyone who
+     types "stop" stops Sokki and deletes the recording
+     (`meeting/chat_notice.rs`);
    - dropped (Robin, 2026-11-25, "too spammy"): a mail to outside guests
      before the meeting.
    - In a room, the app asks the user to tell everyone.
@@ -700,7 +707,8 @@ per step. Built-in steps (notes by mail, the Slack huddle, the chat notice)
 switch the same meeting settings as Settings › Meetings; everything else is
 a hook ([HOOKS.md](HOOKS.md), "The Workflows page"): the person's own hooks,
 "Aufgaben abarbeiten lassen" (their Claude Code or Codex prepares their own
-tasks after each note, sends nothing; they approve under "Du gibst frei")
+tasks after each note, sends nothing; they approve under "N prüfen"; its
+gear shows and edits the agent's command and prompt, design G, 3.12.)
 and "Neuer Workflow" (described in the panel on the right, written and
 tested by their agent, switched on by them). Code: `src-tauri/src/commands/workflows.rs`,
 `crates/sokki-engine/src/workflows/`, `src/components/settings/workflows/`.

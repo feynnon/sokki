@@ -89,6 +89,15 @@ fn run_tasks(args: &[&str]) -> Result<()> {
         .ok()
         .and_then(|p| p.parent().map(|d| d.to_path_buf()));
     let data = data_dir();
+    // The person's prompt and flags (Workflows › gear, `sokki prompt set
+    // tasks`); Linux has no such settings yet and runs Sokki's.
+    #[cfg(target_os = "macos")]
+    let (template, flags) = crate::mac::tasks_setup(kind);
+    #[cfg(not(target_os = "macos"))]
+    let (template, flags) = (
+        tasks::default_prompt(&std::env::var("LANG").unwrap_or_default()).to_string(),
+        String::new(),
+    );
     let started = std::time::Instant::now();
     let prepared = tasks::run(
         &event,
@@ -100,6 +109,8 @@ fn run_tasks(args: &[&str]) -> Result<()> {
             model: sokki_engine::llm::default_cli_model(kind),
             sokki_dir: sokki_dir.as_deref(),
             timeout: Duration::from_secs(15 * 60),
+            template: &template,
+            flags: &flags,
         },
     )?;
     match prepared {

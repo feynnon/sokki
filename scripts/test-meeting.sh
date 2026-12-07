@@ -39,6 +39,16 @@
 #                                                      # test meeting only. Needs Accessibility
 #                                                      # for Sokki Test. Add OWN_TEST_CALL=1 when
 #                                                      # Robin's Sokki records that test call.
+#   CHAT_ASK=post|no|settings|none scripts/test-meeting.sh ...
+#                                                     # the row "Du nimmst auf · Im Teams-Chat
+#                                                     # mitteilen" (chat notice "ask"), answered
+#                                                     # without a window, in a pretend Teams
+#                                                     # call (CHAT_CALL=teams; not installed
+#                                                     # here, so nothing is posted). CHAT_TEXT
+#                                                     # sets the user's own line. CHAT_ASK=window:
+#                                                     # the row is built (hidden) and nobody
+#                                                     # answers; it must go when the recording
+#                                                     # ends before its 20 s.
 #   CALENDAR=events.json scripts/test-meeting.sh ...  # a made-up calendar (SOKKI_TEST_CALENDAR)
 #   HOOKS=dir scripts/test-meeting.sh ...             # run the hooks in dir/hooks.toml (HOOKS.md);
 #                                                     # without it the test app runs none; its
@@ -66,6 +76,12 @@
 #                                                     # answers): the meeting must still record at
 #                                                     # once, and the log must say "Screen video:
 #                                                     # not recorded" and raise its notice
+#   SCREEN_TOGGLE=4,9,13 SCREEN=screen.mov scripts/test-meeting.sh ...
+#                                                     # presses the recording pill's screen button
+#                                                     # 4, 9 and 13 s into a meeting that records
+#                                                     # without the screen: in, out, in again. Two
+#                                                     # videos must come out, each press must answer
+#                                                     # within 50 ms, and the meeting goes on
 #   NOTES_DIR=dir KEEP_MEETINGS=1 scripts/test-meeting.sh ... # notes in dir, kept across runs
 #                                                     # (a temporary folder otherwise)
 #   KEEP_MEETINGS=1 scripts/test-meeting.sh ...       # keep the test app's earlier meetings
@@ -160,9 +176,12 @@ if [[ -n "${SLACK_FAKE:-}" ]]; then
   SLACK_THREAD="${SLACK_THREAD:-C0FAKE/1764230000.000100}"
   SLACK_API="http://127.0.0.1:$FAKE_PORT/api/"
 fi
+# The test app's answer to the chat row; "window": none, the row waits.
+CHAT_ANSWER="${CHAT_ASK:-}"
+[[ "$CHAT_ANSWER" == window ]] && CHAT_ANSWER=""
 mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
-jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" \
+jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" --arg ask "${CHAT_ASK:-}" --arg chattext "${CHAT_TEXT:-}" \
   --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
@@ -174,7 +193,8 @@ jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${
   | .settings.meetings.summary_enabled = ($title != "" or $mail != "" or $dry != "" or $llm != "")
   | (if $llm != "" then .settings.meetings.llm_provider = $llm | .settings.meetings.cli_model = $climodel | .settings.meetings.cli_path = $clipath else . end)
   | .settings.meetings.mail_notes_auto = ($mail != "")
-  | .settings.meetings.chat_notice_enabled = ($chat != "")
+  | .settings.meetings.chat_notice = (if $chat != "" then "always" elif $ask != "" then "ask" else "never" end)
+  | .settings.meetings.chat_notice_text = $chattext
   | .settings.meetings.slack_post_huddles = ($slack != "")
   | .settings.meetings.notes_dir = $notes' --arg title "${TITLE_AFTER:-}" "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 rm -f "$DATA/slack_auth.json"
@@ -245,7 +265,7 @@ sleep 1
 [[ -n "${KEEP_MEETINGS:-}" ]] || rm -rf "$DATA/meetings"
 # Follow the log across rotation (a long meeting fills it several times).
 EVENTS="$WORK/events.txt"
-PATTERN="became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |Coach|ERROR|WARN"
+PATTERN="Meeting prompt shown|Meeting prompt withdrawn|became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |Coach|ERROR|WARN"
 # One process, so the trap ends it and nothing outlives the script.
 tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
 TAILPID=$!
@@ -260,14 +280,16 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${NOT_A_SPEAKER:+--env SOKKI_TEST_NOT_A_SPEAKER="$NOT_A_SPEAKER"} ${UNDO:+--env SOKKI_TEST_UNDO=1} \
   ${ADD_PERSON:+--env SOKKI_TEST_ADD_PERSON="$ADD_PERSON"} \
   ${NO_YIELD:+--env SOKKI_TEST_NO_YIELD=1} ${TITLE_AFTER:+--env SOKKI_TEST_TITLE_AFTER_S="$TITLE_AFTER"} \
-  ${CHAT:+--env SOKKI_TEST_CALL="$CHAT"} ${SLACK:+--env SOKKI_TEST_CALL=slack --env SOKKI_SLACK_CLIENT_ID="$SLACK_ID"} ${SLACK_THREAD:+--env SOKKI_TEST_SLACK_THREAD="$SLACK_THREAD"} ${SLACK_API:+--env SOKKI_TEST_SLACK_API="$SLACK_API"} \
+  ${CHAT:+--env SOKKI_TEST_CALL="$CHAT"} ${CHAT_ASK:+--env SOKKI_TEST_CALL="${CHAT_CALL:-teams}"} ${CHAT_ANSWER:+--env SOKKI_TEST_CHAT_ANSWER="$CHAT_ANSWER"} ${SLACK:+--env SOKKI_TEST_CALL=slack --env SOKKI_SLACK_CLIENT_ID="$SLACK_ID"} ${SLACK_THREAD:+--env SOKKI_TEST_SLACK_THREAD="$SLACK_THREAD"} ${SLACK_API:+--env SOKKI_TEST_SLACK_API="$SLACK_API"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \
   ${MAIL_TO:+--env SOKKI_TEST_MAIL_TO="$MAIL_TO"} ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$CALENDAR"} \
   ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
   ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
-  ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} -a "$TESTAPP"
+  ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} \
+  ${SCREEN_TOGGLE:+--env SOKKI_TEST_SCREEN_TOGGLE_AT_S="$SCREEN_TOGGLE" --env SOKKI_TEST_SCREEN="$(abs "${SCREEN:-$WITH_SCREEN}")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
+  -a "$TESTAPP"
 
 # Sample the app (and its model workers) every 5 s until processing is done.
 SAMPLES="$WORK/samples.txt"
@@ -284,7 +306,7 @@ for _ in $(seq 1 "$LIMIT"); do
     [[ -z "${MAIL_TO:-}" ]] || grep -qE "notes mailed|notes not mailed|the meeting failed" "$EVENTS" \
       || (( $(date +%s) - ${MAILWAIT:=$(date +%s)} > 120 )) || continue
     # The screen video is finished after the note.
-    [[ -z "${WITH_SCREEN:-}" ]] || grep -qE "Test mode: (screen video ready|the screen video|the meeting failed)" "$EVENTS" || continue
+    [[ -z "${WITH_SCREEN:-}${SCREEN_TOGGLE:-}" ]] || grep -qE "Test mode: (screen video ready|the screen video|the meeting failed)" "$EVENTS" || continue
     # The coach reads the meeting after the note (COACH=1); 2 min at most.
     [[ -z "${COACH:-}" ]] || grep -qE "Coach: meeting .* (read in|not read)|Coach: not reading|the meeting failed" "$EVENTS" \
       || (( $(date +%s) - ${COACHWAIT:=$(date +%s)} > 120 )) || continue
@@ -317,7 +339,32 @@ if [[ -n "${HOOKS:-}" ]]; then
     echo "--- $f"; cat "$f"
   done
 fi
-if [[ -n "${SCREEN_FAIL:-}" ]]; then
+if [[ -n "${SCREEN_TOGGLE:-}" ]]; then
+  # In, out, in: one video per stretch with the screen in.
+  RESULT=PASS
+  PRESSES=$(echo "$SCREEN_TOGGLE" | tr ',' '\n' | grep -c .)
+  WANT=$(( (PRESSES + 1) / 2 ))
+  grep "Test mode: screen button pressed" "$WORK/log.txt" | sed 's/.*Test mode: //'
+  GOT_PRESSES=$(grep -c "Test mode: screen button pressed" "$WORK/log.txt" || true)
+  (( GOT_PRESSES == PRESSES )) || { echo "SCREEN_TOGGLE: $GOT_PRESSES of $PRESSES presses"; RESULT=FAIL; }
+  SLOW=$(sed -n 's/.*Test mode: screen button pressed.*(\([0-9.]*\) ms).*/\1/p' "$WORK/log.txt" | awk '$1 > 50' | head -1)
+  [[ -z "$SLOW" ]] || { echo "SCREEN_TOGGLE: a press took $SLOW ms"; RESULT=FAIL; }
+  grep -q "Screen video .*: taken out of meeting .*, which goes on" "$WORK/log.txt" || (( PRESSES < 2 )) || { echo "SCREEN_TOGGLE: no 'taken out' line"; RESULT=FAIL; }
+  GOT=$(grep -c "Test mode: screen video ready" "$WORK/log.txt" || true)
+  (( GOT == WANT )) || { echo "SCREEN_TOGGLE: $GOT videos, want $WANT"; RESULT=FAIL; }
+  for v in $(sed -n 's/.*Test mode: screen video ready .*after the stop: \(.*\.mp4\) (.*/\1/p' "$WORK/log.txt" | tr ' ' '?'); do
+    v=${v//\?/ }
+    [[ -f "$v" ]] || { echo "SCREEN_TOGGLE: missing $v"; RESULT=FAIL; continue; }
+    AUDIO=$(ffprobe -v error -select_streams a -show_entries stream=duration -of csv=p=0 "$v" | head -1)
+    echo "Screen video: $(basename "$v"): $(ffprobe -v error -show_entries format=duration -of csv=p=0 "$v") s, audio ${AUDIO:-none}"
+    # A screen added late cuts the sound before it (FLAC tracks once came
+    # back empty from about 8 s in, 7.12.2026).
+    [[ -n "$AUDIO" ]] || { echo "SCREEN_TOGGLE: $(basename "$v") has no sound"; RESULT=FAIL; }
+  done
+  grep -q "Test mode: meeting processed" "$WORK/log.txt" || { echo "SCREEN_TOGGLE: the meeting wasn't processed"; RESULT=FAIL; }
+  echo "SCREEN_TOGGLE=$SCREEN_TOGGLE: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${SCREEN_FAIL:-}" ]]; then
   # The meeting records anyway, and the failure is logged and shown.
   RESULT=PASS
   MS=$(sed -n 's/.*Test mode: first meeting recording \([0-9.]*\) ms after the click.*/\1/p' "$WORK/log.txt" | head -1)

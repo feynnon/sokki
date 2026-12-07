@@ -559,7 +559,7 @@ fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
         "speakers": m.diarization_enabled,
         "summary": m.summary_enabled,
         "summary_where": if cloud { "cloud" } else { "mac" },
-        "chat_notice": m.chat_notice_enabled,
+        "chat_notice": m.chat_notice,
         "phone_link": m.phone_link_enabled,
         "keep_audio_days": m.keep_audio_days,
         "keep_video_days": m.keep_video_days,

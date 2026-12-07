@@ -299,6 +299,7 @@ function fixtures(s: Scenario) {
       ];
   return {
     voices,
+    tasksPrompt: tasksPrompt(s.lang ?? "de"),
     settings: {
       onboarding_completed: !s.setup,
       app_language: s.lang,
@@ -360,6 +361,9 @@ function fixtures(s: Scenario) {
         diarization_enabled: true,
         glossary: s.glossary ?? ["Sokki", "Parakeet", "Obsidian", "Tauri"],
         detection_enabled: true,
+        // Off by default (Robin, 2026-12-07; meeting/chat_notice.rs).
+        chat_notice: "never",
+        chat_notice_text: "",
         footer_enabled: true,
         phone_link_enabled: false,
         call_names_enabled: true,
@@ -535,6 +539,21 @@ export const CHART_FRAGMENT = `<style>.card{background:var(--sk-card);border:1px
   }
 })();
 </script>`;
+
+/** Sokki's prompt for "Aufgaben abarbeiten lassen", read from the Rust
+ * source, so the fake shows exactly what the app does. */
+function tasksPrompt(lang: string): string {
+  const src = readFileSync(
+    new URL("../crates/sokki-engine/src/workflows/tasks.rs", import.meta.url),
+    "utf8",
+  );
+  const name = lang.startsWith("de") ? "DE" : "EN";
+  const m = src.match(
+    new RegExp(`pub const DEFAULT_PROMPT_${name}: &str = "([\\s\\S]*?)";\\n`),
+  );
+  if (!m) throw new Error(`DEFAULT_PROMPT_${name} not found in tasks.rs`);
+  return m[1].replace(/\\"/g, '"');
+}
 
 /** A profile a hijacked model could write: scripts that try to reach
  * Sokki (tests/profile-attack.html). They run, and none gets through. */
@@ -1739,6 +1758,10 @@ export async function open(page: Page, s: Scenario) {
         request_screen_permission: () => perm.scr,
         request_system_audio_permission: () => null,
         video_list: () => [],
+        // The recording pill's screen button (macOS): out at first; a
+        // press takes it in or out (video/mod.rs `toggle`).
+        meeting_screen_on: () => !!w.__screenOn,
+        toggle_meeting_screen: () => (w.__screenOn = !w.__screenOn),
         is_supporter_code: () => false,
         // Notes to everyone (meeting/mail.rs): nothing to send, no Gmail.
         meeting_mail_preview: () => ({
@@ -1773,6 +1796,8 @@ export async function open(page: Page, s: Scenario) {
                 enabled: true,
                 last_status: "ok",
                 last_at: Date.now() - 2 * 3600e3,
+                toml: '[[hook]]\nname  = "notes-to-git"\non    = "meeting.note_ready"\nrun   = "./notes-to-git.sh"\nscope = ["summary", "tasks"]',
+                last_log: "/tmp/hooks/logs/notes-to-git.log",
               },
               {
                 name: "slack-status-on",
@@ -1782,6 +1807,8 @@ export async function open(page: Page, s: Scenario) {
                 enabled: true,
                 last_status: "ok",
                 last_at: Date.now() - 5 * 3600e3,
+                toml: '[[hook]]\nname    = "slack-status-on"\non      = "meeting.started"\nrun     = "./slack-status.sh in-a-call"\ntimeout = "30s"',
+                last_log: "/tmp/hooks/logs/slack-status-on.log",
               },
               {
                 name: "weekly-retro",
@@ -1791,6 +1818,8 @@ export async function open(page: Page, s: Scenario) {
                 enabled: true,
                 last_status: null,
                 last_at: null,
+                toml: '[[hook]]\nname = "weekly-retro"\non   = "schedule"\ncron = "0 17 * * fri"\nrun  = "./weekly-retro.sh"',
+                last_log: null,
               },
             ],
             waiting: [
@@ -1841,7 +1870,23 @@ export async function open(page: Page, s: Scenario) {
             slack_available: true,
             slack_connected: false,
             gmail: null,
+            // As commands/workflows.rs gives them (tasks.rs, cli_llm.rs).
+            tasks_defaults: {
+              prompt: data.tasksPrompt,
+              flags_claude:
+                '--tools Read,Edit,Write,Bash --permission-mode dontAsk --allowedTools "Read(./**),Edit(./**),Bash(sokki search:*),Bash(sokki get:*),Bash(sokki meetings:*),Bash(sokki tasks:*),Bash(sokki decisions:*),Bash(sokki people:*)"',
+              flags_codex:
+                "--sandbox workspace-write -c 'web_search=\"disabled\"'",
+              model_claude: "opus",
+              model_codex: "",
+            },
+            sokki_bin:
+              "/Applications/Sokki.app/Contents/Resources/resources/bin/sokki",
           };
+        },
+        workflows_open_log: (a) => {
+          (w.__wfLogs ??= []).push(a.name);
+          return null;
         },
         workflows_set_hook: (a) => {
           answers.workflows_view({});
@@ -1876,6 +1921,8 @@ export async function open(page: Page, s: Scenario) {
               enabled: false,
               last_status: null,
               last_at: null,
+              toml: '[[hook]]\nname    = "aufgaben-csv"\non      = "meeting.note_ready"\nrun     = "python3 ./aufgaben-csv.py"\nenabled = false',
+              last_log: null,
             });
           return {
             text: "Ich habe den Hook „aufgaben-csv“ angelegt und an einem erfundenen Meeting getestet. Er ist noch aus.",
@@ -1896,6 +1943,10 @@ export async function open(page: Page, s: Scenario) {
         },
         workflows_install_skill: () => ["~/.claude/skills/sokki/SKILL.md"],
         gmail_status: () => ({ available: false, connected: null }),
+        chat_notice_default_line: (a) =>
+          a.german
+            ? "Ich nehme lokal mit Sokki auf. Wer das nicht möchte, schreibt „stopp“."
+            : "I'm recording locally with Sokki. If that's not okay, type “stop”.",
         sokki_line: (a) =>
           a.german
             ? "Von KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-Notetaker: sokki.org"

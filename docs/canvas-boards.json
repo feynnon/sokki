@@ -53,6 +53,24 @@
         "call-ended/de-kept.png"
       ]
     },
+    "Chat-Hinweis-Zeile.dc.html": {
+      "title": "Im Zoom-Chat mitteilen (kommt im nächsten Release)",
+      "intro": "Bei jedem aufgenommenen Call in Zoom, Teams oder Meet, wenn „Jedes Mal fragen“ eingestellt ist (Standard ist „Nie“, Robin 7.12.): Zeile oben rechts, „Sokki“ über „Du nimmst auf“, ein Knopf „Im Zoom-Chat mitteilen“ („Teams“, „Meet“ je nach Call), das Zahnrad führt zur Auswahl in den Einstellungen. X oder 20 s ohne Klick: nichts wird gepostet; der Balken steht unter der Maus (Mitte). Robins Wahl 7.12.2026. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "chat-notice/row-de.png",
+        "chat-notice/row-de-hover.png",
+        "chat-notice/row-en.png"
+      ]
+    },
+    "Chat-Hinweis-Einstellungen.dc.html": {
+      "title": "Einstellungen › Meetings: Im Call-Chat mitteilen (kommt im nächsten Release)",
+      "intro": "„Jedes Mal fragen · Immer posten · Nie“ (Robins Wahl 6.12.2026; Standard „Nie“ seit 7.12.: „Wir wollen den User nicht direkt nerven“) und darunter der Satz, der in den Chat geht; man kann ihn ändern (7.12.). Ohne eigenen Satz steht Sokkis Satz da, der weder „du“ noch „Sie“ sagt. Oben die Liste offen, unten ein eigener Satz mit „Sokkis Satz wiederherstellen“.",
+      "shots": [
+        "chat-notice/settings-de-open.png",
+        "chat-notice/settings-de-own.png"
+      ]
+    },
     "S-Keine-Sprache.dc.html": {
       "title": "Meeting ohne Sprache",
       "shots": ["main-window/d2-keine-sprache.png"]
@@ -368,6 +386,17 @@
       "crop": [0, 0, 160, 80],
       "shots": ["pill-open-meeting/pill-hover.png"]
     },
+    "Pille-Bildschirm.dc.html": {
+      "title": "Bildschirm in der Aufnahme-Pille dazunehmen",
+      "intro": "Links vom Stopp: ein Klick nimmt den Bildschirm ab jetzt mit auf (blau mit rotem Punkt), ein zweiter nimmt ihn wieder raus; jedes Stück wird ein eigenes Video. Ohne Erlaubnis für Bildschirmaufnahme sagt die Pille 4 s lang „Bildschirm erst nach dem Meeting“ und fragt nichts. Robins Wahl A, 7.12.2026. Echte Größe ×3.",
+      "scale": 3,
+      "crop": [0, 0, 200, 110],
+      "shots": [
+        "pill-screen/1-hover.png",
+        "pill-screen/2-on.png",
+        "pill-screen/3-not-allowed.png"
+      ]
+    },
     "S-Sprachmodell.dc.html": {
       "title": "Modelle › Sprachmodell",
       "shots": ["canvas/S-Sprachmodell.png"]
@@ -436,12 +465,14 @@
     },
     "Workflows.dc.html": {
       "title": "Workflows",
-      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Rechts die Leiste: „Neuer Workflow“ per Chat (der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet) oder „Du gibst frei“.",
+      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Oben „Alle Workflows sind frei anpassbar“ (Prompt fürs eigene KI-Tool, Sokki CLI); ein Zahnrad an „Aufgaben abarbeiten lassen“ (Befehl mit Schaltern, Prompt mit Variablen) und an jedem eigenen Hook (sein Eintrag in hooks.toml); „2 prüfen“ öffnet, was der Agent vorbereitet hat (Design G, Robin 3.12.2026). „Neuer Workflow“ per Chat: der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet.",
       "scale": 0.75,
       "shots": [
         "workflows/uebersicht.png",
         "workflows/neu-ergebnis.png",
-        "workflows/freigabe.png"
+        "workflows/freigabe.png",
+        "workflows/anpassen-aufgaben.png",
+        "workflows/anpassen-hook.png"
       ]
     },
     "S-Person-hinzufuegen.dc.html": {

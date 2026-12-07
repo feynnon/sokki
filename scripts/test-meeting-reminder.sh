@@ -19,6 +19,10 @@
 #             (as ScreenCaptureKit while macOS shows a prompt): the meeting
 #             still records at once, the screen gives up after 15 s
 #   close     closes the row; nothing records
+#   during    back-to-back: a meeting already records when the reminder
+#             comes (SOKKI_TEST_REMINDER_DURING). The row shows as always;
+#             its "join" ends that recording first, then records the next
+#             meeting as its own and would open the call
 #   settings  the gear: every row goes, Settings would open
 #   google    no Mac calendar; the events come as Google Calendar's
 #             events.list answer (SOKKI_TEST_GCAL, made up): the Meet row
@@ -48,7 +52,7 @@ LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
 ACTIONS=("$@")
-[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen join_screen_denied record record_screen record_screen_hang close settings calendar_error google shared hover)
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen join_screen_denied record record_screen record_screen_hang close settings calendar_error google shared hover during)
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -80,7 +84,7 @@ jq '.settings.onboarding_completed = true
   | .settings.meetings.auto_start_enabled = false
   | .settings.meetings.phone_link_enabled = false
   | .settings.meetings.mail_notes_auto = false
-  | .settings.meetings.chat_notice_enabled = false
+  | .settings.meetings.chat_notice = "never"
   | .settings.meetings.slack_post_huddles = false
   | .settings.meetings.summary_enabled = false
   | .settings.meetings.reminders_enabled = true
@@ -141,6 +145,10 @@ for action in "${ACTIONS[@]}"; do
   esac
   calendar_env=(--env SOKKI_TEST_CALENDAR="$WORK/events.json")
   pointer_env=()
+  if [[ "$action" == during ]]; then
+    click=join
+    pointer_env=(--env SOKKI_TEST_REMINDER_DURING=1)
+  fi
   if [[ "$action" == hover ]]; then
     click=close
     # Second row: 14 + 56 + 8 = 78 to 134 px down; its screen half at the
@@ -219,6 +227,15 @@ for action in "${ACTIONS[@]}"; do
       grep -q "Meeting reminder: record_screen (in person) → recording" "$WORK/log.txt" || ok=0
       grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || ok=0
       grep -q "would open" "$WORK/log.txt" && ok=0 ;;
+    during)
+      before=$(grep -o "Test mode: meeting meeting-[0-9-]* records before the reminder" "$WORK/log.txt" | grep -o "meeting-[0-9-]*" | head -1)
+      next=$(grep -o "Meeting reminder: join (Zoom) → recording meeting-[0-9-]*" "$WORK/log.txt" | grep -o "meeting-[0-9-]*$" | head -1)
+      echo "   before: ${before:-none}, next: ${next:-none}"
+      [[ -n "$before" && -n "$next" && "$before" != "$next" ]] || ok=0
+      grep -q "Meeting reminder: quiet while a meeting records" "$WORK/log.txt" && ok=0
+      grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
+      grep -q "Meeting reminder: join ended the running recording $before first" "$WORK/log.txt" || ok=0
+      grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0 ;;
     close)
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0
       grep -q "→ recording" "$WORK/log.txt" && ok=0 ;;

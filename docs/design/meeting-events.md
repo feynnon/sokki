@@ -21,10 +21,11 @@ Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 | Event | Surface | Stays | Source |
 |---|---|---|---|
 | A call app takes the microphone ("Call in Zoom") | **Meeting row** top right (`meeting/prompt.rs`, `Kind::Started`) | 45 s (bar), then counts as "Nicht jetzt" | Shipped 0.2.30 as a card; a row since D1 (30.11.). Sokki's mark and name since 0.2.35 (Robin 27.11.: "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!") |
-| A calendar meeting starts in three minutes | **Meeting row** top right (`meeting/reminder.rs`) | From 180 s before the start (`LEAD_S`; 60 s until Robin 03.12.2026: "lass es uns auf 3 min setzen per default") until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
+| A calendar meeting starts in three minutes | **Meeting row** top right (`meeting/reminder.rs`), also while another meeting records (7 Dec 2026, "Staying out of the way") | From 180 s before the start (`LEAD_S`; 60 s until Robin 03.12.2026: "lass es uns auf 3 min setzen per default") until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
 | The call ended while Sokki records ("Call beendet") | **Meeting row** top right (`Kind::Ended`), "Beenden" and "Weiter aufnehmen" | 4 s (bar), then stops | Robin's pick 30.11., canvas Call-Ende-1 (`docs/research/call-prompt-and-call-end-2026-11.md`) |
+| Sokki records a call it can write in (Zoom, Teams, Meet), chat notice set to "Jedes Mal fragen" (default "Nie": no row, Robin 7.12.: "Wir wollen den User nicht direkt nerven") | **Meeting row** top right (`Kind::ChatNotice`): "Du nimmst auf", one button "Im Zoom-Chat mitteilen", gear to the choice in Settings | 20 s (bar), then nothing is posted; goes when the recording ends | Robin's picks 6.12. (settings: a list "Jedes Mal fragen · Immer posten · Nie") and 7.12.2026 (canvas Chat-Zeile-3, "mitteilen", not "sagen"; `docs/research/chat-notice-2026-12.md`) |
 | A meeting started by itself (Auto-Start) | **Meeting row** top right (`Kind::AutoStarted`) | 20 s (`auto::CARD_S`, bar) | Canvas M2.2, shipped |
-| A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass |
+| A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass. On macOS a screen button left of stop adds the screen to the running meeting or takes it out (blue with a red dot while in); without Screen Recording allowed, "Bildschirm erst nach dem Meeting" under the pill for 4 s. Robin's pick A, 7.12.2026 (`docs/research/screen-recording-start-2026-12.md`) |
 | Live transcript while recording | In the window's reader, newest line at the bottom, follows like a chat | While recording | Robin 27.11., "1 · Nebeneinander" (MEETINGS.md, Own notes) |
 | A meeting held no speech and was dropped | The **recording pill** comes back and says "Keine Sprache, nichts gespeichert." (`indicator.rs` `flash_no_speech`); the window's footer too | Pill 4 s, footer 20 s (`NO_SPEECH_SHOWN_MS`) | Footer shipped 0.2.45 (`736d1221`); pill D5 (30.11.) |
 | The note is ready | **Nothing** (no macOS banner; the note appears in the window's list) | – | Robin 01.12.2026: banners piled up in macOS Notification Center ("das brauchts nicht, weg damit") |
@@ -95,7 +96,8 @@ shadow (Auto-Start: 345 × 52). 460 is the narrowest width at which "seit
 While a question is top right, ⌥M (the meeting key as set) answers it
 instead of starting or stopping a meeting by itself
 (`actions.rs` `MeetingAction`): "Call in Zoom" → record, a calendar
-reminder → its first row's button (join or record), "Call beendet" →
+reminder → its first row's button (join or record; during a recording it
+ends that one first), "Call beendet" →
 "Beenden" (what the key does during a recording anyway). Only the button
 the key presses shows the chip: the first reminder row, the call's
 "Aufnehmen", none on "Call beendet" (its key goes to the secondary
@@ -141,8 +143,19 @@ pill back at once. The window's footer still says it for 20 s.
 - One surface per event; a newer one replaces the older of the same kind
   (`prompt.rs` bumps `round`, so a late click can't answer the next
   question).
-- While Sokki records, no reminder for another meeting (`reminder.rs`,
-  `wanted`): the person is in one.
+- **A reminder comes also while Sokki records** (back-to-back meetings,
+  decided 7 Dec 2026). It looks exactly as always, same row, same words,
+  same button; Robin: "Ich glaube ich würde es bevorzugen, dass die
+  notification … Genua [genau] gleich aussieht wie sonst. Sonst ist man eher
+  verwirrt. Sie sollte halt KOMMEN, auch WENN man in nem Meeting ist."
+  Its button (and ⌥M) first ends the running recording, which becomes its
+  note as after "Beenden", then records the next meeting as its own and
+  opens the call behind it (`reminder.rs` `act`). Ignored, the row stays
+  until the meeting ends, as always; nothing splits by itself. Until then
+  (0.2.51–0.2.126) the reminder stayed away during a recording and was
+  marked done, so it didn't come back after it either. Four versions
+  (a "Wechseln" button, two buttons, a part of the recording pill, a split
+  at the start time) were drawn; Robin picked the plain row.
 - Apple HIG Alerts: "Use alerts sparingly … they interrupt the current
   task." Sokki uses no modal alert for meeting events.
 
@@ -156,11 +169,14 @@ Brand voice: every word counts (memory `sokki-brand-voice`).
 - Buttons say the result in one or two words: "Aufnehmen", "Beenden",
   "Weiter aufnehmen", "Zoom" (the button joins Zoom). No "OK", no app name
   in a button (Apple HIG Notifications: "Don't include your app name … in
-  the button label").
+  the button label"). The call app's name is fine where the button acts
+  in that app: "Zoom" joins Zoom, "Im Zoom-Chat mitteilen" posts in
+  Zoom's chat (three words; Robin's pick 7.12.2026).
 - A second line only when it changes what the person does ("Endet in
   4 s"). The call row dropped "Sag allen, dass du aufnimmst." for "Sokki"
   (D2 B, D4 A had no hint line); the chat notice
-  (`meeting/chat_notice.rs`) tells the others.
+  (`meeting/chat_notice.rs`) tells the others. The chat row shows no
+  quote of the line either (Robin 6.12.: "zu crowded"); Settings shows it.
 - Du, present tense, no exclamation marks.
 - Same verb for the same act everywhere: "Beenden" (call row, footer),
   "Aufnahme beenden" (the pill's stop tooltip), "Endet in 4 s". The older

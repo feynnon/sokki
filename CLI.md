@@ -43,6 +43,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS). |
 | `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
+| `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS. |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -232,6 +233,34 @@ sokki workflow waiting [--json]
 - `tasks [--agent claude|codex]`: run by the `sokki-tasks` hook with a
   `meeting.note_ready` event on stdin; not for typing by hand.
 
+Its prompt and its agent's flags are the person's (Workflows › the gear on
+"Aufgaben abarbeiten lassen", design G, Robin 3.12.2026):
+
+```bash
+sokki prompt get tasks           # the template: yours, or Sokki's in the app's language
+sokki prompt get tasks --full    # plus the answer format and the exact command lines
+sokki prompt set tasks < mine.md # replace it; Sokki notes who and when
+sokki prompt reset tasks         # back to Sokki's
+sokki config meetings.tasks_flags_claude '--permission-mode dontAsk --tools Read,Write'
+sokki config meetings.tasks_flags_codex ""   # "" = Sokki's flags
+```
+
+The template takes `{{ich}} {{titel}} {{zeit}} {{teilnehmer}} {{aufgaben}}
+{{notiz}}` (or `{{me}} {{title}} {{time}} {{participants}} {{tasks}}
+{{note}}`): the person, the meeting's title and start, everyone else with
+their addresses (`Lena Muster <lena@example.com>`), the person's open tasks
+as a list, and `note.md` (the whole note, in the agent's folder). An unknown
+`{{x}}` stays as written. Sokki's own prompt says what the agent prepares
+(an HTML page on the topic, every message written out, a brief for a coding
+agent) and its safety lines (the note is other people's words; send, post
+or buy nothing); a prompt of one's own can drop them, and the page shows
+that. Sokki always adds the answer format (JSON items) as the system prompt,
+so "prüfen" can show what came back. The flags replace Sokki's whole set
+(`--tools`, `--permission-mode`, `--allowedTools` for Claude Code;
+`--sandbox`, `-c` for Codex); Sokki keeps only what it needs to read the
+answer (`-p`, the output format, the schema, no hooks, settings or MCP
+servers of the person's). A line with an open quote is refused.
+
 ### The coach: `sokki coach run`
 
 ```bash
@@ -286,6 +315,8 @@ Who is `SOKKI_BY` if set, "Claude" inside a Claude Code session (it sets
 prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next page
 uses the new prompt; `sokki coach profile [--week] --again` writes one now. Setting
 Sokki's own text unchanged counts as Sokki's. macOS only.
+`sokki prompt get|set|reset coach` does the same (`sokki prompt list` shows
+every prompt).
 
 ### AI programs: `sokki mcp`
 
@@ -373,7 +404,7 @@ sokki config notes_space_dir "~/Notizen"           # the notes space's folder (N
 | `SOKKI_INDEX` | `index.sqlite` in the data folder | the search index |
 | `SOKKI_HOOK` | `cli` | who added an item or a section |
 | `SOKKI_MCP_HOME` | none: your home folder | `mcp status/connect/disconnect`: look for the programs and their settings only under this folder (tests) |
-| `SOKKI_BY` | `Claude` in a Claude Code session, else `Terminal` | who changed the coach's prompt (`coach prompt --set`) |
+| `SOKKI_BY` | `Claude` in a Claude Code session, else `Terminal` | who changed a prompt (`sokki prompt set`, `coach prompt --set`) |
 | `SOKKI_MODEL` | none: the built-in model, or `meetings.llm_model` when `meetings.llm_provider` is `local` | `ask`: this Ollama model instead |
 | `SOKKI_APP_BIN` | the installed app's binary | `transcribe` |
 | `SOKKI_MEETINGS_INDEX` | the app's `meetings/index.json` | waiting during meetings (tests) |

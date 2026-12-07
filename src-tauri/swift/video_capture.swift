@@ -392,22 +392,84 @@ private func render(_ cfg: [String: Any]) async throws {
     target.preferredTransform = transform
     let end = CMTimeAdd(offset(screen), range.duration)
 
+    // Trimmed copies of tracks that start before the video, until the
+    // export is written.
+    var trimmed: [URL] = []
+    defer { for url in trimmed { try? FileManager.default.removeItem(at: url) } }
     for s in audio {
-        let a = AVURLAsset(url: s.url)
-        guard let t = try? await a.loadTracks(withMediaType: .audio).first,
-              let full = try? await t.load(.timeRange)
-        else { continue }
+        var url = s.url
         let skip = cut(s)
-        guard CMTimeCompare(skip, full.duration) < 0,
+        if CMTimeCompare(skip, .zero) > 0 {
+            guard let copy = try? trim(s.url, skipping: skip.seconds) else { continue }
+            trimmed.append(copy)
+            url = copy
+        }
+        let a = AVURLAsset(url: url)
+        guard let t = try? await a.loadTracks(withMediaType: .audio).first,
+              let full = try? await t.load(.timeRange),
+              CMTimeCompare(full.duration, .zero) > 0,
               let dst = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { continue }
-        let r = CMTimeRange(start: CMTimeAdd(full.start, skip), duration: CMTimeSubtract(full.duration, skip))
-        try dst.insertTimeRange(r, of: t, at: offset(s))
+        try dst.insertTimeRange(full, of: t, at: offset(s))
     }
 
     let outURL = URL(fileURLWithPath: out)
     try? FileManager.default.removeItem(at: outURL)
     try await write(composition, end: end, to: outURL)
+}
+
+/// A copy of an audio file without its first `seconds`, as 16-bit PCM in a
+/// temporary .caf; nil when nothing is left. AVFoundation can't start a
+/// FLAC track (the meeting's tracks) part way in: from about 8 s on the
+/// track came back empty and the video had no sound (measured 7.12.2026,
+/// a screen added 13 s into a meeting). So the file is read from the top.
+private func trim(_ url: URL, skipping seconds: Double) throws -> URL? {
+    let input = try AVAudioFile(forReading: url)
+    let format = input.processingFormat
+    let skip = AVAudioFramePosition(seconds * format.sampleRate)
+    guard skip < input.length,
+          let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 65_536)
+    else { return nil }
+    let out = FileManager.default.temporaryDirectory
+        .appendingPathComponent("sokki-audio-\(UUID().uuidString).caf")
+    let output = try AVAudioFile(
+        forWriting: out,
+        settings: [
+            AVFormatIDKey: kAudioFormatLinearPCM,
+            AVSampleRateKey: format.sampleRate,
+            AVNumberOfChannelsKey: format.channelCount,
+            AVLinearPCMBitDepthKey: 16,
+            AVLinearPCMIsFloatKey: false,
+            AVLinearPCMIsBigEndianKey: false,
+        ],
+        commonFormat: format.commonFormat,
+        interleaved: format.isInterleaved)
+    var position: AVAudioFramePosition = 0
+    while input.framePosition < input.length {
+        try input.read(into: buffer)
+        let n = AVAudioFramePosition(buffer.frameLength)
+        if n == 0 { break }
+        defer { position += n }
+        if position + n <= skip { continue }
+        let from = max(0, skip - position)
+        if from > 0 {
+            // Drop the buffer's first `from` frames.
+            let rest = AVAudioFrameCount(n - from)
+            guard let part = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: rest) else { continue }
+            part.frameLength = rest
+            let bytes = Int(format.streamDescription.pointee.mBytesPerFrame)
+            let src = UnsafeMutableAudioBufferListPointer(buffer.mutableAudioBufferList)
+            let dst = UnsafeMutableAudioBufferListPointer(part.mutableAudioBufferList)
+            for (i, b) in src.enumerated() where i < dst.count {
+                guard let s = b.mData, let d = dst[i].mData else { continue }
+                memcpy(d, s.advanced(by: Int(from) * bytes), Int(rest) * bytes)
+            }
+            try output.write(from: part)
+        } else {
+            try output.write(from: buffer)
+        }
+    }
+    return out
 }
 
 /// Writes the composition as .mp4: the video samples as they are (they were

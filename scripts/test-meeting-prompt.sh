@@ -48,7 +48,7 @@ jq '.settings.onboarding_completed = true
   | .settings.meetings.auto_start_enabled = false
   | .settings.meetings.phone_link_enabled = false
   | .settings.meetings.mail_notes_auto = false
-  | .settings.meetings.chat_notice_enabled = false
+  | .settings.meetings.chat_notice = "never"
   | .settings.meetings.slack_post_huddles = false' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
 quit_test_app

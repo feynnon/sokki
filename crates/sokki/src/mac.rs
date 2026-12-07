@@ -501,34 +501,193 @@ fn prompt_by() -> String {
     "Terminal".into()
 }
 
-/// `sokki coach prompt [--week] [--set|--reset] [--json]`: shows the
-/// prompt of the coach's page "Who you are" (`--week`: "This week"), the
-/// person's own, else Sokki's; replaces it with what comes in on stdin, or
-/// goes back to Sokki's. Writes `meetings.coach_profile_prompt` (or
-/// `coach_week_prompt`) with who and when, in the settings file the app
-/// watches; the line under the prompt in Einstellungen › Coach shows who.
-pub fn coach_prompt(week: bool, set: bool, reset: bool, json: bool) -> Result<()> {
-    let (field, sokki_prompt, page, flag) = if week {
-        (
-            "coach_week_prompt",
-            sokki_engine::profile::DEFAULT_WEEK_PROMPT,
-            "This week",
-            " --week",
+/// A prompt the person can replace from the command line, stored in the
+/// meetings settings as `<key>`, `<key>_by` and `<key>_at_ms`.
+pub struct OwnPrompt {
+    /// The name in `sokki prompt` ("coach", "coach-week", "tasks").
+    pub id: &'static str,
+    /// What it is, for `sokki prompt list` and the app.
+    pub title: &'static str,
+    /// The settings key in `meetings` ("coach_profile_prompt").
+    pub key: &'static str,
+    /// What the prompt is for ("Coach prompt"), for messages.
+    pub name: &'static str,
+    /// Sokki's text for the app language ("de", "en", …), used while the
+    /// key is empty.
+    pub default: fn(&str) -> &'static str,
+    /// What happens after a change, for the message.
+    pub next: &'static str,
+    /// The whole prompt as the model gets it, Sokki's fixed frame included
+    /// (`get --full`), from the text and the meetings settings.
+    pub full: fn(&str, &serde_json::Map<String, Value>) -> String,
+}
+
+/// The prompt of the coach's page "Who you are" (every four weeks).
+pub const COACH_PROMPT: OwnPrompt = OwnPrompt {
+    id: "coach",
+    title: "Coach: Who you are",
+    key: "coach_profile_prompt",
+    name: "Coach prompt \"Who you are\"",
+    default: |_| sokki_engine::profile::DEFAULT_PROMPT,
+    next:
+        "The next page uses it; \"Neu schreiben\" or `sokki coach profile --again` writes one now.",
+    full: |text, _| {
+        format!(
+            "{}\n\n[Sokki adds your last 20 meetings and the vocabulary numbers here.]",
+            text.trim_end()
         )
-    } else {
-        (
-            "coach_profile_prompt",
-            sokki_engine::profile::DEFAULT_PROMPT,
-            "Who you are",
-            "",
+    },
+};
+
+/// The prompt of the coach's page "This week" (every Monday).
+pub const COACH_WEEK_PROMPT: OwnPrompt = OwnPrompt {
+    id: "coach-week",
+    title: "Coach: This week",
+    key: "coach_week_prompt",
+    name: "Coach prompt \"This week\"",
+    default: |_| sokki_engine::profile::DEFAULT_WEEK_PROMPT,
+    next: "The next page uses it; \"Neu schreiben\" or `sokki coach profile --week --again` writes one now.",
+    full: |text, _| {
+        format!(
+            "{}\n\n[Sokki adds the last seven days' meetings and their numbers against the usual here.]",
+            text.trim_end()
         )
-    };
-    let (by_field, at_field) = (format!("{field}_by"), format!("{field}_at_ms"));
+    },
+};
+
+/// The prompt of "Aufgaben abarbeiten lassen" (Workflows): a template with
+/// `{{ich}} {{titel}} {{zeit}} {{teilnehmer}} {{aufgaben}} {{notiz}}`
+/// (`sokki_engine::workflows::tasks`).
+pub const TASKS_PROMPT: OwnPrompt = OwnPrompt {
+    id: "tasks",
+    title: "Workflow: get my tasks done",
+    key: "tasks_prompt",
+    name: "Tasks prompt",
+    default: sokki_engine::workflows::tasks::default_prompt,
+    next: "The next meeting's tasks use it.",
+    full: |text, m| {
+        use sokki_engine::workflows::tasks;
+        let flags = |kind, key: &str| {
+            m.get(key)
+                .and_then(Value::as_str)
+                .filter(|f| !f.trim().is_empty())
+                .map(str::to_string)
+                .unwrap_or_else(|| {
+                    meeting_core::cli_llm::default_agent_flags(kind, &tasks::READ_COMMANDS)
+                })
+        };
+        // `--model` only when Sokki names one (Codex runs its own default).
+        let model = |kind| {
+            let m = sokki_engine::llm::default_cli_model(kind);
+            if m.is_empty() {
+                String::new()
+            } else {
+                format!(" --model {m}")
+            }
+        };
+        format!(
+            "{}\n\n[Sokki fills in the variables: {}. Then it adds the answer format, as the system prompt:]\n\n{}\n\n[In the meeting's folder, with the person's own subscription:]\nclaude -p{} {} < prompt\ncodex exec{} {} - < prompt",
+            text.trim_end(),
+            tasks::VARIABLES
+                .iter()
+                .map(|(de, en)| format!("{{{{{de}}}}}/{{{{{en}}}}}"))
+                .collect::<Vec<_>>()
+                .join(" "),
+            tasks::answer_format(),
+            model(meeting_core::cli_llm::CliKind::Claude),
+            flags(meeting_core::cli_llm::CliKind::Claude, "tasks_flags_claude"),
+            model(meeting_core::cli_llm::CliKind::Codex),
+            flags(meeting_core::cli_llm::CliKind::Codex, "tasks_flags_codex"),
+        )
+    },
+};
+
+/// Every prompt the person can replace, in one place: `sokki prompt list`
+/// and the app's hints read this table.
+pub const PROMPTS: [&OwnPrompt; 3] = [&COACH_PROMPT, &COACH_WEEK_PROMPT, &TASKS_PROMPT];
+
+/// The prompt called `name` in `sokki prompt`.
+pub fn find_prompt(name: &str) -> Result<&'static OwnPrompt> {
+    PROMPTS
+        .iter()
+        .copied()
+        .find(|p| p.id == name)
+        .with_context(|| {
+            format!(
+                "no prompt \"{name}\"; there are: {}",
+                PROMPTS.iter().map(|p| p.id).collect::<Vec<_>>().join(", ")
+            )
+        })
+}
+
+/// The app's language ("de", "en", …) from its settings.
+fn app_language(settings: &Value) -> String {
+    settings["app_language"].as_str().unwrap_or("").to_string()
+}
+
+/// `sokki prompt list [--json]`: every prompt, whose text it is, who
+/// changed it last and when.
+pub fn prompt_list(json: bool) -> Result<()> {
+    let store = settings();
+    let m = store["meetings"].as_object().cloned().unwrap_or_default();
+    let field = |p: &OwnPrompt, suffix: &str| m.get(&format!("{}{suffix}", p.key)).cloned();
+    let rows: Vec<(&OwnPrompt, bool, String, i64)> = PROMPTS
+        .iter()
+        .map(|p| {
+            let own = field(p, "")
+                .and_then(|v| v.as_str().map(|s| !s.trim().is_empty()))
+                .unwrap_or(false);
+            let by = field(p, "_by")
+                .and_then(|v| v.as_str().map(str::to_string))
+                .unwrap_or_default();
+            let at = field(p, "_at_ms").and_then(|v| v.as_i64()).unwrap_or(0);
+            (*p, own, by, at)
+        })
+        .collect();
+    if json {
+        let v: Vec<Value> = rows
+            .iter()
+            .map(|(p, own, by, at)| {
+                serde_json::json!({"name": p.id, "title": p.title, "own": own, "by": by, "at_ms": at, "editable": true})
+            })
+            .collect();
+        println!("{}", Value::Array(v));
+        return Ok(());
+    }
+    for (p, own, by, at) in rows {
+        let when = chrono::DateTime::from_timestamp_millis(at)
+            .filter(|_| at > 0)
+            .map(|d| {
+                d.with_timezone(&chrono::Local)
+                    .format("%Y-%m-%d %H:%M")
+                    .to_string()
+            })
+            .unwrap_or_default();
+        let by = if by == "app" { "Sokki".to_string() } else { by };
+        println!(
+            "{:<10} {:<6} {:<10} {:<16} {}",
+            p.id,
+            if own { "own" } else { "sokki" },
+            by,
+            when,
+            p.title
+        );
+    }
+    Ok(())
+}
+
+/// `sokki prompt get|set|reset NAME` and `sokki coach prompt …`: shows the
+/// prompt (the person's own, else Sokki's), replaces it with what comes in
+/// on stdin, or goes back to Sokki's. Writes the key with who and when, in
+/// the settings file the app watches; the line under the prompt in the app
+/// shows who.
+pub fn own_prompt(p: &OwnPrompt, set: bool, reset: bool, json: bool, full: bool) -> Result<()> {
     use std::io::{IsTerminal, Read};
     let path = settings_file();
     let text = std::fs::read_to_string(&path)
         .with_context(|| format!("no settings yet at {} (start Sokki once)", path.display()))?;
     let mut store: Value = serde_json::from_str(&text).context("the settings file is not JSON")?;
+    let default = (p.default)(&app_language(&store["settings"]));
     let m = store["settings"]["meetings"]
         .as_object_mut()
         .context("the settings file has no meetings settings")?;
@@ -537,15 +696,21 @@ pub fn coach_prompt(week: bool, set: bool, reset: bool, json: bool) -> Result<()
             String::new()
         } else {
             if std::io::stdin().is_terminal() {
-                bail!("give the prompt on stdin: sokki coach prompt --set < prompt.md");
+                bail!(
+                    "give the prompt on stdin: sokki prompt set {} < prompt.md",
+                    p.id
+                );
             }
             let mut t = String::new();
             std::io::stdin().read_to_string(&mut t)?;
             if t.trim().is_empty() {
-                bail!("the prompt on stdin is empty (sokki coach prompt --reset goes back to Sokki's)");
+                bail!(
+                    "the prompt on stdin is empty (sokki prompt reset {} goes back to Sokki's)",
+                    p.id
+                );
             }
             // Sokki's own text, unchanged, is no prompt of one's own.
-            if t.trim() == sokki_prompt.trim() {
+            if t.trim() == default.trim() {
                 String::new()
             } else {
                 // Without the line break `echo` or an editor leaves at the end.
@@ -553,46 +718,48 @@ pub fn coach_prompt(week: bool, set: bool, reset: bool, json: bool) -> Result<()
             }
         };
         let by = prompt_by();
-        m.insert(field.into(), Value::String(new.clone()));
-        m.insert(by_field.clone(), Value::String(by.clone()));
+        m.insert(p.key.into(), Value::String(new.clone()));
+        m.insert(format!("{}_by", p.key), Value::String(by.clone()));
         m.insert(
-            at_field.clone(),
+            format!("{}_at_ms", p.key),
             Value::from(chrono::Utc::now().timestamp_millis()),
         );
         let tmp = path.with_file_name(format!(".settings-{}", std::process::id()));
         std::fs::write(&tmp, serde_json::to_string_pretty(&store)?)?;
         std::fs::rename(&tmp, &path)?;
         if new.is_empty() {
-            eprintln!("Coach prompt \"{page}\": back to Sokki's (by {by}). The next page uses it.");
+            eprintln!("{}: back to Sokki's (by {by}). {}", p.name, p.next);
         } else {
             eprintln!(
-                "Coach prompt \"{page}\": replaced, {} characters (by {by}). The next page uses it; \"Neu schreiben\" or `sokki coach profile{flag} --again` writes one now.",
-                new.chars().count()
+                "{}: replaced, {} characters (by {by}). {}",
+                p.name,
+                new.chars().count(),
+                p.next
             );
         }
         return Ok(());
     }
     let own = m
-        .get(field)
+        .get(p.key)
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
     let by = m
-        .get(&by_field)
+        .get(&format!("{}_by", p.key))
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let at = m.get(&at_field).and_then(Value::as_i64).unwrap_or(0);
+    let at = m
+        .get(&format!("{}_at_ms", p.key))
+        .and_then(Value::as_i64)
+        .unwrap_or(0);
     let is_own = !own.trim().is_empty();
-    let prompt = if is_own {
-        own
-    } else {
-        sokki_prompt.to_string()
-    };
+    let prompt = if is_own { own } else { default.to_string() };
+    let prompt = if full { (p.full)(&prompt, m) } else { prompt };
     if json {
         println!(
             "{}",
-            serde_json::json!({"prompt": prompt, "own": is_own, "by": by, "at_ms": at})
+            serde_json::json!({"name": p.id, "prompt": prompt, "own": is_own, "by": by, "at_ms": at, "default": default})
         );
         return Ok(());
     }
@@ -609,15 +776,36 @@ pub fn coach_prompt(week: bool, set: bool, reset: bool, json: bool) -> Result<()
     };
     if std::io::stdout().is_terminal() || std::io::stderr().is_terminal() {
         eprintln!(
-            "\n(\"{page}\": {}{changed}. Replace: sokki coach prompt{flag} --set < FILE · back to Sokki's: --reset)",
+            "\n({}{changed}. Replace: sokki prompt set {} < FILE · back to Sokki's: sokki prompt reset {})",
             if is_own {
                 "your own prompt"
             } else {
                 "Sokki's prompt"
-            }
+            },
+            p.id,
+            p.id
         );
     }
     Ok(())
+}
+
+/// What "Aufgaben abarbeiten lassen" runs with, from the app's settings:
+/// the prompt template (the person's own, else Sokki's for the app
+/// language) and the agent's flags (empty: Sokki's).
+pub fn tasks_setup(kind: meeting_core::cli_llm::CliKind) -> (String, String) {
+    let s = settings();
+    let own = s["meetings"]["tasks_prompt"].as_str().unwrap_or("");
+    let template = if own.trim().is_empty() {
+        sokki_engine::workflows::tasks::default_prompt(&app_language(&s)).to_string()
+    } else {
+        own.to_string()
+    };
+    let key = match kind {
+        meeting_core::cli_llm::CliKind::Codex => "tasks_flags_codex",
+        _ => "tasks_flags_claude",
+    };
+    let flags = s["meetings"][key].as_str().unwrap_or("").to_string();
+    (template, flags)
 }
 
 fn missing(key: &str, all: &[(String, Value)]) -> String {

@@ -7,6 +7,7 @@ import {
   LogicalSize,
 } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
+import { Monitor } from "lucide-react";
 import { commands, events } from "@/bindings";
 import "@/i18n";
 import { syncLanguageFromSettings } from "@/i18n";
@@ -15,11 +16,12 @@ import { Wave } from "./Wave";
 import { pressOutcome, type Point } from "./press";
 import "./indicator.css";
 
-/** The pill's height; the window grows by TIP_SPACE below it for the tooltip. */
+/** The pill's height; the window grows below it for a tooltip. */
 const PILL_HEIGHT = 40;
-const TIP_SPACE = 32;
 /** Hover this long before the tooltip shows. */
 const TIP_DELAY_MS = 500;
+/** "Screen only after the meeting" stays this long (as the pill's note). */
+const SCREEN_NOTE_MS = 4000;
 
 /** "1:05" or "1:02:03". */
 function elapsed(ms: number): string {
@@ -66,6 +68,8 @@ async function fitWindow(width: number, height: number) {
  * then the time and the stop button. The window is as wide as the pill.
  * A click on the waveform or the time opens the meeting in Sokki's window
  * (design "Pille öffnen 3", 2026-11-27); dragging them moves the pill.
+ * On macOS a screen button left of stop adds the screen to the meeting, or
+ * takes it out again (Robin's pick A, 7.12.2026).
  */
 const Indicator: React.FC = () => {
   const { t } = useTranslation();
@@ -86,6 +90,15 @@ const Indicator: React.FC = () => {
   // After a stop: the meeting had no speech and was dropped; the pill says
   // so for 4 s (docs/design/meeting-events.md, D5).
   const [note, setNote] = useState(false);
+  // The screen button: null where the screen can't be recorded (no button).
+  const [screenOn, setScreenOn] = useState<boolean | null>(null);
+  const [hoverScreen, setHoverScreen] = useState(false);
+  const [screenTip, setScreenTip] = useState(false);
+  const [screenDown, setScreenDown] = useState(false);
+  // Screen Recording isn't allowed: "only after the meeting", 4 s.
+  const [screenNote, setScreenNote] = useState(false);
+  const frame = useRef<HTMLDivElement>(null);
+  const [height, setHeight] = useState(PILL_HEIGHT);
 
   useEffect(() => {
     // The window is hidden after a stop and shown again for the next
@@ -98,6 +111,7 @@ const Indicator: React.FC = () => {
       if (rec) {
         setNote(false);
         setStartedAt(Date.parse(rec.started_at));
+        setScreenOn(await commands.meetingScreenOn());
       } else {
         setStartedAt(null);
         setStopping(false);
@@ -122,6 +136,14 @@ const Indicator: React.FC = () => {
     const offHoverBody = listen<boolean>("meeting-indicator-hover-pill", (e) =>
       setHoverBody(e.payload),
     );
+    const offHoverScreen = listen<boolean>(
+      "meeting-indicator-hover-screen",
+      (e) => setHoverScreen(e.payload),
+    );
+    // The screen joined, failed to or left (video/mod.rs `tell_pill`).
+    const offScreen = listen<boolean>("meeting-screen", (e) =>
+      setScreenOn((was) => (was === null ? null : e.payload)),
+    );
     // The app ends the note ("" ): its clock stands still while the mouse
     // is on the pill (meeting/indicator.rs `flash_no_speech`).
     const offNote = listen<string>("meeting-indicator-note", (e) =>
@@ -133,6 +155,8 @@ const Indicator: React.FC = () => {
       offLevel.then((fn) => fn());
       offHover.then((fn) => fn());
       offHoverBody.then((fn) => fn());
+      offHoverScreen.then((fn) => fn());
+      offScreen.then((fn) => fn());
     };
   }, []);
 
@@ -165,6 +189,40 @@ const Indicator: React.FC = () => {
     return () => window.clearTimeout(timer);
   }, [hoverBody]);
 
+  // The screen button's tooltip, after the same half second.
+  useEffect(() => {
+    if (!hoverScreen || stopping) {
+      setScreenTip(false);
+      setScreenDown(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setScreenTip(true), TIP_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [hoverScreen, stopping]);
+
+  // "Only after the meeting": 4 s, held while the mouse is on the pill
+  // (Robin 2026-11-30: "Hovering on disappearing boxes should always freeze
+  // the timer").
+  const onPill = hover || hoverBody || hoverScreen;
+  useEffect(() => {
+    if (!screenNote || onPill) return;
+    const timer = window.setTimeout(() => setScreenNote(false), SCREEN_NOTE_MS);
+    return () => window.clearTimeout(timer);
+  }, [screenNote, onPill]);
+
+  // The window's height: the pill and whichever tooltip shows.
+  useLayoutEffect(() => {
+    const el = frame.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() =>
+      setHeight(
+        Math.max(PILL_HEIGHT, Math.ceil(el.getBoundingClientRect().height)),
+      ),
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [note]);
+
   useLayoutEffect(() => {
     const el = pill.current;
     if (!el) return;
@@ -178,11 +236,24 @@ const Indicator: React.FC = () => {
 
   useEffect(() => {
     if (width > 0)
-      void fitWindow(
-        width,
-        PILL_HEIGHT + (tip || openTip ? TIP_SPACE : 0),
-      ).catch((e) => console.warn("Fitting the pill window failed:", e));
-  }, [width, tip, openTip]);
+      void fitWindow(width, height).catch((e) =>
+        console.warn("Fitting the pill window failed:", e),
+      );
+  }, [width, height]);
+
+  // Shows the new state at once; the capture starts in the background.
+  const toggleScreen = async () => {
+    const was = screenOn;
+    setScreenOn(!was);
+    setScreenNote(false);
+    const r = await commands.toggleMeetingScreen();
+    if (r.status === "ok") {
+      setScreenOn(r.data);
+    } else {
+      setScreenOn(false);
+      if (r.error === "screen_not_allowed") setScreenNote(true);
+    }
+  };
 
   const stop = async () => {
     setStopping(true);
@@ -228,6 +299,15 @@ const Indicator: React.FC = () => {
     .filter(Boolean)
     .join(" ");
 
+  const screenClass = [
+    "screen",
+    screenOn ? "is-on" : "",
+    hoverScreen && !stopping ? "is-hover" : "",
+    screenDown && !stopping ? "is-down" : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   const stopClass = [
     "stop",
     hover && !stopping ? "is-hover" : "",
@@ -238,7 +318,7 @@ const Indicator: React.FC = () => {
 
   if (note)
     return (
-      <div className="frame">
+      <div ref={frame} className="frame">
         <div ref={pill} className="pill is-note" role="status">
           <span className="note-mark" aria-hidden>
             <SokkiMark size={18} />
@@ -248,8 +328,12 @@ const Indicator: React.FC = () => {
       </div>
     );
 
+  const screenLabel = screenOn
+    ? t("meetingPill.screenOn")
+    : t("meetingPill.screenAdd");
+
   return (
-    <div className="frame">
+    <div ref={frame} className="frame">
       <div ref={pill} className={stopping ? "pill is-stopping" : "pill"}>
         <button
           type="button"
@@ -276,6 +360,20 @@ const Indicator: React.FC = () => {
             {startedAt ? elapsed(now - startedAt) : "0:00"}
           </span>
         </button>
+        {screenOn !== null && (
+          <button
+            type="button"
+            className={screenClass}
+            onClick={() => void toggleScreen()}
+            onMouseDown={() => setScreenDown(true)}
+            onMouseUp={() => setScreenDown(false)}
+            disabled={stopping}
+            aria-label={screenLabel}
+            aria-pressed={screenOn}
+          >
+            <Monitor width={14} height={14} aria-hidden />
+          </button>
+        )}
         <button
           type="button"
           className={stopClass}
@@ -290,9 +388,29 @@ const Indicator: React.FC = () => {
           {stopping ? <span className="spin" /> : <span className="square" />}
         </button>
       </div>
-      {tip && <div className="tip">{t("meetingPill.stop")}</div>}
-      {openTip && !tip && (
-        <div className="tip tip-open">{t("meetingPill.open")}</div>
+      {screenNote ? (
+        <div
+          className="tip tip-open tip-wrap"
+          role="status"
+          style={{ maxWidth: width || undefined }}
+        >
+          {t("meetingPill.screenAfterMeeting")}
+        </div>
+      ) : (
+        <>
+          {tip && <div className="tip">{t("meetingPill.stop")}</div>}
+          {screenTip && !tip && (
+            <div
+              className="tip tip-open tip-wrap"
+              style={{ maxWidth: width || undefined }}
+            >
+              {screenLabel}
+            </div>
+          )}
+          {openTip && !tip && !screenTip && (
+            <div className="tip tip-open">{t("meetingPill.open")}</div>
+          )}
+        </>
       )}
     </div>
   );

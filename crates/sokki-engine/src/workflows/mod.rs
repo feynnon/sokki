@@ -93,6 +93,32 @@ fn find<'a>(hooks: &'a mut ArrayOfTables, name: &str) -> Option<&'a mut Table> {
         .find(|t| t.get("name").and_then(|v| v.as_str()) == Some(name))
 }
 
+/// Each hook's entry as it stands in hooks.toml, by name: `[[hook]]` and
+/// its lines, comments before it left out. The Workflows page shows it
+/// under the hook's gear (design G, Robin 3.12.2026).
+pub fn entries(dir: &Path) -> std::collections::HashMap<String, String> {
+    let mut out = std::collections::HashMap::new();
+    let Ok(doc) = read(dir) else {
+        return out;
+    };
+    let Some(hooks) = doc.get("hook").and_then(|h| h.as_array_of_tables()) else {
+        return out;
+    };
+    for t in hooks.iter() {
+        let Some(name) = t.get("name").and_then(|v| v.as_str()) else {
+            continue;
+        };
+        let width = t.iter().map(|(k, _)| k.len()).max().unwrap_or(0);
+        let mut text = String::from("[[hook]]");
+        for (k, v) in t.iter() {
+            let v = v.to_string();
+            text.push_str(&format!("\n{k:<width$} = {}", v.trim()));
+        }
+        out.insert(name.to_string(), text);
+    }
+    out
+}
+
 /// Switches the hook `name` on or off (`enabled` in hooks.toml).
 pub fn set_enabled(dir: &Path, name: &str, on: bool) -> Result<()> {
     let mut doc = read(dir)?;
@@ -223,6 +249,19 @@ mod tests {
         let cfg = crate::hooks::config::load(d.path()).unwrap();
         assert!(!cfg.get(TASKS_HOOK).unwrap().enabled);
         assert!(text(&d).contains("# my hooks, in git"));
+    }
+
+    #[test]
+    fn each_hook_shows_as_it_stands_in_the_file() {
+        let d = dir_with(
+            "# my hooks\n[[hook]]\nname = \"notes-to-git\"   # nightly\non = \"meeting.note_ready\"\nrun = \"./notes-to-git.sh\"\nscope = [\"summary\", \"tasks\"]\n",
+        );
+        let e = entries(d.path());
+        assert_eq!(
+            e["notes-to-git"],
+            "[[hook]]\nname  = \"notes-to-git\"   # nightly\non    = \"meeting.note_ready\"\nrun   = \"./notes-to-git.sh\"\nscope = [\"summary\", \"tasks\"]"
+        );
+        assert!(entries(&d.path().join("none")).is_empty());
     }
 
     #[test]

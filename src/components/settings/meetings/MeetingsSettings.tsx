@@ -61,6 +61,7 @@ import {
 } from "./OwnNotes";
 import { SlackHuddles } from "./SlackHuddles";
 import { RecordingStart, REMINDERS_ANCHOR } from "./RecordingStart";
+import { CHAT_NOTICE_ANCHOR, ChatNoticeSetting } from "./ChatNotice";
 import { CalendarSources } from "./CalendarSources";
 import {
   commands,
@@ -540,13 +541,7 @@ const MeetingSettingsView: React.FC<{
             days={meetingSettings.keep_video_days ?? 90}
             onChange={(keep_video_days) => void save({ keep_video_days })}
           />
-          <ToggleSwitch
-            checked={meetingSettings.chat_notice_enabled}
-            onChange={(v) => void save({ chat_notice_enabled: v })}
-            label={t("meetings.settings.chatNotice")}
-            description={t("meetings.settings.chatNoticeDescription")}
-            grouped
-          />
+          <ChatNoticeSetting meetingSettings={meetingSettings} save={save} />
           <ToggleSwitch
             checked={meetingSettings.call_names_enabled}
             onChange={(v) => void save({ call_names_enabled: v })}
@@ -1159,7 +1154,10 @@ export const MeetingsSettings: React.FC = () => {
   const select = useMeetingStore((s) => s.select);
   const folder = useMeetingStore((s) => s.folder);
   const [view, setView] = useState<"list" | "settings">(() =>
-    window.location.hash.includes(REMINDERS_ANCHOR) ? "settings" : "list",
+    window.location.hash.includes(REMINDERS_ANCHOR) ||
+    window.location.hash.includes(CHAT_NOTICE_ANCHOR)
+      ? "settings"
+      : "list",
   );
   const [llm, setLlm] = useState<LlmStatus | null>(null);
   const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(
@@ -1173,19 +1171,26 @@ export const MeetingsSettings: React.FC = () => {
     window.addEventListener("sokki-open-meeting", toList);
     return () => window.removeEventListener("sokki-open-meeting", toList);
   }, []);
-  // The meeting reminder's gear: the settings, at the reminder switch.
+  // A row's gear: the settings, at the reminder switch, or at the chat
+  // notice choice (the chat row; `detail` "chat").
   useEffect(() => {
-    const toReminders = () => {
-      window.location.hash = REMINDERS_ANCHOR;
+    const toSetting = (e: Event) => {
+      const chat = (e as CustomEvent<string>).detail === "chat";
+      window.location.hash = chat ? CHAT_NOTICE_ANCHOR : REMINDERS_ANCHOR;
       setView("settings");
       window.setTimeout(
-        () => window.dispatchEvent(new Event("sokki-focus-reminders")),
+        () =>
+          window.dispatchEvent(
+            new Event(
+              chat ? "sokki-focus-chat-notice" : "sokki-focus-reminders",
+            ),
+          ),
         50,
       );
     };
-    window.addEventListener("sokki-open-meeting-settings", toReminders);
+    window.addEventListener("sokki-open-meeting-settings", toSetting);
     return () =>
-      window.removeEventListener("sokki-open-meeting-settings", toReminders);
+      window.removeEventListener("sokki-open-meeting-settings", toSetting);
   }, []);
 
   useEffect(() => {

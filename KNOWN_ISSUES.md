@@ -197,10 +197,20 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 
 ## Meeting with screen (2026-11-23)
 
-- Real screen capture and the call window have not run on a Mac yet: they
-  need Screen Recording permission, which no session may trigger. Rendering
-  is tested on sample files.
-- Always records the main display; there is no screen or window picker.
+- The call window has not run on a Mac yet. The screen capture itself ran
+  for real on 7.12.2026 (the Swift capture and render, built into a small
+  test program in a shell that may record the screen): started in 0.24 s,
+  12 frames in 6 s, 1670×1080 HEVC, picture not black. Inside Sokki Test it
+  still runs on a sample file, since no session may grant Sokki Test
+  Screen Recording.
+- Always records the main display (the one with the menu bar); with
+  several screens, the others are not in the video. There is no screen or
+  window picker (macOS 14's system picker, as Chrome uses for sharing,
+  would be the way to add one).
+- The screen added to a running meeting from the pill (7.12.2026): each
+  stretch with the screen in becomes its own video; there is no one video
+  of the whole meeting with gaps. Without Screen Recording allowed the
+  pill says "Bildschirm erst nach dem Meeting" and nothing is asked.
 - After Screen Recording is allowed, macOS asks to quit and reopen Sokki;
   nothing says so in Sokki after the reopen. Since 3.12.2026 setup no
   longer asks for it, and no meeting does either: a "Meeting with screen"

@@ -5,11 +5,12 @@ abarbeiten lassen) sends around the last meeting's note and speakers; make
 it adjustable in the app (a gear on the row) and from outside by CLI, with
 the usual hint that an AI agent can change it. Define what is adjustable.
 
-**Status:** definition and four designs, Robin picks. Built from 11.12.
-(launch freeze 4–10 Dec). Report:
-https://claude.ai/artifact/2bh9Zn26aQn5rgYLEh28dw. Designs on the canvas,
-page "Offen": `WfPrompt-A-Aufklappen` (recommended), `-B-Eigene-Seite`,
-`-C-Seitenpanel`, `-D-Ganzer-Prompt`.
+**Status:** Robin picked G (3.12.); built 6.12. (Robin 6.12.: "direkt
+bauen, nicht erst ab 11.12."). Report:
+https://claude.ai/artifact/LDW6xugbiG7JAXRMLPJQZu (moved from
+2bh9Zn26aQn5rgYLEh28dw to the second account 6.12.). Design G and the
+built screens: https://claude.ai/artifact/KiLptHgoysKEDMJbJmMN61. The
+history below is how G came about.
 
 ## Today
 
@@ -149,3 +150,53 @@ Robin picked G ("passt"). Build from 11.12. Dropped, and why:
 - Within G: chevron replaced by a gear; the "Du gibst frei" row removed
   (review opens via "2 prüfen" on the tasks row); the CLI sentence in the
   info box replaced by a fold-out "Mehr zur Sokki CLI".
+
+## Built (6.12.)
+
+- **Prompt:** `tasks::default_prompt(app_language)`, German or English, a
+  template with `{{ich}} {{titel}} {{zeit}} {{teilnehmer}} {{aufgaben}}
+  {{notiz}}` (English names work too). `{{teilnehmer}}` is everyone but the
+  person, with addresses from `meta.people` (`Lena Muster
+  <lena@example.com>`). Sokki's default contains the safety lines; the
+  person may remove them. Only the JSON answer format stays Sokki's (system
+  prompt), since "prüfen" is built from it.
+- **Flags:** `cli_llm::default_agent_flags(kind)` is what Sokki runs by
+  default and what the gear shows; `meetings.tasks_flags_claude|codex`
+  replace it. Fixed: `-p`, the output format, the schema, no settings,
+  hooks, MCP servers or session of the person's (Claude), `--ephemeral
+  --ignore-user-config --ignore-rules`, `approval_policy="never"`, `--cd`
+  (Codex). Relative permission rules (`Read(./**)`) hold the agent in the
+  meeting's folder; tried 6.12.: reads and writes outside were refused.
+- **CLI:** `sokki prompt list|get [--full]|set|reset coach|tasks` (the
+  registry `OwnPrompt` in `crates/sokki/src/mac.rs`, ported from the
+  "Bessere Notizen" branch's layer, without `summary`, which that branch
+  adds); `sokki hooks --help` prints the whole hooks.toml format.
+- **App:** info box at the top ("Prompt kopieren" fills in the path of the
+  app's `sokki` and of hooks.toml); gear on the tasks row and on every own
+  hook (hooks.toml entry as written, `sokki hooks test|log NAME`, last
+  run's log); "N prüfen" on the tasks row; the "Du gibst frei" row is gone.
+
+Measured 6.12. on a made-up meeting (three people with addresses, two of
+the person's own tasks, one of someone else's), real CLIs, the person's
+own subscriptions:
+
+| Run | Time | Result |
+|---|---|---|
+| Claude Code (Opus), Sokki's prompt and flags | 30 s | HTML overview, 2 mails (the one to a known person addressed), 1 note on what was missing; checked `sokki search` (test data dir) |
+| Claude Code (Opus), own prompt ("only short mails") and own flags (`--tools Read,Write`) | 13 s | 2 mails, nothing else: prompt and flags arrived as set |
+| Codex, Sokki's prompt and flags (first wording) | 58 s, 46 s | HTML overview, but both messages as `.eml`/`.txt` files, not mails: "prüfen" could not send them |
+| Codex, after the fix below | 52 s | HTML overview, 2 mails (Lena's addressed) |
+| Claude Code (Opus), after the fix | 68 s | HTML overview, 2 mails (Lena's addressed), 1 note on what is missing |
+
+The fix: Codex read "jede Nachricht … fertig formuliert" next to "Schreib
+Dateien nur in diesen Ordner" as "write the messages into files". Sokki's
+answer format now says every message is a `mail` item, never a file, and
+item 2 of Sokki's prompt says "als Mail, die Sokki nach meinem OK schickt"
+(EN: "as a mail that Sokki sends once I say OK"). Claude Code wrote mails
+with either wording.
+
+Not built (later, when a real case asks): one click on a coding brief to
+start a Claude Code / Codex session in a project; `workflow:<hook>`
+prompts (hooks have no prompt field yet; a hook's prompt is its own
+script); prompt and flags on Linux (`crates/sokki` runs Sokki's there).
+

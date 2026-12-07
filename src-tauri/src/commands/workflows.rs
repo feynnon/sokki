@@ -31,6 +31,26 @@ pub struct HookRow {
     pub last_status: Option<String>,
     /// When it started, Unix ms.
     pub last_at: Option<f64>,
+    /// Its entry as it stands in hooks.toml (`[[hook]]` and its lines),
+    /// shown under its gear.
+    pub toml: String,
+    /// The last run's log file, for "Protokoll".
+    pub last_log: Option<String>,
+}
+
+/// What "Aufgaben abarbeiten lassen" runs with when the person changed
+/// nothing: shown under its gear, and what "Sokkis … wiederherstellen"
+/// goes back to. The person's own are `meetings.tasks_prompt` and
+/// `meetings.tasks_flags_*`.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct TasksDefaults {
+    /// Sokki's prompt for the app language.
+    pub prompt: String,
+    pub flags_claude: String,
+    pub flags_codex: String,
+    /// The model each agent runs with ("sonnet", "" = the CLI's own).
+    pub model_claude: String,
+    pub model_codex: String,
 }
 
 /// "Aufgaben abarbeiten lassen".
@@ -87,6 +107,10 @@ pub struct WorkflowsView {
     pub slack_connected: bool,
     /// The Gmail address notes go out from; null: Apple Mail.
     pub gmail: Option<String>,
+    pub tasks_defaults: TasksDefaults,
+    /// `sokki` inside the app, for the prompt the person copies into their
+    /// AI tool (it may not be on their PATH).
+    pub sokki_bin: Option<String>,
 }
 
 fn paths(app: &AppHandle) -> hooks::Paths {
@@ -194,6 +218,7 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
         last_at: None,
     };
     let mut hooks_out = Vec::new();
+    let mut entries = workflows::entries(&paths.config_dir);
     for info in rows {
         let last_status = info.last.as_ref().map(|r| r.status.clone());
         let last_at = info.last.as_ref().map(|r| r.started_ms as f64);
@@ -214,6 +239,8 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
             enabled: info.hook.enabled,
             last_status,
             last_at,
+            toml: entries.remove(&info.hook.name).unwrap_or_default(),
+            last_log: info.last.as_ref().and_then(|r| r.log_path.clone()),
         });
     }
     #[cfg(target_os = "macos")]
@@ -221,6 +248,20 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
     #[cfg(not(target_os = "macos"))]
     let gmail = None;
     let slack = crate::meeting::slack::status(app);
+    let lang = crate::settings::get_settings(app).app_language;
+    let tasks_defaults = TasksDefaults {
+        prompt: tasks::default_prompt(&lang).to_string(),
+        flags_claude: meeting_core::cli_llm::default_agent_flags(
+            CliKind::Claude,
+            &tasks::READ_COMMANDS,
+        ),
+        flags_codex: meeting_core::cli_llm::default_agent_flags(
+            CliKind::Codex,
+            &tasks::READ_COMMANDS,
+        ),
+        model_claude: sokki_engine::llm::default_cli_model(CliKind::Claude).to_string(),
+        model_codex: sokki_engine::llm::default_cli_model(CliKind::Codex).to_string(),
+    };
     Ok(WorkflowsView {
         tasks: tasks_row,
         hooks: hooks_out,
@@ -231,6 +272,8 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
         slack_available: slack.available,
         slack_connected: slack.connected,
         gmail,
+        tasks_defaults,
+        sokki_bin: sokki_bin(app).map(|b| b.to_string_lossy().into_owned()),
     })
 }
 
@@ -262,6 +305,26 @@ pub async fn workflows_set_hook(
             .map_err(|e| format!("{e:#}"))?;
         log::info!("Workflows: hook {name} {}", if on { "on" } else { "off" });
         view(&app)
+    })
+    .await
+}
+
+/// Opens the last run's log of hook `name` ("Protokoll" under its gear).
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_open_log(app: AppHandle, name: String) -> Result<(), String> {
+    blocking(move || {
+        let (_, infos) = tools::list(&paths(&app)).map_err(|e| format!("{e:#}"))?;
+        let log = infos
+            .into_iter()
+            .find(|i| i.hook.name == name)
+            .and_then(|i| i.last)
+            .and_then(|r| r.log_path)
+            .ok_or("no log yet")?;
+        use tauri_plugin_opener::OpenerExt;
+        app.opener()
+            .open_path(log, None::<&str>)
+            .map_err(|e| e.to_string())
     })
     .await
 }

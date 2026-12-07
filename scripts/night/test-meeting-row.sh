@@ -78,7 +78,7 @@ jq '.settings.onboarding_completed = true
   | .settings.meetings.reminders_enabled = false
   | .settings.meetings.phone_link_enabled = false
   | .settings.meetings.mail_notes_auto = false
-  | .settings.meetings.chat_notice_enabled = false
+  | .settings.meetings.chat_notice = "never"
   | .settings.meetings.slack_post_huddles = false' "$REAL/settings_store.json" > "$DATA/settings_store.json"
 quit_test_app
 touch "$LOG"

@@ -1326,6 +1326,27 @@ async screenOfferDismiss() : Promise<void> {
     await TAURI_INVOKE("screen_offer_dismiss");
 },
 /**
+ * The recording pill's screen button: adds the screen to the meeting that
+ * records, or takes it out again (Robin's pick A, 7.12.2026). Returns
+ * whether the screen is in now. "screen_not_allowed": the meeting goes on
+ * without it and nothing is asked (allowing it restarts Sokki).
+ */
+async toggleMeetingScreen() : Promise<Result<boolean, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("toggle_meeting_screen") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Whether the meeting that records has its screen in (or starting); None
+ * where the screen can't be recorded at all (the pill shows no button).
+ */
+async meetingScreenOn() : Promise<boolean | null> {
+    return await TAURI_INVOKE("meeting_screen_on");
+},
+/**
  * Asks macOS for Screen Recording (its own prompt, or System Settings when
  * declined before). True when it is already allowed; once allowed, macOS
  * asks to quit and reopen Sokki.
@@ -1671,6 +1692,14 @@ async supporterSlackUrl() : Promise<Result<string, string>> {
  * settings preview: German or English (`german`), and without "local,
  * free" when a cloud model writes the summary.
  */
+/**
+ * Sokki's own line for the meeting chat, German or English (`german`):
+ * what the settings show when the user wrote none
+ * (`meeting/chat_notice.rs`).
+ */
+async chatNoticeDefaultLine(german: boolean) : Promise<string> {
+    return await TAURI_INVOKE("chat_notice_default_line", { german });
+},
 async sokkiLine(german: boolean) : Promise<string> {
     return await TAURI_INVOKE("sokki_line", { german });
 },
@@ -2702,6 +2731,17 @@ async workflowsSetHook(name: string, on: boolean) : Promise<Result<WorkflowsView
 }
 },
 /**
+ * Opens the last run's log of hook `name` ("Protokoll" under its gear).
+ */
+async workflowsOpenLog(name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_open_log", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * "Aufgaben abarbeiten lassen" on or off, with `agent` ("claude", "codex").
  */
 async workflowsSetTasks(on: boolean, agent: string) : Promise<Result<WorkflowsView, string>> {
@@ -3072,6 +3112,19 @@ videoChanged: "video-changed"
 /** user-defined types **/
 
 /**
+ * Whether Sokki tells the others in the meeting chat that it records
+ * (`MeetingSettings::chat_notice`).
+ */
+export type ChatNoticeMode = 
+/**
+ * On every recorded call, a row top right offers to post the line.
+ */
+"ask" | 
+/**
+ * Posted on every recorded call, without asking.
+ */
+"always" | "never"
+/**
  * Sent when a meeting's marks changed (read, or feedback given), and while
  * "Ältere Meetings auswerten" runs.
  */
@@ -3170,11 +3223,52 @@ export type CoachProgress = { running: boolean; done: number; total: number }
 export type AgentChoice = { id: string; label: string; installed: boolean }
 export type ChatMsg = { role: string; text: string }
 export type ChatReply = { text: string; card: WorkflowCard | null; agent: string; seconds: number }
-export type HookRow = { name: string; on: string; cron: string | null; run: string; enabled: boolean; last_status: string | null; last_at: number | null }
+export type HookRow = { name: string; 
+/**
+ * The event ("meeting.note_ready", "schedule", …).
+ */
+on: string; cron: string | null; run: string; enabled: boolean; 
+/**
+ * The last run: "ok", "failed", "timeout", "error", "running".
+ */
+last_status: string | null; 
+/**
+ * When it started, Unix ms.
+ */
+last_at: number | null; 
+/**
+ * Its entry as it stands in hooks.toml (`[[hook]]` and its lines),
+ * shown under its gear.
+ */
+toml: string; 
+/**
+ * The last run's log file, for "Protokoll".
+ */
+last_log: string | null }
+/**
+ * What "Aufgaben abarbeiten lassen" runs with when the person changed
+ * nothing: shown under its gear, and what "Sokkis … wiederherstellen"
+ * goes back to. The person's own are `meetings.tasks_prompt` and
+ * `meetings.tasks_flags_*`.
+ */
+export type TasksDefaults = { 
+/**
+ * Sokki's prompt for the app language.
+ */
+prompt: string; flags_claude: string; flags_codex: string; 
+/**
+ * The model each agent runs with ("sonnet", "" = the CLI's own).
+ */
+model_claude: string; model_codex: string }
 export type TasksRow = { on: boolean; agent: string; last_status: string | null; last_at: number | null }
 export type WaitingItem = { meeting_id: string; meeting_title: string; item_id: string; kind: string; task: string; title: string; summary: string; to: string[]; subject: string; body: string; file_path: string | null; agent: string; at: string }
 export type WorkflowCard = { name: string; title: string; when: string; then: string; data_to: string[]; tested: boolean; test_summary: string; on: string }
-export type WorkflowsView = { tasks: TasksRow; hooks: HookRow[]; hooks_error: string | null; hooks_file: string; waiting: WaitingItem[]; agents: AgentChoice[]; slack_available: boolean; slack_connected: boolean; gmail: string | null }
+export type WorkflowsView = { tasks: TasksRow; hooks: HookRow[]; hooks_error: string | null; hooks_file: string; waiting: WaitingItem[]; agents: AgentChoice[]; slack_available: boolean; slack_connected: boolean; gmail: string | null; tasks_defaults: TasksDefaults; 
+/**
+ * `sokki` inside the app, for the prompt the person copies into their
+ * AI tool (it may not be on their PATH).
+ */
+sokki_bin: string | null }
 /**
  * Which of the coach's two pages about the person.
  */
@@ -4080,6 +4174,35 @@ coach_profile_prompt_by?: string;
  */
 coach_profile_prompt_at_ms?: number; 
 /**
+ * The prompt of "Aufgaben abarbeiten lassen" (Workflows): a template
+ * with `{{ich}} {{titel}} {{zeit}} {{teilnehmer}} {{aufgaben}}
+ * {{notiz}}` that Sokki fills in after each meeting. Empty: Sokki's
+ * own for the app language
+ * (`sokki_engine::workflows::tasks::default_prompt`). Also `sokki
+ * prompt set tasks`.
+ */
+tasks_prompt?: string; 
+/**
+ * Who last changed `tasks_prompt`: "app", or what `sokki prompt set`
+ * gives (`SOKKI_BY`, "Claude", "Terminal"). Empty: nobody yet.
+ */
+tasks_prompt_by?: string; 
+/**
+ * When `tasks_prompt` last changed (Unix ms); 0: never.
+ */
+tasks_prompt_at_ms?: number; 
+/**
+ * What Claude Code may do in "Aufgaben abarbeiten lassen": its
+ * `--tools`, `--permission-mode` and `--allowedTools` flags. Empty:
+ * Sokki's, which keep it in the meeting's folder with Sokki's read
+ * commands (`meeting_core::cli_llm::default_agent_flags`).
+ */
+tasks_flags_claude?: string; 
+/**
+ * The same for Codex: its `--sandbox` and `-c` flags. Empty: Sokki's.
+ */
+tasks_flags_codex?: string; 
+/**
  * The prompt of the coach's page "Diese Woche" (every Monday, from
  * the last seven days). Empty: Sokki's own prompt
  * (`sokki_engine::profile::DEFAULT_WEEK_PROMPT`: the week in numbers
@@ -4169,12 +4292,20 @@ keep_video_days: number;
 detection_enabled: boolean; 
 /**
  * When Sokki records a detected call (Zoom, Teams, Google Meet in
- * Chrome, Arc, Edge or Brave), post one line into the meeting's chat,
- * once per call, from the user's account: that Sokki records, locally,
- * and that "stop" in the chat stops and deletes the recording. Uses
- * Accessibility (`meeting/chat_notice.rs`).
+ * Chrome, Arc, Edge or Brave): one line in the meeting's chat, once per
+ * call, from the user's account, that Sokki records, locally, and that
+ * "stop" in the chat stops and deletes the recording. `ask` (default):
+ * a row top right on every recorded call offers to post it; `always`:
+ * posted without asking; `never`. Uses Accessibility
+ * (`meeting/chat_notice.rs`; Robin's picks 2026-12-06/07,
+ * docs/research/chat-notice-2026-12.md).
  */
-chat_notice_enabled: boolean; 
+chat_notice: ChatNoticeMode; 
+/**
+ * The line posted into the meeting chat, as the user wrote it. Empty:
+ * Sokki's own line in the app's language (`chat_notice::texts`).
+ */
+chat_notice_text: string; 
 /**
  * Name the speakers of a recorded call after who the call app shows
  * as speaking: Zoom's active-speaker tile, Google Meet's captions

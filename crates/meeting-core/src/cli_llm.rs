@@ -154,12 +154,101 @@ pub struct Agent<'a> {
     pub commands: &'a [&'a str],
     /// A folder put first on the child's PATH (where `sokki` is).
     pub path_first: Option<&'a Path>,
+    /// The person's own flags for what the agent may do, in place of
+    /// Sokki's ([`default_agent_flags`]): Claude Code's `--tools`,
+    /// `--permission-mode` and `--allowedTools`, Codex's `--sandbox` and
+    /// `-c` lines. `None`: Sokki's, from `dir` and `commands`. Everything
+    /// else on the command line (output format, schema, no MCP servers, no
+    /// hooks) stays Sokki's, so the answer can still be read.
+    pub flags: Option<&'a [String]>,
+}
+
+/// Sokki's flags for agent mode, as the Workflows page shows them and the
+/// person may change them (`meetings.tasks_flags_claude`/`_codex`). Paths
+/// are relative: the agent runs in the meeting's folder, and Claude Code
+/// reads `./**` from there (checked 6 Dec 2026 with Claude Code: a read and
+/// a write outside the folder are refused).
+pub fn default_agent_flags(kind: CliKind, commands: &[&str]) -> String {
+    match kind {
+        CliKind::Codex => "--sandbox workspace-write -c 'web_search=\"disabled\"'".into(),
+        _ => {
+            let mut allowed = vec!["Read(./**)".to_string(), "Edit(./**)".to_string()];
+            for c in commands {
+                allowed.push(format!("Bash({c}:*)"));
+            }
+            format!(
+                "--tools Read,Edit,Write,Bash --permission-mode dontAsk --allowedTools \"{}\"",
+                allowed.join(",")
+            )
+        }
+    }
+}
+
+/// Splits a line of flags the way a shell would: words apart at spaces,
+/// '…' and "…" keep spaces, a backslash keeps the next character. Errors on
+/// an open quote, so a typo doesn't quietly run something else.
+pub fn split_flags(line: &str) -> std::result::Result<Vec<String>, String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut word = false;
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\'' => {
+                word = true;
+                loop {
+                    match chars.next() {
+                        Some('\'') => break,
+                        Some(c) => cur.push(c),
+                        None => return Err("a ' is not closed".into()),
+                    }
+                }
+            }
+            '"' => {
+                word = true;
+                loop {
+                    match chars.next() {
+                        Some('"') => break,
+                        Some('\\') => match chars.next() {
+                            Some(c) => cur.push(c),
+                            None => return Err("a \" is not closed".into()),
+                        },
+                        Some(c) => cur.push(c),
+                        None => return Err("a \" is not closed".into()),
+                    }
+                }
+            }
+            '\\' => {
+                word = true;
+                if let Some(c) = chars.next() {
+                    cur.push(c);
+                }
+            }
+            c if c.is_whitespace() => {
+                if word {
+                    out.push(std::mem::take(&mut cur));
+                    word = false;
+                }
+            }
+            c => {
+                word = true;
+                cur.push(c);
+            }
+        }
+    }
+    if word {
+        out.push(cur);
+    }
+    Ok(out)
 }
 
 /// Claude Code's flags for agent mode: its file tools and Bash, each
 /// limited by an allow rule; `dontAsk` refuses everything else without
 /// asking (nobody is there to answer).
 pub fn claude_agent_args(agent: &Agent) -> Vec<String> {
+    if let Some(own) = agent.flags {
+        return own.to_vec();
+    }
     let dir = agent.dir.to_string_lossy();
     let dir = dir.trim_end_matches('/');
     let mut allowed = vec![format!("Read(/{dir}/**)"), format!("Edit(/{dir}/**)")];
@@ -333,19 +422,30 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
                 "--ignore-user-config",
                 "--ignore-rules",
                 "--skip-git-repo-check",
-                "--sandbox",
-                if req.agent.is_some() {
-                    "workspace-write"
-                } else {
-                    "read-only"
-                },
+            ]);
+            match req.agent.as_ref().and_then(|a| a.flags) {
+                Some(own) => {
+                    cmd.args(own);
+                }
+                None => {
+                    cmd.args([
+                        "--sandbox",
+                        if req.agent.is_some() {
+                            "workspace-write"
+                        } else {
+                            "read-only"
+                        },
+                        "-c",
+                        "web_search=\"disabled\"",
+                    ]);
+                }
+            }
+            cmd.args([
                 "--color",
                 "never",
                 "--json",
                 "-c",
                 "approval_policy=\"never\"",
-                "-c",
-                "web_search=\"disabled\"",
                 "--cd",
             ]);
             cmd.arg(req.agent.as_ref().map_or(scratch, |a| a.dir));
@@ -1239,6 +1339,7 @@ mod tests {
             dir,
             commands: &["sokki search", "sokki get"],
             path_first: None,
+            flags: None,
         };
         let args = claude_agent_args(&a);
         let allowed = &args[args.iter().position(|x| x == "--allowedTools").unwrap() + 1];
@@ -1263,6 +1364,118 @@ mod tests {
             agent: Some(a),
         };
         assert!(command(&req, dir).is_err(), "OpenCode has no agent mode");
+    }
+
+    #[test]
+    fn flags_split_like_a_shell() {
+        assert_eq!(
+            split_flags(
+                r#"--a b  --allowedTools "Read(./**),Bash(sokki get:*)" -c web_search=\"x\" 'c d'"#
+            )
+            .unwrap(),
+            [
+                "--a",
+                "b",
+                "--allowedTools",
+                "Read(./**),Bash(sokki get:*)",
+                "-c",
+                "web_search=\"x\"",
+                "c d"
+            ]
+        );
+        assert!(split_flags("--x \"open").is_err());
+        assert_eq!(split_flags("  ").unwrap(), Vec::<String>::new());
+    }
+
+    #[test]
+    fn sokkis_flags_keep_the_agent_in_its_folder() {
+        let claude = split_flags(&default_agent_flags(CliKind::Claude, &["sokki get"])).unwrap();
+        assert_eq!(
+            claude,
+            [
+                "--tools",
+                "Read,Edit,Write,Bash",
+                "--permission-mode",
+                "dontAsk",
+                "--allowedTools",
+                "Read(./**),Edit(./**),Bash(sokki get:*)"
+            ]
+        );
+        let codex = split_flags(&default_agent_flags(CliKind::Codex, &[])).unwrap();
+        assert_eq!(
+            codex,
+            [
+                "--sandbox",
+                "workspace-write",
+                "-c",
+                "web_search=\"disabled\""
+            ]
+        );
+    }
+
+    fn argv(req: &CliRequest) -> Vec<String> {
+        let c = command(req, Path::new("/tmp")).unwrap();
+        c.get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect()
+    }
+
+    #[test]
+    fn the_persons_own_flags_replace_sokkis_and_nothing_else() {
+        let own = vec![
+            "--permission-mode".to_string(),
+            "bypassPermissions".to_string(),
+        ];
+        let dir = Path::new("/tmp/sokki-ws");
+        let mut req = CliRequest {
+            kind: CliKind::Claude,
+            binary: Path::new("/bin/true"),
+            model: "sonnet",
+            system: "S",
+            prompt: "P",
+            schema: None,
+            timeout: Duration::from_secs(1),
+            background: false,
+            agent: Some(Agent {
+                dir,
+                commands: &["sokki get"],
+                path_first: None,
+                flags: Some(&own),
+            }),
+        };
+        let a = argv(&req);
+        assert!(a.contains(&"bypassPermissions".to_string()));
+        assert!(!a.contains(&"--allowedTools".to_string()));
+        assert!(!a.contains(&"dontAsk".to_string()));
+        for kept in [
+            "--strict-mcp-config",
+            "--no-session-persistence",
+            "--output-format",
+        ] {
+            assert!(a.contains(&kept.to_string()), "{kept} stays Sokki's");
+        }
+        let codex_own = vec!["--sandbox".to_string(), "danger-full-access".to_string()];
+        req.kind = CliKind::Codex;
+        req.agent = Some(Agent {
+            dir,
+            commands: &[],
+            path_first: None,
+            flags: Some(&codex_own),
+        });
+        let a = argv(&req);
+        assert!(a.contains(&"danger-full-access".to_string()));
+        assert!(!a.contains(&"workspace-write".to_string()));
+        assert!(!a.contains(&"web_search=\"disabled\"".to_string()));
+        assert!(a.contains(&"approval_policy=\"never\"".to_string()));
+        req.agent = Some(Agent {
+            dir,
+            commands: &[],
+            path_first: None,
+            flags: None,
+        });
+        let a = argv(&req);
+        assert!(a.contains(&"workspace-write".to_string()));
+        assert!(a.contains(&"web_search=\"disabled\"".to_string()));
     }
 
     #[test]

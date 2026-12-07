@@ -151,6 +151,7 @@ pub fn turn(hooks_dir: &Path, msgs: &[Msg], b: &Builder) -> Result<Reply> {
             dir: hooks_dir,
             commands: &COMMANDS,
             path_first: b.sokki_dir,
+            flags: None,
         }),
     })?;
     let a: Answer = serde_json::from_str(answer.text.trim())

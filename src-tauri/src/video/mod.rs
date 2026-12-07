@@ -13,6 +13,11 @@
 //! video into the `.mp4` without encoding it again and then deletes
 //! `screen.mov`. Measurements: `docs/research/screen-recording-size-2026-11.md`.
 //!
+//! The screen can also join a meeting that already records, and leave it
+//! again, from the recording pill ([`toggle`]; Robin's pick A, 7.12.2026).
+//! Each stretch of screen becomes its own folder and `.mp4`, rendered when
+//! the meeting stops (its sound is complete only then).
+//!
 //! Test mode (`SOKKI_TEST_SCREEN` = a video file): no capture and no
 //! permission prompt; at Stop that file is copied in as if recorded.
 
@@ -112,6 +117,11 @@ pub struct VideoManager {
     active: Mutex<Option<Active>>,
     /// The meeting whose screen capture is starting right now.
     starting: Mutex<Option<String>>,
+    /// The screen was taken out again while its capture was starting.
+    cancel: std::sync::atomic::AtomicBool,
+    /// Screens taken out of a meeting that still records: rendered when the
+    /// meeting stops, once its sound is complete.
+    removed: Mutex<Vec<VideoMeta>>,
 }
 
 impl VideoManager {
@@ -304,6 +314,10 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
         }
         *starting = Some(meeting_id.to_string());
     }
+    manager
+        .cancel
+        .store(false, std::sync::atomic::Ordering::Relaxed);
+    tell_pill(app);
     let app = app.clone();
     let meeting_id = meeting_id.to_string();
     std::thread::spawn(move || {
@@ -312,8 +326,77 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
         if let Err((kind, detail)) = result {
             screen_failed(&app, &meeting_id, kind, &detail);
         }
+        tell_pill(&app);
     });
     Ok(())
+}
+
+/// The recording pill's screen button (`commands::video::toggle_meeting_screen`):
+/// adds the screen to the meeting that records, or takes it out again.
+/// Returns whether the screen is in now. Errors: "no_meeting", or
+/// "screen_not_allowed" (then the meeting goes on without it, and nothing
+/// is asked: allowing it would make macOS restart Sokki and end the
+/// meeting).
+pub fn toggle(app: &AppHandle) -> Result<bool, String> {
+    let meeting_id = app
+        .state::<Arc<crate::meeting::MeetingManager>>()
+        .active_id()
+        .ok_or("no_meeting")?;
+    if recording_for(app, &meeting_id) {
+        remove_from_meeting(app, &meeting_id);
+        return Ok(false);
+    }
+    log::info!("Screen video: added to meeting {meeting_id} while it records");
+    add_to_meeting(app, &meeting_id)?;
+    Ok(true)
+}
+
+/// Takes the screen out of `meeting_id`, which goes on recording. The
+/// stretch recorded so far is kept and rendered when the meeting stops.
+pub fn remove_from_meeting(app: &AppHandle, meeting_id: &str) {
+    let manager = app.state::<Arc<VideoManager>>();
+    let active = {
+        let mut slot = manager.active.lock().unwrap_or_else(|e| e.into_inner());
+        match slot.as_ref() {
+            Some(a) if a.meta.meeting_id == meeting_id => slot.take(),
+            _ => None,
+        }
+    };
+    match active {
+        Some(Active { capture, meta }) => {
+            let meta = stop_capture(capture, meta);
+            log::info!(
+                "Screen video {}: taken out of meeting {meeting_id}, which goes on",
+                meta.folder
+            );
+            write_meta(&meta);
+            emit(app, &meta.folder);
+            manager
+                .removed
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .push(meta);
+        }
+        None => {
+            // Still starting: `begin` drops it once it has started.
+            manager
+                .cancel
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+            log::info!("Screen video: taken out of meeting {meeting_id} while starting");
+        }
+    }
+    tell_pill(app);
+}
+
+/// Tells the recording pill whether the meeting that records has its
+/// screen in (or starting).
+fn tell_pill(app: &AppHandle) {
+    use tauri::Emitter;
+    let on = app
+        .state::<Arc<crate::meeting::MeetingManager>>()
+        .active_id()
+        .is_some_and(|id| recording_for(app, &id));
+    let _ = app.emit("meeting-screen", on);
 }
 
 /// Starts the capture for `meeting_id` and, if the meeting still records
@@ -406,13 +489,20 @@ fn begin(
             .state::<Arc<crate::meeting::MeetingManager>>()
             .active_id()
             .is_some_and(|id| id == meeting_id);
-        if !still {
+        let cancelled = manager
+            .cancel
+            .swap(false, std::sync::atomic::Ordering::Relaxed);
+        if !still || cancelled {
             drop(active);
             if let Capture::Real(h) = capture {
                 bridge::stop(h);
             }
             let _ = std::fs::remove_dir_all(&folder);
-            log::info!("Screen video: meeting {meeting_id} stopped before the screen started");
+            if cancelled {
+                log::info!("Screen video: taken out of meeting {meeting_id} before it started");
+            } else {
+                log::info!("Screen video: meeting {meeting_id} stopped before the screen started");
+            }
             return Ok(());
         }
         write_meta(&meta);
@@ -447,7 +537,8 @@ pub fn recording_for(app: &AppHandle, meeting_id: &str) -> bool {
 }
 
 /// Called by `meeting::stop_meeting` once the audio is closed: stops the
-/// capture, copies the audio tracks next to the video and starts rendering.
+/// capture, copies the audio tracks next to each of the meeting's screen
+/// videos and starts rendering them.
 pub fn on_meeting_stopped(app: &AppHandle, meeting_id: &str, duration_s: f64) {
     let manager = app.state::<Arc<VideoManager>>();
     let active = {
@@ -457,12 +548,25 @@ pub fn on_meeting_stopped(app: &AppHandle, meeting_id: &str, duration_s: f64) {
             _ => None,
         }
     };
-    let Some(Active { capture, mut meta }) = active else {
-        return;
+    let mut done: Vec<VideoMeta> = {
+        let mut removed = manager.removed.lock().unwrap_or_else(|e| e.into_inner());
+        let (mine, others) = removed
+            .drain(..)
+            .partition(|m: &VideoMeta| m.meeting_id == meeting_id);
+        *removed = others;
+        mine
     };
-    let folder = PathBuf::from(&meta.folder);
-    meta.duration_s = duration_s;
+    if let Some(Active { capture, meta }) = active {
+        done.push(stop_capture(capture, meta));
+    }
+    for meta in done {
+        finish(app, meeting_id, duration_s, meta);
+    }
+}
 
+/// Stops a capture and notes in `meta` what it recorded.
+fn stop_capture(capture: Capture, mut meta: VideoMeta) -> VideoMeta {
+    let folder = PathBuf::from(&meta.folder);
     match capture {
         Capture::Real(handle) => {
             let report = bridge::stop(handle);
@@ -493,6 +597,14 @@ pub fn on_meeting_stopped(app: &AppHandle, meeting_id: &str, duration_s: f64) {
             }
         }
     }
+    meta
+}
+
+/// The meeting stopped: copies its audio next to the screen video and
+/// starts the render.
+fn finish(app: &AppHandle, meeting_id: &str, duration_s: f64, mut meta: VideoMeta) {
+    let folder = PathBuf::from(&meta.folder);
+    meta.duration_s = duration_s;
 
     // The meeting's audio may be deleted once its note is written; the
     // video keeps its own copy.
@@ -608,15 +720,18 @@ pub fn list() -> Vec<VideoMeta> {
     all
 }
 
-/// Moves a meeting's screen video folder to the Trash, when it has one
+/// Moves a meeting's screen video folders to the Trash, when it has any
 /// (called when the meeting is deleted).
 pub fn delete_for_meeting(meeting_id: &str) {
-    let Some(meta) = list().into_iter().find(|m| m.meeting_id == meeting_id) else {
-        return;
-    };
     let Some(trash) = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".Trash")) else {
         return;
     };
+    for meta in list().into_iter().filter(|m| m.meeting_id == meeting_id) {
+        trash_folder(&trash, &meta);
+    }
+}
+
+fn trash_folder(trash: &Path, meta: &VideoMeta) {
     let name = Path::new(&meta.folder)
         .file_name()
         .map(|n| n.to_string_lossy().into_owned())

@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { useTranslation } from "react-i18next";
-import { Mic, Monitor, Settings, Video } from "lucide-react";
+import { MessageSquare, Mic, Monitor, Settings, Video } from "lucide-react";
 import "@/i18n";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
@@ -13,7 +13,10 @@ import "./prompt.css";
 const params = new URLSearchParams(window.location.search);
 const kindParam = params.get("kind");
 const kind =
-  kindParam === "ended" || kindParam === "auto" || kindParam === "reminder"
+  kindParam === "ended" ||
+  kindParam === "auto" ||
+  kindParam === "reminder" ||
+  kindParam === "chat"
     ? kindParam
     : "started";
 const app = params.get("app") ?? "";
@@ -521,6 +524,62 @@ const CallRow: React.FC = () => {
   );
 };
 
+/**
+ * Sokki records a call it can write in (meeting/chat_notice.rs; canvas
+ * Chat-Zeile-3, Robin's pick 2026-12-07): "Du nimmst auf" and one button,
+ * "Im Zoom-Chat mitteilen", which posts the line into the call's chat. The
+ * gear opens the choice in Settings (ask, always, never); the X or the bar
+ * running out post nothing.
+ */
+const ChatRow: React.FC = () => {
+  const { t } = useTranslation();
+  usePointerAreas();
+  const [hover, hoverProps] = useHover();
+  const left = useRemaining(secs, hover);
+  return (
+    <div className="reminder-stage">
+      <div
+        className={`reminder-row${hover ? " is-hover" : ""}`}
+        role="dialog"
+        aria-labelledby="prompt-title"
+        {...hoverProps}
+      >
+        <CloseX
+          label={t("meetings.prompt.close")}
+          onClick={() => answer("no")}
+        />
+        <span className="auto-icon" aria-hidden>
+          <SokkiAppIcon size={28} />
+        </span>
+        <span className="reminder-text">
+          <By />
+          <span className="reminder-time" id="prompt-title">
+            {t("meetings.prompt.chatTitle")}
+          </span>
+        </span>
+        <button
+          type="button"
+          className="reminder-gear"
+          aria-label={t("meetings.settings.chatNotice")}
+          title={t("meetings.settings.chatNotice")}
+          onClick={() => answer("settings")}
+        >
+          <Settings width={14} height={14} aria-hidden />
+        </button>
+        <button
+          type="button"
+          className="reminder-go solo"
+          onClick={() => answer("post")}
+        >
+          <MessageSquare width={14} height={14} aria-hidden />
+          {t("meetings.prompt.chatPost", { app })}
+        </button>
+        <Countdown left={left} total={secs} />
+      </div>
+    </div>
+  );
+};
+
 window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
@@ -531,6 +590,8 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
       <EndedCard />
     ) : kind === "reminder" ? (
       <Reminder />
+    ) : kind === "chat" ? (
+      <ChatRow />
     ) : (
       <CallRow />
     )}

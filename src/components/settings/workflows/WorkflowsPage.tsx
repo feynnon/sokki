@@ -5,16 +5,20 @@ import {
   Bot,
   Lock,
   Check,
+  ChevronDown,
+  ChevronUp,
+  Copy,
   FileText,
+  Inbox,
   Loader2,
   Mail,
   MessageSquare,
   Mic,
   NotebookPen,
   Plus,
+  Settings,
   Sparkles,
   SquareTerminal,
-  UserCheck,
   X,
 } from "lucide-react";
 import {
@@ -30,6 +34,8 @@ import { useSettings } from "@/hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
+import { HookDetails, TasksDetails } from "./WorkflowDetails";
+import { ChatNoticeChoice } from "../meetings/ChatNotice";
 
 /** Workflows (card workflows-page, design E2, Robin 2026-12-02): on the
  * left everything Sokki does by itself, grouped by when, as a flow with a
@@ -37,7 +43,14 @@ import { Switch } from "../../ui/Switch";
  * Settings › Meetings), "Aufgaben abarbeiten lassen", and the person's own
  * hooks from hooks.toml. On the right, a panel: "Neuer Workflow" (the
  * person's Claude Code or Codex writes a hook, switched off, and tests it;
- * the person switches it on) or what waits for approval. */
+ * the person switches it on) or what waits for approval.
+ *
+ * Design G (Robin 3.12.2026, built 6.12.): a box on top says every workflow
+ * is the person's to change and hands them a prompt for their own AI tool;
+ * a gear on "Aufgaben abarbeiten lassen" and on every own hook opens it as
+ * it stands (command, flags, prompt; or its hooks.toml entry). Sokki's
+ * built-in steps have no gear. What the agent prepared opens from "2
+ * prüfen" on the tasks row; the separate "Du gibst frei" row is gone. */
 
 type Panel = { kind: "chat" } | { kind: "waiting" } | null;
 
@@ -63,7 +76,23 @@ const Step: React.FC<{
   sub: React.ReactNode;
   right?: React.ReactNode;
   testId?: string;
-}> = ({ dot, last, hero, draft, icon, title, tag, sub, right, testId }) => {
+  /** Unfolded under the gear: shown inside the card, under its row. */
+  open?: boolean;
+  children?: React.ReactNode;
+}> = ({
+  dot,
+  last,
+  hero,
+  draft,
+  icon,
+  title,
+  tag,
+  sub,
+  right,
+  testId,
+  open,
+  children,
+}) => {
   const dotClass =
     dot === "on"
       ? "bg-logo-primary border-logo-primary"
@@ -82,28 +111,40 @@ const Step: React.FC<{
       </div>
       <div className="pb-2 min-w-0">
         <div
-          className={`flex items-center gap-3 rounded-xl px-3 py-2 border ${
+          className={`rounded-xl border ${
             draft
               ? "border-dashed border-logo-primary/70 bg-logo-primary/5"
-              : hero
-                ? "border-logo-primary/45 bg-logo-primary/10"
-                : "border-line bg-wash"
+              : open
+                ? "border-logo-primary/70 bg-wash"
+                : hero
+                  ? "border-logo-primary/45 bg-logo-primary/10"
+                  : "border-line bg-wash"
           }`}
         >
-          <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
-            {icon}
-          </span>
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="text-[13.5px] font-semibold truncate">
-                {title}
-              </span>
-              {tag}
+          <div className="flex items-center gap-3 px-3 py-2">
+            <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
+              {icon}
+            </span>
+            <div className="flex-1 min-w-0">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="text-[13.5px] font-semibold truncate">
+                  {title}
+                </span>
+                {tag}
+              </div>
+              <div className="text-[12px] text-ink-3 truncate">{sub}</div>
             </div>
-            <div className="text-[12px] text-ink-3 truncate">{sub}</div>
+            {right && (
+              <div className="flex items-center gap-2 shrink-0">{right}</div>
+            )}
           </div>
-          {right && (
-            <div className="flex items-center gap-2 shrink-0">{right}</div>
+          {open && children && (
+            <div
+              className="border-t border-line ps-[52px] pe-3 pt-3 pb-3.5"
+              data-workflow-details
+            >
+              {children}
+            </div>
           )}
         </div>
       </div>
@@ -130,6 +171,26 @@ const GroupHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
+/** The gear that unfolds a workflow as it stands (design G). */
+const Gear: React.FC<{
+  open: boolean;
+  label: string;
+  onClick: () => void;
+}> = ({ open, label, onClick }) => (
+  <button
+    type="button"
+    aria-label={label}
+    aria-expanded={open}
+    onClick={onClick}
+    data-workflow-gear
+    className={`size-7 grid place-items-center rounded-lg cursor-pointer text-ink-2 hover:text-text hover:bg-line/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
+      open ? "border border-logo-primary/70 bg-logo-primary/10 text-text" : ""
+    }`}
+  >
+    <Settings size={15} />
+  </button>
+);
+
 export const WorkflowsPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { settings, refreshSettings } = useSettings();
@@ -137,6 +198,9 @@ export const WorkflowsPage: React.FC = () => {
   const [view, setView] = useState<WorkflowsView | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<string | null>(null);
+  // The workflow unfolded under its gear: "tasks" or a hook's name.
+  const [gear, setGear] = useState<string | null>(null);
+  const toggle = (id: string) => setGear((g) => (g === id ? null : id));
 
   const load = useCallback(async () => {
     const r = await commands.workflowsView();
@@ -232,6 +296,7 @@ export const WorkflowsPage: React.FC = () => {
           </Tag>
         }
         sub={`${when}${h.run}`}
+        open={gear === h.name}
         right={
           <>
             {lastRun && (
@@ -241,6 +306,11 @@ export const WorkflowsPage: React.FC = () => {
                 {lastRun}
               </span>
             )}
+            <Gear
+              open={gear === h.name}
+              label={t("workflows.gear", { name: h.name })}
+              onClick={() => toggle(h.name)}
+            />
             <Switch
               checked={h.enabled}
               onChange={(v) => void setHook(h.name, v)}
@@ -248,7 +318,9 @@ export const WorkflowsPage: React.FC = () => {
             />
           </>
         }
-      />
+      >
+        <HookDetails hook={h} file={view.hooks_file} lastRun={lastRun} />
+      </Step>
     );
   };
 
@@ -260,7 +332,6 @@ export const WorkflowsPage: React.FC = () => {
     (h) =>
       ![...AFTER_MEETING, ...AT_START, ...DICTATION, "schedule"].includes(h.on),
   );
-  const showApprove = view.tasks.on || waiting.length > 0;
 
   return (
     <div className="flex-1 min-h-0 flex">
@@ -291,6 +362,8 @@ export const WorkflowsPage: React.FC = () => {
               {t("workflows.hooksBroken", { error: view.hooks_error })}
             </p>
           )}
+
+          <InfoBox view={view} />
 
           <GroupHead>{t("workflows.afterMeeting")}</GroupHead>
           <Step
@@ -383,10 +456,21 @@ export const WorkflowsPage: React.FC = () => {
                   </select>
                 )}
                 {waiting.length > 0 && (
-                  <span className="min-w-[18px] h-[18px] px-1.5 rounded-full bg-[#3567cc] text-white text-[11px] font-semibold grid place-items-center">
-                    {waiting.length}
-                  </span>
+                  <Button
+                    size="sm"
+                    onClick={() => setPanel({ kind: "waiting" })}
+                    data-testid="workflows-review"
+                    className="!py-0 !px-2.5 h-[26px] !text-[12.5px] leading-none inline-flex items-center gap-1.5"
+                  >
+                    <Inbox size={13} aria-hidden="true" />
+                    {t("workflows.review", { count: waiting.length })}
+                  </Button>
                 )}
+                <Gear
+                  open={gear === "tasks"}
+                  label={t("workflows.gear", { name: t("workflows.tasks") })}
+                  onClick={() => toggle("tasks")}
+                />
                 <Switch
                   checked={view.tasks.on}
                   disabled={!anyAgent}
@@ -395,48 +479,26 @@ export const WorkflowsPage: React.FC = () => {
                 />
               </>
             }
-          />
+            open={gear === "tasks"}
+          >
+            <TasksDetails view={view} />
+          </Step>
           {meetingHooks.map((h, i) =>
-            hookRow(h, !showApprove && i === meetingHooks.length - 1),
-          )}
-          {showApprove && (
-            <Step
-              testId="approve"
-              dot="me"
-              last
-              icon={<UserCheck size={15} />}
-              title={t("workflows.approve")}
-              sub={
-                waiting.length
-                  ? waiting.map((w) => w.title).join(", ")
-                  : t("workflows.approveNothing")
-              }
-              right={
-                waiting.length > 0 && (
-                  <Button
-                    size="sm"
-                    onClick={() => setPanel({ kind: "waiting" })}
-                  >
-                    {t("workflows.look")}
-                  </Button>
-                )
-              }
-            />
+            hookRow(h, i === meetingHooks.length - 1),
           )}
 
           <GroupHead>{t("workflows.atStart")}</GroupHead>
           <Step
             testId="chat_notice"
-            dot={ms.chat_notice_enabled ? "on" : "off"}
+            dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
             last={startHooks.length === 0}
             icon={<MessageSquare size={15} />}
             title={t("workflows.chatNotice")}
             sub={t("workflows.chatNoticeSub")}
             right={
-              <Switch
-                checked={ms.chat_notice_enabled}
-                onChange={(v) => void save({ chat_notice_enabled: v })}
-                ariaLabel={t("workflows.chatNotice")}
+              <ChatNoticeChoice
+                mode={ms.chat_notice ?? "never"}
+                onChange={(chat_notice) => void save({ chat_notice })}
               />
             }
           />
@@ -519,6 +581,134 @@ export const WorkflowsPage: React.FC = () => {
             />
           )}
         </aside>
+      )}
+    </div>
+  );
+};
+
+/** The five commands "Mehr zur Sokki CLI" shows; the commands are not
+ * translated (CLI.md). */
+const SOKKI = "sokki";
+const SOKKI_HELP = "sokki --help";
+const CLI_ROWS: [string, string][] = [
+  ["sokki hooks list", "cmdHooks"],
+  ["sokki prompt get|set tasks", "cmdPrompt"],
+  ["sokki hooks test notes-to-git", "cmdTest"],
+  ["sokki config get|set", "cmdConfig"],
+  ["sokki search", "cmdSearch"],
+];
+
+/** On top of the page, for every workflow (design G): they are all the
+ * person's to change, through their own AI tool and the `sokki` command.
+ * "Prompt kopieren" hands that tool what it needs to know. */
+const InfoBox: React.FC<{ view: WorkflowsView }> = ({ view }) => {
+  const { t } = useTranslation();
+  const [showPrompt, setShowPrompt] = useState(false);
+  const [cli, setCli] = useState(false);
+  const prompt = t("workflows.info.prompt", {
+    bin: view.sokki_bin ?? "sokki",
+    file: view.hooks_file,
+    interpolation: { escapeValue: false },
+  });
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(prompt);
+      notify({ title: t("workflows.info.copied") });
+    } catch (e) {
+      notify({ title: String(e), level: "error" });
+    }
+  };
+  const link =
+    "inline-flex items-center gap-1 text-logo-primary cursor-pointer hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded";
+  const code =
+    "font-mono text-[12px] text-text bg-[var(--vb-sidebar)] border border-line rounded-[5px] px-1.5";
+  return (
+    <div
+      className="mt-4 rounded-xl border border-logo-primary/45 bg-logo-primary/10"
+      data-testid="workflows-info"
+    >
+      <div className="flex items-start gap-3 px-3.5 py-3">
+        <Sparkles
+          size={16}
+          className="shrink-0 mt-[3px] text-[#bcd3ff]"
+          aria-hidden="true"
+        />
+        <div className="flex-1 min-w-0">
+          <div className="text-[13.5px] font-semibold">
+            {t("workflows.info.title")}
+          </div>
+          <p className="text-[12.5px] leading-[18px] text-ink-2 mt-0.5">
+            {t("workflows.info.text")}
+          </p>
+          <button
+            type="button"
+            className={`${link} text-[12.5px] mt-1`}
+            aria-expanded={cli}
+            onClick={() => setCli((c) => !c)}
+            data-testid="workflows-cli-more"
+          >
+            {t("workflows.info.cliMore")}
+            {cli ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
+        </div>
+        <div className="flex items-center gap-3 shrink-0 self-center">
+          <button
+            type="button"
+            className={`${link} text-[12.5px]`}
+            aria-expanded={showPrompt}
+            onClick={() => setShowPrompt((o) => !o)}
+            data-testid="workflows-prompt-show"
+          >
+            {showPrompt ? t("workflows.info.hide") : t("workflows.info.show")}
+            {showPrompt ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
+          </button>
+          <Button
+            size="sm"
+            onClick={() => void copy()}
+            data-testid="workflows-prompt-copy"
+            className="!py-0 !px-2.5 h-[28px] !text-[12.5px] leading-none inline-flex items-center gap-1.5"
+          >
+            <Copy size={13} aria-hidden="true" />
+            {t("workflows.info.copy")}
+          </Button>
+        </div>
+      </div>
+      {showPrompt && (
+        <pre
+          className="mx-3.5 mb-3 ms-[42px] max-h-[260px] overflow-auto rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 font-mono text-[11.5px] leading-[17px] whitespace-pre-wrap select-text"
+          data-testid="workflows-prompt-text"
+        >
+          {prompt}
+        </pre>
+      )}
+      {cli && (
+        <div
+          className="border-t border-logo-primary/30 ps-[42px] pe-3.5 pt-3 pb-3 flex flex-col gap-2 text-[12.5px] leading-[18px] text-ink-2"
+          data-testid="workflows-cli"
+        >
+          <p>
+            {t("workflows.info.cliBefore")}{" "}
+            <code className={code}>{SOKKI}</code> {t("workflows.info.cliAfter")}
+          </p>
+          <dl className="grid grid-cols-[minmax(0,240px)_1fr] gap-x-3 gap-y-1.5 items-center">
+            {CLI_ROWS.map(([cmd, what]) => (
+              <React.Fragment key={cmd}>
+                <dt>
+                  <code className={`${code} block py-0.5 truncate`}>
+                    {cmd === "sokki search"
+                      ? `sokki search "${t("workflows.info.cmdSearchExample")}"`
+                      : cmd}
+                  </code>
+                </dt>
+                <dd>{t(`workflows.info.${what}`)}</dd>
+              </React.Fragment>
+            ))}
+          </dl>
+          <p className="text-ink-3">
+            {t("workflows.info.cliFoot")}{" "}
+            <code className={code}>{SOKKI_HELP}</code>
+          </p>
+        </div>
       )}
     </div>
   );

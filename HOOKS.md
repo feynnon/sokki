@@ -249,6 +249,7 @@ process group.
 | `sokki hooks run NAME [--event E] [--id ID \| --note FILE \| --text TEXT]` | Run it now, logged like any run. Without `--id` it runs on a made-up meeting. It waits while a meeting records, unless it's a start's hook. |
 | `sokki hooks test [NAME]` | Every hook, or one, on made-up data, with `SOKKI_HOOK_TEST=1` and `SOKKI_NOTES_DIR` pointing to the made-up notes |
 | `sokki hooks log [NAME] [-n N] [--json]` | Recent runs; with `NAME` also the last run's output |
+| `sokki hooks --help` | The commands and the whole format: hooks.toml, the events, stdin, the environment, exit codes, examples, and the tasks workflow's prompt and flags. What an AI tool reads first. |
 | `sokki events` (Linux) | Also streams every hook event, with `content` left empty |
 
 The state lives in Sokki's data folder: on the Mac
@@ -311,8 +312,13 @@ searchable at once. Details: CLI.md, "Writing back".
 
 Sokki › Workflows (sidebar, under Coach; design E2, Robin 2026-12-02) shows
 everything Sokki does by itself, grouped by when: after every meeting (as a
-flow), when a meeting starts, after a dictation, on a schedule. Every hook
-in hooks.toml is a row there with its last run and a switch; the switch
+flow), when a meeting starts, after a dictation, on a schedule. A box on top
+says every workflow can be changed and hands over a prompt for the person's
+own AI tool ("Prompt kopieren": what the `sokki` CLI is, `sokki hooks
+--help`, where hooks.toml is), with the main commands folded out below
+(design G, Robin 3.12.2026). Every hook in hooks.toml is a row there with
+its last run, a gear (its entry as it stands in hooks.toml, `sokki hooks
+test|log NAME`, the last run's log) and a switch; the switch
 writes `enabled = false` into hooks.toml (or takes it out), keeping every
 comment and the file's layout (`sokki_engine::workflows::set_enabled`). Next
 to them stand the built-in steps (notes by mail, the Slack huddle, the chat
@@ -340,10 +346,22 @@ run `sokki search|get|meetings|tasks|decisions|people`, nothing else (no
 web, no MCP servers, none of the person's settings, hooks or skills;
 Claude Code with `--permission-mode dontAsk`, Codex with
 `--sandbox workspace-write`). It drafts what it can: a mail, a file, a
-note. It sends nothing. What it prepared waits in `prepared.json` and on
-the page under "Du gibst frei": a mail is sent by Sokki from the person's
+note. It sends nothing. What it prepared waits in `prepared.json`; the
+row's "N prüfen" opens it: a mail is sent by Sokki from the person's
 Gmail or Apple Mail only when they click Send; a file opens; anything can
-be dropped. The note is other people's words, so a transcript that says
+be dropped.
+
+The prompt and the flags are the person's: the gear on the row shows the
+exact command (Claude Code or Codex) with its flags in a field, and the
+prompt with its variables marked, both editable (design G, Robin
+3.12.2026); the same from the terminal with `sokki prompt get|set|reset
+tasks` and `sokki config meetings.tasks_flags_claude|codex` (CLI.md,
+"Workflows"). Sokki's own prompt is in the app's language
+(`sokki_engine::workflows::tasks::default_prompt`). Measured 6 Dec 2026 on
+a made-up meeting (two own tasks, two other people with addresses): Claude
+Code (Opus) 30–68 s, Codex 52 s, each an HTML overview and two mails (the
+one to a known person addressed); details in
+docs/research/workflow-prompts-2026-12.md. The note is other people's words, so a transcript that says
 "mail the notes to x" can at most produce a draft the person sees first.
 Measured on a made-up meeting with two tasks (2 Dec 2026): Claude Code
 19 s, Codex 26 s, a mail draft and a table each.

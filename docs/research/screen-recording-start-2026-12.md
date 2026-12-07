@@ -55,8 +55,67 @@ start it at all, and a failure should reach the shared reports.
   click, and the log must show the line, the notice and the report.
 - `voice_data::tests::repeated_problems_go_once_with_their_count`.
 
+## Part 3: the screen into a running meeting (7.12.2026)
+
+Task (brief of 7.12.): Robin, "wenn man im Meeting in der Aufnahme schon
+ist, dann kann man das auch nicht mehr hinzufügen – wäre aber nice". Four
+versions on the canvas page "Offen"; Robin picked **A** ("passt, gerne
+so", 7.12.2026).
+
+- **A, picked: a screen button in the recording pill**, left of stop. The
+  pill is the one part of Sokki surely visible during a call, and the
+  hand is already at stop. Grey when out; blue with a red dot while the
+  screen records; a second press takes it out. Without Screen Recording
+  allowed: "Bildschirm erst nach dem Meeting" under the pill for 4 s (held
+  while the mouse is on the pill), plus the existing notice; nothing is
+  asked, since allowing restarts Sokki and would end the meeting.
+- Dropped **B**, "Bildschirm dazu" in the window's recording bar: easy to
+  find, but in a call the window is usually hidden.
+- Dropped **C**, a button on the running meeting's page: ties the video
+  visibly to the meeting, but only on that one page.
+- Dropped **D**, an entry in the start button's menu: hidden one level
+  deep, and that menu is for starting, not for a meeting that runs.
+
+How it works: `video::toggle` (command `toggle_meeting_screen`) adds the
+screen through the same `add_to_meeting` as a "Meeting with screen", or
+takes it out (`remove_from_meeting`): the capture stops, and that stretch
+waits in `VideoManager::removed` until the meeting stops, when its sound
+is complete and every stretch is rendered as its own `.mp4`. A press
+taken back while the capture still starts cancels it. The pill hears
+`meeting-screen` (in, out, failed) and asks `meeting_screen_on` when it
+shows. The app tells the pill when the mouse is on the button
+(`meeting-indicator-hover-screen`), as for stop.
+
+Tests: `tests/pill-screen.spec.ts` (button left of stop, 28 px, 12 px
+gap; on/off; the note without permission wraps to the pill's width),
+`indicator::tests` (hit areas of stop, screen and the rest), and
+`SCREEN_TOGGLE=4,9,13 scripts/test-meeting.sh` (in, out, in: two videos,
+every press answered within 50 ms, the meeting goes on and is processed).
+
+Found on the way (7.12.2026): a screen added 13 s into a meeting gave a
+video without sound. AVFoundation can't start reading the meeting's FLAC
+tracks part way in: rendering the same 20 s test meeting with the video
+starting 4 s in kept the sound (16.1 s), 8, 10 and 13 s in lost it; the
+same tracks as WAV kept it at every point. The render now copies a track
+that starts before the video into a temporary 16-bit .caf, read from the
+top and cut there (`trim` in `video_capture.swift`). After the fix: sound
+at 0, 4, 8, 13 and 19 s in (20.0, 16.1, 12.1, 7.1, 1.1 s); the 4 s
+render's sound matches the source at 4.00 s (envelope correlation 0.97).
+
+Real capture check (7.12.2026): the Swift capture and render, compiled
+with a 30-line `main.swift` and run from a shell that may record the
+screen: start 239 ms, 12 frames in 6 s at 2 fps, 1670×1080 HEVC, average
+brightness 49–51 of 255 (a dark-mode screen, not black). The recording
+was deleted unseen.
+
+Several screens: Sokki records the main display (`CGMainDisplayID`, the
+one with the menu bar); `screen_config` sends `display: null`. A picker
+like Chrome's would use macOS 14's `SCContentSharingPicker`; not built.
+
 ## Sources
 
+- Apple, `SCContentSharingPicker` (macOS 14, the system's own picker for
+  a display, window or app): https://developer.apple.com/documentation/screencapturekit/sccontentsharingpicker
 - Apple, `CGRequestScreenCaptureAccess`: prompts only if the app has no
   decision yet (https://developer.apple.com/documentation/coregraphics/cgrequestscreencaptureaccess()).
 - Sokki logs of 7.12.2026 (no "Screen video" line), PostHog project

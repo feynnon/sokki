@@ -37,7 +37,7 @@ const claims: Claim[] = [
   { key: "meetings.mail_notes_auto", want: "true", file: LLMS, says: /Notes by mail:[^\n]*On by default/ },
   { key: "meetings.mail_transcript", want: "true", file: LLMS, says: /Notes by mail:[^\n]*the transcript as an attached text file/ },
   { key: "meetings.mail_transcript", want: "true", file: FACTS, says: /mails the note, with the transcript as a file/ },
-  { key: "meetings.chat_notice_enabled", want: "false", file: LLMS, says: /one-line notice in the meeting chat \(off by default\)/ },
+  { key: "meetings.chat_notice", want: "never", file: LLMS, says: /one-line notice in the meeting chat[^\n]*off by default/ },
   { key: "meetings.keep_video_days", want: "90", file: LLMS, says: /deleted after 90 days by default/ },
   { key: "update_checks_enabled", want: "true", file: LLMS, says: /Update check[^\n]*can be switched off/ },
 ];

@@ -16,7 +16,63 @@ Usage:
                                          Run a hook now; without --id on a made-up meeting
   sokki hooks test [NAME]                Run every hook (or one) on made-up data, SOKKI_HOOK_TEST=1
   sokki hooks log [NAME] [-n N] [--json] Recent runs; with NAME also the last run's output
+  sokki hooks --help                     This, with the format of hooks.toml
 ";
+
+/// The format of hooks.toml, for `sokki hooks --help`: what an AI tool needs
+/// to write a hook without the repo (Workflows page, "Prompt kopieren";
+/// Robin 3.12.2026). The long form is HOOKS.md; keep the two in step.
+const FORMAT: &str = r#"
+hooks.toml (~/.config/sokki/hooks.toml; $SOKKI_HOOKS_DIR elsewhere). Scripts go next to it.
+
+  [[hook]]
+  name    = "tasks-to-reminders"           # letters, digits, - _ .
+  on      = "meeting.note_ready"           # an event, below
+  run     = "./tasks-to-reminders.sh"      # /bin/sh -c, run in the hooks folder
+  match   = { app = ["Zoom"], person = "Anna", tag = "customer" }   # optional, all must match
+  scope   = ["tasks"]                      # optional: summary, tasks, transcript, dictations, own_notes
+  timeout = "2m"                           # "30s", "5m", "1h"; default 5m
+  enabled = false                          # optional: off without deleting it
+
+  [[hook]]
+  name = "weekly-retro"
+  on   = "schedule"
+  cron = "0 17 * * fri"                    # minute hour day month weekday, local time; @daily …
+  run  = "./weekly-retro.sh"
+
+A mistake (unknown event, misspelt field) pauses every hook until it's fixed.
+
+Events: meeting.started (runs at once, during the recording), meeting.recorded,
+meeting.note_ready, meeting.speakers_named, meeting.deleted, dictation.started,
+dictation.done, own_notes.saved, schedule.
+
+On stdin, one line of JSON:
+  {"v":1, "event":"meeting.note_ready", "id":"2026-11-26_14-03-00", "note_path":"/…/note.md",
+   "meta":{"title":"…", "started_at":"…", "app":"Zoom", "participants":["Ich","Anna Beispiel"],
+           "people":[{"name":"Anna Beispiel","emails":["anna@example.com"],"tags":["external"]}],
+           "tags":["external"], "language":"de"},
+   "content":{"summary":"…", "decisions":[…], "tasks":[{"text":"…","owner":"…","done":false}],
+              "transcript":"[00:04] Anna Beispiel: …"}}
+"content" holds only what "scope" names; without scope, everything.
+
+Environment: SOKKI_EVENT, SOKKI_ID, SOKKI_HOOK, SOKKI_NOTE_PATH, SOKKI_NOTES_DIR,
+SOKKI_HOOKS_DIR, SOKKI_APP_DATA, SOKKI_BIN (the sokki inside the app), SOKKI_USER_NAME,
+SOKKI_HOOK_TEST=1 in `sokki hooks test` (do everything except the real step).
+
+Exit 0 is done; anything else or the timeout fails, and runs once more a minute later.
+No hook starts while a meeting records; one running is paused until it's done.
+
+A prompt as a hook (the note goes to the model's company):
+  run = "claude -p "$(cat brief.md)""
+A local model, nothing leaves the Mac:
+  run = "jq -r .content.summary | sokki ask "Three follow-up questions""
+
+Sokki's own workflow "Aufgaben abarbeiten lassen" is the hook sokki-tasks; switch it in the app.
+Its prompt: sokki prompt get tasks [--full] · sokki prompt set tasks < FILE · sokki prompt reset tasks
+Its agent's flags: sokki config meetings.tasks_flags_claude (or _codex) "FLAGS" ("" = Sokki's)
+
+Before switching a new hook on: sokki hooks test NAME. Afterwards: sokki hooks log NAME.
+"#;
 
 /// The hooks folder and, in the app's data, the queue and logs.
 /// `SOKKI_HOOKS_DIR` and `SOKKI_HOOKS_STATE` point elsewhere (tests).
@@ -72,6 +128,10 @@ fn positional<'a>(args: &'a [&'a str]) -> Vec<&'a str> {
 }
 
 pub fn main(args: &[&str]) -> Result<()> {
+    if args.contains(&"--help") || args.contains(&"-h") || args.first() == Some(&"help") {
+        print!("{HELP}{FORMAT}");
+        return Ok(());
+    }
     let json = args.contains(&"--json");
     let words = positional(args);
     let paths = paths();
@@ -82,10 +142,6 @@ pub fn main(args: &[&str]) -> Result<()> {
         ["test", name] => test(&paths, Some(name)),
         ["log"] => log(&paths, None, args, json),
         ["log", name] => log(&paths, Some(name), args, json),
-        ["help"] => {
-            print!("{HELP}");
-            Ok(())
-        }
         _ => bail!("unknown hooks command.\n\n{HELP}"),
     }
 }

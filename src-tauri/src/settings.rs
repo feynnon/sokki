@@ -185,6 +185,21 @@ pub enum ShortcutActivation {
     HoldOrToggle,
 }
 
+/// Whether Sokki tells the others in the meeting chat that it records
+/// (`MeetingSettings::chat_notice`).
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum ChatNoticeMode {
+    /// On every recorded call, a row top right offers to post the line.
+    Ask,
+    /// Posted on every recorded call, without asking.
+    Always,
+    /// The default (Robin, 2026-12-07: "Wir wollen den User nicht direkt
+    /// nerven"): no row, nothing posted.
+    #[default]
+    Never,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ClipboardHandling {
@@ -754,6 +769,30 @@ pub struct MeetingSettings {
     /// When `coach_profile_prompt` last changed (Unix ms); 0: never.
     #[serde(default)]
     pub coach_profile_prompt_at_ms: i64,
+    /// The prompt of "Aufgaben abarbeiten lassen" (Workflows): a template
+    /// with `{{ich}} {{titel}} {{zeit}} {{teilnehmer}} {{aufgaben}}
+    /// {{notiz}}` that Sokki fills in after each meeting. Empty: Sokki's
+    /// own for the app language
+    /// (`sokki_engine::workflows::tasks::default_prompt`). Also `sokki
+    /// prompt set tasks`.
+    #[serde(default)]
+    pub tasks_prompt: String,
+    /// Who last changed `tasks_prompt`: "app", or what `sokki prompt set`
+    /// gives (`SOKKI_BY`, "Claude", "Terminal"). Empty: nobody yet.
+    #[serde(default)]
+    pub tasks_prompt_by: String,
+    /// When `tasks_prompt` last changed (Unix ms); 0: never.
+    #[serde(default)]
+    pub tasks_prompt_at_ms: i64,
+    /// What Claude Code may do in "Aufgaben abarbeiten lassen": its
+    /// `--tools`, `--permission-mode` and `--allowedTools` flags. Empty:
+    /// Sokki's, which keep it in the meeting's folder with Sokki's read
+    /// commands (`meeting_core::cli_llm::default_agent_flags`).
+    #[serde(default)]
+    pub tasks_flags_claude: String,
+    /// The same for Codex: its `--sandbox` and `-c` flags. Empty: Sokki's.
+    #[serde(default)]
+    pub tasks_flags_codex: String,
     /// The prompt of the coach's page "Diese Woche" (every Monday, from
     /// the last seven days). Empty: Sokki's own prompt
     /// (`sokki_engine::profile::DEFAULT_WEEK_PROMPT`: the week in numbers
@@ -825,11 +864,17 @@ pub struct MeetingSettings {
     /// Offer to record when a meeting app starts using the microphone.
     pub detection_enabled: bool,
     /// When Sokki records a detected call (Zoom, Teams, Google Meet in
-    /// Chrome, Arc, Edge or Brave), post one line into the meeting's chat,
-    /// once per call, from the user's account: that Sokki records, locally,
-    /// and that "stop" in the chat stops and deletes the recording. Uses
-    /// Accessibility (`meeting/chat_notice.rs`).
-    pub chat_notice_enabled: bool,
+    /// Chrome, Arc, Edge or Brave): one line in the meeting's chat, once per
+    /// call, from the user's account, that Sokki records, locally, and that
+    /// "stop" in the chat stops and deletes the recording. `ask`: a row top
+    /// right on every recorded call offers to post it; `always`: posted
+    /// without asking; `never` (default, Robin 2026-12-07). Uses Accessibility
+    /// (`meeting/chat_notice.rs`; Robin's picks 2026-12-06/07,
+    /// docs/research/chat-notice-2026-12.md).
+    pub chat_notice: ChatNoticeMode,
+    /// The line posted into the meeting chat, as the user wrote it. Empty:
+    /// Sokki's own line in the app's language (`chat_notice::texts`).
+    pub chat_notice_text: String,
     /// Name the speakers of a recorded call after who the call app shows
     /// as speaking: Zoom's active-speaker tile, Google Meet's captions
     /// (Sokki turns Meet's captions on for this, visible to the user only).
@@ -977,6 +1022,11 @@ impl Default for MeetingSettings {
             coach_profile_prompt: String::new(),
             coach_profile_prompt_by: String::new(),
             coach_profile_prompt_at_ms: 0,
+            tasks_prompt: String::new(),
+            tasks_prompt_by: String::new(),
+            tasks_prompt_at_ms: 0,
+            tasks_flags_claude: String::new(),
+            tasks_flags_codex: String::new(),
             coach_week_prompt: String::new(),
             coach_week_prompt_by: String::new(),
             coach_week_prompt_at_ms: 0,
@@ -993,7 +1043,8 @@ impl Default for MeetingSettings {
             keep_audio_days: 0,
             keep_video_days: 90,
             detection_enabled: true,
-            chat_notice_enabled: false,
+            chat_notice: ChatNoticeMode::Never,
+            chat_notice_text: String::new(),
             call_names_enabled: true,
             mail_notes_auto: true,
             mail_notes_auto_set: false,
@@ -2050,6 +2101,21 @@ fn apply_settings_migrations(
         updated = true;
     }
 
+    // One-time chat notice migration: the switch `chat_notice_enabled` (off
+    // by default) became a choice, still off by default (Robin, 2026-12-06/07).
+    // Someone who had turned it on keeps posting without being asked.
+    let meetings_value = settings_value.get("meetings");
+    if meetings_value.is_some_and(|m| m.get("chat_notice").is_none()) {
+        if meetings_value
+            .and_then(|m| m.get("chat_notice_enabled"))
+            .and_then(|v| v.as_bool())
+            == Some(true)
+        {
+            settings.meetings.chat_notice = ChatNoticeMode::Always;
+        }
+        updated = true;
+    }
+
     let stored_schema_version = settings_value
         .get("settings_schema_version")
         .and_then(|v| v.as_u64())
@@ -3050,6 +3116,36 @@ mod tests {
             settings.shortcut_activation,
             ShortcutActivation::HoldOrToggle
         );
+    }
+
+    /// The chat notice switch (off by default) became a choice, still off by
+    /// default (2026-12-06/07); whoever had it on keeps posting unasked.
+    #[test]
+    fn chat_notice_migration_keeps_an_enabled_notice_unasked() {
+        let mut on = get_default_settings();
+        let raw = serde_json::json!({ "meetings": { "chat_notice_enabled": true } });
+        assert!(apply_settings_migrations(&mut on, &raw));
+        assert_eq!(on.meetings.chat_notice, ChatNoticeMode::Always);
+
+        let mut off = get_default_settings();
+        let raw = serde_json::json!({ "meetings": { "chat_notice_enabled": false } });
+        assert!(apply_settings_migrations(&mut off, &raw));
+        assert_eq!(off.meetings.chat_notice, ChatNoticeMode::Never);
+
+        // Chosen since: kept.
+        let mut chosen = get_default_settings();
+        chosen.meetings.chat_notice = ChatNoticeMode::Ask;
+        let raw = serde_json::json!({
+            "meetings": { "chat_notice": "ask", "chat_notice_enabled": true }
+        });
+        apply_settings_migrations(&mut chosen, &raw);
+        assert_eq!(chosen.meetings.chat_notice, ChatNoticeMode::Ask);
+        // Off by default (Robin, 2026-12-07).
+        assert_eq!(
+            get_default_settings().meetings.chat_notice,
+            ChatNoticeMode::Never
+        );
+        assert_eq!(ChatNoticeMode::default(), ChatNoticeMode::Never);
     }
 
     #[test]

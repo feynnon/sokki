@@ -84,6 +84,10 @@ pub enum Kind {
     /// Auto-Start switch ("off") and an X ("close"). Drawn as its own glass
     /// card with the X outside the corner, like a macOS notification.
     AutoStarted,
+    /// Sokki records a call it can write in (`super::chat_notice`): "Du
+    /// nimmst auf", one button "Im Zoom-Chat mitteilen" ("post"), the gear
+    /// ("settings"), the X ("no"). No answer posts nothing.
+    ChatNotice,
 }
 
 /// Shows the window and waits for the answer, at most `timeout`. `None`
@@ -127,6 +131,9 @@ pub fn ask_checked(
         Kind::Ended => (format!("kind=ended&secs={secs}"), ROW_WIDTH, ROW_HEIGHT),
         // A 345 x 52 card with room for the X over its corner and its shadow.
         Kind::AutoStarted => (format!("kind=auto&secs={secs}"), AUTO_WIDTH, 92.0),
+        // One row like "Call beendet" (canvas Chat-Zeile-3, Robin's pick
+        // 2026-12-07).
+        Kind::ChatNotice => (format!("kind=chat&secs={secs}"), ROW_WIDTH, ROW_HEIGHT),
     };
     let url = format!(
         "src/meeting-prompt/index.html?{query}&app={}",
@@ -191,6 +198,18 @@ pub fn ask_checked(
     }
     hide(app);
     (true, answer)
+}
+
+/// Takes the question of `kind` off the screen, if it is the one up and
+/// unanswered: it ends as "gone" (the chat question when the recording
+/// stopped before a click).
+pub fn withdraw(kind: Kind) {
+    let mut p = PENDING.lock().unwrap_or_else(|e| e.into_inner());
+    if p.kind == Some(kind) && p.answer.is_none() {
+        log::info!("Meeting prompt withdrawn");
+        p.answer = Some("gone".into());
+        ANSWERED.notify_all();
+    }
 }
 
 /// The page's answer. "hold" and "release" aren't answers: the mouse came
@@ -443,6 +462,14 @@ mod tests {
         assert_eq!(PENDING.lock().unwrap().answer.as_deref(), Some("record"));
         // A second press doesn't answer again.
         assert!(!answer_by_key());
+        // The chat question isn't one either: the key stops the recording.
+        reset(Some(Kind::ChatNotice));
+        assert!(!answer_by_key());
+        // Withdrawn: only the question of that kind, only unanswered.
+        withdraw(Kind::Ended);
+        assert!(PENDING.lock().unwrap().answer.is_none());
+        withdraw(Kind::ChatNotice);
+        assert_eq!(PENDING.lock().unwrap().answer.as_deref(), Some("gone"));
         reset(Some(Kind::Ended));
         assert!(answer_by_key());
         assert_eq!(PENDING.lock().unwrap().answer.as_deref(), Some("stop"));

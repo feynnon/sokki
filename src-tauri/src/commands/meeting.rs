@@ -2008,6 +2008,17 @@ pub async fn supporter_slack_url(app: AppHandle) -> Result<String, String> {
         .ok_or_else(|| "no url".into())
 }
 
+/// Sokki's own line for the meeting chat, German or English (`german`):
+/// what the settings show when the user wrote none
+/// (`meeting/chat_notice.rs`).
+#[tauri::command]
+#[specta::specta]
+pub fn chat_notice_default_line(german: bool) -> String {
+    crate::meeting::chat_notice::texts(if german { "de" } else { "en" })
+        .notice
+        .to_string()
+}
+
 /// The Sokki line as it will stand under the next summary, for the
 /// settings preview: German or English (`german`), and without "local,
 /// free" when a cloud model writes the summary.

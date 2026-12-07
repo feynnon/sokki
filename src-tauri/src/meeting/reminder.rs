@@ -94,9 +94,12 @@ pub fn spawn(app: &AppHandle) {
         .name("meeting-reminder".into())
         .spawn({
             let app = app.clone();
-            move || loop {
-                tick(&app);
-                std::thread::sleep(TICK);
+            move || {
+                test_meeting_before(&app);
+                loop {
+                    tick(&app);
+                    std::thread::sleep(TICK);
+                }
             }
         })
         .ok();
@@ -220,16 +223,12 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
         }
     };
     let rows = due(&events, now);
-    // While a meeting records, nothing to remind of: the person is in one.
-    if app.state::<Arc<MeetingManager>>().is_recording() {
-        note("quiet while a meeting records");
-        with_state(|s| {
-            for r in &rows {
-                s.done.insert(r.key.clone(), r.end);
-            }
-        });
-        return Vec::new();
-    }
+    // Also while a meeting records: back-to-back meetings (Robin
+    // 2026-12-07: "Ich krieg keinen neuen ‚Meeting startet' reminder
+    // angezeigt"). Until then the rows stayed away during a recording and
+    // were marked done, so they didn't come back after it either. The row
+    // looks as always ("sonst ist man eher verwirrt"); its click ends the
+    // running recording first (`act`).
     note("watching the calendar");
     with_state(|s| {
         s.done.retain(|_, end| *end > now);
@@ -366,6 +365,24 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
             forget(vec![(row.key.clone(), row.end)]);
             let screen = action.ends_with("_screen");
             let join = action.starts_with("join");
+            // Back-to-back: the meeting before still records. It ends and
+            // becomes its note, as after "Beenden"; the next one records
+            // from here as its own meeting (Robin 2026-12-07).
+            let running = app
+                .state::<Arc<MeetingManager>>()
+                .active_id()
+                // The sample meeting goes by itself in `start_meeting`.
+                .filter(|id| super::sample::active_id().as_deref() != Some(id.as_str()));
+            if let Some(running) = running {
+                match super::stop_meeting(app) {
+                    Ok(_) => log::info!(
+                        "Meeting reminder: {action} ended the running recording {running} first"
+                    ),
+                    Err(e) => log::warn!(
+                        "Meeting reminder: ending the running recording {running} failed: {e}"
+                    ),
+                }
+            }
             // Recording first (instant), then the call opens behind it.
             let source =
                 service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
@@ -430,6 +447,12 @@ pub fn answer_by_key(app: &AppHandle) -> bool {
 /// switch ("Offer to record calls"), from that row's gear.
 pub fn open_call_settings(app: &AppHandle) {
     open_settings_at(app, "calls");
+}
+
+/// Brings Sokki forward on Meetings › Settings at the chat notice choice,
+/// from the chat row's gear (`super::chat_notice`).
+pub fn open_chat_settings(app: &AppHandle) {
+    open_settings_at(app, "chat");
 }
 
 fn service_of(row: &Reminder) -> Option<meeting_mail::calendar::Service> {
@@ -524,6 +547,21 @@ fn test_click(app: &AppHandle, row: &Reminder) {
         let back = with_state(|s| s.shown.iter().any(|r| r.key == key));
         log::info!("Test mode: reminder done, back on screen: {back}");
     });
+}
+
+/// Test mode: `SOKKI_TEST_REMINDER_DURING=1` starts a meeting before the
+/// first look at the calendar, so the reminder comes while one records
+/// (back-to-back meetings, `scripts/test-meeting-reminder.sh during`).
+fn test_meeting_before(app: &AppHandle) {
+    if !crate::test_mic::active() || std::env::var_os("SOKKI_TEST_REMINDER_DURING").is_none() {
+        return;
+    }
+    // Time for the app to finish starting.
+    std::thread::sleep(Duration::from_secs(2));
+    match super::start_meeting(app, None) {
+        Ok(id) => log::info!("Test mode: meeting {id} records before the reminder"),
+        Err(e) => log::warn!("Test mode: the meeting before didn't start: {e}"),
+    }
 }
 
 /// The page's rows: what it shows, as JSON in the URL.

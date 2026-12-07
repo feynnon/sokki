@@ -79,6 +79,10 @@ Usage:
   sokki coach prompt [--week] [--json]       That page's prompt (yours, or Sokki's)
   sokki coach prompt [--week] --set < FILE   Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
   sokki coach prompt [--week] --reset        Back to Sokki's prompt
+  sokki prompt list [--json]                 Every prompt you can change: yours or Sokki's, who, when
+  sokki prompt get NAME [--json] [--full]    One prompt (--full: as the model gets it, Sokki's frame included)
+  sokki prompt set NAME < FILE               Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
+  sokki prompt reset NAME                    Back to Sokki's (names: coach, coach-week, tasks)
 ";
 
 /// The commands that read or write the index.
@@ -259,11 +263,26 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "macos")]
         ["config", ..] => mac::config(&words[1..]),
         #[cfg(target_os = "macos")]
-        ["coach", "prompt"] => mac::coach_prompt(
-            flag(words, "--week"),
+        ["coach", "prompt"] => mac::own_prompt(
+            if flag(words, "--week") {
+                &mac::COACH_WEEK_PROMPT
+            } else {
+                &mac::COACH_PROMPT
+            },
             flag(words, "--set"),
             flag(words, "--reset"),
             json,
+            flag(words, "--full"),
+        ),
+        #[cfg(target_os = "macos")]
+        ["prompt", "list"] | ["prompt"] => mac::prompt_list(json),
+        #[cfg(target_os = "macos")]
+        ["prompt", verb @ ("get" | "set" | "reset"), name] => mac::own_prompt(
+            mac::find_prompt(name)?,
+            *verb == "set",
+            *verb == "reset",
+            json,
+            flag(words, "--full"),
         ),
         ["help"] | [] => {
             print_help();

@@ -114,3 +114,49 @@ pub async fn request_screen_permission() -> Result<bool, String> {
     #[cfg(not(target_os = "macos"))]
     Err(UNAVAILABLE.into())
 }
+
+/// The recording pill's screen button: adds the screen to the meeting that
+/// records, or takes it out again (Robin's pick A, 7.12.2026). Returns
+/// whether the screen is in now. "screen_not_allowed": the meeting goes on
+/// without it and nothing is asked (allowing it restarts Sokki).
+#[tauri::command]
+#[specta::specta]
+pub fn toggle_meeting_screen(app: AppHandle) -> Result<bool, String> {
+    #[cfg(target_os = "macos")]
+    {
+        let begun = std::time::Instant::now();
+        let r = crate::video::toggle(&app);
+        log::info!(
+            "Recording pill: screen button -> {r:?} ({} ms)",
+            begun.elapsed().as_millis()
+        );
+        return r;
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        Err(UNAVAILABLE.into())
+    }
+}
+
+/// Whether the meeting that records has its screen in (or starting); None
+/// where the screen can't be recorded at all (the pill shows no button).
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_screen_on(app: AppHandle) -> Option<bool> {
+    #[cfg(target_os = "macos")]
+    {
+        use std::sync::Arc;
+        use tauri::Manager;
+        return Some(
+            app.state::<Arc<crate::meeting::MeetingManager>>()
+                .active_id()
+                .is_some_and(|id| crate::video::recording_for(&app, &id)),
+        );
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        None
+    }
+}

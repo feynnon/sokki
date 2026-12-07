@@ -230,3 +230,24 @@ test("Slack link only for a valid Community or Patron code", async () => {
   const body = await (await worker.fetch(postSlack(supporter), e, ctx)).text();
   assert.ok(!body.includes("join.slack.test"));
 });
+
+test("Patron buyers show up in Slack marked as Patron", async () => {
+  const { jwk } = await keys();
+  const posts = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u.startsWith("https://hooks.slack.test")) {
+      posts.push(JSON.parse(init.body).text);
+      return new Response("ok");
+    }
+    if (u.includes("/customers/")) return new Response(JSON.stringify({ data: { email: "ada@example.com" } }));
+    return new Response(JSON.stringify({ data: { status: "completed", customer_id: "ctm_1", items: [{ price: { id: "pri_c" } }] } }));
+  };
+  const waits = [];
+  const c = { passThroughOnException() {}, waitUntil: (p) => waits.push(p) };
+  await worker.fetch(post({ txn: TXN }), env(jwk, { SALTS: kv(), SLACK_WEBHOOK_URL: "https://hooks.slack.test/x" }), c);
+  await Promise.all(waits);
+  assert.deepEqual(posts, [
+    `New patron supporter (sandbox): ada@example.com → invite to Slack + mark as Patron (answers within 2 business days) (order ${TXN})`,
+  ]);
+});

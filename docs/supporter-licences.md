@@ -8,8 +8,20 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
 | Tier | Price | Gives |
 |---|---|---|
 | Supporter | €15 | supporter code: Sokki line off, never asked again |
-| Community | €29 | + Sokki's supporters' Slack (invite by mail), early builds, one roadmap vote; later private skills (Robin 3 Dec 2026, not built yet: page and terms say "soon") |
-| Patron | €59 | + name in the credits |
+| Community | €29 | + Sokki's supporters' Slack (invite by mail), higher weight on their bugs & feature requests |
+| Patron | €59 | + answers within 2 business days in Sokki's Slack, highest weight on their bugs & feature requests, name in the credits |
+
+Changed 7 Dec 2026 (Robin; research `docs/research/patron-tier-2026-12.md`):
+Patron was only "name in the credits". The roadmap vote, early builds and "soon:
+private skills" are gone from Community (skill library on hold).
+
+**Patron process (Robin keeps it):** the Worker's Slack post for a Patron says
+"invite to Slack + mark as Patron". Robin invites them and marks them in Slack
+("Patron" in their Slack title; user groups need a paid plan), so
+their messages stand out. Bugs and wishes from Patrons, then from Community
+members, come before everything else; every Patron report gets an answer
+within 2 business days. "Weight" means attention and order of looking, never a
+promise to build: the terms say an answer isn't always a fix.
 
 ## How it works
 
@@ -44,12 +56,8 @@ cards, VAT handled). Research: `docs/research/frictionless-checkout-2026-12.md`,
 Tests: `node --test website-counter/test/*.test.mjs`,
 `cargo test -p sokki-engine supporter`.
 
-Private skills (decided 3 Dec 2026, see `docs/research/skills-2026-12.md`):
-skills are public by default; keeping one private needs the Community tier.
-The app can tell the tier from the code: the Worker signs `"tier"` into it
-(`supporter`, `community`, `patron`); `supporter.rs` ignores it today and has
-to read it once skills ship. Codes bought before then already carry the tier.
-It is a lock on trust (open source: anyone can patch it out locally).
+Private skills (planned 3 Dec 2026) are off the page and the terms since
+7 Dec 2026; codes still carry `"tier"`, so they can come back.
 
 ## Going live (checklist)
 
@@ -65,8 +73,8 @@ Then, by an agent, in Robin's logged-in Chrome:
    standard digital goods), three one-time prices €15 / €29 / €59 (EUR base,
    Paddle converts other currencies). Price descriptions (shown in checkout):
    Supporter "Sokki line off, never asked again"; Community "+ supporters'
-   space, early builds, roadmap vote; soon: private skills"; Patron "+ your
-   name in the credits".
+   Slack, more weight on your bugs and wishes"; Patron "+ answers
+   within 2 business days, highest weight on your bugs, name in the credits".
 2. Developer tools › Authentication: an API key with `transaction.read` only,
    and a client-side token. Save the API key to
    `~/.config/paddle/sandbox.env` (mode 600), never in chat.

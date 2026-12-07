@@ -115,7 +115,8 @@ export async function claim(req, env, ctx) {
 }
 
 /**
- * Community and Patron get into Sokki's Slack: Robin invites them by mail.
+ * Community and Patron get into Sokki's Slack: Robin invites them by mail;
+ * a Patron's bugs and wishes get answered within 2 business days.
  * The Worker posts the buyer's mail address (from Paddle) once per order to
  * a private channel via an incoming webhook (secret SLACK_WEBHOOK_URL).
  */
@@ -130,10 +131,13 @@ async function tellSlack(env, t) {
   const email = res.ok ? (await res.json()).data?.email : "";
   if (!email) return;
   const sandbox = env.PADDLE_ENV === "live" ? "" : " (sandbox)";
+  // Patron: Robin answers their bugs and wishes within 2 business days
+  // (sokki.org/terms/), so he marks them when he invites them.
+  const what = t.tier === "patron" ? "invite to Slack + mark as Patron (answers within 2 business days)" : "invite to Slack";
   const post = await fetch(env.SLACK_WEBHOOK_URL, {
     method: "POST",
     headers: { "content-type": "application/json" },
-    body: JSON.stringify({ text: `New ${t.tier} supporter${sandbox}: ${email} → invite to Slack (order ${t.txn})` }),
+    body: JSON.stringify({ text: `New ${t.tier} supporter${sandbox}: ${email} → ${what} (order ${t.txn})` }),
   });
   if (post.ok) await env.SALTS.put(key, "1", { expirationTtl: 60 * 60 * 24 * 400 });
 }

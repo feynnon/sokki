@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
 import { ChevronRight, ArrowLeft, Compass } from "lucide-react";
@@ -32,6 +32,9 @@ import { DeveloperGroup } from "./DeveloperGroup";
 import { Page, PageHeader, Segmented } from "./parts";
 import { CoachGroup } from "./CoachGroup";
 import { openCoach } from "../coach/open";
+import { PromptPage } from "../prompts/PromptPage";
+import { SettingsNav, SETTINGS_SECTIONS } from "../prompts/SettingsNav";
+import { peekPrompt, takePrompt, type PromptTarget } from "../prompts/prompts";
 import {
   peekSettingsFocus,
   takeSettingsFocus,
@@ -162,6 +165,43 @@ export const SokkiSettingsPage: React.FC = () => {
     const id = window.setTimeout(() => setGlow(false), 2000);
     return () => window.clearTimeout(id);
   }, [glow]);
+  // Einstellungen › Prompts: a page of its own, also opened from a
+  // meeting's summary.
+  const [prompt, setPrompt] = useState<PromptTarget | null>(peekPrompt);
+  useEffect(() => {
+    const open = () => {
+      const p = takePrompt();
+      if (p) setPrompt(p);
+    };
+    open();
+    window.addEventListener("sokki-settings-prompt", open);
+    return () => window.removeEventListener("sokki-settings-prompt", open);
+  }, []);
+  const [section, setSection] = useState<string>(SETTINGS_SECTIONS[0][0]);
+  const scroller = useRef<HTMLDivElement>(null);
+  const jumpTo = (id: string) => {
+    setPrompt(null);
+    setAdvanced(false);
+    setSection(id);
+    window.requestAnimationFrame(() =>
+      document.getElementById(id)?.scrollIntoView({ block: "start" }),
+    );
+  };
+  // The group at the top of what is shown is the one marked in the nav.
+  const onScroll = () => {
+    const box = scroller.current;
+    if (!box || prompt || advanced) return;
+    const top = box.getBoundingClientRect().top + 80;
+    const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
+    // At the very end the last groups can't reach the top: keep the click's.
+    if (atEnd) return;
+    let now: string = SETTINGS_SECTIONS[0][0];
+    for (const [id] of SETTINGS_SECTIONS) {
+      const el = document.getElementById(id);
+      if (el && el.getBoundingClientRect().top <= top) now = id;
+    }
+    setSection(now);
+  };
   const [version, setVersion] = useState("");
   useEffect(() => {
     void getVersion()
@@ -169,8 +209,37 @@ export const SokkiSettingsPage: React.FC = () => {
       .catch(() => {});
   }, []);
 
+  const frame = (content: React.ReactNode) => (
+    <div className="flex min-h-0 flex-1" data-settings>
+      <SettingsNav
+        section={section}
+        prompt={prompt?.name ?? null}
+        onSection={jumpTo}
+        onPrompt={(name) => setPrompt({ name })}
+      />
+      <div
+        ref={scroller}
+        onScroll={onScroll}
+        className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-8"
+        data-settings-scroll
+      >
+        {content}
+      </div>
+    </div>
+  );
+
+  if (prompt) {
+    return frame(
+      <PromptPage
+        key={prompt.name}
+        target={prompt}
+        onBack={() => setPrompt(null)}
+      />,
+    );
+  }
+
   if (advanced) {
-    return (
+    return frame(
       <Page>
         <button
           type="button"
@@ -201,11 +270,11 @@ export const SokkiSettingsPage: React.FC = () => {
           <AppDataDirectory descriptionMode="inline" grouped />
           <LogDirectory grouped />
         </SettingsGroup>
-      </Page>
+      </Page>,
     );
   }
 
-  return (
+  return frame(
     <Page>
       {from && (
         <nav
@@ -226,13 +295,21 @@ export const SokkiSettingsPage: React.FC = () => {
         </nav>
       )}
       <PageHeader title={t("sokki.settings.title")} />
-      <SharingGroup />
-      <SettingsGroup title={t("sokki.settings.appearance")}>
+      <div id="sokki-settings-sharing" className="scroll-mt-14 empty:hidden">
+        <SharingGroup />
+      </div>
+      <SettingsGroup
+        title={t("sokki.settings.appearance")}
+        anchor="sokki-settings-appearance"
+      >
         <ThemeSelector descriptionMode="inline" grouped />
         <RecordingWindow />
         <AppLanguageSelector descriptionMode="inline" grouped />
       </SettingsGroup>
-      <SettingsGroup title={t("sokki.settings.dictation")}>
+      <SettingsGroup
+        title={t("sokki.settings.dictation")}
+        anchor="sokki-settings-dictation"
+      >
         <ShortcutInput
           shortcutId="transcribe"
           grouped
@@ -254,11 +331,17 @@ export const SokkiSettingsPage: React.FC = () => {
         )}
       </SettingsGroup>
       {osType === "macos" && (
-        <SettingsGroup title={t("sokki.settings.typing")}>
+        <SettingsGroup
+          title={t("sokki.settings.typing")}
+          anchor="sokki-settings-typing"
+        >
           <Autocorrect descriptionMode="inline" grouped />
         </SettingsGroup>
       )}
-      <SettingsGroup title={t("sokki.settings.meetings")}>
+      <SettingsGroup
+        title={t("sokki.settings.meetings")}
+        anchor="sokki-settings-meetings"
+      >
         <ShortcutInput
           shortcutId="meeting"
           grouped
@@ -268,13 +351,22 @@ export const SokkiSettingsPage: React.FC = () => {
         />
       </SettingsGroup>
       {osType === "macos" && <CoachGroup glow={glow} />}
-      <SoundGroup />
-      <SettingsGroup title={t("sokki.settings.application")}>
+      <div id="sokki-settings-sound" className="scroll-mt-14">
+        <SoundGroup />
+      </div>
+      <SettingsGroup
+        title={t("sokki.settings.application")}
+        anchor="sokki-settings-application"
+      >
         <AutostartToggle descriptionMode="inline" grouped />
         <KeepRecordings />
       </SettingsGroup>
-      <AiProgramsGroup />
-      <DeveloperGroup />
+      <div id="sokki-settings-ai" className="scroll-mt-14 empty:hidden">
+        <AiProgramsGroup />
+      </div>
+      <div id="sokki-settings-developer" className="scroll-mt-14 empty:hidden">
+        <DeveloperGroup />
+      </div>
       <button
         type="button"
         onClick={() => setAdvanced(true)}
@@ -287,6 +379,6 @@ export const SokkiSettingsPage: React.FC = () => {
         {t("sokki.settings.version", { version })} ·{" "}
         {t("sokki.settings.basedOn")}
       </p>
-    </Page>
+    </Page>,
   );
 };

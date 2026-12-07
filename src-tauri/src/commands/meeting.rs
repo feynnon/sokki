@@ -628,6 +628,7 @@ pub fn reprocess_meeting(app: AppHandle, id: String) -> Result<(), String> {
             };
             r.warnings.clear();
             r.summary_missing = None;
+            r.summary_redo = None;
         })
         .map_err(|e| e.to_string())?;
     meeting::emit_changed(&app, &id);
@@ -649,6 +650,23 @@ pub fn summarize_meeting(app: AppHandle, id: String) -> Result<(), String> {
     }
     meeting::process::spawn_summarize(app.clone(), id, true);
     Ok(())
+}
+
+/// "Neu zusammenfassen": writes the summary again with the prompt and model
+/// set now, from the note's transcript. Returns at once.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn rewrite_meeting_summary(app: AppHandle, id: String) -> Result<(), String> {
+    meeting::summary_redo::start(&app, &id)
+}
+
+/// "Vorherige zurück": the summary from before the last rewrite.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub fn restore_meeting_summary(app: AppHandle, id: String) -> Result<(), String> {
+    meeting::summary_redo::restore(&app, &id)
 }
 
 /// Writes a waiting summary now with the person's signed-in CLI
@@ -877,6 +895,117 @@ pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), Stri
 #[specta::specta]
 pub async fn open_cli_login(provider: String) -> Result<(), String> {
     let _ = provider;
+    Err(UNAVAILABLE.to_string())
+}
+
+/// How far Sokki got setting up a CLI for the person, sent as the event
+/// `llm-cli-setup` while [`set_up_llm_cli`] runs.
+#[derive(serde::Serialize, specta::Type, Clone, Debug)]
+pub struct LlmCliSetup {
+    pub provider: String,
+    /// "installing", "signing_in", "done" or "failed".
+    pub step: String,
+    /// The sign-in address the CLI printed ("browser didn't open?").
+    pub url: Option<String>,
+    /// What went wrong ("failed").
+    pub error: Option<String>,
+}
+
+/// Sets up Claude Code or Codex for the person in one click: installs it
+/// with the vendor's own installer if it isn't here, then runs its own
+/// sign-in (the browser opens; Sokki never sees the login). Reports each
+/// step as `llm-cli-setup`; returns the CLI as found afterwards. With
+/// `use_model` ("sonnet", "" for the CLI's default), the notes use it once
+/// it is signed in.
+#[cfg(target_os = "macos")]
+#[tauri::command]
+#[specta::specta]
+pub async fn set_up_llm_cli(
+    app: AppHandle,
+    provider: String,
+    use_model: Option<String>,
+) -> Result<FoundLlmCli, String> {
+    use tauri::Emitter;
+    let kind = sokki_engine::llm::cli_kind(&provider).ok_or("not a CLI provider")?;
+    let send = {
+        let app = app.clone();
+        let provider = provider.clone();
+        move |step: &str, url: Option<String>, error: Option<String>| {
+            let _ = app.emit(
+                "llm-cli-setup",
+                LlmCliSetup {
+                    provider: provider.clone(),
+                    step: step.into(),
+                    url,
+                    error,
+                },
+            );
+        }
+    };
+    let started = std::time::Instant::now();
+    let result = tauri::async_runtime::spawn_blocking({
+        let send = send.clone();
+        move || -> anyhow::Result<FoundLlmCli> {
+            let path = match sokki_engine::llm::find_cli(kind, "") {
+                Some(p) => p,
+                None => {
+                    send("installing", None, None);
+                    sokki_engine::cli_install::install(kind, &|_| {})?
+                }
+            };
+            let mut logged_in = meeting_core::cli_llm::logged_in(kind, &path);
+            if logged_in != Some(true) {
+                send("signing_in", None, None);
+                sokki_engine::cli_install::sign_in(kind, &path, &|u| {
+                    send("signing_in", Some(u.to_string()), None)
+                })?;
+                logged_in = meeting_core::cli_llm::logged_in(kind, &path);
+            }
+            Ok(FoundLlmCli {
+                provider: sokki_engine::llm::cli_provider(kind).to_string(),
+                path: path.to_string_lossy().into_owned(),
+                logged_in,
+            })
+        }
+    })
+    .await
+    .map_err(|e| e.to_string())?;
+    match result {
+        Ok(found) => {
+            log::info!(
+                "{} set up in {:.0} s",
+                kind.label(),
+                started.elapsed().as_secs_f64()
+            );
+            // The person picked this model for their notes: it writes them
+            // from now on, also when the window that asked is gone.
+            if let Some(model) = use_model {
+                let mut all = crate::settings::get_settings(&app);
+                all.meetings.summary_enabled = true;
+                all.meetings.llm_provider = provider.clone();
+                all.meetings.cli_model = model;
+                crate::settings::write_settings(&app, all);
+                log::info!("Notes now written by {} ({})", kind.label(), provider);
+            }
+            send("done", None, None);
+            Ok(found)
+        }
+        Err(e) => {
+            log::warn!("Setting up {} failed: {e:#}", kind.label());
+            send("failed", None, Some(format!("{e:#}")));
+            Err(format!("{e:#}"))
+        }
+    }
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub async fn set_up_llm_cli(
+    provider: String,
+    use_model: Option<String>,
+) -> Result<FoundLlmCli, String> {
+    let _ = (provider, use_model);
     Err(UNAVAILABLE.to_string())
 }
 
@@ -1654,6 +1783,20 @@ pub fn open_meeting_note(_id: String) -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn reprocess_meeting(_id: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn rewrite_meeting_summary(_id: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(target_os = "macos"))]
+#[tauri::command]
+#[specta::specta]
+pub fn restore_meeting_summary(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

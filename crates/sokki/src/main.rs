@@ -82,7 +82,7 @@ Usage:
   sokki prompt list [--json]                 Every prompt you can change: yours or Sokki's, who, when
   sokki prompt get NAME [--json] [--full]    One prompt (--full: as the model gets it, Sokki's frame included)
   sokki prompt set NAME < FILE               Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
-  sokki prompt reset NAME                    Back to Sokki's (names: coach, coach-week, tasks)
+  sokki prompt reset NAME                    Back to Sokki's (names: summary, coach, coach-week, tasks)
 ";
 
 /// The commands that read or write the index.
@@ -275,6 +275,14 @@ fn run(words: &[&str]) -> Result<()> {
             flag(words, "--full"),
         ),
         #[cfg(target_os = "macos")]
+        ["summary", "prompt"] => mac::own_prompt(
+            &mac::SUMMARY_PROMPT,
+            flag(words, "--set"),
+            flag(words, "--reset"),
+            json,
+            flag(words, "--full"),
+        ),
+        #[cfg(target_os = "macos")]
         ["prompt", "list"] | ["prompt"] => mac::prompt_list(json),
         #[cfg(target_os = "macos")]
         ["prompt", verb @ ("get" | "set" | "reset"), name] => mac::own_prompt(
@@ -284,6 +292,7 @@ fn run(words: &[&str]) -> Result<()> {
             json,
             flag(words, "--full"),
         ),
+
         ["help"] | [] => {
             print_help();
             Ok(())

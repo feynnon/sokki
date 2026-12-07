@@ -90,10 +90,12 @@ pub fn new_note(store: &MeetingStore) -> Result<MeetingRecord> {
         sample: false,
         mailed: None,
         note_only: true,
+        summary_model: None,
         summary_updating: false,
         mail_at: None,
         mail_held: false,
         present: Vec::new(),
+        summary_redo: None,
         keep_audio: false,
     };
     store.insert(record.clone())?;

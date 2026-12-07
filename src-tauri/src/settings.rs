@@ -816,6 +816,18 @@ pub struct MeetingSettings {
     /// "builtin"). Empty: the summary's.
     #[serde(default)]
     pub coach_profile_model: String,
+    /// The prompt for meeting notes, all of it (`{{…}}` fields Sokki fills
+    /// in: language, speakers, dictionary, citations, the reply's shape).
+    /// Empty: Sokki's own (`meeting_core::summary::DEFAULT_PROMPT`).
+    #[serde(default)]
+    pub summary_prompt: String,
+    /// Who last changed `summary_prompt`: "app", or the name `sokki
+    /// summary prompt` gives (`SOKKI_BY`, "Claude", "Terminal").
+    #[serde(default)]
+    pub summary_prompt_by: String,
+    /// When `summary_prompt` last changed (Unix ms); 0: never.
+    #[serde(default)]
+    pub summary_prompt_at_ms: i64,
     /// End every summary (note, app, phone, copy) with the Sokki line
     /// ("Summarized by AI. Local, free, open source. Dictation app and
     /// meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
@@ -1032,6 +1044,9 @@ impl Default for MeetingSettings {
             coach_week_prompt_at_ms: 0,
             coach_profile_auto: true,
             coach_profile_model: String::new(),
+            summary_prompt: String::new(),
+            summary_prompt_by: String::new(),
+            summary_prompt_at_ms: 0,
             footer_enabled: true,
             supporter_code: String::new(),
             llm_provider: sokki_engine::llm::DEFAULT_PROVIDER.to_string(),

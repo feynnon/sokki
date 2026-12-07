@@ -218,10 +218,12 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_model: None,
             summary_updating: false,
             mail_at: None,
             mail_held: false,
             present: Vec::new(),
+            summary_redo: None,
         }
     }
 

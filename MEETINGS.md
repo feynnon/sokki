@@ -680,6 +680,33 @@ app `OWN_NOTES="15=Apple Pay?|50=ship Thu" TITLE_AFTER=600
 scripts/test-meeting.sh mic.wav system.wav` (add `NOTE_FIRST="a|b"` to
 start the meeting from a note).
 
+## Who writes the notes, "TL;DR" (design A, Robin 2026-12-03)
+
+- **Every model with its score.** Setup ("Deine Modelle") and Modelle ›
+  Sprachmodell list Claude Sonnet 5.5, Claude Opus 5.5 (Claude Code, Claude
+  Pro and up), GPT-6 Luna (Codex, ChatGPT Free too) and Gemma 4 E4B (on the
+  Mac) with the score their notes got on the R16 set
+  (`src/components/settings/models/notePaths.tsx`,
+  `docs/research/notes-paths-2026-12.md`). A signed-in subscription is
+  preselected (Robin, 3.12.2026), else Gemma; picking a cloud model says
+  where the transcript goes. Settings also list Qwen 3.5 9B (Ollama, 1,7/5)
+  so it's clear it writes worse notes.
+- **One click sets it up.** A missing Codex or Claude Code is installed with
+  the vendor's own installer and signed in through its own browser login
+  (`sokki_engine::cli_install`, command `set_up_llm_cli`); the notes switch
+  to the model once signed in. Gemma downloads too, as the stand-in at the
+  account's limit.
+- **"TL;DR" first.** Every summary starts with one or two sentences
+  (`MeetingSummary::tldr`, written last by the model, rendered first), shown
+  in a box above the points.
+- **The whole prompt** under "Notizen" in Modelle › Sprachmodell
+  (`meetings.summary_prompt`), folded, edited in place, also by an AI agent
+  (`sokki prompt set summary`); `{{…}}` fields are filled in by Sokki.
+  Lengths (short/detailed) were built and dropped the same day (Robin).
+- **Which model wrote it.** `MeetingRecord::summary_model`; under the notes
+  "Gemma 4 E4B · Note 2,4", and "Neu mit Claude Sonnet 5.5 · 4,9" when a
+  signed-in Claude writes better (switches and processes again).
+
 ## Correcting a misheard word (card fix-word-in-meeting, 2026-11-30)
 
 Select a word in the summary or the transcript (or right-click it):

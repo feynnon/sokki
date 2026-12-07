@@ -261,7 +261,11 @@ export function stampSeconds(stamp: string): number {
 export const SummaryView: React.FC<{
   markdown: string;
   cites?: SummaryCites;
-}> = ({ markdown, cites }) => {
+  /** "Neu · Prompt", on the right of the first heading. */
+  actions?: React.ReactNode;
+  /** The text is being written again: it stands back. */
+  stale?: boolean;
+}> = ({ markdown, cites, actions, stale }) => {
   const byLine = new Map((cites?.cites ?? []).map((c) => [c.line, c]));
   const item = (i: number, marker: React.ReactNode, body: React.ReactNode) => {
     const c = byLine.get(i);
@@ -295,13 +299,23 @@ export const SummaryView: React.FC<{
     if (!line.trim()) return flush();
     if (line.startsWith("## ")) {
       flush();
-      blocks.push(
+      const heading = (
         <h4
           key={i}
           className="text-[12px] font-semibold uppercase tracking-wide text-ink-3 pt-2"
         >
           {line.slice(3)}
-        </h4>,
+        </h4>
+      );
+      blocks.push(
+        actions && !blocks.length ? (
+          <div key={i} className="flex items-end justify-between gap-3">
+            {heading}
+            {actions}
+          </div>
+        ) : (
+          heading
+        ),
       );
       return;
     }
@@ -332,6 +346,20 @@ export const SummaryView: React.FC<{
       return;
     }
     flush();
+    // The short version on top ("**TL;DR:** …", meeting-core note.rs;
+    // "Kurz gesagt"/"In short" in notes from the first builds).
+    if (/^\*\*(TL;DR|Kurz gesagt|In short):\*\* /.test(line)) {
+      blocks.push(
+        <p
+          key={i}
+          className="m-0 rounded-[10px] border border-logo-primary/25 bg-logo-primary/[0.08] px-[14px] py-[11px] text-text"
+          data-summary-tldr
+        >
+          {inline(line)}
+        </p>,
+      );
+      return;
+    }
     blocks.push(
       <p key={i} className="text-ink-2">
         {inline(line.replace(/^_(.*)_$/, "$1"))}
@@ -340,7 +368,9 @@ export const SummaryView: React.FC<{
   });
   flush();
   return (
-    <div className="flex flex-col gap-2 text-[15px] leading-[24px] text-text select-text">
+    <div
+      className={`flex flex-col gap-2 text-[15px] leading-[24px] text-text select-text ${stale ? "[&>*:not(:first-child)]:opacity-40" : ""}`}
+    >
       {blocks}
     </div>
   );
@@ -442,7 +472,7 @@ export function useMeetingNote(record: MeetingRecord | null) {
   }, [record?.id]);
   const ready = !!record && record.status.kind === "done" && !!record.note_path;
   const key = record
-    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${rev}`
+    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${record.summary_model}|${record.summary_redo}|${rev}`
     : "";
   const shownFor = useRef<string | null>(null);
   useEffect(() => {

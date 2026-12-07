@@ -23,6 +23,7 @@
 #[cfg(feature = "asr")]
 pub mod asr;
 pub mod cleanup;
+pub mod cli_install;
 pub mod download_link;
 pub mod coach;
 pub mod embed;
@@ -42,7 +43,7 @@ pub mod window_context;
 pub mod workflows;
 
 pub use process::{
-    provisional_title, run, summarize_note, Deps, Input, NoSpeech, Output, MIN_WORDS, OwnNotes, Settings,
+    provisional_title, rewrite_summary, run, summarize_note, Deps, Input, NoSpeech, Output, MIN_WORDS, OwnNotes, Settings,
     Stage,
     Summarized, SummaryMissing, SUMMARY_FAILED, SUMMARY_WAITING,
 };

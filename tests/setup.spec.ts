@@ -268,59 +268,84 @@ test.describe("Permissions follow the uses", () => {
 });
 
 test.describe("Models: speech and meeting notes on one screen", () => {
-  test("16 GB with Claude Code: Gemma stays picked, Claude Code beside it", async ({
+  test("signed in to Claude Code: Sonnet is picked, Luna and Gemma below with their score", async ({
     page,
   }) => {
     await at(page, "model");
     await expect(
       page.getByRole("heading", { name: "Deine Modelle" }),
     ).toBeVisible();
+    await expect(page.locator("[data-note-model] b")).toHaveText([
+      "Claude Sonnet 5.5",
+      "GPT-6 Luna",
+      "Gemma 4 E4B",
+    ]);
     await expect(
-      page.getByRole("radio", { name: /Gemma 4 E4B/ }),
+      page.getByRole("radio", { name: /Claude Sonnet 5\.5.*Dein Abo/ }),
     ).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByText(/Eins schreibt mit/)).toHaveCount(0);
     await expect(
-      page.getByRole("radio", { name: /Claude Code/ }),
+      page.getByText("Das Transkript geht an Anthropic."),
+    ).toBeVisible();
+    // On hover, "Dein Abo" says what Sokki does with it.
+    await page.locator('[data-mark="yours"]').hover();
+    await expect(
+      page.getByText(/Sokki nutzt dein Claude-Abo über Claude Code/).last(),
     ).toBeVisible();
     await shot(page, "models-cli");
-    await page.getByRole("radio", { name: /Claude Code/ }).click();
-    await expect(
-      page.getByText(/Deine Transkripte gehen an Anthropic/),
-    ).toBeVisible();
+    await page.getByRole("radio", { name: /Gemma 4 E4B/ }).click();
+    await expect(page.locator("[data-setup-notes-line]")).toHaveText("");
     await shot(page, "models-cli-picked");
+    await page.getByRole("radio", { name: /Claude Sonnet 5\.5/ }).click();
     await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
     await expect
       .poll(async () => (await args(page, "set_meeting_settings")).at(-1))
       .toMatchObject({
-        settings: { llm_provider: "claude_cli", summary_enabled: true },
+        settings: {
+          llm_provider: "claude_cli",
+          cli_model: "sonnet",
+          summary_enabled: true,
+        },
       });
-    expect(await calls(page)).not.toContain("pull_meeting_llm");
+    // Gemma comes too: it writes when the account's limit is used up.
+    expect(await calls(page)).toContain("pull_meeting_llm");
   });
 
-  test("no CLI: a tile says how to get one, search again", async ({ page }) => {
+  test("no CLI: GPT-6 Luna says Sokki installs Codex; Continue sets it up", async ({
+    page,
+  }) => {
     await at(page, "model", { clis: [] });
-    await expect(page.getByText("Claude Code oder Codex")).toBeVisible();
+    await page.getByRole("radio", { name: /GPT-6 Luna/ }).click();
     await expect(
-      page.getByRole("button", { name: /Erneut suchen/ }),
+      page.getByText(
+        "Das Transkript geht an OpenAI. Sokki installiert Codex und öffnet die Anmeldung.",
+      ),
     ).toBeVisible();
     await shot(page, "models-nocli");
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect
+      .poll(async () => (await args(page, "set_up_llm_cli")).at(-1))
+      .toMatchObject({ provider: "codex_cli", useModel: "" });
   });
 
-  test("8 GB with a CLI: nothing picked, the CLI recommended, Gemma says why not", async ({
+  test("8 GB: the signed-in subscription is picked, Gemma says why not", async ({
     page,
   }) => {
     await at(page, "model", { memory: 8 * GiB });
     await expect(
-      page.getByRole("radio", { name: /Claude Code/ }),
-    ).toHaveAttribute("aria-checked", "false");
-    await expect(page.getByRole("radio", { name: /Gemma/ })).toHaveAttribute(
-      "aria-checked",
-      "false",
-    );
-    await expect(
-      page.getByRole("radio", { name: /Claude Code.*Empfohlen/ }),
-    ).toBeVisible();
+      page.getByRole("radio", { name: /Claude Sonnet/ }),
+    ).toHaveAttribute("aria-checked", "true");
     await expect(page.getByText(/Dein Mac hat 8 GB/)).toBeVisible();
     await shot(page, "models-8gb");
+  });
+
+  test("8 GB without a subscription: nothing picked", async ({ page }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    for (const name of [/Gemma/, /Claude Sonnet/, /GPT-6 Luna/])
+      await expect(page.getByRole("radio", { name })).toHaveAttribute(
+        "aria-checked",
+        "false",
+      );
   });
 
   test("Intel Mac: no Gemma tile; Claude Code recommended, and picking it cleans dictations too", async ({
@@ -329,10 +354,10 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await at(page, "model", { builtin: "unavailable" });
     await expect(page.getByRole("radio", { name: /Gemma/ })).toHaveCount(0);
     await expect(
-      page.getByRole("radio", { name: /Claude Code.*Empfohlen/ }),
+      page.getByRole("radio", { name: /Claude Sonnet.*Empfohlen/ }),
     ).toHaveAttribute("aria-checked", "false");
     await shot(page, "models-intel");
-    await page.getByRole("radio", { name: /Claude Code/ }).click();
+    await page.getByRole("radio", { name: /Claude Sonnet/ }).click();
     await expect(
       page.getByText(/Deine Transkripte und Diktate gehen an Anthropic/),
     ).toBeVisible();

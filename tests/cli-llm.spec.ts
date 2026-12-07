@@ -32,34 +32,61 @@ const calls = (page: Page, cmd: string) =>
     cmd,
   );
 
-test("found CLIs get their own group; nothing changes before the consent", async ({
+test("every account model with its score; nothing changes before the consent", async ({
   page,
 }) => {
   await languageTab(page, {
     meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
     extra: { find_llm_clis: [CLAUDE, CODEX] },
   });
+  const rows = page.locator("[data-note-models] b");
+  await expect(rows).toHaveText([
+    "Claude Sonnet 5.5",
+    "GPT-6 Luna",
+    "Gemma 4 E4B",
+    "Qwen 3.5 9B",
+  ]);
+  await expect(page.locator("[data-note-score]")).toHaveText([
+    "4,9/5",
+    "3,7/5",
+    "2,4/5",
+    "1,7/5",
+  ]);
+  // Local and free at a glance; the signed-in subscriptions marked.
   await expect(
-    page.getByText("Mit deinem Abo · auf diesem Mac gefunden"),
-  ).toBeVisible();
-  await expect(page.getByText("Claude Code", { exact: true })).toBeVisible();
-  await expect(page.getByText("Codex", { exact: true })).toBeVisible();
+    page.locator('[data-note-model="builtin|gemma-4-e4b"] [data-mark]'),
+  ).toHaveText(["Lokal", "Kostenlos"]);
+  await expect(
+    page.locator('[data-note-model="codex_cli|"] [data-mark]'),
+  ).toHaveText(["Kostenlos", "Dein Abo"]);
+  await expect(
+    page.locator('[data-note-model="claude_cli|sonnet"]'),
+  ).toContainText("Claude Proab 20 $ / Monat");
+  await expect(page.locator('[data-note-model="codex_cli|"]')).toContainText(
+    "ChatGPT Free0 $, nur Konto",
+  );
+  // Ollama, API keys and "off" fold away.
+  await expect(page.getByText("Gemma 4 E4B via Ollama")).toBeHidden();
   await page.screenshot({ path: `${SHOTS}/a-gefunden.png` });
 
-  await page.getByText("Claude Code", { exact: true }).click();
+  await page.getByText("Claude Sonnet 5.5", { exact: true }).click();
   await expect(
     page.getByText("Deine Transkripte gehen dann an Anthropic"),
   ).toBeVisible();
   expect(await calls(page, "set_meeting_settings")).toHaveLength(0);
   await page.screenshot({ path: `${SHOTS}/a-zustimmung.png` });
 
-  await page.getByRole("button", { name: /Claude nutzen/ }).click();
+  await page.getByRole("button", { name: /Claude Sonnet 5\.5 nutzen/ }).click();
   const saved = await calls(page, "set_meeting_settings");
   expect(saved.at(-1)[1].settings).toMatchObject({
     llm_provider: "claude_cli",
+    // Sonnet is Claude's default model (empty: the default).
     cli_model: "",
     summary_enabled: true,
   });
+
+  await page.locator("[data-note-models-more]").click();
+  await expect(page.getByText("Gemma 4 E4B via Ollama")).toBeVisible();
 });
 
 test("Esc closes the consent without switching", async ({ page }) => {
@@ -67,7 +94,7 @@ test("Esc closes the consent without switching", async ({ page }) => {
     meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
     extra: { find_llm_clis: [CLAUDE] },
   });
-  await page.getByText("Claude Code", { exact: true }).click();
+  await page.getByText("Claude Sonnet 5.5", { exact: true }).click();
   await page.keyboard.press("Escape");
   await expect(
     page.getByText("Deine Transkripte gehen dann an Anthropic"),
@@ -75,9 +102,55 @@ test("Esc closes the consent without switching", async ({ page }) => {
   expect(await calls(page, "set_meeting_settings")).toHaveLength(0);
 });
 
-test("the selected CLI shows its model and what it writes", async ({
+test("not installed: one click installs Codex, signs in and uses GPT-6 Luna", async ({
   page,
 }) => {
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
+    clis: [],
+  });
+  await page.getByText("GPT-6 Luna", { exact: true }).click();
+  await expect(
+    page.getByText(
+      "Sokki installiert Codex und öffnet die Anmeldung im Browser.",
+    ),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Einrichten und nutzen/ }).click();
+  // At once, before the backend answers.
+  await expect(page.locator("[data-account-setup]")).toBeVisible();
+  await expect(
+    page.getByText("Melde dich im Browser mit deinem ChatGPT-Konto an."),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Link öffnen" })).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/a-einrichten.png` });
+  const setUp = await calls(page, "set_up_llm_cli");
+  expect(setUp.at(-1)[1]).toMatchObject({
+    provider: "codex_cli",
+    useModel: "",
+  });
+  await expect(page.locator("[data-account-setup]")).toBeHidden();
+  await expect(
+    page.locator('[data-note-model="codex_cli|"] [data-mark="yours"]'),
+  ).toHaveText("Dein Abo");
+});
+
+test("a failed set-up says so and can try again", async ({ page }) => {
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
+    clis: [],
+  });
+  await page.evaluate(() => ((window as any).__setUpFails = true));
+  await page.getByText("GPT-6 Luna", { exact: true }).click();
+  await page.getByRole("button", { name: /Einrichten und nutzen/ }).click();
+  await expect(
+    page.getByText("Codex ließ sich nicht einrichten."),
+  ).toBeVisible();
+  await page.evaluate(() => ((window as any).__setUpFails = false));
+  await page.getByRole("button", { name: "Erneut versuchen" }).click();
+  await expect(page.locator("[data-account-setup]")).toBeHidden();
+});
+
+test("the selected account model shows what it writes", async ({ page }) => {
   await languageTab(page, {
     meetingSettings: {
       summary_enabled: true,
@@ -90,19 +163,10 @@ test("the selected CLI shows its model and what it writes", async ({
     },
   });
   await expect(
-    page.getByRole("radio", { name: "Opus · genauer" }),
-  ).toHaveAttribute("aria-checked", "true");
-  await expect(
     page.getByText("Bereit. Transkripte gehen an Anthropic."),
   ).toBeVisible();
   await expect(page.getByText(/Diktate bleiben auf diesem Mac/)).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/a-gewaehlt.png` });
-  await page.getByRole("radio", { name: "Sonnet · schneller" }).click();
-  const saved = await calls(page, "set_meeting_settings");
-  expect(saved.at(-1)[1].settings).toMatchObject({
-    llm_provider: "claude_cli",
-    cli_model: "sonnet",
-  });
 });
 
 test("signed out: the row says so and one click opens the sign-in", async ({
@@ -115,7 +179,7 @@ test("signed out: the row says so and one click opens the sign-in", async ({
       meeting_llm_status: { state: "logged_out", detail: "opus" },
     },
   });
-  await expect(page.getByText("Abgemeldet", { exact: true })).toBeVisible();
+  await expect(page.getByText("Abgemeldet", { exact: true })).toHaveCount(1);
   await expect(
     page.getByText(
       "Claude Code ist abgemeldet. Bis du dich anmeldest, schreibt Gemma auf diesem Mac.",
@@ -186,15 +250,14 @@ test("limit reached: the row says until when, and one click tries now", async ({
   expect(await calls(page, "retry_cli_now")).toHaveLength(1);
 });
 
-test("without a CLI the page is as before", async ({ page }) => {
+test("without a CLI every account model is still offered", async ({ page }) => {
   await languageTab(page, {
     meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
-    extra: { find_llm_clis: [] },
+    clis: [],
   });
   await expect(page.getByText("Gemma 4 E4B", { exact: true })).toBeVisible();
-  await expect(
-    page.getByText("Mit deinem Abo · auf diesem Mac gefunden"),
-  ).toBeHidden();
+  await expect(page.getByText("GPT-6 Luna", { exact: true })).toBeVisible();
+  await expect(page.locator('[data-mark="yours"]')).toHaveCount(0);
 });
 
 test("Intel Mac: no Gemma or Ollama, and nothing takes over when the CLI fails", async ({

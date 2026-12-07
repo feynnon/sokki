@@ -1,11 +1,18 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Cloud, Mic, Search, Sparkles } from "lucide-react";
+import { Mic } from "lucide-react";
 import { Button } from "../../ui/Button";
 import { GradeChip } from "../../shared/GradeChip";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore } from "../onboardingStore";
 import { CLI_INFO, useFoundClis } from "../../settings/models/CliModels";
+import {
+  ACCOUNT_MODELS,
+  Mark,
+  NOTE_SCORES,
+  NoteModelRow,
+  ScoreBar,
+} from "../../settings/models/notePaths";
 import { commands } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import {
@@ -19,8 +26,12 @@ import { formatModelSize } from "@/lib/utils/format";
 import { Model } from "./Model";
 import type { useOnboardingModels } from "../useOnboardingModels";
 
+/** Gemma's key in NOTE_SCORES. */
+const BUILTIN = "builtin|gemma-4-e4b";
+
 type Models = ReturnType<typeof useOnboardingModels>;
-type NotesPick = "gemma" | "cli" | "later";
+/** "gemma", "later", or an account model ("claude_cli|sonnet"). */
+type NotesPick = string;
 
 interface ModelsProps {
   progress?: { index: number; count: number };
@@ -46,11 +57,7 @@ export const ModelsStep: React.FC<ModelsProps> = ({
   const { modelId, downloadId, preview, set } = useOnboardingStore();
   const summary = useSummaryModel(preview);
   const { settings, refreshSettings } = useSettings();
-  const { found, refresh: searchAgain } = useFoundClis();
-  const cli =
-    found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
-    found?.find((c) => c.logged_in);
-  const info = cli ? CLI_INFO[cli.provider] : null;
+  const { found } = useFoundClis();
   // Too little memory for Gemma: nothing picked. A coding CLI is an opt-in
   // the person makes, with where the transcript goes beside it (Robin,
   // 3.12.2026, docs/strategy.md); on such a Mac it is recommended.
@@ -61,8 +68,17 @@ export const ModelsStep: React.FC<ModelsProps> = ({
   const gemmaReady = summary.state === "ready";
   const [speechOpen, setSpeechOpen] = useState(false);
   const [notes, setNotes] = useState<NotesPick | null>(null);
+  // A signed-in subscription writes the notes unless the person picks
+  // otherwise (Robin, 3.12.2026: "if a subscription is active, use that for
+  // summaries by default"); else Gemma, or nothing on a Mac too small for it.
+  // An Intel Mac keeps the choice theirs: nothing leaves it unasked.
+  const subscription = noGemma
+    ? undefined
+    : ACCOUNT_MODELS.find((o) =>
+        found?.some((c) => c.provider === o.provider && c.logged_in),
+      );
   const pickedNotes: NotesPick =
-    notes ?? (small || noGemma ? "later" : "gemma");
+    notes ?? subscription?.value ?? (small || noGemma ? "later" : "gemma");
 
   const pick = models.picks.find((p) => p.role === "pick") ?? models.picks[0];
   const speechId = modelId ?? downloadId ?? pick?.model.id ?? null;
@@ -86,24 +102,38 @@ export const ModelsStep: React.FC<ModelsProps> = ({
   const speechOnDisk = !!models.infoFor(speech)?.is_downloaded;
   const totalBytes =
     (speechOnDisk ? 0 : speechMb * 1e6) +
+    // Only what was picked counts; with an account Gemma follows quietly
+    // as its stand-in at the limit (Robin, 3.12.2026: the button matches
+    // the choice).
     (pickedNotes === "gemma" && !gemmaReady ? SUMMARY_DOWNLOAD_BYTES : 0);
+  const account = ACCOUNT_MODELS.find((o) => o.value === pickedNotes);
+  const accountCli = account
+    ? found?.find((c) => c.provider === account.provider)
+    : undefined;
   const grade = models.grading.overall(speech);
   const isPick = models.picks.find((p) => p.model.id === speechId);
 
   const go = async () => {
     if (!preview) {
       const m = settings?.meetings;
-      if (pickedNotes === "gemma") void summary.start();
-      if (pickedNotes === "cli" && cli && m) {
-        await commands.setMeetingSettings({
-          ...m,
-          summary_enabled: true,
-          llm_provider: cli.provider,
-          cli_model: "",
-        });
+      // Gemma writes, or stands in when the account's limit is used up.
+      if (pickedNotes !== "later" && !small && !noGemma) void summary.start();
+      if (account && m) {
+        if (accountCli?.logged_in) {
+          await commands.setMeetingSettings({
+            ...m,
+            summary_enabled: true,
+            llm_provider: account.provider,
+            cli_model: account.model,
+          });
+        } else {
+          // Installs the CLI if needed and opens its sign-in; the notes
+          // switch to the model once signed in, setup goes on meanwhile.
+          void commands.setUpLlmCli(account.provider, account.model);
+        }
         // Without Gemma, Claude Code cleans the dictations too: the
         // consent line names them.
-        if (noGemma && cli.provider === "claude_cli")
+        if (noGemma && account.provider === "claude_cli")
           await commands.changeDictationCleanupCliSetting(true);
         await refreshSettings();
       }
@@ -117,42 +147,10 @@ export const ModelsStep: React.FC<ModelsProps> = ({
     </p>
   );
 
-  const tile = (
-    id: NotesPick,
-    icon: React.ReactNode,
-    name: React.ReactNode,
-    line: React.ReactNode,
-    meta: React.ReactNode,
-  ) => (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={pickedNotes === id}
-      onClick={() => setNotes(id)}
-      className={`flex min-w-0 cursor-pointer flex-col gap-[6px] rounded-panel border-[1.5px] bg-background px-4 py-[12px] text-start text-small ${
-        pickedNotes === id
-          ? "border-plum-pick"
-          : "border-line hover:border-ink-3"
-      }`}
-    >
-      <span className="flex items-center gap-[10px]">
-        <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-wash text-accent-ink">
-          {icon}
-        </span>
-        <span className="min-w-0 truncate font-semibold text-text">{name}</span>
-        <span className="ms-auto shrink-0 text-label text-ink-3">{meta}</span>
-      </span>
-      <span className={small && id === "gemma" ? "text-warning" : "text-ink-2"}>
-        {line}
-      </span>
-    </button>
-  );
-
   return (
     <OnboardingShell
       progress={progress}
       onBack={onBack}
-      hint={totalBytes > 0 ? t("onboarding.model.hint") : ""}
       primary={
         <Button
           variant="primary"
@@ -169,12 +167,7 @@ export const ModelsStep: React.FC<ModelsProps> = ({
       }
     >
       <ScreenMain
-        header={
-          <ScreenHeader
-            title={t("onboarding.models.title")}
-            sub={t("onboarding.models.subtitle")}
-          />
-        }
+        header={<ScreenHeader title={t("onboarding.models.title")} />}
       >
         <div className="mx-auto flex w-full max-w-[560px] flex-col">
           {label(t("onboarding.models.speech"))}
@@ -210,86 +203,104 @@ export const ModelsStep: React.FC<ModelsProps> = ({
           <div className="h-[18px]" />
           {label(t("onboarding.models.notes"))}
           <div
-            className={`grid gap-[10px] ${noGemma ? "grid-cols-1" : "grid-cols-2"}`}
+            role="radiogroup"
+            className="overflow-hidden rounded-panel border-[1.5px] border-line"
+            data-setup-note-models
           >
-            {!noGemma &&
-              tile(
-                "gemma",
-                <Sparkles size={16} />,
-                "Gemma 4 E4B",
-                small
-                  ? t("onboarding.models.memory", {
-                      needs: gigabytes(SUMMARY_NEEDS_BYTES, lang),
-                      has: macMemory(summary.memory, lang),
-                    })
-                  : t("onboarding.models.gemmaLine"),
-                gigabytes(SUMMARY_DOWNLOAD_BYTES, lang),
+            {ACCOUNT_MODELS.map((o) => {
+              const c = found?.find((x) => x.provider === o.provider);
+              return (
+                <NoteModelRow
+                  key={o.value}
+                  value={o.value}
+                  name={o.name}
+                  marks={
+                    <>
+                      {o.free && (
+                        <Mark kind="free">{t("notesPaths.free")}</Mark>
+                      )}
+                      {(small || noGemma) && c?.logged_in && (
+                        <Mark kind="yours">
+                          {t("onboarding.models.recommended")}
+                        </Mark>
+                      )}
+                      {c?.logged_in && (
+                        <Mark
+                          kind="yours"
+                          account={{
+                            name: CLI_INFO[o.provider].account,
+                            cli: CLI_INFO[o.provider].name,
+                          }}
+                        >
+                          {t("notesPaths.yours")}
+                        </Mark>
+                      )}
+                    </>
+                  }
+                  line={o.via}
+                  plan={o.plan}
+                  price={t(o.priceKey)}
+                  score={<ScoreBar score={NOTE_SCORES[o.value]} lang={lang} />}
+                  selected={pickedNotes === o.value}
+                  onPick={() => setNotes(o.value)}
+                />
+              );
+            })}
+            {!noGemma && (
+              <NoteModelRow
+                value="gemma"
+                name="Gemma 4 E4B"
+                marks={
+                  <>
+                    <Mark kind="local">{t("notesPaths.local")}</Mark>
+                    <Mark kind="free">{t("notesPaths.free")}</Mark>
+                  </>
+                }
+                line={
+                  small
+                    ? t("onboarding.models.memory", {
+                        needs: gigabytes(SUMMARY_NEEDS_BYTES, lang),
+                        has: macMemory(summary.memory, lang),
+                      })
+                    : t("notesPaths.gemmaSetupLine", {
+                        size: gigabytes(SUMMARY_DOWNLOAD_BYTES, lang),
+                      })
+                }
+                plan={t("notesPaths.free")}
+                score={
+                  <ScoreBar score={NOTE_SCORES[BUILTIN]} local lang={lang} />
+                }
+                selected={pickedNotes === "gemma"}
+                onPick={() => setNotes("gemma")}
+              />
+            )}
+          </div>
+          <p
+            className="m-0 mt-[9px] text-start text-small leading-[1.45] text-ink-2 empty:hidden"
+            data-setup-notes-line
+          >
+            {account &&
+              noGemma &&
+              t(
+                account.provider === "claude_cli"
+                  ? "onboarding.models.consentNoGemmaClaude"
+                  : "onboarding.models.consentNoGemma",
+                {
+                  vendor: CLI_INFO[account.provider].vendor,
+                  account: CLI_INFO[account.provider].account,
+                },
               )}
-            {cli && info ? (
-              tile(
-                "cli",
-                <Cloud size={16} />,
-                info.name,
-                t("onboarding.models.cliLine", { account: info.account }),
-                <span className="ms-[6px] rounded-full border border-logo-primary/50 px-[6px] text-[10.5px] font-medium text-accent-ink">
-                  {t(
-                    small || noGemma
-                      ? "onboarding.models.recommended"
-                      : "onboarding.models.found",
-                  )}
-                </span>,
-              )
-            ) : (
-              <div className="flex min-w-0 flex-col gap-[6px] rounded-panel border-[1.5px] border-dashed border-line px-4 py-[12px] text-start text-small">
-                <span className="flex items-center gap-[10px]">
-                  <span className="grid size-8 shrink-0 place-items-center rounded-[8px] bg-wash text-ink-3">
-                    <Cloud size={16} />
-                  </span>
-                  <span className="font-semibold text-ink-2">
-                    {t("onboarding.models.noCliName")}
-                  </span>
-                </span>
-                <span className="text-ink-3">
-                  {t("onboarding.models.noCliLine")}{" "}
-                  <button
-                    type="button"
-                    onClick={() => void searchAgain()}
-                    className="inline-flex cursor-pointer items-center gap-[3px] font-medium text-accent-ink"
-                  >
-                    <Search size={12} /> {t("onboarding.models.searchAgain")}
-                  </button>
-                </span>
-              </div>
-            )}
-          </div>
-          <div className="mt-[10px] min-h-[40px]">
-            {pickedNotes === "cli" && info && (
-              <p className="m-0 flex items-start gap-[8px] text-start text-small leading-[1.45] text-ink-2">
-                <Cloud size={14} className="mt-[3px] shrink-0 text-ink-3" />
-                <span>
-                  {t(
-                    noGemma
-                      ? info === CLI_INFO.claude_cli
-                        ? "onboarding.models.consentNoGemmaClaude"
-                        : "onboarding.models.consentNoGemma"
-                      : "onboarding.models.consent",
-                    {
-                      vendor: info.vendor,
-                      account: info.account,
-                    },
-                  )}
-                </span>
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={() => setNotes("later")}
-            className={`mt-[10px] cursor-pointer self-start text-small ${pickedNotes === "later" ? "font-semibold text-text" : "text-ink-3 hover:text-ink-2"}`}
-          >
-            {pickedNotes === "later" ? "✓ " : ""}
-            {t("onboarding.models.later")}
-          </button>
+            {account &&
+              !noGemma &&
+              (accountCli?.logged_in
+                ? t("notesPaths.setupGoesTo", {
+                    vendor: CLI_INFO[account.provider].vendor,
+                  })
+                : t("notesPaths.setupGoesToInstall", {
+                    vendor: CLI_INFO[account.provider].vendor,
+                    cli: CLI_INFO[account.provider].name,
+                  }))}
+          </p>
         </div>
       </ScreenMain>
     </OnboardingShell>

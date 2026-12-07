@@ -120,6 +120,9 @@
 #                                                     # (claude_cli or codex_cli; CLI_MODEL=sonnet);
 #                                                     # spends a few tokens of that subscription.
 #                                                     # Gemma is linked in for the fallback.
+#   REWRITE=1 LLM_PROVIDER=claude_cli CLI_PATH=... ... # after processing: "Neu" at the summary,
+#                                                     # then "Vorherige zurück"
+#   SUMMARY_PROMPT="…" scripts/test-meeting.sh …     # your own summary prompt (default: Sokki's)
 #   COACH=1 LLM_PROVIDER=claude_cli CLI_PATH=... ...  # also wait for the coach to read the meeting
 #                                                     # (scripts/test-coach.sh does the whole check)
 #   LLM_PROVIDER=claude_cli CLI_PATH=/tmp/x/claude ... # a fake CLI instead (scripts/fake-llm-cli,
@@ -182,7 +185,8 @@ CHAT_ANSWER="${CHAT_ASK:-}"
 mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
 jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" --arg ask "${CHAT_ASK:-}" --arg chattext "${CHAT_TEXT:-}" \
-  --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" '.settings.onboarding_completed = true
+  --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" \
+  --arg sprompt "${SUMMARY_PROMPT:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
   | .settings.update_checks_enabled = false
@@ -196,6 +200,7 @@ jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${
   | .settings.meetings.chat_notice = (if $chat != "" then "always" elif $ask != "" then "ask" else "never" end)
   | .settings.meetings.chat_notice_text = $chattext
   | .settings.meetings.slack_post_huddles = ($slack != "")
+  | .settings.meetings.summary_prompt = $sprompt
   | .settings.meetings.notes_dir = $notes' --arg title "${TITLE_AFTER:-}" "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 rm -f "$DATA/slack_auth.json"
 if [[ -n "${SLACK:-}" ]]; then
@@ -265,7 +270,7 @@ sleep 1
 [[ -n "${KEEP_MEETINGS:-}" ]] || rm -rf "$DATA/meetings"
 # Follow the log across rotation (a long meeting fills it several times).
 EVENTS="$WORK/events.txt"
-PATTERN="Meeting prompt shown|Meeting prompt withdrawn|became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|CLI |Coach|ERROR|WARN"
+PATTERN="Meeting prompt shown|Meeting prompt withdrawn|became meeting|New note|Screen video|screen video|Hook|own note|Own notes|Silence hint|Meeting microphone|Slack|No speech|no speech|notes mailed|notes not mailed|Mail:|System audio|Call track|Meeting levels|Chat notice|meeting-chat|stopped and deleted|Test mode|Live transcript|live transcript|Live speakers|Live microphone|Live system|Meeting step|Aligned tracks|recording .* ms after|Diarized|summary later|Meeting title|dates follow|anguage model|Meeting page|Summary by|summary written again|CLI |Coach|ERROR|WARN"
 # One process, so the trap ends it and nothing outlives the script.
 tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
 TAILPID=$!
@@ -278,7 +283,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${DEAD_AT:+--env SOKKI_TEST_SYSTEM_DEAD_AT_S=$DEAD_AT} ${OUTPUT_CHANGE_AT:+--env SOKKI_TEST_OUTPUT_CHANGE_AT_S=$OUTPUT_CHANGE_AT} \
   ${SECOND_S:+--env SOKKI_TEST_SECOND_S="$SECOND_S"} ${GAP_S:+--env SOKKI_TEST_GAP_S="$GAP_S"} \
   ${NOT_A_SPEAKER:+--env SOKKI_TEST_NOT_A_SPEAKER="$NOT_A_SPEAKER"} ${UNDO:+--env SOKKI_TEST_UNDO=1} \
-  ${ADD_PERSON:+--env SOKKI_TEST_ADD_PERSON="$ADD_PERSON"} \
+  ${ADD_PERSON:+--env SOKKI_TEST_ADD_PERSON="$ADD_PERSON"} ${REWRITE:+--env SOKKI_TEST_REWRITE=1} \
   ${NO_YIELD:+--env SOKKI_TEST_NO_YIELD=1} ${TITLE_AFTER:+--env SOKKI_TEST_TITLE_AFTER_S="$TITLE_AFTER"} \
   ${CHAT:+--env SOKKI_TEST_CALL="$CHAT"} ${CHAT_ASK:+--env SOKKI_TEST_CALL="${CHAT_CALL:-teams}"} ${CHAT_ANSWER:+--env SOKKI_TEST_CHAT_ANSWER="$CHAT_ANSWER"} ${SLACK:+--env SOKKI_TEST_CALL=slack --env SOKKI_SLACK_CLIENT_ID="$SLACK_ID"} ${SLACK_THREAD:+--env SOKKI_TEST_SLACK_THREAD="$SLACK_THREAD"} ${SLACK_API:+--env SOKKI_TEST_SLACK_API="$SLACK_API"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \

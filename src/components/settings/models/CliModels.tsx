@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { listen } from "@tauri-apps/api/event";
+import { openUrl } from "@tauri-apps/plugin-opener";
 import { AlertTriangle, CheckCircle2, Cloud, Cpu, Lock } from "lucide-react";
-import { commands, type FoundLlmCli, type LlmStatus } from "@/bindings";
+import {
+  commands,
+  type FoundLlmCli,
+  type LlmCliSetup,
+  type LlmStatus,
+} from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { formatResetTime } from "@/lib/utils/format";
@@ -41,7 +48,7 @@ export const CLI_INFO: Record<
 
 /** Sokki's default model per CLI (`default_cli_model`). */
 export const CLI_DEFAULT_MODEL: Record<string, string> = {
-  claude_cli: "opus",
+  claude_cli: "sonnet",
   codex_cli: "",
 };
 
@@ -60,6 +67,58 @@ export function useFoundClis(enabled = true) {
     if (enabled) void refresh();
   }, [refresh, enabled]);
   return { found, refresh };
+}
+
+/** Where setting up a CLI stands: idle, the install, the sign-in in the
+ * browser (with the address in case it didn't open), done, or failed. */
+export type CliSetupState =
+  | { step: "idle" }
+  | { step: "starting" }
+  | { step: "installing" }
+  | { step: "signing_in"; url: string | null }
+  | { step: "done"; cli: FoundLlmCli }
+  | { step: "failed"; error: string };
+
+/** Sets up Claude Code or Codex in one click (`set_up_llm_cli`): installs
+ * it with the vendor's installer if needed, then its own sign-in. The
+ * state changes at once on the click; each step follows the backend's
+ * `llm-cli-setup` event. */
+export function useCliSetup(provider: string) {
+  const [state, setState] = useState<CliSetupState>({ step: "idle" });
+  useEffect(() => {
+    let off: (() => void) | undefined;
+    let gone = false;
+    void listen<LlmCliSetup>("llm-cli-setup", (e) => {
+      const p = e.payload;
+      if (p.provider !== provider) return;
+      if (p.step === "installing") setState({ step: "installing" });
+      if (p.step === "signing_in")
+        setState({ step: "signing_in", url: p.url ?? null });
+    }).then((u) => {
+      if (gone) u();
+      else off = u;
+    });
+    return () => {
+      gone = true;
+      off?.();
+    };
+  }, [provider]);
+  /** `useModel`: write the notes with it once signed in ("" = the CLI's
+   * default); `null`: only set up. */
+  const start = useCallback(
+    async (useModel: string | null = null) => {
+      setState({ step: "starting" });
+      const r = await commands.setUpLlmCli(provider, useModel);
+      if (r.status === "ok") {
+        setState({ step: "done", cli: r.data });
+        return r.data;
+      }
+      setState({ step: "failed", error: r.error });
+      return null;
+    },
+    [provider],
+  );
+  return { state, start };
 }
 
 /** What happens when a CLI writes: where the transcript goes, who keeps
@@ -141,14 +200,134 @@ export const CliConsent: React.FC<{
   );
 };
 
+/** Picking a Claude or GPT model for the notes: where the transcript goes,
+ * then "Nutzen" when its CLI is signed in, else "Einrichten": Sokki
+ * installs the CLI and opens its sign-in. Nothing changes before. */
+export const AccountConsent: React.FC<{
+  provider: string;
+  name: string;
+  ready: boolean;
+  onUse: () => void;
+  onSetUp: () => void;
+  onCancel: () => void;
+}> = ({ provider, name, ready, onUse, onSetUp, onCancel }) => {
+  const { t } = useTranslation();
+  const keys = useKeyNames();
+  const info = CLI_INFO[provider];
+  return (
+    <div
+      className="ms-[46px] me-[14px] mt-[4px] mb-[8px] rounded-card border border-line bg-background px-4 py-[14px] text-small"
+      onKeyDown={(e) => {
+        if (e.key === "Escape") onCancel();
+      }}
+      data-account-consent={provider}
+    >
+      <b className="mb-[8px] block font-[650]">
+        {t("meetings.lm.cli.consentTitle", { vendor: info.vendor })}
+      </b>
+      <CliConsentList provider={provider} />
+      {!ready && (
+        <p className="m-0 mt-[10px] text-ink-2">
+          {t("notesPaths.setUpLine", { cli: info.name })}
+        </p>
+      )}
+      <div className="mt-[12px] flex items-center justify-end gap-[8px]">
+        <Button variant="ghost" size="sm" onClick={onCancel}>
+          <span className="inline-flex items-center gap-[6px]">
+            {t("settings.models.cancel")}
+            <Kbd>{keys.esc}</Kbd>
+          </span>
+        </Button>
+        <Button
+          variant="primary"
+          size="sm"
+          onClick={ready ? onUse : onSetUp}
+          autoFocus
+        >
+          <span className="inline-flex items-center gap-[6px]">
+            {ready
+              ? t("notesPaths.use", { name })
+              : t("notesPaths.setUp", { name })}
+            <Kbd onFill>{keys.enter}</Kbd>
+          </span>
+        </Button>
+      </div>
+    </div>
+  );
+};
+
+/** Under a model being set up: install, sign-in in the browser (with its
+ * address in case the browser didn't open), done or failed. Starts at
+ * once; the notes switch to the model in the backend once signed in. */
+export const AccountSetUp: React.FC<{
+  provider: string;
+  model: string;
+  onDone: () => void;
+}> = ({ provider, model, onDone }) => {
+  const { t } = useTranslation();
+  const { state, start } = useCliSetup(provider);
+  const info = CLI_INFO[provider];
+  useEffect(() => {
+    void start(model).then((ok) => {
+      if (ok) onDone();
+    });
+    // Once per mount: the click that mounted it is the start.
+  }, []);
+  const line =
+    state.step === "installing"
+      ? t("notesPaths.installing", { cli: info.name })
+      : state.step === "signing_in"
+        ? t("notesPaths.signingIn", { account: info.account })
+        : state.step === "failed"
+          ? t("notesPaths.failed", { cli: info.name })
+          : t("notesPaths.starting");
+  return (
+    <div
+      role="status"
+      className={`ms-[46px] me-[14px] mt-[2px] mb-[10px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-small ${state.step === "failed" ? "text-warning" : "text-ink-2"}`}
+      data-account-setup={state.step}
+    >
+      {state.step !== "failed" && (
+        <span className="size-[12px] animate-spin rounded-full border-[1.5px] border-ink-3 border-t-transparent" />
+      )}
+      <span>{line}</span>
+      {state.step === "signing_in" && state.url && (
+        <button
+          type="button"
+          onClick={() => void openUrl(state.url!)}
+          className="cursor-pointer text-logo-primary hover:underline"
+        >
+          {t("notesPaths.openLink")}
+        </button>
+      )}
+      {state.step === "failed" && (
+        <>
+          <span className="w-full text-ink-3" title={state.error}>
+            {state.error.split("\n")[0].slice(0, 160)}
+          </span>
+          <button
+            type="button"
+            onClick={() => void start(model).then((ok) => ok && onDone())}
+            className="cursor-pointer text-logo-primary hover:underline"
+          >
+            {t("notesPaths.retry")}
+          </button>
+        </>
+      )}
+    </div>
+  );
+};
+
 /** Under the selected CLI: its model, what it writes, and its state, with
  * the sign-in one click away when it is signed out. */
 export const CliSelected: React.FC<{
   provider: string;
   model: string;
+  /** The model switch; off where each model is its own row. */
+  showModels?: boolean;
   onModel: (model: string) => void;
   onSignedIn: () => void;
-}> = ({ provider, model, onModel, onSignedIn }) => {
+}> = ({ provider, model, showModels = true, onModel, onSignedIn }) => {
   const { t, i18n } = useTranslation();
   const info = CLI_INFO[provider];
   const none = useNoBuiltinModel() === true;
@@ -175,7 +354,7 @@ export const CliSelected: React.FC<{
   const current = model || CLI_DEFAULT_MODEL[provider];
   return (
     <div className="ms-[46px] me-[14px] mt-[2px] mb-[10px] flex flex-col gap-[10px] text-small">
-      {info.models.length > 1 && (
+      {showModels && info.models.length > 1 && (
         <div>
           <div className="mb-[5px] text-label text-ink-3">
             {t("meetings.lm.cli.model")}

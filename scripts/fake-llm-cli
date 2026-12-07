@@ -45,12 +45,24 @@ case "$*" in
   "login status"*)
     if [ "$mode" = logged_out ]; then echo "Not logged in"; exit 1; fi
     echo "Logged in using ChatGPT"; exit 0 ;;
+  # Signing in (sokki_engine::cli_install::sign_in): prints a sign-in
+  # address like the real CLIs, "waits" a second for the browser, then is
+  # signed in (mode ok). With $FAKE_CLI_LOGIN=fail it gives up instead.
+  "login"|"auth login"*)
+    echo "Starting local login server on http://localhost:1455."
+    echo "If your browser did not open, navigate to this URL to authenticate:"
+    echo ""
+    echo "https://auth.example.invalid/oauth/authorize?code=fake-one-time-code"
+    sleep 1
+    if [ "${FAKE_CLI_LOGIN:-}" = fail ]; then echo "Login cancelled" >&2; exit 1; fi
+    echo ok > "$dir/fake-cli-mode"
+    echo "Successfully logged in"; exit 0 ;;
 esac
 
 prompt=$(cat)   # the prompt
 schema=no
 case "$*" in *--json-schema*|*--output-schema*) schema=yes ;; esac
-summary='{"title":"Fake meeting about the test","summary":[{"text":"The team tested the fake CLI.","cites":[1]}],"decisions":[{"text":"Keep the fake CLI for tests.","cites":[1]}],"action_items":[{"owner":null,"text":"Write more tests.","cites":[1]}]}'
+summary='{"title":"Fake meeting about the test","tldr":"The team tested the fake CLI and keeps it.","summary":[{"text":"The team tested the fake CLI.","cites":[1]}],"decisions":[{"text":"Keep the fake CLI for tests.","cites":[1]}],"action_items":[{"owner":null,"text":"Write more tests.","cites":[1]}]}'
 
 case "$mode" in
   hang) sleep 600; exit 0 ;;

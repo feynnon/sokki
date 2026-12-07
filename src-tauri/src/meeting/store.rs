@@ -96,6 +96,11 @@ pub struct MeetingRecord {
     /// ([`super::own_notes`]). Starting a recording from it makes a meeting.
     #[serde(default)]
     pub note_only: bool,
+    /// The model that wrote the summary, as "provider|model"
+    /// (`sokki_engine::llm::model_key`). None: no summary, or from before
+    /// it was recorded.
+    #[serde(default)]
+    pub summary_model: Option<String>,
     /// Sokki is bringing the summary along with a speaker named again
     /// (`meeting/summary_names.rs`). Never left set by a quit.
     #[serde(default)]
@@ -113,6 +118,18 @@ pub struct MeetingRecord {
     /// spoke). In the note's participants and the mail, not a speaker.
     #[serde(default)]
     pub present: Vec<String>,
+    /// "Neu zusammenfassen": running, done (the summary before it is kept,
+    /// "Vorherige zurück"), or failed (`meeting/summary_redo.rs`).
+    #[serde(default)]
+    pub summary_redo: Option<SummaryRedo>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, Type)]
+#[serde(rename_all = "snake_case")]
+pub enum SummaryRedo {
+    Running,
+    Done,
+    Failed,
 }
 
 impl MeetingRecord {
@@ -175,6 +192,9 @@ impl MeetingStore {
         }
         for r in &mut records {
             r.summary_updating = false;
+            if r.summary_redo == Some(SummaryRedo::Running) {
+                r.summary_redo = None;
+            }
         }
         trash_no_speech(root, &mut records);
         let store = Self {
@@ -477,10 +497,12 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_model: None,
             summary_updating: false,
             mail_at: None,
             mail_held: false,
             present: Vec::new(),
+            summary_redo: None,
         }
     }
 

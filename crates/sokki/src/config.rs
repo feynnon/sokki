@@ -32,6 +32,8 @@ pub struct Meetings {
     pub summary: bool,
     /// Names and terms the summary spells right.
     pub glossary: Vec<String>,
+    /// Your own prompt for summaries, replacing Sokki's. Empty: Sokki's.
+    pub summary_prompt: String,
     /// End summaries with the Sokki line ("Summarized by AI. Local, free,
     /// open source. Dictation app and meeting notetaker: sokki.org"). Turning it off needs a valid
     /// `supporter_code` (at least €20 paid for Sokki).
@@ -78,6 +80,7 @@ impl Default for Meetings {
             // Words every Omarchy user says and the speech model doesn't
             // know (the demo call came out as "Omati" without them).
             glossary: vec!["Omarchy".into(), "Hyprland".into()],
+            summary_prompt: String::new(),
             footer: true,
             supporter_code: String::new(),
             keep_audio_days: 0,
@@ -146,6 +149,7 @@ impl Config {
             supporter_code: m.supporter_code.clone(),
             notes_dir: crate::paths::expand(&m.notes_dir),
             llm: self.llm.clone(),
+            summary_prompt: m.summary_prompt.clone(),
             language: Some(if german() {
                 meeting_core::lang::Language::German
             } else {

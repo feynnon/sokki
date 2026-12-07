@@ -122,6 +122,7 @@ fn fixture(name: &str) -> F {
             seg(1158.0, Mic, "Ich", "Gut. Dann entscheiden wir Freitag."),
         ],
         Some(MeetingSummary {
+            tldr: String::new(),
             title: "Herbstaktion planen".into(),
             summary: "- Die Fotos kommen von einer Agentur.".into(),
             decisions: vec![],
@@ -150,6 +151,7 @@ fn fixture(name: &str) -> F {
             ),
         ],
         Some(MeetingSummary {
+            tldr: String::new(),
             title: "Abstimmung Druckerei".into(),
             summary: "- Anzeigen werden gekürzt.".into(),
             decisions: vec![

@@ -38,6 +38,7 @@ use crate::{format_mmss, MeetingNote, MeetingSummary, Segment, TrackKind, Transc
 
 struct Labels {
     summary: &'static str,
+    tldr: &'static str,
     decisions: &'static str,
     tasks: &'static str,
     transcript: &'static str,
@@ -61,6 +62,7 @@ const OLD_FOOTERS: [&str; 4] = [
 
 const DE: Labels = Labels {
     summary: "Zusammenfassung",
+    tldr: "TL;DR:",
     decisions: "Entscheidungen",
     tasks: "Aufgaben",
     transcript: "Transkript",
@@ -72,6 +74,7 @@ const DE: Labels = Labels {
 
 const EN: Labels = Labels {
     summary: "Summary",
+    tldr: "TL;DR:",
     decisions: "Decisions",
     tasks: "Action items",
     transcript: "Transcript",
@@ -342,14 +345,57 @@ pub fn is_footer(line: &str) -> bool {
             .any(|l| l.footer == t || l.footer_cloud == t)
 }
 
+/// `md` with its Sokki line saying where the summary was made now
+/// (`opts`). A note without the line keeps none.
+pub fn update_footer(md: &str, opts: &NoteOptions) -> String {
+    md.split_inclusive('\n')
+        .map(|line| {
+            let t = line.trim();
+            let eol = &line[line.trim_end_matches(['\r', '\n']).len()..];
+            match [&DE, &EN]
+                .into_iter()
+                .find(|l| l.footer == t || l.footer_cloud == t)
+            {
+                Some(l) => format!("{}{eol}", footer_line(l, opts)),
+                None => line.to_string(),
+            }
+        })
+        .collect()
+}
+
+/// `md` with the Sokki line `previous` had.
+pub fn footer_from(md: &str, previous: &str) -> String {
+    let Some(old) = previous.lines().find(|l| is_footer(l)) else {
+        return md.to_string();
+    };
+    md.split_inclusive('\n')
+        .map(|line| {
+            let eol = &line[line.trim_end_matches(['\r', '\n']).len()..];
+            if is_footer(line) {
+                format!("{old}{eol}")
+            } else {
+                line.to_string()
+            }
+        })
+        .collect()
+}
+
 fn one_line(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
 fn render_summary(out: &mut String, s: &MeetingSummary, l: &Labels) {
     let summary = s.summary.trim();
-    if !summary.is_empty() {
-        out.push_str(&format!("## {}\n\n{}\n\n", l.summary, summary));
+    let tldr = one_line(&s.tldr);
+    if !summary.is_empty() || !tldr.is_empty() {
+        out.push_str(&format!("## {}\n\n", l.summary));
+        // The short version first, as its own paragraph above the points.
+        if !tldr.is_empty() {
+            out.push_str(&format!("**{}** {}\n\n", l.tldr, tldr));
+        }
+        if !summary.is_empty() {
+            out.push_str(&format!("{summary}\n\n"));
+        }
     }
     let decisions: Vec<&str> = s
         .decisions
@@ -1023,8 +1069,21 @@ mod tests {
         assert!(md.contains("**[01:05] Ich:** Gut.\n"));
     }
 
+    #[test]
+    fn tldr_comes_first_under_the_summary() {
+        let mut s = german_summary();
+        s.tldr = "Wir fangen klein an und prüfen im März.".into();
+        let md = render_markdown(&note(Some(s)));
+        assert!(md.contains(
+            "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\n- "
+        ) || md.contains(
+            "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\nWir"
+        ), "{md}");
+    }
+
     fn german_summary() -> MeetingSummary {
         MeetingSummary {
+            tldr: String::new(),
             title: "Größe der Kampagne".into(),
             summary: "Wir haben über die Größe gesprochen.".into(),
             decisions: vec!["Wir fangen klein an.".into()],
@@ -1092,6 +1151,7 @@ mod tests {
     #[test]
     fn empty_sections_are_omitted() {
         let md = render_markdown(&note(Some(MeetingSummary {
+            tldr: String::new(),
             title: "Kurzer Abgleich".into(),
             summary: "- Wir haben kurz über die Größe gesprochen.".into(),
             decisions: vec![],
@@ -1105,6 +1165,7 @@ mod tests {
     #[test]
     fn english_summary_gets_english_headings() {
         let md = render_markdown(&note(Some(MeetingSummary {
+            tldr: String::new(),
             title: "Onboarding review".into(),
             summary: "- The team finished the new onboarding flow and the results look good."
                 .into(),

@@ -17,17 +17,29 @@ import { Input } from "@/components/ui/Input";
 import { Tag } from "@/components/shared/Tag";
 import { CODE_CLASS } from "@/components/shared/modelTable/columns";
 import {
+  AccountConsent,
+  AccountSetUp,
   CLI_DEFAULT_MODEL,
   CLI_INFO,
-  CliConsent,
   CliSelected,
   isCli,
   useFoundClis,
 } from "./CliModels";
+import {
+  ACCOUNT_MODELS,
+  Mark,
+  NOTE_SCORES,
+  NoteModelRow,
+  ScoreBar,
+} from "./notePaths";
 
 /** The built-in model's value ("builtin|…"): one model, set by Sokki
  * (`BUILTIN_MODEL` in crates/sokki-engine/src/llm.rs). */
 export const BUILTIN_MODEL = "builtin|gemma-4-e4b";
+
+/** Qwen 3.5 9B through Ollama, Sokki's model before Gemma: listed with its
+ * score so people see it writes worse notes (Robin, 3.12.2026). */
+const QWEN_MODEL = "local|qwen3.5:9b";
 
 /** The language models offered for meeting notes ("provider|model"). The
  * local ones are the model measured in KNOWN_ISSUES.md, built in or through
@@ -191,6 +203,9 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
   const spin = busy && (
     <Loader2 width={14} height={14} className="animate-spin" />
   );
+  // Ready on the Mac: nothing to say ("Lokal" is on the row).
+  if (provider === "builtin" && state === "ready" && !busy && !error)
+    return null;
   return (
     <div className="ms-[40px] me-[14px] mb-[10px] mt-[2px] space-y-2 text-small">
       {cloud && (
@@ -211,7 +226,8 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
         </div>
       )}
       <div className="flex items-center gap-3">
-        {state === "ready" && (
+        {/* Gemma's row says "Lokal" already (docs/design/copy.md). */}
+        {state === "ready" && provider !== "builtin" && (
           <span className="flex items-center gap-2 text-moss">
             <CheckCircle2 width={15} height={15} />
             {!cloud
@@ -306,11 +322,13 @@ const SelectedStatus: React.FC<{ provider: string }> = ({ provider }) => {
 const Row: React.FC<{
   name: string;
   line: string;
-  right?: string;
+  right?: React.ReactNode;
   tag?: string;
+  /** Beside the name: the account's state ("Angemeldet"). */
+  chip?: React.ReactNode;
   selected: boolean;
   onPick: () => void;
-}> = ({ name, line, right, tag, selected, onPick }) => (
+}> = ({ name, line, right, tag, chip, selected, onPick }) => (
   <div
     role="button"
     tabIndex={0}
@@ -330,6 +348,7 @@ const Row: React.FC<{
       <span className="flex min-w-0 max-w-full items-center gap-[6px]">
         <b className="min-w-0 truncate font-[650]">{name}</b>
         {tag && <Tag>{tag}</Tag>}
+        {chip}
       </span>
       <span className="max-w-full truncate text-ink-3" title={line}>
         {line}
@@ -341,11 +360,13 @@ const Row: React.FC<{
 
 /** The Models page tab for the language model that summarises meetings. */
 export const LanguageModels: React.FC = () => {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { settings, refreshSettings } = useSettings();
   const { found, refresh: refreshClis } = useFoundClis();
-  // The CLI whose consent card is open.
+  // The model whose consent card is open, and the one being set up.
   const [asking, setAsking] = useState<string | null>(null);
+  const [settingUp, setSettingUp] = useState<string | null>(null);
+  const [more, setMore] = useState(false);
   // An Intel Mac: no Gemma, and Ollama's CPU models are too slow and too
   // weak there, so only the person's CLI or a cloud model is offered
   // (Robin, 4.12.2026; docs/research/intel-mac-2026-12.md).
@@ -412,53 +433,169 @@ export const LanguageModels: React.FC = () => {
   const known =
     LANGUAGE_MODELS.some((o) => o.value === selected) ||
     isCli(selectedProvider);
+  const lang = i18n.language;
 
-  // CLIs found on this Mac, plus the selected one even if it is gone.
-  const clis = Object.keys(CLI_INFO).filter(
-    (p) => p === selectedProvider || found?.some((c) => c.provider === p),
-  );
-  const cliRow = (provider: string) => {
-    const info = CLI_INFO[provider];
-    const on = selectedProvider === provider;
-    const c = found?.find((x) => x.provider === provider);
-    const state =
-      c?.logged_in === false
-        ? t("meetings.lm.cli.signedOut")
-        : c
-          ? t("meetings.lm.cli.signedIn")
-          : "";
+  // The models a Claude or ChatGPT account brings, with Gemma, by their
+  // notes' score. The rest (Ollama, API keys, off) folds away.
+  const accountRow = (
+    o: Omit<(typeof ACCOUNT_MODELS)[number], "free"> & { free?: boolean },
+  ) => {
+    const on = selected === o.value;
+    const c = found?.find((x) => x.provider === o.provider);
+    const ready = c?.logged_in === true;
     return (
-      <React.Fragment key={provider}>
-        <Row
-          name={info.name}
-          line={t(info.lineKey)}
-          right={state}
+      <React.Fragment key={o.value}>
+        <NoteModelRow
+          value={o.value}
+          name={o.name}
+          marks={
+            <>
+              {o.free && <Mark kind="free">{t("notesPaths.free")}</Mark>}
+              {ready && (
+                <Mark
+                  kind="yours"
+                  account={{
+                    name: CLI_INFO[o.provider].account,
+                    cli: CLI_INFO[o.provider].name,
+                  }}
+                >
+                  {t("notesPaths.yours")}
+                </Mark>
+              )}
+              {c?.logged_in === false && (
+                <Mark kind="yours">{t("notesPaths.signedOut")}</Mark>
+              )}
+            </>
+          }
+          line={o.via}
+          plan={o.plan}
+          price={
+            o.priceKey === "notesPaths.priceNone" ? undefined : t(o.priceKey)
+          }
+          score={<ScoreBar score={NOTE_SCORES[o.value]} lang={lang} />}
           selected={on}
           onPick={() => {
-            if (!on) setAsking(provider);
+            if (!on) setAsking(o.value);
           }}
         />
-        {!on && asking === provider && (
-          <CliConsent
-            provider={provider}
+        {!on && asking === o.value && (
+          <AccountConsent
+            provider={o.provider}
+            name={o.name}
+            ready={ready}
             onCancel={() => setAsking(null)}
             onUse={() => {
               setAsking(null);
-              void choose(`${provider}|${CLI_DEFAULT_MODEL[provider]}`);
+              void choose(o.value);
+            }}
+            onSetUp={() => {
+              setAsking(null);
+              setSettingUp(o.value);
+            }}
+          />
+        )}
+        {settingUp === o.value && (
+          <AccountSetUp
+            provider={o.provider}
+            model={o.model}
+            onDone={() => {
+              setSettingUp(null);
+              void refreshSettings();
+              void refreshClis();
             }}
           />
         )}
         {on && (
           <CliSelected
-            provider={provider}
+            provider={o.provider}
             model={m.cli_model}
-            onModel={(model) => void choose(`${provider}|${model}`)}
+            showModels={false}
+            onModel={(model) => void choose(`${o.provider}|${model}`)}
             onSignedIn={() => void refreshClis()}
           />
         )}
       </React.Fragment>
     );
   };
+  // A CLI model the list doesn't offer (Opus, a Codex model set in the
+  // config file) stays visible as its own row while it is picked.
+  const [selP, ...selM] = selected.split("|");
+  const extra =
+    isCli(selP) && !ACCOUNT_MODELS.some((o) => o.value === selected)
+      ? {
+          value: selected,
+          provider: selP,
+          model: selM.join("|"),
+          name:
+            selected === "claude_cli|opus"
+              ? "Claude Opus 5.5"
+              : languageModelName(selected, ""),
+          via: CLI_INFO[selP].name,
+          plan: CLI_INFO[selP].account,
+          priceKey: "notesPaths.priceNone",
+        }
+      : null;
+  const ranked: { value: string; node: React.ReactNode }[] = [
+    ...(extra ? [{ value: extra.value, node: accountRow(extra) }] : []),
+    ...ACCOUNT_MODELS.map((o) => ({ value: o.value, node: accountRow(o) })),
+    {
+      value: BUILTIN_MODEL,
+      node: (
+        <React.Fragment key={BUILTIN_MODEL}>
+          <NoteModelRow
+            value={BUILTIN_MODEL}
+            name="Gemma 4 E4B"
+            marks={
+              <>
+                <Mark kind="local">{t("notesPaths.local")}</Mark>
+                <Mark kind="free">{t("notesPaths.free")}</Mark>
+              </>
+            }
+            line={t("notesPaths.gemmaLine")}
+            plan={t("notesPaths.free")}
+            score={
+              <ScoreBar score={NOTE_SCORES[BUILTIN_MODEL]} local lang={lang} />
+            }
+            selected={selected === BUILTIN_MODEL}
+            onPick={() => void choose(BUILTIN_MODEL)}
+          />
+          {selected === BUILTIN_MODEL && <SelectedStatus provider="builtin" />}
+        </React.Fragment>
+      ),
+    },
+    {
+      value: QWEN_MODEL,
+      node: (
+        <React.Fragment key={QWEN_MODEL}>
+          <NoteModelRow
+            value={QWEN_MODEL}
+            name="Qwen 3.5 9B"
+            marks={
+              <>
+                <Mark kind="local">{t("notesPaths.local")}</Mark>
+                <Mark kind="free">{t("notesPaths.free")}</Mark>
+              </>
+            }
+            line="Ollama"
+            plan={t("notesPaths.free")}
+            score={
+              <ScoreBar score={NOTE_SCORES[QWEN_MODEL]} local lang={lang} />
+            }
+            selected={selected === QWEN_MODEL}
+            onPick={() => void choose(QWEN_MODEL)}
+          />
+          {selected === QWEN_MODEL && <SelectedStatus provider="local" />}
+        </React.Fragment>
+      ),
+    },
+  ];
+
+  const inMore =
+    !ranked.some((r) => r.value === selected) &&
+    // A CLI picked with another model than the rows offer stays in the list.
+    !isCli(selectedProvider);
+  const showMore = more || inMore;
+
   const section = (label: string, rows: React.ReactNode) => (
     <div className="space-y-[2px]">
       <div className={`h-[32px] flex items-center px-[14px] ${CODE_CLASS}`}>
@@ -469,53 +606,79 @@ export const LanguageModels: React.FC = () => {
   );
 
   return (
-    <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto rounded-panel bg-background px-[6px] py-[6px]">
-      <p className="px-[14px] pt-[6px] pb-[10px] text-small text-ink-3">
-        {t("meetings.lm.intro")}
-      </p>
-      {!onlyRemote &&
-        section(
-          t("meetings.lm.onThisMac"),
-          LANGUAGE_MODELS.filter(
-            (o) => !(o.value.split("|")[0] in PROVIDER_NAMES),
-          ).map((o) =>
-            row(o.value, {
-              name: o.name,
-              line: t(o.lineKey),
-              right: o.right,
-              tag: o.tagKey && t(o.tagKey),
-            }),
-          ),
+    <div className="flex min-h-0 w-full flex-1 flex-col overflow-y-auto">
+      <div className="rounded-panel bg-background px-[6px] py-[6px]">
+        <div
+          className={`px-[14px] pt-[6px] pb-[6px] ${CODE_CLASS}`}
+          data-note-models-label
+        >
+          {t("notesPaths.models")}
+        </div>
+        <div
+          role="radiogroup"
+          className="overflow-hidden rounded-panel border border-line"
+          data-note-models
+        >
+          {ranked
+            .filter((r) => !onlyRemote || isCli(r.value.split("|")[0]))
+            .map((r) => r.node)}
+        </div>
+        <button
+          type="button"
+          onClick={() => setMore((v) => !v)}
+          aria-expanded={showMore}
+          className="mt-[4px] cursor-pointer px-[14px] py-[6px] text-small text-ink-3 hover:text-ink-2 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded"
+          data-note-models-more
+        >
+          {t("notesPaths.more")} {showMore ? "⌄" : "›"}
+        </button>
+        {showMore && (
+          <>
+            {!onlyRemote &&
+              section(
+                t("meetings.lm.onThisMac"),
+                LANGUAGE_MODELS.filter(
+                  (o) =>
+                    o.value !== BUILTIN_MODEL &&
+                    !(o.value.split("|")[0] in PROVIDER_NAMES),
+                ).map((o) =>
+                  row(o.value, {
+                    name: o.name,
+                    line: t(o.lineKey),
+                    right: o.right,
+                  }),
+                ),
+              )}
+            {section(
+              t("meetings.lm.cloud"),
+              LANGUAGE_MODELS.filter(
+                (o) => o.value.split("|")[0] in PROVIDER_NAMES,
+              ).map((o) =>
+                row(o.value, {
+                  name: o.name,
+                  line: t(o.lineKey),
+                  right: o.right,
+                }),
+              ),
+            )}
+            {section(
+              t("meetings.lm.other"),
+              <>
+                {!known &&
+                  selected !== "off" &&
+                  row(selected, {
+                    name: selected.split("|").slice(1).join("|"),
+                    line: t("meetings.lm.custom"),
+                  })}
+                {row("off", {
+                  name: t("meetings.lm.off"),
+                  line: t("meetings.lm.offLine"),
+                })}
+              </>,
+            )}
+          </>
         )}
-      {clis.length > 0 &&
-        section(t("meetings.lm.cli.section"), clis.map(cliRow))}
-      {section(
-        t("meetings.lm.cloud"),
-        LANGUAGE_MODELS.filter(
-          (o) => o.value.split("|")[0] in PROVIDER_NAMES,
-        ).map((o) =>
-          row(o.value, {
-            name: o.name,
-            line: t(o.lineKey),
-            right: o.right,
-          }),
-        ),
-      )}
-      {section(
-        t("meetings.lm.other"),
-        <>
-          {!known &&
-            selected !== "off" &&
-            row(selected, {
-              name: selected.split("|").slice(1).join("|"),
-              line: t("meetings.lm.custom"),
-            })}
-          {row("off", {
-            name: t("meetings.lm.off"),
-            line: t("meetings.lm.offLine"),
-          })}
-        </>,
-      )}
+      </div>
     </div>
   );
 };

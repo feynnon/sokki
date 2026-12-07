@@ -320,7 +320,7 @@ pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
 
 /// PATH for the child: the CLI's own folder first (so a `node` installed
 /// next to it is found), then the usual install folders, then Sokki's PATH.
-fn child_path(binary: &Path) -> String {
+pub fn child_path(binary: &Path) -> String {
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();

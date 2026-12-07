@@ -454,9 +454,36 @@ pub fn leaves_device(provider: &str) -> bool {
 
 /// Model used when `cli_model` is empty. Measured in
 /// `docs/research/cli-llm-provider-2026-11.md`.
+/// The model these settings write with, as "provider|model" (as the
+/// settings window names it: "builtin|gemma-4-e4b", "claude_cli|sonnet",
+/// "codex_cli|", "anthropic|claude-opus-5-5", "local|qwen3.5:9b").
+pub fn model_key(s: &LlmSettings) -> String {
+    let provider = s.provider.trim();
+    if provider == BUILTIN {
+        return format!("{BUILTIN}|{}", BUILTIN_MODEL.id);
+    }
+    if let Some(kind) = cli_kind(provider) {
+        let m = match s.cli_model.trim() {
+            "" => default_cli_model(kind),
+            m => m,
+        };
+        return format!("{provider}|{m}");
+    }
+    if CLOUD_PROVIDERS.contains(&provider) {
+        let m = match s.cloud_model.trim() {
+            "" => default_cloud_model(provider),
+            m => m,
+        };
+        return format!("{provider}|{m}");
+    }
+    format!("local|{}", s.model.trim())
+}
+
 pub fn default_cli_model(kind: CliKind) -> &'static str {
     match kind {
-        CliKind::Claude => "opus",
+        // Sonnet: notes as good as Opus's (4.9 of 5 both, R16 set) and
+        // faster (Robin, 3 Dec 2026: "opus ist ja eh nicht besser").
+        CliKind::Claude => "sonnet",
         // Empty: Codex's own default (Sokki ignores the person's
         // config.toml, so this is Codex's built-in choice).
         CliKind::Codex => "",
@@ -497,7 +524,22 @@ pub fn find_cli(kind: CliKind, explicit: &str) -> Option<PathBuf> {
 static FOUND: std::sync::LazyLock<std::sync::Mutex<HashMap<CliKind, PathBuf>>> =
     std::sync::LazyLock::new(Default::default);
 
+/// Forgets where the CLI was, so the next [`find_cli`] looks again (after
+/// Sokki installed it).
+pub fn forget_found(kind: CliKind) {
+    FOUND
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&kind);
+}
+
 fn search_cli(kind: CliKind) -> Option<PathBuf> {
+    // Tests: only these folders, so the CLIs on this Mac stay out of it.
+    if let Some(dirs) = std::env::var_os("SOKKI_CLI_DIRS").filter(|d| !d.is_empty()) {
+        return std::env::split_paths(&dirs)
+            .map(|d| d.join(kind.binary()))
+            .find(|p| is_executable(p));
+    }
     let home = std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_default();
@@ -1962,7 +2004,7 @@ mod tests {
         };
         let cfg = config(&s, "Ich");
         assert_eq!(cfg.backend, Backend::Cli(CliKind::Claude));
-        assert_eq!(cfg.model, "opus");
+        assert_eq!(cfg.model, "sonnet");
         assert_eq!(cfg.base_url, bin.to_string_lossy());
         assert!(
             leaves_device("claude_cli") && leaves_device("anthropic") && !leaves_device(BUILTIN)

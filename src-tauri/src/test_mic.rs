@@ -28,6 +28,8 @@
 //! clicks the recording pill then, in each test meeting
 //! ([`click_pill_later`]).
 //!
+//! `SOKKI_TEST_REWRITE=1` (`REWRITE=1 scripts/test-meeting.sh`) writes the
+//! summary again after the meeting and takes the old one back.
 //! `SOKKI_TEST_PROMPTS=<n>` (`scripts/test-meeting-prompt.sh`) asks "record
 //! this call?" n times in a row, as call detection does for one call after
 //! another (Slack, Google Meet, Zoom, …), each answered "not now" after a
@@ -881,6 +883,8 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
                 test_voices(app, &id);
                 #[cfg(target_os = "macos")]
                 test_fix_word(app, &id);
+                #[cfg(target_os = "macos")]
+                test_rewrite_summary(app, &id);
                 info!(
                     "Test mode: meeting processed {:.1}s after the stop",
                     stopped.elapsed().as_secs_f64()
@@ -951,6 +955,70 @@ fn log_video(id: &str, stopped: Instant) {
         std::thread::sleep(Duration::from_millis(200));
     }
     warn!("Test mode: the screen video was not ready after 300 s");
+}
+
+/// "Neu" and "Vorherige zurück" at the summary, after a test meeting with
+/// `SOKKI_TEST_REWRITE=1`: marks the summary as the old one, has it written
+/// again, then takes the old one back. Logs whether the mark went and came
+/// back, never the note's text.
+#[cfg(target_os = "macos")]
+fn test_rewrite_summary(app: &tauri::AppHandle, id: &str) {
+    use crate::meeting::store::{MeetingStore, SummaryRedo};
+    use tauri::Manager;
+    if std::env::var_os("SOKKI_TEST_REWRITE").is_none() {
+        return;
+    }
+    const MARK: &str = "- Stand vor dem Neuschreiben.";
+    let store = app.state::<std::sync::Arc<MeetingStore>>().inner().clone();
+    let Some(path) = store.get(id).and_then(|r| r.note_path) else {
+        warn!("Test mode: rewrite: no note");
+        return;
+    };
+    let read = || std::fs::read_to_string(&path).unwrap_or_default();
+    // The first point under the first heading is the summary's.
+    let md = read();
+    let Some(point) = md
+        .split_once("\n## ")
+        .and_then(|(_, rest)| rest.lines().find(|l| l.starts_with("- ")))
+    else {
+        warn!("Test mode: rewrite: the note has no summary point");
+        return;
+    };
+    let old = md.replacen(point, MARK, 1);
+    if std::fs::write(&path, &old).is_err() {
+        warn!("Test mode: rewrite: can't mark the note");
+        return;
+    }
+    let clicked = Instant::now();
+    if let Err(e) = crate::meeting::summary_redo::start(app, id) {
+        warn!("Test mode: rewrite didn't start: {e}");
+        return;
+    }
+    let answered = clicked.elapsed().as_secs_f64() * 1000.0;
+    let state = || store.get(id).and_then(|r| r.summary_redo);
+    info!(
+        "Test mode: rewrite answered in {answered:.1} ms, state {:?}",
+        state()
+    );
+    while state() == Some(SummaryRedo::Running) && clicked.elapsed() < Duration::from_secs(300) {
+        std::thread::sleep(Duration::from_millis(50));
+    }
+    let new = read();
+    info!(
+        "Test mode: rewrite {:?} after {:.1}s, old point gone {}, model {:?}",
+        state(),
+        clicked.elapsed().as_secs_f64(),
+        !new.contains(MARK),
+        store.get(id).and_then(|r| r.summary_model)
+    );
+    match crate::meeting::summary_redo::restore(app, id) {
+        Ok(()) => info!(
+            "Test mode: previous summary back, note as before {}, state {:?}",
+            read() == old,
+            state()
+        ),
+        Err(e) => warn!("Test mode: restore failed: {e}"),
+    }
 }
 
 /// Correcting a misheard word (card fix-word-in-meeting), after a test

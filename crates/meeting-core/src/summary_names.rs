@@ -162,34 +162,59 @@ pub fn fingerprint(md: &str) -> String {
 /// `None` when the note has none of these sections.
 pub fn replace_summary_sections(md: &str, summary: &MeetingSummary) -> Option<String> {
     let (rendered, labels) = crate::note::render_summary_like(md, summary)?;
-    let lines: Vec<&str> = md.split_inclusive('\n').collect();
+    splice_sections(md, &rendered, &labels)
+}
+
+/// `md` with the summary sections it had in `previous` (an earlier state of
+/// the same note); everything else stays as it is in `md`. For "Vorherige
+/// zurück". `None` when either has none.
+pub fn restore_summary_sections(md: &str, previous: &str) -> Option<String> {
+    let (_, labels) = crate::note::render_summary_like(md, &MeetingSummary::default())?;
+    let old: String = previous
+        .split_inclusive('\n')
+        .zip(section_lines(previous, &labels))
+        .filter_map(|(line, ours)| ours.then_some(line))
+        .collect();
+    if old.is_empty() {
+        return None;
+    }
+    splice_sections(md, &old, &labels)
+}
+
+/// For each line of `md.split_inclusive('\n')`: whether it belongs to one of
+/// the summary sections called `labels`.
+fn section_lines(md: &str, labels: &[&str]) -> Vec<bool> {
     let parts = line_parts(md);
     let is_ours = |l: &str| {
         let h = l.trim_end();
         labels.iter().any(|x| h == format!("## {x}"))
     };
-    let mut out = String::with_capacity(md.len());
+    let mut inside = false;
+    md.split_inclusive('\n')
+        .enumerate()
+        .map(|(i, line)| {
+            let summary_line = parts[i] == Some(Part::Summary);
+            if summary_line && line.starts_with("## ") {
+                inside = is_ours(line);
+            } else if (!summary_line && parts[i].is_some()) || (!summary_line && line.starts_with("## ")) {
+                // The transcript or the person's own notes: ours end here.
+                inside = false;
+            }
+            inside
+        })
+        .collect()
+}
+
+/// `md` with `rendered` where its summary sections stood.
+fn splice_sections(md: &str, rendered: &str, labels: &[&str]) -> Option<String> {
+    let mut out = String::with_capacity(md.len() + rendered.len());
     let mut placed = false;
-    let mut skipping = false;
-    for (i, line) in lines.iter().enumerate() {
-        let summary_line = parts[i] == Some(Part::Summary);
-        if summary_line && line.starts_with("## ") {
-            skipping = is_ours(line);
-            if skipping && !placed {
-                placed = true;
-                out.push_str(&rendered);
-            }
-            if skipping {
-                continue;
-            }
-        } else if !summary_line && parts[i].is_some() {
-            skipping = false;
-        } else if !summary_line && line.starts_with("## ") {
-            // The transcript or the person's own notes: ours end here.
-            skipping = false;
-        }
-        if !skipping {
+    for (line, ours) in md.split_inclusive('\n').zip(section_lines(md, labels)) {
+        if !ours {
             out.push_str(line);
+        } else if !placed {
+            placed = true;
+            out.push_str(rendered);
         }
     }
     placed.then_some(out)
@@ -760,6 +785,23 @@ pub fn apply(md: &str, based_on: &str, change: &Change) -> Option<String> {
 mod tests {
     use super::*;
     use crate::{ActionItem, Segment, TrackKind};
+
+    #[test]
+    fn the_previous_summary_comes_back_and_nothing_else() {
+        let new = MeetingSummary {
+            tldr: "Neu.".into(),
+            summary: "- Neuer Punkt.".into(),
+            ..Default::default()
+        };
+        let rewritten = replace_summary_sections(NOTE, &new).unwrap();
+        assert!(rewritten.contains("Neuer Punkt"));
+        assert!(!rewritten.contains("## Aufgaben"));
+        assert!(rewritten.contains("## Meine Notizen\n\n- Anna fragen"));
+        // An edit elsewhere meanwhile stays.
+        let edited = rewritten.replace("- Anna fragen", "- Anna anrufen");
+        let back = restore_summary_sections(&edited, NOTE).unwrap();
+        assert_eq!(back, NOTE.replace("- Anna fragen", "- Anna anrufen"));
+    }
 
     fn rn(from: &str, to: &str) -> Rename {
         Rename {

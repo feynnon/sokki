@@ -46,6 +46,7 @@ fn meta() -> MeetingMeta {
 
 fn de_summary() -> MeetingSummary {
     MeetingSummary {
+        tldr: String::new(),
         title: "Herbstkampagne, Budget & Landingpage".into(),
         summary: "- Die Herbstkampagne brachte rund 340 Leads, Klickrate 2,3 %.\n- Kosten pro Lead liegen bei 18 € statt der angestrebten 15 €.\n- Das Webinar wird vom 9. auf den 16. Dezember verschoben.".into(),
         decisions: vec![
@@ -133,6 +134,7 @@ fn golden_english_full() {
         meta: MeetingMeta { source_app: Some("zoom.us".into()), duration_s: 158.0, ..meta() },
         transcript,
         summary: Some(MeetingSummary {
+            tldr: String::new(),
             title: "Onboarding review".into(),
             summary: "- About 40 customers finished the new onboarding flow, most in under ten minutes.\n- The main drop-off is at the payment step.".into(),
             decisions: vec!["Show the total team price in the payment step.".into()],
@@ -164,6 +166,7 @@ fn golden_summary_without_decisions_or_tasks() {
         meta: meta(),
         transcript: short_transcript(),
         summary: Some(MeetingSummary {
+            tldr: String::new(),
             title: "Kurzer Zahlen-Check".into(),
             summary:
                 "Kurzer Abgleich der Kampagnenzahlen; die Kosten pro Lead liegen über dem Ziel."

@@ -10,6 +10,12 @@ import { readFileSync } from "node:fs";
 
 export type Scenario = {
   lang: "de" | "en";
+  /** The coding CLIs on this Mac (find_llm_clis), instead of a signed-in
+   * Claude Code. */
+  clis?: { provider: string; path: string; logged_in: boolean | null }[];
+  /** Notes with the short version on top, written by Gemma
+   * (record.summary_model), for the notes-paths screens. */
+  notesPaths?: boolean;
   theme: "dark" | "light";
   empty?: boolean;
   recording?: boolean;
@@ -149,6 +155,7 @@ function fixtures(s: Scenario) {
     summary_missing: null,
     audio_deleted: false,
     online: true,
+    summary_model: s.notesPaths ? "builtin|gemma-4-e4b" : null,
   });
   const meetings = s.empty
     ? []
@@ -416,6 +423,9 @@ function fixtures(s: Scenario) {
     ],
     note: {
       summary:
+        (s.notesPaths
+          ? "**TL;DR:** Release 1.4 kommt Donnerstag ohne Export; Lea klärt bis Mittwoch die Preise.\n\n"
+          : "") +
         "- Release 1.4 geht am Donnerstag raus, ohne Export.\n- Lea klärt bis Mittwoch die Preise mit dem Vertrieb.\n- Nächste Woche testen fünf Nutzer das Onboarding.",
       transcript:
         "[00:00] Lea: Gut, dann fangen wir an. Erstes Thema ist das Release.\n[00:06] Jonas: Ich würde den Export lieber auf 1.5 schieben.\n[00:12] Du: Einverstanden. Dann geht 1.4 am Donnerstag raus.\n[00:19] Lea: Und die Preise kläre ich bis Mittwoch mit dem Vertrieb.",
@@ -1514,13 +1524,67 @@ export async function open(page: Page, s: Scenario) {
           if (w.__ai) w.__ai.reopen_claude = false;
           return null;
         },
-        find_llm_clis: () => [
-          {
-            provider: "claude_cli",
-            path: "/usr/local/bin/claude",
-            logged_in: true,
-          },
-        ],
+        find_llm_clis: () =>
+          JSON.parse(
+            JSON.stringify(
+              (w.__clis ??= s.clis ?? [
+                {
+                  provider: "claude_cli",
+                  path: "/usr/local/bin/claude",
+                  logged_in: true,
+                },
+              ]),
+            ),
+          ),
+        // Installs (when missing) and signs in, like set_up_llm_cli: the
+        // steps as events, then the CLI signed in; with a model, the notes
+        // use it. `__setUpFails` makes it fail like a broken download.
+        set_up_llm_cli: (a: any) =>
+          new Promise((resolve, reject) => {
+            (w.__setUps ??= []).push(a);
+            const clis = (w.__clis ??= s.clis ?? []);
+            let c = clis.find((x: any) => x.provider === a.provider);
+            const emit = (step: string, url: string | null = null) =>
+              w.__emit("llm-cli-setup", {
+                provider: a.provider,
+                step,
+                url,
+                error: null,
+              });
+            if (!c) setTimeout(() => emit("installing"), 50);
+            setTimeout(
+              () => emit("signing_in", "https://auth.example.invalid/x"),
+              400,
+            );
+            setTimeout(() => {
+              if (w.__setUpFails) {
+                emit("failed");
+                reject("the installer failed: connection reset");
+                return;
+              }
+              if (!c) {
+                c = {
+                  provider: a.provider,
+                  path: `/Users/test/.local/bin/${a.provider === "codex_cli" ? "codex" : "claude"}`,
+                  logged_in: true,
+                };
+                clis.push(c);
+              }
+              c.logged_in = true;
+              if (a.useModel !== null && a.useModel !== undefined) {
+                data.settings.meetings = {
+                  ...data.settings.meetings,
+                  summary_enabled: true,
+                  llm_provider: a.provider,
+                  cli_model: a.useModel,
+                };
+              }
+              emit("done");
+              resolve(JSON.parse(JSON.stringify(c)));
+            }, 900);
+          }),
+        summary_default_prompt: () =>
+          "You write meeting notes from the transcript of a recorded meeting.\n\nRules:\n- Use only information that is explicitly stated. …\n- Write all text values in {{language}}.\n{{speakers}}\n…",
         coach_profile_rewrite: (a) => {
           w.__profileRewrites = (w.__profileRewrites ?? 0) + 1;
           (w.__profileRewriteKinds ??= []).push(a.kind);

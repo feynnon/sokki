@@ -51,6 +51,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                     ],
                 },
                 summary: Some(MeetingSummary {
+                    tldr: String::new(),
                     title: "Rahmenvertrag Druckerei".into(),
                     summary: "- Der Rahmenvertrag mit der Druckerei läuft im März aus.\n- Die Kündigungsfrist beträgt drei Monate.".into(),
                     decisions: vec!["Wir verlängern den Rahmenvertrag nicht automatisch.".into()],
@@ -75,6 +76,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                     ],
                 },
                 summary: Some(MeetingSummary {
+                    tldr: String::new(),
                     title: "Herbstaktion".into(),
                     summary: "- Budget für die Herbstaktion: 4.000 Euro.".into(),
                     decisions: vec!["Die Landingpage kommt erst nach dem Launch.".into()],
@@ -96,6 +98,7 @@ fn notes() -> Vec<(&'static str, &'static str, MeetingNote)> {
                     ],
                 },
                 summary: Some(MeetingSummary {
+                    tldr: String::new(),
                     title: "Onboarding review".into(),
                     summary: "- About 40 customers finished the new onboarding.".into(),
                     decisions: vec![],

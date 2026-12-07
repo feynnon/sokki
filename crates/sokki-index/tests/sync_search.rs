@@ -145,6 +145,7 @@ fn druckerei() -> MeetingNote {
             ],
         },
         summary: Some(MeetingSummary {
+            tldr: String::new(),
             title: "Rahmenvertrag Druckerei".into(),
             summary: "- Der Rahmenvertrag mit der Druckerei läuft im März aus.".into(),
             decisions: vec!["Wir verlängern den Rahmenvertrag nicht automatisch.".into()],

@@ -15,6 +15,8 @@ in `docs/research/`).
 | `contrast.md` | Text has at least 4.5:1 contrast to its background, checked automatically: the tokens, the pairs, the two checks | Decided 01.12.2026 (Robin: the word pill's blue button "unreadable very often, too little contrast") |
 | `logo.md` | One logo everywhere: the main logo (light bars, blue middle bar, on dark) or the app icon; never recoloured. Checked by `scripts/check-logo.sh` (merge gate) and `tests/logo.spec.ts` | Decided 07.12.2026 (Robin: "use our logo always") |
 | `meeting-events.md` | How Sokki announces meeting events: which event gets which surface, position, window type, the one row form, the meeting key, timing, wording | Decided 30.11.2026 (Robin: D1 A, D2 B, D3 D, D4 A, D5 D) |
+| `copy.md` | Words on screen: labels name the thing, exact model names, facts as marks and columns, no method notes, no line that restates the list | Decided 03.12.2026 (Robin: "Kill the fluff!") |
+| `navigation.md` | A click that leads to another page puts breadcrumbs there, back to where the person came from | Decided 07.12.2026 |
 
 Related rules elsewhere:
 

@@ -43,7 +43,7 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS). |
 | `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
-| `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS. |
+| `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`summary`, `coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS. |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -317,6 +317,47 @@ uses the new prompt; `sokki coach profile [--week] --again` writes one now. Sett
 Sokki's own text unchanged counts as Sokki's. macOS only.
 `sokki prompt get|set|reset coach` does the same (`sokki prompt list` shows
 every prompt).
+
+### Meeting notes: `sokki prompt … summary`
+
+The whole prompt for meeting notes, as the model gets it for a meeting read
+in one pass. Sokki fills in the `{{…}}` fields: `{{language}}`,
+`{{speakers}}`, `{{recorder}}`, `{{glossary}}`, `{{cite_rule}}`,
+`{{reply_shape}}` (the JSON the app reads; added at the end when the text
+has none). Sokki's own text, unchanged, is the prompt measured on the R16
+set (`docs/research/summary-mixups-2026-12.md`). Long meetings read in
+parts keep Sokki's prompts.
+
+```bash
+sokki prompt get summary                # the prompt: yours, or Sokki's
+sokki prompt get summary --full         # filled in, as the model gets it
+sokki prompt set summary < prompt.md    # replace it (also: sokki summary prompt --set)
+sokki prompt reset summary              # back to Sokki's
+```
+
+macOS only.
+
+### Every prompt: `sokki prompt`
+
+Every prompt Sokki lets you change works the same way, in the app
+(Einstellungen › Prompts or Workflows, "zuletzt geändert von …", restore) and here, so your AI
+agent can change it too. One table in `crates/sokki/src/mac.rs` (`PROMPTS`)
+lists them: `summary` (meeting notes), `coach` (the page "Who you are"),
+`coach-week` ("This week") and `tasks` (the workflow "get my tasks done",
+changed on the Workflows page).
+
+```bash
+sokki prompt list [--json]             # name, own|sokki, who, when; --json: [{name, title, own, by, at_ms, editable}]
+sokki prompt get NAME [--json]         # the text; --json: {name, prompt, own, by, at_ms, default}
+sokki prompt get NAME --full           # as the model gets it, Sokki's fixed frame included
+sokki prompt set NAME < FILE           # replace it; Sokki notes who and when
+sokki prompt reset NAME                # back to Sokki's
+```
+
+Stored as `meetings.<key>`, `<key>_by`, `<key>_at_ms` (CONFIG.md). Who is
+`SOKKI_BY` if set, "Claude" inside a Claude Code session, else "Terminal";
+the app writes "app". Setting Sokki's own text unchanged counts as a reset.
+`sokki coach prompt` and `sokki summary prompt` stay as aliases. macOS only.
 
 ### AI programs: `sokki mcp`
 

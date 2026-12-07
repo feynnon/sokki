@@ -1007,7 +1007,7 @@ fn send_due(app: &AppHandle) {
     }
     for r in due {
         let id = r.id.clone();
-        if r.summary_updating {
+        if r.summary_updating || r.summary_redo == Some(super::store::SummaryRedo::Running) {
             continue;
         }
         let _ = store.update(&id, |r| r.mail_at = None);

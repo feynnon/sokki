@@ -602,9 +602,35 @@ pub const TASKS_PROMPT: OwnPrompt = OwnPrompt {
     },
 };
 
+/// The prompt for meeting notes (Sokki's: `meeting_core::summary::DEFAULT_PROMPT`).
+pub const SUMMARY_PROMPT: OwnPrompt = OwnPrompt {
+    id: "summary",
+    title: "Meeting notes",
+    key: "summary_prompt",
+    name: "Summary prompt",
+    default: |_| meeting_core::summary::DEFAULT_PROMPT,
+    next: "The next summary uses it.",
+    full: |text, _| {
+        let own = if text.trim() == meeting_core::summary::DEFAULT_PROMPT.trim() {
+            ""
+        } else {
+            text
+        };
+        format!(
+            "{}\n\n[Sokki fills in the speakers and your dictionary, adds one more rule for the built-in Gemma; the transcript follows as the next message.]",
+            meeting_core::summary::full_prompt(own, meeting_core::lang::Language::German)
+        )
+    },
+};
+
 /// Every prompt the person can replace, in one place: `sokki prompt list`
 /// and the app's hints read this table.
-pub const PROMPTS: [&OwnPrompt; 3] = [&COACH_PROMPT, &COACH_WEEK_PROMPT, &TASKS_PROMPT];
+pub const PROMPTS: [&OwnPrompt; 4] = [
+    &SUMMARY_PROMPT,
+    &COACH_PROMPT,
+    &COACH_WEEK_PROMPT,
+    &TASKS_PROMPT,
+];
 
 /// The prompt called `name` in `sokki prompt`.
 pub fn find_prompt(name: &str) -> Result<&'static OwnPrompt> {

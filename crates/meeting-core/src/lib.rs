@@ -167,6 +167,10 @@ pub struct ActionItem {
 pub struct MeetingSummary {
     /// Short title, a few words.
     pub title: String,
+    /// One or two sentences on top of the notes: the outcome, what someone
+    /// who missed the meeting needs first. Empty in notes from before it.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub tldr: String,
     /// A few sentences or bullet points, in the meeting's language.
     pub summary: String,
     #[serde(default)]

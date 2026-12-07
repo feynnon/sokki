@@ -44,7 +44,13 @@ pub fn after_rename(app: &AppHandle, id: &str, from: &str, to: &str, merge: bool
         return;
     }
     pending(id, 1);
-    let _ = store.update(id, |r| r.summary_updating = true);
+    let _ = store.update(id, |r| {
+        r.summary_updating = true;
+        // "Vorherige zurück" would bring the old name back.
+        if r.summary_redo != Some(super::store::SummaryRedo::Running) {
+            r.summary_redo = None;
+        }
+    });
     super::emit_changed(app, id);
     let (app, id) = (app.clone(), id.to_string());
     let rename = Rename { from, to, merge };

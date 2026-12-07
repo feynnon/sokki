@@ -417,6 +417,14 @@ pub fn coach_ask(app: AppHandle, chat: String, question: String) -> Result<(), S
         .map_err(|e| e.to_string())
 }
 
+/// Sokki's own prompt for meeting notes, shown in the settings when the
+/// person has none of their own (`meetings.summary_prompt` empty).
+#[tauri::command]
+#[specta::specta]
+pub fn summary_default_prompt() -> String {
+    meeting_core::summary::DEFAULT_PROMPT.to_string()
+}
+
 #[cfg(test)]
 mod tests {
     use super::{ask_url, not_too_soon, read_more_url, sends_to};

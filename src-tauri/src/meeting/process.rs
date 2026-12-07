@@ -151,6 +151,7 @@ pub fn engine_settings(all: &crate::settings::AppSettings) -> sokki_engine::Sett
         notes_dir: m.notes_dir_path(),
         llm: llm_settings(m, &all.post_process_api_keys),
         language: None,
+        summary_prompt: m.summary_prompt.clone(),
     }
 }
 
@@ -320,9 +321,12 @@ fn process(
             r.status = MeetingStatus::Done;
             super::title::set_processed(r, &out.title, out.summary_missing.is_some());
             r.note_path = Some(out.note_path.to_string_lossy().into_owned());
+            // A new note: nothing left of a rewrite to take back.
+            r.summary_redo = None;
             r.speakers = out.speakers.clone();
             r.warnings = out.warnings.clone();
             r.summary_missing = out.summary_missing.map(Into::into);
+            r.summary_model = out.summary_model.clone();
             r.duration_s = out.duration_s;
             r.online = Some(out.online);
             if delete_audio {
@@ -442,7 +446,7 @@ fn usage_done(app: &AppHandle, id: &str, settings: &MeetingSettings, summarized:
     }
 }
 
-fn count_summary(app: &AppHandle, settings: &MeetingSettings, ok: bool) {
+pub(super) fn count_summary(app: &AppHandle, settings: &MeetingSettings, ok: bool) {
     use crate::usage::Count;
     let cloud = sokki_engine::llm::leaves_device(&settings.llm_provider);
     crate::usage::count(
@@ -557,6 +561,7 @@ fn summarize(
                 r.note_path = Some(done.note_path.to_string_lossy().into_owned());
                 super::title::set_summarized(r, done.title.as_deref());
                 r.summary_missing = None;
+                r.summary_model = Some(done.summary_model.clone());
                 r.warnings.retain(|w| {
                     w != sokki_engine::SUMMARY_WAITING && w != sokki_engine::SUMMARY_FAILED
                 });
@@ -1312,10 +1317,12 @@ mod tests {
             sample: false,
             mailed: None,
             note_only: false,
+            summary_model: None,
             summary_updating: false,
             mail_at: None,
             mail_held: false,
             present: Vec::new(),
+            summary_redo: None,
         }
     }
 

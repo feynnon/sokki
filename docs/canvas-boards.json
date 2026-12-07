@@ -54,7 +54,7 @@
       ]
     },
     "Chat-Hinweis-Zeile.dc.html": {
-      "title": "Im Zoom-Chat mitteilen (kommt im nächsten Release)",
+      "title": "Im Zoom-Chat mitteilen",
       "intro": "Bei jedem aufgenommenen Call in Zoom, Teams oder Meet, wenn „Jedes Mal fragen“ eingestellt ist (Standard ist „Nie“, Robin 7.12.): Zeile oben rechts, „Sokki“ über „Du nimmst auf“, ein Knopf „Im Zoom-Chat mitteilen“ („Teams“, „Meet“ je nach Call), das Zahnrad führt zur Auswahl in den Einstellungen. X oder 20 s ohne Klick: nichts wird gepostet; der Balken steht unter der Maus (Mitte). Robins Wahl 7.12.2026. Echte Größe ×1,5.",
       "scale": 1.5,
       "shots": [
@@ -64,7 +64,7 @@
       ]
     },
     "Chat-Hinweis-Einstellungen.dc.html": {
-      "title": "Einstellungen › Meetings: Im Call-Chat mitteilen (kommt im nächsten Release)",
+      "title": "Einstellungen › Meetings: Im Call-Chat mitteilen",
       "intro": "„Jedes Mal fragen · Immer posten · Nie“ (Robins Wahl 6.12.2026; Standard „Nie“ seit 7.12.: „Wir wollen den User nicht direkt nerven“) und darunter der Satz, der in den Chat geht; man kann ihn ändern (7.12.). Ohne eigenen Satz steht Sokkis Satz da, der weder „du“ noch „Sie“ sagt. Oben die Liste offen, unten ein eigener Satz mit „Sokkis Satz wiederherstellen“.",
       "shots": [
         "chat-notice/settings-de-open.png",
@@ -330,7 +330,7 @@
     },
     "Setup-Models.dc.html": {
       "title": "3 Deine Modelle",
-      "intro": "Sprachmodell und Meeting-Notizen auf einem Bildschirm (nur mit Meetings). Gemma bleibt vorgewählt, ein angemeldetes Claude Code oder Codex steht gleichwertig daneben; wer es wählt, liest, wohin die Transkripte gehen. Ohne CLI: gestrichelte Kachel mit „Erneut suchen“.",
+      "intro": "Sprachmodell und Meeting-Notizen auf einem Bildschirm (nur mit Meetings). Gemma 4 E4B vorgewählt, Claude Sonnet 5.5 und GPT-6 Luna daneben, jedes mit seiner Note (7 echte Calls, blind bewertet). Wer eins wählt, liest, wohin das Transkript geht; fehlt Codex oder Claude Code, installiert Sokki es und öffnet die Anmeldung.",
       "shots": [
         "setup/models-cli.png",
         "setup/models-cli-picked.png",
@@ -402,15 +402,34 @@
       "shots": ["canvas/S-Sprachmodell.png"]
     },
     "KI-Abo-Einstellungen.dc.html": {
-      "title": "Dein Claude-/ChatGPT-Abo in Modelle › Sprachmodell",
-      "intro": "Sokki findet Claude Code und Codex auf dem Mac (PATH, übliche Ordner, Login-Shell, Claude- und ChatGPT-App). Gruppe „Mit deinem Abo“; ein Klick öffnet die Zustimmung, erst „Claude nutzen“ schaltet um. Gewählt: Modell und was es schreibt. Abgemeldet: Hinweis und „Im Terminal anmelden“; Gemma springt ein. Abo-Limit erreicht: Hinweis mit der Uhrzeit des Resets und „Jetzt versuchen“, die Meldung nennt dieselbe Zeit; bis dahin schreibt Gemma, ohne die CLI erneut zu fragen.",
+      "title": "Modelle › Sprachmodell: jedes Modell mit seiner Note",
+      "intro": "Claude Sonnet 5.5, Claude Opus 5.5, GPT-6 Luna und Gemma 4 E4B nach ihrer Note; Ollama und API-Schlüssel eingeklappt. Ein Klick öffnet die Zustimmung; ist die CLI nicht da, installiert Sokki sie und öffnet die Anmeldung im Browser. Abgemeldet oder Limit: Gemma springt ein.",
       "shots": [
         "cli-llm/a-gefunden.png",
         "cli-llm/a-zustimmung.png",
         "cli-llm/a-gewaehlt.png",
         "cli-llm/a-abgemeldet.png",
-        "cli-llm/a-limit.png"
+        "cli-llm/a-limit.png",
+        "cli-llm/a-einrichten.png"
       ]
+    },
+    "Notiz-Kurz-gesagt.dc.html": {
+      "title": "Notiz: TL;DR oben, welches Modell schrieb",
+      "caption": "Notiz: TL;DR oben, „Neu“ und „Prompt“ an der Überschrift, welches Modell schrieb",
+      "intro": "Jede Zusammenfassung beginnt mit „TL;DR“; an der Überschrift „Neu“ und „Prompt“. Darunter das Modell mit seiner Note; schreibt ein angemeldetes Claude besser: „Neu mit Claude Sonnet 5.5 · 4,9“.",
+      "shots": ["notes-paths/notiz-gemma.png"]
+    },
+    "Notiz-Neu-zusammenfassen.dc.html": {
+      "title": "Zusammenfassung neu schreiben",
+      "caption": "Zusammenfassung neu schreiben: läuft, dann „Vorherige zurück“",
+      "intro": "Oben läuft es: die alte Fassung bleibt lesbar. Unten fertig, mit „Vorherige zurück“.",
+      "shots": ["notes-paths/notiz-laeuft.png", "notes-paths/notiz-vorherige.png"]
+    },
+    "Einstellungen-Prompts.dc.html": {
+      "title": "Einstellungen › Prompts",
+      "caption": "Einstellungen › Prompts: aus dem Meeting und aus den Einstellungen",
+      "intro": "Oben aus einem Meeting gekommen (Brotkrumen zurück, „Neu zusammenfassen“), unten über die Einstellungen.",
+      "shots": ["notes-paths/prompt-seite.png", "notes-paths/prompt-einstellungen.png"]
     },
     "Wort-korrigieren.dc.html": {
       "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",

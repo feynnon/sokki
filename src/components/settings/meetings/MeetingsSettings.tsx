@@ -19,6 +19,8 @@ import {
   selectedLanguageModel,
 } from "../models/LanguageModels";
 import { useModelsTab } from "@/stores/modelsTabStore";
+import { SummaryActions } from "./SummaryActions";
+import { NotesModelLine } from "./NotesModelLine";
 import {
   ReaderToolbar,
   SummaryView,
@@ -970,6 +972,7 @@ const NoteViews: React.FC<{
   parts: MeetingNoteParts;
 }> = ({ record, parts }) => {
   const { t } = useTranslation();
+  const title = useShownTitle(record);
   const combined = parts.combined ?? "";
   const hasNotes = combined.trim() !== "";
   const views: NoteView[] = hasNotes
@@ -1033,7 +1036,18 @@ const NoteViews: React.FC<{
         {view === "summary" &&
           (parts.summary ? (
             <div data-fix-part="summary">
-              <SummaryView markdown={parts.summary} cites={cites} />
+              <SummaryView
+                markdown={parts.summary}
+                cites={cites}
+                stale={record.summary_redo === "running"}
+                actions={
+                  !record.sample &&
+                  !record.summary_missing && (
+                    <SummaryActions record={record} title={title} />
+                  )
+                }
+              />
+              <NotesModelLine record={record} />
             </div>
           ) : (
             <p className="text-[13px] text-ink-3">

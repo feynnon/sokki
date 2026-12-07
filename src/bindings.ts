@@ -1633,6 +1633,28 @@ async reprocessMeeting(id: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * "Neu zusammenfassen": writes the summary again. Returns at once.
+ */
+async rewriteMeetingSummary(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rewrite_meeting_summary", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Vorherige zurück": the summary from before the last rewrite.
+ */
+async restoreMeetingSummary(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("restore_meeting_summary", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Adds the missing summary to a done meeting's note, from the note itself
  * (works after the audio is deleted). Starts Ollama first if it isn't
  * running. The card follows through `emit_changed`.
@@ -1754,6 +1776,22 @@ async findLlmClis() : Promise<Result<FoundLlmCli[], string>> {
 async openCliLogin(provider: string) : Promise<Result<null, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("open_cli_login", { provider }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Sets up Claude Code or Codex for the person in one click: installs it
+ * with the vendor's own installer if it isn't here, then runs its own
+ * sign-in (the browser opens; Sokki never sees the login). Reports each
+ * step as `llm-cli-setup`; returns the CLI as found afterwards. With
+ * `use_model` ("sonnet", "" for the CLI's default), the notes use it once
+ * it is signed in.
+ */
+async setUpLlmCli(provider: string, useModel: string | null) : Promise<Result<FoundLlmCli, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_up_llm_cli", { provider, useModel }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2707,6 +2745,13 @@ async coachAsk(chat: string, question: string) : Promise<Result<null, string>> {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Sokki's own prompt for meeting notes, shown in the settings when the
+ * person has none of their own (`meetings.summary_prompt` empty).
+ */
+async summaryDefaultPrompt() : Promise<string> {
+    return await TAURI_INVOKE("summary_default_prompt");
 },
 /**
  * Everything the page shows.
@@ -4091,6 +4136,12 @@ mailed?: Mailed | null;
  */
 note_only?: boolean; 
 /**
+ * The model that wrote the summary, as "provider|model"
+ * (`sokki_engine::llm::model_key`). None: no summary, or from before
+ * it was recorded.
+ */
+summary_model?: string | null; 
+/**
  * Sokki is bringing the summary along with a speaker named again
  * (`meeting/summary_names.rs`). Never left set by a quit.
  */
@@ -4110,7 +4161,12 @@ mail_held?: boolean;
  * (Robin, 4 Dec 2026: someone joined the call unplanned and never
  * spoke). In the note's participants and the mail, not a speaker.
  */
-present?: string[] }
+present?: string[]; 
+/**
+ * "Neu zusammenfassen": running, done (the summary before it is kept,
+ * "Vorherige zurück"), or failed (`meeting/summary_redo.rs`).
+ */
+summary_redo?: SummaryRedo | null }
 /**
  * Settings for meeting notes. Every field falls back to its default when
  * missing, so older stores load unchanged.
@@ -4230,6 +4286,21 @@ coach_profile_auto?: boolean;
  * "builtin"). Empty: the summary's.
  */
 coach_profile_model?: string; 
+/**
+ * The prompt for meeting notes, all of it (`{{…}}` fields Sokki fills
+ * in: language, speakers, dictionary, citations, the reply's shape).
+ * Empty: Sokki's own (`meeting_core::summary::DEFAULT_PROMPT`).
+ */
+summary_prompt?: string; 
+/**
+ * Who last changed `summary_prompt`: "app", or the name `sokki
+ * summary prompt` gives (`SOKKI_BY`, "Claude", "Terminal").
+ */
+summary_prompt_by?: string; 
+/**
+ * When `summary_prompt` last changed (Unix ms); 0: never.
+ */
+summary_prompt_at_ms?: number; 
 /**
  * End every summary (note, app, phone, copy) with the Sokki line
  * ("Summarized by AI. Local, free, open source. Dictation app and
@@ -4521,6 +4592,23 @@ start_s: number; text: string }
  * A coding CLI found on this Mac ("claude_cli" or "codex_cli"), for the
  * hint that Sokki can use it and for Settings › Models.
  */
+/**
+ * How far Sokki got setting up a CLI for the person, sent as the event
+ * `llm-cli-setup` while [`set_up_llm_cli`] runs.
+ */
+export type LlmCliSetup = { provider: string; 
+/**
+ * "installing", "signing_in", "done" or "failed".
+ */
+step: string; 
+/**
+ * The sign-in address the CLI printed ("browser didn't open?").
+ */
+url: string | null; 
+/**
+ * What went wrong ("failed").
+ */
+error: string | null }
 export type FoundLlmCli = { provider: string; path: string; 
 /**
  * Signed in (asked without spending tokens); null: couldn't ask.
@@ -5158,6 +5246,7 @@ lines: number[];
  * Their start times in seconds, as in their "[mm:ss]" stamps.
  */
 start_s: number[] }
+export type SummaryRedo = "running" | "done" | "failed"
 export type SummaryMissing = 
 /**
  * The language model wasn't ready; the summary is added once it is.

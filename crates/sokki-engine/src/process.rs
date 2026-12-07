@@ -42,6 +42,9 @@ pub struct Settings {
     /// The person's own language, for a note with no words to go by.
     /// None: German.
     pub language: Option<meeting_core::lang::Language>,
+    /// The person's own prompt for the notes, replacing Sokki's
+    /// ([`meeting_core::summary::DEFAULT_PROMPT`]). Empty: Sokki's.
+    pub summary_prompt: String,
 }
 
 impl Default for Settings {
@@ -55,6 +58,7 @@ impl Default for Settings {
             notes_dir: PathBuf::from("Notes"),
             llm: LlmSettings::default(),
             language: None,
+            summary_prompt: String::new(),
         }
     }
 }
@@ -195,6 +199,9 @@ pub struct Output {
     /// The tracks as processed (aligned, echo removed): the transcript's
     /// times refer to these.
     pub tracks: Vec<Track>,
+    /// The model that wrote the summary ([`llm::model_key`]); `None`
+    /// without one.
+    pub summary_model: Option<String>,
 }
 
 /// [`run`]'s error when nothing was said: speaker detection found no turn,
@@ -451,6 +458,7 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
     if built_in_did_it {
         opts.cloud_summary = false;
     }
+    let summary_model = note.summary.as_ref().map(|_| written_by(settings, built_in_did_it));
     let note_path = meeting_core::note::write_note(&settings.notes_dir, &note, &opts)?;
     if let Some(o) = own_notes.as_ref().filter(|_| !own_lines.is_empty()) {
         write_own_notes(&note_path, &o.id, &own_lines, &added)?;
@@ -482,6 +490,7 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
         online,
         transcript,
         tracks,
+        summary_model,
     })
 }
 
@@ -493,6 +502,8 @@ pub struct Summarized {
     pub note_path: PathBuf,
     /// The summary's title, if it has one.
     pub title: Option<String>,
+    /// The model that wrote it ([`llm::model_key`]).
+    pub summary_model: String,
 }
 
 /// Adds the summary to a note written without one (the language model was
@@ -531,6 +542,7 @@ pub fn summarize_note(
     if built_in_did_it {
         opts.cloud_summary = false;
     }
+    let summary_model = written_by(settings, built_in_did_it);
     let mut new_md = meeting_core::note::add_summary(&md, &summary, &opts)
         .context("the note has a summary already")?;
     if let Some(o) = own_notes.filter(|_| !own_lines.is_empty()) {
@@ -563,6 +575,7 @@ pub fn summarize_note(
                     return Ok(Summarized {
                         note_path: path,
                         title,
+                        summary_model,
                     });
                 }
                 Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
@@ -579,6 +592,52 @@ pub fn summarize_note(
     Ok(Summarized {
         note_path: note_path.to_path_buf(),
         title,
+        summary_model,
+    })
+}
+
+/// A new summary for a note that has one ("Neu zusammenfassen"), from its
+/// transcript with the prompt and model set now.
+pub struct Rewrite {
+    pub summary: meeting_core::MeetingSummary,
+    pub summary_model: String,
+    options: meeting_core::note::NoteOptions,
+}
+
+impl Rewrite {
+    /// `md` with the new summary where the old one stood; title, own notes
+    /// and transcript stay. `None` when `md` has no summary sections.
+    pub fn apply(&self, md: &str) -> Option<String> {
+        let new = meeting_core::summary_names::replace_summary_sections(md, &self.summary)?;
+        Some(meeting_core::note::update_footer(&new, &self.options))
+    }
+}
+
+/// Writes nothing: the caller puts the result into the note as it is then.
+pub fn rewrite_summary(md: &str, settings: &Settings) -> Result<Rewrite> {
+    let transcript = meeting_core::note::transcript_from_note(md);
+    if transcript.segments.is_empty() {
+        bail!("the note has no transcript to summarize");
+    }
+    let (summary, built_in_did_it) =
+        llm::run_job(&settings.llm, &settings.user_name, false, |model| {
+            summarize_logged(
+                &LlmSummarizer::new(summary_config(settings, model)),
+                &transcript,
+            )
+        })?;
+    // An empty answer must not wipe the summary that is there.
+    if summary.summary.trim().is_empty() && summary.tldr.trim().is_empty() {
+        bail!("the model gave no summary");
+    }
+    let mut options = settings.note_options();
+    if built_in_did_it {
+        options.cloud_summary = false;
+    }
+    Ok(Rewrite {
+        summary,
+        summary_model: written_by(settings, built_in_did_it),
+        options,
     })
 }
 
@@ -635,11 +694,25 @@ pub fn provisional_title(heard: &str, settings: &Settings, background: bool) -> 
     .map(|(title, _)| title)
 }
 
+/// The model that wrote a summary: the person's, or the built-in one that
+/// stood in for their CLI.
+fn written_by(settings: &Settings, built_in_did_it: bool) -> String {
+    if built_in_did_it {
+        llm::model_key(&LlmSettings {
+            provider: llm::BUILTIN.into(),
+            ..settings.llm.clone()
+        })
+    } else {
+        llm::model_key(&settings.llm)
+    }
+}
+
 /// The language model config for summaries: the person's dictionary goes
-/// into the prompt, so names come out spelled right.
+/// into the prompt, so names come out spelled right; their own prompt too.
 fn summary_config(settings: &Settings, model: &llm::Llm) -> LlmConfig {
     LlmConfig {
         glossary: settings.glossary.clone(),
+        prompt: settings.summary_prompt.trim().to_string(),
         ..model.config()
     }
 }

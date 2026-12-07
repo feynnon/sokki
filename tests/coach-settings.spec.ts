@@ -5,9 +5,9 @@ import { open, type Scenario } from "./fake-app";
  * Einstellungen › Coach (Coach-Weg A, Robin 2026-12-03): the gear on the
  * profile opens Einstellungen at the Coach group, which glows once; a bar
  * "Coach › Einstellungen" stays on top and leads back. The group: margin
- * notes on/off, the weekly profile on/off, the profile's model, the prompt
- * folded, with who changed it last (also `sokki coach prompt`) and Sokki's
- * prompt back. Fake app, invented text.
+ * notes on/off, the weekly profile on/off, the profile's model, and each
+ * prompt's row, which opens its page under Prompts: who changed it last
+ * (also `sokki prompt`), edit, Sokki's prompt back. Fake app, invented text.
  *
  * The pictures go to test-results/coach/ (docs/canvas-boards.json).
  */
@@ -81,39 +81,40 @@ test("from the sidebar, Einstellungen has the Coach group but no bar back", asyn
   await expect(page.locator(".sk-arrive")).toHaveCount(0);
 });
 
-test("the prompt is folded; who changed it shows, also a Claude session", async ({
+test("a prompt's row says who changed it, also a Claude session, and opens its page", async ({
   page,
 }) => {
   await open(page, byClaude);
   await viaGear(page);
-  const prompt = page.locator("[data-coach-prompt='who']");
-  await expect(prompt.locator("[data-coach-prompt-text]")).toHaveCount(0);
-  await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
+  const row = page.locator("[data-coach-prompt='who']");
+  await expect(row.locator("[data-coach-prompt-state]")).toHaveText(
     /^Eigener Prompt · zuletzt geändert von Claude, 3\. Dez/,
   );
-  await expect(prompt).toContainText("sokki coach prompt");
-  // Once the glow has come and gone.
-  await expect(page.locator(".sk-arrive")).toHaveCount(1);
-  await expect(page.locator(".sk-arrive")).toHaveCount(0, { timeout: 4000 });
-  await prompt.locator("[data-coach-prompt-toggle]").click();
-  await expect(prompt.locator("[data-coach-prompt-text]")).toHaveValue(
+  await row.evaluate((e) => e.scrollIntoView({ block: "center" }));
+  await page.screenshot({ path: `${SHOTS}/coach-einstellungen-prompt.png` });
+  await row.click();
+  const prompt = page.locator("[data-prompt-page='coach']");
+  await expect(prompt.locator("[data-prompt-text]")).toHaveValue(
     /von Claude angepasst/,
   );
-  await prompt.evaluate((e) => e.scrollIntoView({ block: "center" }));
-  await page.waitForTimeout(300);
-  await page.screenshot({ path: `${SHOTS}/coach-einstellungen-prompt.png` });
-  // Back to Sokki's: the folded line says so, the text is Sokki's.
-  await prompt.locator("[data-coach-prompt-reset]").click();
-  await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
+  await expect(prompt.locator("[data-crumbs]")).toContainText(
+    "Coach: Wer du bist",
+  );
+  await prompt.locator("[data-prompt-reset]").click();
+  await expect(prompt.locator("[data-prompt-state]")).toHaveText(
     /^Sokkis Prompt · zuletzt geändert von dir/,
   );
-  await expect(prompt.locator("[data-coach-prompt-text]")).toHaveValue(
-    /Schreib wie ein guter Kollege/,
-  );
+  await expect(prompt.locator("[data-prompt-text]")).toHaveValue(/Kurz gesagt/);
   const m = await meetings(page);
   expect(m.coach_profile_prompt).toBe("");
   expect(m.coach_profile_prompt_by).toBe("app");
-  await expect(prompt.locator("[data-coach-prompt-reset]")).toHaveCount(0);
+  await expect(prompt.locator("[data-prompt-reset]")).toHaveCount(0);
+  // The crumb leads back to the settings.
+  await prompt
+    .locator("[data-crumbs]")
+    .getByRole("button", { name: "Einstellungen" })
+    .click();
+  await expect(page.locator("#sokki-settings-coach")).toBeAttached();
 });
 
 test("editing the prompt saves it as yours; Sokki's text unchanged stays Sokki's", async ({
@@ -121,25 +122,23 @@ test("editing the prompt saves it as yours; Sokki's text unchanged stays Sokki's
 }) => {
   await open(page, de);
   await viaGear(page);
-  const prompt = page.locator("[data-coach-prompt='who']");
-  await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
+  await page.locator("[data-coach-prompt='who']").click();
+  const prompt = page.locator("[data-prompt-page='coach']");
+  await expect(prompt.locator("[data-prompt-state]")).toHaveText(
     "Sokkis Prompt",
   );
-  await prompt.locator("[data-coach-prompt-toggle]").click();
-  const box = prompt.locator("[data-coach-prompt-text]");
-  // Unchanged: nothing is saved.
+  const box = prompt.locator("[data-prompt-text]");
+  await expect(box).toHaveValue(/Kurz gesagt/);
   await box.focus();
   await box.blur();
   expect((await meetings(page)).coach_profile_prompt_by ?? "").toBe("");
-  await box.fill("Schreib mir drei Sätze über meine Meetings.");
+  await box.fill("Schreib mir drei Sätze über mich.");
   await box.blur();
-  await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
+  await expect(prompt.locator("[data-prompt-state]")).toHaveText(
     /^Eigener Prompt · zuletzt geändert von dir/,
   );
   const m = await meetings(page);
-  expect(m.coach_profile_prompt).toBe(
-    "Schreib mir drei Sätze über meine Meetings.",
-  );
+  expect(m.coach_profile_prompt).toBe("Schreib mir drei Sätze über mich.");
   expect(m.coach_profile_prompt_by).toBe("app");
   expect(m.coach_profile_prompt_at_ms).toBeGreaterThan(0);
 });
@@ -169,21 +168,18 @@ test("“Diese Woche” has its own prompt, saved apart from “Wer du bist”",
 }) => {
   await open(page, de);
   await viaGear(page);
-  const week = page.locator("[data-coach-prompt='week']");
-  await expect(week).toContainText("Prompt · Diese Woche");
   await expect(page.locator("[data-coach-prompt='who']")).toContainText(
     "Prompt · Wer du bist",
   );
-  await expect(week.locator("[data-coach-prompt-state]")).toHaveText(
-    "Sokkis Prompt",
-  );
-  await week.locator("[data-coach-prompt-toggle]").click();
-  const box = week.locator("[data-coach-prompt-text]");
+  const row = page.locator("[data-coach-prompt='week']");
+  await expect(row).toContainText("Prompt · Diese Woche");
+  await row.click();
+  const week = page.locator("[data-prompt-page='coach-week']");
+  const box = week.locator("[data-prompt-text]");
   await expect(box).toHaveValue(/Arbeitswoche/);
-  await expect(week).toContainText("sokki coach prompt --week");
   await box.fill("Drei Sätze über meine Woche.");
   await box.blur();
-  await expect(week.locator("[data-coach-prompt-state]")).toHaveText(
+  await expect(week.locator("[data-prompt-state]")).toHaveText(
     /^Eigener Prompt · zuletzt geändert von dir/,
   );
   const m = await meetings(page);

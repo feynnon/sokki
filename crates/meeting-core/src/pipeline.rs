@@ -229,7 +229,7 @@ fn transcribe_jobs(
         let slice = slice_samples(&track.samples, job.start_s - pad_a, job.end_s + pad_b);
         match transcriber.transcribe(slice) {
             Ok(t) => {
-                log::debug!(
+                log::trace!(
                     "Turn {:.2}-{:.2} s transcribed: {} words",
                     job.start_s,
                     job.end_s,
@@ -250,7 +250,7 @@ fn transcribe_jobs(
     let mut i = 0;
     while i < total {
         if let Some(words) = &from_pieces[i] {
-            log::debug!(
+            log::trace!(
                 "Turn {:.2}-{:.2} s from the live transcript: {} words",
                 jobs[i].start_s,
                 jobs[i].end_s,
@@ -706,7 +706,7 @@ fn plan_jobs(
     let mut skipped = true; // a new track starts a new window
     for turn in merge_turns(turns, cfg) {
         if turn.end_s - turn.start_s < cfg.min_turn_s {
-            log::debug!(
+            log::trace!(
                 "Turn {:.2}-{:.2} s ({}) too short: skipped",
                 turn.start_s,
                 turn.end_s,
@@ -714,7 +714,7 @@ fn plan_jobs(
             );
             continue;
         }
-        log::debug!(
+        log::trace!(
             "Turn {:.2}-{:.2} s ({}) on {:?}",
             turn.start_s,
             turn.end_s,

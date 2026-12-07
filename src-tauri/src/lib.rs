@@ -1243,12 +1243,15 @@ pub fn run(cli_args: CliArgs) {
                 .level_for("n0_dns_resolver", log::LevelFilter::Warn)
                 .level_for("netwatch", log::LevelFilter::Warn)
                 .level_for("hyper_util", log::LevelFilter::Warn)
-                // 5 files of 2 MB: one 500 kB file held only ~1 minute
-                // while a meeting was transcribed (debug lines per chunk),
-                // so the log of a slow meeting start was gone minutes later
-                // (2026-11-23).
+                // The transcription worker's GGML lines (several per chunk)
+                // made up an eighth of the log; warnings stay.
+                .level_for("transcribe_worker", log::LevelFilter::Info)
+                // 20 files of 2 MB. One 500 kB file held only ~1 minute
+                // while a meeting was transcribed (2026-11-23); 5 files of
+                // 2 MB reached back only 8 hours on 7.12.2026, so a
+                // problem from the day before was gone.
                 .max_file_size(2_000_000)
-                .rotation_strategy(RotationStrategy::KeepSome(5))
+                .rotation_strategy(RotationStrategy::KeepSome(20))
                 .clear_targets()
                 .targets([
                     // Console output respects RUST_LOG environment variable. In

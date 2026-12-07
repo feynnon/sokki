@@ -1097,7 +1097,10 @@
     "cliFailed": "Sua CLI do Claude ou do Codex não respondeu. O Sokki usou o modelo do dispositivo.",
     "summaryWaitingTitle": "Resumo aguardando",
     "summaryWaiting": "O resumo de uma reunião ainda aguarda o modelo de linguagem. Abra a reunião para escrevê-lo agora.",
-    "summaryWaitingMemory": "O resumo de uma reunião aguarda memória livre. Abra a reunião para tentar agora ou escrevê-lo com Claude Code ou Codex."
+    "summaryWaitingMemory": "O resumo de uma reunião aguarda memória livre. Abra a reunião para tentar agora ou escrevê-lo com Claude Code ou Codex.",
+    "screenNotRecordedTitle": "Tela não gravada",
+    "screenNotRecordedNotAllowed": "O Sokki ainda não pode gravar a tela. A reunião é gravada sem ela; ao terminar, o Sokki oferece permitir.",
+    "screenNotRecorded": "A reunião é gravada sem a tela."
   },
   "notices": {
     "errorOne": "{{n}} erro",

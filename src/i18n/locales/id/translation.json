@@ -1097,7 +1097,10 @@
     "cliFailed": "CLI Claude atau Codex kamu tidak menjawab. Sokki memakai model di perangkat sebagai gantinya.",
     "summaryWaitingTitle": "Ringkasan menunggu",
     "summaryWaiting": "Ringkasan rapat masih menunggu model bahasa. Buka rapat untuk menulisnya sekarang.",
-    "summaryWaitingMemory": "Ringkasan rapat menunggu memori kosong. Buka rapat untuk mencoba sekarang atau menulisnya dengan Claude Code atau Codex."
+    "summaryWaitingMemory": "Ringkasan rapat menunggu memori kosong. Buka rapat untuk mencoba sekarang atau menulisnya dengan Claude Code atau Codex.",
+    "screenNotRecordedTitle": "Layar tidak direkam",
+    "screenNotRecordedNotAllowed": "Sokki belum diizinkan merekam layar. Rapat direkam tanpa layar; setelah selesai, Sokki menawarkan untuk mengizinkannya.",
+    "screenNotRecorded": "Rapat direkam tanpa layar."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

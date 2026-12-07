@@ -1097,7 +1097,10 @@
     "cliFailed": "Claude veya Codex CLI yanıt vermedi. Sokki bunun yerine cihazdaki modeli kullandı.",
     "summaryWaitingTitle": "Özet bekliyor",
     "summaryWaiting": "Bir toplantının özeti hâlâ dil modelini bekliyor. Şimdi yazmak için toplantıyı açın.",
-    "summaryWaitingMemory": "Bir toplantının özeti boş bellek bekliyor. Şimdi denemek ya da Claude Code veya Codex ile yazmak için toplantıyı açın."
+    "summaryWaitingMemory": "Bir toplantının özeti boş bellek bekliyor. Şimdi denemek ya da Claude Code veya Codex ile yazmak için toplantıyı açın.",
+    "screenNotRecordedTitle": "Ekran kaydedilmedi",
+    "screenNotRecordedNotAllowed": "Sokki'nin henüz ekranı kaydetme izni yok. Toplantı ekransız kaydediliyor; bitince Sokki izin vermeyi önerir.",
+    "screenNotRecorded": "Toplantı ekransız kaydediliyor."
   },
   "notices": {
     "errorOne": "{{n}} hata",

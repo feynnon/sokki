@@ -1097,7 +1097,10 @@
     "cliFailed": "तपाईंको Claude वा Codex CLI ले जवाफ दिएन। Sokki ले उपकरणकै मोडेल प्रयोग गर्‍यो।",
     "summaryWaitingTitle": "सारांश पर्खिँदै",
     "summaryWaiting": "एउटा मिटिङको सारांश अझै भाषा मोडेल पर्खिरहेको छ। अहिले लेख्न मिटिङ खोल्नुहोस्।",
-    "summaryWaitingMemory": "एउटा मिटिङको सारांश खाली मेमोरी पर्खिरहेको छ। अहिले प्रयास गर्न वा Claude Code वा Codex बाट लेख्न मिटिङ खोल्नुहोस्।"
+    "summaryWaitingMemory": "एउटा मिटिङको सारांश खाली मेमोरी पर्खिरहेको छ। अहिले प्रयास गर्न वा Claude Code वा Codex बाट लेख्न मिटिङ खोल्नुहोस्।",
+    "screenNotRecordedTitle": "स्क्रिन रेकर्ड भएन",
+    "screenNotRecordedNotAllowed": "Sokki लाई अझै स्क्रिन रेकर्ड गर्ने अनुमति छैन। बैठक त्यसबिना रेकर्ड हुँदैछ; सकिएपछि Sokki ले अनुमति दिन प्रस्ताव गर्छ।",
+    "screenNotRecorded": "बैठक स्क्रिनबिना रेकर्ड हुँदैछ।"
   },
   "notices": {
     "errorOne": "{{n}} त्रुटि",

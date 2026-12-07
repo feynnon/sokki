@@ -364,10 +364,21 @@ private func render(_ cfg: [String: Any]) async throws {
     guard let screen = source(cfg["screen"]) else { throw fail(13, "Nothing to render.") }
     let audio = (cfg["audio"] as? [Any] ?? []).compactMap(source)
 
-    // Everything starts relative to the earliest track.
-    let origin = ([screen] + audio).map(\.firstMicros).filter { $0 > 0 }.min() ?? 0
+    // The video starts with the screen's first frame. Sound from before it
+    // is cut: a screen added to a meeting that was already recording
+    // starts later than its sound, and a video that shows nothing for its
+    // first half hour is no use. (A meeting with screen from the start: the
+    // screen's first frame comes a moment after the sound.)
+    let origin = screen.firstMicros > 0
+        ? screen.firstMicros
+        : (audio.map(\.firstMicros).filter { $0 > 0 }.min() ?? 0)
     func offset(_ s: Source) -> CMTime {
         let us = s.firstMicros > origin ? s.firstMicros - origin : 0
+        return CMTime(value: CMTimeValue(us), timescale: 1_000_000)
+    }
+    /// How much of a track lies before the origin, and is cut.
+    func cut(_ s: Source) -> CMTime {
+        let us = origin > s.firstMicros && s.firstMicros > 0 ? origin - s.firstMicros : 0
         return CMTime(value: CMTimeValue(us), timescale: 1_000_000)
     }
 
@@ -384,9 +395,13 @@ private func render(_ cfg: [String: Any]) async throws {
     for s in audio {
         let a = AVURLAsset(url: s.url)
         guard let t = try? await a.loadTracks(withMediaType: .audio).first,
-              let r = try? await t.load(.timeRange),
+              let full = try? await t.load(.timeRange)
+        else { continue }
+        let skip = cut(s)
+        guard CMTimeCompare(skip, full.duration) < 0,
               let dst = composition.addMutableTrack(withMediaType: .audio, preferredTrackID: kCMPersistentTrackID_Invalid)
         else { continue }
+        let r = CMTimeRange(start: CMTimeAdd(full.start, skip), duration: CMTimeSubtract(full.duration, skip))
         try dst.insertTimeRange(r, of: t, at: offset(s))
     }
 

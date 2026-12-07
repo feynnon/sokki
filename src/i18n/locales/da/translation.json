@@ -1097,7 +1097,10 @@
     "cliFailed": "Din Claude- eller Codex-CLI svarede ikke. Sokki brugte modellen på enheden i stedet.",
     "summaryWaitingTitle": "Resumé venter",
     "summaryWaiting": "Et mødes resumé venter stadig på sprogmodellen. Åbn mødet for at skrive det nu.",
-    "summaryWaitingMemory": "Et mødes resumé venter på ledig hukommelse. Åbn mødet for at prøve nu eller skrive det med Claude Code eller Codex."
+    "summaryWaitingMemory": "Et mødes resumé venter på ledig hukommelse. Åbn mødet for at prøve nu eller skrive det med Claude Code eller Codex.",
+    "screenNotRecordedTitle": "Skærmen blev ikke optaget",
+    "screenNotRecordedNotAllowed": "Sokki må ikke optage skærmen endnu. Mødet optages uden; bagefter tilbyder Sokki at tillade det.",
+    "screenNotRecorded": "Mødet optages uden skærmen."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

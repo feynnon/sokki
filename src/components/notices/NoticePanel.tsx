@@ -25,6 +25,7 @@ const REPORTABLE: ReadonlySet<NoticeCode> = new Set<NoticeCode>([
   "MeetingStartFailed",
   "MeetingStopFailed",
   "CliFailed",
+  "ScreenNotRecorded",
 ]);
 
 /** "Send this error to Sokki?" under a notice, for someone with "Send
@@ -201,7 +202,7 @@ export const NoticePanel: React.FC = () => {
     ...notices
       .filter((notice) => isShown(notice.source))
       .map((notice) => {
-        const { title, explanation } = noticeDisplay(notice.code);
+        const { title, explanation, keyDetails } = noticeDisplay(notice.code);
         const key = `${notice.code}|${notice.detail ?? ""}`;
         const report: ReportAsk | undefined =
           offer && REPORTABLE.has(notice.code) && answered[key] !== "no"
@@ -220,7 +221,10 @@ export const NoticePanel: React.FC = () => {
           level: notice.level,
           title: t(title),
           explanation: explanation?.(t, notice),
-          detail: notice.detail,
+          detail:
+            notice.detail && keyDetails?.includes(notice.detail)
+              ? null
+              : notice.detail,
           onDismiss: () => dismiss(notice),
         };
       }),

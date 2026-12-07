@@ -34,16 +34,12 @@ pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String>
     #[cfg(target_os = "macos")]
     {
         log::info!("Meeting with screen via the Sokki window");
-        return tokio::task::spawn_blocking(move || {
-            crate::video::start(&app, None).or_else(|e| {
-                // Without Screen Recording, the bar offers to allow it once
-                // the meeting ends (`screen_offer`).
-                log::warn!("Meeting with screen: {e}; recording the meeting without it");
-                crate::meeting::start_meeting(&app, None)
-            })
-        })
-        .await
-        .map_err(|e| e.to_string())?;
+        // The meeting records at once; the screen joins it in the
+        // background, and a screen that can't be recorded is shown and
+        // logged there (`video::add_to_meeting`).
+        return tokio::task::spawn_blocking(move || crate::video::start(&app, None))
+            .await
+            .map_err(|e| e.to_string())?;
     }
     #[cfg(not(target_os = "macos"))]
     {

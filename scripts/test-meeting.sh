@@ -60,6 +60,12 @@
 #                                                     # scripts/screen-eval/bench.swift); checks the
 #                                                     # finished .mp4: codec, size, frame rate, MB/min.
 #                                                     # The video is deleted with the temp folder.
+#   SCREEN_FAIL=denied|error|hang WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
+#                                                     # the screen fails as on a real Mac (not
+#                                                     # allowed, capture refuses, capture never
+#                                                     # answers): the meeting must still record at
+#                                                     # once, and the log must say "Screen video:
+#                                                     # not recorded" and raise its notice
 #   NOTES_DIR=dir KEEP_MEETINGS=1 scripts/test-meeting.sh ... # notes in dir, kept across runs
 #                                                     # (a temporary folder otherwise)
 #   KEEP_MEETINGS=1 scripts/test-meeting.sh ...       # keep the test app's earlier meetings
@@ -260,7 +266,8 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
   ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
-  ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} -a "$TESTAPP"
+  ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
+  ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} -a "$TESTAPP"
 
 # Sample the app (and its model workers) every 5 s until processing is done.
 SAMPLES="$WORK/samples.txt"
@@ -310,7 +317,19 @@ if [[ -n "${HOOKS:-}" ]]; then
     echo "--- $f"; cat "$f"
   done
 fi
-if [[ -n "${WITH_SCREEN:-}" ]]; then
+if [[ -n "${SCREEN_FAIL:-}" ]]; then
+  # The meeting records anyway, and the failure is logged and shown.
+  RESULT=PASS
+  MS=$(sed -n 's/.*Test mode: first meeting recording \([0-9.]*\) ms after the click.*/\1/p' "$WORK/log.txt" | head -1)
+  if [[ -z "$MS" ]]; then echo "SCREEN_FAIL: no recording"; RESULT=FAIL
+  elif (( $(echo "$MS > 1000" | bc) )); then echo "SCREEN_FAIL: recording only $MS ms after the click"; RESULT=FAIL
+  else echo "SCREEN_FAIL: recording $MS ms after the click"; fi
+  grep -qE "Screen video: not recorded for meeting .*\((not_allowed|start|timeout)\)" "$WORK/log.txt" || { echo "SCREEN_FAIL: no 'Screen video: not recorded' line"; RESULT=FAIL; }
+  grep -q "Test mode: notice ScreenNotRecorded" "$WORK/log.txt" || { echo "SCREEN_FAIL: no notice"; RESULT=FAIL; }
+  grep -q "Test mode: a problem report would go now" "$WORK/log.txt" || { echo "SCREEN_FAIL: no problem report"; RESULT=FAIL; }
+  echo "SCREEN_FAIL=$SCREEN_FAIL: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${WITH_SCREEN:-}" ]]; then
   VIDEO=$(sed -n 's/.*Test mode: screen video ready .*after the stop: \(.*\.mp4\) (.*/\1/p' "$WORK/log.txt" | tail -1)
   if [[ -f "$VIDEO" ]]; then
     ffprobe -v error -count_packets -show_entries stream=codec_type,codec_name,width,height,nb_read_packets,channels,sample_rate:format=duration,size \

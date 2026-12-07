@@ -1097,7 +1097,10 @@
     "cliFailed": "Tvoje CLI Claude nebo Codex neodpovědělo. Sokki místo něj použil model v zařízení.",
     "summaryWaitingTitle": "Shrnutí čeká",
     "summaryWaiting": "Shrnutí schůzky stále čeká na jazykový model. Otevřete schůzku a napište ho hned.",
-    "summaryWaitingMemory": "Shrnutí schůzky čeká na volnou paměť. Otevřete schůzku a zkuste to hned, nebo ho napište přes Claude Code či Codex."
+    "summaryWaitingMemory": "Shrnutí schůzky čeká na volnou paměť. Otevřete schůzku a zkuste to hned, nebo ho napište přes Claude Code či Codex.",
+    "screenNotRecordedTitle": "Obrazovka nebyla nahrána",
+    "screenNotRecordedNotAllowed": "Sokki zatím nesmí nahrávat obrazovku. Schůzka se nahrává bez ní; po jejím konci Sokki nabídne povolení.",
+    "screenNotRecorded": "Schůzka se nahrává bez obrazovky."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

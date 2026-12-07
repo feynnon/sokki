@@ -1097,7 +1097,10 @@
     "cliFailed": "Je Claude- of Codex-CLI gaf geen antwoord. Sokki gebruikte het model op het apparaat.",
     "summaryWaitingTitle": "Samenvatting wacht",
     "summaryWaiting": "De samenvatting van een meeting wacht nog op het taalmodel. Open de meeting om hem nu te schrijven.",
-    "summaryWaitingMemory": "De samenvatting van een meeting wacht op vrij geheugen. Open de meeting om het nu te proberen of hem met Claude Code of Codex te schrijven."
+    "summaryWaitingMemory": "De samenvatting van een meeting wacht op vrij geheugen. Open de meeting om het nu te proberen of hem met Claude Code of Codex te schrijven.",
+    "screenNotRecordedTitle": "Scherm niet opgenomen",
+    "screenNotRecordedNotAllowed": "Sokki mag het scherm nog niet opnemen. De meeting wordt zonder opgenomen; daarna biedt Sokki aan het toe te staan.",
+    "screenNotRecorded": "De meeting wordt zonder scherm opgenomen."
   },
   "notices": {
     "errorOne": "{{n}} fout",

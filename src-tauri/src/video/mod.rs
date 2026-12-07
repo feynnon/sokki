@@ -110,11 +110,14 @@ struct Active {
 #[derive(Default)]
 pub struct VideoManager {
     active: Mutex<Option<Active>>,
+    /// The meeting whose screen capture is starting right now.
+    starting: Mutex<Option<String>>,
 }
 
 impl VideoManager {
     pub fn is_recording(&self) -> bool {
         self.active.lock().map(|a| a.is_some()).unwrap_or(false)
+            || self.starting.lock().map(|s| s.is_some()).unwrap_or(false)
     }
 }
 
@@ -180,12 +183,50 @@ fn read_meta(folder: &Path) -> Option<VideoMeta> {
 
 /// Whether the screen may be recorded. Never asks.
 pub fn screen_allowed() -> bool {
+    if test_failure().as_deref() == Some("denied") {
+        return false;
+    }
     test_file().is_some() || bridge::sources()["screen"] == "allowed"
 }
 
-/// Asks macOS for Screen Recording. True when already allowed.
+/// Test mode only (`SOKKI_TEST_SCREEN_FAIL`): makes the screen fail the way
+/// a real Mac can, to test what the person sees. "denied": Screen Recording
+/// isn't allowed; "error": the capture refuses to start; "hang": the capture
+/// never answers (as ScreenCaptureKit does while macOS waits on its own
+/// prompt).
+fn test_failure() -> Option<String> {
+    if !crate::test_mic::active() {
+        return None;
+    }
+    std::env::var("SOKKI_TEST_SCREEN_FAIL")
+        .ok()
+        .filter(|v| !v.is_empty())
+}
+
+/// Asks macOS for Screen Recording. True when already allowed. macOS shows
+/// its prompt only the first time; after that `CGRequestScreenCaptureAccess`
+/// does nothing, so Sokki opens the Screen Recording pane in System Settings
+/// instead (`screen_asked` marks the first time).
 pub fn request_screen() -> bool {
-    test_file().is_some() || bridge::request_screen()
+    if test_file().is_some() {
+        return true;
+    }
+    let marker = videos_dir().join(".screen_asked");
+    let asked_before = marker.exists();
+    if bridge::request_screen() {
+        return true;
+    }
+    if asked_before {
+        log::info!("Screen video: Screen Recording asked before; opening System Settings");
+        let _ = std::process::Command::new("open")
+            .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+            .spawn();
+    } else {
+        log::info!("Screen video: asked macOS for Screen Recording");
+        let _ = std::fs::create_dir_all(videos_dir());
+        let _ = std::fs::write(&marker, b"");
+    }
+    false
 }
 
 /// A meeting was asked to record the screen without Screen Recording
@@ -194,57 +235,161 @@ pub fn request_screen() -> bool {
 pub static SCREEN_SKIPPED: std::sync::atomic::AtomicBool =
     std::sync::atomic::AtomicBool::new(false);
 
-/// Starts a meeting with its screen. Returns the meeting id. Without Screen
-/// Recording yet the error is "screen_not_allowed" and nothing is asked:
-/// allowing it makes macOS quit and reopen Sokki, which would end the
-/// meeting (Robin, 3.12.2026, canvas "Bildschirm 4"). Callers record the
-/// meeting without the screen; the bar offers to allow it afterwards.
+/// How long the capture may take to start before Sokki gives up on the
+/// screen (the meeting itself already records). ScreenCaptureKit waits
+/// without end while macOS shows one of its own prompts.
+const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
+
+/// Starts a meeting with its screen. Returns the meeting id. The meeting
+/// starts first and at once ("Recording outranks everything"); the screen
+/// joins it in the background ([`add_to_meeting`]). If the screen can't be
+/// recorded, the meeting goes on without it, and the person is told
+/// (`NoticeCode::ScreenNotRecorded`). Without Screen Recording allowed
+/// nothing is asked: allowing it makes macOS quit and reopen Sokki, which
+/// would end the meeting (Robin, 3.12.2026, canvas "Bildschirm 4"); the bar
+/// offers to allow it afterwards.
 pub fn start(app: &AppHandle, source_app: Option<String>) -> Result<String, String> {
-    let manager = app.state::<Arc<VideoManager>>();
+    let meeting_id = crate::meeting::start_meeting(app, source_app)?;
+    crate::usage::count(app, crate::usage::Count::MeetingWithScreen);
+    // Failures are logged and shown by `add_to_meeting` itself.
+    let _ = add_to_meeting(app, &meeting_id);
+    Ok(meeting_id)
+}
+
+/// Why the screen of a meeting isn't recorded. Logged as "Screen video: …"
+/// (which the shared error report carries), shown as a notice, and, with
+/// error reports on, reported right away rather than with the daily report.
+fn screen_failed(app: &AppHandle, meeting_id: &str, kind: &str, detail: &str) {
+    log::warn!("Screen video: not recorded for meeting {meeting_id} ({kind}): {detail}");
+    crate::notices::raise(
+        app,
+        crate::notices::Notice::new(
+            crate::notices::NoticeCode::ScreenNotRecorded,
+            crate::notices::NoticeSource::Screen,
+        )
+        .with_detail(Some(if kind == "not_allowed" {
+            "not_allowed".to_string()
+        } else {
+            detail.to_string()
+        })),
+    );
+    crate::voice_data::report_problem_now(app);
+}
+
+/// Adds the screen to the meeting that is recording now: a "Meeting with
+/// screen" from the start, or added later. Returns at once; the capture
+/// starts on its own thread. The video lines up with the meeting's sound by
+/// clock time, so a screen added later simply starts later.
+pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
+    let manager = app.state::<Arc<VideoManager>>().inner().clone();
     if manager.is_recording() {
-        return Err("A recording is already running.".into());
+        log::info!("Screen video: already recording for meeting {meeting_id}");
+        return Ok(());
     }
-    let test = test_capture();
+    let test = test_capture() && test_failure().as_deref() != Some("denied");
     if !test && !screen_allowed() {
         SCREEN_SKIPPED.store(true, std::sync::atomic::Ordering::Relaxed);
+        screen_failed(
+            app,
+            meeting_id,
+            "not_allowed",
+            "Screen Recording isn't allowed for Sokki in System Settings",
+        );
         return Err("screen_not_allowed".into());
     }
+    {
+        let mut starting = manager.starting.lock().unwrap_or_else(|e| e.into_inner());
+        if starting.is_some() {
+            return Ok(());
+        }
+        *starting = Some(meeting_id.to_string());
+    }
+    let app = app.clone();
+    let meeting_id = meeting_id.to_string();
+    std::thread::spawn(move || {
+        let result = begin(&app, &manager, &meeting_id, test);
+        *manager.starting.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        if let Err((kind, detail)) = result {
+            screen_failed(&app, &meeting_id, kind, &detail);
+        }
+    });
+    Ok(())
+}
 
+/// Starts the capture for `meeting_id` and, if the meeting still records
+/// by then, keeps it as the active video.
+fn begin(
+    app: &AppHandle,
+    manager: &Arc<VideoManager>,
+    meeting_id: &str,
+    test: bool,
+) -> Result<(), (&'static str, String)> {
+    let begun = std::time::Instant::now();
     let now = chrono::Local::now();
     let name = now.format("%Y-%m-%d %H.%M.%S").to_string();
     let folder = videos_dir().join(&name);
-    std::fs::create_dir_all(&folder).map_err(|e| format!("{}: {e}", folder.display()))?;
+    std::fs::create_dir_all(&folder)
+        .map_err(|e| ("folder", format!("{}: {e}", folder.display())))?;
 
     let capture = if test {
-        Capture::Test {
-            started_us: now_us(),
+        match test_failure().as_deref() {
+            Some("error") => {
+                let _ = std::fs::remove_dir_all(&folder);
+                return Err(("start", "The capture could not start (test).".into()));
+            }
+            Some("hang") => {
+                std::thread::sleep(START_TIMEOUT);
+                let _ = std::fs::remove_dir_all(&folder);
+                return Err((
+                    "timeout",
+                    format!(
+                        "the capture didn't start within {} s",
+                        START_TIMEOUT.as_secs()
+                    ),
+                ));
+            }
+            _ => Capture::Test {
+                started_us: now_us(),
+            },
         }
     } else {
+        // ScreenCaptureKit can wait without end (a macOS prompt it waits
+        // on): give it START_TIMEOUT, then let the meeting go on without
+        // the screen. A capture that starts after all is stopped at once.
         let config = serde_json::json!({ "screen": screen_config(&folder) });
-        match bridge::start(&config) {
-            Ok(h) => Capture::Real(h),
-            Err(e) => {
+        let (tx, rx) = std::sync::mpsc::channel();
+        let late_folder = folder.clone();
+        std::thread::spawn(move || {
+            let started = bridge::start(&config);
+            if let Err(std::sync::mpsc::SendError(late)) = tx.send(started) {
+                if let Ok(h) = late {
+                    log::warn!("Screen video: the capture started too late; stopped");
+                    bridge::stop(h);
+                }
+                let _ = std::fs::remove_dir_all(&late_folder);
+            }
+        });
+        match rx.recv_timeout(START_TIMEOUT) {
+            Ok(Ok(h)) => Capture::Real(h),
+            Ok(Err(e)) => {
                 let _ = std::fs::remove_dir_all(&folder);
-                return Err(e);
+                return Err(("start", e));
             }
-        }
-    };
-
-    crate::usage::count(app, crate::usage::Count::MeetingWithScreen);
-    let meeting_id = match crate::meeting::start_meeting(app, source_app) {
-        Ok(id) => id,
-        Err(e) => {
-            if let Capture::Real(h) = capture {
-                bridge::stop(h);
+            Err(_) => {
+                return Err((
+                    "timeout",
+                    format!(
+                        "the capture didn't start within {} s",
+                        START_TIMEOUT.as_secs()
+                    ),
+                ));
             }
-            let _ = std::fs::remove_dir_all(&folder);
-            return Err(e);
         }
     };
 
     let meta = VideoMeta {
         folder: folder.to_string_lossy().into_owned(),
-        meeting_id: meeting_id.clone(),
+        meeting_id: meeting_id.to_string(),
         started_at: now.to_rfc3339(),
         duration_s: 0.0,
         screen: None,
@@ -253,14 +398,52 @@ pub fn start(app: &AppHandle, source_app: Option<String>) -> Result<String, Stri
         status: "recording".into(),
         error: None,
     };
-    write_meta(&meta);
-    log::info!("Screen video {name}: recording with meeting {meeting_id}");
-    *manager.active.lock().unwrap_or_else(|e| e.into_inner()) = Some(Active {
-        capture,
-        meta: meta.clone(),
-    });
+    {
+        // Under the lock: `on_meeting_stopped` takes it after the meeting
+        // stopped, so either it finds this video or this sees the stop.
+        let mut active = manager.active.lock().unwrap_or_else(|e| e.into_inner());
+        let still = app
+            .state::<Arc<crate::meeting::MeetingManager>>()
+            .active_id()
+            .is_some_and(|id| id == meeting_id);
+        if !still {
+            drop(active);
+            if let Capture::Real(h) = capture {
+                bridge::stop(h);
+            }
+            let _ = std::fs::remove_dir_all(&folder);
+            log::info!("Screen video: meeting {meeting_id} stopped before the screen started");
+            return Ok(());
+        }
+        write_meta(&meta);
+        *active = Some(Active {
+            capture,
+            meta: meta.clone(),
+        });
+    }
+    log::info!(
+        "Screen video {name}: recording with meeting {meeting_id} ({} ms to start)",
+        begun.elapsed().as_millis()
+    );
+    crate::notices::clear(app, crate::notices::NoticeSource::Screen);
     emit(app, &meta.folder);
-    Ok(meeting_id)
+    Ok(())
+}
+
+/// Whether the screen of `meeting_id` is being recorded (or starting).
+pub fn recording_for(app: &AppHandle, meeting_id: &str) -> bool {
+    let manager = app.state::<Arc<VideoManager>>();
+    let active = manager
+        .active
+        .lock()
+        .map(|a| a.as_ref().is_some_and(|a| a.meta.meeting_id == meeting_id))
+        .unwrap_or(false);
+    let starting = manager
+        .starting
+        .lock()
+        .map(|s| s.as_deref() == Some(meeting_id))
+        .unwrap_or(false);
+    active || starting
 }
 
 /// Called by `meeting::stop_meeting` once the audio is closed: stops the
@@ -339,6 +522,8 @@ pub fn on_meeting_stopped(app: &AppHandle, meeting_id: &str, duration_s: f64) {
         }
         write_meta(&meta);
         emit(app, &meta.folder);
+        let error = meta.error.clone().unwrap_or_default();
+        screen_failed(app, meeting_id, "no_frames", &error);
         return;
     }
     meta.status = "rendering".into();
@@ -371,6 +556,7 @@ fn spawn_render(app: AppHandle, meta: VideoMeta) {
                 );
                 meta.rendered = Some(name);
                 meta.status = "ready".into();
+                crate::notices::clear(&app, crate::notices::NoticeSource::Screen);
                 meta.error = None;
                 // The .mp4 holds the same video, copied as it was recorded.
                 let folder = Path::new(&meta.folder);
@@ -381,7 +567,8 @@ fn spawn_render(app: AppHandle, meta: VideoMeta) {
             Err(e) => {
                 log::warn!("Screen video {}: render failed: {e}", meta.folder);
                 meta.status = "failed".into();
-                meta.error = Some(e);
+                meta.error = Some(e.clone());
+                screen_failed(&app, &meta.meeting_id, "render", &e);
             }
         }
         write_meta(&meta);

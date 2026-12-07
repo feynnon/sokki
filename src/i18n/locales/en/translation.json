@@ -1097,7 +1097,10 @@
     "cliFailed": "Your Claude or Codex CLI didn't answer. Sokki used the on-device model instead.",
     "summaryWaitingTitle": "Summary Waiting",
     "summaryWaiting": "A meeting's summary is still waiting for the language model. Open the meeting to write it now.",
-    "summaryWaitingMemory": "A meeting's summary is waiting for free memory. Open the meeting to try now, or write it with Claude Code or Codex."
+    "summaryWaitingMemory": "A meeting's summary is waiting for free memory. Open the meeting to try now, or write it with Claude Code or Codex.",
+    "screenNotRecordedTitle": "Screen Not Recorded",
+    "screenNotRecordedNotAllowed": "Sokki isn't allowed to record the screen yet. The meeting records without it; once it ends, Sokki offers to allow it.",
+    "screenNotRecorded": "The meeting records without the screen."
   },
   "notices": {
     "errorOne": "{{n}} error",

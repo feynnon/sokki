@@ -1097,7 +1097,10 @@
     "cliFailed": "Twoje CLI Claude lub Codex nie odpowiedziało. Sokki użył modelu na urządzeniu.",
     "summaryWaitingTitle": "Podsumowanie czeka",
     "summaryWaiting": "Podsumowanie spotkania wciąż czeka na model językowy. Otwórz spotkanie, aby napisać je teraz.",
-    "summaryWaitingMemory": "Podsumowanie spotkania czeka na wolną pamięć. Otwórz spotkanie, aby spróbować teraz lub napisać je przez Claude Code albo Codex."
+    "summaryWaitingMemory": "Podsumowanie spotkania czeka na wolną pamięć. Otwórz spotkanie, aby spróbować teraz lub napisać je przez Claude Code albo Codex.",
+    "screenNotRecordedTitle": "Ekran nie został nagrany",
+    "screenNotRecordedNotAllowed": "Sokki nie może jeszcze nagrywać ekranu. Spotkanie nagrywa się bez niego; po jego końcu Sokki zaproponuje zezwolenie.",
+    "screenNotRecorded": "Spotkanie nagrywa się bez ekranu."
   },
   "notices": {
     "errorOne": "{{n}} błąd",

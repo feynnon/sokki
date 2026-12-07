@@ -1097,7 +1097,10 @@
     "cliFailed": "Claude 또는 Codex CLI가 응답하지 않았습니다. Sokki가 대신 기기 내 모델을 사용했습니다.",
     "summaryWaitingTitle": "요약 대기 중",
     "summaryWaiting": "회의 요약이 아직 언어 모델을 기다리고 있어요. 회의를 열어 지금 작성하세요.",
-    "summaryWaitingMemory": "회의 요약이 여유 메모리를 기다리고 있어요. 회의를 열어 지금 시도하거나 Claude Code 또는 Codex로 작성하세요."
+    "summaryWaitingMemory": "회의 요약이 여유 메모리를 기다리고 있어요. 회의를 열어 지금 시도하거나 Claude Code 또는 Codex로 작성하세요.",
+    "screenNotRecordedTitle": "화면이 녹화되지 않음",
+    "screenNotRecordedNotAllowed": "Sokki는 아직 화면을 녹화할 수 없습니다. 회의는 화면 없이 녹음되며, 끝나면 Sokki가 허용을 제안합니다.",
+    "screenNotRecorded": "회의는 화면 없이 녹음됩니다."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

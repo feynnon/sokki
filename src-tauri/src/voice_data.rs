@@ -781,18 +781,7 @@ fn sync_in_background(app: AppHandle, force: bool) {
         }
         let errors = config.errors.unwrap_or(false);
         if (config.improve || errors) && now - config.last_usage >= USAGE_EVERY_S {
-            let (body, taken) = usage_report(&app, &d, &config);
-            match post(&d, "usage", body) {
-                Ok(()) => {
-                    crate::usage::sent(&app, taken);
-                    crate::optin::report_sent(&app);
-                    update_config(&d, |c| {
-                        c.last_usage = now;
-                        c.shared = true;
-                    })
-                }
-                Err(e) => log::warn!("Your data: daily report not sent: {e:#}"),
-            }
+            send_usage(&app, &d, &config, now);
         }
         let tasks = config.tasks && PAID_TASKS;
         if tasks != config.tasks_reported {
@@ -856,6 +845,63 @@ fn sync_in_background(app: AppHandle, force: bool) {
         }
         if config.uploads_anything() && now >= config.uploads_paused_until {
             donate_pending(&d);
+        }
+    });
+}
+
+/// Sends the daily report now (usage and, with its choice on, problems),
+/// covering the time since the last one.
+fn send_usage(app: &AppHandle, d: &Path, config: &Config, now: i64) -> bool {
+    let (body, taken) = usage_report(app, d, config);
+    match post(d, "usage", body) {
+        Ok(()) => {
+            crate::usage::sent(app, taken);
+            crate::optin::report_sent(app);
+            update_config(d, |c| {
+                c.last_usage = now;
+                c.shared = true;
+            });
+            true
+        }
+        Err(e) => {
+            log::warn!("Your data: daily report not sent: {e:#}");
+            false
+        }
+    }
+}
+
+/// A report sent early for a problem goes at most this often.
+const PROBLEM_EVERY_S: i64 = 3600;
+
+/// A problem a tester should not have to wait a day for (a screen that
+/// wasn't recorded): with "Send error reports" on, the report goes now
+/// instead of with the next daily one, at most once an hour. The report is
+/// the same as the daily one, and the next daily report counts from here.
+pub fn report_problem_now(app: &AppHandle) {
+    if crate::test_mic::active() {
+        log::info!("Test mode: a problem report would go now (not sent)");
+        return;
+    }
+    if counter_url().is_none() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        // The problem's own log line is written by now.
+        std::thread::sleep(std::time::Duration::from_secs(2));
+        static SENDING: Mutex<()> = Mutex::new(());
+        let _one = SENDING.lock().unwrap_or_else(|e| e.into_inner());
+        let Ok(d) = dir(&app) else { return };
+        let config = read_config(&d);
+        let now = chrono::Utc::now().timestamp();
+        if config.install_id.is_empty()
+            || !config.errors.unwrap_or(false)
+            || now - config.last_usage < PROBLEM_EVERY_S
+        {
+            return;
+        }
+        if send_usage(&app, &d, &config, now) {
+            log::info!("Your data: report sent now, for a problem");
         }
     });
 }
@@ -1341,28 +1387,92 @@ fn disk_gb() -> Option<serde_json::Value> {
 
 /// Warnings and errors from the app's log since `since` (unix seconds), at
 /// most 30, cut short. Quoted words and the home folder are blanked, so no
-/// names, file names or transcript words go out with them.
+/// names, file names or transcript words go out with them. Reads the rotated
+/// log files too: on a busy day the log rotates every hour or two, and a
+/// problem from the morning was missing from the evening's report.
 fn problems(app: &AppHandle, since: i64) -> Vec<String> {
     let Ok(log_dir) = crate::portable::app_log_dir(app) else {
         return vec![];
     };
-    let Ok(text) = std::fs::read_to_string(log_dir.join("sokki.log")) else {
-        return vec![];
-    };
+    let since_time = std::time::UNIX_EPOCH + std::time::Duration::from_secs(since.max(0) as u64);
+    // Rotated files are named by their start (sokki_<date>_<time>.log), so
+    // their names sort by time; sokki.log is the newest.
+    let mut rotated: Vec<PathBuf> = std::fs::read_dir(&log_dir)
+        .map(|entries| {
+            entries
+                .filter_map(Result::ok)
+                .map(|e| e.path())
+                .filter(|p| {
+                    p.file_name()
+                        .and_then(|n| n.to_str())
+                        .is_some_and(|n| n.starts_with("sokki_") && n.ends_with(".log"))
+                })
+                .filter(|p| {
+                    std::fs::metadata(p)
+                        .and_then(|m| m.modified())
+                        .is_ok_and(|t| t >= since_time)
+                })
+                .collect()
+        })
+        .unwrap_or_default();
+    rotated.sort();
+    rotated.push(log_dir.join("sokki.log"));
+    let text: String = rotated
+        .iter()
+        .filter_map(|p| std::fs::read_to_string(p).ok())
+        .collect::<Vec<_>>()
+        .join("\n");
     let since = chrono::DateTime::from_timestamp(since, 0)
         // The log's times are UTC.
         .map(|t| t.format("[%Y-%m-%d][%H:%M:%S]").to_string())
         .unwrap_or_default();
-    let home = std::env::var("HOME").unwrap_or_default();
-    let mut out: Vec<String> = text
+    problems_in(&text, &since, &std::env::var("HOME").unwrap_or_default())
+}
+
+/// The problem lines of `text` from `since` on: the same line repeated
+/// (numbers aside) is sent once, with how often it came, so one noisy
+/// warning can't push every other problem out of the 30.
+fn problems_in(text: &str, since: &str, home: &str) -> Vec<String> {
+    let shape = |l: &str| -> String { l.chars().filter(|c| !c.is_ascii_digit()).collect() };
+    let mut order: Vec<String> = Vec::new();
+    let mut seen: std::collections::HashMap<String, (String, usize)> =
+        std::collections::HashMap::new();
+    for l in text
         .lines()
         .filter(|l| l.contains("][WARN] ") || l.contains("][ERROR] "))
-        .filter(|l| l.get(..22).is_some_and(|stamp| stamp >= since.as_str()))
-        .map(|l| scrub(l.get(22..).unwrap_or(l), &home))
-        .collect();
-    let skip = out.len().saturating_sub(30);
-    out.drain(..skip);
-    out
+        .filter(|l| l.get(..22).is_some_and(|stamp| stamp >= since))
+    {
+        let line = scrub(l.get(22..).unwrap_or(l), home);
+        let key = shape(&line);
+        match seen.get_mut(&key) {
+            Some((last, n)) => {
+                *last = line;
+                *n += 1;
+                // The newest comes last.
+                order.retain(|k| k != &key);
+                order.push(key);
+            }
+            None => {
+                seen.insert(key.clone(), (line, 1));
+                order.push(key);
+            }
+        }
+    }
+    let skip = order.len().saturating_sub(30);
+    order
+        .into_iter()
+        .skip(skip)
+        .filter_map(|k| seen.remove(&k))
+        .map(|(line, n)| {
+            if n > 1 {
+                let mut short: String = line.chars().take(228).collect();
+                short.push_str(&format!(" (×{n})"));
+                short
+            } else {
+                line
+            }
+        })
+        .collect()
 }
 
 fn scrub(line: &str, home: &str) -> String {
@@ -1940,6 +2050,29 @@ mod tests {
 
     /// "Share all my recordings" stays on through anything but the user's
     /// own switch (2026-12-03: a colleague's switch went off after updates).
+    /// A warning repeated a hundred times goes once, with its count, and
+    /// the screen line before it isn't pushed out of the 30 (7.12.2026: a
+    /// tester's report held 30 copies of one microphone warning).
+    #[test]
+    fn repeated_problems_go_once_with_their_count() {
+        let mut log = String::from("[2026-12-07][08:00:00][a][WARN] too early\n");
+        log.push_str(
+            "[2026-12-07][09:00:00][sokki_app_lib::video][WARN] Screen video: not recorded for meeting m-1 (not_allowed): no\n",
+        );
+        for i in 0..100 {
+            log.push_str(&format!(
+                "[2026-12-07][10:{:02}:00][rec][WARN] recorder failed after {i}.0 s\n",
+                i % 60
+            ));
+        }
+        log.push_str("[2026-12-07][11:00:00][x][INFO] not a problem\n");
+        let out = problems_in(&log, "[2026-12-07][08:30:00]", "/Users/someone");
+        assert_eq!(out.len(), 2, "{out:?}");
+        assert!(out[0].contains("Screen video: not recorded"));
+        assert!(out[1].ends_with("(×100)"), "{}", out[1]);
+        assert!(out[1].contains("after 99.0 s"), "the newest copy is kept");
+    }
+
     #[test]
     fn a_choice_stays_until_the_user_changes_it() {
         let d = tempfile::tempdir().unwrap();

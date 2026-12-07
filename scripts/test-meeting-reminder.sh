@@ -12,6 +12,12 @@
 #   join_screen   the same with the screen (the SOKKI_TEST_SCREEN file)
 #   record        records (the in-person row: no link)
 #   record_screen the same with the screen
+#   join_screen_denied  join_screen without Screen Recording allowed
+#             (SOKKI_TEST_SCREEN_FAIL=denied): the meeting records at once,
+#             and "Screen video: not recorded" and its notice are logged
+#   record_screen_hang  record_screen with a capture that never answers
+#             (as ScreenCaptureKit while macOS shows a prompt): the meeting
+#             still records at once, the screen gives up after 15 s
 #   close     closes the row; nothing records
 #   settings  the gear: every row goes, Settings would open
 #   google    no Mac calendar; the events come as Google Calendar's
@@ -42,7 +48,7 @@ LOG="$HOME/Library/Logs/$ID/sokki.log"
 REAL_ID="$(defaults read /Applications/Sokki.app/Contents/Info.plist CFBundleIdentifier 2>/dev/null || echo org.sokki.app)"
 SOKKI_SETTINGS="${SOKKI_SETTINGS:-$HOME/Library/Application Support/$REAL_ID/settings_store.json}"
 ACTIONS=("$@")
-[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen record record_screen close settings calendar_error google shared hover)
+[[ ${#ACTIONS[@]} -gt 0 ]] || ACTIONS=(join join_screen join_screen_denied record record_screen record_screen_hang close settings calendar_error google shared hover)
 
 quit_test_app() {
   pkill -TERM -f "^$TESTAPP/Contents/MacOS/" 2>/dev/null || return 0
@@ -128,6 +134,11 @@ for action in "${ACTIONS[@]}"; do
   first=calls; [[ "$action" == record* ]] && first=in_person
   click="$action"
   [[ "$action" == shared ]] && { first=shared; click=join; }
+  fail_env=()
+  case "$action" in
+    join_screen_denied) click=join_screen; fail_env=(--env SOKKI_TEST_SCREEN_FAIL=denied) ;;
+    record_screen_hang) click=record_screen; fail_env=(--env SOKKI_TEST_SCREEN_FAIL=hang) ;;
+  esac
   calendar_env=(--env SOKKI_TEST_CALENDAR="$WORK/events.json")
   pointer_env=()
   if [[ "$action" == hover ]]; then
@@ -156,7 +167,7 @@ for action in "${ACTIONS[@]}"; do
     --env SOKKI_TEST_REMINDER="$click" --env SOKKI_TEST_MEETING=1 \
     --env SOKKI_TEST_SYSTEM="$WORK/mic.wav" --env SOKKI_TEST_NO_LIVE=1 \
     --env SOKKI_TEST_SCREEN="$WORK/screen.mp4" --env SOKKI_VIDEOS_DIR="$WORK/videos" \
-    --env SOKKI_TEST_AUTO=1 ${pointer_env[@]+"${pointer_env[@]}"} -a "$TESTAPP"
+    --env SOKKI_TEST_AUTO=1 ${pointer_env[@]+"${pointer_env[@]}"} ${fail_env[@]+"${fail_env[@]}"} -a "$TESTAPP"
   if [[ "$action" == calendar_error ]]; then
     END=$(( $(date +%s) + 60 ))
     until grep -q "Meeting reminder: idle, the calendar can't be read" "$WORK/log.txt" || (( $(date +%s) > END )); do sleep 1; done
@@ -165,11 +176,14 @@ for action in "${ACTIONS[@]}"; do
   END=$(( $(date +%s) + 60 ))
   while (( $(date +%s) < END )); do
     sleep 1
-    grep -q "Test mode: reminder done" "$WORK/log.txt" && break
+    grep -q "Test mode: reminder done" "$WORK/log.txt" || continue
+    # A hanging capture gives up 15 s after the click.
+    [[ "$action" != record_screen_hang ]] || grep -q "Screen video: not recorded" "$WORK/log.txt" || continue
+    break
   done
   { kill $TAILPID; wait $TAILPID; } 2>/dev/null || true
   echo "== $action"
-  grep -E "Meeting reminder|reminder mouse|Calendar( unreadable| readable|: [0-9])|Google Calendar|Test mode: (reminder|recording after|would open)|Screen video" "$WORK/log.txt" || true
+  grep -E "Meeting reminder|reminder mouse|Calendar( unreadable| readable|: [0-9])|Google Calendar|Test mode: (reminder|recording after|would open|notice|a problem)|Screen video" "$WORK/log.txt" || true
   ok=1
   grep -q "Meeting reminder: watcher started" "$WORK/log.txt" || ok=0
   grep -q "Meeting reminder shown: " "$WORK/log.txt" || ok=0
@@ -185,7 +199,17 @@ for action in "${ACTIONS[@]}"; do
       grep -q "Meeting reminder: join_screen (Zoom) → recording" "$WORK/log.txt" || ok=0
       grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || ok=0
       grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0
-      grep -q "screen not recorded" "$WORK/log.txt" && ok=0 ;;
+      grep -q "Screen video: not recorded" "$WORK/log.txt" && ok=0 ;;
+    join_screen_denied)
+      grep -q "Meeting reminder: join_screen (Zoom) → recording" "$WORK/log.txt" || ok=0
+      grep -q "Screen video: not recorded for meeting .* (not_allowed)" "$WORK/log.txt" || ok=0
+      grep -q "Test mode: notice ScreenNotRecorded" "$WORK/log.txt" || ok=0
+      grep -q "Test mode: a problem report would go now" "$WORK/log.txt" || ok=0
+      grep -q "would open the call link (zoom.us)" "$WORK/log.txt" || ok=0 ;;
+    record_screen_hang)
+      grep -qE "Meeting reminder: record_screen \(in person\) → recording .* in [0-9]{1,3} ms" "$WORK/log.txt" || ok=0
+      grep -q "Screen video: not recorded for meeting .* (timeout)" "$WORK/log.txt" || ok=0
+      grep -q "Test mode: notice ScreenNotRecorded" "$WORK/log.txt" || ok=0 ;;
     record)
       grep -q "Meeting reminder shown: 1 row(s): in person" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder: record (in person) → recording" "$WORK/log.txt" || ok=0

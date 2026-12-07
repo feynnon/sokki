@@ -1097,7 +1097,10 @@
     "cliFailed": "لم تُجب واجهة Claude أو Codex. استخدم Sokki النموذج على الجهاز بدلًا منها.",
     "summaryWaitingTitle": "الملخص في الانتظار",
     "summaryWaiting": "ملخص اجتماع ما زال ينتظر النموذج اللغوي. افتح الاجتماع لكتابته الآن.",
-    "summaryWaitingMemory": "ملخص اجتماع ينتظر ذاكرة متاحة. افتح الاجتماع لتجربة الآن أو كتابته باستخدام Claude Code أو Codex."
+    "summaryWaitingMemory": "ملخص اجتماع ينتظر ذاكرة متاحة. افتح الاجتماع لتجربة الآن أو كتابته باستخدام Claude Code أو Codex.",
+    "screenNotRecordedTitle": "لم تُسجَّل الشاشة",
+    "screenNotRecordedNotAllowed": "لا يُسمح لـ Sokki بتسجيل الشاشة بعد. يُسجَّل الاجتماع بدونها؛ وعند انتهائه يعرض Sokki السماح بذلك.",
+    "screenNotRecorded": "يُسجَّل الاجتماع بدون الشاشة."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",

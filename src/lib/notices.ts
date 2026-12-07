@@ -11,6 +11,8 @@ interface NoticeDisplay {
     t: TFunction,
     notice?: Pick<Notice, "resets_at" | "detail">,
   ) => string;
+  // Details that are keys for the explanation, not text for the person.
+  keyDetails?: readonly string[];
 }
 
 // See "Error notices" in AGENTS.md for how to add a code.
@@ -102,6 +104,15 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
       notice?.detail === "memory"
         ? t("errors.summaryWaitingMemory")
         : t("errors.summaryWaiting"),
+    keyDetails: ["memory", "model"],
+  },
+  ScreenNotRecorded: {
+    title: "errors.screenNotRecordedTitle",
+    explanation: (t, notice) =>
+      notice?.detail === "not_allowed"
+        ? t("errors.screenNotRecordedNotAllowed")
+        : t("errors.screenNotRecorded"),
+    keyDetails: ["not_allowed"],
   },
 };
 

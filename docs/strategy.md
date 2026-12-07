@@ -153,6 +153,10 @@ allowed when it shows real money.
   for each say plainly, with a source, what hurts. On summaries: open
   models keep getting better and local summaries will catch up; today a
   Claude or ChatGPT plan is simply the nicer, more practical way.
+- 7 Dec 2026, Robin: nothing that is already built waits for the end of
+  the feature pause ("Wenns schon gebaut ist: Rein damit!"). The pause only
+  decides what gets started; Coach, Skills and the team pilot ship once they
+  pass the usual checks.
 - 3 Dec 2026, Robin: the "Help improve" ask ships before the launch as
   design A4: "Teile Metadaten über deine Nutzung und Fehler, unter einer
   zufälligen ID. Nie deine Aufnahmen.", "Nein" and "Ja, teilen" equally

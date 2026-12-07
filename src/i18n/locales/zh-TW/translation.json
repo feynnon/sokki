@@ -1097,7 +1097,10 @@
     "cliFailed": "你的 Claude 或 Codex CLI 沒有回應。Sokki 改用了裝置上的模型。",
     "summaryWaitingTitle": "摘要等待中",
     "summaryWaiting": "某個會議的摘要仍在等待語言模型。開啟會議即可立即產生。",
-    "summaryWaitingMemory": "某個會議的摘要正在等待可用記憶體。開啟會議可立即重試，或用 Claude Code 或 Codex 產生。"
+    "summaryWaitingMemory": "某個會議的摘要正在等待可用記憶體。開啟會議可立即重試，或用 Claude Code 或 Codex 產生。",
+    "screenNotRecordedTitle": "未錄製螢幕",
+    "screenNotRecordedNotAllowed": "Sokki 尚未獲准錄製螢幕。會議將不含螢幕錄製；結束後 Sokki 會提示你允許。",
+    "screenNotRecorded": "會議將不含螢幕錄製。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",

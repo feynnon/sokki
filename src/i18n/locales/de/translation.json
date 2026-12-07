@@ -1097,7 +1097,10 @@
     "cliFailed": "Deine Claude- oder Codex-CLI hat nicht geantwortet. Sokki hat stattdessen das Modell auf dem Mac genutzt.",
     "summaryWaitingTitle": "Zusammenfassung wartet",
     "summaryWaiting": "Die Zusammenfassung eines Meetings wartet noch auf das Sprachmodell. Öffne das Meeting, um sie jetzt zu schreiben.",
-    "summaryWaitingMemory": "Die Zusammenfassung eines Meetings wartet auf freien Speicher. Öffne das Meeting, um es jetzt zu versuchen oder sie mit Claude Code oder Codex zu schreiben."
+    "summaryWaitingMemory": "Die Zusammenfassung eines Meetings wartet auf freien Speicher. Öffne das Meeting, um es jetzt zu versuchen oder sie mit Claude Code oder Codex zu schreiben.",
+    "screenNotRecordedTitle": "Bildschirm nicht aufgenommen",
+    "screenNotRecordedNotAllowed": "Sokki darf den Bildschirm noch nicht aufnehmen. Das Meeting läuft ohne ihn; danach bietet Sokki an, es zu erlauben.",
+    "screenNotRecorded": "Das Meeting läuft ohne den Bildschirm."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

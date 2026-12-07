@@ -1097,7 +1097,10 @@
     "cliFailed": "Din Claude- eller Codex-CLI svarade inte. Sokki använde modellen på enheten i stället.",
     "summaryWaitingTitle": "Sammanfattning väntar",
     "summaryWaiting": "Ett mötes sammanfattning väntar fortfarande på språkmodellen. Öppna mötet för att skriva den nu.",
-    "summaryWaitingMemory": "Ett mötes sammanfattning väntar på ledigt minne. Öppna mötet för att försöka nu eller skriva den med Claude Code eller Codex."
+    "summaryWaitingMemory": "Ett mötes sammanfattning väntar på ledigt minne. Öppna mötet för att försöka nu eller skriva den med Claude Code eller Codex.",
+    "screenNotRecordedTitle": "Skärmen spelades inte in",
+    "screenNotRecordedNotAllowed": "Sokki får inte spela in skärmen än. Mötet spelas in utan den; efteråt erbjuder Sokki att tillåta det.",
+    "screenNotRecorded": "Mötet spelas in utan skärmen."
   },
   "notices": {
     "errorOne": "{{n}} fel",

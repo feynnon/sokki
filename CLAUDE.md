@@ -28,7 +28,9 @@ Robin (2026-12-04): a correction that repeats becomes a check, not another
 line here (docs/research/engineering-rules-2026-12.md). What stops you:
 
 - `.githooks/` (every commit and merge): noreply author, no private names
-  in added lines (`scripts/name-scan.sh`). Don't bypass with `--no-verify`.
+  in added lines (`scripts/name-scan.sh`); `pre-push` refuses pushing
+  meetings' history to the public repo (a side session did on 7.12.).
+  Side sessions never push. Don't bypass with `--no-verify`.
 - `scripts/merge-gate.sh`: run it before you hand a branch over; the
   release manager runs it before every merge. website/ changes need
   `Website-OK:` with Robin's words.

@@ -1097,7 +1097,10 @@
     "cliFailed": "ה-CLI של Claude או Codex לא ענה. Sokki השתמש במודל שבמכשיר במקומו.",
     "summaryWaitingTitle": "הסיכום ממתין",
     "summaryWaiting": "סיכום של פגישה עדיין ממתין למודל השפה. פתחו את הפגישה כדי לכתוב אותו עכשיו.",
-    "summaryWaitingMemory": "סיכום של פגישה ממתין לזיכרון פנוי. פתחו את הפגישה כדי לנסות עכשיו או לכתוב אותו עם Claude Code או Codex."
+    "summaryWaitingMemory": "סיכום של פגישה ממתין לזיכרון פנוי. פתחו את הפגישה כדי לנסות עכשיו או לכתוב אותו עם Claude Code או Codex.",
+    "screenNotRecordedTitle": "המסך לא הוקלט",
+    "screenNotRecordedNotAllowed": "ל-Sokki עדיין אין הרשאה להקליט את המסך. הפגישה מוקלטת בלעדיו; בסיומה Sokki יציע לאשר זאת.",
+    "screenNotRecorded": "הפגישה מוקלטת בלי המסך."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

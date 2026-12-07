@@ -370,10 +370,9 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
             let source =
                 service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
             let started = if screen {
-                crate::video::start(app, source.clone()).or_else(|e| {
-                    log::warn!("Meeting reminder: screen not recorded ({e}); recording the meeting without it");
-                    super::start_meeting(app, source)
-                })
+                // The meeting records even if the screen can't
+                // (`video::add_to_meeting` says why).
+                crate::video::start(app, source)
             } else {
                 super::start_meeting(app, source)
             };

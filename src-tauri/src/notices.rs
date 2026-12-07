@@ -37,6 +37,9 @@ pub enum NoticeSource {
     Meeting,
     /// The person's own hooks (HOOKS.md).
     Hooks,
+    /// A meeting's screen video ("Meeting with screen", `video/`). Its own
+    /// slot, so the meeting's start and stop don't clear it.
+    Screen,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -67,6 +70,9 @@ pub enum NoticeCode {
     /// A meeting's summary has waited 10 min for the language model or for
     /// free memory (`meeting::process`; detail "memory" or "model").
     SummaryWaiting,
+    /// A "Meeting with screen" recorded without the screen (`video::
+    /// screen_failed`; detail "not_allowed" or the raw error).
+    ScreenNotRecorded,
 }
 
 impl NoticeCode {
@@ -94,7 +100,9 @@ impl NoticeCode {
             | Self::CliLimitReached
             | Self::CliFailed
             // The note is there; its summary isn't yet.
-            | Self::SummaryWaiting => NoticeLevel::Warning,
+            | Self::SummaryWaiting
+            // The meeting is there; its screen video isn't.
+            | Self::ScreenNotRecorded => NoticeLevel::Warning,
         }
     }
 
@@ -121,6 +129,7 @@ impl NoticeCode {
             Self::CliLimitReached => &strings.cli_limit_reached_title,
             Self::CliFailed => &strings.cli_failed_title,
             Self::SummaryWaiting => &strings.summary_waiting_title,
+            Self::ScreenNotRecorded => &strings.screen_not_recorded_title,
         }
     }
 }
@@ -212,6 +221,14 @@ fn publish(app: &AppHandle, active: &[Notice], raised: Option<Notice>) {
 /// Replaces the source's previous notice. A dictation notice also replaces the
 /// overlay.
 pub fn raise(app: &AppHandle, notice: Notice) {
+    if crate::test_mic::active() {
+        log::info!(
+            "Test mode: notice {:?} ({:?}) raised, detail {:?}",
+            notice.code,
+            notice.source,
+            notice.detail
+        );
+    }
     if notice.source == NoticeSource::Dictation {
         overlay::show_overlay_notice(app, &notice);
     }

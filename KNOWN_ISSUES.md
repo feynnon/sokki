@@ -210,6 +210,21 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   appears over Sokki's window or only in System Settings.
 - The "Allow now" offer lives in memory: a Sokki quit right after the
   meeting forgets it, and the next "Meeting with screen" offers it again.
+- 7.12.2026: the app's own Mac had no Screen Recording grant for
+  `org.sokki.app` (only the old `dev.handymeetings.app` had one), so every
+  "Meeting with screen" recorded without the screen, and the only sign was
+  the "Allow now" offer in the idle bar after the meeting. Since the fix
+  (`docs/research/screen-recording-start-2026-12.md`) a screen that isn't
+  recorded is logged ("Screen video: not recorded …"), shown as the notice
+  "Screen Not Recorded", and, with error reports on, reported at once.
+  The grant itself still has to be given once, after a meeting.
+- Before that fix the screen capture started before the meeting and waited
+  without end while macOS showed one of its own prompts, so a "Meeting with
+  screen" could fail to start at all. Now the meeting starts first and the
+  capture gets 15 s; not yet seen on a Mac where it actually hangs.
+- "Allow now" a second time: macOS shows its prompt only once per app, so
+  Sokki opens System Settings › Screen Recording instead. Untested on a real
+  Mac (no session may answer the prompt).
 - Setup asks for System sound by opening the tap for a moment; macOS has
   no way to read the answer, so the row says "Asked", not "Allowed".
 - Setup without Meetings turns off "Notice meetings"; picking Meetings

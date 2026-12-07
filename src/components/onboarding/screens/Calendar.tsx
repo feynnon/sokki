@@ -6,7 +6,7 @@ import { commands } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { Spinner } from "../../ui/Spinner";
 import { DoneMark } from "../../shared/DoneMark";
-import { SokkiMark } from "../../icons/SokkiLogo";
+import { SokkiAppIcon } from "../../icons/SokkiLogo";
 import { useGoogleCalendar } from "../../settings/meetings/CalendarSources";
 import { DesktopBar } from "../DesktopBar";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
@@ -113,7 +113,7 @@ export const Calendar: React.FC<CalendarProps> = ({
         >
           <DesktopBar os="macos" size="demo" state="idle" />
           <div className="absolute end-[10px] top-[32px] flex h-[50px] w-[292px] items-center gap-[9px] rounded-[12px] border border-white/15 bg-[rgba(58,59,64,0.96)] ps-[11px] pe-[9px] text-start text-[#f5f5f7] shadow-[0_10px_26px_rgba(0,0,0,0.32)]">
-            <SokkiMark size={16} />
+            <SokkiAppIcon size={24} />
             <span className="flex min-w-0 flex-1 flex-col leading-[1.25]">
               <b className="text-[13px] font-[650] tabular-nums">
                 {`${clock(at(10, 0))} – ${clock(at(10, 30))}`}

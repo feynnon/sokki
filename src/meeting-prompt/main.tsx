@@ -5,7 +5,7 @@ import { Mic, Monitor, Settings, Video } from "lucide-react";
 import "@/i18n";
 import { listen } from "@tauri-apps/api/event";
 import { commands } from "@/bindings";
-import { SokkiMark } from "@/components/icons/SokkiLogo";
+import { SokkiAppIcon } from "@/components/icons/SokkiLogo";
 import { HoverTimer } from "@/lib/hoverTimer";
 import { keycapLabels } from "@/lib/utils/keyboard";
 import "./prompt.css";
@@ -192,7 +192,7 @@ const AutoCard: React.FC = () => {
           onClick={() => answer("close")}
         />
         <span className="auto-icon" aria-hidden>
-          <SokkiMark size={18} />
+          <SokkiAppIcon size={28} />
         </span>
         <span className="reminder-text">
           <By />
@@ -316,7 +316,7 @@ const Reminder: React.FC = () => {
                 onClick={() => click(r.key, "close")}
               />
               <span className="auto-icon" aria-hidden>
-                <SokkiMark size={18} />
+                <SokkiAppIcon size={28} />
               </span>
               <span className="reminder-text">
                 <By />
@@ -407,7 +407,7 @@ const EndedCard: React.FC = () => {
         {...hoverProps}
       >
         <span className="auto-icon" aria-hidden>
-          <SokkiMark size={18} />
+          <SokkiAppIcon size={28} />
         </span>
         <span className="reminder-text">
           <By />
@@ -474,7 +474,7 @@ const CallRow: React.FC = () => {
           onClick={() => answer("not_now")}
         />
         <span className="auto-icon" aria-hidden>
-          <SokkiMark size={18} />
+          <SokkiAppIcon size={28} />
         </span>
         <span className="reminder-text">
           <By />

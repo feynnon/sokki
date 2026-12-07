@@ -13,6 +13,7 @@ in `docs/research/`).
 | `shortcuts.md` | Showing keyboard shortcuts: the `Kbd` chip, where it goes, Mac and Linux spelling, the floating-pill exception, and where the shipped UI stands | Decided 29.11.2026 (Robin: version A) |
 | `disappearing.md` | Everything that goes away by itself stands still while the pointer is on it, and goes on (at least 1 s) when it leaves; the one clock for it | Decided 30.11.2026 (Robin: "Hovering on disappearing boxes should always freeze the timer") |
 | `contrast.md` | Text has at least 4.5:1 contrast to its background, checked automatically: the tokens, the pairs, the two checks | Decided 01.12.2026 (Robin: the word pill's blue button "unreadable very often, too little contrast") |
+| `logo.md` | One logo everywhere: the main logo (light bars, blue middle bar, on dark) or the app icon; never recoloured. Checked by `scripts/check-logo.sh` (merge gate) and `tests/logo.spec.ts` | Decided 07.12.2026 (Robin: "use our logo always") |
 | `meeting-events.md` | How Sokki announces meeting events: which event gets which surface, position, window type, the one row form, the meeting key, timing, wording | Decided 30.11.2026 (Robin: D1 A, D2 B, D3 D, D4 A, D5 D) |
 
 Related rules elsewhere:

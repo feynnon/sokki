@@ -64,8 +64,7 @@ macOS banner, which people can silence per app (Apple HIG Notifications:
 Every question top right is one **row** (D1): the calendar reminder (1N),
 the call, the call's end and the Auto-Start card share one form.
 
-1. **The Sokki mark** on the left (`SokkiMark`, 18 px, in its dark 28 px
-   tile), never an invented icon (Robin 27.11.: the real logo only).
+1. **The Sokki app icon** on the left (`SokkiAppIcon`, 28 px; `logo.md`), never an invented icon (Robin 27.11.: the real logo only).
 2. **"Sokki", small, over the first line** (D2): 10.5 px, semibold,
    `#A5A6A9`, as macOS shows an app's name. Then at most two short lines:
    what happened, in the person's words ("Call in Zoom"; "10:00 – 10:30"

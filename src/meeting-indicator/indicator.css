@@ -212,8 +212,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: #8ab4ff;
-  --color-logo-primary: #ffffff;
+  color: #ecedef;
 }
 .note {
   font:

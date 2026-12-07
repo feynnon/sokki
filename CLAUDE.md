@@ -32,6 +32,8 @@ line here (docs/research/engineering-rules-2026-12.md). What stops you:
 - `scripts/merge-gate.sh`: run it before you hand a branch over; the
   release manager runs it before every merge. website/ changes need
   `Website-OK:` with Robin's words.
+- `scripts/check-logo.sh` (in the merge gate) and `tests/logo.spec.ts`:
+  one logo everywhere, never recoloured (`docs/design/logo.md`).
 - `scripts/check-website-facts.ts`: a changed default needs the matching
   sentence on sokki.org.
 - `~/.claude/hooks/handover-check.py`: a turn that ends asking "archivieren?"

@@ -42,10 +42,6 @@
   flex: none;
   width: 28px;
   height: 28px;
-  border-radius: 7px;
-  background: #0e1420;
-  color: #8ab4ff;
-  --color-logo-primary: #ffffff;
 }
 .auto-title {
   flex: 1;

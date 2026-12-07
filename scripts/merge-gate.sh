@@ -54,6 +54,9 @@ fi
 CUR="website facts"; step "$CUR"
 if out=$(bun scripts/check-website-facts.ts 2>&1); then ok "$(echo "$out" | tail -1)"; else bad "$out"; fi
 
+CUR="one logo"; step "$CUR"
+if out=$(bash scripts/check-logo.sh 2>&1); then ok "main logo only (docs/design/logo.md)"; else bad "$out"; fi
+
 echo
 if [[ ${#fails[@]} -eq 0 ]]; then echo "merge-gate: all clear for $(git rev-parse --abbrev-ref HEAD) into $BASE"; exit 0; fi
 echo "merge-gate: ${#fails[@]} failed: ${fails[*]}"; exit 1

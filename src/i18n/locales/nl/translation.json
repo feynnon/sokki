@@ -1756,14 +1756,6 @@
         "text": "Het geluid van je dictaten gaat met hun tekst naar Sokki, ook elk nieuw dictaat daarna, gecomprimeerd en onder een willekeurige ID. Nooit geluid uit meetings. Sokki gebruikt het alleen om te controleren wat de spraakherkenning verkeerd hoort en wat het opschonen fout doet, en om nieuwe spraakmodellen ermee te meten. Sokki geeft het niet door en verkoopt het niet.",
         "footer": "Dictaten bevatten je stem en kunnen namen en getallen bevatten. Je kunt altijd stoppen; „Gedeelde gegevens verwijderen” onder Je gegevens verwijdert alles."
       },
-      "buyer": {
-        "title": "Iemand wil {{language}}-gegevens",
-        "text_one": "{{count}} uur van je opnamen past. Je krijgt een deel van de winst.",
-        "text_other": "{{count}} uur van je opnamen past. Je krijgt een deel van de winst.",
-        "interested": "Ik heb interesse",
-        "no": "Geen interesse",
-        "thanks": "Bedankt. Voordat er iets wordt verkocht, zie je precies wat en voor hoeveel, en beslis je dan."
-      },
       "ok": "OK",
       "onThisMac": "Op deze Mac: {{duration}} van je opnamen · {{size}}",
       "empty": "Nog niets op deze Mac. Je volgende dictaten en gesprekken verschijnen hier.",
@@ -1853,31 +1845,6 @@
       "copy": "Kopiëren",
       "show": "Toon in Finder"
     },
-    "home": {
-      "onThisMac": "Alles op deze Mac, {{size}}.",
-      "hoursTile": "uur getranscribeerd",
-      "words": "woorden gedicteerd",
-      "meetings": "meetings",
-      "latest": "Recent",
-      "sharing": "Delen",
-      "change": "Wijzigen",
-      "shareImprove": "Je deelt fouten en gebruik onder een willekeurige ID. Geen opnames.",
-      "shareNothing": "Je deelt niets.",
-      "shareAll": "Je deelt al je opnames.",
-      "emptyTitle": "Nog niets getranscribeerd.",
-      "emptyLine": "Alles wat je opneemt, blijft op deze Mac.",
-      "twoWays": "Twee manieren",
-      "dictateTitle": "Dicteer in elke app",
-      "dictateLine": "De tekst komt waar je typt.",
-      "meetingTitle": "Neem een meeting op",
-      "meetingLine": "Sokki schrijft het op en vat het samen.",
-      "cancel": "Annuleren",
-      "space": "Spatie",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Je deelt de teksten van je opnamen. Nooit audio.",
-      "shareDictationAudio": "Je deelt de teksten van je opnamen en het geluid van je dictaten. Nooit geluid uit meetings."
-    },
     "message": {
       "later": "Later",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Sprekers",
+    "people": "Personen",
     "intro": "Sokki herkent stemmen in al je meetings. Een naam geldt in elk transcript en elke samenvatting.",
     "unnamed": "Nog geen naam",
     "named": "Met naam",
@@ -2011,8 +1979,8 @@
       "askLabel": "Voor het hele domein?",
       "askTag": "‘{{tag}}’ voor iedereen bij @{{domain}}?",
       "askInternal": "@{{domain}} aan je domeinen toevoegen?",
-      "askOthers": "{{names}} en iedereen die later komt. Aan te passen onder Sprekers.",
-      "askNew": "Ook voor iedereen die later komt. Aan te passen onder Sprekers.",
+      "askOthers": "{{names}} en iedereen die later komt. Aan te passen onder Meetings › Personen.",
+      "askNew": "Ook voor iedereen die later komt. Aan te passen onder Meetings › Personen.",
       "askInternalWhy": "Dan is iedereen van daar intern, nieuwe mensen ook.",
       "yesAll": "Ja, heel @{{domain}}",
       "noOnly": "Nee, alleen {{name}}"

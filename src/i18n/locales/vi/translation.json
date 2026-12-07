@@ -1756,14 +1756,6 @@
         "text": "Âm thanh bản đọc chính tả của bạn được gửi đến Sokki kèm văn bản, kể cả mỗi bản đọc chính tả mới sau đó, đã nén và dưới một ID ngẫu nhiên. Không bao giờ có âm thanh từ cuộc họp. Sokki chỉ dùng nó để kiểm tra những gì nhận dạng giọng nói nghe sai và những gì bước làm gọn làm sai, và để đo các mô hình giọng nói mới dựa trên nó. Sokki không chuyển nó cho ai và không bán nó.",
         "footer": "Bản đọc chính tả chứa giọng nói của bạn và có thể chứa tên và số. Bạn có thể dừng bất cứ lúc nào; “Xóa những gì đã chia sẻ” trong Dữ liệu của bạn sẽ xóa tất cả."
       },
-      "buyer": {
-        "title": "Có người muốn dữ liệu {{language}}",
-        "text_one": "{{count}} giờ bản ghi của bạn phù hợp. Bạn sẽ nhận một phần lợi nhuận.",
-        "text_other": "{{count}} giờ bản ghi của bạn phù hợp. Bạn sẽ nhận một phần lợi nhuận.",
-        "interested": "Tôi quan tâm",
-        "no": "Không quan tâm",
-        "thanks": "Cảm ơn bạn. Trước khi bán bất cứ thứ gì, bạn sẽ thấy chính xác cái gì và với giá bao nhiêu, rồi mới quyết định."
-      },
       "ok": "OK",
       "onThisMac": "Trên Mac này: {{duration}} bản ghi của bạn · {{size}}",
       "empty": "Chưa có gì trên Mac này. Các lần đọc chính tả và cuộc gọi tiếp theo sẽ hiện ở đây.",
@@ -1853,31 +1845,6 @@
       "copy": "Sao chép",
       "show": "Hiện trong Finder"
     },
-    "home": {
-      "onThisMac": "Tất cả trên Mac này, {{size}}.",
-      "hoursTile": "giờ đã chép lời",
-      "words": "từ đã đọc chính tả",
-      "meetings": "cuộc họp",
-      "latest": "Gần đây",
-      "sharing": "Chia sẻ",
-      "change": "Thay đổi",
-      "shareImprove": "Bạn chia sẻ lỗi và dữ liệu sử dụng dưới một ID ngẫu nhiên. Không có bản ghi âm.",
-      "shareNothing": "Bạn không chia sẻ gì.",
-      "shareAll": "Bạn chia sẻ mọi bản ghi âm.",
-      "emptyTitle": "Chưa chép lời gì.",
-      "emptyLine": "Mọi thứ bạn ghi đều ở lại trên Mac này.",
-      "twoWays": "Hai cách",
-      "dictateTitle": "Đọc chính tả trong mọi ứng dụng",
-      "dictateLine": "Văn bản hiện ra ngay chỗ bạn gõ.",
-      "meetingTitle": "Ghi một cuộc họp",
-      "meetingLine": "Sokki ghi lại và tóm tắt.",
-      "cancel": "Hủy",
-      "space": "Phím cách",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Bạn chia sẻ văn bản các bản ghi của mình. Không bao giờ có âm thanh.",
-      "shareDictationAudio": "Bạn chia sẻ văn bản các bản ghi của mình và âm thanh bản đọc chính tả. Không bao giờ có âm thanh từ cuộc họp."
-    },
     "message": {
       "later": "Để sau",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Người nói",
+    "people": "Mọi người",
     "intro": "Sokki nhận ra giọng nói qua tất cả các cuộc họp của bạn. Một cái tên áp dụng cho mọi bản chép lời và bản tóm tắt.",
     "unnamed": "Chưa có tên",
     "named": "Đã đặt tên",
@@ -2011,8 +1979,8 @@
       "askLabel": "Cho cả tên miền?",
       "askTag": "“{{tag}}” cho mọi người ở @{{domain}}?",
       "askInternal": "Thêm @{{domain}} vào tên miền của bạn?",
-      "askOthers": "{{names}} và mọi người tham gia sau. Có thể đổi trong Người nói.",
-      "askNew": "Cũng cho mọi người tham gia sau. Có thể đổi trong Người nói.",
+      "askOthers": "{{names}} và mọi người tham gia sau. Có thể đổi trong Cuộc họp › Mọi người.",
+      "askNew": "Cũng cho mọi người tham gia sau. Có thể đổi trong Cuộc họp › Mọi người.",
       "askInternalWhy": "Khi đó mọi người từ đó là nội bộ, người mới cũng vậy.",
       "yesAll": "Có, cả @{{domain}}",
       "noOnly": "Không, chỉ {{name}}"

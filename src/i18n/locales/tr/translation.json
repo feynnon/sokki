@@ -1756,14 +1756,6 @@
         "text": "Diktelerinizin sesi, sonraki her yeni dikteyle birlikte, metniyle beraber sıkıştırılmış olarak ve rastgele bir kimlikle Sokki'ye gider. Toplantılardan ses asla gitmez. Sokki bunu yalnızca konuşma tanımanın neyi yanlış duyduğunu ve temizlemenin neyi yanlış yaptığını kontrol etmek ve yeni konuşma modellerini bununla ölçmek için kullanır. Sokki bunu kimseye aktarmaz ve satmaz.",
         "footer": "Dikteler sesinizi içerir ve adlar ve sayılar içerebilir. İstediğiniz zaman durdurabilirsiniz; Verileriniz bölümündeki “Paylaşılanları sil” hepsini siler."
       },
-      "buyer": {
-        "title": "Biri {{language}} verisi istiyor",
-        "text_one": "Kayıtlarınızın {{count}} saati uygun. Kârdan pay alırsınız.",
-        "text_other": "Kayıtlarınızın {{count}} saati uygun. Kârdan pay alırsınız.",
-        "interested": "İlgileniyorum",
-        "no": "İlgilenmiyorum",
-        "thanks": "Teşekkürler. Herhangi bir şey satılmadan önce tam olarak neyin ve kaça satıldığını görecek, kararı o zaman vereceksiniz."
-      },
       "ok": "Tamam",
       "onThisMac": "Bu Mac'te: kayıtlarınızın {{duration}} kadarı · {{size}}",
       "empty": "Bu Mac'te henüz bir şey yok. Sonraki dikteleriniz ve görüşmeleriniz burada görünecek.",
@@ -1853,31 +1845,6 @@
       "copy": "Kopyala",
       "show": "Finder'da göster"
     },
-    "home": {
-      "onThisMac": "Hepsi bu Mac'te, {{size}}.",
-      "hoursTile": "saat yazıya döküldü",
-      "words": "kelime dikte edildi",
-      "meetings": "toplantı",
-      "latest": "Son",
-      "sharing": "Paylaşım",
-      "change": "Değiştir",
-      "shareImprove": "Hataları ve kullanımı rastgele bir kimlikle paylaşıyorsunuz. Kayıt yok.",
-      "shareNothing": "Hiçbir şey paylaşmıyorsunuz.",
-      "shareAll": "Tüm kayıtlarınızı paylaşıyorsunuz.",
-      "emptyTitle": "Henüz hiçbir şey yazıya dökülmedi.",
-      "emptyLine": "Kaydettiğiniz her şey bu Mac'te kalır.",
-      "twoWays": "İki yol",
-      "dictateTitle": "Her uygulamada dikte edin",
-      "dictateLine": "Metin, yazdığınız yere gelir.",
-      "meetingTitle": "Bir toplantı kaydedin",
-      "meetingLine": "Sokki yazıya döker ve özetler.",
-      "cancel": "İptal",
-      "space": "Boşluk",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Kayıtlarınızın metinlerini paylaşıyorsunuz. Ses asla paylaşılmaz.",
-      "shareDictationAudio": "Kayıtlarınızın metinlerini ve diktelerinizin sesini paylaşıyorsunuz. Toplantılardan ses asla paylaşılmaz."
-    },
     "message": {
       "later": "Sonra",
       "ok": "Tamam"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Konuşmacılar",
+    "people": "Kişiler",
     "intro": "Sokki sesleri tüm toplantılarınızda tanır. Bir ad her transkriptte ve özette geçerli olur.",
     "unnamed": "Henüz adı yok",
     "named": "Adlandırılmış",
@@ -2011,8 +1979,8 @@
       "askLabel": "Tüm alan adı için mi?",
       "askTag": "@{{domain}} adresindeki herkes için “{{tag}}”?",
       "askInternal": "@{{domain}} alan adlarınıza eklensin mi?",
-      "askOthers": "{{names}} ve sonradan gelen herkes. Konuşmacılar’dan değiştirilebilir.",
-      "askNew": "Sonradan gelen herkes için de. Konuşmacılar’dan değiştirilebilir.",
+      "askOthers": "{{names}} ve sonradan gelen herkes. Toplantılar › Kişiler’dan değiştirilebilir.",
+      "askNew": "Sonradan gelen herkes için de. Toplantılar › Kişiler’dan değiştirilebilir.",
       "askInternalWhy": "O zaman oradan herkes dahili olur, yeniler de.",
       "yesAll": "Evet, tüm @{{domain}}",
       "noOnly": "Hayır, yalnızca {{name}}"

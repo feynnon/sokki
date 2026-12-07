@@ -48,7 +48,8 @@ import { openSearch } from "@/components/settings/search/SearchPage";
 import { getLanguageDirection, initializeRTL } from "@/lib/utils/rtl";
 
 /** Where the window reopens: the last view; the very first launch opens
- * Your data (Robin, 2026-11-21; macOS apps restore where you left off). */
+ * Meetings, or Search where there are none (Leiste A, Robin 2026-12-07;
+ * macOS apps restore where you left off). */
 const SECTION_KEY = "sokki.section";
 const RESTORABLE = new Set<string>(
   // Diktate isn't in the sidebar, so the window never reopens there.
@@ -56,14 +57,18 @@ const RESTORABLE = new Set<string>(
     (k) => k !== "debug" && k !== "sound" && k !== "history",
   ),
 );
+function startSection(): SidebarSection {
+  return platform() === "macos" ? "meetings" : "search";
+}
 function restoredSection(): SidebarSection {
   try {
     const saved = localStorage.getItem(SECTION_KEY);
     if (saved && RESTORABLE.has(saved)) return saved as SidebarSection;
   } catch {
-    // No storage: start at Your data.
+    // No storage: start at Meetings.
   }
-  return "voice";
+  // Also a window last left on the old "Deine Daten".
+  return startSection();
 }
 
 // flow is first-run onboarding; the rest are single screens for returning users.
@@ -114,7 +119,7 @@ function App() {
     try {
       localStorage.setItem(SECTION_KEY, currentSection);
     } catch {
-      // Not remembered; the next launch opens Your data.
+      // Not remembered; the next launch opens Meetings.
     }
   }, [currentSection]);
   const showHistory = useCallback(() => setCurrentSection("history"), []);
@@ -402,7 +407,6 @@ function App() {
           firstStart.current = true;
           // A new user's first meeting is one click away there: the
           // sample call, or Start meeting (first-impression, 3.12.2026).
-          // "Your data" would greet them with zeros.
           if (uses.meetings) setCurrentSection("meetings");
           setOnboardingStep("done");
         }}

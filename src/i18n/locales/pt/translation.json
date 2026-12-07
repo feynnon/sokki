@@ -1756,14 +1756,6 @@
         "text": "O som dos seus ditados vai para o Sokki com o texto deles, assim como cada novo ditado depois, compactado e sob um ID aleatório. Nunca som de reuniões. O Sokki o usa só para verificar o que o reconhecimento de fala entende errado e o que a limpeza faz errado, e para avaliar novos modelos de fala com ele. O Sokki não o repassa nem o vende.",
         "footer": "Os ditados contêm sua voz e podem conter nomes e números. Você pode parar quando quiser; “Excluir o que foi compartilhado” em Seus dados apaga tudo."
       },
-      "buyer": {
-        "title": "Alguém quer dados em {{language}}",
-        "text_one": "{{count}} hora das suas gravações se encaixa. Você receberia uma parte do lucro.",
-        "text_other": "{{count}} horas das suas gravações se encaixam. Você receberia uma parte do lucro.",
-        "interested": "Tenho interesse",
-        "no": "Não tenho interesse",
-        "thanks": "Obrigado. Antes de qualquer venda, você verá exatamente o quê e por quanto, e decidirá na hora."
-      },
       "ok": "OK",
       "onThisMac": "Neste Mac: {{duration}} das suas gravações · {{size}}",
       "empty": "Nada neste Mac ainda. Seus próximos ditados e chamadas aparecerão aqui.",
@@ -1853,31 +1845,6 @@
       "copy": "Copiar",
       "show": "Mostrar no Finder"
     },
-    "home": {
-      "onThisMac": "Tudo neste Mac, {{size}}.",
-      "hoursTile": "horas transcritas",
-      "words": "palavras ditadas",
-      "meetings": "reuniões",
-      "latest": "Recentes",
-      "sharing": "Compartilhamento",
-      "change": "Alterar",
-      "shareImprove": "Você compartilha erros e uso sob um ID aleatório. Nenhuma gravação.",
-      "shareNothing": "Você não compartilha nada.",
-      "shareAll": "Você compartilha todas as suas gravações.",
-      "emptyTitle": "Nada transcrito ainda.",
-      "emptyLine": "Tudo o que você grava fica neste Mac.",
-      "twoWays": "Dois jeitos",
-      "dictateTitle": "Dite em qualquer app",
-      "dictateLine": "O texto aparece onde você digita.",
-      "meetingTitle": "Grave uma reunião",
-      "meetingLine": "O Sokki anota e resume.",
-      "cancel": "Cancelar",
-      "space": "Espaço",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Você compartilha os textos das suas gravações. Nunca áudio.",
-      "shareDictationAudio": "Você compartilha os textos das suas gravações e o som dos seus ditados. Nunca som de reuniões."
-    },
     "message": {
       "later": "Mais tarde",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Falantes",
+    "people": "Pessoas",
     "intro": "O Sokki reconhece vozes em todas as suas reuniões. Um nome vale em todas as transcrições e resumos.",
     "unnamed": "Ainda sem nome",
     "named": "Com nome",
@@ -2011,8 +1979,8 @@
       "askLabel": "Para o domínio inteiro?",
       "askTag": "“{{tag}}” para todos em @{{domain}}?",
       "askInternal": "Adicionar @{{domain}} aos seus domínios?",
-      "askOthers": "{{names}} e todos que chegarem depois. Pode mudar em Falantes.",
-      "askNew": "Também para todos que chegarem depois. Pode mudar em Falantes.",
+      "askOthers": "{{names}} e todos que chegarem depois. Pode mudar em Reuniões › Pessoas.",
+      "askNew": "Também para todos que chegarem depois. Pode mudar em Reuniões › Pessoas.",
       "askInternalWhy": "Então todos de lá são internos, novos também.",
       "yesAll": "Sim, todo @{{domain}}",
       "noOnly": "Não, só {{name}}"

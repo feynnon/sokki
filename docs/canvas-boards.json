@@ -2,12 +2,9 @@
   "about": "Which Playwright screenshot shows which board on the design canvas's page 'Sokki heute'. scripts/canvas_boards.py turns them into boards; see docs/design-canvas.md. Paths are relative to test-results/. A board missing here is drawn by hand and must be checked by eye.",
   "boards": {
     "Main.dc.html": {
-      "title": "Deine Daten (Start)",
-      "shots": ["main-window/f6-deine-daten-dark.png"]
-    },
-    "E1-Liste.dc.html": {
-      "title": "Deine Daten, noch leer",
-      "shots": ["main-window/e1-leer.png"]
+      "title": "Start: Meetings",
+      "caption": "Seitenleiste A (Robin 7.12.): oben Suchen, Meetings, Notizen, Coach, Workflows; unten Einstellungen, Modelle, Wörterbuch. Sokki startet in Meetings.",
+      "shots": ["main-window/f6-start-dark.png"]
     },
     "F7-Nachricht-Fenster.dc.html": {
       "title": "Wichtige Nachricht",
@@ -76,8 +73,13 @@
       "shots": ["main-window/d2-keine-sprache.png"]
     },
     "S-Sprecher.dc.html": {
-      "title": "Sprecher",
+      "title": "Meetings › Personen",
       "shots": ["canvas/S-Sprecher.png"]
+    },
+    "S-Deine-Daten.dc.html": {
+      "title": "Einstellungen › Deine Daten",
+      "caption": "Ordner zeigen, Meine Aufnahmen löschen (mit Rückfrage), Geteiltes löschen: früher die Seite „Deine Daten“, seit Leiste A (7.12.) eine Gruppe unter Teilen.",
+      "shots": ["main-window/s-deine-daten.png"]
     },
     "S-Sprecher-Tags.dc.html": {
       "title": "Sprecher › Tags",

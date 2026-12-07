@@ -63,7 +63,7 @@ test("a short word in the list becomes an abbreviation", async ({ page }) => {
 test("a word from the pill's Bearbeiten waits in the field, selected", async ({
   page,
 }) => {
-  await open(page, { lang: "de", theme: "dark", section: "voice" });
+  await open(page, { lang: "de", theme: "dark", section: "search" });
   await page.evaluate(() =>
     (window as any).__emit("vocabulary-edit", "omarchy"),
   );

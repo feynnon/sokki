@@ -86,6 +86,7 @@ import { Input } from "../../ui/Input";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Tooltip } from "../../ui/Tooltip";
+import { PeopleSwitch } from "./PeopleSwitch";
 
 /** Opens Models → Language model (App switches section on this event). */
 function openLanguageModels() {
@@ -1292,9 +1293,10 @@ export const MeetingsSettings: React.FC = () => {
         style={{ background: "var(--vb-list)" }}
       >
         <div className="h-[52px] shrink-0 flex items-center justify-between ps-4 pe-3">
-          <h1 className="font-display text-[17px] font-[650]">
-            {t(`meetings.folder.${folder}`)}
-          </h1>
+          <PeopleSwitch
+            current="meetings"
+            title={t(`meetings.folder.${folder}`)}
+          />
           <div className="flex-1" />
           <button
             type="button"

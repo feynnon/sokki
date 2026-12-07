@@ -19,105 +19,116 @@ async function shot(page: Page, name: string) {
 }
 
 test.describe("main window", () => {
-  test("first launch opens Your data (F6): all-time tiles and the latest meeting", async ({
+  test("first launch opens Meetings; five on top, three below (Leiste A)", async ({
     page,
   }) => {
     await open(page, { lang: "de", theme: "dark" });
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Deine Daten" }),
-    ).toBeVisible();
-    await expect(page.getByText("Alles auf diesem Mac, 2,4 GB.")).toBeVisible();
-    await expect(page.getByText("Stunden mitgeschrieben")).toBeVisible();
-    await expect(page.getByText("31", { exact: true })).toBeVisible();
-    await expect(page.getByText("12.480")).toBeVisible();
-    await expect(page.getByText("Wörter diktiert")).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Zusammenfassung kopieren" }),
-    ).toBeVisible();
-    // "Nach Sprache" and the old message card are gone.
-    await expect(page.getByText("Nach Sprache")).toBeHidden();
-    await expect(page.getByText("Wochenplanung Produkt")).toBeVisible();
-    await expect(
-      page.getByText(
-        "Du teilst Fehler und Nutzung, unter einer zufälligen ID. Keine Aufnahmen.",
-      ),
-    ).toBeVisible();
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "meetings",
+    );
+    await expect(page.getByText("Wochenplanung Produkt").first()).toBeVisible();
     await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
     await expect(page.getByText("⌥M", { exact: true })).toBeVisible();
     const nav = page.getByRole("navigation");
-    // Search sits on top (design C, 2026-11-30); Your data is the start.
-    await expect(nav.getByRole("button").first()).toHaveText("Suchen⌘K");
-    await expect(nav.locator('[aria-current="page"]')).toHaveText(
-      "Deine Daten",
-    );
-    // Diktate left the sidebar (Robin 2026-11-30); Search finds them.
-    await expect(nav.getByText("Diktate")).toHaveCount(0);
-    await shot(page, "f6-deine-daten-dark");
+    // Robin 2026-12-07: on top only what you look into; Wörterbuch below
+    // Settings; Deine Daten and Sprecher left the sidebar.
+    await expect(nav.getByRole("button")).toHaveText([
+      "Suchen⌘K",
+      "Meetings",
+      "Notizen⇧⌘N",
+      "Coach",
+      "Workflows",
+      "Einstellungen",
+      "Modelle",
+      "Wörterbuch",
+      "Spenden",
+      "Slack beitreten",
+    ]);
+    await expect(nav.locator('[aria-current="page"]')).toHaveText("Meetings");
+    await shot(page, "f6-start-dark");
   });
 
-  test("Your data in light mode", async ({ page }) => {
+  test("light mode", async ({ page }) => {
     await open(page, { lang: "de", theme: "light" });
-    await expect(page.getByText("Stunden mitgeschrieben")).toBeVisible();
-    await shot(page, "f6-deine-daten-light");
+    await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
+    await shot(page, "f6-start-light");
   });
 
   test("English", async ({ page }) => {
     await open(page, { lang: "en", theme: "dark" });
-    await expect(page.getByText("hours transcribed")).toBeVisible();
     await expect(page.getByText("Not recording")).toBeVisible();
-    await shot(page, "f6-your-data-en");
-  });
-
-  test("a window last left on Diktate reopens on Your data", async ({
-    page,
-  }) => {
-    await page.addInitScript(() =>
-      localStorage.setItem("sokki.section", "history"),
-    );
-    await open(page, { lang: "de", theme: "dark" });
-    await expect(page.locator("[data-section]")).toHaveAttribute(
-      "data-section",
-      "voice",
-    );
-  });
-
-  test("Transcribe file (⌘O) still opens Diktate", async ({ page }) => {
-    await open(page, {
-      lang: "de",
-      theme: "dark",
-      extra: { "plugin:dialog|open": ["/tmp/made-up.m4a"] },
-    });
-    await page.locator("[data-section]").waitFor();
-    await page.keyboard.press("Meta+o");
-    await expect(page.locator("[data-section]")).toHaveAttribute(
-      "data-section",
-      "history",
-    );
-  });
-
-  test("empty Mac shows the two ways (E1) with the real shortcuts", async ({
-    page,
-  }) => {
-    await open(page, {
-      lang: "de",
-      theme: "dark",
-      empty: true,
-      firstRun: true,
-    });
-    await expect(page.getByText("Noch nichts mitgeschrieben.")).toBeVisible();
-    await expect(page.getByText("Zwei Wege")).toBeVisible();
-    await expect(page.getByText("Leertaste")).toBeVisible();
     await expect(
-      page.getByText(
-        "Du teilst Fehler und Nutzung, unter einer zufälligen ID. Keine Aufnahmen.",
-      ),
+      page.getByRole("radio", { name: "People", exact: true }),
     ).toBeVisible();
-    await shot(page, "e1-leer");
-    await page.getByRole("button", { name: "Ändern" }).nth(1).click();
-    await expect(page.getByText("Tasten drücken …")).toBeVisible();
-    await shot(page, "e1-leer-aendern");
-    await page.keyboard.press("Escape");
-    await expect(page.getByText("Tasten drücken …")).toBeHidden();
+    await shot(page, "f6-start-en");
+  });
+
+  for (const left of ["history", "voice"]) {
+    test(`a window last left on ${left} reopens on Meetings`, async ({
+      page,
+    }) => {
+      await page.addInitScript(
+        (l) => localStorage.setItem("sokki.section", l),
+        left,
+      );
+      await open(page, { lang: "de", theme: "dark" });
+      await expect(page.locator("[data-section]")).toHaveAttribute(
+        "data-section",
+        "meetings",
+      );
+    });
+  }
+
+  test("Meetings | Personen: the voices of all meetings, Meetings stays lit", async ({
+    page,
+  }) => {
+    await open(page, { lang: "de", theme: "dark" });
+    await page.getByRole("radio", { name: "Personen" }).click();
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "speakers",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Ohne Namen" }),
+    ).toBeVisible();
+    await expect(page.getByRole("radio", { name: "Personen" })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await expect(
+      page.getByRole("navigation").locator('[aria-current="page"]'),
+    ).toHaveText("Meetings");
+    await shot(page, "personen");
+    await page.getByRole("radio", { name: "Meetings" }).click();
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "meetings",
+    );
+  });
+
+  test("Settings › Deine Daten: show the folder, delete own recordings", async ({
+    page,
+  }) => {
+    await open(page, { lang: "de", theme: "dark", section: "settings" });
+    const group = page.locator("#sokki-settings-data");
+    await expect(
+      group.getByRole("heading", { name: "Deine Daten" }),
+    ).toBeVisible();
+    await group.getByRole("button", { name: "Ordner zeigen" }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__calls))
+      .toContain("voice_data_open_folder");
+    await group
+      .getByRole("button", { name: "Meine Aufnahmen löschen" })
+      .click();
+    await expect(group.getByText(/endgültig löschen\?/)).toBeVisible();
+    await group.scrollIntoViewIfNeeded();
+    await shot(page, "s-deine-daten");
+    await group.getByRole("button", { name: "Löschen", exact: true }).click();
+    await expect
+      .poll(() => page.evaluate(() => (window as any).__calls))
+      .toContain("voice_data_delete");
   });
 
   test("Meetings is a split view (C1) and reopens where you left off", async ({
@@ -145,27 +156,6 @@ test.describe("main window", () => {
     await shot(page, "c1-meetings-mehr");
     await page.reload();
     await expect(page.getByRole("heading", { name: "Heute" })).toBeVisible();
-  });
-
-  test("a click on the latest meeting's row shows it in Meetings", async ({
-    page,
-  }) => {
-    await open(page, { lang: "de", theme: "dark" });
-    await page.getByText("Wochenplanung Produkt").click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Wochenplanung Produkt" }),
-    ).toBeVisible();
-  });
-
-  test("Change on the sharing line opens Settings at Sharing", async ({
-    page,
-  }) => {
-    await open(page, { lang: "de", theme: "dark" });
-    await page.getByRole("button", { name: "Ändern" }).click();
-    await expect(
-      page.getByRole("heading", { level: 1, name: "Einstellungen" }),
-    ).toBeVisible();
-    await expect(page.getByText("Fehlerberichte senden")).toBeInViewport();
   });
 
   test("the gear opens the meeting settings", async ({ page }) => {

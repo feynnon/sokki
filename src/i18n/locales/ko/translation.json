@@ -1756,14 +1756,6 @@
         "text": "받아쓰기 소리가 텍스트와 함께 Sokki로 전송되며, 이후 새 받아쓰기도 모두 압축되어 무작위 ID로 전송됩니다. 회의 소리는 절대 포함되지 않습니다. Sokki는 이를 음성 인식이 잘못 듣는 부분과 정리가 잘못하는 부분을 확인하고, 새 음성 모델을 이것으로 측정하는 데에만 사용합니다. Sokki는 이를 다른 곳에 넘기거나 판매하지 않습니다.",
         "footer": "받아쓰기에는 내 목소리가 담겨 있으며 이름과 숫자가 포함될 수 있습니다. 언제든 중단할 수 있으며, 내 데이터의 “공유한 내용 삭제”로 모두 삭제됩니다."
       },
-      "buyer": {
-        "title": "누군가 {{language}} 데이터를 원합니다",
-        "text_one": "내 녹음 중 {{count}}시간이 해당됩니다. 수익의 일부를 받게 됩니다.",
-        "text_other": "내 녹음 중 {{count}}시간이 해당됩니다. 수익의 일부를 받게 됩니다.",
-        "interested": "관심 있어요",
-        "no": "관심 없어요",
-        "thanks": "감사합니다. 무언가 판매되기 전에 정확히 무엇을 얼마에 파는지 보여 드리고, 그때 결정하시면 됩니다."
-      },
       "ok": "확인",
       "onThisMac": "이 Mac에: 내 녹음 {{duration}} · {{size}}",
       "empty": "아직 이 Mac에 아무것도 없습니다. 다음 받아쓰기와 통화가 여기에 표시됩니다.",
@@ -1853,31 +1845,6 @@
       "copy": "복사",
       "show": "Finder에서 보기"
     },
-    "home": {
-      "onThisMac": "모두 이 Mac에, {{size}}.",
-      "hoursTile": "시간 받아씀",
-      "words": "단어 받아씀",
-      "meetings": "회의",
-      "latest": "최근",
-      "sharing": "공유",
-      "change": "변경",
-      "shareImprove": "오류와 사용 정보를 무작위 ID로 공유합니다. 녹음은 공유하지 않습니다.",
-      "shareNothing": "아무것도 공유하지 않습니다.",
-      "shareAll": "모든 녹음을 공유합니다.",
-      "emptyTitle": "아직 받아쓴 내용이 없습니다.",
-      "emptyLine": "녹음한 모든 것은 이 Mac에 남습니다.",
-      "twoWays": "두 가지 방법",
-      "dictateTitle": "어떤 앱에서든 받아쓰기",
-      "dictateLine": "입력하던 곳에 텍스트가 들어갑니다.",
-      "meetingTitle": "회의 녹음",
-      "meetingLine": "Sokki가 받아 적고 요약합니다.",
-      "cancel": "취소",
-      "space": "스페이스",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "녹음의 텍스트를 공유합니다. 오디오는 절대 공유하지 않습니다.",
-      "shareDictationAudio": "녹음의 텍스트와 받아쓰기 소리를 공유합니다. 회의 소리는 절대 공유하지 않습니다."
-    },
     "message": {
       "later": "나중에",
       "ok": "확인"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "화자",
+    "people": "사람",
     "intro": "Sokki는 모든 회의에서 목소리를 알아봅니다. 붙인 이름은 모든 녹취록과 요약에 적용됩니다.",
     "unnamed": "아직 이름 없음",
     "named": "이름 있음",
@@ -2011,8 +1979,8 @@
       "askLabel": "도메인 전체에?",
       "askTag": "@{{domain}}의 모두에게 “{{tag}}”?",
       "askInternal": "@{{domain}}을(를) 내 도메인에 추가할까요?",
-      "askOthers": "{{names}} 및 나중에 합류하는 모두. 화자에서 변경할 수 있어요.",
-      "askNew": "나중에 합류하는 모두에게도. 화자에서 변경할 수 있어요.",
+      "askOthers": "{{names}} 및 나중에 합류하는 모두. 회의 › 사람에서 변경할 수 있어요.",
+      "askNew": "나중에 합류하는 모두에게도. 회의 › 사람에서 변경할 수 있어요.",
       "askInternalWhy": "그러면 그곳의 모두가 내부가 됩니다. 새로 온 사람도요.",
       "yesAll": "예, @{{domain}} 전체",
       "noOnly": "아니요, {{name}}만"

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { commands, type CommunityTotal, type VoiceDataStats } from "@/bindings";
 import { SettingsGroup } from "@/components/ui/SettingsGroup";
 import { DataChoices } from "./DataChoices";
-import { duration } from "./VoicePage";
+import { duration } from "./DataGroup";
 
 /** Where "Change" on Your data lands: the id of this group's wrapper. */
 export const SHARING_ANCHOR = "sokki-sharing";

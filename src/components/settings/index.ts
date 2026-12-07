@@ -9,7 +9,6 @@ export { ModelsSettings } from "./models/ModelsSettings";
 export { SokkiSettingsPage } from "./sokki/SettingsPage";
 export { SokkiSoundPage } from "./sokki/SoundPage";
 export { SokkiVocabularyPage } from "./sokki/VocabularyPage";
-export { SokkiVoicePage } from "./sokki/VoicePage";
 export { SpeakersPage } from "./speakers/SpeakersPage";
 export { SearchPage } from "./search/SearchPage";
 export { CoachPage } from "./coach/CoachPage";

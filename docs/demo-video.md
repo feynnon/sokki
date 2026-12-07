@@ -7,15 +7,15 @@ over a screen recording on 30.11.2026 ("I like Video B").
 
 ## Scenes (Robin's order, 30.11.2026)
 
-| #   | Frames (30 fps) | Scene                                                                                                                         | Source                     |
-| --- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| 0   | 0–75            | "Everything you say and type, on your Mac."                                                                                   | drawn                      |
-| 1   | 75–330          | Dictation: spoken with "um" and a self-correction, pasted formatted with a list                                               | drawn (pill as in the app) |
-| 2   | 330–630         | Meeting notes: summary, a cite's quote, the jump into the transcript                                                          | `tests/demo-video.spec.ts` |
-| 3   | 630–900         | Autocorrect ("definately" → "definitely", "Backspace undoes a fix."), Vocabulary's "Learned from your writing" and "Heard as" | drawn + Vocabulary page    |
-| 4   | 900–1110        | Your data, and a terminal: `sokki search`, `sokki tasks`, `hooks.toml`                                                        | Your data page + drawn     |
-| 5   | 1110–1260       | Community skills, "Checked by Sokki", marked **Coming soon** (no skill store exists yet; Robin: keep it as coming soon)       | drawn, made-up skills      |
-| 6   | 1260–1350       | "Local, free, open source." sokki.org                                                                                         | drawn                      |
+| #   | Frames (30 fps) | Scene                                                                                                                         | Source                       |
+| --- | --------------- | ----------------------------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| 0   | 0–75            | "Everything you say and type, on your Mac."                                                                                   | drawn                        |
+| 1   | 75–330          | Dictation: spoken with "um" and a self-correction, pasted formatted with a list                                               | drawn (pill as in the app)   |
+| 2   | 330–630         | Meeting notes: summary, a cite's quote, the jump into the transcript                                                          | `tests/demo-video.spec.ts`   |
+| 3   | 630–900         | Autocorrect ("definately" → "definitely", "Backspace undoes a fix."), Vocabulary's "Learned from your writing" and "Heard as" | drawn + Vocabulary page      |
+| 4   | 900–1110        | Your data, and a terminal: `sokki search`, `sokki tasks`, `hooks.toml`                                                        | Settings › Your data + drawn |
+| 5   | 1110–1260       | Community skills, "Checked by Sokki", marked **Coming soon** (no skill store exists yet; Robin: keep it as coming soon)       | drawn, made-up skills        |
+| 6   | 1260–1350       | "Local, free, open source." sokki.org                                                                                         | drawn                        |
 
 The dictation pill (scene 1) is drawn to match the app's
 (`src/overlay/RecordingOverlay.tsx`): accent dot, nine accent bars, the ✕, no

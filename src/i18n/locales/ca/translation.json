@@ -1756,14 +1756,6 @@
         "text": "El so dels teus dictats arriba al Sokki amb el seu text, i també cada dictat nou després, comprimit i amb un ID aleatori. Mai so de reunions. El Sokki el fa servir només per comprovar què entén malament el reconeixement de veu i què fa malament l’endreçament, i per mesurar-hi nous models de veu. El Sokki no el cedeix a ningú ni el ven.",
         "footer": "Els dictats contenen la teva veu i poden contenir noms i números. Ho pots deixar quan vulguis; «Elimina el que s’ha compartit» a Les teves dades ho esborra tot."
       },
-      "buyer": {
-        "title": "Algú vol dades en {{language}}",
-        "text_one": "{{count}} hora de les teves gravacions encaixa. Rebries una part del benefici.",
-        "text_other": "{{count}} hores de les teves gravacions encaixen. Rebries una part del benefici.",
-        "interested": "M’interessa",
-        "no": "No m’interessa",
-        "thanks": "Gràcies. Abans que es vengui res, veuràs exactament què i per quant, i decidiràs llavors."
-      },
       "ok": "D’acord",
       "onThisMac": "En aquest Mac: {{duration}} de les teves gravacions · {{size}}",
       "empty": "Encara no hi ha res en aquest Mac. Els teus propers dictats i trucades apareixeran aquí.",
@@ -1853,31 +1845,6 @@
       "copy": "Copia",
       "show": "Mostra al Finder"
     },
-    "home": {
-      "onThisMac": "Tot en aquest Mac, {{size}}.",
-      "hoursTile": "hores transcrites",
-      "words": "paraules dictades",
-      "meetings": "reunions",
-      "latest": "Recent",
-      "sharing": "Compartir",
-      "change": "Canvia",
-      "shareImprove": "Comparteixes errors i ús amb un ID aleatori. Cap gravació.",
-      "shareNothing": "No comparteixes res.",
-      "shareAll": "Comparteixes totes les teves gravacions.",
-      "emptyTitle": "Encara no hi ha res transcrit.",
-      "emptyLine": "Tot el que gravis es queda en aquest Mac.",
-      "twoWays": "Dues maneres",
-      "dictateTitle": "Dicta a qualsevol app",
-      "dictateLine": "El text apareix on escrius.",
-      "meetingTitle": "Grava una reunió",
-      "meetingLine": "El Sokki ho anota i ho resumeix.",
-      "cancel": "Cancel·la",
-      "space": "Espai",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Comparteixes els textos de les teves gravacions. Mai àudio.",
-      "shareDictationAudio": "Comparteixes els textos de les teves gravacions i el so dels teus dictats. Mai so de reunions."
-    },
     "message": {
       "later": "Més tard",
       "ok": "D’acord"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Parlants",
+    "people": "Persones",
     "intro": "El Sokki reconeix les veus a totes les teves reunions. Un nom s’aplica a cada transcripció i resum.",
     "unnamed": "Encara sense nom",
     "named": "Amb nom",
@@ -2011,8 +1979,8 @@
       "askLabel": "Per a tot el domini?",
       "askTag": "«{{tag}}» per a tothom a @{{domain}}?",
       "askInternal": "Afegir @{{domain}} als vostres dominis?",
-      "askOthers": "{{names}} i tothom qui arribi després. Es pot canviar a Parlants.",
-      "askNew": "També per a tothom qui arribi després. Es pot canviar a Parlants.",
+      "askOthers": "{{names}} i tothom qui arribi després. Es pot canviar a Reunions › Persones.",
+      "askNew": "També per a tothom qui arribi després. Es pot canviar a Reunions › Persones.",
       "askInternalWhy": "Llavors tothom d’allà és intern, també els nous.",
       "yesAll": "Sí, tot @{{domain}}",
       "noOnly": "No, només {{name}}"

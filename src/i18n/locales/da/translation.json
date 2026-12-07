@@ -1756,14 +1756,6 @@
         "text": "Lyden af dine diktater sendes til Sokki med deres tekst, også hvert nyt diktat derefter, komprimeret og under et tilfældigt ID. Aldrig lyd fra møder. Sokki bruger den kun til at tjekke, hvad talegenkendelsen hører forkert, og hvad oprydningen gør forkert, og til at måle nye talemodeller op imod den. Sokki giver den ikke videre og sælger den ikke.",
         "footer": "Diktater indeholder din stemme og kan indeholde navne og tal. Du kan stoppe når som helst; »Slet det delte« under Dine data sletter det hele."
       },
-      "buyer": {
-        "title": "Nogen vil have data på {{language}}",
-        "text_one": "{{count}} time af dine optagelser passer. Du får en andel af overskuddet.",
-        "text_other": "{{count}} timer af dine optagelser passer. Du får en andel af overskuddet.",
-        "interested": "Jeg er interesseret",
-        "no": "Ikke interesseret",
-        "thanks": "Tak. Før noget sælges, ser du præcis hvad og for hvor meget, og så beslutter du."
-      },
       "ok": "OK",
       "onThisMac": "På denne Mac: {{duration}} af dine optagelser · {{size}}",
       "empty": "Intet på denne Mac endnu. Dine næste diktater og opkald vises her.",
@@ -1853,31 +1845,6 @@
       "copy": "Kopiér",
       "show": "Vis i Finder"
     },
-    "home": {
-      "onThisMac": "Alt på denne Mac, {{size}}.",
-      "hoursTile": "timer transskriberet",
-      "words": "ord dikteret",
-      "meetings": "møder",
-      "latest": "Seneste",
-      "sharing": "Deling",
-      "change": "Skift",
-      "shareImprove": "Du deler fejl og brug under et tilfældigt ID. Ingen optagelser.",
-      "shareNothing": "Du deler intet.",
-      "shareAll": "Du deler alle dine optagelser.",
-      "emptyTitle": "Intet transskriberet endnu.",
-      "emptyLine": "Alt, du optager, bliver på denne Mac.",
-      "twoWays": "To måder",
-      "dictateTitle": "Diktér i enhver app",
-      "dictateLine": "Teksten lander, hvor du skriver.",
-      "meetingTitle": "Optag et møde",
-      "meetingLine": "Sokki skriver det ned og opsummerer det.",
-      "cancel": "Annuller",
-      "space": "Mellemrum",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Du deler teksterne fra dine optagelser. Aldrig lyd.",
-      "shareDictationAudio": "Du deler teksterne fra dine optagelser og lyden af dine diktater. Aldrig lyd fra møder."
-    },
     "message": {
       "later": "Senere",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Talere",
+    "people": "Personer",
     "intro": "Sokki genkender stemmer på tværs af alle dine møder. Et navn gælder i hver transskription og hvert resumé.",
     "unnamed": "Intet navn endnu",
     "named": "Navngivet",
@@ -2011,8 +1979,8 @@
       "askLabel": "For hele domænet?",
       "askTag": "“{{tag}}” for alle hos @{{domain}}?",
       "askInternal": "Føj @{{domain}} til dine domæner?",
-      "askOthers": "{{names}} og alle, der kommer til senere. Kan ændres under Talere.",
-      "askNew": "Også for alle, der kommer til senere. Kan ændres under Talere.",
+      "askOthers": "{{names}} og alle, der kommer til senere. Kan ændres under Møder › Personer.",
+      "askNew": "Også for alle, der kommer til senere. Kan ændres under Møder › Personer.",
       "askInternalWhy": "Så er alle derfra interne, også nye.",
       "yesAll": "Ja, hele @{{domain}}",
       "noOnly": "Nej, kun {{name}}"

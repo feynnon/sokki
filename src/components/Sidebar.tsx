@@ -9,7 +9,6 @@ import {
   BookOpen,
   Volume2,
   Settings as SettingsIcon,
-  AudioLines,
   Heart,
   Slack,
   Users,
@@ -34,7 +33,6 @@ import {
   SokkiSettingsPage,
   SokkiSoundPage,
   SokkiVocabularyPage,
-  SokkiVoicePage,
   SpeakersPage,
   SearchPage,
   CoachPage,
@@ -59,25 +57,19 @@ async function joinSlack(failed: string) {
 
 export type SidebarSection = keyof typeof SECTIONS_CONFIG;
 
-/** Sokki's sidebar: your data first (the start view), what you use, then
- * how the app behaves (debug last). Design C4, Robin 2026-11-21. */
+/** Sokki's sidebar: on top only what you look into, then, apart, how the
+ * app works (debug last). Leiste A, Robin 2026-12-07: "the upper half
+ * should only contain items you really want to look into". */
 const SOKKI_ORDER: SidebarSection[][] = [
   // Search over all of it on top (design C, Robin 2026-11-30). Diktate
   // left the sidebar (Robin 2026-11-30: never used, Search finds them);
   // its page stays for transcribed files and dictation search results.
-  // Coach after Wörterbuch (designs A and B, Robin 2026-11-30).
-  // Workflows under Coach (design E2, Robin 2026-12-02).
-  [
-    "search",
-    "voice",
-    "meetings",
-    "speakers",
-    "vocabulary",
-    "coach",
-    "workflows",
-  ],
-  // Sound lives on the Settings page; Models keeps its own place.
-  ["settings", "models"],
+  // Notizen is the door under Meetings. "Deine Daten" left on 7.12.: its
+  // buttons are in Settings › Deine Daten. Sprecher became "Personen" in
+  // Meetings (PeopleSwitch).
+  ["search", "meetings", "coach", "workflows"],
+  // Less operational: Wörterbuch went below Settings (Robin 2026-12-07).
+  ["settings", "models", "vocabulary"],
   ["debug"],
 ];
 
@@ -122,6 +114,7 @@ export const SECTIONS_CONFIG = {
     // Meeting recording uses macOS system audio capture.
     enabled: () => platform() === "macos",
   },
+  // Not in the sidebar: "Personen" in Meetings opens it (Leiste A).
   speakers: {
     labelKey: "sokki.nav.speakers",
     icon: Users,
@@ -154,12 +147,6 @@ export const SECTIONS_CONFIG = {
     labelKey: "sokki.nav.vocabulary",
     icon: BookOpen,
     component: SokkiVocabularyPage,
-    enabled: () => true,
-  },
-  voice: {
-    labelKey: "sokki.nav.voice",
-    icon: AudioLines,
-    component: SokkiVoicePage,
     enabled: () => true,
   },
   settings: {
@@ -221,12 +208,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {group.map((section) => {
               const Icon = section.icon;
               const isActive = activeSection === section.id;
-              const lit = isActive;
-              // The notes space's door: below Meetings, or below Deine
-              // Daten where there are no meetings (Eingang A).
+              // Personen is part of Meetings.
+              const lit =
+                isActive ||
+                (section.id === "meetings" && activeSection === "speakers");
+              // The notes space's door: below Meetings, or below Search
+              // where there are no meetings (Eingang A).
               const door =
                 section.id === "meetings" ||
-                (section.id === "voice" && !byId.has("meetings"));
+                (section.id === "search" && !byId.has("meetings"));
               return (
                 <React.Fragment key={section.id}>
                   <button

@@ -1756,14 +1756,6 @@
         "text": "您聽寫的聲音會連同文字傳送給 Sokki，之後每則新的聽寫也一樣，經過壓縮並以隨機 ID 傳送。絕不包含會議中的聲音。Sokki 僅將其用於檢查語音辨識聽錯了什麼、整理做錯了什麼，以及用它來評估新的語音模型。Sokki 不會將其轉交他人，也不會出售。",
         "footer": "聽寫包含您的聲音，也可能包含姓名和數字。您可以隨時停止；在「您的資料」中點選「刪除已分享的內容」即可全部刪除。"
       },
-      "buyer": {
-        "title": "有人想要{{language}}資料",
-        "text_one": "您的錄音中有 {{count}} 小時符合需求。您會獲得一部分利潤。",
-        "text_other": "您的錄音中有 {{count}} 小時符合需求。您會獲得一部分利潤。",
-        "interested": "我有興趣",
-        "no": "沒有興趣",
-        "thanks": "謝謝。出售任何內容之前，您會看到確切要賣什麼、賣多少錢，到時再決定。"
-      },
       "ok": "好",
       "onThisMac": "這台 Mac 上：{{duration}} 的錄音 · {{size}}",
       "empty": "這台 Mac 上還沒有內容。您接下來的聽寫和通話會顯示在這裡。",
@@ -1853,31 +1845,6 @@
       "copy": "複製",
       "show": "在 Finder 中顯示"
     },
-    "home": {
-      "onThisMac": "全部在這台 Mac 上，{{size}}。",
-      "hoursTile": "小時已轉錄",
-      "words": "字已聽寫",
-      "meetings": "場會議",
-      "latest": "最近",
-      "sharing": "分享",
-      "change": "更改",
-      "shareImprove": "您以隨機 ID 分享錯誤和使用情形，不含錄音。",
-      "shareNothing": "您不分享任何內容。",
-      "shareAll": "您分享所有錄音。",
-      "emptyTitle": "還沒有轉錄任何內容。",
-      "emptyLine": "您錄製的一切都留在這台 Mac 上。",
-      "twoWays": "兩種方式",
-      "dictateTitle": "在任何應用程式中聽寫",
-      "dictateLine": "文字會出現在您輸入的位置。",
-      "meetingTitle": "錄製會議",
-      "meetingLine": "Sokki 會記錄並摘要。",
-      "cancel": "取消",
-      "space": "空白鍵",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "您分享錄音的文字。絕不分享音訊。",
-      "shareDictationAudio": "您分享錄音的文字和聽寫的聲音。絕不分享會議中的聲音。"
-    },
     "message": {
       "later": "稍後",
       "ok": "好"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "發言者",
+    "people": "人員",
     "intro": "Sokki 能在您所有的會議中辨識聲音。一個名字會套用到每份逐字稿和摘要。",
     "unnamed": "尚未命名",
     "named": "已命名",
@@ -2011,8 +1979,8 @@
       "askLabel": "套用到整個網域？",
       "askTag": "為 @{{domain}} 的所有人加上「{{tag}}」？",
       "askInternal": "將 @{{domain}} 加入你的網域？",
-      "askOthers": "{{names}} 以及之後加入的所有人。可在「說話者」中修改。",
-      "askNew": "也包括之後加入的所有人。可在「說話者」中修改。",
+      "askOthers": "{{names}} 以及之後加入的所有人。可在「會議 › 人員」中修改。",
+      "askNew": "也包括之後加入的所有人。可在「會議 › 人員」中修改。",
       "askInternalWhy": "這樣來自那裡的所有人都是內部，新來的也是。",
       "yesAll": "是，全部 @{{domain}}",
       "noOnly": "否，只有 {{name}}"

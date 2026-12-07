@@ -40,7 +40,7 @@ test.describe("star card", () => {
       theme: "dark",
       extra: { get_star_ask: true },
     });
-    await expect(page.getByText("Stunden mitgeschrieben")).toBeVisible();
+    await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
     // Due, but nothing finished yet: no card when the window opens.
     await page.waitForTimeout(500);
     await expect(card(page)).toBeHidden();
@@ -166,7 +166,7 @@ test.describe("star card", () => {
       theme: "dark",
       extra: { get_star_ask: true },
     });
-    await expect(page.getByText("Stunden mitgeschrieben")).toBeVisible();
+    await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
     await finished(page);
     await expect(card(page)).toBeVisible();
     // A notice pops up as a toast: the card steps aside.

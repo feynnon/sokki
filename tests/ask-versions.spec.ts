@@ -306,7 +306,7 @@ async function addSearchToNav(page: Page) {
       c.style.width = "100%";
       if (diktate) c.className = diktate.className; // the active look
       meet.className = items.find(
-        (e) => e.textContent?.trim() === "Sprecher",
+        (e) => e.textContent?.trim() === "Coach",
       )!.className;
       if (diktate) diktate.className = meet.className;
       meet.parentElement!.insertBefore(c, items[0]);

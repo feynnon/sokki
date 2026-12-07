@@ -28,9 +28,10 @@ test.describe("Sprecher page", () => {
     page,
   }) => {
     await open(page, { lang: "de", theme: "dark", section: "speakers" });
+    // In Meetings as "Personen" since Leiste A (Robin 2026-12-07).
     await expect(
-      page.getByRole("heading", { name: "Sprecher", exact: true }),
-    ).toBeVisible();
+      page.getByRole("radio", { name: "Personen", exact: true }),
+    ).toHaveAttribute("aria-checked", "true");
     await expect(
       page.getByRole("heading", { name: "Stimme A", exact: true }),
     ).toBeVisible();
@@ -144,7 +145,7 @@ test.describe("Sprecher page", () => {
       "Bekommt die Notizen an lea@example.com",
     );
 
-    await page.getByRole("button", { name: "Sprecher", exact: true }).click();
+    await page.getByRole("radio", { name: "Personen", exact: true }).click();
     await page.getByRole("button", { name: /Lea Brandt/ }).click();
     await expect(
       page.getByRole("checkbox", {

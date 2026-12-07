@@ -105,19 +105,15 @@ test("demo: vocabulary learned from typing and speaking", async ({ page }) => {
 });
 
 test("demo: your data", async ({ page }) => {
-  // The English demo meeting as the latest one, not the fake app's German
-  // default ("Wochenplanung Produkt" showed in the video until 1.12.2026).
-  await open(page, {
-    lang: "en",
-    theme: "dark",
-    m1: {
-      title: "Launch plan for the spring campaign",
-      duration_s: 24 * 60,
-      speakers: ["Anna", "Ben", "You"],
-    },
-  });
+  // Since the sidebar lost "Your data" (Leiste A, 7.12.2026): Settings ›
+  // Sharing and Your data, everything on this Mac and who gets what.
+  await open(page, { lang: "en", theme: "dark", section: "settings" });
   await page.setViewportSize({ width: 1280, height: 800 });
-  await expect(page.getByText(/hours/i).first()).toBeVisible();
+  await expect(
+    page.locator("#sokki-settings-data").getByRole("button", {
+      name: "Show folder",
+    }),
+  ).toBeVisible();
   await page.mouse.move(5, 795);
   await page.waitForTimeout(400);
   await page.screenshot({ path: `${SHOTS}/5-your-data.png` });

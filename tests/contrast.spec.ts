@@ -40,7 +40,6 @@ async function check(page: Page, hoverButtons = true): Promise<Low[]> {
 }
 
 const SECTIONS = [
-  "voice",
   "search",
   "meetings",
   "speakers",

@@ -208,7 +208,7 @@ async function base(page: Page) {
   await page.evaluate((icon) => {
     const btns = [...document.querySelectorAll("nav button")];
     const coach = btns.find((b) => b.textContent?.trim() === "Coach");
-    const other = btns.find((b) => b.textContent?.trim() === "Sprecher");
+    const other = btns.find((b) => b.textContent?.trim() === "Wörterbuch");
     if (!coach || !other) throw new Error("sidebar not found");
     const wf = coach.cloneNode(true) as HTMLElement;
     wf.querySelector("svg")!.outerHTML = icon.replace(

@@ -27,6 +27,8 @@ import { LogDirectory } from "../debug/LogDirectory";
 import { KeepRecordings } from "./KeepRecordings";
 import { SoundGroup } from "./SoundPage";
 import { SharingGroup } from "./SharingGroup";
+import { DataGroup } from "./DataGroup";
+import { MilestoneCard, SPONSORS_LIVE } from "./MilestoneCard";
 import { AiProgramsGroup } from "./AiProgramsGroup";
 import { DeveloperGroup } from "./DeveloperGroup";
 import { Page, PageHeader, Segmented } from "./parts";
@@ -298,6 +300,8 @@ export const SokkiSettingsPage: React.FC = () => {
       <div id="sokki-settings-sharing" className="scroll-mt-14 empty:hidden">
         <SharingGroup />
       </div>
+      <DataGroup />
+      {SPONSORS_LIVE && <MilestoneCard />}
       <SettingsGroup
         title={t("sokki.settings.appearance")}
         anchor="sokki-settings-appearance"

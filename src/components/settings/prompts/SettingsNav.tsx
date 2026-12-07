@@ -7,6 +7,7 @@ import { PROMPT_NAMES, usePromptTitle, type PromptName } from "./prompts";
  * page's order: element id and label. */
 export const SETTINGS_SECTIONS = [
   ["sokki-settings-sharing", "sokki.settings.sharing"],
+  ["sokki-settings-data", "sokki.voice.title"],
   ["sokki-settings-appearance", "sokki.settings.appearance"],
   ["sokki-settings-dictation", "sokki.settings.dictation"],
   ["sokki-settings-typing", "sokki.settings.typing"],

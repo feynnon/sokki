@@ -1756,14 +1756,6 @@
         "text": "Dźwięk Twoich dyktowań trafia do Sokki wraz z ich tekstem, a także każde nowe dyktowanie po nim, skompresowany i pod losowym ID. Nigdy dźwięku ze spotkań. Sokki używa go tylko do sprawdzania, co rozpoznawanie mowy źle słyszy i co porządkowanie robi źle, oraz do mierzenia na nim nowych modeli mowy. Sokki nikomu go nie przekazuje i go nie sprzedaje.",
         "footer": "Dyktowania zawierają Twój głos i mogą zawierać imiona i liczby. Możesz przestać w każdej chwili; „Usuń udostępnione dane” w Twoje dane usuwa wszystko."
       },
-      "buyer": {
-        "title": "Ktoś chce danych w języku: {{language}}",
-        "text_one": "Pasuje {{count}} godzina Twoich nagrań. Dostaniesz udział w zysku.",
-        "text_other": "Pasuje {{count}} godz. Twoich nagrań. Dostaniesz udział w zysku.",
-        "interested": "Jestem zainteresowany",
-        "no": "Nie jestem zainteresowany",
-        "thanks": "Dziękujemy. Zanim cokolwiek zostanie sprzedane, zobaczysz dokładnie co i za ile, i wtedy zdecydujesz."
-      },
       "ok": "OK",
       "onThisMac": "Na tym Macu: {{duration}} Twoich nagrań · {{size}}",
       "empty": "Na tym Macu jeszcze nic nie ma. Twoje kolejne dyktowania i rozmowy pojawią się tutaj.",
@@ -1853,31 +1845,6 @@
       "copy": "Kopiuj",
       "show": "Pokaż w Finderze"
     },
-    "home": {
-      "onThisMac": "Wszystko na tym Macu, {{size}}.",
-      "hoursTile": "godz. transkrypcji",
-      "words": "podyktowanych słów",
-      "meetings": "spotkań",
-      "latest": "Ostatnie",
-      "sharing": "Udostępnianie",
-      "change": "Zmień",
-      "shareImprove": "Udostępniasz błędy i dane o użyciu pod losowym ID. Bez nagrań.",
-      "shareNothing": "Nic nie udostępniasz.",
-      "shareAll": "Udostępniasz wszystkie swoje nagrania.",
-      "emptyTitle": "Jeszcze nic nie przetranskrybowano.",
-      "emptyLine": "Wszystko, co nagrasz, zostaje na tym Macu.",
-      "twoWays": "Dwa sposoby",
-      "dictateTitle": "Dyktuj w każdej aplikacji",
-      "dictateLine": "Tekst trafia tam, gdzie piszesz.",
-      "meetingTitle": "Nagraj spotkanie",
-      "meetingLine": "Sokki je zapisze i podsumuje.",
-      "cancel": "Anuluj",
-      "space": "Spacja",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Udostępniasz teksty swoich nagrań. Nigdy audio.",
-      "shareDictationAudio": "Udostępniasz teksty swoich nagrań i dźwięk swoich dyktowań. Nigdy dźwięku ze spotkań."
-    },
     "message": {
       "later": "Później",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Mówcy",
+    "people": "Osoby",
     "intro": "Sokki rozpoznaje głosy we wszystkich Twoich spotkaniach. Imię obowiązuje w każdej transkrypcji i podsumowaniu.",
     "unnamed": "Jeszcze bez imienia",
     "named": "Nazwani",
@@ -2011,8 +1979,8 @@
       "askLabel": "Dla całej domeny?",
       "askTag": "„{{tag}}” dla wszystkich z @{{domain}}?",
       "askInternal": "Dodać @{{domain}} do twoich domen?",
-      "askOthers": "{{names}} i wszyscy, którzy dojdą później. Zmienisz to w Mówcach.",
-      "askNew": "Także dla wszystkich, którzy dojdą później. Zmienisz to w Mówcach.",
+      "askOthers": "{{names}} i wszyscy, którzy dojdą później. Zmienisz to w Spotkania › Osoby.",
+      "askNew": "Także dla wszystkich, którzy dojdą później. Zmienisz to w Spotkania › Osoby.",
       "askInternalWhy": "Wtedy każdy stamtąd jest wewnętrzny, nowi też.",
       "yesAll": "Tak, cała @{{domain}}",
       "noOnly": "Nie, tylko {{name}}"

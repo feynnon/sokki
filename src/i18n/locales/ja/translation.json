@@ -1756,14 +1756,6 @@
         "text": "音声入力の音がテキストとともに Sokki に送られます。以降の新しい音声入力も同様に、圧縮してランダムな ID で送られます。会議の音は決して含みません。Sokki はこれを、音声認識が聞き間違える箇所と整え処理が誤る箇所の確認、および新しい音声モデルの評価のためだけに使います。Sokki が第三者に渡したり販売したりすることはありません。",
         "footer": "音声入力にはあなたの声が含まれ、名前や数字が含まれることもあります。いつでも停止できます。「あなたのデータ」の「共有したデータを削除」ですべて削除されます。"
       },
-      "buyer": {
-        "title": "{{language}} のデータを求める人がいます",
-        "text_one": "あなたの録音のうち {{count}} 時間分が該当します。利益の一部があなたに入ります。",
-        "text_other": "あなたの録音のうち {{count}} 時間分が該当します。利益の一部があなたに入ります。",
-        "interested": "興味あり",
-        "no": "興味なし",
-        "thanks": "ありがとうございます。何かを販売する前に、何をいくらで売るのかを正確にお見せします。そのときに決めてください。"
-      },
       "ok": "OK",
       "onThisMac": "この Mac に：あなたの録音 {{duration}} · {{size}}",
       "empty": "この Mac にはまだ何もありません。次の音声入力と通話がここに表示されます。",
@@ -1853,31 +1845,6 @@
       "copy": "コピー",
       "show": "Finder で表示"
     },
-    "home": {
-      "onThisMac": "すべてこの Mac 上に、{{size}}。",
-      "hoursTile": "時間の文字起こし",
-      "words": "語の音声入力",
-      "meetings": "件のミーティング",
-      "latest": "最近",
-      "sharing": "共有",
-      "change": "変更",
-      "shareImprove": "エラーと利用状況をランダムな ID で共有しています。録音は共有しません。",
-      "shareNothing": "何も共有していません。",
-      "shareAll": "すべての録音を共有しています。",
-      "emptyTitle": "まだ文字起こしはありません。",
-      "emptyLine": "録音したものはすべてこの Mac に残ります。",
-      "twoWays": "2つの使い方",
-      "dictateTitle": "どのアプリでも音声入力",
-      "dictateLine": "入力中の場所にテキストが入ります。",
-      "meetingTitle": "ミーティングを録音",
-      "meetingLine": "Sokki が書き取り、要約します。",
-      "cancel": "キャンセル",
-      "space": "スペース",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "録音のテキストを共有しています。音声は決して共有しません。",
-      "shareDictationAudio": "録音のテキストと音声入力の音を共有しています。会議の音は決して共有しません。"
-    },
     "message": {
       "later": "あとで",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "話者",
+    "people": "人物",
     "intro": "Sokki はすべてのミーティングを通して声を認識します。付けた名前はすべての文字起こしと要約に反映されます。",
     "unnamed": "名前なし",
     "named": "名前あり",
@@ -2011,8 +1979,8 @@
       "askLabel": "ドメイン全体に？",
       "askTag": "@{{domain}} の全員に「{{tag}}」を付けますか？",
       "askInternal": "@{{domain}} をあなたのドメインに追加しますか？",
-      "askOthers": "{{names}} と今後加わる全員。話者で変更できます。",
-      "askNew": "今後加わる全員にも。話者で変更できます。",
+      "askOthers": "{{names}} と今後加わる全員。ミーティング › 人物で変更できます。",
+      "askNew": "今後加わる全員にも。ミーティング › 人物で変更できます。",
       "askInternalWhy": "そこからの全員が社内になります。新しい人も。",
       "yesAll": "はい、@{{domain}} 全員",
       "noOnly": "いいえ、{{name}} だけ"

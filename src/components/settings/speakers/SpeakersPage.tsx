@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { parseEmails, useVoiceClip } from "./voiceClip";
+import { PeopleSwitch } from "../meetings/PeopleSwitch";
 import { PersonTags, rowTag, TagChip, useTagLabel } from "./PersonTags";
 
 /** Voice A, B, … for voices without a name, in list order. */
@@ -163,9 +164,7 @@ export const SpeakersPage: React.FC = () => {
         style={{ background: "var(--vb-list)" }}
       >
         <div className="h-[52px] shrink-0 flex items-center ps-4 pe-3">
-          <h1 className="font-display text-[17px] font-[650]">
-            {t("speakers.title")}
-          </h1>
+          <PeopleSwitch current="speakers" title={t("speakers.title")} />
         </div>
         {filterTags.length > 0 && (
           <div

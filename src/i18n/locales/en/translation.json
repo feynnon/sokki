@@ -1756,14 +1756,6 @@
         "text": "The sound of your dictations goes to Sokki with their text, and each new dictation after it, compressed and under a random ID. Never sound from meetings. Sokki uses it only to check what speech recognition mishears and what cleanup gets wrong, and to measure new speech models against it. Sokki doesn't pass it on or sell it.",
         "footer": "Dictations hold your voice and can contain names and numbers. You can stop any time; “Delete what was shared” in Your data deletes all of it."
       },
-      "buyer": {
-        "title": "Someone wants {{language}} data",
-        "text_one": "{{count}} hour of your recordings fits. You'd get a share of the profit.",
-        "text_other": "{{count}} hours of your recordings fit. You'd get a share of the profit.",
-        "interested": "I'm interested",
-        "no": "Not interested",
-        "thanks": "Thanks. Before anything is sold, you'll see exactly what and for how much, and decide then."
-      },
       "ok": "OK",
       "onThisMac": "On this Mac: {{duration}} of your recordings · {{size}}",
       "empty": "Nothing on this Mac yet. Your next dictations and calls will show up here.",
@@ -1853,31 +1845,6 @@
       "copy": "Copy",
       "show": "Show in Finder"
     },
-    "home": {
-      "onThisMac": "All on this Mac, {{size}}.",
-      "hoursTile": "hours transcribed",
-      "words": "words dictated",
-      "meetings": "meetings",
-      "latest": "Latest",
-      "sharing": "Sharing",
-      "change": "Change",
-      "shareImprove": "You share errors and usage under a random ID. No recordings.",
-      "shareNothing": "You share nothing.",
-      "shareAll": "You share all your recordings.",
-      "emptyTitle": "Nothing transcribed yet.",
-      "emptyLine": "Everything you record stays on this Mac.",
-      "twoWays": "Two ways",
-      "dictateTitle": "Dictate in any app",
-      "dictateLine": "The text lands where you type.",
-      "meetingTitle": "Record a meeting",
-      "meetingLine": "Sokki writes it down and sums it up.",
-      "cancel": "Cancel",
-      "space": "Space",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "You share the texts of your recordings. Never audio.",
-      "shareDictationAudio": "You share the texts of your recordings and the sound of your dictations. Never sound from meetings."
-    },
     "message": {
       "later": "Later",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Speakers",
+    "people": "People",
     "intro": "Sokki recognises voices across all your meetings. A name applies in every transcript and summary.",
     "unnamed": "No name yet",
     "named": "Named",
@@ -2011,8 +1979,8 @@
       "askLabel": "For the whole domain?",
       "askTag": "“{{tag}}” for everyone at @{{domain}}?",
       "askInternal": "Add @{{domain}} to your domains?",
-      "askOthers": "{{names}} and everyone who joins later. You can change it under Speakers.",
-      "askNew": "Also for everyone who joins later. You can change it under Speakers.",
+      "askOthers": "{{names}} and everyone who joins later. You can change it under Meetings › People.",
+      "askNew": "Also for everyone who joins later. You can change it under Meetings › People.",
       "askInternalWhy": "Then everyone from there is internal, new people too.",
       "yesAll": "Yes, all @{{domain}}",
       "noOnly": "No, only {{name}}"

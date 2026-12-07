@@ -1756,14 +1756,6 @@
         "text": "Suara dikte Anda dikirim ke Sokki beserta teksnya, begitu juga setiap dikte baru sesudahnya, dikompresi dan dengan ID acak. Tidak pernah suara dari rapat. Sokki menggunakannya hanya untuk memeriksa apa yang salah didengar oleh pengenalan ucapan dan apa yang salah dirapikan, serta untuk mengukur model ucapan baru dengannya. Sokki tidak meneruskannya ke pihak lain dan tidak menjualnya.",
         "footer": "Dikte berisi suara Anda dan dapat berisi nama dan angka. Anda dapat berhenti kapan saja; “Hapus yang telah dibagikan” di Data Anda menghapus semuanya."
       },
-      "buyer": {
-        "title": "Seseorang menginginkan data {{language}}",
-        "text_one": "{{count}} jam rekaman Anda cocok. Anda akan mendapat bagian dari keuntungannya.",
-        "text_other": "{{count}} jam rekaman Anda cocok. Anda akan mendapat bagian dari keuntungannya.",
-        "interested": "Saya tertarik",
-        "no": "Tidak tertarik",
-        "thanks": "Terima kasih. Sebelum apa pun dijual, Anda akan melihat persis apa dan berapa harganya, lalu memutuskan saat itu."
-      },
       "ok": "OK",
       "onThisMac": "Di Mac ini: {{duration}} rekaman Anda · {{size}}",
       "empty": "Belum ada apa pun di Mac ini. Dikte dan panggilan Anda berikutnya akan muncul di sini.",
@@ -1853,31 +1845,6 @@
       "copy": "Salin",
       "show": "Tampilkan di Finder"
     },
-    "home": {
-      "onThisMac": "Semua di Mac ini, {{size}}.",
-      "hoursTile": "jam ditranskripsi",
-      "words": "kata didiktekan",
-      "meetings": "rapat",
-      "latest": "Terbaru",
-      "sharing": "Berbagi",
-      "change": "Ubah",
-      "shareImprove": "Anda membagikan error dan data penggunaan dengan ID acak. Tanpa rekaman.",
-      "shareNothing": "Anda tidak membagikan apa pun.",
-      "shareAll": "Anda membagikan semua rekaman Anda.",
-      "emptyTitle": "Belum ada yang ditranskripsi.",
-      "emptyLine": "Semua yang Anda rekam tetap di Mac ini.",
-      "twoWays": "Dua cara",
-      "dictateTitle": "Dikte di aplikasi apa pun",
-      "dictateLine": "Teks muncul di tempat Anda mengetik.",
-      "meetingTitle": "Rekam rapat",
-      "meetingLine": "Sokki mencatat dan meringkasnya.",
-      "cancel": "Batal",
-      "space": "Spasi",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Anda membagikan teks rekaman Anda. Tidak pernah audio.",
-      "shareDictationAudio": "Anda membagikan teks rekaman Anda dan suara dikte Anda. Tidak pernah suara dari rapat."
-    },
     "message": {
       "later": "Nanti",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Pembicara",
+    "people": "Orang",
     "intro": "Sokki mengenali suara di semua rapat Anda. Sebuah nama berlaku di setiap transkrip dan ringkasan.",
     "unnamed": "Belum bernama",
     "named": "Bernama",
@@ -2011,8 +1979,8 @@
       "askLabel": "Untuk seluruh domain?",
       "askTag": "“{{tag}}” untuk semua di @{{domain}}?",
       "askInternal": "Tambahkan @{{domain}} ke domain Anda?",
-      "askOthers": "{{names}} dan semua yang bergabung nanti. Bisa diubah di Pembicara.",
-      "askNew": "Juga untuk semua yang bergabung nanti. Bisa diubah di Pembicara.",
+      "askOthers": "{{names}} dan semua yang bergabung nanti. Bisa diubah di Rapat › Orang.",
+      "askNew": "Juga untuk semua yang bergabung nanti. Bisa diubah di Rapat › Orang.",
       "askInternalWhy": "Maka semua dari sana internal, yang baru juga.",
       "yesAll": "Ya, semua @{{domain}}",
       "noOnly": "Tidak, hanya {{name}}"

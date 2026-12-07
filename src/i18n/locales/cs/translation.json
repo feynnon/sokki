@@ -1756,14 +1756,6 @@
         "text": "Zvuk tvých diktátů jde do Sokki s jejich textem, stejně jako každý nový diktát po něm, komprimovaný a pod náhodným ID. Nikdy zvuk ze schůzek. Sokki ho používá jen k ověření, co rozpoznávání řeči špatně slyší a co uklízení dělá špatně, a k měření nových modelů řeči na něm. Sokki ho nikomu nepředává a neprodává.",
         "footer": "Diktáty obsahují tvůj hlas a můžou obsahovat jména a čísla. Kdykoli můžeš přestat; „Smazat, co bylo sdíleno“ v Tvoje data smaže všechno."
       },
-      "buyer": {
-        "title": "Někdo chce data v jazyce {{language}}",
-        "text_one": "Hodí se {{count}} h tvých nahrávek. Dostal bys podíl ze zisku.",
-        "text_other": "Hodí se {{count}} h tvých nahrávek. Dostal bys podíl ze zisku.",
-        "interested": "Mám zájem",
-        "no": "Nemám zájem",
-        "thanks": "Díky. Než se cokoli prodá, uvidíš přesně co a za kolik, a pak se rozhodneš."
-      },
       "ok": "OK",
       "onThisMac": "Na tomto Macu: {{duration}} tvých nahrávek · {{size}}",
       "empty": "Na tomto Macu zatím nic není. Tvoje další diktáty a hovory se objeví tady.",
@@ -1853,31 +1845,6 @@
       "copy": "Kopírovat",
       "show": "Zobrazit ve Finderu"
     },
-    "home": {
-      "onThisMac": "Vše na tomto Macu, {{size}}.",
-      "hoursTile": "hodin přepsáno",
-      "words": "slov nadiktováno",
-      "meetings": "schůzek",
-      "latest": "Nejnovější",
-      "sharing": "Sdílení",
-      "change": "Změnit",
-      "shareImprove": "Sdílíš chyby a používání pod náhodným ID. Žádné nahrávky.",
-      "shareNothing": "Nesdílíš nic.",
-      "shareAll": "Sdílíš všechny své nahrávky.",
-      "emptyTitle": "Zatím nic přepsáno.",
-      "emptyLine": "Vše, co nahraješ, zůstane na tomto Macu.",
-      "twoWays": "Dva způsoby",
-      "dictateTitle": "Diktuj v jakékoli aplikaci",
-      "dictateLine": "Text se objeví tam, kde píšeš.",
-      "meetingTitle": "Nahraj schůzku",
-      "meetingLine": "Sokki ji zapíše a shrne.",
-      "cancel": "Zrušit",
-      "space": "Mezerník",
-      "shareErrors": "You send error reports under a random ID. No recordings.",
-      "shareUsage": "You share usage under a random ID. No recordings.",
-      "shareTexts": "Sdílíš texty svých nahrávek. Nikdy zvuk.",
-      "shareDictationAudio": "Sdílíš texty svých nahrávek a zvuk svých diktátů. Nikdy zvuk ze schůzek."
-    },
     "message": {
       "later": "Později",
       "ok": "OK"
@@ -1930,6 +1897,7 @@
   },
   "speakers": {
     "title": "Mluvčí",
+    "people": "Lidé",
     "intro": "Sokki rozpozná hlasy napříč všemi tvými schůzkami. Jméno platí v každém přepisu i shrnutí.",
     "unnamed": "Zatím bez jména",
     "named": "Pojmenovaní",
@@ -2011,8 +1979,8 @@
       "askLabel": "Pro celou doménu?",
       "askTag": "„{{tag}}“ pro všechny z @{{domain}}?",
       "askInternal": "Přidat @{{domain}} k vašim doménám?",
-      "askOthers": "{{names}} a všichni, kdo přibudou. Lze změnit v Mluvčích.",
-      "askNew": "I pro všechny, kdo přibudou. Lze změnit v Mluvčích.",
+      "askOthers": "{{names}} a všichni, kdo přibudou. Lze změnit v Schůzky › Lidé.",
+      "askNew": "I pro všechny, kdo přibudou. Lze změnit v Schůzky › Lidé.",
       "askInternalWhy": "Pak je každý odtud interní, i noví.",
       "yesAll": "Ano, celá @{{domain}}",
       "noOnly": "Ne, jen {{name}}"

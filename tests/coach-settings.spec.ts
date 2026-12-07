@@ -86,7 +86,7 @@ test("the prompt is folded; who changed it shows, also a Claude session", async 
 }) => {
   await open(page, byClaude);
   await viaGear(page);
-  const prompt = page.locator("[data-coach-prompt]");
+  const prompt = page.locator("[data-coach-prompt='who']");
   await expect(prompt.locator("[data-coach-prompt-text]")).toHaveCount(0);
   await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
     /^Eigener Prompt · zuletzt geändert von Claude, 3\. Dez/,
@@ -121,7 +121,7 @@ test("editing the prompt saves it as yours; Sokki's text unchanged stays Sokki's
 }) => {
   await open(page, de);
   await viaGear(page);
-  const prompt = page.locator("[data-coach-prompt]");
+  const prompt = page.locator("[data-coach-prompt='who']");
   await expect(prompt.locator("[data-coach-prompt-state]")).toHaveText(
     "Sokkis Prompt",
   );
@@ -144,7 +144,7 @@ test("editing the prompt saves it as yours; Sokki's text unchanged stays Sokki's
   expect(m.coach_profile_prompt_at_ms).toBeGreaterThan(0);
 });
 
-test("the profile's model and the weekly profile are set here", async ({
+test("the pages' model and writing them on their own are set here", async ({
   page,
 }) => {
   await open(page, de);
@@ -157,11 +157,39 @@ test("the profile's model and the weekly profile are set here", async ({
   await page.getByText("Claude Code · sonnet", { exact: true }).click();
   expect((await meetings(page)).coach_profile_model).toBe("claude_cli|sonnet");
   await group
-    .getByLabel("Profil jede Woche schreiben")
+    .getByLabel("Seiten von selbst schreiben")
     .setChecked(false, { force: true });
   expect((await meetings(page)).coach_profile_auto).toBe(false);
   await group.getByLabel("Muster markieren").setChecked(false, { force: true });
   expect((await meetings(page)).coach_enabled).toBe(false);
+});
+
+test("“Diese Woche” has its own prompt, saved apart from “Wer du bist”", async ({
+  page,
+}) => {
+  await open(page, de);
+  await viaGear(page);
+  const week = page.locator("[data-coach-prompt='week']");
+  await expect(week).toContainText("Prompt · Diese Woche");
+  await expect(page.locator("[data-coach-prompt='who']")).toContainText(
+    "Prompt · Wer du bist",
+  );
+  await expect(week.locator("[data-coach-prompt-state]")).toHaveText(
+    "Sokkis Prompt",
+  );
+  await week.locator("[data-coach-prompt-toggle]").click();
+  const box = week.locator("[data-coach-prompt-text]");
+  await expect(box).toHaveValue(/Arbeitswoche/);
+  await expect(week).toContainText("sokki coach prompt --week");
+  await box.fill("Drei Sätze über meine Woche.");
+  await box.blur();
+  await expect(week.locator("[data-coach-prompt-state]")).toHaveText(
+    /^Eigener Prompt · zuletzt geändert von dir/,
+  );
+  const m = await meetings(page);
+  expect(m.coach_week_prompt).toBe("Drei Sätze über meine Woche.");
+  expect(m.coach_week_prompt_by).toBe("app");
+  expect(m.coach_profile_prompt ?? "").toBe("");
 });
 
 test("with reduced motion the group is only marked, without a pulse", async ({
@@ -185,6 +213,6 @@ test("English: the bar and the group", async ({ page }) => {
   await viaGear(page);
   await expect(page.locator("[data-settings-crumb]")).toContainText("Settings");
   await expect(page.locator("#sokki-settings-coach")).toContainText(
-    "Write the profile every week",
+    "Write the pages on their own",
   );
 });

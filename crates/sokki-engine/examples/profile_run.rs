@@ -2,14 +2,15 @@
 //! the app writes it (`profile::write`: the default prompt, the vocabulary,
 //! citation checks). For checking the prompt by eye:
 //!
-//! cargo run --example profile_run -- tests/fixtures/coach-profile-meetings.json claude_cli OUT.html
+//! cargo run --example profile_run -- tests/fixtures/coach-profile-meetings.json claude_cli OUT.html [who|week]
 //!
 //! The meetings file: `[{id, title, started_ms, lines: [[start_s, speaker,
 //! is_me, text], …]}]`, made up (never real meetings). A path ending in
 //! `.sqlite` is a search index instead (a copy of a test app's or your own,
 //! for checking a prompt on real meetings; the output stays on the Mac and
-//! never goes into the repo): the last `profile::MEETINGS` meetings, as the
-//! app reads them.
+//! never goes into the repo): every meeting with the person, as the app
+//! reads them ("Wer du bist" reads the newest `profile::MEETINGS`, "Diese
+//! Woche" the last seven days; the numbers count over all).
 use anyhow::Result;
 use meeting_core::summary::LlmSummarizer;
 use serde::Deserialize;
@@ -30,13 +31,17 @@ struct M {
 fn main() -> Result<()> {
     let args: Vec<String> = std::env::args().collect();
     let (file, provider, out) = (&args[1], &args[2], &args[3]);
+    let kind = args
+        .get(4)
+        .and_then(|k| profile::Kind::parse(k))
+        .unwrap_or_default();
     let meetings: Vec<MeetingText> = if file.ends_with(".sqlite") {
         let ix = sokki_index::Index::open(std::path::Path::new(file))?;
-        profile::read_meetings(&ix, profile::MEETINGS)?
+        profile::read_meetings(&ix, profile::ALL_MEETINGS)?
     } else {
         from_json(file)?
     };
-    run(&meetings, provider, out)
+    run(&meetings, provider, out, kind)
 }
 
 fn from_json(file: &str) -> Result<Vec<MeetingText>> {
@@ -68,7 +73,7 @@ fn from_json(file: &str) -> Result<Vec<MeetingText>> {
         .collect())
 }
 
-fn run(meetings: &[MeetingText], provider: &str, out: &str) -> Result<()> {
+fn run(meetings: &[MeetingText], provider: &str, out: &str, kind: profile::Kind) -> Result<()> {
     let mut settings = LlmSettings {
         provider: provider.to_string(),
         ..Default::default()
@@ -89,6 +94,7 @@ fn run(meetings: &[MeetingText], provider: &str, out: &str) -> Result<()> {
             model: &cfg.model,
             provider,
             prompt: "",
+            kind,
         },
         chrono::Local::now(),
     )?;

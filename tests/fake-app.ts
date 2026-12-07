@@ -76,11 +76,18 @@ export type Scenario = {
   /** The summary's language model, as the picker names it
    * ("claude_cli|sonnet"); none by default. */
   summaryModel?: string;
-  /** The coach's profile: an invented one ("full", the default with
-   * coach "full"), none yet ("none"), one being written ("running"), or a
-   * page a hijacked model could write ("attack"), or one with a CDN
+  /** The coach's page "Wer du bist": an invented one ("full", the default
+   * with coach "full"), none yet ("none"), one being written ("running"),
+   * or a page a hijacked model could write ("attack"), or one with a CDN
    * chart ("chart"). */
   profile?: "full" | "none" | "running" | "attack" | "chart";
+  /** The coach's page "Diese Woche": an invented one ("full", the default
+   * with coach "full"), none yet ("none"), or one being written
+   * ("running"). */
+  week?: "full" | "none" | "running";
+  /** The week page's prompt as a Claude session set it (invented text);
+   * Sokki's own by default. */
+  coachWeekPrompt?: { text: string; by: string; at_ms: number };
   /** The notes space's folder (Notizraum A): note paths and their text; a
    * path ending in "/" is an empty folder. Default: `FAKE_VAULT`. */
   vault?: Record<string, string>;
@@ -347,6 +354,9 @@ function fixtures(s: Scenario) {
         coach_profile_prompt: s.coachPrompt?.text ?? "",
         coach_profile_prompt_by: s.coachPrompt?.by ?? "",
         coach_profile_prompt_at_ms: s.coachPrompt?.at_ms ?? 0,
+        coach_week_prompt: s.coachWeekPrompt?.text ?? "",
+        coach_week_prompt_by: s.coachWeekPrompt?.by ?? "",
+        coach_week_prompt_at_ms: s.coachWeekPrompt?.at_ms ?? 0,
         diarization_enabled: true,
         glossary: s.glossary ?? ["Sokki", "Parakeet", "Obsidian", "Tauri"],
         detection_enabled: true,
@@ -381,12 +391,20 @@ function fixtures(s: Scenario) {
     vault: FAKE_VAULT,
     // The coach's marks (crate::coach): invented moments.
     coach: coachData(meetings, s.empty ? "none" : (s.coach ?? "full")),
-    // The coach's profile (crate::coach, sokki_engine::profile): invented.
-    profile: profileData(
-      meetings,
-      s.profile ??
-        (s.empty || (s.coach ?? "full") !== "full" ? "none" : "full"),
-    ),
+    // The coach's pages (crate::coach, sokki_engine::profile): invented.
+    profiles: {
+      who: profileData(
+        meetings,
+        s.profile ??
+          (s.empty || (s.coach ?? "full") !== "full" ? "none" : "full"),
+        "who",
+      ),
+      week: profileData(
+        meetings,
+        s.week ?? (s.empty || (s.coach ?? "full") !== "full" ? "none" : "full"),
+        "week",
+      ),
+    } as Record<string, ReturnType<typeof profileData>>,
     people: [
       { person_id: "p-me", name: "Du", is_me: true, meetings: 5 },
       { person_id: "p-jonas", name: "Jonas", is_me: false, meetings: 3 },
@@ -465,23 +483,34 @@ function fixtures(s: Scenario) {
   };
 }
 
-/** An invented profile fragment, as `sokki_engine::profile` stores it:
+/** An invented "Wer du bist" page, as `sokki_engine::profile` stores it:
  * the model's HTML, its citations checked (data-label added, one marked
- * unverified). */
-export const PROFILE_FRAGMENT = `<style>.brief{display:flex;flex-direction:column;gap:14px}.card{background:var(--sk-card);border:1px solid var(--sk-line);border-radius:12px;padding:14px 16px}.lead{font-size:16px}.lead b{color:var(--sk-accent-ink)}ol{margin:0;padding-left:20px}ol li{margin:6px 0}.row{display:grid;grid-template-columns:210px 1fr 32px;gap:10px;align-items:center;margin:6px 0}.pole{font-size:11px;color:var(--sk-faint)}.n{font-weight:650;text-align:right}.ratio{font-size:28px;font-weight:650}.fun{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fun b{font-size:20px;display:block}</style>
+ * unverified), with "read more" links and Claude/ChatGPT chips. */
+export const WHO_FRAGMENT = `<style>.brief{display:flex;flex-direction:column;gap:14px}.card{background:var(--sk-card);border:1px solid var(--sk-line);border-radius:12px;padding:14px 16px}.lead{font-size:16px}.lead b{color:var(--sk-accent-ink)}.row{display:grid;grid-template-columns:210px 1fr 32px;gap:10px;align-items:center;margin:6px 0}.pole{font-size:11px;color:var(--sk-faint)}.n{font-weight:650;text-align:right}.big{font-size:28px;font-weight:650}.fun{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.fun b{font-size:20px;display:block}.more{font-size:12px;margin-top:8px}</style>
 <div class="brief">
-<div class="card"><p class="lead">Du denkst <b>offen und schnell</b> und bringst andere mit Fragen weiter. Unangenehmes gibst du gern ab: <a data-cite="m3@12:28" data-label="1:1 mit Jonas · 12:28">Mach ich, ich hab ja eh die Druckerei.</a></p></div>
-<div class="card"><h3>Diese Woche ausprobieren</h3><ol>
-<li><b>Frag früher, was ihr lernen wollt.</b> Deine beste Frage kam spät: <a data-cite="m1@08:05" data-label="Wochenplanung Produkt · 08:05">Was wollen wir hier eigentlich lernen?</a></li>
-<li><b>Gib eine Aufgabe ab, bevor du sie nimmst.</b> <span data-unverified="">Ich mach das alles allein.</span></li>
-<li><b>Sag früh, was du brauchst.</b> Dann musst du später nicht nachfassen.</li>
-</ol></div>
+<div class="card"><h3>Kurz gesagt</h3><p class="lead">Du denkst <b>offen und schnell</b> und bringst andere mit Fragen weiter. Unangenehmes gibst du gern ab: <a data-cite="m3@12:28" data-label="1:1 mit Jonas · 12:28">Mach ich, ich hab ja eh die Druckerei.</a></p></div>
+<div class="card"><h3>Dein Job, geraten</h3><p>Produktleitung in einem kleinen Team, Holland-Code <b>EIA</b>. Deine beste Frage: <a data-cite="m1@08:05" data-label="Wochenplanung Produkt · 08:05">Was wollen wir hier eigentlich lernen?</a></p><p class="more"><a data-link="https://de.wikipedia.org/wiki/RIASEC-Modell">Mehr zum Holland-Code</a></p></div>
 <div class="card"><h3>Big Five</h3>
 <div class="row"><span>Offenheit<br><span class="pole">bleibt beim Bewährten ↔ sucht Neues</span></span><svg viewBox="0 0 100 8" width="100%" height="8" preserveAspectRatio="none"><rect width="100" height="8" rx="4" fill="var(--sk-wash)"/><rect x="62" width="26" height="8" rx="4" fill="var(--sk-accent)" opacity=".25"/><circle cx="78" cy="4" r="4" fill="var(--sk-accent)"/></svg><span class="n">8</span></div>
 <div class="row"><span>Gewissenhaftigkeit<br><span class="pole">locker ↔ gründlich</span></span><svg viewBox="0 0 100 8" width="100%" height="8" preserveAspectRatio="none"><rect width="100" height="8" rx="4" fill="var(--sk-wash)"/><rect x="30" width="34" height="8" rx="4" fill="var(--sk-accent)" opacity=".25"/><circle cx="48" cy="4" r="4" fill="var(--sk-accent)"/></svg><span class="n">5</span></div>
-</div>
-<div class="card"><h3>Gottman · Verhältnis positiv zu negativ</h3><span class="ratio">6 : 1</span> <span class="pole">Gottman: ab 5 : 1 stabil</span><p><b>Rechtfertigung</b>, 2× in 5 Meetings. Gegenmittel, Verantwortung übernehmen: „Den Teil hätte ich früher anstoßen können.“</p></div>
+<p>Du übernimmst lieber selbst: <span data-unverified="">Ich mach das alles allein.</span></p>
+<p class="more"><a data-link="https://de.wikipedia.org/wiki/Big_Five_(Psychologie)">Big Five auf Wikipedia</a> · Frag nach: <a data-ask="claude" data-q="Eine Schätzung aus meinen Meetings sagt: Offenheit 8 von 10, Gewissenhaftigkeit 5 von 10. Was heißt das für meine Arbeit, und wie belastbar ist so eine Schätzung?">Claude</a><a data-ask="chatgpt" data-q="Eine Schätzung aus meinen Meetings sagt: Offenheit 8 von 10, Gewissenhaftigkeit 5 von 10. Was heißt das für meine Arbeit, und wie belastbar ist so eine Schätzung?">ChatGPT</a></p></div>
+<div class="card"><h3>Gleichklang</h3><span class="big">0,91</span> <span class="pole">mit Lea, über 4 Meetings</span><p>Mit Lea sprichst du am ähnlichsten: gleiche kleine Wörter, gleiches Tempo.</p><p class="more"><a data-link="https://en.wikipedia.org/wiki/Language_style_matching">Language Style Matching</a></p></div>
+<div class="card"><h3>Chronotyp</h3><p>Deine meisten Fragen stellst du <b>vormittags</b>, am wenigsten am Freitagnachmittag.</p></div>
 <div class="card fun"><div><span class="pole">MBTI</span><b>ENTP</b></div><div><span class="pole">DISC</span><b>D mit C</b></div><div><span class="pole">Enneagramm</span><b>7</b></div></div>
+</div>`;
+
+/** An invented "Diese Woche" page: the week against the usual, three
+ * things to try, Gottman. */
+export const WEEK_FRAGMENT = `<style>.brief{display:flex;flex-direction:column;gap:14px}.card{background:var(--sk-card);border:1px solid var(--sk-line);border-radius:12px;padding:14px 16px}.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.nums b{font-size:26px;display:block}.pole{font-size:11px;color:var(--sk-faint)}ol{margin:0;padding-left:20px}ol li{margin:6px 0}.ratio{font-size:28px;font-weight:650}</style>
+<div class="brief">
+<div class="card"><h3>Kurz gesagt</h3><div class="nums"><div><b>38 %</b><span class="pole">Redeanteil · sonst 45 %</span></div><div><b>14</b><span class="pole">Fragen · sonst 9</span></div><div><b>5</b><span class="pole">Meetings · sonst 6</span></div></div></div>
+<div class="card"><h3>Diese Woche ausprobieren</h3><ol>
+<li><b>Frag früher, was ihr lernen wollt.</b> Deine beste Frage kam spät: <a data-cite="m1@08:05" data-label="Wochenplanung Produkt · 08:05">Was wollen wir hier eigentlich lernen?</a></li>
+<li><b>Gib eine Aufgabe ab, bevor du sie nimmst.</b> <a data-cite="m3@12:28" data-label="1:1 mit Jonas · 12:28">Mach ich, ich hab ja eh die Druckerei.</a></li>
+<li><b>Sag früh, was du brauchst.</b> Dann musst du später nicht nachfassen.</li>
+</ol></div>
+<div class="card"><h3>Gottman diese Woche</h3><span class="ratio">6 : 1</span> <span class="pole">Gottman: ab 5 : 1 stabil</span><p><b>Rechtfertigung</b>, 2× in 5 Meetings. Gegenmittel, Verantwortung übernehmen: „Den Teil hätte ich früher anstoßen können.“ <a data-link="https://www.gottman.com/blog/the-four-horsemen-recognizing-criticism-contempt-defensiveness-and-stonewalling/">Die vier Reiter</a></p></div>
 </div>`;
 
 /** A profile with a chart drawn by Chart.js from a CDN (the model may load
@@ -517,35 +546,46 @@ export const ATTACK_FRAGMENT = readFileSync(
 function profileData(
   meetings: { id: string; started_at: string }[],
   mode: "full" | "none" | "running" | "attack" | "chart",
+  kind: "who" | "week",
 ) {
   const started = meetings
     .map((m) => Date.parse(m.started_at))
     .filter(Number.isFinite);
   const created = Date.now() - 2 * 86_400_000;
+  const html =
+    mode === "chart"
+      ? CHART_FRAGMENT
+      : mode === "attack"
+        ? ATTACK_FRAGMENT
+        : kind === "week"
+          ? WEEK_FRAGMENT
+          : WHO_FRAGMENT;
   const profile =
     mode === "full" || mode === "attack" || mode === "chart"
       ? {
-          html:
-            mode === "full"
-              ? PROFILE_FRAGMENT
-              : mode === "chart"
-                ? CHART_FRAGMENT
-                : ATTACK_FRAGMENT,
+          html,
           created_ms: created,
           model: "Claude Opus",
           meetings: 5,
-          from_ms: Math.min(...started),
-          to_ms: Math.max(...started),
+          // "Diese Woche" reads the seven days before it was written.
+          from_ms:
+            kind === "week"
+              ? Math.max(Math.min(...started), created - 6 * 86_400_000)
+              : Math.min(...started),
+          to_ms:
+            kind === "week"
+              ? Math.min(Math.max(...started), created)
+              : Math.max(...started),
           cites_kept: 2,
-          cites_unverified: mode === "full" ? 1 : 0,
+          cites_unverified: mode === "full" && kind === "who" ? 1 : 0,
         }
       : null;
   return {
     profile,
     running: mode === "running",
     can_write: true,
-    error: null,
-    next_ms: profile ? created + 7 * 86_400_000 : null,
+    error: null as string | null,
+    next_ms: profile ? created + (kind === "who" ? 28 : 5) * 86_400_000 : null,
     sends_to: null as string | null,
   };
 }
@@ -1390,13 +1430,25 @@ export async function open(page: Page, s: Scenario) {
           return null;
         },
         coach_backfill: () => ({ running: true, done: 0, total: 2 }),
-        coach_profile: () => {
-          const p = JSON.parse(JSON.stringify(data.profile));
+        coach_profile: (a) => {
+          const p = JSON.parse(JSON.stringify(data.profiles[a.kind ?? "who"]));
           if (s.coachSendsTo) p.sends_to = s.coachSendsTo;
           return p;
         },
-        coach_default_prompt: () =>
-          "Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person …\n\nSchreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.\n\n1. Kurz gesagt: zuerst die Stärken …",
+        coach_default_prompt: (a) =>
+          a.kind === "week"
+            ? "Du bekommst die Transkripte einer Arbeitswoche einer Person …\n\n1. Kurz gesagt: die Woche in großen Zahlen, verglichen mit „usual“ …"
+            : "Du bekommst die Transkripte der letzten Arbeitsmeetings einer Person …\n\nSchreib wie ein guter Kollege, der Feedback gibt: ehrlich und warm, auf Augenhöhe, nie wie ein Urteil.\n\n1. Kurz gesagt: zuerst die Stärken …",
+        // A page's "read more" link and its Claude/ChatGPT chips: Rust
+        // opens them (commands/coach.rs); here they're noted.
+        coach_open_link: (a) => {
+          (w.__opened ??= []).push(a.url);
+          return null;
+        },
+        coach_ask: (a) => {
+          (w.__asked ??= []).push([a.chat, a.question]);
+          return null;
+        },
         // Settings asks for the dictation cleanup's model: on disk here.
         dictation_cleanup_model: () => ({
           state: "ready",
@@ -1450,11 +1502,13 @@ export async function open(page: Page, s: Scenario) {
             logged_in: true,
           },
         ],
-        coach_profile_rewrite: () => {
+        coach_profile_rewrite: (a) => {
           w.__profileRewrites = (w.__profileRewrites ?? 0) + 1;
-          data.profile.running = true;
-          data.profile.error = null;
-          return JSON.parse(JSON.stringify(data.profile));
+          (w.__profileRewriteKinds ??= []).push(a.kind);
+          const p = data.profiles[a.kind ?? "who"];
+          p.running = true;
+          p.error = null;
+          return JSON.parse(JSON.stringify(p));
         },
         // Own notes: what was typed, per meeting.
         get_meeting_notes: (a) => (w.__notes ??= {})[a.id] ?? "",

@@ -761,48 +761,82 @@ meetings, each with the quotes that show it. Research and measurements:
   --features fixtures --test coach`, `tests/coach.spec.ts`,
   `scripts/test-coach.sh` (the test app, a made-up call, a fake CLI).
 
-### Profil · Du (2026-12-02)
+### Coach: Wer du bist, Diese Woche (2026-12-02; two pages 2026-12-06)
 
-The first entry on the Coach page: once a week the summary's language model
-reads the person's last 20 meetings and writes a profile of them as **free
-HTML**. What it says and how it looks depends only on the prompt (Robin,
-2026-12-02: "wie ne freie HTML … Wie der Agent das befüllt hängt nur vom
-prompt ab"). The marks above stay below it as "Belege".
+The first entries on the Coach page: two pages the summary's language model
+writes about the person as **free HTML**. What they say and how they look
+depends only on the prompt (Robin, 2026-12-02: "wie ne freie HTML … Wie der
+Agent das befüllt hängt nur vom prompt ab"). The marks above stay below
+them as "Belege". From the prototype of 3 Dec on Robin's own meetings
+(Robin, 6 Dec: "Feels like I got deeply analysed there! Would love to have
+that in the product!"); which part went where: docs/research/coach-2026-11.md,
+"Two pages".
 
-- **When.** At most once per 7 days on its own (after a meeting is read,
-  and when the Coach page opens), or on "Neu schreiben" /
-  `sokki coach profile --again`. Same rules as the coach: on with
-  `meetings.coach_enabled`, the model ready, waits while a meeting records,
-  holds the processing turn, own thread. A failed weekly run is tried again
-  after a day.
-- **Input.** The newest 20 indexed meetings where the person spoke, newest
-  first, as `=== ID · Title · Date ===` and `[MM:SS] ICH: …` /
-  `[MM:SS] Name: …`; the oldest are left out when they don't fit the
-  model's context. Plus the vocabulary numbers (`sokki_engine::vocab`,
-  counted on the Mac without a model) as JSON. Fewer than 300 of the
-  person's words: no profile.
-- **Prompt.** `meetings.coach_profile_prompt`; empty means Sokki's own
-  (`sokki_engine::profile::DEFAULT_PROMPT`: design A, Gottman's terms and
-  antidotes, Big Five with certainty, vocabulary, MBTI/DISC/Enneagram for
-  fun, which meetings it left out).
+- **"Wer du bist"** (`Kind::Who`, folder `me`): what lasts. Every 4 weeks
+  from the newest 20 meetings: in short, the job guessed with a Holland
+  code, Big Five with certainty, PrinciplesYou as an estimate, types for
+  fun, thinking and feeling, the usual Gottman pattern, how the person
+  listens and argues (OARS, four sides of a message, Thomas-Kilmann),
+  Gleichklang (language style matching per person) and chronotype (when
+  they ask the most), vocabulary, a closing line
+  (`sokki_engine::profile::DEFAULT_PROMPT`).
+- **"Diese Woche"** (`Kind::Week`, folder `me-week`): every Monday from
+  the last seven days: the week in big numbers against the usual, exactly
+  three things to try, Gottman and listening this week, the week's
+  moments, psychological safety (Edmondson), a closing line
+  (`DEFAULT_WEEK_PROMPT`). No meeting in seven days: no page; tried again
+  a day later.
+- **When.** Due pages are written one at a time in a queue on their own
+  thread (after a meeting is read, and when the Coach page opens), or on
+  "Neu schreiben" / `sokki coach profile [--week] --again`. "Wer du bist"
+  written before 6 Dec with Sokki's prompt (edition 1) is rewritten once.
+  Same rules as the coach: on with `meetings.coach_enabled`, the model
+  ready, waits while a meeting records, holds the processing turn. A failed
+  run is tried again after a day. `coach_profile_auto` off: only on
+  "Neu schreiben".
+- **Input.** The meetings where the person spoke, newest first, as
+  `=== ID · Title · Date ===` and `[MM:SS] ICH: …` / `[MM:SS] Name: …`;
+  the oldest are left out when they don't fit the model's context. Plus
+  numbers counted on the Mac without a model (`sokki_engine::talk`, over
+  up to 2,000 meetings): talk share, questions, words per turn, language
+  style matching per named person (Ireland et al. 2011; at least 800 words
+  on each side), questions by hour and weekday; "Diese Woche" gets the
+  week next to the usual. "Wer du bist" also gets the vocabulary
+  (`sokki_engine::vocab`). Fewer than 300 of the person's words: no page.
+- **Prompts.** `meetings.coach_profile_prompt` and
+  `meetings.coach_week_prompt`; empty means Sokki's own. Both write in the
+  language the person mostly speaks in.
 - **Settings (2026-12-03, Coach-Weg A).** The gear next to "Neu schreiben"
   opens Einstellungen at the group "Coach" (`CoachGroup.tsx`): it scrolls
   there, the card glows once (`.sk-arrive` in `App.css`: an accent ring
   pulses twice and fades in 1.8 s; with reduced motion only a still ring
   for 2 s) and a bar "Coach › Einstellungen" stays on top until the page
-  is left; "Coach" in it goes back to the profile (`settingsFocus.ts`).
-  The group: margin notes on/off (`coach_enabled`), the weekly profile
-  on/off (`coach_profile_auto`), the profile's model
-  (`coach_profile_model`, "provider|model"; empty: the summary's) and the
-  prompt, folded, with who changed it last (`coach_profile_prompt_by`,
-  `_at_ms`: "dir", or the name `sokki coach prompt --set` records, e.g.
-  Claude) and "Sokkis Prompt wiederherstellen". Saving Sokki's text
-  unchanged keeps Sokki's prompt (empty setting).
+  is left; "Coach" in it goes back to the page open last
+  (`settingsFocus.ts`, `open.ts`). The group: margin notes on/off
+  (`coach_enabled`), "Seiten von selbst schreiben" (`coach_profile_auto`),
+  the pages' model (`coach_profile_model`, "provider|model"; empty: the
+  summary's) and one prompt per page, folded, with who changed it last
+  (`…_prompt_by`, `_at_ms`: "dir", or the name `sokki coach prompt
+  [--week] --set` records, e.g. Claude) and "Sokkis Prompt
+  wiederherstellen". Saving Sokki's text unchanged keeps Sokki's prompt
+  (empty setting).
 - **Citations.** `<a data-cite="MEETING_ID@MM:SS">verbatim quote</a>`.
   Each is checked against the transcript like a coach mark: kept, moved to
   where the quote really is, or turned into `<span data-unverified>`
   (struck through on the page). The app adds the meeting's title as
   `data-label`. A click opens the meeting at that time.
+- **Read more, ask Claude (6 Dec 2026).** A page may link a term to
+  Wikipedia or the official site (`<a data-link="https://…">`;
+  gottman.com, principlesyou.com) and end a card with chips that open a new
+  chat with a question about it (`<a data-ask="claude|chatgpt"
+  data-q="…">`; the prompt allows no other people's names, no quotes, no
+  company names in it). The frame only asks; Rust opens it
+  (`coach_open_link`, `coach_ask`) when the stored page has exactly that
+  link or question, the link goes to one of those sites, and nothing else
+  opened in the last 2 s. Claude opens in Claude Desktop when it's
+  installed (`claude://claude.ai/new?q=`, the question in the box, not
+  sent), else claude.ai/new?q=; ChatGPT at chatgpt.com/?q=. Test mode
+  logs instead of opening.
 - **Free layout, two boundaries** (Robin, 2 Dec 2026; the release manager,
   3 Dec). The model may write a fragment or a whole document with
   `<script>`, `<style>`, SVG, canvas, libraries from cdn.jsdelivr.net,
@@ -813,29 +847,33 @@ prompt ab"). The marks above stay below it as "Belege".
   injects itself into the main frame only, and every call needs the
   per-launch invoke key), storage or cookies. Its first element is a
   Content-Security-Policy (`PROFILE_CSP`) that allows no requests, images,
-  frames or forms to anywhere, so nothing in the profile leaves the Mac; a
+  frames or forms to anywhere, so nothing in the page leaves the Mac; a
   later policy of the model's can only narrow it. The app's own
   `frame-src 'none'` (index.html) stops the frame from navigating. A
-  bridge script sends two messages, a citation click and the height; the
-  app accepts only those, only from that frame. The theme comes in as
-  `:root` variables (`--sk-text`, `--sk-accent`, …, fonts, sizes, radii)
-  and follows the app live. Attack page: `tests/profile-attack.html`, run
-  by `tests/coach-profile.spec.ts` (Chromium, WebKit) and
-  `scripts/night/test-profile-sandbox.sh` (the real app). What's left:
-  KNOWN_ISSUES CO13.
-- **Where.** `<app data>/coach/profiles/me/<YYYYMMDD-HHMMSSmmm>.json`, one
-  file per version, never replaced: date, model, provider, meeting ids,
-  the HTML, the vocabulary numbers and the citation counts.
+  bridge script sends four messages: a citation click, the height, a
+  "read more" click and a chip click; the app accepts only those, only
+  from that frame, and checks the last two again in Rust. The theme comes
+  in as `:root` variables (`--sk-text`, `--sk-accent`, …, fonts, sizes,
+  radii) and follows the app live. Attack page:
+  `tests/profile-attack.html`, run by `tests/coach-profile.spec.ts`
+  (Chromium, WebKit) and `scripts/night/test-profile-sandbox.sh` (the real
+  app). What's left: KNOWN_ISSUES CO13.
+- **Where.** `<app data>/coach/profiles/me/` and `…/me-week/`,
+  `<YYYYMMDD-HHMMSSmmm>.json`, one file per version, never replaced:
+  kind, edition, date, model, provider, meeting ids, the HTML, the numbers
+  it got and the citation counts.
 - **Privacy line.** "Nur für dich, bleibt auf diesem Mac …", or with a
   cloud or CLI model "{{provider}} liest dafür die Transkripte …".
-- Code: `crates/sokki-engine/src/profile.rs`, `crates/sokki-engine/src/vocab.rs`,
-  `crates/sokki-engine/data/` (common-word lists), `src-tauri/src/coach.rs`
-  ("the profile"), `src-tauri/src/commands/coach.rs` (`coach_profile`,
-  `coach_profile_rewrite`), `src/components/settings/coach/ProfileView.tsx`,
-  `src/lib/profileHtml.ts`.
-- Tests: `cargo test -p sokki-engine -- profile vocab`,
-  `tests/coach-profile.spec.ts` (a malicious fragment among them),
-  `scripts/test-coach.sh` step 3.
+- Code: `crates/sokki-engine/src/profile.rs`, `crates/sokki-engine/src/talk.rs`,
+  `crates/sokki-engine/src/vocab.rs`, `crates/sokki-engine/data/`
+  (common-word lists), `src-tauri/src/coach.rs` ("the pages"),
+  `src-tauri/src/commands/coach.rs` (`coach_profile`,
+  `coach_profile_rewrite`, `coach_open_link`, `coach_ask`),
+  `src/components/settings/coach/ProfileView.tsx`, `src/lib/profileHtml.ts`.
+- Tests: `cargo test -p sokki-engine -- profile talk vocab`,
+  `cargo test --lib coach` (src-tauri), `tests/coach-profile.spec.ts` (a
+  malicious page among them), `tests/coach-settings.spec.ts`,
+  `scripts/test-coach.sh` steps 3 and 4.
 
 ## Layout
 

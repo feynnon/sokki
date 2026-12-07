@@ -32,6 +32,7 @@ pub mod live;
 pub mod llm;
 pub mod process;
 pub mod profile;
+pub mod talk;
 pub mod speakers;
 pub mod supporter;
 pub mod tracks;

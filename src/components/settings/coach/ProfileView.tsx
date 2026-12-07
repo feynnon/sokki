@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Lock, RefreshCw, Settings } from "lucide-react";
-import type { CoachProfilePage } from "@/bindings";
+import { commands, type CoachProfilePage, type ProfileKind } from "@/bindings";
 import { openMeetingAt } from "@/stores/meetingStore";
 import { Button } from "@/components/ui/Button";
 import {
@@ -14,11 +14,16 @@ import {
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { openSettingsAt } from "../sokki/settingsFocus";
 
-/** One profile, the model's HTML as it wrote it, in a sandboxed frame
- * (see `lib/profileHtml.ts`): it may run scripts and load from the web, but
- * can't reach the app. Citations open the meeting at that time; the frame
- * grows with its page and follows the app's theme. */
-export const ProfileFragment: React.FC<{ html: string }> = ({ html }) => {
+/** One page, the model's HTML as it wrote it, in a sandboxed frame (see
+ * `lib/profileHtml.ts`): it may run scripts and load from the web, but
+ * can't reach the app. Citations open the meeting at that time; "read
+ * more" links and the Claude/ChatGPT chips ask the app, which checks them
+ * and opens the browser or a new chat; the frame grows with its page and
+ * follows the app's theme. */
+export const ProfileFragment: React.FC<{ html: string; title: string }> = ({
+  html,
+  title,
+}) => {
   const { t } = useTranslation();
   const frame = useRef<HTMLIFrameElement>(null);
   const [height, setHeight] = useState(200);
@@ -41,6 +46,14 @@ export const ProfileFragment: React.FC<{ html: string }> = ({ html }) => {
       const m = profileMessage(e.data);
       if (!m) return;
       if (m.type === "cite") openMeetingAt(m.meetingId, m.atMs);
+      else if (m.type === "link")
+        void commands.coachOpenLink(m.url).then((r) => {
+          if (r.status !== "ok") console.warn("coach link:", r.error);
+        });
+      else if (m.type === "ask")
+        void commands.coachAsk(m.chat, m.question).then((r) => {
+          if (r.status !== "ok") console.warn("coach ask:", r.error);
+        });
       else setHeight(m.height);
     };
     window.addEventListener("message", onMessage);
@@ -64,7 +77,7 @@ export const ProfileFragment: React.FC<{ html: string }> = ({ html }) => {
   return (
     <iframe
       ref={frame}
-      title={t("coach.profile.heading")}
+      title={title}
       sandbox={PROFILE_SANDBOX}
       srcDoc={srcDoc}
       data-coach-profile-html
@@ -81,29 +94,42 @@ const day = (ms: number, locale: string, weekday = false) =>
     month: "short",
   }).format(new Date(ms));
 
-/** "Profil · Du": the person's profile, "Neu schreiben", the privacy line. */
+const WEEK_MS = 7 * 86_400_000;
+
+/** "Wer du bist" or "Diese Woche": the page, "Neu schreiben", the gear,
+ * the privacy line. */
 export const ProfileDetail: React.FC<{
+  kind: ProfileKind;
   page: CoachProfilePage | null;
   onRewrite: () => void;
-}> = ({ page, onRewrite }) => {
+}> = ({ kind, page, onRewrite }) => {
   const { t } = useTranslation();
   const locale = useFormatLocale();
   const p = page?.profile ?? null;
   const running = page?.running ?? false;
-  const range =
-    p?.from_ms != null && p.to_ms != null
+  // The days of the first and the last meeting it read ("Diese Woche"
+  // reads the seven days before it was written).
+  const range = !p
+    ? ""
+    : p.from_ms != null && p.to_ms != null
       ? `${day(p.from_ms, locale)}–${day(p.to_ms, locale)}`
-      : "";
+      : kind === "week"
+        ? `${day(p.created_ms - WEEK_MS, locale)}–${day(p.created_ms, locale)}`
+        : "";
+  const who = kind === "who";
   return (
-    <div className="max-w-[640px] flex flex-col gap-4" data-coach-profile>
+    <div
+      className="max-w-[640px] flex flex-col gap-4"
+      data-coach-profile={kind}
+    >
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1 min-w-0">
           <h2 className="font-display text-[26px] font-[650] leading-tight">
-            {t("coach.profile.heading")}
+            {who ? t("coach.profile.whoTitle") : t("coach.profile.weekTitle")}
           </h2>
           {p && (
             <span className="text-[13px] text-ink-2" data-coach-profile-meta>
-              {t("coach.profile.meta", {
+              {t(who ? "coach.profile.whoMeta" : "coach.profile.weekMeta", {
                 count: p.meetings,
                 range,
                 model: p.model,
@@ -152,7 +178,12 @@ export const ProfileDetail: React.FC<{
       )}
       {p ? (
         <>
-          <ProfileFragment html={p.html} />
+          <ProfileFragment
+            html={p.html}
+            title={
+              who ? t("coach.profile.whoTitle") : t("coach.profile.weekTitle")
+            }
+          />
           {p.cites_unverified > 0 && (
             <p className="text-[12px] text-ink-3">
               {t("coach.profile.unverified", { count: p.cites_unverified })}
@@ -167,7 +198,9 @@ export const ProfileDetail: React.FC<{
           <p className="text-[15px] text-ink-2">
             {running
               ? t("coach.profile.writingLong")
-              : t("coach.profile.empty")}
+              : who
+                ? t("coach.profile.whoEmpty")
+                : t("coach.profile.weekEmpty")}
           </p>
           {!running &&
             (page?.can_write ? (
@@ -176,7 +209,7 @@ export const ProfileDetail: React.FC<{
                 data-coach-profile-write
                 onClick={onRewrite}
               >
-                {t("coach.profile.write")}
+                {t("coach.profile.writeNow")}
               </Button>
             ) : (
               <p className="text-[13px] text-ink-3">

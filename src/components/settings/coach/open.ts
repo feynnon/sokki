@@ -1,9 +1,24 @@
-/** What the Coach page should show when it opens: your profile, a pattern
- * of yours, or you and one person. */
+import type { ProfileKind } from "@/bindings";
+
+/** What the Coach page should show when it opens: one of your pages ("Wer
+ * du bist", "Diese Woche"; none named: the one open last), a pattern of
+ * yours, or you and one person. */
 export type CoachTarget =
-  | { kind: "profile" }
+  | { kind: "profile"; page?: ProfileKind }
   | { kind: "pattern"; code: string }
   | { kind: "person"; id: string };
+
+/** The page of yours open last, so the way back from the settings lands
+ * on it. */
+let lastPage: ProfileKind = "who";
+
+export function rememberProfilePage(page: ProfileKind) {
+  lastPage = page;
+}
+
+export function lastProfilePage(): ProfileKind {
+  return lastPage;
+}
 
 /** What another page asked to show (a margin note's link). */
 let pending: CoachTarget | null = null;

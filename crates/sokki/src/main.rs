@@ -73,10 +73,12 @@ Usage:
   sokki hooks list|allow|run|test|log        Your own commands on events (HOOKS.md)
   sokki workflow tasks|waiting|new           Workflows Sokki runs itself (HOOKS.md, Workflows page)
   sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
-  sokki coach profile [--again] [--html]     The coach's profile of you (a new one when due or --again)
-  sokki coach prompt [--json]                The profile's prompt (yours, or Sokki's)
-  sokki coach prompt --set < FILE            Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
-  sokki coach prompt --reset                 Back to Sokki's prompt
+  sokki coach profile [--week] [--again] [--html]
+                                             The coach's page \"Who you are\" (--week: \"This week\");
+                                             a new one when due or --again
+  sokki coach prompt [--week] [--json]       That page's prompt (yours, or Sokki's)
+  sokki coach prompt [--week] --set < FILE   Replace it (Sokki notes who: SOKKI_BY, Claude, or Terminal)
+  sokki coach prompt [--week] --reset        Back to Sokki's prompt
 ";
 
 /// The commands that read or write the index.
@@ -211,7 +213,12 @@ fn run(words: &[&str]) -> Result<()> {
         ["reload"] => simple(Request::Reload),
         ["coach", "run"] if flag(words, "--all") => coach_run(None, flag(words, "--again"), json),
         ["coach", "run", id] => coach_run(Some(id), flag(words, "--again"), json),
-        ["coach", "profile"] => coach_profile(flag(words, "--again"), flag(words, "--html"), json),
+        ["coach", "profile"] => coach_profile(
+            flag(words, "--week"),
+            flag(words, "--again"),
+            flag(words, "--html"),
+            json,
+        ),
         ["status"] => status(json),
         ["notes"] | ["notes", "-n", _] => {
             let limit = match plain.as_slice() {
@@ -252,9 +259,12 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "macos")]
         ["config", ..] => mac::config(&words[1..]),
         #[cfg(target_os = "macos")]
-        ["coach", "prompt"] => {
-            mac::coach_prompt(flag(words, "--set"), flag(words, "--reset"), json)
-        }
+        ["coach", "prompt"] => mac::coach_prompt(
+            flag(words, "--week"),
+            flag(words, "--set"),
+            flag(words, "--reset"),
+            json,
+        ),
         ["help"] | [] => {
             print_help();
             Ok(())
@@ -297,9 +307,13 @@ fn coach_run(meeting: Option<&str>, again: bool, json: bool) -> Result<()> {
     Ok(())
 }
 
-/// `sokki coach profile`: the newest profile, or a new one written now.
-fn coach_profile(again: bool, html: bool, json: bool) -> Result<()> {
-    let reply = client::request(&Request::CoachProfile { again })?;
+/// `sokki coach profile [--week]`: the newest page, or a new one written
+/// now.
+fn coach_profile(week: bool, again: bool, html: bool, json: bool) -> Result<()> {
+    let reply = client::request(&Request::CoachProfile {
+        again,
+        page: Some(if week { "week" } else { "who" }.into()),
+    })?;
     let p = reply.profile.unwrap_or_default();
     if json {
         println!("{}", serde_json::to_string(&p)?);
@@ -307,7 +321,8 @@ fn coach_profile(again: bool, html: bool, json: bool) -> Result<()> {
         println!("{}", p.html);
     } else {
         println!(
-            "Coach profile {} ({}, {} meetings, {}): {} quotes checked, {} not in the transcript",
+            "Coach page \"{}\" {} ({}, {} meetings, {}): {} quotes checked, {} not in the transcript",
+            if week { "This week" } else { "Who you are" },
             if p.fresh { "written now" } else { "from" },
             p.created_at,
             p.meetings,

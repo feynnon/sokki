@@ -2626,34 +2626,58 @@ async coachBackfill() : Promise<CoachProgress> {
     return await TAURI_INVOKE("coach_backfill");
 },
 /**
- * The person's profile. Starts the weekly one in the background when it
- * is due; never waits for it.
+ * One of the person's pages. Starts the pages that are due in the
+ * background; never waits for them.
  */
-async coachProfile() : Promise<Result<CoachProfilePage, string>> {
+async coachProfile(kind: ProfileKind) : Promise<Result<CoachProfilePage, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("coach_profile") };
+    return { status: "ok", data: await TAURI_INVOKE("coach_profile", { kind }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * "Neu schreiben": writes a new profile in the background; returns at once.
+ * "Neu schreiben": writes the page anew in the background; returns at once.
  */
-async coachProfileRewrite() : Promise<Result<CoachProfilePage, string>> {
+async coachProfileRewrite(kind: ProfileKind) : Promise<Result<CoachProfilePage, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("coach_profile_rewrite") };
+    return { status: "ok", data: await TAURI_INVOKE("coach_profile_rewrite", { kind }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
 },
 /**
- * Sokki's own profile prompt, shown in Einstellungen › Coach when the
- * person has none of their own (`meetings.coach_profile_prompt` empty).
+ * Sokki's own prompt for a page, shown in Einstellungen › Coach when the
+ * person has none of their own.
  */
-async coachDefaultPrompt() : Promise<string> {
-    return await TAURI_INVOKE("coach_default_prompt");
+async coachDefaultPrompt(kind: ProfileKind) : Promise<string> {
+    return await TAURI_INVOKE("coach_default_prompt", { kind });
+},
+/**
+ * A page's "read more" link, clicked: opens it in the browser when it goes
+ * to Wikipedia or one of the official sites; refuses anything else.
+ */
+async coachOpenLink(url: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("coach_open_link", { url }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * A page's "Claude" or "ChatGPT" chip, clicked: a new chat with the
+ * card's question in its box.
+ */
+async coachAsk(chat: string, question: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("coach_ask", { chat, question }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
 },
 /**
  * Everything the page shows.
@@ -3152,11 +3176,23 @@ export type WaitingItem = { meeting_id: string; meeting_title: string; item_id: 
 export type WorkflowCard = { name: string; title: string; when: string; then: string; data_to: string[]; tested: boolean; test_summary: string; on: string }
 export type WorkflowsView = { tasks: TasksRow; hooks: HookRow[]; hooks_error: string | null; hooks_file: string; waiting: WaitingItem[]; agents: AgentChoice[]; slack_available: boolean; slack_connected: boolean; gmail: string | null }
 /**
- * "Profil · Du" on the Coach page.
+ * Which of the coach's two pages about the person.
+ */
+export type ProfileKind = 
+/**
+ * "Wer du bist": every four weeks.
+ */
+"who" | 
+/**
+ * "Diese Woche": every Monday.
+ */
+"week"
+/**
+ * One of the pages on the Coach page.
  */
 export type CoachProfilePage = { profile: CoachProfileView | null; 
 /**
- * A profile is being written now.
+ * It waits or is being written now.
  */
 running: boolean; 
 /**
@@ -4023,12 +4059,13 @@ summary_enabled: boolean;
  */
 coach_enabled: boolean; 
 /**
- * The prompt of the coach's weekly profile ("Profil · Du"): what the
- * summary's language model writes about the person from their last 20
- * meetings, as free HTML. Empty: Sokki's own prompt
- * (`sokki_engine::profile::DEFAULT_PROMPT`: short version, three things
- * for this week, Big Five, Gottman, vocabulary, MBTI/DISC/Enneagram for
- * fun). The app adds the meetings and the vocabulary numbers after it.
+ * The prompt of the coach's page "Wer du bist" (every four weeks):
+ * what the summary's language model writes about the person from their
+ * last 20 meetings, as free HTML. Empty: Sokki's own prompt
+ * (`sokki_engine::profile::DEFAULT_PROMPT`: short version, job guessed,
+ * Big Five, PrinciplesYou, types for fun, Gottman, listening and
+ * conflict style, language style matching, hours, vocabulary). The app
+ * adds the meetings and the numbers counted on the Mac after it.
  */
 coach_profile_prompt?: string; 
 /**
@@ -4043,8 +4080,25 @@ coach_profile_prompt_by?: string;
  */
 coach_profile_prompt_at_ms?: number; 
 /**
- * Write the profile by itself once a week. Off: only "Neu schreiben"
- * and `sokki coach profile --again` write one.
+ * The prompt of the coach's page "Diese Woche" (every Monday, from
+ * the last seven days). Empty: Sokki's own prompt
+ * (`sokki_engine::profile::DEFAULT_WEEK_PROMPT`: the week in numbers
+ * against the usual, three things to try, Gottman, listening, the
+ * week's moments, psychological safety).
+ */
+coach_week_prompt?: string; 
+/**
+ * Who last changed `coach_week_prompt` (as `coach_profile_prompt_by`).
+ */
+coach_week_prompt_by?: string; 
+/**
+ * When `coach_week_prompt` last changed (Unix ms); 0: never.
+ */
+coach_week_prompt_at_ms?: number; 
+/**
+ * Write the coach's pages by themselves ("Wer du bist" every four
+ * weeks, "Diese Woche" every Monday). Off: only "Neu schreiben" and
+ * `sokki coach profile [--week] --again` write one.
  */
 coach_profile_auto?: boolean; 
 /**

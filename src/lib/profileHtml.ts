@@ -20,9 +20,15 @@
  *   carry data out either.
  *
  * It talks to the app only through the bridge below, and the app accepts
- * exactly two messages from that one frame: a citation click and its
- * height. Tested against an attack page in Chromium, WebKit and the real
- * app (tests/coach-profile.spec.ts, scripts/night/test-profile-sandbox.sh).
+ * exactly four messages from that one frame: a citation click, its height,
+ * a "read more" link click (`data-link`) and an "ask Claude/ChatGPT" chip
+ * click (`data-ask` with `data-q`; 6 Dec 2026). The last two only ask: the
+ * app checks them again in Rust (`coach_open_link`: Wikipedia and two
+ * official sites only; `coach_ask`: a new chat with the question) and
+ * opens the browser or chat app itself, so the frame still can't navigate
+ * or open anything. Tested against an attack page in Chromium, WebKit and
+ * the real app (tests/coach-profile.spec.ts,
+ * scripts/night/test-profile-sandbox.sh).
  */
 
 /** The sandbox: scripts, nothing else. Popups were dropped on 3 Dec 2026:
@@ -134,6 +140,16 @@ a[data-cite]:hover, a[data-cite]:focus-visible { outline: none;
 a[data-cite][data-label]::after { content: " · " attr(data-label); font-size: 11px;
   color: var(--sk-accent-ink); white-space: nowrap; }
 [data-unverified] { color: var(--sk-faint); text-decoration: line-through; }
+a[data-link], a[data-ask] { cursor: pointer; }
+:where(a[data-link]) { color: var(--sk-accent-ink); text-decoration: none;
+  border-bottom: 1px solid color-mix(in srgb, var(--sk-accent) 35%, transparent); }
+:where(a[data-link]:hover) { border-bottom-color: var(--sk-accent); }
+:where(a[data-ask]) { display: inline-block; font-size: 12px; line-height: 18px;
+  padding: 1px 8px; margin: 0 2px; border-radius: var(--sk-radius-chip);
+  border: 1px solid var(--sk-line-strong); color: var(--sk-accent-ink);
+  text-decoration: none; white-space: nowrap; }
+:where(a[data-ask]:hover) { background: var(--sk-wash); }
+a[data-link]:focus-visible, a[data-ask]:focus-visible { outline: 2px solid var(--sk-accent); outline-offset: 1px; }
 `;
 
 /** Runs first in the profile's page: sends citation clicks and the height
@@ -217,11 +233,18 @@ function bridge(theme: string, unverifiedTitle: string): string {
       var h = l.getAttribute("href") || "";
       if (h.charAt(0) !== "#") e.preventDefault();
     }
-    var a = t && t.closest ? t.closest("[data-cite]") : null;
+    var a = t && t.closest ? t.closest("[data-cite], a[data-link], a[data-ask]") : null;
     if (!a) return;
     if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault();
-    send({ type: "sokki-cite", cite: String(a.getAttribute("data-cite") || "") });
+    if (a.hasAttribute("data-cite")) {
+      send({ type: "sokki-cite", cite: String(a.getAttribute("data-cite") || "") });
+    } else if (a.hasAttribute("data-link")) {
+      // Only asks: the app checks the address and opens the browser.
+      send({ type: "sokki-link", url: String(a.getAttribute("data-link") || "") });
+    } else {
+      send({ type: "sokki-ask", chat: String(a.getAttribute("data-ask") || ""), q: String(a.getAttribute("data-q") || "") });
+    }
   }
   document.addEventListener("click", cite, true);
   document.addEventListener("keydown", cite, true);
@@ -233,9 +256,11 @@ function bridge(theme: string, unverifiedTitle: string): string {
     if (Math.abs(h - last) > 1) { last = h; send({ type: "sokki-height", height: h }); }
   }
   function mark() {
-    var cs = document.querySelectorAll("a[data-cite]");
+    var cs = document.querySelectorAll("a[data-cite], a[data-link], a[data-ask]");
     for (var i = 0; i < cs.length; i++) {
-      if (!cs[i].hasAttribute("href")) { cs[i].setAttribute("role", "link"); cs[i].setAttribute("tabindex", "0"); }
+      if (!cs[i].hasAttribute("href")) { cs[i].setAttribute("role", cs[i].hasAttribute("data-ask") ? "button" : "link"); cs[i].setAttribute("tabindex", "0"); }
+      if (cs[i].hasAttribute("data-ask") && !cs[i].hasAttribute("title")) cs[i].setAttribute("title", cs[i].getAttribute("data-q") || "");
+      if (cs[i].hasAttribute("data-link") && !cs[i].hasAttribute("title")) cs[i].setAttribute("title", cs[i].getAttribute("data-link") || "");
     }
     var us = document.querySelectorAll("[data-unverified]");
     for (var j = 0; j < us.length; j++) us[j].setAttribute("title", ${JSON.stringify(unverifiedTitle)});
@@ -306,15 +331,43 @@ export function dropLinkHints(html: string): string {
     .join("");
 }
 
-/** A message from the profile's frame, if it is one the app accepts. */
+/** The chats a page's chips may open (`coach_ask`). */
+export const ASK_CHATS = ["claude", "chatgpt"] as const;
+
+/** A message from the profile's frame, if it is one the app accepts. Links
+ * and questions are only passed on: Rust checks them again before it opens
+ * anything (`coach_open_link`, `coach_ask`). */
 export function profileMessage(
   data: unknown,
 ):
   | { type: "cite"; meetingId: string; atMs: number }
   | { type: "height"; height: number }
+  | { type: "link"; url: string }
+  | { type: "ask"; chat: (typeof ASK_CHATS)[number]; question: string }
   | null {
   if (!data || typeof data !== "object") return null;
   const d = data as Record<string, unknown>;
+  if (
+    d.type === "sokki-link" &&
+    typeof d.url === "string" &&
+    d.url.length < 500 &&
+    d.url.startsWith("https://")
+  ) {
+    return { type: "link", url: d.url };
+  }
+  if (
+    d.type === "sokki-ask" &&
+    typeof d.q === "string" &&
+    d.q.trim().length > 0 &&
+    d.q.length <= 2000 &&
+    (ASK_CHATS as readonly unknown[]).includes(d.chat)
+  ) {
+    return {
+      type: "ask",
+      chat: d.chat as (typeof ASK_CHATS)[number],
+      question: d.q.trim(),
+    };
+  }
   if (
     d.type === "sokki-cite" &&
     typeof d.cite === "string" &&

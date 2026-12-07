@@ -147,12 +147,15 @@ pub enum Request {
         #[serde(default)]
         again: bool,
     },
-    /// The coach's profile of the person: the newest one, or a new one
-    /// written now when there is none, it is a week old, or `again`.
-    /// Answers when done (a few minutes with a CLI model).
+    /// One of the coach's pages about the person: the newest one, or a new
+    /// one written now when there is none, it is due, or `again`. Answers
+    /// when done (a few minutes with a CLI model).
     CoachProfile {
         #[serde(default)]
         again: bool,
+        /// "who" ("Wer du bist", the default) or "week" ("Diese Woche").
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        page: Option<String>,
     },
 }
 
@@ -195,9 +198,12 @@ pub struct ProfileReport {
     pub cites_kept: usize,
     /// Quotes not in the transcript, shown struck through.
     pub cites_unverified: usize,
-    /// Written now (false: the newest one, less than a week old).
+    /// Written now (false: the newest one, not due yet).
     pub fresh: bool,
     pub html: String,
+    /// "who" or "week".
+    #[serde(default)]
+    pub page: String,
 }
 
 /// What a coach run did ([`Request::CoachRun`]).

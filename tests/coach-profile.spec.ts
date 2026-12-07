@@ -2,12 +2,15 @@ import { test, expect, type Page } from "@playwright/test";
 import { open, type Scenario } from "./fake-app";
 
 /**
- * The coach's profile ("Profil · Du", design "Profil A", 2026-12-02): free
+ * The coach's two pages, "Wer du bist" (every 4 weeks) and "Diese Woche"
+ * (every Monday; design "Profil A" 2026-12-02, two pages 2026-12-06): free
  * HTML from the language model, anything goes (scripts, CDN libraries,
  * remote images), shown in a sandboxed `<iframe srcdoc>` without
- * `allow-same-origin`; a citation opens its meeting; the theme follows the
- * app; an attack page runs but can't reach Sokki. Fake app, invented
- * profiles (`PROFILE_FRAGMENT`, `CHART_FRAGMENT`, tests/profile-attack.html).
+ * `allow-same-origin`; a citation opens its meeting, a "read more" link and
+ * a Claude/ChatGPT chip ask the app to open them; the theme follows the
+ * app; an attack page runs but can't reach Sokki. Fake app, invented pages
+ * (`WHO_FRAGMENT`, `WEEK_FRAGMENT`, `CHART_FRAGMENT`,
+ * tests/profile-attack.html).
  *
  * The pictures go to test-results/coach/ (docs/canvas-boards.json).
  */
@@ -24,27 +27,32 @@ async function shot(page: Page, name: string) {
 const frag = (page: Page) =>
   page.frameLocator("iframe[data-coach-profile-html]").locator("body");
 
-test("the profile comes first: the model's HTML, checked quotes, the evidence below", async ({
+test("“Wer du bist” comes first: the model's HTML, checked quotes, the evidence below", async ({
   page,
 }) => {
   await open(page, de);
-  const item = page.locator("[data-coach-profile-item='me']");
+  const item = page.locator("[data-coach-profile-item='who']");
   await expect(item).toHaveAttribute("aria-current", "true");
-  await expect(item).toContainText("Du");
-  await expect(item).toContainText("aus 5 Meetings");
-  const view = page.locator("[data-coach-profile]");
+  await expect(item).toContainText("Wer du bist");
+  await expect(item).toContainText("alle 4 Wochen · aus 5 Meetings");
+  await expect(page.locator("[data-coach-profile-item='week']")).toContainText(
+    /Diese Woche.*jeden Montag · /,
+  );
+  const view = page.locator("[data-coach-profile='who']");
   await expect(view.getByRole("heading", { level: 2 })).toHaveText(
-    "Dein Profil",
+    "Wer du bist",
   );
   await expect(view.locator("[data-coach-profile-meta]")).toContainText(
-    /Aus 5 Meetings, .+ · Claude Opus · /,
+    /Alle 4 Wochen neu · aus 5 Meetings, .+ · Claude Opus · /,
   );
   // The model's page, in its sandboxed frame.
   const iframe = page.locator("iframe[data-coach-profile-html]");
   await expect(iframe).toHaveAttribute("sandbox", "allow-scripts");
-  await expect(frag(page).locator("h3").first()).toHaveText(
-    "Diese Woche ausprobieren",
-  );
+  await expect(frag(page).locator("h3").first()).toHaveText("Kurz gesagt");
+  await expect(frag(page).locator("h3")).toContainText([
+    "Gleichklang",
+    "Chronotyp",
+  ]);
   await expect(frag(page).locator("svg")).toHaveCount(2);
   await expect(frag(page).locator("a[data-cite]")).toHaveCount(2);
   // Its CSS stays in its frame, and its colours are the app's.
@@ -229,8 +237,15 @@ test("an attack page runs, but reaches nothing of Sokki and sends nothing out", 
     await page.evaluate(() => document.documentElement.dataset.theme),
   ).toBe("dark");
   await expect(page.locator("[data-coach-profile] h2").first()).toHaveText(
-    "Dein Profil",
+    "Wer du bist",
   );
+  // Nothing was opened: no link, no chat.
+  expect(
+    await page.evaluate(() => [
+      (window as any).__opened,
+      (window as any).__asked,
+    ]),
+  ).toEqual([undefined, undefined]);
   // A message from elsewhere than the frame, shaped like a cite, does
   // nothing.
   await page.evaluate(() =>
@@ -296,21 +311,142 @@ test("“Neu schreiben” starts at once and says it's writing", async ({
   await btn.click();
   await expect(btn).toHaveText("Wird geschrieben …");
   await expect(btn).toBeDisabled();
-  await expect(page.locator("[data-coach-profile-item='me']")).toContainText(
+  await expect(page.locator("[data-coach-profile-item='who']")).toContainText(
     "Wird geschrieben …",
   );
-  expect(await page.evaluate(() => (window as any).__profileRewrites)).toBe(1);
+  // Only that page: "Diese Woche" stays as it is.
+  await expect(
+    page.locator("[data-coach-profile-item='week']"),
+  ).not.toContainText("Wird geschrieben");
+  await page.locator("[data-coach-profile-item='week']").click();
+  await page
+    .locator("[data-coach-profile='week'] [data-coach-profile-rewrite]")
+    .click();
+  expect(
+    await page.evaluate(() => (window as any).__profileRewriteKinds),
+  ).toEqual(["who", "week"]);
 });
 
-test("no profile yet: what it is, and a button to write one", async ({
+test("“Diese Woche”: the week in numbers, three things to try, every Monday", async ({
   page,
 }) => {
-  await open(page, { ...de, profile: "none" });
-  await page.locator("[data-coach-profile-item='me']").click();
+  await open(page, de);
+  await page.locator("[data-coach-profile-item='week']").click();
+  const view = page.locator("[data-coach-profile='week']");
+  await expect(view.getByRole("heading", { level: 2 })).toHaveText(
+    "Diese Woche",
+  );
+  await expect(view.locator("[data-coach-profile-meta]")).toContainText(
+    /^Jeden Montag neu · 5 Meetings, .+ · Claude Opus · /,
+  );
+  await expect(frag(page).locator("h3")).toHaveText([
+    "Kurz gesagt",
+    "Diese Woche ausprobieren",
+    "Gottman diese Woche",
+  ]);
+  await expect(frag(page).locator("ol li")).toHaveCount(3);
+  await expect(frag(page).locator("a[data-cite]")).toHaveCount(2);
+  await expect(
+    page.locator("[data-coach-profile-item='week']"),
+  ).toHaveAttribute("aria-current", "true");
+  await shot(page, "coach-woche");
+  // The way back from the settings lands on it.
+  await view.locator("[data-coach-profile-settings]").click();
+  await page
+    .locator("[data-settings-crumb]")
+    .getByRole("button", { name: "Zurück zum Coach" })
+    .click();
+  await expect(page.locator("[data-coach-profile='week']")).toBeVisible();
+});
+
+test("a “read more” link and a Claude chip ask the app to open them", async ({
+  page,
+}) => {
+  await open(page, de);
+  const link = frag(page).locator(
+    "a[data-link='https://de.wikipedia.org/wiki/Big_Five_(Psychologie)']",
+  );
+  await expect(link).toHaveAttribute("role", "link");
+  await expect(link).toHaveAttribute("tabindex", "0");
+  await expect(link).toHaveAttribute(
+    "title",
+    "https://de.wikipedia.org/wiki/Big_Five_(Psychologie)",
+  );
+  await link.click();
+  const claude = frag(page).locator("a[data-ask='claude']");
+  await expect(claude).toHaveAttribute("role", "button");
+  await expect(claude).toHaveAttribute(
+    "title",
+    /^Eine Schätzung aus meinen Meetings/,
+  );
+  await claude.click();
+  // By keyboard too.
+  await frag(page).locator("a[data-ask='chatgpt']").focus();
+  await page.keyboard.press("Enter");
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__asked?.length ?? 0))
+    .toBe(2);
+  const q =
+    "Eine Schätzung aus meinen Meetings sagt: Offenheit 8 von 10, Gewissenhaftigkeit 5 von 10. Was heißt das für meine Arbeit, und wie belastbar ist so eine Schätzung?";
+  expect(
+    await page.evaluate(() => [
+      (window as any).__opened,
+      (window as any).__asked,
+    ]),
+  ).toEqual([
+    ["https://de.wikipedia.org/wiki/Big_Five_(Psychologie)"],
+    [
+      ["claude", q],
+      ["chatgpt", q],
+    ],
+  ]);
+  // The app stayed where it was: the frame only asked.
+  await expect(page.locator("[data-section]")).toHaveAttribute(
+    "data-section",
+    "coach",
+  );
+  await expect(frag(page).locator("h3").first()).toHaveText("Kurz gesagt");
+});
+
+test("a message shaped like a link from outside the frame opens nothing", async ({
+  page,
+}) => {
+  await open(page, de);
+  await expect(frag(page).locator("h3").first()).toHaveText("Kurz gesagt");
+  await page.evaluate(() => {
+    window.postMessage(
+      { type: "sokki-link", url: "https://de.wikipedia.org/wiki/OARS" },
+      "*",
+    );
+    window.postMessage({ type: "sokki-ask", chat: "claude", q: "x" }, "*");
+  });
+  await page.waitForTimeout(300);
+  expect(
+    await page.evaluate(() => [
+      (window as any).__opened,
+      (window as any).__asked,
+    ]),
+  ).toEqual([undefined, undefined]);
+});
+
+test("no pages yet: what each is, and a button to write it", async ({
+  page,
+}) => {
+  await open(page, { ...de, profile: "none", week: "none" });
+  await page.locator("[data-coach-profile-item='who']").click();
   const empty = page.locator("[data-coach-profile-empty]");
-  await expect(empty).toContainText("Einmal pro Woche liest dein Sprachmodell");
+  await expect(empty).toContainText(
+    "Alle vier Wochen liest dein Sprachmodell deine letzten 20 Meetings",
+  );
   await page.locator("[data-coach-profile-write]").click();
   await expect(empty).toContainText("Wird gerade geschrieben");
+  await page.locator("[data-coach-profile-item='week']").click();
+  await expect(page.locator("[data-coach-profile-empty]")).toContainText(
+    "Jeden Montag liest dein Sprachmodell die letzten sieben Tage",
+  );
+  await expect(page.locator("[data-coach-profile-item='week']")).toContainText(
+    "Noch nicht geschrieben",
+  );
 });
 
 test("a cloud or CLI model: the profile's privacy line names who reads", async ({
@@ -325,7 +461,10 @@ test("a cloud or CLI model: the profile's privacy line names who reads", async (
 test("English", async ({ page }) => {
   await open(page, { ...de, lang: "en" });
   await expect(page.locator("[data-coach-profile] h2").first()).toHaveText(
-    "Your profile",
+    "Who you are",
+  );
+  await expect(page.locator("[data-coach-profile-item='week']")).toContainText(
+    "This week",
   );
   await expect(page.locator("[data-coach-evidence] h2")).toHaveText("Evidence");
 });

@@ -5,8 +5,10 @@
 # fake Claude Code CLI (scripts/fake-llm-cli: for the coach's prompt it
 # quotes the first words of turns 1 and 2 and adds one made-up quote that
 # must be dropped). Then checks coach.jsonl, the index, `sokki coach run`
-# through the socket, and the weekly profile (`sokki coach profile`: the
-# fake answers with HTML holding a real and a made-up quote and a script).
+# through the socket, and the two pages "Wer du bist" and "Diese Woche"
+# (`sokki coach profile [--week]`: the fake answers with HTML holding a
+# real and a made-up quote, a script, "read more" links and a Claude chip;
+# in the window, a click on them is logged, not opened, in test mode).
 #
 #   TEST_ID=org.sokki.test.coach "TEST_NAME=Sokki Test Coach" scripts/test-dictation.sh --build   # once
 #   scripts/test-coach.sh
@@ -96,8 +98,9 @@ echo "$OUT" | grep -q "coach is off" && ok "off: $OUT" || bad "coach run while o
 sleep 2
 grep -E "Coach:" "$LOG" | tail -4 | sed 's/^/        /'
 
-echo "3. The profile: sokki coach profile (fake CLI: one real quote, one made up, a script)"
+echo "3. The pages: sokki coach profile [--week] (fake CLI: one real quote, one made up, a script)"
 PDIR="$DATA/coach/profiles/me"
+WDIR="$DATA/coach/profiles/me-week"
 rm -rf "$DATA/coach/profiles"
 OUT=$("$CLI" coach profile --json 2>&1)
 echo "$OUT" | jq -e '.fresh == true and .meetings == 1 and .cites_kept == 1 and .cites_unverified == 1' >/dev/null \
@@ -112,8 +115,36 @@ echo "$HTML" | grep -q 'data-cite="'"$MID"'@' && echo "$HTML" | grep -q 'data-la
 echo "$HTML" | grep -q '<span data-unverified="">Das hat hier niemand gesagt</span>' \
   && ok "the made-up quote is marked, not a link" || bad "the made-up quote: $HTML"
 [[ $(ls "$PDIR"/*.json 2>/dev/null | wc -l | tr -d ' ') == 1 ]] && ok "one version on disk" || bad "versions on disk: $(ls "$PDIR" 2>&1)"
+echo "$HTML" | grep -q "Dein Job, geraten" && echo "$HTML" | grep -q 'data-saw="[^"]*by_hour' \
+  && ok "\"Wer du bist\": the model got the lasting numbers (by_hour)" || bad "Wer du bist without its numbers: $(echo "$HTML" | grep -o 'data-saw="[^"]*"')"
+jq -e '.kind == "who" and .edition == 2 and (.numbers.usual.meetings >= 1)' "$(ls "$PDIR"/*.json | tail -1)" >/dev/null \
+  && ok "stored: kind who, edition 2, the numbers counted on the Mac" || bad "stored who page: $(jq -c '{kind, edition, numbers}' "$(ls "$PDIR"/*.json | tail -1)" 2>&1 | head -c 300)"
 OUT=$("$CLI" coach profile --json 2>&1)
-echo "$OUT" | jq -e '.fresh == false' >/dev/null && ok "within a week: the newest, not a new one" || bad "second call: $OUT"
+echo "$OUT" | jq -e '.fresh == false' >/dev/null && ok "within four weeks: the newest, not a new one" || bad "second call: $OUT"
+# Due as well, so the app may already be writing it in the background
+# (the hidden window asks for the pages): the CLI waits for that one
+# instead of writing a second (fresh false then); one version either way.
+OUT=$("$CLI" coach profile --week --json 2>&1)
+echo "$OUT" | jq -e '.meetings == 1 and .cites_kept == 1 and .cites_unverified == 1' >/dev/null \
+  && ok "\"Diese Woche\" written (fresh: $(echo "$OUT" | jq -r .fresh)): the meeting of this week, quotes checked" || bad "coach profile --week: $OUT"
+WHTML=$(echo "$OUT" | jq -r '.html // ""')
+echo "$WHTML" | grep -q "Diese Woche ausprobieren" && echo "$WHTML" | grep -q 'data-saw="week usual' \
+  && ok "\"Diese Woche\": the model got the week against the usual" || bad "the week page: $(echo "$WHTML" | grep -o 'data-saw="[^"]*"')"
+[[ $(ls "$WDIR"/*.json 2>/dev/null | wc -l | tr -d ' ') == 1 && $(ls "$PDIR"/*.json | wc -l | tr -d ' ') == 1 ]] \
+  && ok "its own folder (me-week), \"Wer du bist\" untouched" || bad "folders: $(ls "$PDIR" "$WDIR" 2>&1)"
+OUT=$("$CLI" coach profile --week --json 2>&1)
+echo "$OUT" | jq -e '.fresh == false' >/dev/null && ok "until Monday: the newest week, not a new one" || bad "second --week call: $OUT"
+echo "Drei Sätze über die Woche, eigener Wochenprompt." | "$CLI" coach prompt --week --set >/dev/null 2>&1
+sleep 2
+# `sokki config` prints JSON.
+[[ "$("$CLI" config meetings.coach_week_prompt 2>&1)" == '"Drei Sätze über die Woche, eigener Wochenprompt."' ]] \
+  && ok "sokki coach prompt --week --set: saved as the week's prompt" || bad "week prompt: $("$CLI" config meetings.coach_week_prompt 2>&1)"
+[[ "$("$CLI" config meetings.coach_profile_prompt 2>&1)" == '""' ]] && ok "\"Wer du bist\" keeps Sokki's prompt" || bad "the who prompt changed too: $("$CLI" config meetings.coach_profile_prompt 2>&1)"
+OUT=$("$CLI" coach profile --week --again 2>&1)
+echo "$OUT" | grep -q "written now" && grep -q "eigener Wochenprompt" "$S/cli/calls.log" \
+  && ok "--week --again with the own week prompt" || bad "--week --again: $OUT"
+"$CLI" coach prompt --week --reset >/dev/null 2>&1
+sleep 2
 "$CLI" config meetings.coach_profile_prompt "Eigener Prompt: schreib kurz." >/dev/null 2>&1
 sleep 2
 OUT=$("$CLI" coach profile --again 2>&1)
@@ -144,19 +175,38 @@ else
   PID=$(pgrep -f "^$TESTAPP/Contents/MacOS/" | head -1)
   "$AX" "$PID" press "Coach" 20 && ok "Coach opened" || bad "no Coach in the window"
   # The test app's language may be German or English.
-  { "$AX" "$PID" wait "Dein Profil" 20 || "$AX" "$PID" wait "Your profile" 2; } && ok "the profile is the first thing shown" || bad "no \"Dein Profil\""
+  { "$AX" "$PID" wait "Wer du bist" 20 || "$AX" "$PID" wait "Who you are" 2; } && ok "\"Wer du bist\" is the first thing shown" || bad "no \"Wer du bist\""
   "$AX" "$PID" wait "Kurz gesagt" 10 && ok "the model's HTML is rendered (its heading reads \"Kurz gesagt\")" || bad "the fragment is not shown"
   "$AX" "$PID" wait "Das hat hier niemand gesagt" 5 && ok "the made-up quote shows as text" || bad "the made-up quote is missing"
   DUMP=$("$AX" "$PID" dump 2>/dev/null)
   # Its script ran in the frame only: no alert (no allow-modals), the app's
   # page is still there.
   echo "$DUMP" | grep -qE "alert\(" && bad "script text in the window: $(echo "$DUMP" | grep -E "alert" | head -3)" || ok "the profile's script shows no text and no dialog"
-  "$AX" "$PID" wait "Dein Profil" 2 || "$AX" "$PID" wait "Your profile" 2 && ok "the app's page is still shown" || bad "the app's page is gone"
+  "$AX" "$PID" wait "Wer du bist" 2 || "$AX" "$PID" wait "Who you are" 2 && ok "the app's page is still shown" || bad "the app's page is gone"
+  # "Read more" and the Claude chip: the frame asks, Rust checks and (in
+  # test mode) only logs. Two seconds apart: one open at a time.
+  : > "$S/opened"
+  N0=$(wc -l < "$LOG")
+  "$AX" "$PID" press "Mehr zu Big Five" 5 && sleep 2.3
+  "$AX" "$PID" press "Mehr woanders" 5 && sleep 2.3
+  "$AX" "$PID" press "Frag Claude" 5 && sleep 1
+  tail -n +"$((N0 + 1))" "$LOG" | grep -E "Coach: (opening|asking|a page|a link|a question)" > "$S/opened"
+  sed 's/^/        /' "$S/opened"
+  grep -q "Coach: opening a page's link to de.wikipedia.org" "$S/opened" && ok "a \"read more\" link to Wikipedia: opened" || bad "the Wikipedia link wasn't opened"
+  grep -q "evil.example.*refused" "$S/opened" && ! grep -q "opening a page's link to evil" "$S/opened" \
+    && ok "a link elsewhere: refused" || bad "the link to evil.example wasn't refused"
+  grep -qE "Coach: asking claude \(46 characters\)" "$S/opened" && ok "the Claude chip: a new chat with its question (46 characters, entities read as the page shows them)" || bad "the Claude chip didn't ask"
   Q=$(jq -r '.html' "$(ls "$PDIR"/*.json | head -1)" | sed -n 's/.*data-label="[^"]*">\([^<]*\)<\/a>.*/\1/p' | head -1)
   if [[ -n "$Q" ]] && "$AX" "$PID" press "$Q*" 5; then
     "$AX" "$PID" wait "Fake meeting about the test" 10 && ok "a click on the quote opens its meeting" || bad "the quote didn't open the meeting"
   else
     bad "no clickable quote \"$Q\" in the window"
+  fi
+  "$AX" "$PID" press "Coach" 10
+  if "$AX" "$PID" press "Diese Woche*" 5 2>/dev/null || "$AX" "$PID" press "This week*" 5; then
+    "$AX" "$PID" wait "Diese Woche ausprobieren" 10 && ok "\"Diese Woche\": its page shows" || bad "the week page doesn't show"
+  else
+    bad "no \"Diese Woche\" in the Coach's list"
   fi
   quit
 fi

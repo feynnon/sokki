@@ -501,12 +501,29 @@ fn prompt_by() -> String {
     "Terminal".into()
 }
 
-/// `sokki coach prompt [--set|--reset] [--json]`: shows the profile's prompt
-/// (the person's own, else Sokki's), replaces it with what comes in on
-/// stdin, or goes back to Sokki's. Writes `meetings.coach_profile_prompt`
-/// with who and when, in the settings file the app watches; the line under
-/// the prompt in Einstellungen › Coach shows who.
-pub fn coach_prompt(set: bool, reset: bool, json: bool) -> Result<()> {
+/// `sokki coach prompt [--week] [--set|--reset] [--json]`: shows the
+/// prompt of the coach's page "Who you are" (`--week`: "This week"), the
+/// person's own, else Sokki's; replaces it with what comes in on stdin, or
+/// goes back to Sokki's. Writes `meetings.coach_profile_prompt` (or
+/// `coach_week_prompt`) with who and when, in the settings file the app
+/// watches; the line under the prompt in Einstellungen › Coach shows who.
+pub fn coach_prompt(week: bool, set: bool, reset: bool, json: bool) -> Result<()> {
+    let (field, sokki_prompt, page, flag) = if week {
+        (
+            "coach_week_prompt",
+            sokki_engine::profile::DEFAULT_WEEK_PROMPT,
+            "This week",
+            " --week",
+        )
+    } else {
+        (
+            "coach_profile_prompt",
+            sokki_engine::profile::DEFAULT_PROMPT,
+            "Who you are",
+            "",
+        )
+    };
+    let (by_field, at_field) = (format!("{field}_by"), format!("{field}_at_ms"));
     use std::io::{IsTerminal, Read};
     let path = settings_file();
     let text = std::fs::read_to_string(&path)
@@ -528,51 +545,49 @@ pub fn coach_prompt(set: bool, reset: bool, json: bool) -> Result<()> {
                 bail!("the prompt on stdin is empty (sokki coach prompt --reset goes back to Sokki's)");
             }
             // Sokki's own text, unchanged, is no prompt of one's own.
-            if t.trim() == sokki_engine::profile::DEFAULT_PROMPT.trim() {
+            if t.trim() == sokki_prompt.trim() {
                 String::new()
             } else {
-                t
+                // Without the line break `echo` or an editor leaves at the end.
+                t.trim_end().to_string()
             }
         };
         let by = prompt_by();
-        m.insert("coach_profile_prompt".into(), Value::String(new.clone()));
-        m.insert("coach_profile_prompt_by".into(), Value::String(by.clone()));
+        m.insert(field.into(), Value::String(new.clone()));
+        m.insert(by_field.clone(), Value::String(by.clone()));
         m.insert(
-            "coach_profile_prompt_at_ms".into(),
+            at_field.clone(),
             Value::from(chrono::Utc::now().timestamp_millis()),
         );
         let tmp = path.with_file_name(format!(".settings-{}", std::process::id()));
         std::fs::write(&tmp, serde_json::to_string_pretty(&store)?)?;
         std::fs::rename(&tmp, &path)?;
         if new.is_empty() {
-            eprintln!("Coach prompt: back to Sokki's (by {by}). The next profile uses it.");
+            eprintln!("Coach prompt \"{page}\": back to Sokki's (by {by}). The next page uses it.");
         } else {
             eprintln!(
-                "Coach prompt: replaced, {} characters (by {by}). The next profile uses it; \"Neu schreiben\" or `sokki coach profile --again` writes one now.",
+                "Coach prompt \"{page}\": replaced, {} characters (by {by}). The next page uses it; \"Neu schreiben\" or `sokki coach profile{flag} --again` writes one now.",
                 new.chars().count()
             );
         }
         return Ok(());
     }
     let own = m
-        .get("coach_profile_prompt")
+        .get(field)
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
     let by = m
-        .get("coach_profile_prompt_by")
+        .get(&by_field)
         .and_then(Value::as_str)
         .unwrap_or("")
         .to_string();
-    let at = m
-        .get("coach_profile_prompt_at_ms")
-        .and_then(Value::as_i64)
-        .unwrap_or(0);
+    let at = m.get(&at_field).and_then(Value::as_i64).unwrap_or(0);
     let is_own = !own.trim().is_empty();
     let prompt = if is_own {
         own
     } else {
-        sokki_engine::profile::DEFAULT_PROMPT.to_string()
+        sokki_prompt.to_string()
     };
     if json {
         println!(
@@ -594,7 +609,7 @@ pub fn coach_prompt(set: bool, reset: bool, json: bool) -> Result<()> {
     };
     if std::io::stdout().is_terminal() || std::io::stderr().is_terminal() {
         eprintln!(
-            "\n({}{changed}. Replace: sokki coach prompt --set < FILE · back to Sokki's: --reset)",
+            "\n(\"{page}\": {}{changed}. Replace: sokki coach prompt{flag} --set < FILE · back to Sokki's: --reset)",
             if is_own {
                 "your own prompt"
             } else {

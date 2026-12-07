@@ -1147,6 +1147,8 @@ pub fn run(cli_args: CliArgs) {
             commands::coach::coach_profile,
             commands::coach::coach_profile_rewrite,
             commands::coach::coach_default_prompt,
+            commands::coach::coach_open_link,
+            commands::coach::coach_ask,
             commands::ai_programs::ai_programs,
             commands::ai_programs::ai_programs_set,
             commands::ai_programs::ai_programs_reopen_claude,

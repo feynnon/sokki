@@ -395,13 +395,18 @@
       ]
     },
     "Coach-Profil.dc.html": {
-      "title": "Coach › Profil · Du",
-      "caption": "Dein Profil, einmal pro Woche vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, drei Dinge für diese Woche, Big Five, Gottman, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen. Das Modell gestaltet frei (JavaScript, Bibliotheken von CDNs); die Seite läuft abgeschottet, ohne Zugriff auf Sokki und ohne Verbindung nach draußen, in den Farben, Schriften und Radien der App.",
+      "title": "Coach › Wer du bist",
+      "caption": "„Wer du bist“, alle 4 Wochen vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, dein Job geraten, Big Five, Gleichklang mit einer Person, Chronotyp, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen; „Mehr dazu“-Links zu Wikipedia und Chips „Claude“ / „ChatGPT“, die einen neuen Chat mit der Frage öffnen. Darunter in der Liste „Diese Woche“. Die Seite läuft abgeschottet, ohne Zugriff auf Sokki und ohne Verbindung nach draußen, in den Farben, Schriften und Radien der App.",
       "shots": ["coach/coach-profil.png"]
+    },
+    "Coach-Woche.dc.html": {
+      "title": "Coach › Diese Woche",
+      "caption": "„Diese Woche“, jeden Montag aus den letzten sieben Tagen (hier erfunden): die Woche in großen Zahlen gegen das Übliche, genau drei Dinge zum Ausprobieren mit Belegen, Gottman diese Woche mit Link zu den vier Reitern.",
+      "shots": ["coach/coach-woche.png"]
     },
     "Coach-Einstellungen.dc.html": {
       "title": "Einstellungen › Coach (Zahnrad am Profil)",
-      "caption": "Das Zahnrad am Profil öffnet Einstellungen an der Gruppe „Coach“: weich hingescrollt, die Gruppe leuchtet kurz (Ring pulsiert zweimal), oben bleibt „Coach › Einstellungen“ und führt zurück. Muster markieren, Profil jede Woche, Modell fürs Profil, Prompt eingeklappt mit „zuletzt geändert von Claude“ (über sokki coach prompt) und Sokkis Prompt zurück; rechts aufgeklappt.",
+      "caption": "Das Zahnrad am Profil öffnet Einstellungen an der Gruppe „Coach“: weich hingescrollt, die Gruppe leuchtet kurz (Ring pulsiert zweimal), oben bleibt „Coach › Einstellungen“ und führt zurück. Muster markieren, Seiten von selbst schreiben, Modell für die Seiten, je ein Prompt für „Wer du bist“ und „Diese Woche“ eingeklappt mit „zuletzt geändert von Claude“ (über sokki coach prompt) und Sokkis Prompt zurück; rechts aufgeklappt.",
       "shots": [
         "coach/coach-einstellungen.png",
         "coach/coach-einstellungen-prompt.png"

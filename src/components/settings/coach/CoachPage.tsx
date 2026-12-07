@@ -10,17 +10,26 @@ import {
   type CoachPattern,
   type CoachPersonView,
   type MeetingSettings,
+  type ProfileKind,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { openMeetingAt } from "@/stores/meetingStore";
 import { formatStamp } from "../meetings/MeetingDetails";
 import { useFormatLocale } from "../meetings/useFormatLocale";
-import { peekCoachTarget, takeCoachTarget, type CoachTarget } from "./open";
+import {
+  lastProfilePage,
+  peekCoachTarget,
+  rememberProfilePage,
+  takeCoachTarget,
+  type CoachTarget,
+} from "./open";
 import { ProfileDetail } from "./ProfileView";
 
 /** The Coach (designs A and B, Robin 2026-11-30; the profile, design
- * "Profil A", 2026-12-02): first "Profil · Du", the weekly profile the
- * language model writes as free HTML (`ProfileView.tsx`), then the
+ * "Profil A", 2026-12-02; two pages, the prototype of 3 Dec Robin picked
+ * on 6 Dec): first "Profil" with "Wer du bist" (every four weeks) and
+ * "Diese Woche" (every Monday), the pages the language model writes as
+ * free HTML (`ProfileView.tsx`), then the
  * patterns from the person's meetings over 30 days as "Belege", each with
  * quoted moments, and "you and one person". Text only; every quote was
  * checked against the transcript (`sokki_engine::coach`, `::profile`).
@@ -28,6 +37,8 @@ import { ProfileDetail } from "./ProfileView";
  * wrote. */
 
 const DAYS = 30;
+const PAGES: ProfileKind[] = ["who", "week"];
+const DAY_MS = 86_400_000;
 
 type Selection = CoachTarget;
 
@@ -62,7 +73,9 @@ const ListItem: React.FC<{
 export const CoachPage: React.FC = () => {
   const { t } = useTranslation();
   const [data, setData] = useState<CoachPageData | null>(null);
-  const [profile, setProfile] = useState<CoachProfilePage | null>(null);
+  const [pages, setPages] = useState<
+    Record<ProfileKind, CoachProfilePage | null>
+  >({ who: null, week: null });
   const locale = useFormatLocale();
   const shortDay = (ms: number, weekday = false) =>
     new Intl.DateTimeFormat(locale, {
@@ -78,15 +91,20 @@ export const CoachPage: React.FC = () => {
     void commands.coachOverview(DAYS).then((r) => {
       if (r.status === "ok") setData(r.data);
     });
-    void commands.coachProfile().then((r) => {
-      if (r.status === "ok") setProfile(r.data);
-    });
+    for (const kind of PAGES) {
+      void commands.coachProfile(kind).then((r) => {
+        if (r.status === "ok") setPages((ps) => ({ ...ps, [kind]: r.data }));
+      });
+    }
   }, []);
-  const rewrite = () => {
+  const rewrite = (kind: ProfileKind) => {
     // The button turns to "Wird geschrieben …" at once.
-    setProfile((p) => (p ? { ...p, running: true, error: null } : p));
-    void commands.coachProfileRewrite().then((r) => {
-      if (r.status === "ok") setProfile(r.data);
+    setPages((ps) => {
+      const p = ps[kind];
+      return { ...ps, [kind]: p ? { ...p, running: true, error: null } : p };
+    });
+    void commands.coachProfileRewrite(kind).then((r) => {
+      if (r.status === "ok") setPages((ps) => ({ ...ps, [kind]: r.data }));
     });
   };
 
@@ -105,13 +123,14 @@ export const CoachPage: React.FC = () => {
     };
   }, [load]);
 
-  // While older meetings are read or the profile is written, the page
-  // follows along.
+  // While older meetings are read or a page is written, the page follows
+  // along.
+  const writing = !!pages.who?.running || !!pages.week?.running;
   useEffect(() => {
-    if (!data?.backfill.running && !profile?.running) return;
+    if (!data?.backfill.running && !writing) return;
     const id = window.setInterval(load, 2000);
     return () => window.clearInterval(id);
-  }, [data?.backfill.running, profile?.running, load]);
+  }, [data?.backfill.running, writing, load]);
 
   const personId = sel?.kind === "person" ? sel.id : null;
   useEffect(() => {
@@ -131,16 +150,39 @@ export const CoachPage: React.FC = () => {
   const strong = shown.filter((p) => p.positive);
   const few = patterns.filter((p) => !p.shown);
   const people = data?.overview.people ?? [];
-  // The profile (or else the first pattern) is open until the person picks
-  // something.
-  const hasProfile = !!profile?.profile || !!profile?.running;
+  // A page of yours (or else the first pattern) is open until the person
+  // picks something.
+  const hasProfile = PAGES.some((k) => pages[k]?.profile || pages[k]?.running);
   const current: Selection | null =
     sel ??
     (hasProfile
-      ? { kind: "profile" }
+      ? { kind: "profile", page: lastProfilePage() }
       : shown[0]
         ? { kind: "pattern", code: shown[0].code }
         : null);
+  const openPage: ProfileKind | null =
+    current?.kind === "profile" ? (current.page ?? lastProfilePage()) : null;
+  useEffect(() => {
+    if (openPage) rememberProfilePage(openPage);
+  }, [openPage]);
+  const nexts = PAGES.map((k) => pages[k]?.next_ms).filter(
+    (v): v is number => v != null,
+  );
+  const nextMs = nexts.length ? Math.min(...nexts) : null;
+  const pageSub = (kind: ProfileKind) => {
+    const p = pages[kind];
+    if (p?.running) return t("coach.profile.writing");
+    if (!p?.profile) return t("coach.profile.none");
+    const { created_ms: made, from_ms: from, to_ms: to } = p.profile;
+    return kind === "who"
+      ? t("coach.profile.whoSub", { count: p.profile.meetings })
+      : t("coach.profile.weekSub", {
+          range:
+            from != null && to != null
+              ? `${shortDay(from)}–${shortDay(to)}`
+              : `${shortDay(made - 7 * DAY_MS)}–${shortDay(made)}`,
+        });
+  };
   const pattern =
     current?.kind === "pattern"
       ? (patterns.find((p) => p.code === current.code) ?? null)
@@ -211,27 +253,25 @@ export const CoachPage: React.FC = () => {
               </button>
             </div>
           )}
-          {(data?.enabled || profile?.profile) && (
+          {(data?.enabled || pages.who?.profile || pages.week?.profile) && (
             <section aria-label={t("coach.profile.title")} data-coach-profiles>
               <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
                 {t("coach.profile.title")}
               </h2>
-              <ListItem
-                on={current?.kind === "profile"}
-                title={t("coach.you")}
-                sub={
-                  profile?.running
-                    ? t("coach.profile.writing")
-                    : profile?.profile
-                      ? t("coach.profile.sub", {
-                          date: shortDay(profile.profile.created_ms),
-                          count: profile.profile.meetings,
-                        })
-                      : t("coach.profile.none")
-                }
-                data={{ "data-coach-profile-item": "me" }}
-                onClick={() => setSel({ kind: "profile" })}
-              />
+              {PAGES.map((kind) => (
+                <ListItem
+                  key={kind}
+                  on={openPage === kind}
+                  title={
+                    kind === "who"
+                      ? t("coach.profile.whoTitle")
+                      : t("coach.profile.weekTitle")
+                  }
+                  sub={pageSub(kind)}
+                  data={{ "data-coach-profile-item": kind }}
+                  onClick={() => setSel({ kind: "profile", page: kind })}
+                />
+              ))}
             </section>
           )}
           {shown.length > 0 && (
@@ -274,10 +314,10 @@ export const CoachPage: React.FC = () => {
                 {t("coach.read", { count: data.overview.meetings_read })}
               </span>
             )}
-            {profile?.next_ms != null && data?.enabled && (
+            {nextMs != null && data?.enabled && (
               <span data-coach-profile-next>
                 {t("coach.profile.next", {
-                  date: shortDay(profile.next_ms, true),
+                  date: shortDay(Math.max(nextMs, Date.now()), true),
                 })}
               </span>
             )}
@@ -323,8 +363,13 @@ export const CoachPage: React.FC = () => {
         </div>
       </div>
       <div className="flex-1 min-w-0 overflow-y-auto px-12 pt-[52px] pb-6">
-        {current?.kind === "profile" ? (
-          <ProfileDetail page={profile} onRewrite={rewrite} />
+        {openPage ? (
+          <ProfileDetail
+            key={openPage}
+            kind={openPage}
+            page={pages[openPage]}
+            onRewrite={() => rewrite(openPage)}
+          />
         ) : current?.kind === "person" ? (
           person && person.person_id === current.id ? (
             <PersonDetail view={person} fb={fb} />

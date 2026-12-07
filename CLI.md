@@ -41,8 +41,8 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
 | `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
 | `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
-| `sokki coach profile [--again] [--html] [--json]` | The coach's profile of you (below): the newest, or a new one when none is there, it's a week old, or `--again`. Needs Sokki running (macOS). |
-| `sokki coach prompt [--set \| --reset] [--json]` | The profile's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
+| `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS). |
+| `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
@@ -249,37 +249,42 @@ person's feedback included. It waits while a meeting records and after any
 meeting being processed, like the app's own run after each note. Off with
 `sokki config meetings.coach_enabled false`; it needs summaries on.
 
-### The coach's profile: `sokki coach profile`
+### The coach's pages: `sokki coach profile`
 
 ```bash
-sokki coach profile            # the newest profile (a new one if none, or a week old)
-sokki coach profile --again    # write a new one now
-sokki coach profile --html     # print its HTML
-sokki coach profile --json     # dir, created_at, model, meetings, cites_kept, cites_unverified, fresh, html
+sokki coach profile                 # "Who you are": the newest (a new one if none, or four weeks old)
+sokki coach profile --week          # "This week": the newest (a new one if none, or from before this Monday)
+sokki coach profile --again         # write a new one now (with --week: the week's)
+sokki coach profile --html          # print its HTML
+sokki coach profile --json          # dir, created_at, model, meetings, cites_kept, cites_unverified, fresh, html, page
 ```
 
-Once a week the app has the summary's language model write a profile of
-you from your last 20 meetings, as free HTML (MEETINGS.md, "Profil · Du").
-This command answers when it is written (a few minutes with a CLI model).
-Every version stays in `<app data>/coach/profiles/me/` as JSON. The app
-adds the meetings and the vocabulary numbers after the prompt. Off with
-`meetings.coach_enabled`; only by hand (no weekly run) with
-`meetings.coach_profile_auto false`; its own model with
+The app has the summary's language model write two pages about you, as
+free HTML (MEETINGS.md, "Coach: Who you are, This week"): "Who you are"
+every four weeks from your last 20 meetings, "This week" every Monday
+from the last seven days. This command answers when the page is written (a
+few minutes with a CLI model). Every version stays in
+`<app data>/coach/profiles/me/` ("Who you are") or `…/me-week/` as JSON. The
+app adds the meetings and the numbers it counted itself after the prompt
+(vocabulary, talk share, questions, language style matching, hours). Off
+with `meetings.coach_enabled`; only by hand (no runs on their own) with
+`meetings.coach_profile_auto false`; their own model with
 `meetings.coach_profile_model` ("provider|model", e.g. `claude_cli|sonnet`;
 empty: the summary's). All of it is also in Einstellungen › Coach (the gear
-on the profile).
+on a page).
 
 ```bash
-sokki coach prompt                     # the prompt: yours, or Sokki's
+sokki coach prompt                     # the prompt of "Who you are": yours, or Sokki's
+sokki coach prompt --week              # the prompt of "This week"
 sokki coach prompt --json              # {prompt, own, by, at_ms}
-sokki coach prompt --set < prompt.md   # replace it; Sokki notes who and when
+sokki coach prompt --set < prompt.md   # replace it (add --week for the week's); Sokki notes who and when
 sokki coach prompt --reset             # back to Sokki's
 ```
 
 Who is `SOKKI_BY` if set, "Claude" inside a Claude Code session (it sets
 `CLAUDECODE`), else "Terminal"; Einstellungen › Coach shows it under the
-prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next profile
-uses the new prompt; `sokki coach profile --again` writes one now. Setting
+prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next page
+uses the new prompt; `sokki coach profile [--week] --again` writes one now. Setting
 Sokki's own text unchanged counts as Sokki's. macOS only.
 
 ### AI programs: `sokki mcp`

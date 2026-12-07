@@ -314,22 +314,28 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
             },
             Err(e) => Reply::error(format!("{e:#}")),
         },
-        Request::CoachProfile { again } => match crate::coach::profile_now(app, again) {
-            Ok((p, dir, fresh)) => Reply {
-                profile: Some(sokki_api::ProfileReport {
-                    dir: dir.display().to_string(),
-                    created_at: p.created_at,
-                    model: p.model,
-                    meetings: p.meeting_ids.len(),
-                    cites_kept: p.cites.kept + p.cites.moved,
-                    cites_unverified: p.cites.unverified,
-                    fresh,
-                    html: p.html,
-                }),
-                ..Reply::ok()
-            },
-            Err(e) => Reply::error(format!("{e:#}")),
-        },
+        Request::CoachProfile { again, page } => {
+            match sokki_engine::profile::Kind::parse(page.as_deref().unwrap_or("who"))
+                .ok_or_else(|| anyhow::anyhow!("no such page {page:?}: who or week"))
+                .and_then(|kind| crate::coach::profile_now(app, kind, again))
+            {
+                Ok((p, dir, fresh)) => Reply {
+                    profile: Some(sokki_api::ProfileReport {
+                        dir: dir.display().to_string(),
+                        created_at: p.created_at,
+                        model: p.model,
+                        meetings: p.meeting_ids.len(),
+                        cites_kept: p.cites.kept + p.cites.moved,
+                        cites_unverified: p.cites.unverified,
+                        fresh,
+                        html: p.html,
+                        page: p.kind.as_str().into(),
+                    }),
+                    ..Reply::ok()
+                },
+                Err(e) => Reply::error(format!("{e:#}")),
+            }
+        }
     }
 }
 

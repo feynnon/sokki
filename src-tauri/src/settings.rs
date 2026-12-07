@@ -736,12 +736,13 @@ pub struct MeetingSettings {
     /// the transcript, for the Coach page. Text only, on this Mac's files;
     /// needs `summary_enabled`.
     pub coach_enabled: bool,
-    /// The prompt of the coach's weekly profile ("Profil · Du"): what the
-    /// summary's language model writes about the person from their last 20
-    /// meetings, as free HTML. Empty: Sokki's own prompt
-    /// (`sokki_engine::profile::DEFAULT_PROMPT`: short version, three things
-    /// for this week, Big Five, Gottman, vocabulary, MBTI/DISC/Enneagram for
-    /// fun). The app adds the meetings and the vocabulary numbers after it.
+    /// The prompt of the coach's page "Wer du bist" (every four weeks):
+    /// what the summary's language model writes about the person from their
+    /// last 20 meetings, as free HTML. Empty: Sokki's own prompt
+    /// (`sokki_engine::profile::DEFAULT_PROMPT`: short version, job guessed,
+    /// Big Five, PrinciplesYou, types for fun, Gottman, listening and
+    /// conflict style, language style matching, hours, vocabulary). The app
+    /// adds the meetings and the numbers counted on the Mac after it.
     #[serde(default)]
     pub coach_profile_prompt: String,
     /// Who last changed `coach_profile_prompt`, for the line under it in
@@ -753,8 +754,22 @@ pub struct MeetingSettings {
     /// When `coach_profile_prompt` last changed (Unix ms); 0: never.
     #[serde(default)]
     pub coach_profile_prompt_at_ms: i64,
-    /// Write the profile by itself once a week. Off: only "Neu schreiben"
-    /// and `sokki coach profile --again` write one.
+    /// The prompt of the coach's page "Diese Woche" (every Monday, from
+    /// the last seven days). Empty: Sokki's own prompt
+    /// (`sokki_engine::profile::DEFAULT_WEEK_PROMPT`: the week in numbers
+    /// against the usual, three things to try, Gottman, listening, the
+    /// week's moments, psychological safety).
+    #[serde(default)]
+    pub coach_week_prompt: String,
+    /// Who last changed `coach_week_prompt` (as `coach_profile_prompt_by`).
+    #[serde(default)]
+    pub coach_week_prompt_by: String,
+    /// When `coach_week_prompt` last changed (Unix ms); 0: never.
+    #[serde(default)]
+    pub coach_week_prompt_at_ms: i64,
+    /// Write the coach's pages by themselves ("Wer du bist" every four
+    /// weeks, "Diese Woche" every Monday). Off: only "Neu schreiben" and
+    /// `sokki coach profile [--week] --again` write one.
     #[serde(default = "default_true")]
     pub coach_profile_auto: bool,
     /// The language model that writes the profile, as "provider|model"
@@ -962,6 +977,9 @@ impl Default for MeetingSettings {
             coach_profile_prompt: String::new(),
             coach_profile_prompt_by: String::new(),
             coach_profile_prompt_at_ms: 0,
+            coach_week_prompt: String::new(),
+            coach_week_prompt_by: String::new(),
+            coach_week_prompt_at_ms: 0,
             coach_profile_auto: true,
             coach_profile_model: String::new(),
             footer_enabled: true,

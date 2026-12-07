@@ -11,11 +11,11 @@ workers_dev = false
 routes = [{ pattern = "sokki.org/*", zone_name = "sokki.org" }]
 
 [vars]
-# Supporter licences through Paddle (src/supporter.js). PADDLE_ENV "sandbox"
-# until the live account is approved. The price ids map to tiers; secrets:
+# Supporter licences through Paddle (src/supporter.js). Live since Paddle
+# approved sokki.org (sandbox catalog: ~/.config/paddle/sandbox-catalog.txt). The price ids map to tiers; secrets:
 # `wrangler secret put PADDLE_API_KEY` and `SUPPORTER_SIGNING_JWK`.
-PADDLE_ENV = "sandbox"
-PADDLE_PRICES = "{}"
+PADDLE_ENV = "live"
+PADDLE_PRICES = "{\"pri_01m991y3m341nh3nqqedkm8x5r\":\"supporter\",\"pri_01m991z68x1v38c381a5f9b4x2\":\"community\",\"pri_01m99209t5vdaz742jqgjbt7ah\":\"patron\"}"
 # Private repo the Community and Patron tiers are invited to (secret
 # GITHUB_INVITE_TOKEN: fine-grained, Administration write on this repo only).
 SUPPORTERS_REPO = "feynnon/sokki-supporters"

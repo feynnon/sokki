@@ -192,6 +192,36 @@ Sources (2 Dec 2026):
 - https://techcrunch.com/2024/07/26/stripe-acquires-payment-processing-startup-lemon-squeezy/
 - https://www.lemonsqueezy.com/blog/2026-update
 
+## 7. Setup and sandbox test (7 Dec 2026)
+
+Task: set up Paddle (live and sandbox) for the three supporter licences and
+test the whole purchase end to end before go-live.
+
+- **Live catalog:** three products (tax category "Standard digital goods",
+  `custom_data.tier`), one-time EUR prices 15 / 29 / 59 with tax included
+  (`tax_mode: internal`) and quantity 1. The product texts follow
+  sokki.org/sponsor. The price ids are in `website-counter/wrangler.toml`.
+- **Checkout:** PayPal, Apple Pay, Google Pay and card, plus iDEAL,
+  Bancontact, BLIK and MB WAY. The statement descriptor is `SOKKI.ORG`.
+  Default payment link: `https://sokki.org/sponsor/`.
+- **Verification order** ([Paddle][7]): domain review first, then identity.
+  There is no business verification for sole traders. Domain review starts
+  only after the account setup form is submitted. sokki.org went into
+  review on 7 Dec 2026, with footer links to Terms, Refunds
+  (`/terms/#refunds`) and Privacy on every page.
+- **Sandbox end-to-end test:** a local copy of sokki.org/sponsor with a
+  sandbox token, `wrangler dev` running `src/supporter.js` with sandbox
+  prices, and a €29 Community purchase paid with Paddle's test card. The
+  overlay checkout showed €29.00 including €4.63 VAT (DE 19 %), and the
+  transaction completed. `/api/supporter/claim` returned a `community` code,
+  and its Ed25519 signature checks against the app's `PUBLIC_KEY`
+  (`crates/sokki-engine/src/supporter.rs`). The "Lost your code?" form
+  brought the same code back from the order id. Worker tests: 30/30.
+- **Go-live** is the separate branch `claude-r/paddle-go-live`: the live
+  client token and price ids in `website/sponsor/index.html`, and
+  `PADDLE_ENV = "live"`. It may only merge after Paddle has approved the
+  domain and the identity check.
+
 ## Sources
 
 1. Polar — Payment methods (confirms Apple Pay, Google Pay, Link, local EU methods; "PayPal is the most common request. There's no timeline to share."): https://polar.sh/docs/features/checkout/payment-methods

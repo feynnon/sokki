@@ -61,8 +61,10 @@ pub const MIN_WORDS: usize = 300;
 pub const ANSWER_TOKENS: usize = 16_000;
 /// The layout of the pages: 2 since the two pages (6 Dec 2026). A "Wer du
 /// bist" written before, with Sokki's own prompt, is the old one-page
-/// profile and is written anew.
-pub const EDITION: u32 = 2;
+/// profile and is written anew. 3 since the MBTI sliders have a fixed pole
+/// order (8 Dec 2026): pages from before may say a pole sits on the wrong
+/// side.
+pub const EDITION: u32 = 3;
 
 /// Which of the two pages.
 #[derive(Debug, Clone, Copy, Default, Serialize, Deserialize, PartialEq, Eq, Hash)]
@@ -211,7 +213,7 @@ Schreib die Seite „Wer du bist“: das, was sich langsam ändert. Sie wird all
 3. Big Five: Offenheit, Gewissenhaftigkeit, Extraversion, Verträglichkeit, Emotionale Stabilität. Je eine Zeile mit den beiden Polen (z. B. „bleibt beim Bewährten ↔ sucht Neues“), einer Schätzung von 1 bis 10 als Balken mit Unsicherheitsband, der Sicherheit (niedrig, mittel, hoch), einem Satz Begründung und einem Beleg. Ein Satz dazu, dass Schätzungen aus Text nur mäßig mit Selbstauskünften übereinstimmen (r ≈ 0,3).
 ",
     principles_you!(),
-    "5. Typen zum Spaß: MBTI (die vier Achsen als kleine Schieber, dann der Typ groß), DISC-Stil und Enneagramm-Typ, je ein Satz und ein Beleg, und ein Satz, dass diese Typen wissenschaftlich wackelig sind.
+    "5. Typen zum Spaß: MBTI (die vier Achsen als kleine Schieber, immer E–I, S–N, T–F, J–P mit dem ersten Buchstaben links, dann der Typ groß; schreib die Schätzung einmal als Daten in ein <script>, je Achse der Buchstabe, zu dem ICH neigt, und wie deutlich (50–100), und lass das Skript Schieber, Punkte und Typ daraus zeichnen, damit sie zusammenpassen; kein Satz dazu, welcher Pol auf welcher Seite liegt), DISC-Stil und Enneagramm-Typ, je ein Satz und ein Beleg, und ein Satz, dass diese Typen wissenschaftlich wackelig sind.
 6. Denken und Fühlen, geschätzt (zum Spaß):
    - Verbale Signale statt IQ: Wortschatz (aus den Zahlen), Abstraktion, Aufbau von Argumenten, Tempo, je ein Satz mit Beleg; dann eine grobe Spanne als Band auf einer IQ-Skala (z. B. 115–135). Sag ausdrücklich: eine Spaß-Schätzung, kein Test, verzerrt durch Transkriptionsfehler und, wenn ICH nicht in der Muttersprache spricht, durch die Fremdsprache.
    - EQ-Signale: Gefühle benennen, die Perspektive anderer einnehmen, Zuwendung, Umgang mit eigener Frustration, je ein Satz mit Beleg; eine grobe Einordnung (niedrig, mittel, hoch) als Band. Ein Satz: Aus Text lässt sich höchstens der selbst eingeschätzte EQ etwas vorhersagen, EQ als Fähigkeit nicht.
@@ -884,6 +886,15 @@ mod tests {
         ] {
             assert!(DEFAULT_PROMPT.contains(name), "{name}");
         }
+    }
+
+    #[test]
+    fn the_mbti_sliders_have_a_fixed_pole_order() {
+        // Robin, 8 Dec 2026: type ENTP, the dot on the F side, then "T liegt
+        // links" in the text. The order is fixed, and the model draws the
+        // sliders and the type from one block of data in its own page.
+        assert!(DEFAULT_PROMPT.contains("E–I, S–N, T–F, J–P mit dem ersten Buchstaben links"));
+        assert!(DEFAULT_PROMPT.contains("lass das Skript Schieber, Punkte und Typ daraus zeichnen"));
     }
 
     #[test]

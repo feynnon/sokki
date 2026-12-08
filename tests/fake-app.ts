@@ -87,6 +87,9 @@ export type Scenario = {
    * or a page a hijacked model could write ("attack"), or one with a CDN
    * chart ("chart"). */
   profile?: "full" | "none" | "running" | "attack" | "chart";
+  /** Another HTML for "Wer du bist" (e.g. a page a real model wrote from
+   * made-up meetings, `examples/profile_run.rs`), with `profile` "full". */
+  profileHtml?: string;
   /** The coach's page "Diese Woche": an invented one ("full", the default
    * with coach "full"), none yet ("none"), or one being written
    * ("running"). */
@@ -409,6 +412,7 @@ function fixtures(s: Scenario) {
         s.profile ??
           (s.empty || (s.coach ?? "full") !== "full" ? "none" : "full"),
         "who",
+        s.profileHtml,
       ),
       week: profileData(
         meetings,
@@ -576,19 +580,21 @@ function profileData(
   meetings: { id: string; started_at: string }[],
   mode: "full" | "none" | "running" | "attack" | "chart",
   kind: "who" | "week",
+  own?: string,
 ) {
   const started = meetings
     .map((m) => Date.parse(m.started_at))
     .filter(Number.isFinite);
   const created = Date.now() - 2 * 86_400_000;
   const html =
-    mode === "chart"
+    own ??
+    (mode === "chart"
       ? CHART_FRAGMENT
       : mode === "attack"
         ? ATTACK_FRAGMENT
         : kind === "week"
           ? WEEK_FRAGMENT
-          : WHO_FRAGMENT;
+          : WHO_FRAGMENT);
   const profile =
     mode === "full" || mode === "attack" || mode === "chart"
       ? {

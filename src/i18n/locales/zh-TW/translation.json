@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "你停下來時，你的語言模型會檢查 Mac 不認識的字詞：錯字從此自動更正，新詞加入詞彙表。無需做決定；詞彙表會列出 Sokki 學到的內容，並可復原。 需要將 Claude Code、Codex 或雲端模型設為語言模型（模型）：內建模型更動了太多正確的字詞。",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "一般",
+        "data": "資料與分享",
+        "developer": "開發者"
+      }
     },
     "sound": {
       "title": "聲音",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "發言者",
     "people": "人員",
+    "allPeople": "所有人員",
     "intro": "Sokki 能在您所有的會議中辨識聲音。一個名字會套用到每份逐字稿和摘要。",
     "unnamed": "尚未命名",
     "named": "已命名",
@@ -1979,8 +1985,8 @@
       "askLabel": "套用到整個網域？",
       "askTag": "為 @{{domain}} 的所有人加上「{{tag}}」？",
       "askInternal": "將 @{{domain}} 加入你的網域？",
-      "askOthers": "{{names}} 以及之後加入的所有人。可在「會議 › 人員」中修改。",
-      "askNew": "也包括之後加入的所有人。可在「會議 › 人員」中修改。",
+      "askOthers": "{{names}} 以及之後加入的所有人。可在「設定 › 人員」中修改。",
+      "askNew": "也包括之後加入的所有人。可在「設定 › 人員」中修改。",
       "askInternalWhy": "這樣來自那裡的所有人都是內部，新來的也是。",
       "yesAll": "是，全部 @{{domain}}",
       "noOnly": "否，只有 {{name}}"

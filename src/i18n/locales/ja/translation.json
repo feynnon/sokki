@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "入力を止めると、言語モデルが Mac の知らない単語を確認します。誤字は今後自動で直り、新しい単語は語彙に入ります。決めることはありません。語彙ページに学習内容が「元に戻す」付きで表示されます。 言語モデル（モデル）に Claude Code、Codex またはクラウドモデルが必要です。内蔵モデルは正しい単語を変えすぎました。",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "一般",
+        "data": "データと共有",
+        "developer": "開発者"
+      }
     },
     "sound": {
       "title": "サウンド",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "話者",
     "people": "人物",
+    "allPeople": "すべての人物",
     "intro": "Sokki はすべてのミーティングを通して声を認識します。付けた名前はすべての文字起こしと要約に反映されます。",
     "unnamed": "名前なし",
     "named": "名前あり",
@@ -1979,8 +1985,8 @@
       "askLabel": "ドメイン全体に？",
       "askTag": "@{{domain}} の全員に「{{tag}}」を付けますか？",
       "askInternal": "@{{domain}} をあなたのドメインに追加しますか？",
-      "askOthers": "{{names}} と今後加わる全員。ミーティング › 人物で変更できます。",
-      "askNew": "今後加わる全員にも。ミーティング › 人物で変更できます。",
+      "askOthers": "{{names}} と今後加わる全員。設定 › 人物で変更できます。",
+      "askNew": "今後加わる全員にも。設定 › 人物で変更できます。",
       "askInternalWhy": "そこからの全員が社内になります。新しい人も。",
       "yesAll": "はい、@{{domain}} 全員",
       "noOnly": "いいえ、{{name}} だけ"

@@ -31,8 +31,9 @@ test.describe("main window", () => {
     await expect(page.getByText("Nimmt nicht auf")).toBeVisible();
     await expect(page.getByText("⌥M", { exact: true })).toBeVisible();
     const nav = page.getByRole("navigation");
-    // Robin 2026-12-07: on top only what you look into; Wörterbuch below
-    // Settings; Deine Daten and Sprecher left the sidebar.
+    // Robin 2026-12-07: on top only what you look into; Deine Daten and
+    // Sprecher left the sidebar. 2026-12-08: Wörterbuch went into
+    // Einstellungen (Leiste 1).
     await expect(nav.getByRole("button")).toHaveText([
       "Suchen⌘K",
       "Meetings",
@@ -41,7 +42,6 @@ test.describe("main window", () => {
       "Workflows",
       "Einstellungen",
       "Modelle",
-      "Wörterbuch",
       "Spenden",
       "Slack beitreten",
     ]);
@@ -58,13 +58,12 @@ test.describe("main window", () => {
   test("English", async ({ page }) => {
     await open(page, { lang: "en", theme: "dark" });
     await expect(page.getByText("Not recording")).toBeVisible();
-    await expect(
-      page.getByRole("radio", { name: "People", exact: true }),
-    ).toBeVisible();
+    // No "Meetings | People" switch over the list any more (Leiste 1).
+    await expect(page.getByRole("radio", { name: "People" })).toHaveCount(0);
     await shot(page, "f6-start-en");
   });
 
-  for (const left of ["history", "voice"]) {
+  for (const left of ["history", "voice", "speakers", "vocabulary"]) {
     test(`a window last left on ${left} reopens on Meetings`, async ({
       page,
     }) => {
@@ -80,31 +79,57 @@ test.describe("main window", () => {
     });
   }
 
-  test("Meetings | Personen: the voices of all meetings, Meetings stays lit", async ({
+  test("Einstellungen: nine entries with icons, Personen and Wörterbuch are pages", async ({
     page,
   }) => {
-    await open(page, { lang: "de", theme: "dark" });
-    await page.getByRole("radio", { name: "Personen" }).click();
-    await expect(page.locator("[data-section]")).toHaveAttribute(
-      "data-section",
-      "speakers",
-    );
+    await open(page, { lang: "de", theme: "dark", section: "settings" });
+    const nav = page.locator("[data-settings-nav]");
+    // Leiste 1 (Robin 2026-12-08, "ok passt").
+    await expect(nav.getByRole("button")).toHaveText([
+      "Allgemein",
+      "Diktat",
+      "Wörterbuch",
+      "Meetings",
+      "Personen",
+      "Coach",
+      "Daten & Teilen",
+      "Prompts",
+      "Entwickler",
+    ]);
+    await expect(nav.locator("svg")).toHaveCount(9);
+    await shot(page, "einstellungen-leiste");
+    await nav.getByRole("button", { name: "Personen" }).click();
     await expect(
       page.getByRole("heading", { name: "Ohne Namen" }),
     ).toBeVisible();
-    await expect(page.getByRole("radio", { name: "Personen" })).toHaveAttribute(
-      "aria-checked",
-      "true",
+    await expect(
+      page.locator('[data-settings-section="people"]'),
+    ).toHaveAttribute("aria-current", "page");
+    // The Sokki sidebar keeps Einstellungen lit.
+    await expect(
+      page
+        .getByRole("navigation", { name: "Sections" })
+        .locator('[aria-current="page"]'),
+    ).toHaveText("Einstellungen");
+    await shot(page, "personen");
+    await nav.getByRole("button", { name: "Wörterbuch" }).click();
+    await expect(
+      page.getByRole("heading", { name: "Wörterbuch", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("[data-crumbs]")).toHaveText(
+      /Einstellungen.*Wörterbuch/,
+    );
+    await nav.getByRole("button", { name: "Prompts" }).click();
+    await page.locator('[data-prompt-entry="summary"]').click();
+    await expect(page.locator("[data-crumbs]")).toHaveText(
+      /Einstellungen.*Prompts.*Meeting-Zusammenfassung/,
     );
     await expect(
-      page.getByRole("navigation").locator('[aria-current="page"]'),
-    ).toHaveText("Meetings");
-    await shot(page, "personen");
-    await page.getByRole("radio", { name: "Meetings" }).click();
-    await expect(page.locator("[data-section]")).toHaveAttribute(
-      "data-section",
-      "meetings",
-    );
+      page.locator('[data-settings-section="prompts"]'),
+    ).toHaveAttribute("aria-current", "page");
+    // A part of the long page: back to it, scrolled there.
+    await nav.getByRole("button", { name: "Coach" }).click();
+    await expect(page.locator("#settings-part-coach")).toBeInViewport();
   });
 
   test("Settings › Deine Daten: show the folder, delete own recordings", async ({

@@ -131,8 +131,21 @@ test("Modelle", async ({ page }) => {
   await board(page, "S-Modelle");
 });
 
-test("Sprecher", async ({ page }) => {
-  await open(page, { ...de, section: "speakers" });
+test("Personen: from a person's card to Einstellungen › Personen", async ({
+  page,
+}) => {
+  // Leiste 1 (Robin 2026-12-08): "Alle Personen" at the card's foot.
+  await open(page, {
+    ...de,
+    section: "meetings",
+    emails: { "Lea Brandt": ["lea@example.com"] },
+    m1: { speakers: ["Du", "Lea Brandt", "Jonas Weber"] },
+  });
+  await page.getByText("Wochenplanung Produkt").first().click();
+  await page.getByRole("button", { name: "Lea Brandt", exact: true }).click();
+  await page.waitForTimeout(400);
+  await board(page, "S-Sprecher-Karte");
+  await page.getByRole("button", { name: "Alle Personen" }).click();
   await page.waitForTimeout(400);
   await board(page, "S-Sprecher");
 });

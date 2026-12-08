@@ -1,6 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { MicOff, Pause, Play, Plus, UserMinus, VolumeX } from "lucide-react";
+import {
+  ChevronRight,
+  MicOff,
+  Pause,
+  Play,
+  Plus,
+  UserMinus,
+  Users,
+  VolumeX,
+} from "lucide-react";
 import {
   commands,
   events,
@@ -18,6 +27,7 @@ import { Input } from "@/components/ui/Input";
 import { parseEmails, useVoiceClip } from "../speakers/voiceClip";
 import { PersonTags } from "../speakers/PersonTags";
 import { notify } from "@/stores/noticeStore";
+import { openSettingsPage } from "../sokki/settingsPages";
 
 const PLACEHOLDER = /^(Speaker|Sprecher|Sprecherin) \d+$/;
 
@@ -51,8 +61,10 @@ type Given = { from: string; to: string; check: VoiceSampleCheck | null };
  * the two: the case that happens most (one person split in two or three). */
 export const SpeakerChips: React.FC<{
   record: MeetingRecord;
+  /** The meeting's title as shown, for the breadcrumbs of "Alle Personen". */
+  title: string;
   onDone: () => void;
-}> = ({ record, onDone }) => {
+}> = ({ record, title: meetingTitle, onDone }) => {
   const { t } = useTranslation();
   const { settings } = useSettings();
   const user = settings?.meetings?.user_name ?? "";
@@ -371,6 +383,7 @@ export const SpeakerChips: React.FC<{
         <PresentPanel
           key={presentCard}
           name={presentCard}
+          meeting={{ id: record.id, title: meetingTitle }}
           noMail={!!noMail[presentCard]}
           onNoMailChange={(optOut) => {
             const target = presentCard;
@@ -444,6 +457,7 @@ export const SpeakerChips: React.FC<{
         <NamePanel
           key={editing}
           record={record}
+          meetingTitle={meetingTitle}
           speaker={editing}
           candidates={
             proposals.find((x) => x.speaker === editing)?.candidates ?? []
@@ -531,6 +545,7 @@ const PANEL_W = 300;
  * (Ablauf 3, Robin 29 Nov 2026). */
 const NamePanel: React.FC<{
   record: MeetingRecord;
+  meetingTitle: string;
   speaker: string;
   candidates: NameCandidate[];
   people: Person[];
@@ -546,6 +561,7 @@ const NamePanel: React.FC<{
   at: { top: number; left: number; arrow: number };
 }> = ({
   record,
+  meetingTitle,
   speaker,
   candidates,
   people,
@@ -909,9 +925,45 @@ const NamePanel: React.FC<{
       ) : (
         <p className="text-[11px] text-ink-3">{t("speakers.keptOnClose")}</p>
       )}
+      {!changed && (
+        <AllPeopleRow
+          person={placeholder ? undefined : speaker}
+          meeting={{ id: record.id, title: meetingTitle }}
+          onLeave={close}
+        />
+      )}
       {clip.error && (
         <p className="text-[12px] text-error select-text">{clip.error}</p>
       )}
+    </div>
+  );
+};
+
+/** "Alle Personen" at the foot of a person's card (Robin 8.12.2026: "Was
+ * wenn ich dort auf ‚alle Personen‘ gehen kann"): Einstellungen › Personen
+ * with this person shown, breadcrumbs back to the meeting. */
+const AllPeopleRow: React.FC<{
+  person?: string;
+  meeting: { id: string; title: string };
+  /** Closes the card first, which keeps what was typed. */
+  onLeave: () => void;
+}> = ({ person, meeting, onLeave }) => {
+  const { t } = useTranslation();
+  return (
+    <div className="-mx-1 flex flex-col border-t border-line pt-2">
+      <button
+        type="button"
+        onClick={() => {
+          onLeave();
+          openSettingsPage({ page: "people", person, meeting });
+        }}
+        className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-1.5 text-start text-[13px] font-medium text-accent-ink hover:bg-wash focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        data-all-people
+      >
+        <Users width={14} height={14} aria-hidden="true" />
+        <span className="flex-1">{t("speakers.allPeople")}</span>
+        <ChevronRight width={14} height={14} aria-hidden="true" />
+      </button>
     </div>
   );
 };
@@ -1192,13 +1244,23 @@ const AddPanel: React.FC<{
  * whether they get the notes, and "Nicht dabei" to take them out. */
 const PresentPanel: React.FC<{
   name: string;
+  meeting: { id: string; title: string };
   noMail: boolean;
   onNoMailChange: (optOut: boolean) => void;
   onRemove: () => void;
   onClose: () => void;
   onDone: () => void;
   at: { top: number; left: number; arrow: number };
-}> = ({ name, noMail, onNoMailChange, onRemove, onClose, onDone, at }) => {
+}> = ({
+  name,
+  meeting,
+  noMail,
+  onNoMailChange,
+  onRemove,
+  onClose,
+  onDone,
+  at,
+}) => {
   const { t } = useTranslation();
   const card = useRef<HTMLDivElement>(null);
   const [emails, setEmails] = useState("");
@@ -1288,6 +1350,7 @@ const PresentPanel: React.FC<{
           </span>
         </button>
       </div>
+      <AllPeopleRow person={name} meeting={meeting} onLeave={close} />
     </CardShell>
   );
 };

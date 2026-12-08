@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Als je pauzeert, controleert je taalmodel woorden die de Mac niet kent: een typfout wordt voortaan verbeterd, een nieuw woord gaat naar Woordenlijst. Niets te beslissen; de Woordenlijst toont wat Sokki leerde, met Ongedaan maken. Vereist Claude Code, Codex of een cloudmodel als taalmodel (Modellen): het ingebouwde veranderde te veel juiste woorden.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Algemeen",
+        "data": "Gegevens en delen",
+        "developer": "Ontwikkelaar"
+      }
     },
     "sound": {
       "title": "Geluid",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Sprekers",
     "people": "Personen",
+    "allPeople": "Alle personen",
     "intro": "Sokki herkent stemmen in al je meetings. Een naam geldt in elk transcript en elke samenvatting.",
     "unnamed": "Nog geen naam",
     "named": "Met naam",
@@ -1979,8 +1985,8 @@
       "askLabel": "Voor het hele domein?",
       "askTag": "‘{{tag}}’ voor iedereen bij @{{domain}}?",
       "askInternal": "@{{domain}} aan je domeinen toevoegen?",
-      "askOthers": "{{names}} en iedereen die later komt. Aan te passen onder Meetings › Personen.",
-      "askNew": "Ook voor iedereen die later komt. Aan te passen onder Meetings › Personen.",
+      "askOthers": "{{names}} en iedereen die later komt. Aan te passen onder Instellingen › Personen.",
+      "askNew": "Ook voor iedereen die later komt. Aan te passen onder Instellingen › Personen.",
       "askInternalWhy": "Dan is iedereen van daar intern, nieuwe mensen ook.",
       "yesAll": "Ja, heel @{{domain}}",
       "noOnly": "Nee, alleen {{name}}"

@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Når du holder pause, tjekker din sprogmodel ord, Mac'en ikke kender: en tastefejl rettes fremover, et nyt ord kommer i Ordforråd. Intet at beslutte; Ordforråd viser, hvad Sokki har lært, med Fortryd. Kræver Claude Code, Codex eller en cloudmodel som sprogmodel (Modeller): den indbyggede ændrede for mange rigtige ord.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Generelt",
+        "data": "Data og deling",
+        "developer": "Udvikler"
+      }
     },
     "sound": {
       "title": "Lyd",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Talere",
     "people": "Personer",
+    "allPeople": "Alle personer",
     "intro": "Sokki genkender stemmer på tværs af alle dine møder. Et navn gælder i hver transskription og hvert resumé.",
     "unnamed": "Intet navn endnu",
     "named": "Navngivet",
@@ -1979,8 +1985,8 @@
       "askLabel": "For hele domænet?",
       "askTag": "“{{tag}}” for alle hos @{{domain}}?",
       "askInternal": "Føj @{{domain}} til dine domæner?",
-      "askOthers": "{{names}} og alle, der kommer til senere. Kan ændres under Møder › Personer.",
-      "askNew": "Også for alle, der kommer til senere. Kan ændres under Møder › Personer.",
+      "askOthers": "{{names}} og alle, der kommer til senere. Kan ændres under Indstillinger › Personer.",
+      "askNew": "Også for alle, der kommer til senere. Kan ændres under Indstillinger › Personer.",
       "askInternalWhy": "Så er alle derfra interne, også nye.",
       "yesAll": "Ja, hele @{{domain}}",
       "noOnly": "Nej, kun {{name}}"

@@ -173,10 +173,10 @@ test("“Prompt” opens its page; copy for an LLM; new text, then back to the m
   await expect(prompt.locator("[data-prompt-text]")).toHaveValue(
     /You write meeting notes/,
   );
-  await expect(page.locator("[data-prompt-entry='summary']")).toHaveAttribute(
-    "aria-current",
-    "page",
-  );
+  // "Prompts" in Einstellungen's sidebar is lit (Leiste 1).
+  await expect(
+    page.locator("[data-settings-section='prompts']"),
+  ).toHaveAttribute("aria-current", "page");
   await page.screenshot({ path: `${SHOTS}/prompt-seite.png` });
   await prompt.locator("[data-prompt-copy]").click();
   const copied = await page.evaluate(() => navigator.clipboard.readText());
@@ -221,13 +221,15 @@ test("from Einstellungen’s sidebar: no meeting, no rewrite button", async ({
   page,
 }) => {
   await open(page, { lang: "de", theme: "dark", section: "settings" });
+  // The prompts sit behind one entry, "Prompts" (Leiste 1, 8.12.2026).
+  await page.locator("[data-settings-section='prompts']").click();
   await page.locator("[data-prompt-entry='summary']").click();
   const prompt = page.locator("[data-prompt-page='summary']");
   await expect(prompt.locator("[data-crumbs]")).toHaveText(
-    "EinstellungenMeeting-Zusammenfassung",
+    "EinstellungenPromptsMeeting-Zusammenfassung",
   );
   await expect(prompt.locator("[data-prompt-rewrite]")).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/prompt-einstellungen.png` });
-  await page.locator("[data-settings-section='sokki-settings-sound']").click();
-  await expect(page.locator("#sokki-settings-sound")).toBeInViewport();
+  await page.locator("[data-settings-section='general']").click();
+  await expect(page.locator("#settings-part-general")).toBeInViewport();
 });

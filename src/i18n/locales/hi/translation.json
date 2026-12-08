@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "जब आप रुकते हैं, आपका भाषा मॉडल उन शब्दों को जाँचता है जिन्हें Mac नहीं जानता: टाइपो अब से ठीक होगा, नया शब्द शब्दावली में जाएगा। कुछ तय नहीं करना; शब्दावली में सीखी बातें पूर्ववत करें के साथ दिखती हैं। भाषा मॉडल (मॉडल) के रूप में Claude Code, Codex या क्लाउड मॉडल चाहिए: बिल्ट-इन मॉडल ने बहुत सारे सही शब्द बदल दिए।",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "सामान्य",
+        "data": "डेटा और साझा करना",
+        "developer": "डेवलपर"
+      }
     },
     "sound": {
       "title": "साउंड",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "स्पीकर",
     "people": "लोग",
+    "allPeople": "सभी लोग",
     "intro": "Sokki आपकी सभी मीटिंग में आवाज़ें पहचानता है. एक नाम हर ट्रांसक्रिप्ट और सारांश में लागू होता है.",
     "unnamed": "अभी कोई नाम नहीं",
     "named": "नाम दिया गया",
@@ -1979,8 +1985,8 @@
       "askLabel": "पूरे डोमेन के लिए?",
       "askTag": "@{{domain}} के सभी लोगों के लिए “{{tag}}”?",
       "askInternal": "@{{domain}} को अपने डोमेन में जोड़ें?",
-      "askOthers": "{{names}} और बाद में जुड़ने वाले सभी। मीटिंग › लोग में बदला जा सकता है।",
-      "askNew": "बाद में जुड़ने वाले सभी के लिए भी। मीटिंग › लोग में बदला जा सकता है।",
+      "askOthers": "{{names}} और बाद में जुड़ने वाले सभी। सेटिंग्स › लोग में बदला जा सकता है।",
+      "askNew": "बाद में जुड़ने वाले सभी के लिए भी। सेटिंग्स › लोग में बदला जा सकता है।",
       "askInternalWhy": "तब वहाँ का हर व्यक्ति आंतरिक होगा, नए भी।",
       "yesAll": "हाँ, पूरा @{{domain}}",
       "noOnly": "नहीं, केवल {{name}}"

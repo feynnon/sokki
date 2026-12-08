@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Когато спрете, езиковият ви модел проверява думите, които Mac не познава: грешката се поправя отсега нататък, новата дума влиза в Речника. Няма какво да решавате; Речникът показва наученото, с „Отмяна“. Изисква Claude Code, Codex или облачен модел като езиков модел (Модели): вграденият променяше твърде много правилни думи.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Общи",
+        "data": "Данни и споделяне",
+        "developer": "Разработчици"
+      }
     },
     "sound": {
       "title": "Звук",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Говорещи",
     "people": "Хора",
+    "allPeople": "Всички хора",
     "intro": "Sokki разпознава гласове във всички твои срещи. Едно име важи за всяка транскрипция и резюме.",
     "unnamed": "Още без име",
     "named": "С име",
@@ -1979,8 +1985,8 @@
       "askLabel": "За целия домейн?",
       "askTag": "„{{tag}}“ за всички от @{{domain}}?",
       "askInternal": "Да добавя ли @{{domain}} към вашите домейни?",
-      "askOthers": "{{names}} и всички, които дойдат по-късно. Може да се смени в Срещи › Хора.",
-      "askNew": "И за всички, които дойдат по-късно. Може да се смени в Срещи › Хора.",
+      "askOthers": "{{names}} и всички, които дойдат по-късно. Може да се смени в Настройки › Хора.",
+      "askNew": "И за всички, които дойдат по-късно. Може да се смени в Настройки › Хора.",
       "askInternalWhy": "Тогава всички оттам са вътрешни, и новите.",
       "yesAll": "Да, целият @{{domain}}",
       "noOnly": "Не, само {{name}}"

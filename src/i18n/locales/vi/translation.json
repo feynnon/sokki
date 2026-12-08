@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Khi bạn dừng lại, mô hình ngôn ngữ kiểm tra các từ Mac chưa biết: lỗi gõ được sửa từ nay về sau, từ mới vào Từ vựng. Không cần quyết định gì; Từ vựng liệt kê những gì Sokki đã học, kèm Hoàn tác. Cần Claude Code, Codex hoặc mô hình đám mây làm mô hình ngôn ngữ (Mô hình): mô hình tích hợp đã đổi quá nhiều từ đúng.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Chung",
+        "data": "Dữ liệu và chia sẻ",
+        "developer": "Nhà phát triển"
+      }
     },
     "sound": {
       "title": "Âm thanh",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Người nói",
     "people": "Mọi người",
+    "allPeople": "Tất cả mọi người",
     "intro": "Sokki nhận ra giọng nói qua tất cả các cuộc họp của bạn. Một cái tên áp dụng cho mọi bản chép lời và bản tóm tắt.",
     "unnamed": "Chưa có tên",
     "named": "Đã đặt tên",
@@ -1979,8 +1985,8 @@
       "askLabel": "Cho cả tên miền?",
       "askTag": "“{{tag}}” cho mọi người ở @{{domain}}?",
       "askInternal": "Thêm @{{domain}} vào tên miền của bạn?",
-      "askOthers": "{{names}} và mọi người tham gia sau. Có thể đổi trong Cuộc họp › Mọi người.",
-      "askNew": "Cũng cho mọi người tham gia sau. Có thể đổi trong Cuộc họp › Mọi người.",
+      "askOthers": "{{names}} và mọi người tham gia sau. Có thể đổi trong Cài đặt › Mọi người.",
+      "askNew": "Cũng cho mọi người tham gia sau. Có thể đổi trong Cài đặt › Mọi người.",
       "askInternalWhy": "Khi đó mọi người từ đó là nội bộ, người mới cũng vậy.",
       "yesAll": "Có, cả @{{domain}}",
       "noOnly": "Không, chỉ {{name}}"

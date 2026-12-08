@@ -6,12 +6,10 @@ import {
   FileText,
   Cpu,
   MessageSquareText,
-  BookOpen,
   Volume2,
   Settings as SettingsIcon,
   Heart,
   Slack,
-  Users,
   Search,
   Lightbulb,
   Zap,
@@ -32,8 +30,6 @@ import {
   ModelsSettings,
   SokkiSettingsPage,
   SokkiSoundPage,
-  SokkiVocabularyPage,
-  SpeakersPage,
   SearchPage,
   CoachPage,
   WorkflowsPage,
@@ -65,11 +61,10 @@ const SOKKI_ORDER: SidebarSection[][] = [
   // left the sidebar (Robin 2026-11-30: never used, Search finds them);
   // its page stays for transcribed files and dictation search results.
   // Notizen is the door under Meetings. "Deine Daten" left on 7.12.: its
-  // buttons are in Settings › Deine Daten. Sprecher became "Personen" in
-  // Meetings (PeopleSwitch).
+  // buttons are in Settings › Daten & Teilen. Personen and Wörterbuch are
+  // pages of Einstellungen (Leiste 1, Robin 2026-12-08).
   ["search", "meetings", "coach", "workflows"],
-  // Less operational: Wörterbuch went below Settings (Robin 2026-12-07).
-  ["settings", "models", "vocabulary"],
+  ["settings", "models"],
   ["debug"],
 ];
 
@@ -114,14 +109,6 @@ export const SECTIONS_CONFIG = {
     // Meeting recording uses macOS system audio capture.
     enabled: () => platform() === "macos",
   },
-  // Not in the sidebar: "Personen" in Meetings opens it (Leiste A).
-  speakers: {
-    labelKey: "sokki.nav.speakers",
-    icon: Users,
-    component: SpeakersPage,
-    // Voices come from meetings, which are macOS only.
-    enabled: () => platform() === "macos",
-  },
   // Patterns from the meetings (crate::coach); meetings are macOS only.
   coach: {
     labelKey: "coach.title",
@@ -141,12 +128,6 @@ export const SECTIONS_CONFIG = {
     labelKey: "sidebar.models",
     icon: Cpu,
     component: ModelsSettings,
-    enabled: () => true,
-  },
-  vocabulary: {
-    labelKey: "sokki.nav.vocabulary",
-    icon: BookOpen,
-    component: SokkiVocabularyPage,
     enabled: () => true,
   },
   settings: {
@@ -208,10 +189,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             {group.map((section) => {
               const Icon = section.icon;
               const isActive = activeSection === section.id;
-              // Personen is part of Meetings.
-              const lit =
-                isActive ||
-                (section.id === "meetings" && activeSection === "speakers");
+              const lit = isActive;
               // The notes space's door: below Meetings, or below Search
               // where there are no meetings (Eingang A).
               const door =

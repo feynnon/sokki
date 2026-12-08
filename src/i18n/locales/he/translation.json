@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "כשאתה עוצר, מודל השפה שלך בודק מילים שה-Mac לא מכיר: שגיאת הקלדה מתוקנת מעכשיו, מילה חדשה נכנסת לאוצר המילים. אין מה להחליט; אוצר המילים מציג מה Sokki למד, עם ״בטל״. נדרש Claude Code, Codex או מודל ענן כמודל שפה (מודלים): המודל המובנה שינה יותר מדי מילים נכונות.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "כללי",
+        "data": "נתונים ושיתוף",
+        "developer": "מפתחים"
+      }
     },
     "sound": {
       "title": "צליל",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "דוברים",
     "people": "אנשים",
+    "allPeople": "כל האנשים",
     "intro": "Sokki מזהה קולות בכל הפגישות שלך. שם חל בכל תמליל וסיכום.",
     "unnamed": "עדיין ללא שם",
     "named": "עם שם",
@@ -1979,8 +1985,8 @@
       "askLabel": "לכל הדומיין?",
       "askTag": "„{{tag}}“ לכל מי שב-@{{domain}}?",
       "askInternal": "להוסיף את @{{domain}} לדומיינים שלך?",
-      "askOthers": "{{names}} וכל מי שיצטרף בהמשך. אפשר לשנות בפגישות › אנשים.",
-      "askNew": "גם לכל מי שיצטרף בהמשך. אפשר לשנות בפגישות › אנשים.",
+      "askOthers": "{{names}} וכל מי שיצטרף בהמשך. אפשר לשנות בהגדרות › אנשים.",
+      "askNew": "גם לכל מי שיצטרף בהמשך. אפשר לשנות בהגדרות › אנשים.",
       "askInternalWhy": "אז כל מי שמשם פנימי, גם חדשים.",
       "yesAll": "כן, כל @{{domain}}",
       "noOnly": "לא, רק {{name}}"

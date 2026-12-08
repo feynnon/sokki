@@ -28,10 +28,13 @@ test.describe("Sprecher page", () => {
     page,
   }) => {
     await open(page, { lang: "de", theme: "dark", section: "speakers" });
-    // In Meetings as "Personen" since Leiste A (Robin 2026-12-07).
+    // A page of Einstellungen since Leiste 1 (Robin 2026-12-08).
     await expect(
-      page.getByRole("radio", { name: "Personen", exact: true }),
-    ).toHaveAttribute("aria-checked", "true");
+      page.locator('[data-settings-section="people"]'),
+    ).toHaveAttribute("aria-current", "page");
+    await expect(page.locator("[data-crumbs]")).toHaveText(
+      /Einstellungen.*Personen/,
+    );
     await expect(
       page.getByRole("heading", { name: "Stimme A", exact: true }),
     ).toBeVisible();
@@ -117,7 +120,10 @@ test.describe("Sprecher page", () => {
     });
 
     // Switch to Meetings, open m1, check Lea Brandt chip + popover.
-    await page.getByRole("button", { name: "Meetings", exact: true }).click();
+    await page
+      .getByRole("navigation", { name: "Sections" })
+      .getByRole("button", { name: "Meetings", exact: true })
+      .click();
     await page.getByText("Wochenplanung Produkt").first().click();
     const chip = page.getByRole("button", { name: "Lea Brandt", exact: true });
     await expect(chip).toHaveAttribute(
@@ -145,13 +151,38 @@ test.describe("Sprecher page", () => {
       "Bekommt die Notizen an lea@example.com",
     );
 
-    await page.getByRole("radio", { name: "Personen", exact: true }).click();
-    await page.getByRole("button", { name: /Lea Brandt/ }).click();
+    // "Alle Personen" at the card's foot: Einstellungen › Personen with Lea
+    // shown, breadcrumbs back to the meeting (Robin 2026-12-08).
+    await chip.click();
+    await page
+      .getByRole("dialog", { name: "Lea Brandt ist …" })
+      .getByRole("button", { name: "Alle Personen" })
+      .click();
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "settings",
+    );
+    await expect(
+      page.getByRole("heading", { name: "Lea Brandt", exact: true }),
+    ).toBeVisible();
+    await expect(page.locator("[data-crumbs]")).toHaveText(
+      /Wochenplanung Produkt.*Personen/,
+    );
     await expect(
       page.getByRole("checkbox", {
         name: "Bekommt Meeting-Summaries per Mail",
       }),
     ).toBeChecked();
+    await shot(page, "personen-aus-karte");
+    // The first crumb goes back to the meeting.
+    await page
+      .locator("[data-crumbs]")
+      .getByRole("button", { name: "Wochenplanung Produkt" })
+      .click();
+    await expect(page.locator("[data-section]")).toHaveAttribute(
+      "data-section",
+      "meetings",
+    );
   });
 
   test("English", async ({ page }) => {

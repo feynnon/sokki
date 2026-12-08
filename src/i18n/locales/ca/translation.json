@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Quan fas una pausa, el teu model de llenguatge revisa les paraules que el Mac no coneix: una errada es corregeix d'ara endavant, una paraula nova va al Vocabulari. No has de decidir res; el Vocabulari mostra el que ha après Sokki, amb Desfés. Cal Claude Code, Codex o un model al núvol com a model de llenguatge (Models): l'integrat canviava massa paraules correctes.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "General",
+        "data": "Dades i compartir",
+        "developer": "Desenvolupador"
+      }
     },
     "sound": {
       "title": "So",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Parlants",
     "people": "Persones",
+    "allPeople": "Totes les persones",
     "intro": "El Sokki reconeix les veus a totes les teves reunions. Un nom s’aplica a cada transcripció i resum.",
     "unnamed": "Encara sense nom",
     "named": "Amb nom",
@@ -1979,8 +1985,8 @@
       "askLabel": "Per a tot el domini?",
       "askTag": "«{{tag}}» per a tothom a @{{domain}}?",
       "askInternal": "Afegir @{{domain}} als vostres dominis?",
-      "askOthers": "{{names}} i tothom qui arribi després. Es pot canviar a Reunions › Persones.",
-      "askNew": "També per a tothom qui arribi després. Es pot canviar a Reunions › Persones.",
+      "askOthers": "{{names}} i tothom qui arribi després. Es pot canviar a Configuració › Persones.",
+      "askNew": "També per a tothom qui arribi després. Es pot canviar a Configuració › Persones.",
       "askInternalWhy": "Llavors tothom d’allà és intern, també els nous.",
       "yesAll": "Sí, tot @{{domain}}",
       "noOnly": "No, només {{name}}"

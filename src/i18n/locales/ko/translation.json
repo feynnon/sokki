@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "입력을 멈추면 언어 모델이 Mac이 모르는 단어를 확인합니다. 오타는 앞으로 고쳐지고, 새 단어는 어휘에 추가됩니다. 결정할 것은 없으며, 어휘 페이지에서 학습한 내용을 실행 취소와 함께 볼 수 있습니다. 언어 모델(모델)로 Claude Code, Codex 또는 클라우드 모델이 필요합니다. 내장 모델은 올바른 단어를 너무 많이 바꿨습니다.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "일반",
+        "data": "데이터 및 공유",
+        "developer": "개발자"
+      }
     },
     "sound": {
       "title": "사운드",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "화자",
     "people": "사람",
+    "allPeople": "모든 사람",
     "intro": "Sokki는 모든 회의에서 목소리를 알아봅니다. 붙인 이름은 모든 녹취록과 요약에 적용됩니다.",
     "unnamed": "아직 이름 없음",
     "named": "이름 있음",
@@ -1979,8 +1985,8 @@
       "askLabel": "도메인 전체에?",
       "askTag": "@{{domain}}의 모두에게 “{{tag}}”?",
       "askInternal": "@{{domain}}을(를) 내 도메인에 추가할까요?",
-      "askOthers": "{{names}} 및 나중에 합류하는 모두. 회의 › 사람에서 변경할 수 있어요.",
-      "askNew": "나중에 합류하는 모두에게도. 회의 › 사람에서 변경할 수 있어요.",
+      "askOthers": "{{names}} 및 나중에 합류하는 모두. 설정 › 사람에서 변경할 수 있어요.",
+      "askNew": "나중에 합류하는 모두에게도. 설정 › 사람에서 변경할 수 있어요.",
       "askInternalWhy": "그러면 그곳의 모두가 내부가 됩니다. 새로 온 사람도요.",
       "yesAll": "예, @{{domain}} 전체",
       "noOnly": "아니요, {{name}}만"

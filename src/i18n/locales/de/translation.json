@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Wenn du eine Pause machst, prüft dein Sprachmodell Wörter, die der Mac nicht kennt: Ein Tippfehler wird ab jetzt korrigiert, ein neues Wort kommt ins Wörterbuch. Du musst nichts entscheiden; das Wörterbuch zeigt, was Sokki gelernt hat, mit Rückgängig. Braucht Claude Code, Codex oder ein Cloud-Modell als Sprachmodell (Modelle): Das eingebaute hat zu viele echte Wörter verändert.",
       "cleanupClaude": "Mit Claude aufräumen",
       "cleanupClaudeDescription": "Über dein Claude Code: genauer als auf diesem Mac, und auch dann rechtzeitig fertig, wenn der Mac ausgelastet ist. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo räumt dieser Mac auf.",
-      "cleanupClaudeDescriptionNone": "Über dein Claude Code. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo fügt Sokki ein, was du gesagt hast, so wie es ist."
+      "cleanupClaudeDescriptionNone": "Über dein Claude Code. Der Text deiner Diktate geht dafür an Anthropic, unter deinem Claude-Konto. Ohne Netz oder bei vollem Abo fügt Sokki ein, was du gesagt hast, so wie es ist.",
+      "nav": {
+        "general": "Allgemein",
+        "data": "Daten & Teilen",
+        "developer": "Entwickler"
+      }
     },
     "sound": {
       "title": "Ton",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Sprecher",
     "people": "Personen",
+    "allPeople": "Alle Personen",
     "intro": "Sokki erkennt Stimmen über alle Meetings. Ein Name gilt in jedem Transkript und jeder Zusammenfassung.",
     "unnamed": "Ohne Namen",
     "named": "Mit Namen",
@@ -1979,8 +1985,8 @@
       "askLabel": "Für die ganze Domain?",
       "askTag": "„{{tag}}“ für alle von @{{domain}}?",
       "askInternal": "@{{domain}} zu deinen Domains?",
-      "askOthers": "{{names}} und alle, die neu dazukommen. Später unter Meetings › Personen änderbar.",
-      "askNew": "Auch für alle, die neu dazukommen. Später unter Meetings › Personen änderbar.",
+      "askOthers": "{{names}} und alle, die neu dazukommen. Später unter Einstellungen › Personen änderbar.",
+      "askNew": "Auch für alle, die neu dazukommen. Später unter Einstellungen › Personen änderbar.",
       "askInternalWhy": "Dann ist jeder von dort intern, auch wer neu dazukommt.",
       "yesAll": "Ja, alle @{{domain}}",
       "noOnly": "Nein, nur {{name}}"

@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Ara verdiğinizde dil modeliniz Mac'in bilmediği kelimeleri kontrol eder: bir yazım hatası bundan sonra düzeltilir, yeni bir kelime Sözlük'e eklenir. Karar vermeniz gerekmez; Sözlük, Sokki'nin öğrendiklerini Geri al ile gösterir. Dil modeli olarak Claude Code, Codex veya bir bulut modeli gerekir (Modeller): yerleşik model çok fazla doğru kelimeyi değiştirdi.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Genel",
+        "data": "Veriler ve paylaşım",
+        "developer": "Geliştirici"
+      }
     },
     "sound": {
       "title": "Ses",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Konuşmacılar",
     "people": "Kişiler",
+    "allPeople": "Tüm kişiler",
     "intro": "Sokki sesleri tüm toplantılarınızda tanır. Bir ad her transkriptte ve özette geçerli olur.",
     "unnamed": "Henüz adı yok",
     "named": "Adlandırılmış",
@@ -1979,8 +1985,8 @@
       "askLabel": "Tüm alan adı için mi?",
       "askTag": "@{{domain}} adresindeki herkes için “{{tag}}”?",
       "askInternal": "@{{domain}} alan adlarınıza eklensin mi?",
-      "askOthers": "{{names}} ve sonradan gelen herkes. Toplantılar › Kişiler’dan değiştirilebilir.",
-      "askNew": "Sonradan gelen herkes için de. Toplantılar › Kişiler’dan değiştirilebilir.",
+      "askOthers": "{{names}} ve sonradan gelen herkes. Ayarlar › Kişiler’dan değiştirilebilir.",
+      "askNew": "Sonradan gelen herkes için de. Ayarlar › Kişiler’dan değiştirilebilir.",
       "askInternalWhy": "O zaman oradan herkes dahili olur, yeniler de.",
       "yesAll": "Evet, tüm @{{domain}}",
       "noOnly": "Hayır, yalnızca {{name}}"

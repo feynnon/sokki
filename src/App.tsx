@@ -10,6 +10,7 @@ import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
 import { listen } from "@tauri-apps/api/event";
 import { setPendingWord } from "@/lib/editWord";
+import { openSettingsPage } from "@/components/settings/sokki/settingsPages";
 import {
   checkAccessibilityPermission,
   checkMicrophonePermission,
@@ -135,7 +136,7 @@ function App() {
   useEffect(() => {
     const off = listen<string>("vocabulary-edit", (e) => {
       setPendingWord(e.payload);
-      setCurrentSection("vocabulary");
+      openSettingsPage({ page: "vocabulary" });
     });
     return () => {
       void off.then((f) => f());
@@ -466,11 +467,10 @@ function App() {
             data-section={currentSection}
           >
             {currentSection === "meetings" ||
-            currentSection === "speakers" ||
             currentSection === "coach" ||
             currentSection === "workflows" ||
             currentSection === "settings" ? (
-              // Meetings, Speakers, Coach and Settings are split views: list
+              // Meetings, Coach and Settings are split views: list
               // and reader scroll apart.
               <div className="flex-1 min-h-0 flex flex-col">
                 <SecureInputWarning />

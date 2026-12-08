@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "När du pausar kontrollerar din språkmodell ord som Macen inte känner till: ett stavfel rättas från och med nu, ett nytt ord hamnar i Ordlistan. Inget att bestämma; Ordlistan visar vad Sokki lärt sig, med Ångra. Kräver Claude Code, Codex eller en molnmodell som språkmodell (Modeller): den inbyggda ändrade för många rätta ord.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Allmänt",
+        "data": "Data och delning",
+        "developer": "Utvecklare"
+      }
     },
     "sound": {
       "title": "Ljud",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Talare",
     "people": "Personer",
+    "allPeople": "Alla personer",
     "intro": "Sokki känner igen röster i alla dina möten. Ett namn gäller i varje transkript och sammanfattning.",
     "unnamed": "Inget namn än",
     "named": "Namngivna",
@@ -1979,8 +1985,8 @@
       "askLabel": "För hela domänen?",
       "askTag": "”{{tag}}” för alla på @{{domain}}?",
       "askInternal": "Lägga till @{{domain}} bland dina domäner?",
-      "askOthers": "{{names}} och alla som tillkommer. Kan ändras under Möten › Personer.",
-      "askNew": "Även för alla som tillkommer. Kan ändras under Möten › Personer.",
+      "askOthers": "{{names}} och alla som tillkommer. Kan ändras under Inställningar › Personer.",
+      "askNew": "Även för alla som tillkommer. Kan ändras under Inställningar › Personer.",
       "askInternalWhy": "Då är alla därifrån interna, även nya.",
       "yesAll": "Ja, hela @{{domain}}",
       "noOnly": "Nej, bara {{name}}"

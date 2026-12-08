@@ -35,7 +35,17 @@ import { Page, PageHeader, Segmented } from "./parts";
 import { CoachGroup } from "./CoachGroup";
 import { openCoach } from "../coach/open";
 import { PromptPage } from "../prompts/PromptPage";
-import { SettingsNav, SETTINGS_SECTIONS } from "../prompts/SettingsNav";
+import { SettingsNav, SETTINGS_PARTS } from "../prompts/SettingsNav";
+import { PromptsIndex } from "../prompts/PromptsIndex";
+import { SpeakersPage } from "../speakers/SpeakersPage";
+import { SokkiVocabularyPage } from "./VocabularyPage";
+import {
+  peekSettingsPage,
+  takeSettingsPage,
+  SettingsCrumbs,
+  SETTINGS_PAGE_EVENT,
+  type SettingsPageTarget,
+} from "./settingsPages";
 import { peekPrompt, takePrompt, type PromptTarget } from "../prompts/prompts";
 import {
   peekSettingsFocus,
@@ -129,6 +139,9 @@ const OverlayPosition: React.FC = () => {
   );
 };
 
+/** One part of the long page: its groups, spaced like the page's. */
+const PART = "flex flex-col gap-7 scroll-mt-4 empty:hidden";
+
 /** Sokki's settings: look, shortcuts, app; the rest behind Advanced. */
 export const SokkiSettingsPage: React.FC = () => {
   const { t } = useTranslation();
@@ -173,32 +186,58 @@ export const SokkiSettingsPage: React.FC = () => {
   useEffect(() => {
     const open = () => {
       const p = takePrompt();
-      if (p) setPrompt(p);
+      if (!p) return;
+      setPrompt(p);
+      setPage(null);
     };
     open();
     window.addEventListener("sokki-settings-prompt", open);
     return () => window.removeEventListener("sokki-settings-prompt", open);
   }, []);
-  const [section, setSection] = useState<string>(SETTINGS_SECTIONS[0][0]);
+  // Personen, Wörterbuch and the prompts' list: pages of their own (Leiste
+  // 1, Robin 8.12.2026), opened from the sub-sidebar or another page.
+  const [page, setPage] = useState<SettingsPageTarget | null>(peekSettingsPage);
+  useEffect(() => {
+    const open = () => {
+      const p = takeSettingsPage();
+      if (!p) return;
+      setPrompt(null);
+      setAdvanced(false);
+      setPage(p);
+    };
+    open();
+    window.addEventListener(SETTINGS_PAGE_EVENT, open);
+    return () => window.removeEventListener(SETTINGS_PAGE_EVENT, open);
+  }, []);
+  const [section, setSection] = useState<string>(SETTINGS_PARTS[0]);
   const scroller = useRef<HTMLDivElement>(null);
   const jumpTo = (id: string) => {
     setPrompt(null);
+    setPage(null);
     setAdvanced(false);
     setSection(id);
+    // Twice: back from a page, the long page is drawn first.
     window.requestAnimationFrame(() =>
-      document.getElementById(id)?.scrollIntoView({ block: "start" }),
+      window.requestAnimationFrame(() =>
+        document.getElementById(id)?.scrollIntoView({ block: "start" }),
+      ),
     );
+  };
+  const toSettings = () => {
+    setPrompt(null);
+    setPage(null);
+    setAdvanced(false);
   };
   // The group at the top of what is shown is the one marked in the nav.
   const onScroll = () => {
     const box = scroller.current;
-    if (!box || prompt || advanced) return;
+    if (!box || prompt || page || advanced) return;
     const top = box.getBoundingClientRect().top + 80;
     const atEnd = box.scrollTop + box.clientHeight >= box.scrollHeight - 2;
     // At the very end the last groups can't reach the top: keep the click's.
     if (atEnd) return;
-    let now: string = SETTINGS_SECTIONS[0][0];
-    for (const [id] of SETTINGS_SECTIONS) {
+    let now: string = SETTINGS_PARTS[0];
+    for (const id of SETTINGS_PARTS) {
       const el = document.getElementById(id);
       if (el && el.getBoundingClientRect().top <= top) now = id;
     }
@@ -211,22 +250,32 @@ export const SokkiSettingsPage: React.FC = () => {
       .catch(() => {});
   }, []);
 
-  const frame = (content: React.ReactNode) => (
+  const frame = (content: React.ReactNode, bare = false) => (
     <div className="flex min-h-0 flex-1" data-settings>
       <SettingsNav
-        section={section}
-        prompt={prompt?.name ?? null}
+        section={prompt || page ? null : section}
+        page={prompt ? "prompts" : (page?.page ?? null)}
         onSection={jumpTo}
-        onPrompt={(name) => setPrompt({ name })}
+        onPage={(p) => {
+          setPrompt(null);
+          setAdvanced(false);
+          setPage({ page: p });
+        }}
       />
-      <div
-        ref={scroller}
-        onScroll={onScroll}
-        className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-8"
-        data-settings-scroll
-      >
-        {content}
-      </div>
+      {bare ? (
+        <div className="flex min-w-0 flex-1 flex-col" data-settings-page>
+          {content}
+        </div>
+      ) : (
+        <div
+          ref={scroller}
+          onScroll={onScroll}
+          className="relative min-w-0 flex-1 overflow-y-auto overflow-x-hidden px-8"
+          data-settings-scroll
+        >
+          {content}
+        </div>
+      )}
     </div>
   );
 
@@ -235,7 +284,63 @@ export const SokkiSettingsPage: React.FC = () => {
       <PromptPage
         key={prompt.name}
         target={prompt}
-        onBack={() => setPrompt(null)}
+        onBack={toSettings}
+        // Opened from the list of prompts: back to it too.
+        via={
+          prompt.meeting
+            ? undefined
+            : {
+                label: t("prompts.group"),
+                onClick: () => {
+                  setPrompt(null);
+                  setPage({ page: "prompts" });
+                },
+              }
+        }
+      />,
+    );
+  }
+
+  if (page?.page === "people") {
+    return frame(
+      <SpeakersPage
+        key={page.person ?? ""}
+        person={page.person}
+        crumbs={
+          <SettingsCrumbs
+            meeting={page.meeting}
+            onSettings={toSettings}
+            current={t("speakers.people")}
+          />
+        }
+      />,
+      true,
+    );
+  }
+
+  if (page?.page === "vocabulary") {
+    return frame(
+      <SokkiVocabularyPage
+        crumbs={
+          <SettingsCrumbs
+            onSettings={toSettings}
+            current={t("sokki.nav.vocabulary")}
+          />
+        }
+      />,
+    );
+  }
+
+  if (page?.page === "prompts") {
+    return frame(
+      <PromptsIndex
+        onOpen={(name) => setPrompt({ name })}
+        crumbs={
+          <SettingsCrumbs
+            onSettings={toSettings}
+            current={t("prompts.group")}
+          />
+        }
       />,
     );
   }
@@ -297,79 +402,96 @@ export const SokkiSettingsPage: React.FC = () => {
         </nav>
       )}
       <PageHeader title={t("sokki.settings.title")} />
-      <div id="sokki-settings-sharing" className="scroll-mt-14 empty:hidden">
-        <SharingGroup />
+      {/* The parts the sub-sidebar names (Leiste 1): Allgemein, Diktat,
+          Meetings, Coach, Daten & Teilen, Entwickler. */}
+      <div id="settings-part-general" className={PART}>
+        <SettingsGroup
+          title={t("sokki.settings.appearance")}
+          anchor="sokki-settings-appearance"
+        >
+          <ThemeSelector descriptionMode="inline" grouped />
+          <RecordingWindow />
+          <AppLanguageSelector descriptionMode="inline" grouped />
+        </SettingsGroup>
+        <div id="sokki-settings-sound" className="scroll-mt-14">
+          <SoundGroup />
+        </div>
+        <SettingsGroup
+          title={t("sokki.settings.application")}
+          anchor="sokki-settings-application"
+        >
+          <AutostartToggle descriptionMode="inline" grouped />
+          <KeepRecordings />
+        </SettingsGroup>
       </div>
-      <DataGroup />
-      {SPONSORS_LIVE && <MilestoneCard />}
-      <SettingsGroup
-        title={t("sokki.settings.appearance")}
-        anchor="sokki-settings-appearance"
-      >
-        <ThemeSelector descriptionMode="inline" grouped />
-        <RecordingWindow />
-        <AppLanguageSelector descriptionMode="inline" grouped />
-      </SettingsGroup>
-      <SettingsGroup
-        title={t("sokki.settings.dictation")}
-        anchor="sokki-settings-dictation"
-      >
-        <ShortcutInput
-          shortcutId="transcribe"
-          grouped
-          descriptionMode="inline"
-          title={t("sokki.settings.startDictation")}
-          description=""
-        />
-        <DictationMode />
-        <DictationCleanup descriptionMode="inline" grouped />
-        <DictationCleanupCli descriptionMode="inline" grouped />
-        {activation !== "push_to_talk" && (
+      <div id="settings-part-dictation" className={PART}>
+        <SettingsGroup
+          title={t("sokki.settings.dictation")}
+          anchor="sokki-settings-dictation"
+        >
           <ShortcutInput
-            shortcutId="cancel"
+            shortcutId="transcribe"
             grouped
             descriptionMode="inline"
-            title={t("sokki.settings.discardDictation")}
+            title={t("sokki.settings.startDictation")}
             description=""
           />
-        )}
-      </SettingsGroup>
-      {osType === "macos" && (
-        <SettingsGroup
-          title={t("sokki.settings.typing")}
-          anchor="sokki-settings-typing"
-        >
-          <Autocorrect descriptionMode="inline" grouped />
+          <DictationMode />
+          <DictationCleanup descriptionMode="inline" grouped />
+          <DictationCleanupCli descriptionMode="inline" grouped />
+          {activation !== "push_to_talk" && (
+            <ShortcutInput
+              shortcutId="cancel"
+              grouped
+              descriptionMode="inline"
+              title={t("sokki.settings.discardDictation")}
+              description=""
+            />
+          )}
         </SettingsGroup>
-      )}
-      <SettingsGroup
-        title={t("sokki.settings.meetings")}
-        anchor="sokki-settings-meetings"
-      >
-        <ShortcutInput
-          shortcutId="meeting"
-          grouped
-          descriptionMode="inline"
-          title={t("sokki.settings.startMeeting")}
-          description={t("sokki.settings.startMeetingDescription")}
-        />
-      </SettingsGroup>
-      {osType === "macos" && <CoachGroup glow={glow} />}
-      <div id="sokki-settings-sound" className="scroll-mt-14">
-        <SoundGroup />
+        {osType === "macos" && (
+          <SettingsGroup
+            title={t("sokki.settings.typing")}
+            anchor="sokki-settings-typing"
+          >
+            <Autocorrect descriptionMode="inline" grouped />
+          </SettingsGroup>
+        )}
       </div>
-      <SettingsGroup
-        title={t("sokki.settings.application")}
-        anchor="sokki-settings-application"
-      >
-        <AutostartToggle descriptionMode="inline" grouped />
-        <KeepRecordings />
-      </SettingsGroup>
-      <div id="sokki-settings-ai" className="scroll-mt-14 empty:hidden">
-        <AiProgramsGroup />
+      <div id="settings-part-meetings" className={PART}>
+        <SettingsGroup
+          title={t("sokki.settings.meetings")}
+          anchor="sokki-settings-meetings"
+        >
+          <ShortcutInput
+            shortcutId="meeting"
+            grouped
+            descriptionMode="inline"
+            title={t("sokki.settings.startMeeting")}
+            description={t("sokki.settings.startMeetingDescription")}
+          />
+        </SettingsGroup>
       </div>
-      <div id="sokki-settings-developer" className="scroll-mt-14 empty:hidden">
-        <DeveloperGroup />
+      <div id="settings-part-coach" className={PART}>
+        {osType === "macos" && <CoachGroup glow={glow} />}
+      </div>
+      <div id="settings-part-data" className={PART}>
+        <div id="sokki-settings-sharing" className="scroll-mt-14 empty:hidden">
+          <SharingGroup />
+        </div>
+        <DataGroup />
+        {SPONSORS_LIVE && <MilestoneCard />}
+      </div>
+      <div id="settings-part-developer" className={PART}>
+        <div id="sokki-settings-ai" className="scroll-mt-14 empty:hidden">
+          <AiProgramsGroup />
+        </div>
+        <div
+          id="sokki-settings-developer"
+          className="scroll-mt-14 empty:hidden"
+        >
+          <DeveloperGroup />
+        </div>
       </div>
       <button
         type="button"

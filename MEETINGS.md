@@ -430,7 +430,9 @@ Open, not covered by this decision:
 
 Goal (Robin): every speaker named in transcripts and summaries.
 
-- **Sprecher page** (sidebar, design C): every voice across meetings,
+- **Personen page** (Einstellungen › Personen since 8 Dec 2026; reached
+  from "Alle Personen" at the foot of a person's card in a meeting, design
+  C): every voice across meetings,
   grouped by voice (`sokki_engine::voices::group`, average-link at the
   voice-profile threshold 0.6, never two speakers of one meeting, never two
   names). On Robin's 46 meetings the user's own voice landed 16 of 17 times

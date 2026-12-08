@@ -1049,7 +1049,14 @@ export async function open(page: Page, s: Scenario) {
             sessionStorage.setItem("cleared", "1");
           }
         } else {
-          if (s.section) localStorage.setItem("sokki.section", s.section);
+          // Personen and Wörterbuch are pages of Einstellungen (Leiste 1).
+          const inSettings =
+            s.section === "speakers" || s.section === "vocabulary";
+          if (s.section)
+            localStorage.setItem(
+              "sokki.section",
+              inSettings ? "settings" : s.section,
+            );
         }
         if (s.setup?.saved && !sessionStorage.getItem("seeded")) {
           localStorage.setItem(
@@ -2105,6 +2112,15 @@ export async function open(page: Page, s: Scenario) {
   await page.goto(s.path ?? "/");
   // Diktate isn't in the sidebar and never reopens on launch: open it the
   // way "Transcribe file" does.
+  // Personen and Wörterbuch: Einstellungen, then their entry (Leiste 1,
+  // Robin 2026-12-08).
+  if (s.section === "speakers" || s.section === "vocabulary") {
+    await page
+      .locator(
+        `[data-settings-section="${s.section === "speakers" ? "people" : "vocabulary"}"]`,
+      )
+      .click();
+  }
   if (s.section === "history") {
     await page.locator("[data-section]").waitFor();
     await page.evaluate(() =>

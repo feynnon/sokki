@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Коли ви робите паузу, ваша мовна модель перевіряє слова, яких Mac не знає: помилку відтепер виправлено, нове слово потрапляє до Словника. Нічого вирішувати не треба; Словник показує, що вивчив Sokki, з «Скасувати». Потрібна мовна модель Claude Code, Codex або хмарна (розділ «Моделі»): вбудована змінювала забагато правильних слів.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Загальні",
+        "data": "Дані та обмін",
+        "developer": "Розробник"
+      }
     },
     "sound": {
       "title": "Звук",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Мовці",
     "people": "Люди",
+    "allPeople": "Усі люди",
     "intro": "Sokki впізнає голоси в усіх ваших зустрічах. Ім’я діє в кожному транскрипті й підсумку.",
     "unnamed": "Ще без імені",
     "named": "З іменем",
@@ -1979,8 +1985,8 @@
       "askLabel": "Для всього домену?",
       "askTag": "«{{tag}}» для всіх з @{{domain}}?",
       "askInternal": "Додати @{{domain}} до ваших доменів?",
-      "askOthers": "{{names}} і всі, хто з’явиться пізніше. Можна змінити в розділі «Зустрічі › Люди».",
-      "askNew": "Також для всіх, хто з’явиться пізніше. Можна змінити в розділі «Зустрічі › Люди».",
+      "askOthers": "{{names}} і всі, хто з’явиться пізніше. Можна змінити в розділі «Налаштування › Люди».",
+      "askNew": "Також для всіх, хто з’явиться пізніше. Можна змінити в розділі «Налаштування › Люди».",
       "askInternalWhy": "Тоді всі звідти — внутрішні, і нові теж.",
       "yesAll": "Так, увесь @{{domain}}",
       "noOnly": "Ні, лише {{name}}"

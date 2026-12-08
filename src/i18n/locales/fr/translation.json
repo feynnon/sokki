@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Quand vous faites une pause, votre modèle de langage vérifie les mots que le Mac ne connaît pas : une faute est corrigée désormais, un nouveau mot va dans le Vocabulaire. Rien à décider ; le Vocabulaire liste ce que Sokki a appris, avec Annuler. Nécessite Claude Code, Codex ou un modèle cloud comme modèle de langage (Modèles) : le modèle intégré modifiait trop de mots corrects.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Général",
+        "data": "Données et partage",
+        "developer": "Développeur"
+      }
     },
     "sound": {
       "title": "Son",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Intervenants",
     "people": "Personnes",
+    "allPeople": "Toutes les personnes",
     "intro": "Sokki reconnaît les voix dans toutes vos réunions. Un nom s’applique à chaque transcription et à chaque résumé.",
     "unnamed": "Pas encore de nom",
     "named": "Nommés",
@@ -1979,8 +1985,8 @@
       "askLabel": "Pour tout le domaine ?",
       "askTag": "« {{tag}} » pour tout le monde chez @{{domain}} ?",
       "askInternal": "Ajouter @{{domain}} à vos domaines ?",
-      "askOthers": "{{names}} et tous ceux qui arriveront. Modifiable sous Réunions › Personnes.",
-      "askNew": "Aussi pour tous ceux qui arriveront. Modifiable sous Réunions › Personnes.",
+      "askOthers": "{{names}} et tous ceux qui arriveront. Modifiable sous Paramètres › Personnes.",
+      "askNew": "Aussi pour tous ceux qui arriveront. Modifiable sous Paramètres › Personnes.",
       "askInternalWhy": "Tout le monde de là-bas sera alors interne, nouveaux compris.",
       "yesAll": "Oui, tout @{{domain}}",
       "noOnly": "Non, seulement {{name}}"

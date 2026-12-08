@@ -25,7 +25,9 @@ export const PromptPage: React.FC<{
   target: PromptTarget;
   /** The first crumb when no meeting led here: back to Einstellungen. */
   onBack: () => void;
-}> = ({ target, onBack }) => {
+  /** A step between Einstellungen and the prompt (the list of prompts). */
+  via?: { label: string; onClick: () => void };
+}> = ({ target, onBack, via }) => {
   const { t } = useTranslation();
   const { name, meeting } = target;
   const title = usePromptTitle(name);
@@ -85,6 +87,18 @@ export const PromptPage: React.FC<{
         >
           {meeting ? meeting.title : t("sokki.settings.title")}
         </button>
+        {via && (
+          <>
+            <ChevronRight width={13} height={13} aria-hidden="true" />
+            <button
+              type="button"
+              className={`${LINK} truncate`}
+              onClick={via.onClick}
+            >
+              {via.label}
+            </button>
+          </>
+        )}
         <ChevronRight width={13} height={13} aria-hidden="true" />
         <span className="shrink-0 text-text" aria-current="page">
           {title}

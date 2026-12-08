@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "عندما تتوقف، يفحص نموذج اللغة الكلمات التي لا يعرفها الـMac: يُصحَّح الخطأ من الآن، وتُضاف الكلمة الجديدة إلى المفردات. لا شيء لتقرره؛ تعرض المفردات ما تعلّمه Sokki مع «تراجع». يتطلب Claude Code أو Codex أو نموذجًا سحابيًا كنموذج لغة (النماذج): النموذج المدمج غيّر كلمات صحيحة كثيرة.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "عام",
+        "data": "البيانات والمشاركة",
+        "developer": "المطوّر"
+      }
     },
     "sound": {
       "title": "الصوت",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "المتحدثون",
     "people": "الأشخاص",
+    "allPeople": "كل الأشخاص",
     "intro": "يتعرّف Sokki على الأصوات في كل اجتماعاتك. الاسم يسري في كل نص مفرغ وكل ملخص.",
     "unnamed": "بلا اسم بعد",
     "named": "مُسمّى",
@@ -1979,8 +1985,8 @@
       "askLabel": "للنطاق كله؟",
       "askTag": "«{{tag}}» لكل من في @{{domain}}؟",
       "askInternal": "إضافة @{{domain}} إلى نطاقاتك؟",
-      "askOthers": "{{names}} وكل من ينضم لاحقًا. يمكن تغييره في الاجتماعات › الأشخاص.",
-      "askNew": "وأيضًا لكل من ينضم لاحقًا. يمكن تغييره في الاجتماعات › الأشخاص.",
+      "askOthers": "{{names}} وكل من ينضم لاحقًا. يمكن تغييره في الإعدادات › الأشخاص.",
+      "askNew": "وأيضًا لكل من ينضم لاحقًا. يمكن تغييره في الإعدادات › الأشخاص.",
       "askInternalWhy": "عندها يصبح كل من هناك داخليًا، والجدد أيضًا.",
       "yesAll": "نعم، كل @{{domain}}",
       "noOnly": "لا، {{name}} فقط"

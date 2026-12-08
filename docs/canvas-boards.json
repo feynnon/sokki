@@ -73,8 +73,10 @@
       "shots": ["main-window/d2-keine-sprache.png"]
     },
     "S-Sprecher.dc.html": {
-      "title": "Meetings › Personen",
-      "shots": ["canvas/S-Sprecher.png"]
+      "title": "Personen: aus der Karte nach Einstellungen › Personen",
+      "caption": "„Alle Personen“ unten in der Karte einer Person öffnet Einstellungen › Personen mit dieser Person; die Brotkrumen führen zurück ins Meeting (Leiste 1, Robin 8.12.)",
+      "intro": "Oben die Karte im Meeting, unten Einstellungen › Personen mit Lea gewählt. Erfundene Personen.",
+      "shots": ["canvas/S-Sprecher-Karte.png", "canvas/S-Sprecher.png"]
     },
     "S-Deine-Daten.dc.html": {
       "title": "Einstellungen › Deine Daten",
@@ -182,7 +184,7 @@
     },
     "S-Einstellungen.dc.html": {
       "title": "Einstellungen",
-      "caption": "Einstellungen, ganze Seite: Teilen, Darstellung, Diktat, Tippen, Meetings, Ton, App, KI-Programme, Entwicklermodus",
+      "caption": "Einstellungen, ganze Seite, Leiste mit Symbolen: Allgemein (Darstellung, Ton, App), Diktat (mit Tippen), Wörterbuch, Meetings, Personen, Coach, Daten & Teilen, Prompts, Entwickler",
       "shots": ["canvas/S-Einstellungen.png"]
     },
     "S-Meeting-Einstellungen.dc.html": {

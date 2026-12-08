@@ -11,7 +11,6 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { parseEmails, useVoiceClip } from "./voiceClip";
-import { PeopleSwitch } from "../meetings/PeopleSwitch";
 import { PersonTags, rowTag, TagChip, useTagLabel } from "./PersonTags";
 
 /** Voice A, B, … for voices without a name, in list order. */
@@ -65,9 +64,14 @@ const Avatar: React.FC<{ label: string; named: boolean; big?: boolean }> = ({
   </span>
 );
 
-/** The Sprecher page (design C, Robin 2026-11-25): every voice across
- * meetings on the left; on the right who it is and what it said. */
-export const SpeakersPage: React.FC = () => {
+/** Einstellungen › Personen (design C, Robin 2026-11-25; in Einstellungen
+ * since Leiste 1, Robin 8.12.2026): every voice across meetings on the
+ * left; on the right who it is and what it said. `person` is shown first
+ * (the card's "Alle Personen"); `crumbs` lead back. */
+export const SpeakersPage: React.FC<{
+  person?: string;
+  crumbs?: React.ReactNode;
+}> = ({ person, crumbs }) => {
   const { t } = useTranslation();
   const locale = useFormatLocale();
   const { voices, once, load, setVoices } = useVoices();
@@ -106,7 +110,17 @@ export const SpeakersPage: React.FC = () => {
     );
     return { unnamed, named };
   }, [voices, activeFilter]);
+  // The person the card was opened from, until another row is clicked.
+  const asked =
+    selectedId === null && person
+      ? (voices ?? []).find(
+          (v) =>
+            v.name?.toLowerCase() === person.toLowerCase() ||
+            (v.is_user && person === t("speakers.you")),
+        )
+      : undefined;
   const selected =
+    asked ??
     (voices ?? []).find((v) => v.id === selectedId) ??
     ordered.unnamed[0] ??
     ordered.named[0] ??
@@ -158,109 +172,113 @@ export const SpeakersPage: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 min-h-0 flex">
-      <div
-        className="w-72 shrink-0 flex flex-col border-e border-line"
-        style={{ background: "var(--vb-list)" }}
-      >
-        <div className="h-[52px] shrink-0 flex items-center ps-4 pe-3">
-          <PeopleSwitch current="speakers" title={t("speakers.title")} />
-        </div>
-        {filterTags.length > 0 && (
-          <div
-            role="group"
-            aria-label={t("speakers.tags.filter")}
-            className="flex flex-wrap gap-1.5 px-3 pb-2"
-          >
-            {[null, ...filterTags].map((tag) => {
-              const on = activeFilter === tag;
-              return (
-                <button
-                  key={tag ?? ""}
-                  type="button"
-                  aria-pressed={on}
-                  onClick={() => setFilter(tag)}
-                  className={`h-6 px-2.5 rounded-full text-[12px] cursor-pointer ${
-                    on
-                      ? "bg-text text-background font-semibold"
-                      : "border border-line-strong text-ink-2 hover:bg-wash"
-                  }`}
-                >
-                  {tag ? tagLabel(tag) : t("speakers.tags.filterAll")}
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3">
-          {voices && voices.length === 0 && (
-            <p className="px-2 py-3 text-[13px] text-ink-3">
-              {t("speakers.empty")}
-            </p>
-          )}
-          {ordered.unnamed.length > 0 && (
-            <section aria-label={t("speakers.unnamed")}>
-              <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
-                {t("speakers.unnamed")}
-              </h2>
-              {ordered.unnamed.map((v) => (
-                <Row key={v.id} v={v} />
-              ))}
-            </section>
-          )}
-          {ordered.named.length > 0 && (
-            <section aria-label={t("speakers.named")}>
-              <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
-                {t("speakers.named")}
-              </h2>
-              {ordered.named.map((v) => (
-                <Row key={v.id} v={v} />
-              ))}
-            </section>
-          )}
-          {once > 0 && (
-            <p className="px-2 pt-4 text-[12px] text-ink-3">
-              {t("speakers.once", { count: once })}
-            </p>
-          )}
-          <p className="flex items-start gap-1.5 px-2 pt-4 text-[12px] text-ink-3">
-            <Lock width={12} height={12} className="shrink-0 mt-0.5" />
-            {t("speakers.privacy")}
-          </p>
-        </div>
+    <div className="flex-1 min-h-0 flex flex-col">
+      <div className="h-11 shrink-0 flex items-center px-5 border-b border-line">
+        {crumbs}
       </div>
-      <div className="flex-1 min-w-0 overflow-y-auto px-12 pt-[52px] pb-6">
-        {selected ? (
-          <VoiceDetail
-            key={selected.id}
-            voice={selected}
-            title={label(selected)}
-            initial={initial(selected)}
-            locale={locale}
-            onNamed={(name) => {
-              // Shown at once; the page reloads behind it.
-              setVoices(
-                (vs) =>
-                  vs?.map((x) =>
-                    x.id === selected.id ? { ...x, name, unnamed: 0 } : x,
-                  ) ?? vs,
-              );
-              void load();
-            }}
-            onChanged={() => void load()}
-            onTags={(tags) =>
-              setVoices(
-                (vs) =>
-                  vs?.map((x) => (x.id === selected.id ? { ...x, tags } : x)) ??
-                  vs,
-              )
-            }
-          />
-        ) : (
-          <p className="max-w-[560px] text-[15px] text-ink-2">
-            {t("speakers.intro")}
-          </p>
-        )}
+      <h1 className="sr-only">{t("speakers.people")}</h1>
+      <div className="flex-1 min-h-0 flex">
+        <div
+          className="w-64 shrink-0 flex flex-col border-e border-line pt-2"
+          style={{ background: "var(--vb-list)" }}
+        >
+          {filterTags.length > 0 && (
+            <div
+              role="group"
+              aria-label={t("speakers.tags.filter")}
+              className="flex flex-wrap gap-1.5 px-3 pb-2"
+            >
+              {[null, ...filterTags].map((tag) => {
+                const on = activeFilter === tag;
+                return (
+                  <button
+                    key={tag ?? ""}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => setFilter(tag)}
+                    className={`h-6 px-2.5 rounded-full text-[12px] cursor-pointer ${
+                      on
+                        ? "bg-text text-background font-semibold"
+                        : "border border-line-strong text-ink-2 hover:bg-wash"
+                    }`}
+                  >
+                    {tag ? tagLabel(tag) : t("speakers.tags.filterAll")}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="flex-1 min-h-0 overflow-y-auto px-2 pb-3">
+            {voices && voices.length === 0 && (
+              <p className="px-2 py-3 text-[13px] text-ink-3">
+                {t("speakers.empty")}
+              </p>
+            )}
+            {ordered.unnamed.length > 0 && (
+              <section aria-label={t("speakers.unnamed")}>
+                <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
+                  {t("speakers.unnamed")}
+                </h2>
+                {ordered.unnamed.map((v) => (
+                  <Row key={v.id} v={v} />
+                ))}
+              </section>
+            )}
+            {ordered.named.length > 0 && (
+              <section aria-label={t("speakers.named")}>
+                <h2 className="px-2 pt-3 pb-1 text-[12px] font-medium text-ink-3">
+                  {t("speakers.named")}
+                </h2>
+                {ordered.named.map((v) => (
+                  <Row key={v.id} v={v} />
+                ))}
+              </section>
+            )}
+            {once > 0 && (
+              <p className="px-2 pt-4 text-[12px] text-ink-3">
+                {t("speakers.once", { count: once })}
+              </p>
+            )}
+            <p className="flex items-start gap-1.5 px-2 pt-4 text-[12px] text-ink-3">
+              <Lock width={12} height={12} className="shrink-0 mt-0.5" />
+              {t("speakers.privacy")}
+            </p>
+          </div>
+        </div>
+        <div className="flex-1 min-w-0 overflow-y-auto px-8 pt-6 pb-6">
+          {selected ? (
+            <VoiceDetail
+              key={selected.id}
+              voice={selected}
+              title={label(selected)}
+              initial={initial(selected)}
+              locale={locale}
+              onNamed={(name) => {
+                // Shown at once; the page reloads behind it.
+                setVoices(
+                  (vs) =>
+                    vs?.map((x) =>
+                      x.id === selected.id ? { ...x, name, unnamed: 0 } : x,
+                    ) ?? vs,
+                );
+                void load();
+              }}
+              onChanged={() => void load()}
+              onTags={(tags) =>
+                setVoices(
+                  (vs) =>
+                    vs?.map((x) =>
+                      x.id === selected.id ? { ...x, tags } : x,
+                    ) ?? vs,
+                )
+              }
+            />
+          ) : (
+            <p className="max-w-[560px] text-[15px] text-ink-2">
+              {t("speakers.intro")}
+            </p>
+          )}
+        </div>
       </div>
     </div>
   );

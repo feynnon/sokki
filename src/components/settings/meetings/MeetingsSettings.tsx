@@ -86,7 +86,6 @@ import { Input } from "../../ui/Input";
 import { Button } from "../../ui/Button";
 import { Dropdown } from "../../ui/Dropdown";
 import { Tooltip } from "../../ui/Tooltip";
-import { PeopleSwitch } from "./PeopleSwitch";
 
 /** Opens Models → Language model (App switches section on this event). */
 function openLanguageModels() {
@@ -871,7 +870,7 @@ const Reader: React.FC<{
               <div className="mt-1 text-[13px] text-ink-3">{meta}</div>
             </div>
             {rec && record.sample && <LiveTranscript record={record} />}
-            <SpeakerChips record={record} onDone={onChanged} />
+            <SpeakerChips record={record} title={title} onDone={onChanged} />
             <MailWaitingLine record={record} preview={mailPreview} />
             {!rec && <StatusLine record={record} />}
             <Warnings record={record} />
@@ -1293,10 +1292,9 @@ export const MeetingsSettings: React.FC = () => {
         style={{ background: "var(--vb-list)" }}
       >
         <div className="h-[52px] shrink-0 flex items-center justify-between ps-4 pe-3">
-          <PeopleSwitch
-            current="meetings"
-            title={t(`meetings.folder.${folder}`)}
-          />
+          <h1 className="font-display text-[17px] font-[650]">
+            {t(`meetings.folder.${folder}`)}
+          </h1>
           <div className="flex-1" />
           <button
             type="button"

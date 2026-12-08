@@ -267,7 +267,11 @@ const parseAbbreviation = (s: string): Abbreviation | null => {
   const m = s.match(/^\s*(\S+)\s*(?:=|→|->)\s*(.+?)\s*$/);
   return m ? { short: m[1], long: m[2] } : null;
 };
-export const SokkiVocabularyPage: React.FC = () => {
+/** Einstellungen › Wörterbuch (Leiste 1, Robin 8.12.2026: it left the
+ * Sokki sidebar for Einstellungen); `crumbs` lead back. */
+export const SokkiVocabularyPage: React.FC<{ crumbs?: React.ReactNode }> = ({
+  crumbs,
+}) => {
   const { t } = useTranslation();
   const { settings, refreshSettings } = useSettings();
   const [draft, setDraft] = useState("");
@@ -362,6 +366,7 @@ export const SokkiVocabularyPage: React.FC = () => {
 
   return (
     <Page>
+      {crumbs}
       <PageHeader
         title={t("sokki.vocabulary.title")}
         description={t("sokki.vocabulary.description")}

@@ -1658,7 +1658,12 @@
       "autocorrectAddWordsDescription": "Gdy robisz przerwę, twój model językowy sprawdza słowa, których Mac nie zna: literówka jest odtąd poprawiana, nowe słowo trafia do Słownika. Nic do decydowania; Słownik pokazuje, czego Sokki się nauczył, z Cofnij. Wymaga Claude Code, Codex lub modelu w chmurze jako modelu językowego (Modele): wbudowany zmieniał zbyt wiele poprawnych słów.",
       "cleanupClaude": "Clean up with Claude",
       "cleanupClaudeDescription": "Through your Claude Code: more accurate than on this Mac, and done in time even when the Mac is busy. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, this Mac cleans up.",
-      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is."
+      "cleanupClaudeDescriptionNone": "Through your Claude Code. Your dictations' text goes to Anthropic for this, under your Claude account. Offline or when your plan's limit is reached, Sokki pastes what you said as it is.",
+      "nav": {
+        "general": "Ogólne",
+        "data": "Dane i udostępnianie",
+        "developer": "Deweloper"
+      }
     },
     "sound": {
       "title": "Dźwięk",
@@ -1898,6 +1903,7 @@
   "speakers": {
     "title": "Mówcy",
     "people": "Osoby",
+    "allPeople": "Wszystkie osoby",
     "intro": "Sokki rozpoznaje głosy we wszystkich Twoich spotkaniach. Imię obowiązuje w każdej transkrypcji i podsumowaniu.",
     "unnamed": "Jeszcze bez imienia",
     "named": "Nazwani",
@@ -1979,8 +1985,8 @@
       "askLabel": "Dla całej domeny?",
       "askTag": "„{{tag}}” dla wszystkich z @{{domain}}?",
       "askInternal": "Dodać @{{domain}} do twoich domen?",
-      "askOthers": "{{names}} i wszyscy, którzy dojdą później. Zmienisz to w Spotkania › Osoby.",
-      "askNew": "Także dla wszystkich, którzy dojdą później. Zmienisz to w Spotkania › Osoby.",
+      "askOthers": "{{names}} i wszyscy, którzy dojdą później. Zmienisz to w Ustawienia › Osoby.",
+      "askNew": "Także dla wszystkich, którzy dojdą później. Zmienisz to w Ustawienia › Osoby.",
       "askInternalWhy": "Wtedy każdy stamtąd jest wewnętrzny, nowi też.",
       "yesAll": "Tak, cała @{{domain}}",
       "noOnly": "Nie, tylko {{name}}"

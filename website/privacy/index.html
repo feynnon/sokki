@@ -39,7 +39,7 @@ Sokki</a>
 <h2 class="title">Every request that leaves</h2>
 <div class="rows" style="margin-top: 24px">
 <div class="row"><span>Model downloads</span><span>once per model</span></div>
-<div class="row"><span>Updates</span><span>on; every 4 hours</span></div>
+<div class="row"><span>Updates</span><span>on; every hour</span></div>
 <div class="row"><span>Messages from Sokki</span><span>every 6 hours, sends nothing</span></div>
 <div class="row"><span>Send error reports</span><span>off until you turn it on</span></div>
 <div class="row"><span>Share usage</span><span>off until you turn it on</span></div>
@@ -57,7 +57,7 @@ Sokki</a>
 <p>When you pick a speech or language model, Sokki downloads it once from Hugging Face, or from Handy’s mirror (blob.handy.computer) if that fails. Then it runs offline. Language models and some speech models are asked for through sokki.org, which adds one to a count per file (the file’s name only, nothing about who asked) and sends Sokki on to Hugging Face or the mirror. So we know which models, and so which features, people use.</p>
 
 <h3>Updates</h3>
-<p>A minute after start and every 4 hours, Sokki asks sokki.org whether there is a new version (GitHub, if sokki.org doesn’t answer). The question carries nothing about you or your Mac. sokki.org adds one to a count of update checks per day and keeps nothing else from the request: no IP address, no number made from it, no version. If there is a new version, it downloads it, checks its signature and installs it after your first login of the day, when nothing is recording. Turn it off in Settings › Debug › Check for Updates.</p>
+<p>A minute after start, when your Mac wakes and every hour, Sokki asks sokki.org whether there is a new version (GitHub, if sokki.org doesn’t answer). The question carries nothing about you or your Mac. sokki.org adds one to a count of update checks per day and keeps nothing else from the request: no IP address, no number made from it, no version. If there is a new version, it downloads it, checks its signature and installs it as soon as nothing is recording or being processed and Sokki’s window has been left alone for 10 minutes. Turn it off in Settings › Debug › Check for Updates.</p>
 
 <h3>Messages from Sokki</h3>
 <p>A minute after start and every 6 hours, Sokki downloads one small file from its counter (a Cloudflare Worker): how many people share, and a message from Sokki, if there is one. It sends nothing with it. The counter adds one to a count of these requests per day and keeps nothing else from them.</p>

@@ -1625,6 +1625,9 @@ pub fn run(cli_args: CliArgs) {
             Ok(())
         })
         .on_window_event(|window, event| match event {
+            tauri::WindowEvent::Focused(_) if window.label() == "main" => {
+                auto_update::note_window_used();
+            }
             tauri::WindowEvent::Moved(_) | tauri::WindowEvent::Resized(_)
                 if window.label() == "main" =>
             {

@@ -16,7 +16,7 @@ no consent banner.
   agent `tauri-plugin-updater/…`, sends one event under the fixed id
   `sokki-app` with nothing from the request: a plain count of checks per day
   (DSK OH Digitale Dienste Rz. 88; `docs/research/update-count-legal-2026-12.md`).
-  Apps check a minute after start and every 4 hours. When GitHub fails, the
+  Apps check a minute after start and every hour (every 4 hours before 0.2.135). When GitHub fails, the
   feed answers 502 and the app asks GitHub itself.
 - **`model_download`**: `sokki.org/dl?u=<url>` counts the file name (and the
   Hugging Face repo) under the fixed id `sokki-app`, nothing about who asked,
@@ -51,6 +51,12 @@ distort real numbers).
 
 The wording on sokki.org/privacy ("This website") must match what this Worker
 records.
+
+- **`slack_invite`**: when the app's "Join us on Slack" gets the join link
+  for a valid Community or Patron code (`/api/supporter/slack`, 200), a plain
+  count under the fixed id `sokki-app`; nothing from the request, not the
+  code. Without such a code the app opens `sokki.org/sponsor/?s=slack`,
+  which counts as a page view with the tag `slack`.
 
 ## Purchases
 

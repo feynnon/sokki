@@ -86,7 +86,8 @@ def daily():
 
     # update_checks: plain count of the app's update checks through sokki.org
     # (app_check; nothing per Mac is kept, so this is checks, not Macs: a
-    # running Mac checks a minute after start and every 4 hours).
+    # running Mac checks a minute after start and every hour; every 4 hours
+    # before 0.2.135).
     for d, pv, dl, gh, zips, apps in hogql(f"""
         SELECT toDate(toTimeZone(timestamp, '{TZ}')) AS d,
                countIf(event = '$pageview'), countIf(event = 'download_click'),

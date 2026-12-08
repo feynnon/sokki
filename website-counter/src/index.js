@@ -67,7 +67,13 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === CLAIM_PATH) return claim(req, env, ctx);
     if (url.pathname === PERKS_PATH) return perks(req, env);
-    if (url.pathname === SLACK_PATH) return slack(req, env);
+    if (url.pathname === SLACK_PATH) {
+      // A Community or Patron supporter got the Slack join link: a plain count
+      // under a fixed id, nothing about who (the dashboard's "Slack" number).
+      const res = await slack(req, env);
+      if (res.status === 200 && env.POSTHOG_KEY) ctx.waitUntil(tally(env, "slack_invite").catch(() => {}));
+      return res;
+    }
     if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
     if (url.pathname === PIXEL_PATH) return pixel(req, env, ctx, url);

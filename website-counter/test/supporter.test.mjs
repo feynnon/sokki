@@ -251,3 +251,26 @@ test("Patron buyers show up in Slack marked as Patron", async () => {
     `New patron supporter (sandbox): ada@example.com → invite to Slack + mark as Patron (answers within 2 business days) (order ${TXN})`,
   ]);
 });
+
+test("a handed-out Slack link counts one slack_invite, without who", async () => {
+  const { jwk } = await keys();
+  const sent = [];
+  const waits = [];
+  globalThis.fetch = async (url, init) => {
+    sent.push(JSON.parse(init.body));
+    return new Response("{}");
+  };
+  const e = env(jwk, { SLACK_INVITE_URL: "https://join.slack.test/abc", POSTHOG_KEY: "phc_test", POSTHOG_HOST: "https://ph.test" });
+  const c = { passThroughOnException() {}, waitUntil: (p) => waits.push(p) };
+  const { sign } = await import("../src/supporter.js");
+  const code = await sign(jwk, { v: 1, via: "paddle", at: "2026-12-08", tier: "community" });
+  assert.equal((await worker.fetch(postSlack(code), e, c)).status, 200);
+  const supporter = await sign(jwk, { v: 1, via: "paddle", at: "2026-12-08", tier: "supporter" });
+  assert.equal((await worker.fetch(postSlack(supporter), e, c)).status, 403);
+  await Promise.all(waits);
+  assert.equal(sent.length, 1);
+  const [ev] = sent[0].batch;
+  assert.equal(ev.event, "slack_invite");
+  assert.equal(ev.distinct_id, "sokki-app");
+  assert.ok(!JSON.stringify(sent).includes(code));
+});

@@ -49,7 +49,7 @@ One object with these keys:
 | `pages` | `updated_at`, `rows` (last 30 days, per page): `page`, `views`, `rendered` |
 | `transitions` | `updated_at`, `rows` (last 30 days): `from`, `to`, `count` (clicks between sokki.org pages) |
 | `sharing` | from the counter's own D1 tables, counts only: `errors_7d` and `usage_7d` (installs whose daily report in the last 7 days had "Send error reports" or "Share usage" on, from its `consent`; reports from before 0.2.116 count for both), `recordings_on` (installs with "Share all my recordings" on; the row goes when it's turned off), `recordings_7d` (installs that sent recordings in the last 7 days) |
-| `sales` | `updated_at`, `live` (false until Paddle is live), `status`, `purchases`, `revenue_eur` |
+| `sales` | `updated_at`, `live` (true since Paddle went live on 7 Dec 2026), `status`; `purchases` and `revenue_eur` stay null: the number of purchases isn't public (Robin, 2026-12-08). Purchases are PostHog events `purchase` (tier, total, earnings, no buyer data), sent hourly by `website-counter/src/sales.js` |
 
 ## Definitions
 

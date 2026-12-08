@@ -52,6 +52,16 @@ distort real numbers).
 The wording on sokki.org/privacy ("This website") must match what this Worker
 records.
 
+## Purchases
+
+Once an hour (cron `7 * * * *`) the Worker asks Paddle for transactions
+completed since the last run (`src/sales.js`, secret `PADDLE_API_KEY`, cursor
+`sales-cursor` in KV `SALTS`) and sends one PostHog event `purchase` each:
+tier, total paid, earnings after VAT and Paddle's fee, currencies. No buyer
+data (no customer id, mail, country or transaction id). The number of
+purchases is never on a public page (Robin, 2026-12-08). Tests:
+`node --test website-counter/test/sales.test.mjs`.
+
 ## Deploy
 
 ```bash

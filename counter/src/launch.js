@@ -297,8 +297,10 @@ export function build(q, gh, prev = null, nowDate = new Date()) {
     },
     sales: {
       updated_at,
-      live: false,
-      status: "ab Go-live",
+      // Live since 7 Dec 2026. Counts stay off this public JSON (Robin,
+      // 2026-12-08); purchases are PostHog events from website-counter/src/sales.js.
+      live: true,
+      status: "live · Zahlen in PostHog",
       purchases: null,
       revenue_eur: null,
     },

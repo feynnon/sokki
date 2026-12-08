@@ -30,6 +30,7 @@
 //                       (the Terminal install downloads the zip too)
 
 import { CLAIM_PATH, PERKS_PATH, SLACK_PATH, claim, perks, slack } from "./supporter.js";
+import { countSales } from "./sales.js";
 
 const RELEASES = "https://github.com/feynnon/sokki/releases/latest";
 const REPO = "https://github.com/feynnon/sokki";
@@ -88,6 +89,7 @@ export default {
 
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(countDownloads(env));
+    ctx.waitUntil(countSales(env, send).catch((e) => console.log("sales failed", String(e))));
   },
 };
 
@@ -325,4 +327,5 @@ async function send(env, batch) {
     body: JSON.stringify({ api_key: env.POSTHOG_KEY, batch }),
   });
   if (!res.ok) console.log("posthog", res.status, await res.text());
+  return res.ok;
 }

@@ -148,9 +148,11 @@ pub fn spawn(app: &AppHandle) {
         .ok();
 }
 
-/// The row the page was last told the mouse is on.
+/// The row and the button the page was last told the mouse is on.
 #[cfg(target_os = "macos")]
 static HOVER_ROW: Mutex<Option<usize>> = Mutex::new(None);
+#[cfg(target_os = "macos")]
+static HOVER_BUTTON: Mutex<Option<usize>> = Mutex::new(None);
 
 /// While rows show, about 30 times a second: which row the mouse is on
 /// (`meeting-reminder-hover`, the page shows that row's X) and the pointing
@@ -173,7 +175,7 @@ fn track_pointer(app: &AppHandle) {
         active = any;
         let h = app.clone();
         let _ = app.run_on_main_thread(move || {
-            let (hand, row) = h
+            let (button, row) = h
                 .get_webview_window(LABEL)
                 .and_then(|w| match test_pointer() {
                     // Test mode: a made-up mouse in the hidden window.
@@ -185,9 +187,18 @@ fn track_pointer(app: &AppHandle) {
                         .flatten(),
                 })
                 .map(|p| crate::pointer::areas(LABEL).hit(p))
-                .unwrap_or((false, None));
+                .unwrap_or((None, None));
+            let hand = button.is_some();
             if let Ok(mut pointer) = POINTER.lock() {
                 pointer.update("meeting reminder", hand);
+            }
+            let mut last_button = HOVER_BUTTON.lock().unwrap_or_else(|e| e.into_inner());
+            if *last_button != button {
+                *last_button = button;
+                let _ = h.emit_to(LABEL, crate::pointer::BUTTON_EVENT, button);
+                if test_pointer().is_some() {
+                    log::info!("Test mode: reminder mouse on button {button:?}");
+                }
             }
             let mut last = HOVER_ROW.lock().unwrap_or_else(|e| e.into_inner());
             if *last != row {
@@ -221,6 +232,7 @@ fn reset_pointer() {
     #[cfg(target_os = "macos")]
     {
         *HOVER_ROW.lock().unwrap_or_else(|e| e.into_inner()) = None;
+        *HOVER_BUTTON.lock().unwrap_or_else(|e| e.into_inner()) = None;
     }
 }
 

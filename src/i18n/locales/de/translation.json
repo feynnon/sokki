@@ -1215,7 +1215,7 @@
       "dictionaryDescription": "Namen und Wörter, die die Zusammenfassung richtig schreiben soll, durch Kommas getrennt: Kunden, Kollegen, Produkte.",
       "detection": "Bei Calls fragen",
       "detectionDescription": "Zoom, Meet, Teams, Slack: Sokki fragt, ob es aufnehmen soll.",
-      "chatNotice": "Im Call-Chat mitteilen, dass du aufnimmst",
+      "chatNotice": "Im Call-Chat Bescheid geben, dass du aufnimmst",
       "chatNoticeDescription": "Sokki schreibt diesen Satz von deinem Konto in den Chat von Zoom, Teams oder Google Meet. Schreibt jemand „stopp“, hört Sokki auf und löscht die Aufnahme.",
       "chatNoticeAsk": "Jedes Mal fragen",
       "chatNoticeAlways": "Immer posten",
@@ -1421,7 +1421,7 @@
       "keep": "Weiter aufnehmen",
       "stop": "Beenden",
       "chatTitle": "Du nimmst auf",
-      "chatPost": "Im {{app}}-Chat mitteilen"
+      "chatPost": "Im Chat Bescheid geben"
     },
     "group": {
       "today": "Heute",
@@ -2245,7 +2245,7 @@
     "tasksNoAgent": "Braucht Claude Code oder Codex auf diesem Mac",
     "agent": "Agent",
     "approve": "Du gibst frei",
-    "chatNotice": "Hinweis im Meeting-Chat",
+    "chatNotice": "Im Meeting-Chat Bescheid geben",
     "chatNoticeSub": "dass Sokki aufnimmt, und dass „stop“ es beendet",
     "ownHook": "eigener Hook",
     "draft": "Entwurf",

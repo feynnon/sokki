@@ -23,7 +23,7 @@ Inventory, measurements and sources: `docs/research/meeting-events-2026-11.md`.
 | A call app takes the microphone ("Call in Zoom") | **Meeting row** top right (`meeting/prompt.rs`, `Kind::Started`) | 45 s (bar), then counts as "Nicht jetzt" | Shipped 0.2.30 as a card; a row since D1 (30.11.). Sokki's mark and name since 0.2.35 (Robin 27.11.: "Da muss unbedingt unser Icon rein, und sokki mit Namen, sonst checkt man das nicht!") |
 | A calendar meeting starts in three minutes | **Meeting row** top right (`meeting/reminder.rs`), also while another meeting records (7 Dec 2026, "Staying out of the way") | From 180 s before the start (`LEAD_S`; 60 s until Robin 03.12.2026: "lass es uns auf 3 min setzen per default") until the meeting ends, or a click | Design 1N, Robin's pick 29.11.; ships in 0.2.51 |
 | The call ended while Sokki records ("Call beendet") | **Meeting row** top right (`Kind::Ended`), "Beenden" and "Weiter aufnehmen" | 4 s (bar), then stops | Robin's pick 30.11., canvas Call-Ende-1 (`docs/research/call-prompt-and-call-end-2026-11.md`) |
-| Sokki records a call it can write in (Zoom, Teams, Meet), chat notice set to "Jedes Mal fragen" (default "Nie": no row, Robin 7.12.: "Wir wollen den User nicht direkt nerven") | **Meeting row** top right (`Kind::ChatNotice`): "Du nimmst auf", one button "Im Zoom-Chat mitteilen", gear to the choice in Settings | 20 s (bar), then nothing is posted; goes when the recording ends | Robin's picks 6.12. (settings: a list "Jedes Mal fragen · Immer posten · Nie") and 7.12.2026 (canvas Chat-Zeile-3, "mitteilen", not "sagen"; `docs/research/chat-notice-2026-12.md`) |
+| Sokki records a call it can write in (Zoom, Teams, Meet), chat notice set to "Jedes Mal fragen" (default "Nie": no row, Robin 7.12.: "Wir wollen den User nicht direkt nerven") | **Meeting row** top right (`Kind::ChatNotice`): "Du nimmst auf", one button "Im Chat Bescheid geben" (no app name, Robin 8.12.: "The user knows in what kind of meeting he is"), gear to the choice in Settings | 20 s (bar), then nothing is posted; goes when the recording ends | Robin's picks 6.12. (settings: a list "Jedes Mal fragen · Immer posten · Nie") and 7.12.2026 (canvas Chat-Zeile-3, "mitteilen", not "sagen"; `docs/research/chat-notice-2026-12.md`) |
 | A meeting started by itself (Auto-Start) | **Meeting row** top right (`Kind::AutoStarted`) | 20 s (`auto::CARD_S`, bar) | Canvas M2.2, shipped |
 | A meeting records | **Recording pill** top centre (`meeting/indicator.rs`) | The whole recording | Shipped; glass under a dark veil since Robin 20.11.: "man sieht gar nichts" with Liquid Glass. On macOS a screen button left of stop adds the screen to the running meeting or takes it out (blue with a red dot while in); without Screen Recording allowed, "Im Sokki-Fenster erlauben" under the pill for 4 s, and Sokki's window comes forward with the Screen Recording dialog (once per meeting; 8.12.2026). Robin's pick A, 7.12.2026 (`docs/research/screen-recording-start-2026-12.md`) |
 | Screen Recording isn't allowed: once at a launch (never offered before, setup's row counts), or once per meeting that wants its screen | Not a meeting event but setup: **Sokki's window comes forward with a dialog** (`video::ask_for_permission`, `ScreenPermissionDialog.tsx`): "Bildschirmaufnahme erlauben", three steps, "Später" and "Erlauben"; after "Erlauben" it waits for macOS and closes itself | Until answered; "Später" asks nothing more | Robin's pick B, 2026-12-08: "So Setup-Geschichten finde ich besser, wenn Sokki in den Vordergrund kommt mit der Meldung … falls der User die Erlaubnis nicht gibt, dann müssen wir auch Ruhe geben"; `docs/research/screen-recording-start-2026-12.md` |
@@ -83,7 +83,17 @@ the call, the call's end and the Auto-Start card share one form.
 5. **An X on hover** over the top left corner, 20 px, like a macOS
    banner. Closing is "no" (for the call: "Nicht jetzt") and records
    nothing.
-6. **A thin bar** along the bottom (3 px, 14 px in, 2 px up) when the
+6. **Hover and pressed** on every button (Robin 2026-12-08: "I see no
+   button highlighting … that makes the banner seem broken to me"; Robin's
+   pick A "Aufhellen" of four, 8.12.: "yep, A.", `docs/research/banner-hover-2026-12.md`):
+   the button under the mouse gets lighter, pressed darker, 0.12 s. Primary
+   `#3567CC` → `#3D70D6` with a 1 px inner edge of 28 % white (as light as white text allows, 4.7:1; `#4B80E6` from the canvas failed `tests/contrast.spec.ts` at 3.8:1), pressed `#2B55AD`; each half of a split lights up
+   on its own. Gear, switch, "Beenden": a 12 % white fill and white ink. X:
+   `#5D5E65`. The row itself doesn't change. The window is never key, so
+   CSS `:hover` never fires while another app is in front: the app tells
+   the page which button the mouse is on (`pointer::BUTTON_EVENT`, the page
+   marks it `data-hover`).
+7. **A thin bar** along the bottom (3 px, 14 px in, 2 px up) when the
    question answers itself (D3): blue, draining to the default answer. The
    reminder's bar is amber and fills with the meeting's time.
 
@@ -171,8 +181,9 @@ Brand voice: every word counts (memory `sokki-brand-voice`).
   "Weiter aufnehmen", "Zoom" (the button joins Zoom). No "OK", no app name
   in a button (Apple HIG Notifications: "Don't include your app name … in
   the button label"). The call app's name is fine where the button acts
-  in that app: "Zoom" joins Zoom, "Im Zoom-Chat mitteilen" posts in
-  Zoom's chat (three words; Robin's pick 7.12.2026).
+  in that app: "Zoom" joins Zoom. The chat button says "Im Chat
+  Bescheid geben" / "Post it to the chat", without the app: the person knows which
+  call they're in (Robin's pick 8.12.2026; it was "Im Zoom-Chat mitteilen").
 - A second line only when it changes what the person does ("Endet in
   4 s"). The call row dropped "Sag allen, dass du aufnimmst." for "Sokki"
   (D2 B, D4 A had no hint line); the chat notice

@@ -104,6 +104,43 @@ function usePointerAreas(ready = true) {
 }
 
 /**
+ * Lights up the button the mouse is on. The app tells the page which one
+ * (`pointer-button`, its index among the page's buttons as
+ * `usePointerAreas` sent them; meeting/prompt.rs and meeting/reminder.rs):
+ * the window is never key, so CSS `:hover` never fires while another app is
+ * in front (Robin 2026-12-08: "I see no button highlighting … that makes
+ * the banner seem broken to me"). The CSS draws `[data-hover]` like
+ * `:hover`. Once for the whole page, so every row gets it.
+ */
+function useButtonHover() {
+  useEffect(() => {
+    const off = listen<number | null>("pointer-button", (e) => {
+      const buttons = [...document.querySelectorAll("button")];
+      buttons.forEach((b, i) => {
+        if (i === e.payload) b.setAttribute("data-hover", "");
+        else b.removeAttribute("data-hover");
+      });
+    });
+    return () => void off.then((fn) => fn());
+  }, []);
+}
+
+const Page: React.FC = () => {
+  useButtonHover();
+  return kind === "auto" ? (
+    <AutoCard />
+  ) : kind === "ended" ? (
+    <EndedCard />
+  ) : kind === "reminder" ? (
+    <Reminder />
+  ) : kind === "chat" ? (
+    <ChatRow />
+  ) : (
+    <CallRow />
+  );
+};
+
+/**
  * Seconds left until the question answers itself; stands still while
  * `held` (the mouse is on the row) and goes on with at least a second when
  * it leaves, as the app's clock does (norm D3, WCAG 2.2.1; the shared clock
@@ -527,7 +564,7 @@ const CallRow: React.FC = () => {
 /**
  * Sokki records a call it can write in (meeting/chat_notice.rs; canvas
  * Chat-Zeile-3, Robin's pick 2026-12-07): "Du nimmst auf" and one button,
- * "Im Zoom-Chat mitteilen", which posts the line into the call's chat. The
+ * "Im Chat Bescheid geben" (Robin 2026-12-08, no app name), which posts the line into the call's chat. The
  * gear opens the choice in Settings (ask, always, never); the X or the bar
  * running out post nothing.
  */
@@ -572,7 +609,7 @@ const ChatRow: React.FC = () => {
           onClick={() => answer("post")}
         >
           <MessageSquare width={14} height={14} aria-hidden />
-          {t("meetings.prompt.chatPost", { app })}
+          {t("meetings.prompt.chatPost")}
         </button>
         <Countdown left={left} total={secs} />
       </div>
@@ -584,16 +621,6 @@ window.addEventListener("contextmenu", (e) => e.preventDefault());
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
   <React.StrictMode>
-    {kind === "auto" ? (
-      <AutoCard />
-    ) : kind === "ended" ? (
-      <EndedCard />
-    ) : kind === "reminder" ? (
-      <Reminder />
-    ) : kind === "chat" ? (
-      <ChatRow />
-    ) : (
-      <CallRow />
-    )}
+    <Page />
   </React.StrictMode>,
 );

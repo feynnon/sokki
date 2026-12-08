@@ -4,7 +4,7 @@ import { open } from "./fake-app";
 /**
  * The chat notice (meeting/chat_notice.rs, meeting/prompt.rs
  * Kind::ChatNotice; Robin's picks 2026-12-06/07): on every recorded call a
- * row top right, "Du nimmst auf" and one button "Im Zoom-Chat mitteilen",
+ * row top right, "Du nimmst auf" and one button "Im Chat Bescheid geben",
  * the gear to Settings, the X and a bar that runs out to "post nothing".
  * Settings › Meetings: "Jedes Mal fragen · Immer posten · Nie" ("Nie" by
  * default, Robin 2026-12-07: "Wir wollen den User nicht direkt nerven") and
@@ -46,8 +46,8 @@ const LINE = {
 };
 
 const ROW = {
-  de: { title: "Du nimmst auf", post: "Im Zoom-Chat mitteilen" },
-  en: { title: "You're recording", post: "Tell the Zoom chat" },
+  de: { title: "Du nimmst auf", post: "Im Chat Bescheid geben" },
+  en: { title: "You're recording", post: "Post it to the chat" },
 };
 
 for (const lang of ["de", "en"] as const) {
@@ -89,23 +89,28 @@ for (const lang of ["de", "en"] as const) {
   });
 }
 
-test("chat row names the call's app: Teams, Meet", async ({ page }) => {
+// No app name in the button: the person knows which call they're in
+// (Robin 2026-12-08: "just 'post it to the chat' … The user knows in what
+// kind of meeting he is").
+test("chat row reads the same in Teams and Meet", async ({ page }) => {
   await openRow(page, "de", "Teams");
   await expect(
-    page.getByRole("button", { name: "Im Teams-Chat mitteilen" }),
+    page.getByRole("button", { name: "Im Chat Bescheid geben" }),
   ).toBeVisible();
   await openRow(page, "de", "Meet");
   await expect(
-    page.getByRole("button", { name: "Im Meet-Chat mitteilen" }),
+    page.getByRole("button", { name: "Im Chat Bescheid geben" }),
   ).toBeVisible();
   await page.screenshot({ path: `${SHOTS}/row-de-meet.png` });
 });
 
 test("post, the gear and the X answer it", async ({ page }) => {
   await openRow(page, "de");
-  await page.getByRole("button", { name: "Im Zoom-Chat mitteilen" }).click();
+  await page.getByRole("button", { name: "Im Chat Bescheid geben" }).click();
   await page
-    .getByRole("button", { name: "Im Call-Chat mitteilen, dass du aufnimmst" })
+    .getByRole("button", {
+      name: "Im Call-Chat Bescheid geben, dass du aufnimmst",
+    })
     .click();
   await page.getByRole("button", { name: "Schließen" }).click({ force: true });
   const answers = (await calls(page, "meeting_prompt_answer")).map(
@@ -145,12 +150,10 @@ const lastSaved = async (page: Page) => {
   return saved.at(-1)?.settings;
 };
 
-test("settings: off by default, the line shown as posted", async ({
-  page,
-}) => {
+test("settings: off by default, the line shown as posted", async ({ page }) => {
   const row = await openSettings(page);
   await expect(row.locator("h3")).toHaveText(
-    "Im Call-Chat mitteilen, dass du aufnimmst",
+    "Im Call-Chat Bescheid geben, dass du aufnimmst",
   );
   await expect(row.getByRole("textbox")).toHaveValue(LINE.de);
   await expect(row.locator("[data-chat-notice]")).toHaveAttribute(

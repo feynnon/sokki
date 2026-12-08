@@ -164,14 +164,23 @@ pub struct Areas {
 }
 
 impl Areas {
-    /// Whether `p` is on something clickable, and the row it is on.
-    pub fn hit(&self, p: (f64, f64)) -> (bool, Option<usize>) {
+    /// The button `p` is on (its index in `click`, the order the page
+    /// sent them in), and the row it is on.
+    pub fn hit(&self, p: (f64, f64)) -> (Option<usize>, Option<usize>) {
         (
-            self.click.iter().any(|c| c.contains(p)),
+            self.click.iter().position(|c| c.contains(p)),
             self.rows.iter().position(|r| r.contains(p)),
         )
     }
 }
+
+/// The event that tells a floating window's page which of its buttons the
+/// mouse is on: the button's index in the order the page sent them, or
+/// `null`. The page draws that button's hover from it (`is-hover`), since
+/// CSS `:hover` never fires in a window that isn't key (Robin 2026-12-08:
+/// "when I hover over the settings button there, I see no button
+/// highlighting … that makes the banner seem broken to me").
+pub const BUTTON_EVENT: &str = "pointer-button";
 
 static AREAS: std::sync::Mutex<Vec<(String, Areas)>> = std::sync::Mutex::new(Vec::new());
 
@@ -249,12 +258,12 @@ mod tests {
             click: vec![rect(380.0, 90.0, 80.0, 32.0)],
             rows: vec![rect(14.0, 14.0, 460.0, 56.0), rect(14.0, 78.0, 460.0, 56.0)],
         };
-        assert_eq!(areas.hit((100.0, 30.0)), (false, Some(0)));
-        assert_eq!(areas.hit((100.0, 100.0)), (false, Some(1)));
-        assert_eq!(areas.hit((400.0, 100.0)), (true, Some(1)));
+        assert_eq!(areas.hit((100.0, 30.0)), (None, Some(0)));
+        assert_eq!(areas.hit((100.0, 100.0)), (None, Some(1)));
+        assert_eq!(areas.hit((400.0, 100.0)), (Some(0), Some(1)));
         // Between the rows, and in the margin: no row.
-        assert_eq!(areas.hit((100.0, 74.0)), (false, None));
-        assert_eq!(areas.hit((5.0, 30.0)), (false, None));
-        assert_eq!(Areas::default().hit((100.0, 30.0)), (false, None));
+        assert_eq!(areas.hit((100.0, 74.0)), (None, None));
+        assert_eq!(areas.hit((5.0, 30.0)), (None, None));
+        assert_eq!(Areas::default().hit((100.0, 30.0)), (None, None));
     }
 }

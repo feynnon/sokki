@@ -1,3 +1,28 @@
+/* Buttons light up under the mouse and go darker while pressed
+   (meeting-events.md, "Hover and pressed"; Robin's pick 2026-12-08). The
+   window is never key, so the app says which button the mouse is on
+   (`[data-hover]`, main.tsx `useButtonHover`); `:hover` covers it while
+   Sokki is in front. */
+:root {
+  --row-primary: #3567cc;
+  /* As light as white text allows (4.7:1, docs/design/contrast.md); the
+     inner edge makes the step visible. */
+  --row-primary-hover: #3d70d6;
+  --row-primary-edge: inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+  --row-primary-pressed: #2b55ad;
+}
+.auto-switch,
+.auto-close,
+.reminder-gear,
+.reminder-go,
+.reminder-screen,
+.ended-stop {
+  transition:
+    background-color 0.12s,
+    border-color 0.12s,
+    color 0.12s;
+}
+
 /* Buttons show the hand: Robin, 2026-11-26, "with cursor showing". */
 .auto-switch,
 .auto-close {
@@ -69,8 +94,9 @@
     background-color 0.12s,
     color 0.12s;
 }
-.auto-switch:hover {
-  background: rgba(255, 255, 255, 0.1);
+.auto-switch:hover,
+.auto-switch[data-hover] {
+  background: rgba(255, 255, 255, 0.12);
   color: #f5f5f7;
 }
 .auto-switch .track {
@@ -85,7 +111,8 @@
 .auto-switch[aria-checked="true"] .track {
   background: #8ab4ff;
 }
-.auto-switch[aria-checked="true"]:hover .track {
+.auto-switch[aria-checked="true"]:hover .track,
+.auto-switch[aria-checked="true"][data-hover] .track {
   background: #a9c7ff;
 }
 .auto-switch .knob {
@@ -121,8 +148,10 @@
 .auto-card.is-hover .auto-close {
   display: grid;
 }
-.auto-close:hover {
-  background: #5a5b61;
+.auto-close:hover,
+.auto-close[data-hover] {
+  background: #5d5e65;
+  color: #ffffff;
 }
 
 /* The reminder before a calendar meeting (meeting/reminder.rs, canvas 1N):
@@ -203,8 +232,9 @@
   color: #9a9ea6;
   cursor: pointer;
 }
-.reminder-gear:hover {
-  background: rgba(255, 255, 255, 0.1);
+.reminder-gear:hover,
+.reminder-gear[data-hover] {
+  background: rgba(255, 255, 255, 0.12);
   color: #f5f5f7;
 }
 .reminder-split {
@@ -223,12 +253,14 @@
   border: 0;
   border-left: 1px solid rgba(255, 255, 255, 0.32);
   border-radius: 0 8px 8px 0;
-  background: #3567cc;
+  background: var(--row-primary);
   color: #ffffff;
   cursor: pointer;
 }
-.reminder-screen:hover {
-  background: #2f5bb8;
+.reminder-screen:hover,
+.reminder-screen[data-hover] {
+  background: var(--row-primary-hover);
+  box-shadow: var(--row-primary-edge);
 }
 /* The screen half's hint, below it: above would cover the menu bar. */
 .reminder-hint {
@@ -249,7 +281,8 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.reminder-screen:hover .reminder-hint {
+.reminder-screen:hover .reminder-hint,
+.reminder-screen[data-hover] .reminder-hint {
   display: block;
 }
 .reminder-go {
@@ -263,7 +296,7 @@
   padding: 0 14px;
   border: 0;
   border-radius: 8px 0 0 8px;
-  background: #3567cc;
+  background: var(--row-primary);
   color: #ffffff;
   font:
     600 13px -apple-system,
@@ -271,8 +304,10 @@
     sans-serif;
   cursor: pointer;
 }
-.reminder-go:hover {
-  background: #2f5bb8;
+.reminder-go:hover,
+.reminder-go[data-hover] {
+  background: var(--row-primary-hover);
+  box-shadow: var(--row-primary-edge);
 }
 .reminder-bar {
   position: absolute;
@@ -313,8 +348,10 @@
     sans-serif;
   cursor: pointer;
 }
-.ended-stop:hover {
-  background: rgba(255, 255, 255, 0.08);
+.ended-stop:hover,
+.ended-stop[data-hover] {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.32);
 }
 .countdown {
   position: absolute;
@@ -374,4 +411,18 @@
 /* A button alone, not the left half of a split. */
 .reminder-go.solo {
   border-radius: 8px;
+}
+
+/* Pressed: after the hover rules, so it wins while the mouse is down. */
+.reminder-go:active,
+.reminder-screen:active {
+  background: var(--row-primary-pressed);
+}
+.reminder-gear:active,
+.auto-switch:active,
+.ended-stop:active {
+  background: rgba(255, 255, 255, 0.06);
+}
+.auto-close:active {
+  background: #45464b;
 }

@@ -1421,7 +1421,7 @@
       "keep": "继续录制",
       "stop": "停止",
       "chatTitle": "正在录音",
-      "chatPost": "在 {{app}} 聊天中告知"
+      "chatPost": "发到聊天"
     },
     "group": {
       "today": "今天",

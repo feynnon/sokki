@@ -50,9 +50,22 @@
         "call-ended/de-kept.png"
       ]
     },
+    "Knoepfe-unter-der-Maus.dc.html": {
+      "title": "Knöpfe unter der Maus",
+      "intro": "Jede Zeile oben rechts: der Knopf unter der Maus wird heller, gedrückt dunkler (A „Aufhellen“, Robin 8.12.). Das Fenster wird nie aktiv, darum sagt die App der Seite, welcher Knopf unter der Maus ist. Von oben: Ruhe, Zahnrad, „Meet“, Bildschirm-Hälfte; Call: „Aufnehmen“; Chat: „Im Chat Bescheid geben“. Echte Größe ×1,5.",
+      "scale": 1.5,
+      "shots": [
+        "banner-hover/reminder-rest-de.png",
+        "banner-hover/reminder-reminder-gear-de.png",
+        "banner-hover/reminder-reminder-go-de.png",
+        "banner-hover/reminder-reminder-screen-de.png",
+        "banner-hover/started-reminder-go-de.png",
+        "banner-hover/chat-reminder-go-de.png"
+      ]
+    },
     "Chat-Hinweis-Zeile.dc.html": {
-      "title": "Im Zoom-Chat mitteilen",
-      "intro": "Bei jedem aufgenommenen Call in Zoom, Teams oder Meet, wenn „Jedes Mal fragen“ eingestellt ist (Standard ist „Nie“, Robin 7.12.): Zeile oben rechts, „Sokki“ über „Du nimmst auf“, ein Knopf „Im Zoom-Chat mitteilen“ („Teams“, „Meet“ je nach Call), das Zahnrad führt zur Auswahl in den Einstellungen. X oder 20 s ohne Klick: nichts wird gepostet; der Balken steht unter der Maus (Mitte). Robins Wahl 7.12.2026. Echte Größe ×1,5.",
+      "title": "Im Chat Bescheid geben",
+      "intro": "Bei jedem aufgenommenen Call in Zoom, Teams oder Meet, wenn „Jedes Mal fragen“ eingestellt ist (Standard ist „Nie“, Robin 7.12.): Zeile oben rechts, „Sokki“ über „Du nimmst auf“, ein Knopf „Im Chat Bescheid geben“ / „Post it to the chat“, ohne App-Namen (Robin 8.12.), das Zahnrad führt zur Auswahl in den Einstellungen. X oder 20 s ohne Klick: nichts wird gepostet; der Balken steht unter der Maus (Mitte). Echte Größe ×1,5.",
       "scale": 1.5,
       "shots": [
         "chat-notice/row-de.png",

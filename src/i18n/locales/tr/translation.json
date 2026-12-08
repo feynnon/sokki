@@ -1421,7 +1421,7 @@
       "keep": "Kayda devam et",
       "stop": "Durdur",
       "chatTitle": "Kayıt yapıyorsun",
-      "chatPost": "{{app}} sohbetinde bildir"
+      "chatPost": "Sohbete gönder"
     },
     "group": {
       "today": "Bugün",

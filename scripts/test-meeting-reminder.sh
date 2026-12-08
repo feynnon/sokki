@@ -33,7 +33,8 @@
 #   hover     a made-up mouse (SOKKI_TEST_POINTER) on the second row's
 #             screen half, the window off-screen and never key, as with
 #             Sokki in the background: the app finds that row and the button from what
-#             the page sent, and tells the page (its X shows; then closed)
+#             the page sent, and tells the page (its X shows, the button
+#             lights up; then closed)
 #   calendar_error  the calendar fails first ({"error": …}, as when
 #             EventKit refuses, 2026-11-30): the log says so; once it reads
 #             again the row shows (then closed)
@@ -251,6 +252,10 @@ for action in "${ACTIONS[@]}"; do
     hover)
       grep -q "Meeting reminder shown: 2 row(s): Zoom, Meet" "$WORK/log.txt" || ok=0
       grep -q "Test mode: reminder mouse on row Some(1), hand: true" "$WORK/log.txt" || ok=0
+      # The page's eighth button (second row: X, gear, join, screen half)
+      # lights up (Robin 2026-12-08: no highlight made the banner "seem
+      # broken"); tests/banner-hover.spec.ts checks the page draws it.
+      grep -q "Test mode: reminder mouse on button Some(7)" "$WORK/log.txt" || ok=0
       grep -q "Meeting reminder closed" "$WORK/log.txt" || ok=0 ;;
     calendar_error)
       grep -q "Calendar unreadable: made-up EventKit failure" "$WORK/log.txt" || ok=0

@@ -1421,7 +1421,7 @@
       "keep": "録音を続ける",
       "stop": "停止",
       "chatTitle": "録音中です",
-      "chatPost": "{{app}} のチャットで伝える"
+      "chatPost": "チャットに投稿"
     },
     "group": {
       "today": "今日",

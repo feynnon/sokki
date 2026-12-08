@@ -1215,7 +1215,7 @@
       "dictionaryDescription": "Names and words the summary should spell correctly, separated by commas: customers, colleagues, products.",
       "detection": "Ask during calls",
       "detectionDescription": "Zoom, Meet, Teams, Slack: Sokki asks whether to record.",
-      "chatNotice": "Tell the call chat you're recording",
+      "chatNotice": "Post to the call chat that you're recording",
       "chatNoticeDescription": "Sokki posts this line from your account in the Zoom, Teams or Google Meet chat. If someone types “stop”, Sokki stops and deletes the recording.",
       "chatNoticeAsk": "Ask every time",
       "chatNoticeAlways": "Always post",
@@ -1421,7 +1421,7 @@
       "keep": "Keep recording",
       "stop": "Stop",
       "chatTitle": "You're recording",
-      "chatPost": "Tell the {{app}} chat"
+      "chatPost": "Post it to the chat"
     },
     "group": {
       "today": "Today",
@@ -2245,7 +2245,7 @@
     "tasksNoAgent": "Needs Claude Code or Codex on this Mac",
     "agent": "Agent",
     "approve": "You approve",
-    "chatNotice": "Note in the meeting chat",
+    "chatNotice": "Post in the meeting chat",
     "chatNoticeSub": "that Sokki records, and that \"stop\" stops it",
     "ownHook": "own hook",
     "draft": "Draft",

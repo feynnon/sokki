@@ -215,3 +215,25 @@ whether Superwhisper, Char/Hyprnote or Bluedot notify; Meet's banner wording.
   Teams or Meet chat needs a call with Accessibility; that part
   (`crates/meeting-chat`) was worked out in real Zoom and Meet calls on
   24 Nov (commits f8b5252c8–f14e0f2ca) and is unchanged here.
+
+## 2026-12-08: the button's words
+
+Task (Robin, 8 Dec 2026): "'tell th meet chat' is very awkward. just 'post
+it to the chat' in english, and let's look at german variations of that as
+well … The user knows in what kind of meeting he is." The button lost the
+app name in every locale. EN "Post it to the chat"; DE recommended "In den
+Chat posten" (same verb as "Immer posten" and "In den Slack-Huddle
+posten"), next to "Im Chat posten", "In den Chat schreiben", "Im Chat
+Bescheid geben" (report: https://claude.ai/artifact/PZ7sh98sBmJs6sNTZriNrv).
+How the call apps word it in German: Google Meet's help says
+"Chatnachrichten … senden" (support.google.com/meet/answer/12389066?hl=de),
+Zoom says "Meeting-Chat" (zoom.com/de/blog/zoom-team-chat-vs-in-meeting-chat/),
+Teams "Senden" in the meeting chat (support.microsoft.com, "Chat in
+Microsoft Teams meetings"); none has a fixed German button with "posten".
+The settings title and the workflow step moved to "posten" too.
+
+Robin's pick, 8 Dec 2026: "Im Chat Bescheid geben finde ich gut" (option 4,
+not the recommended "In den Chat posten"). The settings title ("Im
+Call-Chat Bescheid geben, dass du aufnimmst") and the workflow step ("Im
+Meeting-Chat Bescheid geben") follow it. Dropped: "In den Chat posten",
+"Im Chat posten", "In den Chat schreiben".

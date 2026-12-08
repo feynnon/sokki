@@ -1421,7 +1421,7 @@
       "keep": "Continuar gravando",
       "stop": "Parar",
       "chatTitle": "Você está gravando",
-      "chatPost": "Avisar no chat do {{app}}"
+      "chatPost": "Publicar no chat"
     },
     "group": {
       "today": "Hoje",

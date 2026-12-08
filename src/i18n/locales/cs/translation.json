@@ -1421,7 +1421,7 @@
       "keep": "Nahrávat dál",
       "stop": "Zastavit",
       "chatTitle": "Nahráváte",
-      "chatPost": "Oznámit v chatu {{app}}"
+      "chatPost": "Zveřejnit v chatu"
     },
     "group": {
       "today": "Dnes",

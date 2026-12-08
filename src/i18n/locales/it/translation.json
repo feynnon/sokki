@@ -1421,7 +1421,7 @@
       "keep": "Continua a registrare",
       "stop": "Interrompi",
       "chatTitle": "Stai registrando",
-      "chatPost": "Avvisa nella chat di {{app}}"
+      "chatPost": "Pubblicalo nella chat"
     },
     "group": {
       "today": "Oggi",

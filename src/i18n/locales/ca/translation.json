@@ -1421,7 +1421,7 @@
       "keep": "Continua gravant",
       "stop": "Atura",
       "chatTitle": "Estàs gravant",
-      "chatPost": "Avisa al xat de {{app}}"
+      "chatPost": "Publica-ho al xat"
     },
     "group": {
       "today": "Avui",

@@ -1421,7 +1421,7 @@
       "keep": "Terus merekam",
       "stop": "Hentikan",
       "chatTitle": "Kamu sedang merekam",
-      "chatPost": "Beri tahu di chat {{app}}"
+      "chatPost": "Kirim ke chat"
     },
     "group": {
       "today": "Hari ini",

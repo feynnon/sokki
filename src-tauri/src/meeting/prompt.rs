@@ -253,6 +253,7 @@ fn track_hover(app: &AppHandle, round: u64) {
     let handle = app.clone();
     std::thread::spawn(move || {
         let mut over = false;
+        let mut button: Option<usize> = None;
         loop {
             std::thread::sleep(Duration::from_millis(33));
             if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
@@ -271,18 +272,23 @@ fn track_hover(app: &AppHandle, round: u64) {
                     let inside = x >= 8.0 && y >= 8.0 && x < size.width - 8.0 && y < 72.0;
                     Some((inside, (x, y)))
                 });
-                let hand = at.is_some_and(|(_, p)| crate::pointer::areas(LABEL).hit(p).0);
+                let on = at.and_then(|(_, p)| crate::pointer::areas(LABEL).hit(p).0);
                 if let Ok(mut pointer) = POINTER.lock() {
-                    pointer.update("meeting question", hand);
+                    pointer.update("meeting question", on.is_some());
                 }
-                let _ = tx.send(at.map(|(inside, _)| inside));
+                let _ = tx.send(at.map(|(inside, _)| (inside, on)));
             });
-            let Ok(Some(now)) = rx.recv_timeout(Duration::from_secs(1)) else {
+            let Ok(Some((now, on))) = rx.recv_timeout(Duration::from_secs(1)) else {
                 if PENDING.lock().unwrap_or_else(|e| e.into_inner()).round != round {
                     break;
                 }
                 continue;
             };
+            // The button under the mouse lights up (`pointer::BUTTON_EVENT`).
+            if on != button {
+                button = on;
+                let _ = handle.emit_to(LABEL, crate::pointer::BUTTON_EVENT, button);
+            }
             if now != over {
                 over = now;
                 {

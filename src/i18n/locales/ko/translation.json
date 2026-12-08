@@ -1421,7 +1421,7 @@
       "keep": "계속 녹음",
       "stop": "중지",
       "chatTitle": "녹음 중",
-      "chatPost": "{{app}} 채팅에 알리기"
+      "chatPost": "채팅에 올리기"
     },
     "group": {
       "today": "오늘",

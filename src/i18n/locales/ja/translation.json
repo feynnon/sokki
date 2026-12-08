@@ -123,9 +123,8 @@
         "why": "通話の参加者全員の声をメモに残すため。"
       },
       "screen": {
-        "name": "画面",
-        "why": "選んだときに、ミーティングと一緒に画面を録画するため。",
-        "reopen": "画面を許可すると macOS が Sokki を再起動し、この画面に戻ります。"
+        "name": "画面収録",
+        "why": "画面付きミーティング用。macOS が Sokki を一度再起動し、設定はここから続きます。"
       },
       "optional": "任意",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "会議の要約がまだ言語モデルを待っています。会議を開くと今すぐ作成できます。",
     "summaryWaitingMemory": "会議の要約が空きメモリを待っています。会議を開いて今すぐ試すか、Claude Code または Codex で作成できます。",
     "screenNotRecordedTitle": "画面は録画されませんでした",
-    "screenNotRecordedNotAllowed": "Sokki はまだ画面を録画できません。会議は画面なしで録音されます。終了後、Sokki が許可を提案します。",
+    "screenNotRecordedNotAllowed": "Sokki はまだ画面を収録できません。会議は画面なしで録音されます。",
     "screenNotRecorded": "会議は画面なしで録音されます。"
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "停止中",
     "screenAdd": "画面を追加",
     "screenOn": "画面を録画中",
-    "screenAfterMeeting": "画面は会議の後で"
+    "screenAllowFirst": "Sokki のウインドウで許可"
   },
   "overlay": {
     "transcribing": "文字起こし中…",
@@ -1584,8 +1583,6 @@
       "undo": "元に戻す",
       "failed": "単語を修正できませんでした"
     },
-    "screenOffer": "このミーティングは画面なしで行われました。次回は含めますか？そのため macOS が Sokki を一度再起動します。",
-    "screenAllowNow": "今すぐ許可",
     "summaryWait": {
       "memory": "要約は空きメモリを待っています（必要 {{needed}}、空き {{free}}）。",
       "memoryUnknown": "要約は空きメモリを待っています。",
@@ -2451,5 +2448,17 @@
     "changedBy": "最終変更：{{who}}、{{when}}",
     "byYou": "あなた",
     "reset": "Sokkiのプロンプトに戻す"
+  },
+  "screenPermission": {
+    "title": "画面収録を許可",
+    "why": "「画面付きミーティング」には、一度だけ macOS の許可が必要です。",
+    "whyDuring": "このミーティングは画面なしで録音中です。macOS の許可があれば Sokki が画面を追加します。",
+    "step1": "「許可」をクリックします。",
+    "step2": "システム設定で Sokki のスイッチをオンにします。",
+    "step3": "macOS が Sokki の再起動を尋ねます：「終了して再度開く」を選びます。Sokki はすぐ戻ります。",
+    "step3During": "macOS が Sokki の再起動を尋ねます：ミーティングを続けるには「後で」を選びます。",
+    "allow": "許可",
+    "later": "後で",
+    "waiting": "macOS を待っています …"
   }
 }

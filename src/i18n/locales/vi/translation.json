@@ -123,9 +123,8 @@
         "why": "Để ghi chú có đủ mọi người trong cuộc gọi."
       },
       "screen": {
-        "name": "Màn hình",
-        "why": "Để ghi màn hình cùng cuộc họp, khi bạn muốn.",
-        "reopen": "Sau quyền Màn hình, macOS sẽ mở lại Sokki. Bạn sẽ quay lại đây."
+        "name": "Ghi màn hình",
+        "why": "Cho cuộc họp kèm màn hình. macOS khởi động lại Sokki một lần; thiết lập tiếp tục tại đây."
       },
       "optional": "Tùy chọn",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Tóm tắt của một cuộc họp vẫn đang chờ mô hình ngôn ngữ. Mở cuộc họp để viết ngay.",
     "summaryWaitingMemory": "Tóm tắt của một cuộc họp đang chờ bộ nhớ trống. Mở cuộc họp để thử ngay hoặc viết bằng Claude Code hay Codex.",
     "screenNotRecordedTitle": "Không ghi màn hình",
-    "screenNotRecordedNotAllowed": "Sokki chưa được phép ghi màn hình. Cuộc họp được ghi không có màn hình; khi kết thúc, Sokki sẽ đề nghị cho phép.",
+    "screenNotRecordedNotAllowed": "Sokki chưa được ghi màn hình. Cuộc họp được ghi không có màn hình.",
     "screenNotRecorded": "Cuộc họp được ghi không có màn hình."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Đang dừng",
     "screenAdd": "Thêm màn hình",
     "screenOn": "Đang ghi màn hình",
-    "screenAfterMeeting": "Màn hình chỉ sau cuộc họp"
+    "screenAllowFirst": "Cho phép trong cửa sổ Sokki"
   },
   "overlay": {
     "transcribing": "Đang chuyển đổi...",
@@ -1584,8 +1583,6 @@
       "undo": "Hoàn tác",
       "failed": "Không sửa được từ"
     },
-    "screenOffer": "Cuộc họp này diễn ra không có màn hình. Lần sau thêm vào? macOS sẽ mở lại Sokki một lần cho việc đó.",
-    "screenAllowNow": "Cho phép ngay",
     "summaryWait": {
       "memory": "Tóm tắt đang chờ bộ nhớ trống: cần {{needed}}, còn trống {{free}}.",
       "memoryUnknown": "Tóm tắt đang chờ bộ nhớ trống.",
@@ -2451,5 +2448,17 @@
     "changedBy": "thay đổi gần nhất bởi {{who}}, {{when}}",
     "byYou": "bạn",
     "reset": "Khôi phục prompt của Sokki"
+  },
+  "screenPermission": {
+    "title": "Cho phép ghi màn hình",
+    "why": "Để dùng “Họp kèm màn hình”, Sokki cần macOS cho phép một lần.",
+    "whyDuring": "Cuộc họp này đang ghi không có màn hình. Khi macOS cho phép, Sokki sẽ thêm vào.",
+    "step1": "Bấm “Cho phép”.",
+    "step2": "Trong Cài đặt hệ thống, bật công tắc của Sokki.",
+    "step3": "macOS sẽ hỏi khởi động lại Sokki: chọn “Thoát & mở lại”. Sokki quay lại ngay.",
+    "step3During": "macOS sẽ hỏi khởi động lại Sokki: chọn “Để sau” để cuộc họp tiếp tục.",
+    "allow": "Cho phép",
+    "later": "Để sau",
+    "waiting": "Đang chờ macOS …"
   }
 }

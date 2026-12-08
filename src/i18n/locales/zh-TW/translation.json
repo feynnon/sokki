@@ -123,9 +123,8 @@
         "why": "讓筆記包含通話中每個人的發言。"
       },
       "screen": {
-        "name": "螢幕",
-        "why": "在您選擇時，隨會議一起錄製螢幕。",
-        "reopen": "允許螢幕權限後，macOS 會重新開啟 Sokki，您會回到這裡。"
+        "name": "螢幕錄製",
+        "why": "用於含螢幕的會議。macOS 會重新啟動 Sokki 一次；設定會在這裡繼續。"
       },
       "optional": "選用",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "某個會議的摘要仍在等待語言模型。開啟會議即可立即產生。",
     "summaryWaitingMemory": "某個會議的摘要正在等待可用記憶體。開啟會議可立即重試，或用 Claude Code 或 Codex 產生。",
     "screenNotRecordedTitle": "未錄製螢幕",
-    "screenNotRecordedNotAllowed": "Sokki 尚未獲准錄製螢幕。會議將不含螢幕錄製；結束後 Sokki 會提示你允許。",
+    "screenNotRecordedNotAllowed": "Sokki 還不能錄製螢幕。會議在沒有螢幕的情況下錄製。",
     "screenNotRecorded": "會議將不含螢幕錄製。"
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "正在停止",
     "screenAdd": "加入螢幕",
     "screenOn": "正在錄製螢幕",
-    "screenAfterMeeting": "螢幕需在會議結束後"
+    "screenAllowFirst": "請在 Sokki 視窗中允許"
   },
   "overlay": {
     "transcribing": "正在轉錄...",
@@ -1584,8 +1583,6 @@
       "undo": "復原",
       "failed": "無法更正該字詞"
     },
-    "screenOffer": "這次會議沒有錄製螢幕。下次要包含嗎？為此 macOS 會重新開啟 Sokki 一次。",
-    "screenAllowNow": "立即允許",
     "summaryWait": {
       "memory": "摘要正在等待可用記憶體：需要 {{needed}}，可用 {{free}}。",
       "memoryUnknown": "摘要正在等待可用記憶體。",
@@ -2451,5 +2448,17 @@
     "changedBy": "最近由 {{who}} 修改，{{when}}",
     "byYou": "你",
     "reset": "還原 Sokki 的提示詞"
+  },
+  "screenPermission": {
+    "title": "允許錄製螢幕",
+    "why": "使用「含螢幕的會議」需要 macOS 授權一次。",
+    "whyDuring": "此會議已在沒有螢幕的情況下錄製。macOS 授權後，Sokki 會加入螢幕。",
+    "step1": "按一下「允許」。",
+    "step2": "在系統設定中開啟 Sokki 的開關。",
+    "step3": "macOS 會詢問是否重新啟動 Sokki：選擇「結束並重新打開」。Sokki 很快回來。",
+    "step3During": "macOS 會詢問是否重新啟動 Sokki：選擇「稍後」，會議繼續。",
+    "allow": "允許",
+    "later": "稍後",
+    "waiting": "正在等待 macOS …"
   }
 }

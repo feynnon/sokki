@@ -2,7 +2,7 @@
 //! event starts, until it ends (Robin, 2026-11-27: "these meeting reminders
 //! 1 minute before a meeting starts in order to join the call"; design 1N,
 //! 2026-11-29; three minutes since Robin, 2026-12-03: "lass es uns auf 3 min
-//! setzen per default"). Pure; the host reads the events and draws the row
+//! setzen per default"), at most until 20 minutes into it ([`LATE_S`]). Pure; the host reads the events and draws the row
 //! (`src-tauri/src/meeting/reminder.rs`).
 
 use crate::calendar::{meeting_links, CalendarEvent, Kind, Service, Status};
@@ -10,6 +10,12 @@ use serde::Serialize;
 
 /// How long before the start the reminder comes.
 pub const LEAD_S: f64 = 180.0;
+
+/// How long after the start it may still come. Later, the person is in the
+/// meeting or skipped it (Robin 2026-12-08: "don't show the reminder after
+/// 20 min into the meeting anymore"; a restart at 81 min had brought it
+/// back).
+pub const LATE_S: f64 = 1200.0;
 
 /// One row of the reminder.
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -60,7 +66,7 @@ pub fn source_app(service: Service) -> &'static str {
 pub fn due(events: &[CalendarEvent], now: f64) -> Vec<Reminder> {
     let mut out: Vec<Reminder> = events
         .iter()
-        .filter(|e| !e.all_day && e.start - LEAD_S <= now && now < e.end)
+        .filter(|e| !e.all_day && e.start - LEAD_S <= now && now < e.end && now < e.start + LATE_S)
         .filter(|e| !declined(e))
         .filter_map(|e| {
             let link = meeting_links(e).into_iter().next();
@@ -111,7 +117,10 @@ mod tests {
         assert_eq!(r[0].service.as_deref(), Some("Zoom"));
         assert_eq!(r[0].link.as_deref(), Some("https://zoom.us/j/1"));
         assert_eq!(due(&e, T + 180.0).len(), 1, "still there while it runs");
-        assert!(due(&e, T + 1800.0).is_empty(), "gone at the end");
+        assert_eq!(due(&e, T + 1199.0).len(), 1);
+        assert!(due(&e, T + 1200.0).is_empty(), "not 20 min into it");
+        let short = vec![event("Kurz", T, T + 600.0, Some("https://zoom.us/j/2"))];
+        assert!(due(&short, T + 600.0).is_empty(), "gone at the end");
     }
 
     #[test]

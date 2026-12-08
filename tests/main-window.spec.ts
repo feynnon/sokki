@@ -273,32 +273,6 @@ test.describe("main window", () => {
       .toContain("start_meeting_with_screen");
   });
 
-  test("after a meeting that ran without the screen, the bar offers to allow it; never mid-meeting", async ({
-    page,
-  }) => {
-    await open(page, {
-      lang: "en",
-      theme: "dark",
-      section: "meetings",
-      extra: { screen_offer: true },
-    });
-    await page.setViewportSize({ width: 820, height: 600 });
-    const offer = page.getByTestId("screen-offer");
-    await expect(offer).toContainText("This meeting ran without the screen.");
-    // The button keeps its label on one line.
-    const start = page.getByRole("button", { name: /^Start meeting/ });
-    expect((await start.boundingBox())!.height).toBeLessThan(40);
-    await shot(page, "c1-screen-offer");
-    await offer.getByRole("button", { name: "Allow now" }).click();
-    await expect
-      .poll(() => page.evaluate(() => (window as any).__calls))
-      .toContain("request_screen_permission");
-    expect(await page.evaluate(() => (window as any).__calls)).toContain(
-      "screen_offer_dismiss",
-    );
-    await expect(offer).toHaveCount(0);
-  });
-
   test("a meeting's screen video opens from its … menu", async ({ page }) => {
     await open(page, {
       lang: "en",
@@ -578,7 +552,7 @@ test.describe("setup", () => {
     expect(m - n).toBe(0);
   });
 
-  test("Meetings only: microphone and system sound; Screen waits for the first meeting with screen", async ({
+  test("Meetings only: microphone and system sound, then Screen Recording, optional", async ({
     page,
   }) => {
     await open(page, { lang: "en", theme: "dark", setup: {}, perms: none });
@@ -602,7 +576,21 @@ test.describe("setup", () => {
         timeout: 5000,
       });
     }
+    // Screen Recording is optional: Continue works without it, and showing
+    // the row counts as offered (no launch asks again; Robin 8.12.2026).
+    await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+    expect(await calls(page)).toContain("screen_permission_offered");
     expect(await calls(page)).not.toContain("request_screen_permission");
+    const screenRow = page
+      .locator("div.grid")
+      .filter({ hasText: /^Screen recordingOptional/ });
+    await expect(screenRow.getByText("Optional")).toBeVisible();
+    await shot(page, "setup-2-meetings-screen");
+    await screenRow.getByRole("button", { name: "Allow" }).click();
+    await expect.poll(() => calls(page)).toContain("request_screen_permission");
+    await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(3, {
+      timeout: 5000,
+    });
     const saved = await page.evaluate(() =>
       JSON.parse(localStorage.getItem("sokki.onboarding") ?? "null"),
     );
@@ -643,6 +631,8 @@ test.describe("setup", () => {
     ).toBeVisible();
     await expect(page.getByText(/^(Allowed|Asked)$/)).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Continue" })).toBeEnabled();
+    // Screen Recording, optional, still offered.
+    await expect(page.getByText(/^Screen recording/)).toBeVisible();
     await shot(page, "setup-2-welcome-back");
   });
 

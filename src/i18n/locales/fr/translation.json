@@ -123,9 +123,8 @@
         "why": "Pour que vos notes incluent tout le monde dans l’appel."
       },
       "screen": {
-        "name": "Écran",
-        "why": "Pour enregistrer votre écran avec une réunion, quand vous le souhaitez.",
-        "reopen": "Après Écran, macOS rouvre Sokki. Vous revenez ici."
+        "name": "Enregistrement de l’écran",
+        "why": "Pour les réunions avec écran. macOS redémarre Sokki une fois ; la configuration reprend ici."
       },
       "optional": "Facultatif",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Le résumé d'une réunion attend encore le modèle de langue. Ouvrez la réunion pour l'écrire maintenant.",
     "summaryWaitingMemory": "Le résumé d'une réunion attend de la mémoire libre. Ouvrez la réunion pour réessayer ou l'écrire avec Claude Code ou Codex.",
     "screenNotRecordedTitle": "Écran non enregistré",
-    "screenNotRecordedNotAllowed": "Sokki n'a pas encore le droit d'enregistrer l'écran. La réunion est enregistrée sans lui ; à la fin, Sokki propose de l'autoriser.",
+    "screenNotRecordedNotAllowed": "Sokki n’a pas encore le droit d’enregistrer l’écran. La réunion est enregistrée sans lui.",
     "screenNotRecorded": "La réunion est enregistrée sans l'écran."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Arrêt en cours",
     "screenAdd": "Ajouter l'écran",
     "screenOn": "Enregistrement de l'écran",
-    "screenAfterMeeting": "L'écran seulement après la réunion"
+    "screenAllowFirst": "Autorisez dans la fenêtre Sokki"
   },
   "overlay": {
     "transcribing": "Transcription...",
@@ -1584,8 +1583,6 @@
       "undo": "Annuler",
       "failed": "Le mot n’a pas pu être corrigé"
     },
-    "screenOffer": "Cette réunion s'est déroulée sans l'écran. L'inclure la prochaine fois ? macOS relance Sokki une fois pour cela.",
-    "screenAllowNow": "Autoriser maintenant",
     "summaryWait": {
       "memory": "Le résumé attend de la mémoire libre : {{needed}} nécessaires, {{free}} libres.",
       "memoryUnknown": "Le résumé attend de la mémoire libre.",
@@ -2451,5 +2448,17 @@
     "changedBy": "modifié en dernier par {{who}}, {{when}}",
     "byYou": "vous",
     "reset": "Rétablir le prompt de Sokki"
+  },
+  "screenPermission": {
+    "title": "Autoriser l’enregistrement de l’écran",
+    "why": "Pour « Réunion avec écran », Sokki a besoin une fois de l’autorisation de macOS.",
+    "whyDuring": "Cette réunion tourne déjà sans l’écran. Avec l’autorisation de macOS, Sokki l’ajoute.",
+    "step1": "Cliquez sur « Autoriser ».",
+    "step2": "Dans Réglages Système, activez l’interrupteur de Sokki.",
+    "step3": "macOS propose alors de redémarrer Sokki : choisissez « Quitter et rouvrir ». Sokki revient aussitôt.",
+    "step3During": "macOS propose alors de redémarrer Sokki : choisissez « Plus tard » pour que la réunion continue.",
+    "allow": "Autoriser",
+    "later": "Plus tard",
+    "waiting": "En attente de macOS …"
   }
 }

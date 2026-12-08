@@ -211,7 +211,8 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 - The screen added to a running meeting from the pill (7.12.2026): each
   stretch with the screen in becomes its own video; there is no one video
   of the whole meeting with gaps. Without Screen Recording allowed the
-  pill says "Bildschirm erst nach dem Meeting" and nothing is asked.
+  pill says "Im Sokki-Fenster erlauben" and Sokki's window comes forward
+  with the Screen Recording dialog, once per meeting (8.12.2026, below).
 - After Screen Recording is allowed, macOS asks to quit and reopen Sokki;
   nothing says so in Sokki after the reopen. Since 3.12.2026 setup no
   longer asks for it, and no meeting does either: a "Meeting with screen"
@@ -225,8 +226,6 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   may grant it. Whether the running Sokki sees the grant without the
   reopen is unknown. The call row and calendar reminder still record
   without the screen and offer "Allow now" afterwards.
-- The "Allow now" offer lives in memory: a Sokki quit right after the
-  meeting forgets it, and the next "Meeting with screen" offers it again.
 - 7.12.2026: the app's own Mac had no Screen Recording grant for
   `org.sokki.app` (only the old `dev.handymeetings.app` had one), so every
   "Meeting with screen" recorded without the screen, and the only sign was
@@ -235,6 +234,24 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   recorded is logged ("Screen video: not recorded …"), shown as the notice
   "Screen Not Recorded", and, with error reports on, reported at once.
   The grant itself still has to be given once, after a meeting.
+- 8.12.2026, still the cause on 0.2.132: the system TCC database (read
+  only) has no Screen Recording row at all for `org.sokki.app`, and
+  `~/Movies/Sokki/.screen_asked` doesn't exist, so on Robin's Mac Sokki
+  had never once asked macOS. The window's "Meeting with screen" asks
+  (0.2.130), but Robin used the pill's screen button mid-meeting, which by
+  design asked nothing and only said "Bildschirm erst nach dem Meeting"
+  for 4 s (the "komische Meldung"). Not a signing or bundle-id problem:
+  the installed app is Developer ID signed as `org.sokki.app`
+  (`codesign -dv`). Since this fix Sokki asks by itself (Robin's pick B):
+  setup has an optional Screen Recording row with Meetings, and Sokki's
+  window comes forward with a dialog once at a launch (only if it never
+  offered it, setup's row included) and once per meeting that wants its
+  screen (pill, call row, calendar row); once allowed, the screen joins
+  that meeting by itself (`video::ask_for_permission`). "Später" asks
+  nothing more. Still open: whether the running Sokki may record right
+  after the grant or only after macOS's "Quit & Reopen" (no session may
+  grant it); the dialog during a meeting says to pick "Später" so the
+  meeting goes on. The after-meeting "Allow now" bar is gone.
 - Before that fix the screen capture started before the meeting and waited
   without end while macOS showed one of its own prompts, so a "Meeting with
   screen" could fail to start at all. Now the meeting starts first and the

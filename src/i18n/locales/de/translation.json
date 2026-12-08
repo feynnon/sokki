@@ -123,9 +123,8 @@
         "why": "Damit deine Notizen alle im Call enthalten."
       },
       "screen": {
-        "name": "Bildschirm",
-        "why": "Um deinen Bildschirm mit einem Meeting aufzunehmen, wenn du willst.",
-        "reopen": "Nach „Bildschirm“ öffnet macOS Sokki neu. Du landest wieder hier."
+        "name": "Bildschirmaufnahme",
+        "why": "Für Meetings mit Bildschirm. macOS startet Sokki einmal neu; die Einrichtung geht hier weiter."
       },
       "optional": "Optional",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Die Zusammenfassung eines Meetings wartet noch auf das Sprachmodell. Öffne das Meeting, um sie jetzt zu schreiben.",
     "summaryWaitingMemory": "Die Zusammenfassung eines Meetings wartet auf freien Speicher. Öffne das Meeting, um es jetzt zu versuchen oder sie mit Claude Code oder Codex zu schreiben.",
     "screenNotRecordedTitle": "Bildschirm nicht aufgenommen",
-    "screenNotRecordedNotAllowed": "Sokki darf den Bildschirm noch nicht aufnehmen. Das Meeting läuft ohne ihn; danach bietet Sokki an, es zu erlauben.",
+    "screenNotRecordedNotAllowed": "Sokki darf den Bildschirm noch nicht aufnehmen. Das Meeting läuft ohne ihn.",
     "screenNotRecorded": "Das Meeting läuft ohne den Bildschirm."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Wird beendet",
     "screenAdd": "Bildschirm dazunehmen",
     "screenOn": "Bildschirm wird aufgenommen",
-    "screenAfterMeeting": "Bildschirm erst nach dem Meeting"
+    "screenAllowFirst": "Im Sokki-Fenster erlauben"
   },
   "overlay": {
     "transcribing": "Transkribiere...",
@@ -1584,8 +1583,6 @@
       "undo": "Rückgängig",
       "failed": "Das Wort ließ sich nicht korrigieren"
     },
-    "screenOffer": "Das Meeting lief ohne Bildschirm. Nächstes Mal mit? macOS startet Sokki dafür einmal neu.",
-    "screenAllowNow": "Jetzt erlauben",
     "summaryWait": {
       "memory": "Die Zusammenfassung wartet auf freien Speicher: {{needed}} nötig, {{free}} frei.",
       "memoryUnknown": "Die Zusammenfassung wartet auf freien Speicher.",
@@ -2451,5 +2448,17 @@
     "changedBy": "zuletzt geändert von {{who}}, {{when}}",
     "byYou": "dir",
     "reset": "Sokkis Prompt wiederherstellen"
+  },
+  "screenPermission": {
+    "title": "Bildschirmaufnahme erlauben",
+    "why": "Damit „Meeting mit Bildschirm“ klappt, braucht Sokki einmal die Erlaubnis von macOS.",
+    "whyDuring": "Dieses Meeting läuft schon ohne Bildschirm. Mit der Erlaubnis von macOS nimmt Sokki ihn dazu.",
+    "step1": "Auf „Erlauben“ klicken.",
+    "step2": "In den Systemeinstellungen den Schalter bei Sokki einschalten.",
+    "step3": "macOS fragt dann, ob Sokki neu starten soll: „Beenden & erneut öffnen“. Sokki ist gleich wieder da.",
+    "step3During": "macOS fragt dann, ob Sokki neu starten soll: „Später“ wählen, damit das Meeting weiterläuft.",
+    "allow": "Erlauben",
+    "later": "Später",
+    "waiting": "Warte auf macOS …"
   }
 }

@@ -365,9 +365,13 @@
       "shots": ["main-window/setup-6-all-set.png"]
     },
     "Meeting-Bildschirm-Erlauben.dc.html": {
-      "title": "Nach einem Meeting ohne Bildschirm",
-      "intro": "„Meeting mit Bildschirm“ ohne Erlaubnis nimmt sofort ohne Bildschirm auf; erst danach bietet die Leiste „Jetzt erlauben“ an, weil macOS Sokki dafür neu startet.",
-      "shots": ["main-window/c1-screen-offer.png"]
+      "title": "Bildschirmaufnahme erlauben",
+      "intro": "Darf Sokki den Bildschirm nicht aufnehmen, kommt es mit diesem Dialog nach vorn: einmal beim Start (nur wenn es noch nie gefragt hat, auch nicht in der Einrichtung) und einmal pro Meeting, das den Bildschirm will (Knopf der Pille, Call- oder Kalender-Zeile). „Später“ fragt nichts mehr. Nach „Erlauben“ wartet er auf macOS und geht von selbst zu. Links beim Start, rechts im Meeting. Robins Wahl B, 8.12.2026.",
+      "scale": 0.6,
+      "shots": [
+        "screen-permission/dialog-de.png",
+        "screen-permission/dialog-de-during.png"
+      ]
     },
     "F5-Titel.dc.html": {
       "title": "Titel gleich nach dem Stopp",
@@ -392,7 +396,7 @@
     },
     "Pille-Bildschirm.dc.html": {
       "title": "Bildschirm in der Aufnahme-Pille dazunehmen",
-      "intro": "Links vom Stopp: ein Klick nimmt den Bildschirm ab jetzt mit auf (blau mit rotem Punkt), ein zweiter nimmt ihn wieder raus; jedes Stück wird ein eigenes Video. Ohne Erlaubnis für Bildschirmaufnahme sagt die Pille 4 s lang „Bildschirm erst nach dem Meeting“ und fragt nichts. Robins Wahl A, 7.12.2026. Echte Größe ×3.",
+      "intro": "Links vom Stopp: ein Klick nimmt den Bildschirm ab jetzt mit auf (blau mit rotem Punkt), ein zweiter nimmt ihn wieder raus; jedes Stück wird ein eigenes Video. Ohne Erlaubnis für Bildschirmaufnahme sagt die Pille 4 s lang „Erst oben rechts erlauben“, und oben rechts fragt Sokki nach der Erlaubnis (8.12.). Robins Wahl A, 7.12.2026. Echte Größe ×3.",
       "scale": 3,
       "crop": [0, 0, 200, 110],
       "shots": [

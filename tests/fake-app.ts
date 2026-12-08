@@ -1826,7 +1826,12 @@ export async function open(page: Page, s: Scenario) {
           perm.mic = true;
         },
         screen_permission: () => perm.scr,
-        request_screen_permission: () => perm.scr,
+        // macOS's prompt, then the switch: allowed a moment later.
+        request_screen_permission: () => {
+          const was = perm.scr;
+          setTimeout(() => (perm.scr = true), 300);
+          return was;
+        },
         request_system_audio_permission: () => null,
         video_list: () => [],
         // The recording pill's screen button (macOS): out at first; a

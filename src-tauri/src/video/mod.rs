@@ -239,12 +239,6 @@ pub fn request_screen() -> bool {
     false
 }
 
-/// A meeting was asked to record the screen without Screen Recording
-/// allowed; it recorded without it. Once it ends, the bar offers "Allow now"
-/// (`commands::video::screen_offer`).
-pub static SCREEN_SKIPPED: std::sync::atomic::AtomicBool =
-    std::sync::atomic::AtomicBool::new(false);
-
 /// Test mode: Screen Recording counts as not allowed
 /// (`SOKKI_TEST_SCREEN_FAIL=denied`, until the test allows it).
 fn test_denied() -> bool {
@@ -309,16 +303,7 @@ pub fn start_or_ask(app: &AppHandle, source_app: Option<String>) -> Result<Strin
     }
     if crate::test_mic::active() {
         log::info!("Screen video: Screen Recording not allowed; would ask macOS now (test mode)");
-        if let Some(at) = std::env::var("SOKKI_TEST_SCREEN_GRANT_AT_S")
-            .ok()
-            .and_then(|s| s.parse::<f64>().ok())
-        {
-            std::thread::spawn(move || {
-                std::thread::sleep(std::time::Duration::from_secs_f64(at));
-                log::info!("Test mode: Screen Recording allowed {at:.0}s after asking");
-                TEST_GRANTED.store(true, std::sync::atomic::Ordering::Relaxed);
-            });
-        }
+        grant_in_test_after_asking();
     } else {
         log::info!("Screen video: Screen Recording not allowed; asking macOS, the meeting with screen starts once it is");
         request_screen();
@@ -394,6 +379,220 @@ pub fn resume_pending(app: &AppHandle) {
     }
 }
 
+/// How long after launch Sokki checks Screen Recording: the window, the
+/// tray and an update's comeback go first.
+const LAUNCH_CHECK_AFTER: std::time::Duration = std::time::Duration::from_secs(8);
+/// Marks that Screen Recording was offered once without the person asking
+/// for it (at a launch, or in setup). After that only their own click on a
+/// screen button asks again. Robin (2026-12-08): "falls der User die
+/// Erlaubnis nicht gibt, dann müssen wir auch Ruhe geben und nicht den User
+/// harassen!"
+const OFFERED_FILE: &str = ".screen_offered";
+
+/// Why the Screen Recording dialog comes up.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum AskReason {
+    /// Sokki started and may not record the screen (once ever).
+    Launch,
+    /// A meeting wanted its screen (the pill's button, a call or calendar
+    /// row with the screen) and may not record it (once per meeting).
+    Meeting(String),
+}
+
+/// The dialog on screen, if any: why it asked.
+static ASKING: Mutex<Option<AskReason>> = Mutex::new(None);
+/// The meetings that asked already; each asks once.
+static ASKED_FOR: Mutex<Vec<String>> = Mutex::new(Vec::new());
+
+fn offered_path() -> PathBuf {
+    videos_dir().join(OFFERED_FILE)
+}
+
+/// Marks Screen Recording as offered (setup's row, or the launch dialog):
+/// no launch asks again.
+pub fn mark_offered() {
+    let _ = std::fs::create_dir_all(videos_dir());
+    let _ = std::fs::write(offered_path(), b"");
+}
+
+/// Whether a launch should ask: only once setup is done, only once ever
+/// (setup's row counts), and not when a waiting "Meeting with screen"
+/// already asked (`resume_pending` handles that).
+fn launch_should_ask(
+    onboarding_completed: bool,
+    allowed: bool,
+    offered_before: bool,
+    pending_start: bool,
+) -> bool {
+    onboarding_completed && !allowed && !offered_before && !pending_start
+}
+
+/// At launch: when Sokki may not record the screen and never offered it,
+/// it comes to the front with a dialog that offers to allow it, once
+/// (Robin 2026-12-08: "Ich will, dass Sokki beim Start von Sokki …
+/// erkennt, dass ihm noch permissions fehlen für Screen recordings, und er
+/// sich das einholt"; his pick B: "So setup Geschichten finde ich besser
+/// wenn Sokki in den Vordergrund kommt mit der Meldung"). On 8.12.2026 his
+/// installed Sokki had never been allowed, and the only sign was a line
+/// under the pill in the middle of a meeting. Test mode asks only with
+/// `SOKKI_TEST_SCREEN_FAIL=denied`.
+pub fn check_at_launch(app: &AppHandle) {
+    if crate::test_mic::active() && !test_denied() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let wait = std::env::var("SOKKI_TEST_SCREEN_CHECK_AFTER_S")
+            .ok()
+            .filter(|_| crate::test_mic::active())
+            .and_then(|s| s.parse::<f64>().ok())
+            .map(std::time::Duration::from_secs_f64)
+            .unwrap_or(LAUNCH_CHECK_AFTER);
+        std::thread::sleep(wait);
+        let settings = crate::settings::get_settings(&app);
+        let allowed = screen_allowed();
+        let offered = offered_path().exists();
+        let pending = pending_path().exists();
+        log::info!(
+            "Screen video: Screen Recording at launch: {}{}",
+            if allowed { "allowed" } else { "not allowed" },
+            if offered && !allowed {
+                ", offered before: not asking again"
+            } else {
+                ""
+            }
+        );
+        if launch_should_ask(settings.onboarding_completed, allowed, offered, pending) {
+            ask_for_permission(&app, AskReason::Launch);
+        }
+    });
+}
+
+/// Brings Sokki's window to the front with the dialog "Bildschirmaufnahme
+/// erlauben" (`ScreenPermissionDialog.tsx`), unless one is up already or
+/// this meeting asked before. The answer comes back through
+/// [`answer_permission`].
+pub fn ask_for_permission(app: &AppHandle, reason: AskReason) {
+    if let AskReason::Meeting(id) = &reason {
+        let mut asked = ASKED_FOR.lock().unwrap_or_else(|e| e.into_inner());
+        if asked.contains(id) {
+            log::info!("Screen video: meeting {id} asked for Screen Recording before; not again");
+            return;
+        }
+        asked.push(id.clone());
+    }
+    {
+        let mut asking = ASKING.lock().unwrap_or_else(|e| e.into_inner());
+        if asking.is_some() {
+            log::info!("Screen video: the Screen Recording dialog is up already");
+            return;
+        }
+        *asking = Some(reason.clone());
+    }
+    if reason == AskReason::Launch {
+        mark_offered();
+    }
+    log::info!("Screen video: asking to allow Screen Recording ({reason:?})");
+    {
+        use tauri::Emitter;
+        // The window's dialog listens; a window that loads later asks
+        // `asking_now`. Payload: a meeting records.
+        let _ = app.emit(
+            "screen-permission-ask",
+            matches!(reason, AskReason::Meeting(_)),
+        );
+    }
+    let handle = app.clone();
+    let _ = app.run_on_main_thread(move || crate::show_main_window(&handle));
+    // Test mode: `SOKKI_TEST_SCREEN_ANSWER` answers the dialog ("allow" or
+    // "later") a second after it shows.
+    if let Some(value) = std::env::var("SOKKI_TEST_SCREEN_ANSWER")
+        .ok()
+        .filter(|v| !v.is_empty() && crate::test_mic::active())
+    {
+        let app = app.clone();
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            log::info!("Test mode: the Screen Recording dialog is answered {value}");
+            answer_permission(&app, &value);
+        });
+    }
+}
+
+/// The dialog that is up, for a window that loaded after it was asked:
+/// Some(during a meeting).
+pub fn asking_now() -> Option<bool> {
+    ASKING
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .as_ref()
+        .map(|r| matches!(r, AskReason::Meeting(_)))
+}
+
+/// The dialog's answer: "allow" asks macOS (its prompt the first time,
+/// System Settings › Screen Recording after that, [`request_screen`]);
+/// anything else is "later" and asks nothing more. Once allowed, a meeting
+/// that wanted its screen gets it in this run if macOS lets the running
+/// Sokki record; otherwise macOS offers "Quit & Reopen".
+pub fn answer_permission(app: &AppHandle, answer: &str) {
+    let Some(reason) = ASKING.lock().unwrap_or_else(|e| e.into_inner()).take() else {
+        return;
+    };
+    log::info!("Screen video: Screen Recording dialog answered {answer:?} ({reason:?})");
+    if answer != "allow" {
+        return;
+    }
+    if crate::test_mic::active() {
+        log::info!("Screen video: would ask macOS for Screen Recording now (test mode)");
+        grant_in_test_after_asking();
+    } else {
+        request_screen();
+    }
+    let AskReason::Meeting(meeting_id) = reason else {
+        return;
+    };
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let waiting = std::time::Instant::now();
+        while waiting.elapsed().as_secs() < PENDING_MAX_S {
+            std::thread::sleep(std::time::Duration::from_millis(250));
+            let active = app
+                .state::<Arc<crate::meeting::MeetingManager>>()
+                .active_id();
+            if active.as_deref() != Some(meeting_id.as_str()) {
+                return;
+            }
+            if screen_allowed() {
+                if !recording_for(&app, &meeting_id) {
+                    log::info!(
+                        "Screen video: Screen Recording allowed {:.1} s after asking; the screen joins meeting {meeting_id}",
+                        waiting.elapsed().as_secs_f64()
+                    );
+                    crate::notices::clear(&app, crate::notices::NoticeSource::Screen);
+                    let _ = add_to_meeting(&app, &meeting_id);
+                    tell_pill(&app);
+                }
+                return;
+            }
+        }
+    });
+}
+
+/// Test mode: Screen Recording counts as allowed
+/// `SOKKI_TEST_SCREEN_GRANT_AT_S` seconds after Sokki asked macOS.
+fn grant_in_test_after_asking() {
+    if let Some(at) = std::env::var("SOKKI_TEST_SCREEN_GRANT_AT_S")
+        .ok()
+        .and_then(|s| s.parse::<f64>().ok())
+    {
+        std::thread::spawn(move || {
+            std::thread::sleep(std::time::Duration::from_secs_f64(at));
+            log::info!("Test mode: Screen Recording allowed {at:.0}s after asking");
+            TEST_GRANTED.store(true, std::sync::atomic::Ordering::Relaxed);
+        });
+    }
+}
+
 /// How long the capture may take to start before Sokki gives up on the
 /// screen (the meeting itself already records). ScreenCaptureKit waits
 /// without end while macOS shows one of its own prompts.
@@ -403,10 +602,9 @@ const START_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(15);
 /// starts first and at once ("Recording outranks everything"); the screen
 /// joins it in the background ([`add_to_meeting`]). If the screen can't be
 /// recorded, the meeting goes on without it, and the person is told
-/// (`NoticeCode::ScreenNotRecorded`). Without Screen Recording allowed
-/// nothing is asked: allowing it makes macOS quit and reopen Sokki, which
-/// would end the meeting (Robin, 3.12.2026, canvas "Bildschirm 4"); the bar
-/// offers to allow it afterwards.
+/// (`NoticeCode::ScreenNotRecorded`). Without Screen Recording allowed the
+/// meeting records at once without it, and Sokki's window offers to allow
+/// it ([`ask_for_permission`]).
 pub fn start(app: &AppHandle, source_app: Option<String>) -> Result<String, String> {
     let meeting_id = crate::meeting::start_meeting(app, source_app)?;
     crate::usage::count(app, crate::usage::Count::MeetingWithScreen);
@@ -447,13 +645,15 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
     }
     let test = test_capture() && !test_denied();
     if !test && !screen_allowed() {
-        SCREEN_SKIPPED.store(true, std::sync::atomic::Ordering::Relaxed);
         screen_failed(
             app,
             meeting_id,
             "not_allowed",
             "Screen Recording isn't allowed for Sokki in System Settings",
         );
+        // Robin 2026-12-08: a line under the pill was "nur ne komische
+        // Meldung"; Sokki comes to the front and asks (once per meeting).
+        ask_for_permission(app, AskReason::Meeting(meeting_id.to_string()));
         return Err("screen_not_allowed".into());
     }
     {
@@ -483,8 +683,8 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
 /// The recording pill's screen button (`commands::video::toggle_meeting_screen`):
 /// adds the screen to the meeting that records, or takes it out again.
 /// Returns whether the screen is in now. Errors: "no_meeting", or
-/// "screen_not_allowed" (then the meeting goes on without it, and nothing
-/// is asked: allowing it would make macOS restart Sokki and end the
+/// "screen_not_allowed" (then the meeting goes on without it, and Sokki's
+/// window comes forward with the dialog that offers to allow it, once per
 /// meeting).
 pub fn toggle(app: &AppHandle) -> Result<bool, String> {
     let meeting_id = app
@@ -1009,6 +1209,19 @@ pub fn resume(app: &AppHandle) {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn launch_asks_once_after_setup_and_when_not_allowed() {
+        use super::launch_should_ask;
+        assert!(launch_should_ask(true, false, false, false));
+        // Setup not done: setup has its own row.
+        assert!(!launch_should_ask(false, false, false, false));
+        // Allowed: nothing to ask.
+        assert!(!launch_should_ask(true, true, false, false));
+        // Offered before (a launch, or setup's row): quiet (Robin 8.12.).
+        assert!(!launch_should_ask(true, false, true, false));
+        // A "Meeting with screen" waits for it: that one asked already.
+        assert!(!launch_should_ask(true, false, false, true));
+    }
 
     #[test]
     fn a_waiting_start_counts_for_five_minutes() {

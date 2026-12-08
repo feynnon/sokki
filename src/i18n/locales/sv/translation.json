@@ -123,9 +123,8 @@
         "why": "Så att dina anteckningar får med alla i samtalet."
       },
       "screen": {
-        "name": "Skärm",
-        "why": "För att spela in skärmen under ett möte, när du vill.",
-        "reopen": "Efter Skärm öppnar macOS Sokki igen. Du kommer tillbaka hit."
+        "name": "Skärminspelning",
+        "why": "För möten med skärm. macOS startar om Sokki en gång; installationen fortsätter här."
       },
       "optional": "Valfritt",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Ett mötes sammanfattning väntar fortfarande på språkmodellen. Öppna mötet för att skriva den nu.",
     "summaryWaitingMemory": "Ett mötes sammanfattning väntar på ledigt minne. Öppna mötet för att försöka nu eller skriva den med Claude Code eller Codex.",
     "screenNotRecordedTitle": "Skärmen spelades inte in",
-    "screenNotRecordedNotAllowed": "Sokki får inte spela in skärmen än. Mötet spelas in utan den; efteråt erbjuder Sokki att tillåta det.",
+    "screenNotRecordedNotAllowed": "Sokki får inte spela in skärmen än. Mötet spelas in utan den.",
     "screenNotRecorded": "Mötet spelas in utan skärmen."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Stoppar",
     "screenAdd": "Lägg till skärmen",
     "screenOn": "Skärmen spelas in",
-    "screenAfterMeeting": "Skärmen först efter mötet"
+    "screenAllowFirst": "Tillåt i Sokki-fönstret"
   },
   "overlay": {
     "transcribing": "Transkriberar...",
@@ -1584,8 +1583,6 @@
       "undo": "Ångra",
       "failed": "Ordet kunde inte rättas"
     },
-    "screenOffer": "Det här mötet gick utan skärmen. Ta med den nästa gång? macOS öppnar Sokki igen en gång för det.",
-    "screenAllowNow": "Tillåt nu",
     "summaryWait": {
       "memory": "Sammanfattningen väntar på ledigt minne: {{needed}} behövs, {{free}} ledigt.",
       "memoryUnknown": "Sammanfattningen väntar på ledigt minne.",
@@ -2451,5 +2448,17 @@
     "changedBy": "senast ändrad av {{who}}, {{when}}",
     "byYou": "dig",
     "reset": "Återställ Sokkis prompt"
+  },
+  "screenPermission": {
+    "title": "Tillåt skärminspelning",
+    "why": "För ”Möte med skärm” behöver Sokki en gång tillåtelse från macOS.",
+    "whyDuring": "Det här mötet spelas redan in utan skärm. Med tillåtelse från macOS lägger Sokki till den.",
+    "step1": "Klicka på ”Tillåt”.",
+    "step2": "Slå på reglaget för Sokki i Systeminställningar.",
+    "step3": "macOS frågar sedan om Sokki ska startas om: välj ”Avsluta och öppna igen”. Sokki är snart tillbaka.",
+    "step3During": "macOS frågar sedan om Sokki ska startas om: välj ”Senare” så fortsätter mötet.",
+    "allow": "Tillåt",
+    "later": "Senare",
+    "waiting": "Väntar på macOS …"
   }
 }

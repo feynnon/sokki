@@ -52,12 +52,6 @@ interface MeetingState {
   recording: boolean;
   /** A start or stop is on its way. */
   busy: boolean;
-  /** The last meeting recorded without its screen (Screen Recording not
-   * allowed yet): the idle bar offers "Allow now". */
-  screenOffer: boolean;
-  /** "Allow now": macOS's prompt; it reopens Sokki once allowed. */
-  allowScreen: () => Promise<void>;
-  dismissScreenOffer: () => void;
   /** The meeting shown in the Meetings reader. */
   selectedId: string | null;
   mic: number;
@@ -103,7 +97,6 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   loaded: false,
   recording: false,
   busy: false,
-  screenOffer: false,
   selectedId: null,
   mic: 0,
   system: 0,
@@ -114,11 +107,9 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
   micName: null,
 
   reload: async () => {
-    const [list, recording, screenOffer] = await Promise.all([
+    const [list, recording] = await Promise.all([
       commands.listMeetings(),
       commands.isMeetingRecording(),
-      // Never asked mid-meeting: macOS would reopen Sokki and end it.
-      commands.screenOffer().catch(() => false),
     ]);
     const was = get().recording;
     const now = Date.now();
@@ -126,7 +117,6 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
       ...(list.status === "ok" ? { meetings: list.data } : {}),
       loaded: true,
       recording,
-      screenOffer: !recording && screenOffer,
       ...(recording && !was ? { micHeardAt: now, systemHeardAt: now } : {}),
       ...(!recording
         ? { mic: 0, system: 0, systemDeadMs: 0, hint: null, micName: null }
@@ -177,16 +167,6 @@ export const useMeetingStore = create<MeetingState>((set, get) => ({
     } finally {
       set({ busy: false });
     }
-  },
-
-  allowScreen: async () => {
-    set({ screenOffer: false });
-    await commands.screenOfferDismiss();
-    await commands.requestScreenPermission();
-  },
-  dismissScreenOffer: () => {
-    set({ screenOffer: false });
-    void commands.screenOfferDismiss();
   },
 
   select: (id) => set({ selectedId: id }),

@@ -297,9 +297,6 @@ const Idle: React.FC = () => {
   const busy = useMeetingStore((s) => s.busy);
   const start = useMeetingStore((s) => s.start);
   const startWithScreen = useMeetingStore((s) => s.startWithScreen);
-  const screenOffer = useMeetingStore((s) => s.screenOffer);
-  const allowScreen = useMeetingStore((s) => s.allowScreen);
-  const dismissScreenOffer = useMeetingStore((s) => s.dismissScreenOffer);
   const [barHovered, barHover] = useHovered();
   const noSpeech = useNoSpeech(barHovered);
   const keys = useMeetingKeys();
@@ -328,34 +325,6 @@ const Idle: React.FC = () => {
           {noSpeech ? t("sokki.bar.noSpeech") : t("sokki.bar.idle")}
         </span>
       </div>
-      {/* After a "Meeting with screen" that ran without it: asked only now,
-          since allowing makes macOS reopen Sokki (Robin, 3.12., canvas
-          "Bildschirm 4"). */}
-      {screenOffer && (
-        <div
-          className="min-w-0 flex items-center gap-2 text-[12px] leading-tight text-ink-2"
-          data-testid="screen-offer"
-        >
-          <span className="line-clamp-2" title={t("meetings.screenOffer")}>
-            {t("meetings.screenOffer")}
-          </span>
-          <button
-            type="button"
-            onClick={() => void allowScreen()}
-            className="shrink-0 h-7 px-3 rounded-lg border border-line text-[12.5px] font-medium text-text hover:bg-wash cursor-pointer"
-          >
-            {t("meetings.screenAllowNow")}
-          </button>
-          <button
-            type="button"
-            aria-label={t("common.close")}
-            onClick={dismissScreenOffer}
-            className="shrink-0 grid size-6 place-items-center rounded-md text-ink-3 hover:bg-wash cursor-pointer"
-          >
-            <X size={14} aria-hidden="true" />
-          </button>
-        </div>
-      )}
       {/* The shortcut sits in the button (docs/design/shortcuts.md). */}
       <span className="ms-auto" />
       <div ref={menuRef} className="relative flex shrink-0 whitespace-nowrap">

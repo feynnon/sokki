@@ -123,9 +123,8 @@
         "why": "Så dine noter får alle i opkaldet med."
       },
       "screen": {
-        "name": "Skærm",
-        "why": "Så du kan optage skærmen under et møde, når du vil.",
-        "reopen": "Efter Skærm åbner macOS Sokki igen. Du lander her igen."
+        "name": "Skærmoptagelse",
+        "why": "Til møder med skærm. macOS genstarter Sokki én gang; opsætningen fortsætter her."
       },
       "optional": "Valgfrit",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Et mødes resumé venter stadig på sprogmodellen. Åbn mødet for at skrive det nu.",
     "summaryWaitingMemory": "Et mødes resumé venter på ledig hukommelse. Åbn mødet for at prøve nu eller skrive det med Claude Code eller Codex.",
     "screenNotRecordedTitle": "Skærmen blev ikke optaget",
-    "screenNotRecordedNotAllowed": "Sokki må ikke optage skærmen endnu. Mødet optages uden; bagefter tilbyder Sokki at tillade det.",
+    "screenNotRecordedNotAllowed": "Sokki må ikke optage skærmen endnu. Mødet optages uden.",
     "screenNotRecorded": "Mødet optages uden skærmen."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Stopper",
     "screenAdd": "Tilføj skærm",
     "screenOn": "Skærmen optages",
-    "screenAfterMeeting": "Skærmen først efter mødet"
+    "screenAllowFirst": "Tillad i Sokki-vinduet"
   },
   "overlay": {
     "transcribing": "Transskriberer...",
@@ -1584,8 +1583,6 @@
       "undo": "Fortryd",
       "failed": "Ordet kunne ikke rettes"
     },
-    "screenOffer": "Dette møde kørte uden skærmen. Med næste gang? macOS genåbner Sokki én gang for det.",
-    "screenAllowNow": "Tillad nu",
     "summaryWait": {
       "memory": "Resuméet venter på ledig hukommelse: {{needed}} nødvendigt, {{free}} ledigt.",
       "memoryUnknown": "Resuméet venter på ledig hukommelse.",
@@ -2451,5 +2448,17 @@
     "changedBy": "senest ændret af {{who}}, {{when}}",
     "byYou": "dig",
     "reset": "Gendan Sokkis prompt"
+  },
+  "screenPermission": {
+    "title": "Tillad skærmoptagelse",
+    "why": "Til “Møde med skærm” skal Sokki én gang have tilladelse fra macOS.",
+    "whyDuring": "Mødet kører allerede uden skærm. Med tilladelse fra macOS tilføjer Sokki den.",
+    "step1": "Klik på “Tillad”.",
+    "step2": "Slå kontakten for Sokki til i Systemindstillinger.",
+    "step3": "macOS spørger derefter, om Sokki skal genstartes: vælg “Afslut og åbn igen”. Sokki er hurtigt tilbage.",
+    "step3During": "macOS spørger derefter, om Sokki skal genstartes: vælg “Senere”, så mødet fortsætter.",
+    "allow": "Tillad",
+    "later": "Senere",
+    "waiting": "Venter på macOS …"
   }
 }

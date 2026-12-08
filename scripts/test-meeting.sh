@@ -87,6 +87,16 @@
 #                                                     # Sokki asks, records nothing, and starts the
 #                                                     # meeting with screen by itself within 1 s of
 #                                                     # the (simulated) grant 3 s later
+#   SCREEN_ASK=allow SCREEN_FAIL=denied SCREEN_GRANT_AT=2 SCREEN_TOGGLE=4 SCREEN=screen.mov \
+#     [SCREEN_CHECK_AFTER=1] scripts/test-meeting.sh ...
+#                                                     # Screen Recording not allowed: Sokki comes
+#                                                     # forward with its dialog (at launch with
+#                                                     # SCREEN_CHECK_AFTER, else when the pill's
+#                                                     # button is pressed), answered SCREEN_ASK,
+#                                                     # the grant comes 2 s later, and the screen
+#                                                     # must join the meeting by itself.
+#                                                     # SCREEN_OFFERED=1: offered before (a launch
+#                                                     # or setup), so the launch must stay quiet
 #   SCREEN_REOPEN=1 WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
 #                                                     # Sokki reopened by macOS after the grant: the
 #                                                     # waiting meeting with screen starts at launch
@@ -290,6 +300,8 @@ TAILPID=$!
 trap '{ kill $TAILPID ${FAKEPID:-}; wait $TAILPID ${FAKEPID:-}; } 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 1
 echo "Recording a ${HOLD}s meeting (live transcript ${NO_LIVE:+off}${NO_LIVE:-on})…"
+# Offered before: no launch asks again (video::OFFERED_FILE).
+[[ -z "${SCREEN_OFFERED:-}" ]] || { mkdir -p "$WORK/videos"; : > "$WORK/videos/.screen_offered"; }
 open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   --env SOKKI_TEST_MEETING=1 --env SOKKI_TEST_HOLD_S="$HOLD" \
   ${NO_LIVE:+--env SOKKI_TEST_NO_LIVE=1} ${SYSTEM_DELAY:+--env SOKKI_TEST_SYSTEM_DELAY_S=$SYSTEM_DELAY} \
@@ -308,6 +320,8 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} \
   ${SCREEN_GRANT_AT:+--env SOKKI_TEST_SCREEN_GRANT_AT_S="$SCREEN_GRANT_AT"} \
   ${SCREEN_REOPEN:+--env SOKKI_TEST_SCREEN_REOPEN=1} \
+  ${SCREEN_ASK:+--env SOKKI_TEST_SCREEN_ANSWER="$SCREEN_ASK"} \
+  --env SOKKI_TEST_SCREEN_CHECK_AFTER_S="${SCREEN_CHECK_AFTER:-3600}" \
   ${SCREEN_TOGGLE:+--env SOKKI_TEST_SCREEN_TOGGLE_AT_S="$SCREEN_TOGGLE" --env SOKKI_TEST_SCREEN="$(abs "${SCREEN:-$WITH_SCREEN}")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
   -a "$TESTAPP"
 
@@ -366,7 +380,7 @@ if [[ -n "${SCREEN_REOPEN:-}" ]]; then
   [[ ! -e "$WORK/videos/.start_with_screen.json" ]] || { echo "SCREEN_REOPEN: the waiting start is still there"; RESULT=FAIL; }
   echo "SCREEN_REOPEN: $RESULT"
   [[ $RESULT == PASS ]] || FAKE_FAILED=1
-elif [[ -n "${SCREEN_GRANT_AT:-}" ]]; then
+elif [[ -n "${SCREEN_GRANT_AT:-}" && -z "${SCREEN_ASK:-}" ]]; then
   # Nothing records while Sokki waits; once allowed, the meeting with screen
   # starts by itself and its video comes out.
   RESULT=PASS
@@ -379,6 +393,29 @@ elif [[ -n "${SCREEN_GRANT_AT:-}" ]]; then
   grep -q "Screen video .*: recording with meeting" "$WORK/log.txt" || { echo "SCREEN_GRANT: the screen didn't record"; RESULT=FAIL; }
   grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_GRANT: no video"; RESULT=FAIL; }
   echo "SCREEN_GRANT_AT=$SCREEN_GRANT_AT: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${SCREEN_ASK:-}" ]]; then
+  # Sokki asks by itself; once allowed, the screen joins the meeting.
+  RESULT=PASS
+  grep -E "Screen video: (asking to allow|Screen Recording (question|at launch|allowed))|would ask macOS|Screen Recording allowed|screen joins" "$WORK/log.txt" | sed 's/.*\]\[INFO\] //'
+  if [[ -n "${SCREEN_CHECK_AFTER:-}" && -n "${SCREEN_OFFERED:-}" ]]; then
+    grep -q "offered before: not asking again" "$WORK/log.txt" || { echo "SCREEN_ASK: no quiet launch"; RESULT=FAIL; }
+    ! grep -q "asking to allow Screen Recording (Launch)" "$WORK/log.txt" || { echo "SCREEN_ASK: asked at launch again"; RESULT=FAIL; }
+  elif [[ -n "${SCREEN_CHECK_AFTER:-}" ]]; then
+    grep -q "Screen Recording at launch: not allowed" "$WORK/log.txt" || { echo "SCREEN_ASK: no check at launch"; RESULT=FAIL; }
+    grep -q "asking to allow Screen Recording (Launch)" "$WORK/log.txt" || { echo "SCREEN_ASK: didn't ask at launch"; RESULT=FAIL; }
+  else
+    grep -q "asking to allow Screen Recording (Meeting" "$WORK/log.txt" || { echo "SCREEN_ASK: the pill's button didn't ask"; RESULT=FAIL; }
+  fi
+  grep -q "dialog answered \"$SCREEN_ASK\"" "$WORK/log.txt" || { echo "SCREEN_ASK: not answered $SCREEN_ASK"; RESULT=FAIL; }
+  if [[ $SCREEN_ASK == allow ]]; then
+    grep -q "would ask macOS for Screen Recording now" "$WORK/log.txt" || { echo "SCREEN_ASK: didn't ask macOS"; RESULT=FAIL; }
+    grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_ASK: no video"; RESULT=FAIL; }
+  else
+    ! grep -q "would ask macOS for Screen Recording now" "$WORK/log.txt" || { echo "SCREEN_ASK: asked macOS after 'later'"; RESULT=FAIL; }
+  fi
+  grep -q "Test mode: meeting processed" "$WORK/log.txt" || { echo "SCREEN_ASK: the meeting wasn't processed"; RESULT=FAIL; }
+  echo "SCREEN_ASK=$SCREEN_ASK${SCREEN_CHECK_AFTER:+ (at launch)}${SCREEN_OFFERED:+ (offered before)}: $RESULT"
   [[ $RESULT == PASS ]] || FAKE_FAILED=1
 elif [[ -n "${SCREEN_TOGGLE:-}" ]]; then
   # In, out, in: one video per stretch with the screen in.

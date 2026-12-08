@@ -123,9 +123,8 @@
         "why": "Così le tue note includono tutti i partecipanti alla chiamata."
       },
       "screen": {
-        "name": "Schermo",
-        "why": "Per registrare lo schermo con una riunione, quando vuoi tu.",
-        "reopen": "Dopo Schermo, macOS riapre Sokki. Torni qui."
+        "name": "Registrazione schermo",
+        "why": "Per le riunioni con schermo. macOS riavvia Sokki una volta; la configurazione continua qui."
       },
       "optional": "Facoltativo",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Il riassunto di una riunione aspetta ancora il modello linguistico. Apri la riunione per scriverlo ora.",
     "summaryWaitingMemory": "Il riassunto di una riunione aspetta memoria libera. Apri la riunione per riprovare ora o scriverlo con Claude Code o Codex.",
     "screenNotRecordedTitle": "Schermo non registrato",
-    "screenNotRecordedNotAllowed": "Sokki non può ancora registrare lo schermo. La riunione viene registrata senza; alla fine Sokki propone di consentirlo.",
+    "screenNotRecordedNotAllowed": "Sokki non può ancora registrare lo schermo. La riunione viene registrata senza.",
     "screenNotRecorded": "La riunione viene registrata senza lo schermo."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Interruzione",
     "screenAdd": "Aggiungi schermo",
     "screenOn": "Registrazione dello schermo",
-    "screenAfterMeeting": "Lo schermo solo dopo la riunione"
+    "screenAllowFirst": "Consenti nella finestra di Sokki"
   },
   "overlay": {
     "transcribing": "Trascrizione...",
@@ -1584,8 +1583,6 @@
       "undo": "Annulla",
       "failed": "Impossibile correggere la parola"
     },
-    "screenOffer": "Questa riunione è andata senza schermo. Includerlo la prossima volta? macOS riapre Sokki una volta per questo.",
-    "screenAllowNow": "Consenti ora",
     "summaryWait": {
       "memory": "Il riassunto aspetta memoria libera: servono {{needed}}, liberi {{free}}.",
       "memoryUnknown": "Il riassunto aspetta memoria libera.",
@@ -2451,5 +2448,17 @@
     "changedBy": "ultima modifica di {{who}}, {{when}}",
     "byYou": "te",
     "reset": "Ripristina il prompt di Sokki"
+  },
+  "screenPermission": {
+    "title": "Consenti la registrazione dello schermo",
+    "why": "Per «Riunione con schermo», Sokki ha bisogno una volta del permesso di macOS.",
+    "whyDuring": "Questa riunione è già in corso senza schermo. Con il permesso di macOS, Sokki lo aggiunge.",
+    "step1": "Fai clic su «Consenti».",
+    "step2": "In Impostazioni di Sistema, attiva l’interruttore di Sokki.",
+    "step3": "macOS chiede poi di riavviare Sokki: scegli «Esci e riapri». Sokki torna subito.",
+    "step3During": "macOS chiede poi di riavviare Sokki: scegli «Più tardi» così la riunione continua.",
+    "allow": "Consenti",
+    "later": "Più tardi",
+    "waiting": "In attesa di macOS …"
   }
 }

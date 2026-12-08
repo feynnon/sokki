@@ -123,9 +123,8 @@
         "why": "Zodat je notities iedereen in het gesprek bevatten."
       },
       "screen": {
-        "name": "Scherm",
-        "why": "Om je scherm op te nemen bij een meeting, als je dat wilt.",
-        "reopen": "Na Scherm opent macOS Sokki opnieuw. Je komt dan hier terug."
+        "name": "Schermopname",
+        "why": "Voor vergaderingen met scherm. macOS herstart Sokki één keer; de installatie gaat hier verder."
       },
       "optional": "Optioneel",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "De samenvatting van een meeting wacht nog op het taalmodel. Open de meeting om hem nu te schrijven.",
     "summaryWaitingMemory": "De samenvatting van een meeting wacht op vrij geheugen. Open de meeting om het nu te proberen of hem met Claude Code of Codex te schrijven.",
     "screenNotRecordedTitle": "Scherm niet opgenomen",
-    "screenNotRecordedNotAllowed": "Sokki mag het scherm nog niet opnemen. De meeting wordt zonder opgenomen; daarna biedt Sokki aan het toe te staan.",
+    "screenNotRecordedNotAllowed": "Sokki mag het scherm nog niet opnemen. De vergadering wordt zonder opgenomen.",
     "screenNotRecorded": "De meeting wordt zonder scherm opgenomen."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Bezig met stoppen",
     "screenAdd": "Scherm toevoegen",
     "screenOn": "Scherm wordt opgenomen",
-    "screenAfterMeeting": "Scherm pas na de vergadering"
+    "screenAllowFirst": "Sta het toe in het Sokki-venster"
   },
   "overlay": {
     "transcribing": "Transcriberen...",
@@ -1584,8 +1583,6 @@
       "undo": "Ongedaan maken",
       "failed": "Het woord kon niet worden gecorrigeerd"
     },
-    "screenOffer": "Deze meeting liep zonder scherm. Volgende keer meenemen? macOS start Sokki daarvoor één keer opnieuw.",
-    "screenAllowNow": "Nu toestaan",
     "summaryWait": {
       "memory": "De samenvatting wacht op vrij geheugen: {{needed}} nodig, {{free}} vrij.",
       "memoryUnknown": "De samenvatting wacht op vrij geheugen.",
@@ -2451,5 +2448,17 @@
     "changedBy": "laatst gewijzigd door {{who}}, {{when}}",
     "byYou": "jou",
     "reset": "Prompt van Sokki herstellen"
+  },
+  "screenPermission": {
+    "title": "Schermopname toestaan",
+    "why": "Voor ‘Vergadering met scherm’ heeft Sokki één keer toestemming van macOS nodig.",
+    "whyDuring": "Deze vergadering loopt al zonder scherm. Met toestemming van macOS voegt Sokki het toe.",
+    "step1": "Klik op ‘Toestaan’.",
+    "step2": "Zet in Systeeminstellingen de schakelaar bij Sokki aan.",
+    "step3": "macOS vraagt dan om Sokki te herstarten: kies ‘Stop en open opnieuw’. Sokki is zo terug.",
+    "step3During": "macOS vraagt dan om Sokki te herstarten: kies ‘Later’ zodat de vergadering doorgaat.",
+    "allow": "Toestaan",
+    "later": "Later",
+    "waiting": "Wachten op macOS …"
   }
 }

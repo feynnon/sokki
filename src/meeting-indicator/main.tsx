@@ -20,7 +20,7 @@ import "./indicator.css";
 const PILL_HEIGHT = 40;
 /** Hover this long before the tooltip shows. */
 const TIP_DELAY_MS = 500;
-/** "Screen only after the meeting" stays this long (as the pill's note). */
+/** "Allow it top right first" stays this long (as the pill's note). */
 const SCREEN_NOTE_MS = 4000;
 
 /** "1:05" or "1:02:03". */
@@ -394,7 +394,7 @@ const Indicator: React.FC = () => {
           role="status"
           style={{ maxWidth: width || undefined }}
         >
-          {t("meetingPill.screenAfterMeeting")}
+          {t("meetingPill.screenAllowFirst")}
         </div>
       ) : (
         <>

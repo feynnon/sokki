@@ -123,9 +123,8 @@
         "why": "Notlarınızda görüşmedeki herkes yer alsın diye."
       },
       "screen": {
-        "name": "Ekran",
-        "why": "İstediğinizde ekranınızı toplantıyla birlikte kaydetmek için.",
-        "reopen": "Ekran izninden sonra macOS Sokki'yi yeniden açar. Buraya geri dönersiniz."
+        "name": "Ekran kaydı",
+        "why": "Ekranlı toplantılar için. macOS Sokki’yi bir kez yeniden başlatır; kurulum burada devam eder."
       },
       "optional": "İsteğe bağlı",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Bir toplantının özeti hâlâ dil modelini bekliyor. Şimdi yazmak için toplantıyı açın.",
     "summaryWaitingMemory": "Bir toplantının özeti boş bellek bekliyor. Şimdi denemek ya da Claude Code veya Codex ile yazmak için toplantıyı açın.",
     "screenNotRecordedTitle": "Ekran kaydedilmedi",
-    "screenNotRecordedNotAllowed": "Sokki'nin henüz ekranı kaydetme izni yok. Toplantı ekransız kaydediliyor; bitince Sokki izin vermeyi önerir.",
+    "screenNotRecordedNotAllowed": "Sokki henüz ekranı kaydedemiyor. Toplantı ekransız kaydediliyor.",
     "screenNotRecorded": "Toplantı ekransız kaydediliyor."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Durduruluyor",
     "screenAdd": "Ekranı ekle",
     "screenOn": "Ekran kaydediliyor",
-    "screenAfterMeeting": "Ekran ancak toplantıdan sonra"
+    "screenAllowFirst": "Sokki penceresinde izin verin"
   },
   "overlay": {
     "transcribing": "Transkribe ediliyor...",
@@ -1584,8 +1583,6 @@
       "undo": "Geri al",
       "failed": "Kelime düzeltilemedi"
     },
-    "screenOffer": "Bu toplantı ekransız geçti. Gelecek sefere eklensin mi? macOS bunun için Sokki'yi bir kez yeniden açar.",
-    "screenAllowNow": "Şimdi izin ver",
     "summaryWait": {
       "memory": "Özet boş bellek bekliyor: {{needed}} gerekli, {{free}} boş.",
       "memoryUnknown": "Özet boş bellek bekliyor.",
@@ -2451,5 +2448,17 @@
     "changedBy": "son değiştiren {{who}}, {{when}}",
     "byYou": "sen",
     "reset": "Sokki'nin istemini geri yükle"
+  },
+  "screenPermission": {
+    "title": "Ekran kaydına izin ver",
+    "why": "“Ekranlı toplantı” için Sokki’nin bir kez macOS izni alması gerekiyor.",
+    "whyDuring": "Bu toplantı zaten ekransız sürüyor. macOS izniyle Sokki ekranı ekler.",
+    "step1": "“İzin ver”e tıklayın.",
+    "step2": "Sistem Ayarları’nda Sokki’nin anahtarını açın.",
+    "step3": "macOS ardından Sokki’yi yeniden başlatmayı sorar: “Çık ve Yeniden Aç”ı seçin. Sokki hemen geri gelir.",
+    "step3During": "macOS ardından Sokki’yi yeniden başlatmayı sorar: toplantı sürsün diye “Daha Sonra”yı seçin.",
+    "allow": "İzin ver",
+    "later": "Daha sonra",
+    "waiting": "macOS bekleniyor …"
   }
 }

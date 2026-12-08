@@ -391,7 +391,7 @@ test.describe("setup: Gmail with Meetings", () => {
       () => JSON.parse(localStorage.getItem("sokki.onboarding") ?? "{}").step,
     );
 
-  test("Permissions offers Gmail as an optional fifth row", async ({
+  test("Permissions offers Screen recording and Gmail as optional rows", async ({
     page,
   }) => {
     await open(page, {
@@ -400,8 +400,18 @@ test.describe("setup: Gmail with Meetings", () => {
       locale: "en-DE",
     });
     await expect(page.locator("b", { hasText: /^Gmail/ })).toBeVisible();
-    await expect(page.getByText("Optional", { exact: true })).toBeVisible();
+    await expect(
+      page.locator("b", { hasText: /^Screen recording/ }),
+    ).toBeVisible();
+    await expect(page.getByText("Optional", { exact: true })).toHaveCount(2);
     await expect(page.getByRole("button", { name: "Connect" })).toBeEnabled();
+    // Five rows still fit the window, Continue included.
+    const cont = await page
+      .getByRole("button", { name: "Continue" })
+      .boundingBox();
+    expect(cont!.y + cont!.height).toBeLessThanOrEqual(
+      page.viewportSize()!.height,
+    );
     await shot(page, "setup-permissions-gmail");
   });
 

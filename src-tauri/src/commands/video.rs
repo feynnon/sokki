@@ -80,25 +80,35 @@ pub fn screen_permission() -> bool {
     false
 }
 
-/// A meeting just recorded without its screen because Screen Recording
-/// isn't allowed: the idle bar offers "Allow now". False once allowed or
-/// dismissed.
+/// The Screen Recording dialog that is up (Robin's pick B, 8.12.2026):
+/// Some(a meeting records), None when there is none. For a window that
+/// loaded after the "screen-permission-ask" event.
 #[tauri::command]
 #[specta::specta]
-pub fn screen_offer() -> bool {
+pub fn screen_permission_asking() -> Option<bool> {
     #[cfg(target_os = "macos")]
-    return crate::video::SCREEN_SKIPPED.load(std::sync::atomic::Ordering::Relaxed)
-        && !crate::video::screen_allowed();
+    return crate::video::asking_now();
     #[cfg(not(target_os = "macos"))]
-    false
+    None
 }
 
-/// The bar's offer is closed (X, or "Allow now" was pressed).
+/// The dialog's answer: "allow" asks macOS, "later" asks nothing more.
 #[tauri::command]
 #[specta::specta]
-pub fn screen_offer_dismiss() {
+pub fn screen_permission_answer(app: AppHandle, answer: String) {
     #[cfg(target_os = "macos")]
-    crate::video::SCREEN_SKIPPED.store(false, std::sync::atomic::Ordering::Relaxed);
+    crate::video::answer_permission(&app, &answer);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (app, answer);
+}
+
+/// Setup showed its Screen Recording row: no launch asks for it again,
+/// whatever the answer (Robin 8.12.2026: "Ruhe geben").
+#[tauri::command]
+#[specta::specta]
+pub fn screen_permission_offered() {
+    #[cfg(target_os = "macos")]
+    crate::video::mark_offered();
 }
 
 /// Asks macOS for Screen Recording (its own prompt, or System Settings when
@@ -118,7 +128,8 @@ pub async fn request_screen_permission() -> Result<bool, String> {
 /// The recording pill's screen button: adds the screen to the meeting that
 /// records, or takes it out again (Robin's pick A, 7.12.2026). Returns
 /// whether the screen is in now. "screen_not_allowed": the meeting goes on
-/// without it and nothing is asked (allowing it restarts Sokki).
+/// without it, and Sokki's window comes forward with the dialog that offers
+/// to allow it, once per meeting (`video::ask_for_permission`).
 #[tauri::command]
 #[specta::specta]
 pub fn toggle_meeting_screen(app: AppHandle) -> Result<bool, String> {

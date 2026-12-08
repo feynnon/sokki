@@ -123,9 +123,8 @@
         "why": "Aby poznámky zachytily všechny v hovoru."
       },
       "screen": {
-        "name": "Obrazovka",
-        "why": "K nahrávání obrazovky se schůzkou, když budete chtít.",
-        "reopen": "Po Obrazovce macOS Sokki znovu otevře. Vrátíte se sem."
+        "name": "Nahrávání obrazovky",
+        "why": "Pro schůzky s obrazovkou. macOS Sokki jednou restartuje; nastavení bude pokračovat tady."
       },
       "optional": "Volitelné",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Shrnutí schůzky stále čeká na jazykový model. Otevřete schůzku a napište ho hned.",
     "summaryWaitingMemory": "Shrnutí schůzky čeká na volnou paměť. Otevřete schůzku a zkuste to hned, nebo ho napište přes Claude Code či Codex.",
     "screenNotRecordedTitle": "Obrazovka nebyla nahrána",
-    "screenNotRecordedNotAllowed": "Sokki zatím nesmí nahrávat obrazovku. Schůzka se nahrává bez ní; po jejím konci Sokki nabídne povolení.",
+    "screenNotRecordedNotAllowed": "Sokki zatím nesmí nahrávat obrazovku. Schůzka se nahrává bez ní.",
     "screenNotRecorded": "Schůzka se nahrává bez obrazovky."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Zastavuje se",
     "screenAdd": "Přidat obrazovku",
     "screenOn": "Nahrává se obrazovka",
-    "screenAfterMeeting": "Obrazovka až po schůzce"
+    "screenAllowFirst": "Povolte v okně Sokki"
   },
   "overlay": {
     "transcribing": "Přepisuji...",
@@ -1584,8 +1583,6 @@
       "undo": "Zpět",
       "failed": "Slovo se nepodařilo opravit"
     },
-    "screenOffer": "Tato schůzka proběhla bez obrazovky. Příště ji zahrnout? macOS kvůli tomu jednou znovu spustí Sokki.",
-    "screenAllowNow": "Povolit nyní",
     "summaryWait": {
       "memory": "Shrnutí čeká na volnou paměť: potřeba {{needed}}, volno {{free}}.",
       "memoryUnknown": "Shrnutí čeká na volnou paměť.",
@@ -2451,5 +2448,17 @@
     "changedBy": "naposledy změnil {{who}}, {{when}}",
     "byYou": "ty",
     "reset": "Obnovit prompt Sokki"
+  },
+  "screenPermission": {
+    "title": "Povolit nahrávání obrazovky",
+    "why": "Pro „Schůzku s obrazovkou“ potřebuje Sokki jednou povolení od macOS.",
+    "whyDuring": "Tato schůzka už běží bez obrazovky. S povolením od macOS ji Sokki přidá.",
+    "step1": "Klikněte na „Povolit“.",
+    "step2": "V Nastavení systému zapněte přepínač u Sokki.",
+    "step3": "macOS se pak zeptá na restart Sokki: zvolte „Ukončit a znovu otevřít“. Sokki bude hned zpět.",
+    "step3During": "macOS se pak zeptá na restart Sokki: zvolte „Později“, aby schůzka pokračovala.",
+    "allow": "Povolit",
+    "later": "Později",
+    "waiting": "Čekám na macOS …"
   }
 }

@@ -78,9 +78,7 @@ test("the app says when the screen joined or failed (meeting-screen)", async ({
   ).toBeVisible();
 });
 
-test("not allowed: the pill says the screen comes after the meeting", async ({
-  page,
-}) => {
+test("not allowed: the pill points to the Sokki window", async ({ page }) => {
   await pill(page);
   // The command fails the way Rust does without Screen Recording.
   await page.evaluate(() => {
@@ -96,7 +94,7 @@ test("not allowed: the pill says the screen comes after the meeting", async ({
   });
   await page.getByRole("button", { name: "Bildschirm dazunehmen" }).click();
   const note = page.getByRole("status");
-  await expect(note).toHaveText("Bildschirm erst nach dem Meeting");
+  await expect(note).toHaveText("Im Sokki-Fenster erlauben");
   await expect(
     page.getByRole("button", { name: "Bildschirm dazunehmen" }),
   ).toHaveAttribute("aria-pressed", "false");

@@ -123,9 +123,8 @@
         "why": "So your notes include everyone on the call."
       },
       "screen": {
-        "name": "Screen",
-        "why": "To record your screen with a meeting, when you choose to.",
-        "reopen": "After Screen, macOS reopens Sokki. You land back here."
+        "name": "Screen recording",
+        "why": "For meetings with the screen. macOS restarts Sokki once; setup continues here."
       },
       "optional": "Optional",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "A meeting's summary is still waiting for the language model. Open the meeting to write it now.",
     "summaryWaitingMemory": "A meeting's summary is waiting for free memory. Open the meeting to try now, or write it with Claude Code or Codex.",
     "screenNotRecordedTitle": "Screen Not Recorded",
-    "screenNotRecordedNotAllowed": "Sokki isn't allowed to record the screen yet. The meeting records without it; once it ends, Sokki offers to allow it.",
+    "screenNotRecordedNotAllowed": "Sokki isn't allowed to record the screen yet. The meeting records without it.",
     "screenNotRecorded": "The meeting records without the screen."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Stopping",
     "screenAdd": "Add Screen",
     "screenOn": "Recording the Screen",
-    "screenAfterMeeting": "Screen only after the meeting"
+    "screenAllowFirst": "Allow it in the Sokki window"
   },
   "overlay": {
     "transcribing": "Transcribing...",
@@ -1584,8 +1583,6 @@
       "undo": "Undo",
       "failed": "The word could not be corrected"
     },
-    "screenOffer": "This meeting ran without the screen. Include it next time? macOS reopens Sokki once for it.",
-    "screenAllowNow": "Allow now",
     "summaryWait": {
       "memory": "The summary waits for free memory: {{needed}} needed, {{free}} free.",
       "memoryUnknown": "The summary waits for free memory.",
@@ -2451,5 +2448,17 @@
     "changedBy": "last changed by {{who}}, {{when}}",
     "byYou": "you",
     "reset": "Restore Sokki’s prompt"
+  },
+  "screenPermission": {
+    "title": "Allow screen recording",
+    "why": "For “Meeting with screen”, Sokki needs macOS’s permission once.",
+    "whyDuring": "This meeting is running without the screen. With macOS’s permission, Sokki adds it.",
+    "step1": "Click “Allow”.",
+    "step2": "In System Settings, turn on the switch for Sokki.",
+    "step3": "macOS then asks to restart Sokki: choose “Quit & Reopen”. Sokki is back in a moment.",
+    "step3During": "macOS then asks to restart Sokki: choose “Later” so the meeting keeps going.",
+    "allow": "Allow",
+    "later": "Later",
+    "waiting": "Waiting for macOS …"
   }
 }

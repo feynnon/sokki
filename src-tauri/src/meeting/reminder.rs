@@ -48,9 +48,46 @@ const TICK: Duration = Duration::from_secs(5);
 struct State {
     /// Rows on screen, as last drawn.
     shown: Vec<Reminder>,
-    /// Closed, joined or recorded: key → the event's end, so the set only
-    /// holds events that haven't ended.
+    /// Shown once, closed, joined or recorded: key → the event's end, so
+    /// the set only holds events that haven't ended. A row comes once per
+    /// event (Robin 2026-12-08: "If a meeting has been shown like this,
+    /// don't show it again"); kept on disk ([`DONE_FILE`]) so a restart,
+    /// such as an update, doesn't bring it back.
     done: HashMap<String, f64>,
+}
+
+const DONE_FILE: &str = "meeting_reminders_done.json";
+
+fn done_path(app: &AppHandle) -> Option<std::path::PathBuf> {
+    app.path().app_data_dir().ok().map(|d| d.join(DONE_FILE))
+}
+
+/// Reads what was shown or done before the last start.
+fn load_done(app: &AppHandle) {
+    let Some(done) = done_path(app)
+        .and_then(|p| std::fs::read(p).ok())
+        .and_then(|b| serde_json::from_slice::<HashMap<String, f64>>(&b).ok())
+    else {
+        return;
+    };
+    let now = now_s();
+    with_state(|s| {
+        s.done
+            .extend(done.into_iter().filter(|(_, end)| *end > now))
+    });
+}
+
+fn save_done(app: &AppHandle) {
+    let Some(path) = done_path(app) else { return };
+    let done = with_state(|s| s.done.clone());
+    match serde_json::to_vec(&done) {
+        Ok(b) => {
+            if let Err(e) = std::fs::write(&path, b) {
+                log::warn!("Meeting reminder: can't save what was shown: {e}");
+            }
+        }
+        Err(e) => log::warn!("Meeting reminder: can't save what was shown: {e}"),
+    }
 }
 
 static STATE: Mutex<Option<State>> = Mutex::new(None);
@@ -89,6 +126,7 @@ fn now_s() -> f64 {
 /// every tick, so turning the switch on or off needs no restart.
 pub fn spawn(app: &AppHandle) {
     log::info!("Meeting reminder: watcher started");
+    load_done(app);
     let app = app.clone();
     std::thread::Builder::new()
         .name("meeting-reminder".into())
@@ -232,8 +270,10 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
     note("watching the calendar");
     with_state(|s| {
         s.done.retain(|_, end| *end > now);
+        // A row on screen stays until it's closed, used or over; once gone
+        // it doesn't come back.
         rows.into_iter()
-            .filter(|r| !s.done.contains_key(&r.key))
+            .filter(|r| !s.done.contains_key(&r.key) || s.shown.iter().any(|x| x.key == r.key))
             .collect()
     })
 }
@@ -269,6 +309,12 @@ fn tick(app: &AppHandle) {
         return;
     }
     if show(app, &rows) {
+        with_state(|s| {
+            for r in &rows {
+                s.done.insert(r.key.clone(), r.end);
+            }
+        });
+        save_done(app);
         log::info!(
             "Meeting reminder shown: {} row(s): {}",
             rows.len(),

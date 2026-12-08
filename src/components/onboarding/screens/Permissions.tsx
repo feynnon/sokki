@@ -1,7 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Trans, useTranslation } from "react-i18next";
 import { relaunch } from "@tauri-apps/plugin-process";
-import { Keyboard, Mail, Mic, Volume2 } from "lucide-react";
+import { Keyboard, Mail, Mic, Monitor, Volume2 } from "lucide-react";
+import { commands } from "@/bindings";
 import { Button } from "../../ui/Button";
 import { Spinner } from "../../ui/Spinner";
 import { TextLink } from "../../ui/TextLink";
@@ -128,7 +129,9 @@ const COUNT = ["one", "two", "three", "four"] as const;
 /**
  * The permissions the picks need, granted in order: the microphone, then on
  * macOS Accessibility (dictation) and system sound (meetings). Screen
- * Recording is asked the first time "Meeting with screen" starts.
+ * Recording follows as an optional row for meetings (Robin 8.12.2026: "Im
+ * Idealfall holen wir uns das go dafür beim Onboarding"); without it setup
+ * goes on, and Sokki doesn't ask at a launch later.
  */
 export const Permissions: React.FC<PermissionsProps> = ({
   permissions,
@@ -147,8 +150,6 @@ export const Permissions: React.FC<PermissionsProps> = ({
     ...(isMac && (uses.dictation || uses.autocorrect)
       ? (["accessibility"] as const)
       : []),
-    // Screen is asked the first time "Meeting with screen" starts, not here:
-    // allowing it makes macOS quit and reopen Sokki (KNOWN_ISSUES.md).
     ...(isMac && uses.meetings ? (["systemSound"] as const) : []),
   ];
   const allGranted = permissions.allGrantedFor(uses);
@@ -163,7 +164,14 @@ export const Permissions: React.FC<PermissionsProps> = ({
           : "forTypos";
   const next = rows.find((r) => permissions[r] !== "granted");
   const withGmail = !!gmail?.available && uses.meetings && isMac;
-  const compact = withGmail && rows.length >= 4;
+  // Optional, after the required rows. Allowing it makes macOS quit and
+  // reopen Sokki; setup comes back on this screen (onboardingStore).
+  const withScreen = isMac && uses.meetings;
+  const compact = rows.length + (withScreen ? 1 : 0) + (withGmail ? 1 : 0) >= 5;
+  // Shown once is offered: no launch asks again, whatever the answer.
+  useEffect(() => {
+    if (withScreen && !preview) void commands.screenPermissionOffered();
+  }, [withScreen, preview]);
   const go = () => {
     if (welcomeBack) set({ welcomeBack: false });
     onContinue();
@@ -310,6 +318,20 @@ export const Permissions: React.FC<PermissionsProps> = ({
               action={t("onboarding.permissions.allow")}
               onRequest={permissions.requestSystemSound}
               compact={compact}
+            />
+          )}
+          {withScreen && (
+            <PermissionRow
+              icon={<Monitor size={20} aria-hidden="true" />}
+              title={t("onboarding.permissions.screen.name")}
+              tag={t("onboarding.permissions.optional")}
+              why={t("onboarding.permissions.screen.why")}
+              status={permissions.screen}
+              next={!next}
+              action={t("onboarding.permissions.allow")}
+              instruction={t("onboarding.permissions.turnOnMac")}
+              compact={compact}
+              onRequest={() => void permissions.requestScreen()}
             />
           )}
           {withGmail && gmail && (

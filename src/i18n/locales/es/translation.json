@@ -123,9 +123,8 @@
         "why": "Para que tus notas incluyan a todos los de la llamada."
       },
       "screen": {
-        "name": "Pantalla",
-        "why": "Para grabar tu pantalla con una reunión, cuando tú quieras.",
-        "reopen": "Tras Pantalla, macOS vuelve a abrir Sokki. Regresas aquí."
+        "name": "Grabación de pantalla",
+        "why": "Para reuniones con pantalla. macOS reinicia Sokki una vez; la configuración sigue aquí."
       },
       "optional": "Opcional",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "El resumen de una reunión sigue esperando al modelo de lenguaje. Abre la reunión para escribirlo ahora.",
     "summaryWaitingMemory": "El resumen de una reunión espera memoria libre. Abre la reunión para intentarlo ahora o escribirlo con Claude Code o Codex.",
     "screenNotRecordedTitle": "Pantalla no grabada",
-    "screenNotRecordedNotAllowed": "Sokki aún no puede grabar la pantalla. La reunión se graba sin ella; al terminar, Sokki ofrece permitirlo.",
+    "screenNotRecordedNotAllowed": "Sokki aún no puede grabar la pantalla. La reunión se graba sin ella.",
     "screenNotRecorded": "La reunión se graba sin la pantalla."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Deteniendo",
     "screenAdd": "Añadir pantalla",
     "screenOn": "Grabando la pantalla",
-    "screenAfterMeeting": "La pantalla, solo después de la reunión"
+    "screenAllowFirst": "Permítelo en la ventana de Sokki"
   },
   "overlay": {
     "transcribing": "Transcribiendo...",
@@ -1584,8 +1583,6 @@
       "undo": "Deshacer",
       "failed": "No se pudo corregir la palabra"
     },
-    "screenOffer": "Esta reunión fue sin pantalla. ¿Incluirla la próxima vez? macOS reabre Sokki una vez para ello.",
-    "screenAllowNow": "Permitir ahora",
     "summaryWait": {
       "memory": "El resumen espera memoria libre: {{needed}} necesarios, {{free}} libres.",
       "memoryUnknown": "El resumen espera memoria libre.",
@@ -2451,5 +2448,17 @@
     "changedBy": "último cambio de {{who}}, {{when}}",
     "byYou": "ti",
     "reset": "Restaurar el prompt de Sokki"
+  },
+  "screenPermission": {
+    "title": "Permitir grabar la pantalla",
+    "why": "Para «Reunión con pantalla», Sokki necesita una vez el permiso de macOS.",
+    "whyDuring": "Esta reunión ya se graba sin la pantalla. Con el permiso de macOS, Sokki la añade.",
+    "step1": "Haz clic en «Permitir».",
+    "step2": "En Ajustes del Sistema, activa el interruptor de Sokki.",
+    "step3": "macOS pregunta entonces si reiniciar Sokki: elige «Salir y volver a abrir». Sokki vuelve enseguida.",
+    "step3During": "macOS pregunta entonces si reiniciar Sokki: elige «Más tarde» para que la reunión siga.",
+    "allow": "Permitir",
+    "later": "Más tarde",
+    "waiting": "Esperando a macOS …"
   }
 }

@@ -42,6 +42,7 @@ import { MessageDialog } from "@/components/MessageDialog";
 import { StarCard } from "@/components/StarCard";
 import { OptinCard } from "@/components/OptinCard";
 import { CrashCard } from "@/components/CrashCard";
+import { ScreenPermissionDialog } from "@/components/screen/ScreenPermissionDialog";
 import { watchMeetings } from "@/stores/meetingStore";
 import { useNotesSpace, watchNotesSpace } from "@/stores/notesSpaceStore";
 import { NotesSpace } from "@/components/notes-space/NotesSpace";
@@ -508,6 +509,7 @@ function App() {
         <StarCard firstStart={firstStart.current} />
         <OptinCard firstStart={firstStart.current} />
         <CrashCard firstStart={firstStart.current} />
+        {platform() === "macos" && <ScreenPermissionDialog />}
       </div>
     );
   }

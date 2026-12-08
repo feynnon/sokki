@@ -151,10 +151,111 @@ simulated grant, video ready: PASS); `SCREEN_REOPEN=1 WITH_SCREEN=…` (a
 start that waited 61 s is picked up at launch, video ready, the file gone:
 PASS); `video::tests::a_waiting_start_counts_for_five_minutes`.
 
+## Reports since the fix (PostHog, checked 8.12.2026 10:30)
+
+Task (step 4 of the brief): look for screen problems in the shared error
+reports since 7.12.2026, and for new installs. Numbers only.
+
+- 41 `app_problem` lines from 2 installs since 7.12.; no `app_error_report`.
+- Screen: 2 lines, both `Screen video: not recorded … (not_allowed)`, one
+  on 0.2.127 (7.12. evening) and one on 0.2.132 (8.12. morning), from 2
+  installs. No `start`, `timeout`, `no_frames` or `render` failures, and
+  no meeting that failed to start.
+- The rest are microphone problems (the built-in microphone stopped or
+  never delivered audio, recordings ended early as NoAudio or Stalled, a
+  system audio track without frames); not screen-related, listed for the
+  microphone work.
+- `app_daily`: 3 reports from 2 installs (0.2.124, 0.2.127, 0.2.132); no
+  install first seen since 7.12. The tester's install from 7.12. hasn't
+  reported (reports off, or not updated), so their failed start stays
+  unexplained by data; the fix covers the likely cause (the screen
+  blocking the meeting's start).
+
+## Sokki asks by itself (8.12.2026)
+
+Task (Robin, 8.12.2026): "Das mit den Screen recording permissions ist
+immer noch off. Wollte grade screen recorden. Kam wieder nur ne komische
+Meldung. Ich will, dass Sokki beim Start von Sokki, oder wenn es an ist
+erkennt, dass ihm noch permissions fehlen für Screen recordings, und er
+sich das einholt."
+
+Cause, from the installed 0.2.132 (log of 8.12., read-only TCC database):
+
+- 08:50 the pill's screen button, pressed twice in a running meeting:
+  `Recording pill: screen button -> Err("screen_not_allowed")`; the pill
+  said "Bildschirm erst nach dem Meeting" and nothing was asked (by
+  design since 7.12., Part 3 above).
+- `kTCCServiceScreenCapture` has rows for `dev.handymeetings.app` and the
+  test app `org.sokki.test.screen`, none for `org.sokki.app`; no
+  `~/Movies/Sokki` folder, so no `.screen_asked` marker. Sokki had never
+  asked macOS on this Mac. The idle bar's "Allow now" after a meeting
+  (7.12.) was never clicked; it lives in memory only.
+- Not signing: `/Applications/Sokki.app` is Developer ID signed,
+  identifier `org.sokki.app`, team unchanged. Forum reports of stale
+  `CGPreflightScreenCaptureAccess` results after a grant are about ad-hoc
+  signed builds (Apple forums 819406, 818415).
+
+First build (same day): a Sokki row top right (like the call row), 8 s
+after every launch and whenever a meeting wanted its screen. Four
+versions on the canvas page "Offen"; Robin picked **B** instead
+(8.12.2026): "Ich glaube B wäre der way to go. Das ist ne andere Meldung
+als die Meldungen bezüglich anstehenden Meetings und ähnlichen Sachen. So
+Setup-Geschichten finde ich besser, wenn Sokki in den Vordergrund kommt mit
+der Meldung. Im Idealfall holen wir uns natürlich das Go dafür beim
+Onboarding. Und falls der User die Erlaubnis nicht gibt, dann müssen wir
+auch Ruhe geben und nicht den User harassen!"
+
+- **B, picked: Sokki's window comes forward with a dialog**
+  (`ScreenPermissionDialog.tsx`, `video::ask_for_permission`):
+  "Bildschirmaufnahme erlauben", why, three steps (click "Erlauben", turn
+  on Sokki's switch, then macOS's "Beenden & erneut öffnen"; during a
+  meeting "Später" so it goes on), "Später" and "Erlauben". After
+  "Erlauben" it says "Warte auf macOS …" and closes itself once allowed.
+- Dropped **A**, the row top right: that place is for meeting events;
+  setup belongs in Sokki's window (Robin).
+- Dropped **C**, a card bottom right in the window: only seen with the
+  window open.
+- Dropped **D**, a notice in the notice system: the kind of message that
+  was missed.
+
+When it asks, and when it stays quiet ("Ruhe geben"):
+
+- **Setup**, with Meetings on a Mac: an optional row "Bildschirmaufnahme"
+  after System sound; Continue doesn't wait for it. Allowing makes macOS
+  quit and reopen Sokki; setup comes back on Permissions (the saved step).
+  Showing the row counts as offered (`screen_permission_offered`).
+- **Launch**: once, 8 s after it, only if Screen Recording was never
+  offered (`~/Movies/Sokki/.screen_offered`, written by the launch dialog
+  and setup's row). Robin's installed Sokki gets it once after the update.
+- **A meeting that wants its screen** (the pill's button, a call or
+  calendar row with the screen): once per meeting, since it is the
+  person's own click. After "Erlauben" Sokki checks every 250 ms for 5 min
+  and adds the screen to that meeting by itself once it may.
+- **"Später" or Esc**: nothing more is asked. The after-meeting "Allow
+  now" bar (3.12.) is gone, so no meeting ends with a second ask.
+
+Tests (test mode, Sokki Test, made-up audio and screen):
+`SCREEN_ASK=allow SCREEN_FAIL=denied SCREEN_GRANT_AT=2 SCREEN_TOGGLE=4`
+(pill press → dialog → "allow" → grant 2 s later → the screen joins the
+running meeting, video ready); the same with `SCREEN_CHECK_AFTER=1` (the
+dialog at launch); `SCREEN_ASK=later SCREEN_OFFERED=1 SCREEN_CHECK_AFTER=1
+SCREEN_TOGGLE=4,9` (launch stays quiet, the meeting asks once although the
+button is pressed twice). Earlier paths: `SCREEN_FAIL=denied`,
+`SCREEN_GRANT_AT=3`, `SCREEN_TOGGLE=4,9,13`. Results (8.12., Sokki
+Test, made-up audio and slides): all six PASS. The screen joins the
+running meeting 2.0 s after "allow"; the launch asks once; after
+"later" the second press asks nothing; denied records 53.6 ms after the
+click; a grant during the wait starts 3.1 s after the click. Dialog and setup row: `tests/screen-permission.spec.ts`,
+`tests/main-window.spec.ts` (setup), `tests/meeting-setup.spec.ts` (five
+rows fit). Not tested: macOS's own prompt and System Settings on a real
+Mac (no session may grant Screen Recording).
+
 ## Sources
 
 - Apple, `SCContentSharingPicker` (macOS 14, the system's own picker for
   a display, window or app): https://developer.apple.com/documentation/screencapturekit/sccontentsharingpicker
+- Sequoia's recurring screen recording confirmations (monthly since 15.1):
+  https://www.macrumors.com/2024/08/15/macos-sequoia-screen-recording-app-permissions/
 - Apple Developer Forums: https://developer.apple.com/forums/thread/818415,
   https://developer.apple.com/forums/thread/819406 (stale screen capture
   permission results).

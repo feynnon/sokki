@@ -123,9 +123,8 @@
         "why": "Agar catatan Anda mencakup semua orang di panggilan."
       },
       "screen": {
-        "name": "Layar",
-        "why": "Untuk merekam layar bersama rapat, saat Anda memilihnya.",
-        "reopen": "Setelah izin Layar, macOS membuka ulang Sokki. Anda kembali ke sini."
+        "name": "Rekam layar",
+        "why": "Untuk rapat dengan layar. macOS memulai ulang Sokki sekali; penyiapan berlanjut di sini."
       },
       "optional": "Opsional",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "Ringkasan rapat masih menunggu model bahasa. Buka rapat untuk menulisnya sekarang.",
     "summaryWaitingMemory": "Ringkasan rapat menunggu memori kosong. Buka rapat untuk mencoba sekarang atau menulisnya dengan Claude Code atau Codex.",
     "screenNotRecordedTitle": "Layar tidak direkam",
-    "screenNotRecordedNotAllowed": "Sokki belum diizinkan merekam layar. Rapat direkam tanpa layar; setelah selesai, Sokki menawarkan untuk mengizinkannya.",
+    "screenNotRecordedNotAllowed": "Sokki belum boleh merekam layar. Rapat direkam tanpa layar.",
     "screenNotRecorded": "Rapat direkam tanpa layar."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Menghentikan",
     "screenAdd": "Tambahkan Layar",
     "screenOn": "Merekam Layar",
-    "screenAfterMeeting": "Layar baru setelah rapat"
+    "screenAllowFirst": "Izinkan di jendela Sokki"
   },
   "overlay": {
     "transcribing": "Mentranskripsikan...",
@@ -1584,8 +1583,6 @@
       "undo": "Urungkan",
       "failed": "Kata tidak dapat dikoreksi"
     },
-    "screenOffer": "Rapat ini berjalan tanpa layar. Sertakan lain kali? macOS membuka ulang Sokki sekali untuk itu.",
-    "screenAllowNow": "Izinkan sekarang",
     "summaryWait": {
       "memory": "Ringkasan menunggu memori kosong: perlu {{needed}}, kosong {{free}}.",
       "memoryUnknown": "Ringkasan menunggu memori kosong.",
@@ -2451,5 +2448,17 @@
     "changedBy": "terakhir diubah oleh {{who}}, {{when}}",
     "byYou": "kamu",
     "reset": "Pulihkan prompt Sokki"
+  },
+  "screenPermission": {
+    "title": "Izinkan rekam layar",
+    "why": "Untuk “Rapat dengan layar”, Sokki perlu izin macOS sekali.",
+    "whyDuring": "Rapat ini sudah berjalan tanpa layar. Dengan izin macOS, Sokki menambahkannya.",
+    "step1": "Klik “Izinkan”.",
+    "step2": "Di Pengaturan Sistem, nyalakan sakelar untuk Sokki.",
+    "step3": "macOS lalu menanyakan mulai ulang Sokki: pilih “Keluar & Buka Ulang”. Sokki segera kembali.",
+    "step3During": "macOS lalu menanyakan mulai ulang Sokki: pilih “Nanti” agar rapat terus berjalan.",
+    "allow": "Izinkan",
+    "later": "Nanti",
+    "waiting": "Menunggu macOS …"
   }
 }

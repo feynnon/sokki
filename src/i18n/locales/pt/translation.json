@@ -123,9 +123,8 @@
         "why": "Para que suas notas incluam todos na chamada."
       },
       "screen": {
-        "name": "Tela",
-        "why": "Para gravar sua tela junto com uma reunião, quando você quiser.",
-        "reopen": "Depois de Tela, o macOS reabre o Sokki. Você volta para cá."
+        "name": "Gravação do ecrã",
+        "why": "Para reuniões com ecrã. O macOS reinicia o Sokki uma vez; a configuração continua aqui."
       },
       "optional": "Opcional",
       "gmail": {
@@ -1099,7 +1098,7 @@
     "summaryWaiting": "O resumo de uma reunião ainda aguarda o modelo de linguagem. Abra a reunião para escrevê-lo agora.",
     "summaryWaitingMemory": "O resumo de uma reunião aguarda memória livre. Abra a reunião para tentar agora ou escrevê-lo com Claude Code ou Codex.",
     "screenNotRecordedTitle": "Tela não gravada",
-    "screenNotRecordedNotAllowed": "O Sokki ainda não pode gravar a tela. A reunião é gravada sem ela; ao terminar, o Sokki oferece permitir.",
+    "screenNotRecordedNotAllowed": "O Sokki ainda não pode gravar o ecrã. A reunião é gravada sem ele.",
     "screenNotRecorded": "A reunião é gravada sem a tela."
   },
   "notices": {
@@ -1128,7 +1127,7 @@
     "stopping": "Parando",
     "screenAdd": "Adicionar ecrã",
     "screenOn": "A gravar o ecrã",
-    "screenAfterMeeting": "O ecrã só depois da reunião"
+    "screenAllowFirst": "Permita na janela do Sokki"
   },
   "overlay": {
     "transcribing": "Transcrevendo...",
@@ -1584,8 +1583,6 @@
       "undo": "Desfazer",
       "failed": "Não foi possível corrigir a palavra"
     },
-    "screenOffer": "Esta reunião foi sem a tela. Incluir da próxima vez? O macOS reabre o Sokki uma vez para isso.",
-    "screenAllowNow": "Permitir agora",
     "summaryWait": {
       "memory": "O resumo aguarda memória livre: {{needed}} necessários, {{free}} livres.",
       "memoryUnknown": "O resumo aguarda memória livre.",
@@ -2451,5 +2448,17 @@
     "changedBy": "última alteração por {{who}}, {{when}}",
     "byYou": "você",
     "reset": "Repor o prompt do Sokki"
+  },
+  "screenPermission": {
+    "title": "Permitir gravar o ecrã",
+    "why": "Para «Reunião com ecrã», o Sokki precisa uma vez da permissão do macOS.",
+    "whyDuring": "Esta reunião já decorre sem o ecrã. Com a permissão do macOS, o Sokki acrescenta-o.",
+    "step1": "Clique em «Permitir».",
+    "step2": "Nas Definições do Sistema, ative o interruptor do Sokki.",
+    "step3": "O macOS pergunta então se reinicia o Sokki: escolha «Sair e reabrir». O Sokki volta logo.",
+    "step3During": "O macOS pergunta então se reinicia o Sokki: escolha «Mais tarde» para a reunião continuar.",
+    "allow": "Permitir",
+    "later": "Mais tarde",
+    "waiting": "À espera do macOS …"
   }
 }

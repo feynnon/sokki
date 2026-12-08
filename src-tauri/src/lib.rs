@@ -1023,8 +1023,9 @@ pub fn run(cli_args: CliArgs) {
             commands::video::video_reveal,
             commands::video::screen_permission,
             commands::video::request_screen_permission,
-            commands::video::screen_offer,
-            commands::video::screen_offer_dismiss,
+            commands::video::screen_permission_asking,
+            commands::video::screen_permission_answer,
+            commands::video::screen_permission_offered,
             commands::video::toggle_meeting_screen,
             commands::video::meeting_screen_on,
             commands::meeting::request_system_audio_permission,
@@ -1535,6 +1536,11 @@ pub fn run(cli_args: CliArgs) {
             // macOS reopened Sokki after it was allowed, so start it now.
             #[cfg(target_os = "macos")]
             video::resume_pending(&app_handle);
+            // Screen Recording not allowed and never offered: Sokki comes
+            // to the front and asks once, a few seconds after launch
+            // (Robin 2026-12-08).
+            #[cfg(target_os = "macos")]
+            video::check_at_launch(&app_handle);
 
             // Secure Input monitor (macOS): detects stuck secure input that
             // silently blocks keyed shortcuts, warns the user, and activates

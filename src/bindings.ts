@@ -1312,24 +1312,32 @@ async screenPermission() : Promise<boolean> {
     return await TAURI_INVOKE("screen_permission");
 },
 /**
- * A meeting just recorded without its screen because Screen Recording
- * isn't allowed: the idle bar offers "Allow now". False once allowed or
- * dismissed.
+ * The Screen Recording dialog that is up (Robin's pick B, 8.12.2026):
+ * Some(a meeting records), None when there is none. For a window that
+ * loaded after the "screen-permission-ask" event.
  */
-async screenOffer() : Promise<boolean> {
-    return await TAURI_INVOKE("screen_offer");
+async screenPermissionAsking() : Promise<boolean | null> {
+    return await TAURI_INVOKE("screen_permission_asking");
 },
 /**
- * The bar's offer is closed (X, or "Allow now" was pressed).
+ * The dialog's answer: "allow" asks macOS, "later" asks nothing more.
  */
-async screenOfferDismiss() : Promise<void> {
-    await TAURI_INVOKE("screen_offer_dismiss");
+async screenPermissionAnswer(answer: string) : Promise<void> {
+    await TAURI_INVOKE("screen_permission_answer", { answer });
+},
+/**
+ * Setup showed its Screen Recording row: no launch asks for it again,
+ * whatever the answer (Robin 8.12.2026: "Ruhe geben").
+ */
+async screenPermissionOffered() : Promise<void> {
+    await TAURI_INVOKE("screen_permission_offered");
 },
 /**
  * The recording pill's screen button: adds the screen to the meeting that
  * records, or takes it out again (Robin's pick A, 7.12.2026). Returns
  * whether the screen is in now. "screen_not_allowed": the meeting goes on
- * without it and nothing is asked (allowing it restarts Sokki).
+ * without it, and Sokki's window comes forward with the dialog that offers
+ * to allow it, once per meeting (`video::ask_for_permission`).
  */
 async toggleMeetingScreen() : Promise<Result<boolean, string>> {
     try {

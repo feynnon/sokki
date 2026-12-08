@@ -62,8 +62,9 @@ const SOKKI_ORDER: SidebarSection[][] = [
   // its page stays for transcribed files and dictation search results.
   // Notizen is the door under Meetings. "Deine Daten" left on 7.12.: its
   // buttons are in Settings › Daten & Teilen. Personen and Wörterbuch are
-  // pages of Einstellungen (Leiste 1, Robin 2026-12-08).
-  ["search", "meetings", "coach", "workflows"],
+  // pages of Einstellungen (Leiste 1, Robin 2026-12-08). Coach last,
+  // Workflows above it (Robin 2026-12-08).
+  ["search", "meetings", "workflows", "coach"],
   ["settings", "models"],
   ["debug"],
 ];

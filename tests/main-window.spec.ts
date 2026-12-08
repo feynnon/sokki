@@ -33,13 +33,13 @@ test.describe("main window", () => {
     const nav = page.getByRole("navigation");
     // Robin 2026-12-07: on top only what you look into; Deine Daten and
     // Sprecher left the sidebar. 2026-12-08: Wörterbuch went into
-    // Einstellungen (Leiste 1).
+    // Einstellungen (Leiste 1). Coach last, Workflows above it (8.12.).
     await expect(nav.getByRole("button")).toHaveText([
       "Suchen⌘K",
       "Meetings",
       "Notizen⇧⌘N",
-      "Coach",
       "Workflows",
+      "Coach",
       "Einstellungen",
       "Modelle",
       "Spenden",

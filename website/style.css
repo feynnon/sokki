@@ -222,3 +222,8 @@ img, svg { display: block; }
 .pa-line { width: 48px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(138,180,255,0), var(--accent)); }
 .pa-line.o { background: linear-gradient(90deg, var(--accent), rgba(138,180,255,0)); }
 @media (max-width: 860px) { .pa { flex-direction: column; align-items: center; gap: 20px; } .pa-mid { flex-direction: column; margin: 0; gap: 20px; } .pa-line, .pa-line.o { width: 2px; height: 28px; background: linear-gradient(180deg, rgba(138,180,255,0), var(--accent)); } .pa-line.o { background: linear-gradient(180deg, var(--accent), rgba(138,180,255,0)); } }
+
+/* "Star on GitHub" top right: the site's own button, small (Robin picked A, 9.12.; docs/research/product-hunt-badge-2026-12.md). */
+.links a.btn.star { display: inline-flex; white-space: nowrap; gap: 7px; padding: 7px 13px; margin: 0; font-size: 14px; color: var(--ink); }
+.links a.btn.star svg { color: var(--ink-2); }
+@media (max-width: 420px) { .links { gap: 16px; } .links a.btn.star { gap: 6px; padding: 6px 10px; font-size: 13px; } }

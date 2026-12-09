@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 días",
-    "patterns": "Patrones",
-    "strengths": "Fortalezas",
-    "tooFew": "Visto muy pocas veces hasta ahora",
-    "tooFewHint": "Un patrón aparece cuando Sokki lo ha visto al menos 3 veces en 2 reuniones.",
-    "people": "Tú y una persona",
-    "strength": "Fortaleza",
-    "moments_one": "{{count}} momento",
-    "moments_other": "{{count}} momentos",
-    "inMeetings_one": "en {{count}} reunión",
-    "inMeetings_other": "en {{count}} reuniones",
-    "nMeetings_one": "{{count}} reunión",
-    "nMeetings_other": "{{count}} reuniones",
-    "shared_one": "{{count}} reunión en común",
-    "shared_other": "{{count}} reuniones en común",
-    "read_one": "{{count}} reunión de los últimos 30 días leída",
-    "read_other": "{{count}} reuniones de los últimos 30 días leídas",
-    "empty": "Aún no hay patrones. Sokki lee cada reunión nueva en cuanto su nota está lista.",
-    "pick": "Elige un patrón o una persona a la izquierda.",
-    "soundedLike": "Así sonó",
-    "otherWay": "Una vez al revés",
-    "noOtherWay": "Aún no se ha visto ningún momento en que fuera al revés.",
-    "tryThis": "Prueba esto",
-    "fits": "Encaja",
-    "wrong": "No encaja",
-    "feedbackHint": "«No encaja» oculta el momento.",
     "privacy": "Solo en este Mac. No está pensado para juzgar a nadie.",
     "privacyCloud": "{{provider}} lee las transcripciones, como en tus resúmenes, también las reuniones anteriores. No está pensado para juzgar a nadie.",
-    "backfill": "Leer reuniones anteriores",
-    "unread_one": "{{count}} reunión aún sin leer",
-    "unread_other": "{{count}} reuniones aún sin leer",
-    "backfillRunning": "Leyendo reuniones … {{done}} de {{total}}",
     "off": "El coach está desactivado.",
     "turnOn": "Activar",
-    "you": "Tú",
-    "quoted": "«{{quote}}»",
-    "openInMeeting": "Abrir en la reunión",
-    "personTitle": "Tú y {{name}}",
-    "personSub": "Tus patrones en reuniones con {{name}}, comparados con todas las demás",
-    "personMine": "Tus patrones con {{name}}",
-    "withName": "Con {{name}}",
-    "otherwise": "En las demás",
-    "count": "{{count}}× en {{meetings}}",
-    "notSeen": "no visto",
-    "personTheirs": "Lo que Sokki vio con {{name}}",
-    "personTheirsSub": "En las reuniones en común",
-    "personNothing": "Aún no se ha visto nada en las reuniones en común.",
-    "personHint": "Se trata de cómo habláis entre los dos, nunca de cómo es alguien.",
-    "marginNotes_one": "{{count}} nota del coach",
-    "marginNotes_other": "{{count}} notas del coach",
-    "showInCoach": "Ver en Coach",
-    "codes": {
-      "takes_task": {
-        "you": "Asumes tú las tareas",
-        "short": "Asumiste la tarea",
-        "tip": "Cuando alguien pregunte quién lo hará, espera un momento. Si nadie dice nada, pregunta directamente a una persona: «¿Te gustaría encargarte tú?»"
-      },
-      "steers": {
-        "you": "Diriges la conversación",
-        "short": "Dirigiste la conversación",
-        "tip": "Antes de marcar el rumbo, pregunta: «¿Querías añadir algo?»"
-      },
-      "hedged_point": {
-        "you": "Tu idea se pierde",
-        "short": "La idea se perdió",
-        "tip": "Di primero la frase más importante, una vez y con claridad, sin un «quizás» delante."
-      },
-      "opinion_not_question": {
-        "you": "Opinión en vez de pregunta",
-        "short": "Opinión, no pregunta",
-        "tip": "Ante una idea nueva, primero una pregunta: «¿Qué tendría de bueno?» Tu opinión, después."
-      },
-      "defensiveness": {
-        "you": "Gottman: Actitud defensiva",
-        "short": "Actitud defensiva",
-        "tip": "Cuando alguien ponga una objeción, pregunta primero: «¿Qué necesitarías para que funcione?»"
-      },
-      "criticism": {
-        "you": "Gottman: Crítica",
-        "short": "Crítica",
-        "tip": "Describe lo que pasó, no a la persona: «El informe llegó tarde ayer», no «siempre llegas tarde»."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Inicio áspero",
-        "short": "Inicio áspero",
-        "tip": "Empieza por lo que necesitas: «Para mí es importante que …»"
-      },
-      "contempt": {
-        "you": "Gottman: Desprecio",
-        "short": "Desprecio",
-        "tip": "Cuando tengas una pulla en la punta de la lengua, di en su lugar qué te molesta."
-      },
-      "stonewalling": {
-        "you": "Gottman: Muro de silencio",
-        "short": "Muro de silencio",
-        "tip": "Si ahora no puedes responder, dilo: «Déjame pensarlo, hoy mismo te digo algo.»"
-      },
-      "delegates": {
-        "you": "Delegas tareas",
-        "short": "Delegaste una tarea",
-        "tip": "Sigue así: nombra a la persona y pregunta qué necesita para ello."
-      },
-      "good_question": {
-        "you": "Haces buenas preguntas",
-        "short": "Buena pregunta",
-        "tip": "Sigue así: una pregunta abierta y luego escucha."
-      },
-      "turning_toward": {
-        "you": "Gottman: Acercarse al otro",
-        "short": "Acercarse al otro",
-        "tip": "Sigue así: retoma la idea antes de añadir la tuya."
-      },
-      "repair": {
-        "you": "Gottman: Intento de reparación",
-        "short": "Intento de reparación",
-        "tip": "Sigue así: un «tienes razón» o una risa en el momento justo ayuda a toda la conversación."
-      }
-    },
-    "evidence": "Pruebas",
     "profile": {
       "title": "Perfil",
       "none": "Aún no escrito",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Volver al coach",
-      "marks": "Marcar patrones",
-      "marksDescription": "Tras cada reunión, tu modelo de lenguaje marca patrones en lo que dices.",
       "model": "Modelo del perfil",
       "modelDescription": "Qué modelo de lenguaje lo escribe.",
       "modelSame": "Igual que los resúmenes ({{name}})",

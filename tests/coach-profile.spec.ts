@@ -77,11 +77,22 @@ test("“Wer du bist” comes first: the model's HTML, checked quotes, the evide
   await expect(page.locator("[data-coach-profile-next]")).toContainText(
     "Nächstes Profil:",
   );
-  // The marks stay below as "Belege".
-  await expect(page.locator("[data-coach-evidence] h2")).toHaveText("Belege");
+  // Only the two pages are left (Robin, 8 Dec 2026): no "Belege", no
+  // "Noch zu wenig gesehen", no "Du und eine Person".
   await expect(
-    page.locator("[data-coach-evidence] [data-coach-pattern]"),
-  ).toHaveCount(3);
+    page.locator("[data-coach-page] button[data-coach-profile-item]"),
+  ).toHaveCount(2);
+  for (const gone of [
+    "[data-coach-evidence]",
+    "[data-coach-few]",
+    "[data-coach-person]",
+    "[data-coach-pattern]",
+    "[data-coach-backfill]",
+  ])
+    await expect(page.locator(gone)).toHaveCount(0);
+  await expect(page.locator("[data-coach-page] section h2")).toHaveText([
+    "Profil",
+  ]);
   // The frame is as tall as its page: nothing scrolls inside it.
   const [frameH, pageH] = await Promise.all([
     iframe.evaluate((e) => e.getBoundingClientRect().height),
@@ -466,5 +477,7 @@ test("English", async ({ page }) => {
   await expect(page.locator("[data-coach-profile-item='week']")).toContainText(
     "This week",
   );
-  await expect(page.locator("[data-coach-evidence] h2")).toHaveText("Evidence");
+  await expect(page.locator("[data-coach-page] section h2")).toHaveText([
+    "Profile",
+  ]);
 });

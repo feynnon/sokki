@@ -745,66 +745,27 @@ Tests: `tests/workflows.spec.ts` (fake app), the engine's unit tests. Design
 and research: `docs/research/workflows-page-2026-12.md`. Website:
 sokki.org/workflows.
 
-## Coach (designs A, B and D, Robin 2026-11-30)
+## Coach (Robin 2026-11-30; only the two pages since 2026-12-08)
 
-A sidebar page "Coach": patterns in how people talk in the person's
-meetings, each with the quotes that show it. Research and measurements:
-`docs/research/coach-2026-11.md`.
+A sidebar page "Coach" with two pages the language model writes about the
+person (below). Research and measurements: `docs/research/coach-2026-11.md`.
 
-- **What it reads.** After a meeting's note is ready (and again after a
-  summary added later), the language model set for summaries reads the
-  transcript once: one request with the tested prompt
-  (`sokki_engine::coach::PROMPT`), turns as `[i] mm:ss Speaker: text`, up to
-  six segments of one speaker merged. Every speaker is read, not only the
-  person. Text and turn times only: no voice, no emotion, no score. A
-  meeting too long for the model's context is read in parts.
-- **What it keeps.** The model answers `{"marks":[{"i","code","quote"}]}`;
-  code keeps a mark only when its quote is in that turn word for word
-  (`sokki_index::items::verify_quote`) and logs how many it dropped. Codes:
-  `takes_task`, `delegates`, `steers`, `hedged_point`,
-  `opinion_not_question`, `good_question`, `defensiveness`, `criticism`,
-  `contempt`, `stonewalling`, `harsh_startup`, and as strengths `repair`,
-  `turning_toward`, `delegates`, `good_question`.
-- **Where.** `coach.jsonl` next to the meeting's audio is the truth (an
-  empty file: read, nothing found; a meeting is read once). The index copies
-  it into `coach_marks` and `coach_runs`, so a rebuild keeps it. A speaker
-  named later takes their marks along (matched by `speaker_id`).
-- **When.** In the background at the lowest priority: it waits while a
-  meeting records and takes its turn after any meeting or summary being
-  processed (`meeting::process::take_turn`). Off with
-  `meetings.coach_enabled`; it needs summaries on and the model ready.
-  "Ältere Meetings auswerten" on the page, and `sokki coach run [ID|--all]`
-  (CLI.md), read the meetings not read yet.
-- **The page.** Left: your patterns over 30 days (patterns, strengths, and
-  "Noch zu wenig gesehen"), and the people you share read meetings with.
-  A pattern shows only after 3 marks in 2 meetings. Right: the pattern with
-  up to three quotes ("So klang das", each opens the meeting at that time),
-  one moment the other way ("Einmal anders"), one "Probier mal" line per
-  code, and "Trifft zu / Trifft nicht zu" per quote ("Trifft nicht zu"
-  hides it, kept in `coach.jsonl`). "Du und eine Person": each of your
-  patterns with them vs otherwise (counts and quotes, no score), and their
-  own marks in your shared meetings.
-- **Margin notes.** In a meeting's transcript, a marked line gets a short
-  note in the margin (amber: a pattern, green: a strength). A click shows
-  the quote, the tip, feedback and "Im Coach ansehen".
-- **Privacy.** "Nur auf diesem Mac. Nicht für Bewertungen gedacht." The
-  transcript goes only where the summary already goes (the summary's model).
-- Code: `crates/sokki-engine/src/coach.rs` (prompt, turns, parsing, checks),
-  `crates/sokki-index/src/coach.rs` (file, index, queries),
-  `src-tauri/src/coach.rs` (when it runs), `src-tauri/src/commands/coach.rs`
-  (`coach_overview`, `coach_person`, `meeting_coach_marks`,
-  `coach_feedback`, `coach_backfill`), `src/components/settings/coach/`.
-- Tests: `cargo test -p sokki-engine coach`, `cargo test -p sokki-index
-  --features fixtures --test coach`, `tests/coach.spec.ts`,
-  `scripts/test-coach.sh` (the test app, a made-up call, a fake CLI).
+Until 8 Dec 2026 the coach also read every meeting after its note and
+marked conversation patterns: "Belege", "Noch zu wenig gesehen", "Du und
+eine Person", margin notes in the transcript, "Ältere Meetings auswerten"
+and `sokki coach run`. Robin dropped all of it ("In the coach: keep only
+who you are, this week. remove the rest."), so no model time goes to it.
+Marks written before stay in each meeting's `coach.jsonl` and the index
+(`coach_marks`, `coach_runs`; `crates/sokki-index/src/coach.rs`), shown
+nowhere; nothing writes new ones.
 
 ### Coach: Wer du bist, Diese Woche (2026-12-02; two pages 2026-12-06)
 
 The first entries on the Coach page: two pages the summary's language model
 writes about the person as **free HTML**. What they say and how they look
 depends only on the prompt (Robin, 2026-12-02: "wie ne freie HTML … Wie der
-Agent das befüllt hängt nur vom prompt ab"). The marks above stay below
-them as "Belege". From the prototype of 3 Dec on Robin's own meetings
+Agent das befüllt hängt nur vom prompt ab"). Since 8 Dec 2026 they are the
+only entries on the page. From the prototype of 3 Dec on Robin's own meetings
 (Robin, 6 Dec: "Feels like I got deeply analysed there! Would love to have
 that in the product!"); which part went where: docs/research/coach-2026-11.md,
 "Two pages".
@@ -824,10 +785,11 @@ that in the product!"); which part went where: docs/research/coach-2026-11.md,
   (`DEFAULT_WEEK_PROMPT`). No meeting in seven days: no page; tried again
   a day later.
 - **When.** Due pages are written one at a time in a queue on their own
-  thread (after a meeting is read, and when the Coach page opens), or on
+  thread (after each meeting's note, and when the Coach page opens), or on
   "Neu schreiben" / `sokki coach profile [--week] --again`. "Wer du bist"
   written before 6 Dec with Sokki's prompt (edition 1) is rewritten once.
-  Same rules as the coach: on with `meetings.coach_enabled`, the model
+  On with `meetings.coach_enabled` (no switch in the app since 8 Dec; the
+  page offers "Einschalten" when it's off), the model
   ready, waits while a meeting records, holds the processing turn. A failed
   run is tried again after a day. `coach_profile_auto` off: only on
   "Neu schreiben".
@@ -849,8 +811,8 @@ that in the product!"); which part went where: docs/research/coach-2026-11.md,
   pulses twice and fades in 1.8 s; with reduced motion only a still ring
   for 2 s) and a bar "Coach › Einstellungen" stays on top until the page
   is left; "Coach" in it goes back to the page open last
-  (`settingsFocus.ts`, `open.ts`). The group: margin notes on/off
-  (`coach_enabled`), "Seiten von selbst schreiben" (`coach_profile_auto`),
+  (`settingsFocus.ts`, `open.ts`). The group: "Seiten von selbst
+  schreiben" (`coach_profile_auto`),
   the pages' model (`coach_profile_model`, "provider|model"; empty: the
   summary's) and one prompt per page, folded, with who changed it last
   (`…_prompt_by`, `_at_ms`: "dir", or the name `sokki coach prompt
@@ -858,7 +820,7 @@ that in the product!"); which part went where: docs/research/coach-2026-11.md,
   wiederherstellen". Saving Sokki's text unchanged keeps Sokki's prompt
   (empty setting).
 - **Citations.** `<a data-cite="MEETING_ID@MM:SS">verbatim quote</a>`.
-  Each is checked against the transcript like a coach mark: kept, moved to
+  Each is checked against the transcript word for word: kept, moved to
   where the quote really is, or turned into `<span data-unverified>`
   (struck through on the page). The app adds the meeting's title as
   `data-label`. A click opens the meeting at that time.

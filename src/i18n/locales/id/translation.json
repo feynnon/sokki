@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 hari",
-    "patterns": "Pola",
-    "strengths": "Kekuatan",
-    "tooFew": "Masih terlalu jarang terlihat",
-    "tooFewHint": "Sebuah pola muncul setelah Sokki melihatnya setidaknya 3 kali dalam 2 rapat.",
-    "people": "Anda dan satu orang",
-    "strength": "Kekuatan",
-    "moments_one": "{{count}} momen",
-    "moments_other": "{{count}} momen",
-    "inMeetings_one": "dalam {{count}} rapat",
-    "inMeetings_other": "dalam {{count}} rapat",
-    "nMeetings_one": "{{count}} rapat",
-    "nMeetings_other": "{{count}} rapat",
-    "shared_one": "{{count}} rapat bersama",
-    "shared_other": "{{count}} rapat bersama",
-    "read_one": "{{count}} rapat dari 30 hari terakhir sudah dibaca",
-    "read_other": "{{count}} rapat dari 30 hari terakhir sudah dibaca",
-    "empty": "Belum ada pola. Sokki membaca setiap rapat baru begitu catatannya siap.",
-    "pick": "Pilih pola atau orang di sebelah kiri.",
-    "soundedLike": "Seperti ini kedengarannya",
-    "otherWay": "Sekali dengan cara lain",
-    "noOtherWay": "Belum terlihat momen yang berjalan sebaliknya.",
-    "tryThis": "Coba ini",
-    "fits": "Sesuai",
-    "wrong": "Tidak sesuai",
-    "feedbackHint": "“Tidak sesuai” menyembunyikan momen itu.",
     "privacy": "Hanya di Mac ini. Tidak dimaksudkan untuk menilai siapa pun.",
     "privacyCloud": "{{provider}} membaca transkrip, seperti untuk ringkasanmu, termasuk rapat lama. Bukan untuk menilai siapa pun.",
-    "backfill": "Baca rapat lama",
-    "unread_one": "{{count}} rapat belum dibaca",
-    "unread_other": "{{count}} rapat belum dibaca",
-    "backfillRunning": "Membaca rapat … {{done}} dari {{total}}",
     "off": "Coach nonaktif.",
     "turnOn": "Aktifkan",
-    "you": "Anda",
-    "quoted": "“{{quote}}”",
-    "openInMeeting": "Buka di rapat",
-    "personTitle": "Anda dan {{name}}",
-    "personSub": "Pola Anda dalam rapat dengan {{name}}, dibandingkan dengan semua rapat lain",
-    "personMine": "Pola Anda dengan {{name}}",
-    "withName": "Dengan {{name}}",
-    "otherwise": "Selain itu",
-    "count": "{{count}}× dalam {{meetings}}",
-    "notSeen": "tidak terlihat",
-    "personTheirs": "Yang dilihat Sokki pada {{name}}",
-    "personTheirsSub": "Dalam rapat bersama Anda",
-    "personNothing": "Belum ada yang terlihat dalam rapat bersama Anda.",
-    "personHint": "Ini tentang cara kalian berbicara satu sama lain, bukan tentang seperti apa seseorang.",
-    "marginNotes_one": "{{count}} catatan dari coach",
-    "marginNotes_other": "{{count}} catatan dari coach",
-    "showInCoach": "Tampilkan di Coach",
-    "codes": {
-      "takes_task": {
-        "you": "Anda mengambil tugas sendiri",
-        "short": "Mengambil tugas",
-        "tip": "Saat seseorang bertanya siapa yang akan mengerjakannya, tunggu sebentar. Jika tidak ada yang bicara, tanyakan langsung ke satu orang: “Kamu mau ambil ini?”"
-      },
-      "steers": {
-        "you": "Anda mengarahkan percakapan",
-        "short": "Mengarahkan percakapan",
-        "tip": "Sebelum menentukan arah, tanyakan: “Tadi mau menambahkan sesuatu?”"
-      },
-      "hedged_point": {
-        "you": "Poin Anda tenggelam",
-        "short": "Poin tenggelam",
-        "tip": "Ucapkan kalimat terpenting lebih dulu, sekali dan dengan jelas, tanpa “mungkin” di depannya."
-      },
-      "opinion_not_question": {
-        "you": "Pendapat, bukan pertanyaan",
-        "short": "Pendapat, bukan pertanyaan",
-        "tip": "Tanggapi ide baru dengan pertanyaan dulu: “Apa bagusnya?” Pendapat Anda sesudahnya."
-      },
-      "defensiveness": {
-        "you": "Gottman: Sikap defensif",
-        "short": "Sikap defensif",
-        "tip": "Saat ada keberatan, tanyakan dulu: “Apa yang kamu butuhkan supaya ini berhasil?”"
-      },
-      "criticism": {
-        "you": "Gottman: Kritik",
-        "short": "Kritik",
-        "tip": "Jelaskan apa yang terjadi, bukan orangnya: “Laporannya kemarin datang terlambat”, bukan “kamu selalu terlambat”."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Awal yang kasar",
-        "short": "Awal yang kasar",
-        "tip": "Mulailah dengan apa yang Anda butuhkan: “Bagi saya penting bahwa …”"
-      },
-      "contempt": {
-        "you": "Gottman: Penghinaan",
-        "short": "Penghinaan",
-        "tip": "Saat sindiran sudah di ujung lidah, katakan saja apa yang mengganggu Anda."
-      },
-      "stonewalling": {
-        "you": "Gottman: Membisu",
-        "short": "Membisu",
-        "tip": "Jika Anda belum bisa menjawab sekarang, katakan: “Saya pikirkan dulu, nanti hari ini saya kabari.”"
-      },
-      "delegates": {
-        "you": "Anda menyerahkan tugas",
-        "short": "Menyerahkan tugas",
-        "tip": "Pertahankan: sebut orangnya dan tanyakan apa yang dia butuhkan."
-      },
-      "good_question": {
-        "you": "Anda mengajukan pertanyaan yang bagus",
-        "short": "Pertanyaan bagus",
-        "tip": "Pertahankan: satu pertanyaan terbuka, lalu dengarkan."
-      },
-      "turning_toward": {
-        "you": "Gottman: Menanggapi orang lain",
-        "short": "Menanggapi orang lain",
-        "tip": "Pertahankan: tangkap idenya sebelum menambahkan ide Anda."
-      },
-      "repair": {
-        "you": "Gottman: Upaya perbaikan",
-        "short": "Upaya perbaikan",
-        "tip": "Pertahankan: “kamu benar” atau tawa di saat yang tepat membantu seluruh percakapan."
-      }
-    },
-    "evidence": "Bukti",
     "profile": {
       "title": "Profil",
       "none": "Belum ditulis",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Kembali ke coach",
-      "marks": "Tandai pola",
-      "marksDescription": "Setelah setiap rapat, model bahasamu menandai pola dalam ucapanmu.",
       "model": "Model untuk profil",
       "modelDescription": "Model bahasa mana yang menulisnya.",
       "modelSame": "Sama seperti ringkasan ({{name}})",

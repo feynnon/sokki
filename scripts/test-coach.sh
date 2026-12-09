@@ -2,10 +2,9 @@
 # The coach end to end in a test app, without a person and without tokens:
 # a made-up call (macOS voices: "Ich" on the microphone, another voice on
 # the call), processed by the test app with the summary and the coach on a
-# fake Claude Code CLI (scripts/fake-llm-cli: for the coach's prompt it
-# quotes the first words of turns 1 and 2 and adds one made-up quote that
-# must be dropped). Then checks coach.jsonl, the index, `sokki coach run`
-# through the socket, and the two pages "Wer du bist" and "Diese Woche"
+# fake Claude Code CLI (scripts/fake-llm-cli). Checks that the meeting is
+# not read for marks (dropped 8 Dec 2026), then the two pages "Wer du bist"
+# and "Diese Woche"
 # (`sokki coach profile [--week]`: the fake answers with HTML holding a
 # real and a made-up quote, a script, "read more" links and a Claude chip;
 # in the window, a click on them is logged, not opened, in test mode).
@@ -47,64 +46,40 @@ wav Anna mic "Hallo zusammen, heute planen wir die Herbstaktion für den Laden. 
 wav "Flo (German (Germany))" system "[[slnc 5000]] Wer kümmert sich um die Druckerei und um die Dateien für die Plakate? [[slnc 6500]] Gut, und was brauchst du von mir für die Fotos?"
 LEN=$( (afinfo "$S/system.wav"; afinfo "$S/mic.wav") | awk '/estimated duration/ {if ($3 > m) m = $3} END {print m}')
 
-echo "1. A made-up call, processed with the summary and the coach (fake CLI)"
+echo "1. A made-up call, processed with the summary and the coach on (fake CLI)"
+L0=$(wc -l < "$LOG" 2>/dev/null || echo 0)
 NOTES_DIR="$S/notes" LLM_PROVIDER=claude_cli CLI_PATH="$S/cli/claude" COACH=1 \
   "$W/scripts/test-meeting.sh" "$S/mic.wav" "$S/system.wav" "$(echo "$LEN + 1" | bc)" > "$S/meeting.txt" 2>&1
 grep -E "New note|Coach|Summary by|ERROR" "$S/meeting.txt" | sed 's/^/        /' | head -20
 DIR="$(ls -td "$DATA/meetings"/meeting-*/ 2>/dev/null | head -1)"
 MID="$(basename "${DIR%/}")"
-FILE="$DIR/coach.jsonl"
-NOTE="$(ls -t "$S/notes"/*.md 2>/dev/null | head -1)"
-if [[ -f "$FILE" ]]; then ok "coach.jsonl written for $MID ($(wc -l < "$FILE" | tr -d ' ') marks)"; else bad "no coach.jsonl in ${DIR:-the meetings folder}"; fi
-grep -q "niemand gesagt" "$FILE" 2>/dev/null && bad "the made-up quote was kept" || ok "the made-up quote was dropped"
-grep -qE "Coach: meeting $MID read in .*: [1-9][0-9]* marks kept, 3 proposed, 1 dropped \(1 quote not found" "$S/meeting.txt" \
-  && ok "log: marks kept, 3 proposed, 1 dropped (quote not found)" || bad "no 'Coach: meeting … read' line with 1 dropped"
-# Every kept quote is in the note's transcript, word for word.
-python3 -I - "$FILE" "$NOTE" <<'PY' && ok "every kept quote is in the transcript" || bad "a kept quote is not in the transcript"
-import json, re, sys
-norm = lambda s: " ".join(re.sub(r"[^\w]+", " ", s.lower()).split())
-note = norm(open(sys.argv[2]).read())
-marks = [json.loads(l) for l in open(sys.argv[1]) if l.strip()]
-sys.exit(0 if marks and all(norm(m["quote"]) in note for m in marks) else 1)
-PY
-N_FILE=$(grep -c . "$FILE" 2>/dev/null || echo 0)
-N_INDEX=$(sqlite3 -readonly "$DATA/index.sqlite" "SELECT count(*) FROM coach_marks WHERE source_id = 'm:$MID'" 2>/dev/null || echo -1)
-[[ "$N_INDEX" == "$N_FILE" ]] && ok "index: $N_INDEX coach_marks" || bad "index has $N_INDEX coach_marks, the file $N_FILE"
+[[ -n "$MID" ]] && ok "meeting $MID processed" || bad "no meeting in $DATA/meetings"
+# Since 8 Dec 2026 the coach no longer reads each meeting (no marks, no
+# model time): only the two pages are left.
+[[ ! -f "$DIR/coach.jsonl" ]] && ok "no coach.jsonl: the meeting was not read for marks" || bad "coach.jsonl written for $MID"
+{ cat "$S/meeting.txt"; tail -n +"$((L0 + 1))" "$LOG" 2>/dev/null; } | grep -qE "Coach: meeting .* read in" && bad "the log shows a coach read of a meeting" || ok "no 'Coach: meeting … read' in the log"
+grep -q "Kommunikationscoach" "$S/cli/calls.log" 2>/dev/null && bad "the model got the old marks prompt" || ok "the model never got the marks prompt"
 
-echo "2. sokki coach run through the socket (the app idle in test mode)"
+echo "2. The app idle in test mode; sokki coach run is gone"
 export SOKKI_DATA_DIR="$DATA"
 unset SOKKI_SOCKET SOKKI_SCOPE SOKKI_HOOK SOKKI_APP_DATA
 say -o "$S/quiet.aiff" "[[slnc 1000]]" && afconvert -f WAVE -d LEI16@16000 -c 1 "$S/quiet.aiff" "$S/quiet.wav"
 open -g --env SOKKI_TEST_MIC="$S/quiet.wav" --env SOKKI_TEST_AUTO=1 -a "$TESTAPP"
 for _ in $(seq 1 60); do "$CLI" status >/dev/null 2>&1 && break; sleep 0.5; done
 OUT=$("$CLI" coach run "$MID" 2>&1)
-echo "$OUT" | grep -q "read before" && ok "a read meeting is not read again" || bad "coach run without --again: $OUT"
-OUT=$("$CLI" coach run "$MID" --again --json 2>&1)
-echo "$OUT" | jq -e '.meetings == 1 and .dropped == 1 and .marks >= 1' >/dev/null \
-  && ok "coach run --again: $OUT" || bad "coach run --again: $OUT"
-rm -f "$FILE"
-OUT=$("$CLI" coach run --all 2>&1)
-echo "$OUT" | grep -qE "^Coach: 1 meeting read" && ok "coach run --all: $(echo "$OUT" | head -1)" || bad "coach run --all: $OUT"
-[[ -f "$FILE" ]] && ok "coach.jsonl written again" || bad "coach run --all wrote no coach.jsonl"
-N=$("$CLI" sql "SELECT count(*) FROM coach_marks" 2>/dev/null | tail -1)
-[[ "$N" == "$(grep -c . "$FILE")" ]] && ok "sokki sql: $N coach_marks" || bad "sokki sql says $N coach_marks"
-OFF=$("$CLI" config meetings.coach_enabled 2>&1)
-[[ "$OFF" == "true" ]] && ok "sokki config meetings.coach_enabled → true" || bad "sokki config meetings.coach_enabled → $OFF"
-"$CLI" config meetings.coach_enabled false >/dev/null 2>&1
-sleep 2
-OUT=$("$CLI" coach run "$MID" --again 2>&1)
-echo "$OUT" | grep -q "coach is off" && ok "off: $OUT" || bad "coach run while off: $OUT"
-"$CLI" config meetings.coach_enabled true >/dev/null 2>&1
-sleep 2
-grep -E "Coach:" "$LOG" | tail -4 | sed 's/^/        /'
+echo "$OUT" | grep -qi "read before\|marks kept" && bad "coach run still reads: $OUT" || ok "sokki coach run doesn't read: $(echo "$OUT" | head -1)"
+[[ "$("$CLI" config meetings.coach_enabled 2>&1)" == "true" ]] && ok "sokki config meetings.coach_enabled → true" || bad "coach_enabled: $("$CLI" config meetings.coach_enabled 2>&1)"
 
 echo "3. The pages: sokki coach profile [--week] (fake CLI: one real quote, one made up, a script)"
 PDIR="$DATA/coach/profiles/me"
 WDIR="$DATA/coach/profiles/me-week"
 rm -rf "$DATA/coach/profiles"
 OUT=$("$CLI" coach profile --json 2>&1)
-echo "$OUT" | jq -e '.fresh == true and .meetings == 1 and .cites_kept == 1 and .cites_unverified == 1' >/dev/null \
-  && ok "written now: 1 meeting, 1 quote kept, 1 made-up quote marked" || bad "coach profile: $OUT"
+# Due right after the first note, so the app may already have written it in
+# the background (since 8 Dec it no longer reads the meeting for marks
+# first): fresh either way, one version.
+echo "$OUT" | jq -e '.meetings == 1 and .cites_kept == 1 and .cites_unverified == 1' >/dev/null \
+  && ok "written (fresh: $(echo "$OUT" | jq -r .fresh)): 1 meeting, 1 quote kept, 1 made-up quote marked" || bad "coach profile: $OUT"
 HTML=$(echo "$OUT" | jq -r '.html // ""')
 # Anything goes since 2 Dec 2026: the model's HTML is stored as written;
 # the app's sandboxed frame is the boundary (test-profile-sandbox.sh).
@@ -117,8 +92,8 @@ echo "$HTML" | grep -q '<span data-unverified="">Das hat hier niemand gesagt</sp
 [[ $(ls "$PDIR"/*.json 2>/dev/null | wc -l | tr -d ' ') == 1 ]] && ok "one version on disk" || bad "versions on disk: $(ls "$PDIR" 2>&1)"
 echo "$HTML" | grep -q "Dein Job, geraten" && echo "$HTML" | grep -q 'data-saw="[^"]*by_hour' \
   && ok "\"Wer du bist\": the model got the lasting numbers (by_hour)" || bad "Wer du bist without its numbers: $(echo "$HTML" | grep -o 'data-saw="[^"]*"')"
-jq -e '.kind == "who" and .edition == 2 and (.numbers.usual.meetings >= 1)' "$(ls "$PDIR"/*.json | tail -1)" >/dev/null \
-  && ok "stored: kind who, edition 2, the numbers counted on the Mac" || bad "stored who page: $(jq -c '{kind, edition, numbers}' "$(ls "$PDIR"/*.json | tail -1)" 2>&1 | head -c 300)"
+jq -e '.kind == "who" and .edition >= 3 and (.numbers.usual.meetings >= 1)' "$(ls "$PDIR"/*.json | tail -1)" >/dev/null \
+  && ok "stored: kind who, edition $(jq .edition "$(ls "$PDIR"/*.json | tail -1)"), the numbers counted on the Mac" || bad "stored who page: $(jq -c '{kind, edition, numbers}' "$(ls "$PDIR"/*.json | tail -1)" 2>&1 | head -c 300)"
 OUT=$("$CLI" coach profile --json 2>&1)
 echo "$OUT" | jq -e '.fresh == false' >/dev/null && ok "within four weeks: the newest, not a new one" || bad "second call: $OUT"
 # Due as well, so the app may already be writing it in the background

@@ -72,7 +72,6 @@ Usage:
   sokki events                               Stream state and hook events as JSON lines
   sokki hooks list|allow|run|test|log        Your own commands on events (HOOKS.md)
   sokki workflow tasks|waiting|new           Workflows Sokki runs itself (HOOKS.md, Workflows page)
-  sokki coach run [ID|--all] [--again]       Let the coach read a meeting (or all unread) now
   sokki coach profile [--week] [--again] [--html]
                                              The coach's page \"Who you are\" (--week: \"This week\");
                                              a new one when due or --again
@@ -215,8 +214,6 @@ fn run(words: &[&str]) -> Result<()> {
         ["dictation", "toggle"] => simple(Request::DictationToggle),
         ["dictation", "cancel"] => simple(Request::DictationCancel),
         ["reload"] => simple(Request::Reload),
-        ["coach", "run"] if flag(words, "--all") => coach_run(None, flag(words, "--again"), json),
-        ["coach", "run", id] => coach_run(Some(id), flag(words, "--again"), json),
         ["coach", "profile"] => coach_profile(
             flag(words, "--week"),
             flag(words, "--again"),
@@ -309,30 +306,6 @@ fn run(words: &[&str]) -> Result<()> {
             bail!("unknown command. Try: sokki help")
         }
     }
-}
-
-/// `sokki coach run`: the app reads the meeting(s) and answers when done.
-fn coach_run(meeting: Option<&str>, again: bool, json: bool) -> Result<()> {
-    let reply = client::request(&Request::CoachRun {
-        meeting: meeting.map(str::to_string),
-        again,
-    })?;
-    let report = reply.coach.unwrap_or_default();
-    if json {
-        println!("{}", serde_json::to_string(&report)?);
-        return Ok(());
-    }
-    println!(
-        "Coach: {} meeting{} read, {} marks kept, {} dropped (quote not in the transcript or unknown code)",
-        report.meetings,
-        if report.meetings == 1 { "" } else { "s" },
-        report.marks,
-        report.dropped
-    );
-    for s in &report.skipped {
-        println!("  skipped {s}");
-    }
-    Ok(())
 }
 
 /// `sokki coach profile [--week]`: the newest page, or a new one written

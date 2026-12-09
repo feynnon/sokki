@@ -47,7 +47,7 @@ const PromptLink: React.FC<{ name: "coach" | "coach-week" }> = ({ name }) => {
   );
 };
 
-/** Einstellungen › Coach: the margin notes, the pages written on their own,
+/** Einstellungen › Coach: the pages written on their own,
  * the model that writes them and their two prompts, each on its page under
  * Einstellungen › Prompts. `glow`: just arrived from the coach's gear. */
 export const CoachGroup: React.FC<{ glow?: boolean }> = ({ glow }) => {
@@ -93,14 +93,6 @@ export const CoachGroup: React.FC<{ glow?: boolean }> = ({ glow }) => {
       anchor={SETTINGS_ANCHOR.coach}
       cardClassName={glow ? "sk-arrive" : ""}
     >
-      <ToggleSwitch
-        grouped
-        descriptionMode="inline"
-        label={t("coach.settings.marks")}
-        description={t("coach.settings.marksDescription")}
-        checked={m.coach_enabled}
-        onChange={(v) => void save({ coach_enabled: v })}
-      />
       <ToggleSwitch
         grouped
         descriptionMode="inline"

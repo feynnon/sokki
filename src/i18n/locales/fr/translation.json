@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 jours",
-    "patterns": "Schémas",
-    "strengths": "Points forts",
-    "tooFew": "Encore trop peu observé",
-    "tooFewHint": "Un schéma apparaît dès que Sokki l’a observé au moins 3 fois dans 2 réunions.",
-    "people": "Vous et une personne",
-    "strength": "Point fort",
-    "moments_one": "{{count}} moment",
-    "moments_other": "{{count}} moments",
-    "inMeetings_one": "dans {{count}} réunion",
-    "inMeetings_other": "dans {{count}} réunions",
-    "nMeetings_one": "{{count}} réunion",
-    "nMeetings_other": "{{count}} réunions",
-    "shared_one": "{{count}} réunion commune",
-    "shared_other": "{{count}} réunions communes",
-    "read_one": "{{count}} réunion des 30 derniers jours lue",
-    "read_other": "{{count}} réunions des 30 derniers jours lues",
-    "empty": "Aucun schéma pour l’instant. Sokki lit chaque nouvelle réunion dès que sa note est prête.",
-    "pick": "Choisissez un schéma ou une personne à gauche.",
-    "soundedLike": "Ce que ça a donné",
-    "otherWay": "Une fois autrement",
-    "noOtherWay": "Aucun moment où cela s’est passé autrement pour l’instant.",
-    "tryThis": "Essayez ceci",
-    "fits": "C’est juste",
-    "wrong": "Ce n’est pas juste",
-    "feedbackHint": "« Ce n’est pas juste » masque le moment.",
     "privacy": "Uniquement sur ce Mac. Pas fait pour évaluer qui que ce soit.",
     "privacyCloud": "{{provider}} lit les transcriptions, comme pour tes résumés, y compris les anciennes réunions. Pas fait pour juger qui que ce soit.",
-    "backfill": "Lire les réunions plus anciennes",
-    "unread_one": "{{count}} réunion pas encore lue",
-    "unread_other": "{{count}} réunions pas encore lues",
-    "backfillRunning": "Lecture des réunions … {{done}} sur {{total}}",
     "off": "Le coach est désactivé.",
     "turnOn": "Activer",
-    "you": "Vous",
-    "quoted": "« {{quote}} »",
-    "openInMeeting": "Ouvrir dans la réunion",
-    "personTitle": "Vous et {{name}}",
-    "personSub": "Vos schémas dans les réunions avec {{name}}, comparés à toutes les autres",
-    "personMine": "Vos schémas avec {{name}}",
-    "withName": "Avec {{name}}",
-    "otherwise": "Ailleurs",
-    "count": "{{count}}× dans {{meetings}}",
-    "notSeen": "pas observé",
-    "personTheirs": "Ce que Sokki a observé chez {{name}}",
-    "personTheirsSub": "Dans vos réunions communes",
-    "personNothing": "Rien d’observé dans vos réunions communes pour l’instant.",
-    "personHint": "Il s’agit de la façon dont vous vous parlez, jamais de ce qu’est quelqu’un.",
-    "marginNotes_one": "{{count}} note du coach",
-    "marginNotes_other": "{{count}} notes du coach",
-    "showInCoach": "Voir dans Coach",
-    "codes": {
-      "takes_task": {
-        "you": "Vous prenez les tâches pour vous",
-        "short": "Tâche prise",
-        "tip": "Quand quelqu’un demande qui s’en charge, attendez un instant. Si personne ne répond, demandez directement à une personne : « Tu veux bien t’en occuper ? »"
-      },
-      "steers": {
-        "you": "Vous menez la conversation",
-        "short": "Discussion menée",
-        "tip": "Avant de fixer la direction, demandez : « Tu voulais ajouter quelque chose ? »"
-      },
-      "hedged_point": {
-        "you": "Votre message se perd",
-        "short": "Message perdu",
-        "tip": "Dites la phrase la plus importante en premier, une fois et clairement, sans « peut-être » devant."
-      },
-      "opinion_not_question": {
-        "you": "Un avis au lieu d’une question",
-        "short": "Avis, pas question",
-        "tip": "Face à une idée nouvelle, d’abord une question : « Qu’est-ce qui serait bien là-dedans ? » Votre avis ensuite."
-      },
-      "defensiveness": {
-        "you": "Gottman: Attitude défensive",
-        "short": "Attitude défensive",
-        "tip": "Face à une objection, demandez d’abord : « De quoi aurais-tu besoin pour que ça marche ? »"
-      },
-      "criticism": {
-        "you": "Gottman: Critique",
-        "short": "Critique",
-        "tip": "Décrivez ce qui s’est passé, pas la personne : « Le rapport est arrivé tard hier », et non « tu es toujours en retard »."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Démarrage brutal",
-        "short": "Démarrage brutal",
-        "tip": "Commencez par ce dont vous avez besoin : « Pour moi, c’est important que … »"
-      },
-      "contempt": {
-        "you": "Gottman: Mépris",
-        "short": "Mépris",
-        "tip": "Quand une pique vous brûle les lèvres, dites plutôt ce qui vous dérange."
-      },
-      "stonewalling": {
-        "you": "Gottman: Mur de silence",
-        "short": "Mur de silence",
-        "tip": "Si vous ne pouvez pas répondre tout de suite, dites-le : « Laisse-moi y réfléchir, je reviens vers toi aujourd’hui. »"
-      },
-      "delegates": {
-        "you": "Vous confiez des tâches",
-        "short": "Tâche confiée",
-        "tip": "Continuez : nommez la personne et demandez-lui ce dont elle a besoin."
-      },
-      "good_question": {
-        "you": "Vous posez de bonnes questions",
-        "short": "Bonne question",
-        "tip": "Continuez : une question ouverte, puis écoutez."
-      },
-      "turning_toward": {
-        "you": "Gottman: Se tourner vers l’autre",
-        "short": "Se tourner vers l’autre",
-        "tip": "Continuez : reprenez l’idée avant d’ajouter la vôtre."
-      },
-      "repair": {
-        "you": "Gottman: Tentative de réparation",
-        "short": "Tentative de réparation",
-        "tip": "Continuez : un « tu as raison » ou un rire au bon moment aide toute la conversation."
-      }
-    },
-    "evidence": "Preuves",
     "profile": {
       "title": "Profil",
       "none": "Pas encore écrit",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Retour au coach",
-      "marks": "Marquer les schémas",
-      "marksDescription": "Après chaque réunion, votre modèle de langage marque des schémas dans ce que vous dites.",
       "model": "Modèle du profil",
       "modelDescription": "Quel modèle de langage l'écrit.",
       "modelSame": "Comme les résumés ({{name}})",

@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 dage",
-    "patterns": "Mønstre",
-    "strengths": "Styrker",
-    "tooFew": "Set for sjældent indtil videre",
-    "tooFewHint": "Et mønster vises, når Sokki har set det mindst 3 gange i 2 møder.",
-    "people": "Dig og én person",
-    "strength": "Styrke",
-    "moments_one": "{{count}} sted",
-    "moments_other": "{{count}} steder",
-    "inMeetings_one": "i {{count}} møde",
-    "inMeetings_other": "i {{count}} møder",
-    "nMeetings_one": "{{count}} møde",
-    "nMeetings_other": "{{count}} møder",
-    "shared_one": "{{count}} fælles møde",
-    "shared_other": "{{count}} fælles møder",
-    "read_one": "{{count}} møde fra de sidste 30 dage læst",
-    "read_other": "{{count}} møder fra de sidste 30 dage læst",
-    "empty": "Ingen mønstre endnu. Sokki læser hvert nyt møde, så snart noten er klar.",
-    "pick": "Vælg et mønster eller en person til venstre.",
-    "soundedLike": "Sådan lød det",
-    "otherWay": "Én gang anderledes",
-    "noOtherWay": "Endnu intet sted set, hvor det gik anderledes.",
-    "tryThis": "Prøv dette",
-    "fits": "Passer",
-    "wrong": "Passer ikke",
-    "feedbackHint": "»Passer ikke« skjuler stedet.",
     "privacy": "Kun på denne Mac. Ikke beregnet til at bedømme nogen.",
     "privacyCloud": "{{provider}} læser udskrifterne, ligesom til dine resuméer, også ældre møder. Ikke tænkt til at bedømme nogen.",
-    "backfill": "Læs ældre møder",
-    "unread_one": "{{count}} møde endnu ikke læst",
-    "unread_other": "{{count}} møder endnu ikke læst",
-    "backfillRunning": "Læser møder … {{done}} af {{total}}",
     "off": "Coachen er slået fra.",
     "turnOn": "Slå til",
-    "you": "Dig",
-    "quoted": "»{{quote}}«",
-    "openInMeeting": "Åbn i mødet",
-    "personTitle": "Dig og {{name}}",
-    "personSub": "Dine mønstre i møder med {{name}}, sammenlignet med alle andre",
-    "personMine": "Dine mønstre med {{name}}",
-    "withName": "Med {{name}}",
-    "otherwise": "Ellers",
-    "count": "{{count}}× i {{meetings}}",
-    "notSeen": "ikke set",
-    "personTheirs": "Hvad Sokki så hos {{name}}",
-    "personTheirsSub": "I jeres fælles møder",
-    "personNothing": "Intet set i jeres fælles møder endnu.",
-    "personHint": "Det handler om, hvordan I taler sammen, aldrig om, hvordan nogen er.",
-    "marginNotes_one": "{{count}} note fra coachen",
-    "marginNotes_other": "{{count}} noter fra coachen",
-    "showInCoach": "Vis i Coach",
-    "codes": {
-      "takes_task": {
-        "you": "Du tager opgaver på dig",
-        "short": "Tog opgaven",
-        "tip": "Når nogen spørger, hvem der gør det, så vent et øjeblik. Siger ingen noget, så spørg én person direkte: »Vil du tage den?«"
-      },
-      "steers": {
-        "you": "Du styrer samtalen",
-        "short": "Styrede samtalen",
-        "tip": "Før du lægger retningen fast, så spørg: »Ville du sige noget mere?«"
-      },
-      "hedged_point": {
-        "you": "Din pointe drukner",
-        "short": "Pointen druknede",
-        "tip": "Sig den vigtigste sætning først, én gang og klart, uden et »måske« foran."
-      },
-      "opinion_not_question": {
-        "you": "Mening i stedet for spørgsmål",
-        "short": "Mening, ikke spørgsmål",
-        "tip": "Mød en ny idé med et spørgsmål først: »Hvad ville være godt ved den?« Din mening bagefter."
-      },
-      "defensiveness": {
-        "you": "Gottman: Forsvar",
-        "short": "Forsvar",
-        "tip": "Ved en indvending, spørg først: »Hvad skal der til, for at det virker?«"
-      },
-      "criticism": {
-        "you": "Gottman: Kritik",
-        "short": "Kritik",
-        "tip": "Beskriv, hvad der skete, ikke personen: »Rapporten kom sent i går«, ikke »du kommer altid for sent«."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Hård start",
-        "short": "Hård start",
-        "tip": "Start med det, du har brug for: »Det er vigtigt for mig, at …«"
-      },
-      "contempt": {
-        "you": "Gottman: Foragt",
-        "short": "Foragt",
-        "tip": "Når en stikpille ligger dig på tungen, så sig i stedet, hvad der generer dig."
-      },
-      "stonewalling": {
-        "you": "Gottman: Stenmur",
-        "short": "Stenmur",
-        "tip": "Kan du ikke svare lige nu, så sig det: »Lad mig tænke over det, jeg vender tilbage i dag.«"
-      },
-      "delegates": {
-        "you": "Du giver opgaver fra dig",
-        "short": "Gav en opgave fra dig",
-        "tip": "Bliv ved: nævn personen og spørg, hvad vedkommende har brug for."
-      },
-      "good_question": {
-        "you": "Du stiller gode spørgsmål",
-        "short": "Godt spørgsmål",
-        "tip": "Bliv ved: ét åbent spørgsmål, så lyt."
-      },
-      "turning_toward": {
-        "you": "Gottman: Vende sig mod",
-        "short": "Vende sig mod",
-        "tip": "Bliv ved: tag idéen op, før du lægger din egen til."
-      },
-      "repair": {
-        "you": "Gottman: Reparationsforsøg",
-        "short": "Reparationsforsøg",
-        "tip": "Bliv ved: et »du har ret« eller et grin på det rigtige tidspunkt hjælper hele samtalen."
-      }
-    },
-    "evidence": "Belæg",
     "profile": {
       "title": "Profil",
       "none": "Ikke skrevet endnu",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Tilbage til coachen",
-      "marks": "Markér mønstre",
-      "marksDescription": "Efter hvert møde markerer din sprogmodel mønstre i det, du siger.",
       "model": "Model til profilen",
       "modelDescription": "Hvilken sprogmodel der skriver den.",
       "modelSame": "Samme som resuméer ({{name}})",

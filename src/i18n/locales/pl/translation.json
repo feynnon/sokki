@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 dni",
-    "patterns": "Wzorce",
-    "strengths": "Mocne strony",
-    "tooFew": "Na razie widziane zbyt rzadko",
-    "tooFewHint": "Wzorzec pojawia się, gdy Sokki zobaczy go co najmniej 3 razy w 2 spotkaniach.",
-    "people": "Ty i jedna osoba",
-    "strength": "Mocna strona",
-    "moments_one": "{{count}}×",
-    "moments_other": "{{count}}×",
-    "inMeetings_one": "w {{count}} spotkaniu",
-    "inMeetings_other": "w {{count}} spotkaniach",
-    "nMeetings_one": "{{count}} spotkanie",
-    "nMeetings_other": "Spotkania: {{count}}",
-    "shared_one": "{{count}} wspólne spotkanie",
-    "shared_other": "Wspólne spotkania: {{count}}",
-    "read_one": "Przeczytano {{count}} spotkanie z ostatnich 30 dni",
-    "read_other": "Przeczytane spotkania z ostatnich 30 dni: {{count}}",
-    "empty": "Na razie brak wzorców. Sokki czyta każde nowe spotkanie, gdy tylko notatka jest gotowa.",
-    "pick": "Wybierz wzorzec lub osobę po lewej.",
-    "soundedLike": "Tak to brzmiało",
-    "otherWay": "Raz inaczej",
-    "noOtherWay": "Na razie nie widziano momentu, w którym poszło inaczej.",
-    "tryThis": "Spróbuj tak",
-    "fits": "Pasuje",
-    "wrong": "Nie pasuje",
-    "feedbackHint": "„Nie pasuje” ukrywa ten moment.",
     "privacy": "Tylko na tym Macu. Nie służy do oceniania kogokolwiek.",
     "privacyCloud": "{{provider}} czyta transkrypcje, tak jak przy podsumowaniach, także starszych spotkań. Nie służy do oceniania ludzi.",
-    "backfill": "Przeczytaj starsze spotkania",
-    "unread_one": "{{count}} spotkanie jeszcze nieprzeczytane",
-    "unread_other": "Nieprzeczytane spotkania: {{count}}",
-    "backfillRunning": "Czytanie spotkań … {{done}} z {{total}}",
     "off": "Coach jest wyłączony.",
     "turnOn": "Włącz",
-    "you": "Ty",
-    "quoted": "„{{quote}}”",
-    "openInMeeting": "Otwórz w spotkaniu",
-    "personTitle": "Ty i {{name}}",
-    "personSub": "Twoje wzorce w spotkaniach z {{name}} w porównaniu ze wszystkimi innymi",
-    "personMine": "Twoje wzorce z {{name}}",
-    "withName": "Z {{name}}",
-    "otherwise": "Poza tym",
-    "count": "{{count}}× · {{meetings}}",
-    "notSeen": "nie widziano",
-    "personTheirs": "Co Sokki zobaczył u {{name}}",
-    "personTheirsSub": "W waszych wspólnych spotkaniach",
-    "personNothing": "Na razie nic nie widziano w waszych wspólnych spotkaniach.",
-    "personHint": "Chodzi o to, jak ze sobą rozmawiacie, nigdy o to, jaki ktoś jest.",
-    "marginNotes_one": "{{count}} notatka od coacha",
-    "marginNotes_other": "Notatki od coacha: {{count}}",
-    "showInCoach": "Pokaż w Coachu",
-    "codes": {
-      "takes_task": {
-        "you": "Bierzesz zadania na siebie",
-        "short": "Wzięte zadanie",
-        "tip": "Gdy ktoś pyta, kto to zrobi, odczekaj chwilę. Jeśli nikt się nie odzywa, zapytaj wprost jedną osobę: „Weźmiesz to?”"
-      },
-      "steers": {
-        "you": "Kierujesz rozmową",
-        "short": "Pokierowana rozmowa",
-        "tip": "Zanim nadasz kierunek, zapytaj: „Chcesz coś dodać?”"
-      },
-      "hedged_point": {
-        "you": "Twoja myśl ginie",
-        "short": "Myśl zginęła",
-        "tip": "Powiedz najważniejsze zdanie na początku, raz i wyraźnie, bez „może” przed nim."
-      },
-      "opinion_not_question": {
-        "you": "Opinia zamiast pytania",
-        "short": "Opinia, nie pytanie",
-        "tip": "Na nowy pomysł najpierw odpowiedz pytaniem: „Co byłoby w tym dobrego?” Swoją opinię potem."
-      },
-      "defensiveness": {
-        "you": "Gottman: Defensywność",
-        "short": "Defensywność",
-        "tip": "Przy sprzeciwie najpierw zapytaj: „Czego potrzebujesz, żeby to zadziałało?”"
-      },
-      "criticism": {
-        "you": "Gottman: Krytyka",
-        "short": "Krytyka",
-        "tip": "Opisz, co się stało, a nie osobę: „Raport przyszedł wczoraj późno”, a nie „zawsze się spóźniasz”."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Ostry początek",
-        "short": "Ostry początek",
-        "tip": "Zacznij od tego, czego potrzebujesz: „Zależy mi na tym, żeby …”"
-      },
-      "contempt": {
-        "you": "Gottman: Pogarda",
-        "short": "Pogarda",
-        "tip": "Gdy masz docinek na końcu języka, powiedz zamiast tego, co ci przeszkadza."
-      },
-      "stonewalling": {
-        "you": "Gottman: Mur",
-        "short": "Mur",
-        "tip": "Jeśli nie możesz teraz odpowiedzieć, powiedz to: „Daj mi chwilę się zastanowić, odezwę się jeszcze dziś.”"
-      },
-      "delegates": {
-        "you": "Przekazujesz zadania",
-        "short": "Przekazane zadanie",
-        "tip": "Tak trzymaj: wskaż osobę i zapytaj, czego do tego potrzebuje."
-      },
-      "good_question": {
-        "you": "Zadajesz dobre pytania",
-        "short": "Dobre pytanie",
-        "tip": "Tak trzymaj: jedno otwarte pytanie, potem słuchaj."
-      },
-      "turning_toward": {
-        "you": "Gottman: Zwracanie się ku",
-        "short": "Zwracanie się ku",
-        "tip": "Tak trzymaj: podchwyć pomysł, zanim dodasz swój."
-      },
-      "repair": {
-        "you": "Gottman: Próba naprawy",
-        "short": "Próba naprawy",
-        "tip": "Tak trzymaj: „masz rację” albo śmiech we właściwym momencie pomaga całej rozmowie."
-      }
-    },
-    "evidence": "Dowody",
     "profile": {
       "title": "Profil",
       "none": "Jeszcze nie napisany",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Wróć do coacha",
-      "marks": "Oznaczaj wzorce",
-      "marksDescription": "Po każdym spotkaniu Twój model językowy oznacza wzorce w tym, co mówisz.",
       "model": "Model profilu",
       "modelDescription": "Który model językowy go pisze.",
       "modelSame": "Jak podsumowania ({{name}})",

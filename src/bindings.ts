@@ -2648,57 +2648,10 @@ async searchWarm() : Promise<void> {
     await TAURI_INVOKE("search_warm");
 },
 /**
- * Your patterns over the last `days` (0: all), and who you share
- * meetings with.
+ * Whether the coach is on, for the Coach page.
  */
-async coachOverview(days: number) : Promise<Result<CoachPage, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("coach_overview", { days }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * You and one person: your patterns with them vs otherwise, and theirs.
- */
-async coachPerson(personId: string, days: number) : Promise<Result<CoachPersonView, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("coach_person", { personId, days }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * One meeting's marks, for the margin notes in its transcript.
- */
-async meetingCoachMarks(meetingId: string) : Promise<Result<CoachMarkRow[], string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("meeting_coach_marks", { meetingId }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * "Trifft zu" ("fits"), "Trifft nicht zu" ("wrong", hides the mark), or
- * null to take it back.
- */
-async coachFeedback(meetingId: string, atMs: number, code: string, feedback: string | null) : Promise<Result<null, string>> {
-    try {
-    return { status: "ok", data: await TAURI_INVOKE("coach_feedback", { meetingId, atMs, code, feedback }) };
-} catch (e) {
-    if(e instanceof Error) throw e;
-    else return { status: "error", error: e  as any };
-}
-},
-/**
- * "Ältere Meetings auswerten": starts reading every meeting the coach has
- * not read, in the background; returns at once with the progress.
- */
-async coachBackfill() : Promise<CoachProgress> {
-    return await TAURI_INVOKE("coach_backfill");
+async coachState() : Promise<CoachState> {
+    return await TAURI_INVOKE("coach_state");
 },
 /**
  * One of the person's pages. Starts the pages that are due in the
@@ -3178,101 +3131,18 @@ export type ChatNoticeMode =
  */
 "always" | "never"
 /**
- * Sent when a meeting's marks changed (read, or feedback given), and while
- * "Ältere Meetings auswerten" runs.
+ * Sent when a page starts or ends being written.
  */
 export type CoachChanged = { meeting_id: string | null }
 /**
- * A mark in one meeting, for the margin notes.
+ * Whether the coach is on, and who reads the transcripts for it.
  */
-export type CoachMarkRow = { code: string; positive: boolean; at_ms: number; speaker: string; person_id: string | null; is_me: boolean; quote: string; feedback: string | null }
-/**
- * A moment, as the page shows it.
- */
-export type CoachMoment = { meeting_id: string; meeting_title: string | null; 
-/**
- * The meeting's start (Unix ms).
- */
-meeting_started_ms: number | null; code: string; 
-/**
- * From the meeting's start.
- */
-at_ms: number; speaker: string; person_id: string | null; quote: string; 
-/**
- * What someone else said just before, for context.
- */
-before_speaker: string | null; before_text: string | null; feedback: string | null }
-export type CoachOverview = { patterns: CoachPattern[]; 
-/**
- * Meetings in the period the coach has read.
- */
-meetings_read: number; 
-/**
- * Meetings (any time) still to read.
- */
-unread: number; people: CoachPersonOption[] }
-/**
- * What the Coach page shows.
- */
-export type CoachPage = { overview: CoachOverview; backfill: CoachProgress; enabled: boolean; 
+export type CoachState = { enabled: boolean; 
 /**
  * Who reads the transcripts when the model is a cloud API or a CLI
  * ("Anthropic", "OpenAI", "OpenRouter"); null when it runs on this Mac.
  */
 sends_to: string | null }
-/**
- * One pattern of the person, with someone vs everyone else.
- */
-export type CoachPairPattern = { code: string; positive: boolean; 
-/**
- * In meetings with them.
- */
-with_count: number; with_meetings: number; 
-/**
- * In the other read meetings.
- */
-else_count: number; else_meetings: number; examples: CoachMoment[] }
-/**
- * One pattern of one person.
- */
-export type CoachPattern = { code: string; positive: boolean; count: number; meetings: number; 
-/**
- * Seen often enough to call it a pattern ([`MIN_MARKS`], [`MIN_MEETINGS`]).
- */
-shown: boolean; 
-/**
- * Newest first, at most [`EXAMPLES`].
- */
-examples: CoachMoment[]; 
-/**
- * A moment the person did it the other way ([`counter_code`]).
- */
-counter: CoachMoment | null }
-/**
- * Someone the person shares meetings with.
- */
-export type CoachPersonOption = { person_id: string; name: string; 
-/**
- * Meetings with both, read by the coach.
- */
-shared: number }
-export type CoachPersonView = { person_id: string; name: string; 
-/**
- * Read meetings with both of you, and without them.
- */
-shared_meetings: number; other_meetings: number; 
-/**
- * Your patterns, with them vs otherwise.
- */
-mine: CoachPairPattern[]; 
-/**
- * Their own marks in your shared meetings.
- */
-theirs: CoachPattern[] }
-/**
- * "Ältere Meetings auswerten": how far it is.
- */
-export type CoachProgress = { running: boolean; done: number; total: number }
 export type AgentChoice = { id: string; label: string; installed: boolean }
 export type ChatMsg = { role: string; text: string }
 export type ChatReply = { text: string; card: WorkflowCard | null; agent: string; seconds: number }
@@ -4209,11 +4079,11 @@ glossary: string[];
  */
 summary_enabled: boolean; 
 /**
- * The coach: after each note, the summary's language model marks
- * moments where someone showed a conversation pattern (takes a task,
- * steers, asks a good question …), each with a quote checked against
- * the transcript, for the Coach page. Text only, on this Mac's files;
- * needs `summary_enabled`.
+ * The coach: its two pages about the person, "Wer du bist" (every four
+ * weeks) and "Diese Woche" (every Monday), written by the summary's
+ * language model from the transcripts. Off: no page is written, not
+ * even on "Neu schreiben". Text only; needs `summary_enabled`. (Until
+ * 0.2.137 it also marked patterns in every meeting; dropped 8 Dec 2026.)
  */
 coach_enabled: boolean; 
 /**

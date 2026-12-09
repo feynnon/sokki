@@ -138,15 +138,6 @@ pub enum Request {
     InstallModels,
     /// Re-read the config file.
     Reload,
-    /// Let the coach read a meeting (or, without one, every meeting it has
-    /// not read yet) now, with the summary's language model. Answers when
-    /// done. `again`: read it even if it was read before.
-    CoachRun {
-        #[serde(default, skip_serializing_if = "Option::is_none")]
-        meeting: Option<String>,
-        #[serde(default)]
-        again: bool,
-    },
     /// One of the coach's pages about the person: the newest one, or a new
     /// one written now when there is none, it is due, or `again`. Answers
     /// when done (a few minutes with a CLI model).
@@ -180,8 +171,6 @@ pub struct Reply {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speakers: Option<Vec<SpeakerInfo>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub coach: Option<CoachReport>,
-    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<ProfileReport>,
 }
 
@@ -206,19 +195,6 @@ pub struct ProfileReport {
     pub page: String,
 }
 
-/// What a coach run did ([`Request::CoachRun`]).
-#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
-pub struct CoachReport {
-    /// Meetings read now.
-    pub meetings: usize,
-    /// Marks kept (their quote is in the transcript).
-    pub marks: usize,
-    /// Marks the model proposed and code dropped (quote not found, …).
-    pub dropped: usize,
-    /// Meetings skipped (read before, no transcript) or failed, one line each.
-    pub skipped: Vec<String>,
-}
-
 impl Reply {
     pub fn ok() -> Self {
         Reply {
@@ -227,7 +203,6 @@ impl Reply {
             state: None,
             notes: None,
             speakers: None,
-            coach: None,
             profile: None,
         }
     }

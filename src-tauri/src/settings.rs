@@ -745,11 +745,11 @@ pub struct MeetingSettings {
     /// Write a summary, decisions and action items with a language model.
     /// Intel Macs: off until Claude Code or Codex is picked (no built-in model there).
     pub summary_enabled: bool,
-    /// The coach: after each note, the summary's language model marks
-    /// moments where someone showed a conversation pattern (takes a task,
-    /// steers, asks a good question …), each with a quote checked against
-    /// the transcript, for the Coach page. Text only, on this Mac's files;
-    /// needs `summary_enabled`.
+    /// The coach: its two pages about the person, "Wer du bist" (every four
+    /// weeks) and "Diese Woche" (every Monday), written by the summary's
+    /// language model from the transcripts. Off: no page is written, not
+    /// even on "Neu schreiben". Text only; needs `summary_enabled`. (Until
+    /// 0.2.137 it also marked patterns in every meeting; dropped 8 Dec 2026.)
     pub coach_enabled: bool,
     /// The prompt of the coach's page "Wer du bist" (every four weeks):
     /// what the summary's language model writes about the person from their

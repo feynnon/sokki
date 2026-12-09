@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 Tage",
-    "patterns": "Muster",
-    "strengths": "Stärken",
-    "tooFew": "Noch zu wenig gesehen",
-    "tooFewHint": "Ein Muster erscheint, sobald Sokki es mindestens 3-mal in 2 Meetings gesehen hat.",
-    "people": "Du und eine Person",
-    "strength": "Stärke",
-    "moments_one": "{{count}} Stelle",
-    "moments_other": "{{count}} Stellen",
-    "inMeetings_one": "in {{count}} Meeting",
-    "inMeetings_other": "in {{count}} Meetings",
-    "nMeetings_one": "{{count}} Meeting",
-    "nMeetings_other": "{{count}} Meetings",
-    "shared_one": "{{count}} gemeinsames Meeting",
-    "shared_other": "{{count}} gemeinsame Meetings",
-    "read_one": "{{count}} Meeting der letzten 30 Tage gelesen",
-    "read_other": "{{count}} Meetings der letzten 30 Tage gelesen",
-    "empty": "Noch keine Muster. Sokki liest jedes neue Meeting, sobald die Notiz fertig ist.",
-    "pick": "Wähle links ein Muster oder eine Person.",
-    "soundedLike": "So klang das",
-    "otherWay": "Einmal anders",
-    "noOtherWay": "Noch keine Stelle gesehen, an der es anders lief.",
-    "tryThis": "Probier mal",
-    "fits": "Trifft zu",
-    "wrong": "Trifft nicht zu",
-    "feedbackHint": "„Trifft nicht zu“ blendet die Stelle aus.",
     "privacy": "Nur auf diesem Mac. Nicht für Bewertungen gedacht.",
     "privacyCloud": "{{provider}} liest die Transkripte, wie bei deinen Zusammenfassungen, auch ältere Meetings. Nicht für Bewertungen gedacht.",
-    "backfill": "Ältere Meetings auswerten",
-    "unread_one": "{{count}} Meeting noch nicht gelesen",
-    "unread_other": "{{count}} Meetings noch nicht gelesen",
-    "backfillRunning": "Liest Meetings … {{done}} von {{total}}",
     "off": "Der Coach ist aus.",
     "turnOn": "Einschalten",
-    "you": "Du",
-    "quoted": "„{{quote}}“",
-    "openInMeeting": "Im Meeting öffnen",
-    "personTitle": "Du und {{name}}",
-    "personSub": "Deine Muster in Meetings mit {{name}}, verglichen mit allen anderen",
-    "personMine": "Deine Muster mit {{name}}",
-    "withName": "Mit {{name}}",
-    "otherwise": "Sonst",
-    "count": "{{count}}× in {{meetings}}",
-    "notSeen": "nicht gesehen",
-    "personTheirs": "Was Sokki bei {{name}} sah",
-    "personTheirsSub": "In euren gemeinsamen Meetings",
-    "personNothing": "In euren gemeinsamen Meetings noch nichts gesehen.",
-    "personHint": "Es geht darum, wie ihr miteinander sprecht, nie darum, wie jemand ist.",
-    "marginNotes_one": "{{count}} Notiz vom Coach",
-    "marginNotes_other": "{{count}} Notizen vom Coach",
-    "showInCoach": "Im Coach ansehen",
-    "codes": {
-      "takes_task": {
-        "you": "Du nimmst Aufgaben an dich",
-        "short": "Aufgabe genommen",
-        "tip": "Wenn jemand fragt, wer das macht: kurz warten. Sagt niemand etwas, frag eine Person direkt: „Magst du das nehmen?“"
-      },
-      "steers": {
-        "you": "Du lenkst das Gespräch",
-        "short": "Gespräch gelenkt",
-        "tip": "Bevor du die Richtung festlegst, frag: „Wolltest du noch etwas sagen?“"
-      },
-      "hedged_point": {
-        "you": "Dein Punkt geht unter",
-        "short": "Punkt geht unter",
-        "tip": "Sag den wichtigsten Satz zuerst, einmal und klar, ohne „vielleicht“ davor."
-      },
-      "opinion_not_question": {
-        "you": "Meinung statt Frage",
-        "short": "Meinung statt Frage",
-        "tip": "Auf eine neue Idee erst eine Frage: „Was wäre daran gut?“ Deine Meinung danach."
-      },
-      "defensiveness": {
-        "you": "Gottman: Rechtfertigung",
-        "short": "Rechtfertigung",
-        "tip": "Gottmans Gegenmittel: Verantwortung übernehmen, auch nur für einen Teil: „Stimmt, das hab ich zu spät geschickt.“"
-      },
-      "criticism": {
-        "you": "Gottman: Kritik",
-        "short": "Kritik",
-        "tip": "Gottmans Gegenmittel: sanfter Einstieg. Sag, was du brauchst, mit „ich“ statt „du“: „Mir ist wichtig, dass der Bericht vor Freitag kommt.“"
-      },
-      "harsh_startup": {
-        "you": "Gottman: Harter Einstieg",
-        "short": "Harter Einstieg",
-        "tip": "Gottmans Gegenmittel: sanfter Einstieg. Fang mit dem an, was du brauchst: „Mir ist wichtig, dass …“"
-      },
-      "contempt": {
-        "you": "Gottman: Verachtung",
-        "short": "Verachtung",
-        "tip": "Gottmans Gegenmittel: Wertschätzung. Sag, was dich stört, ohne Spitze, und sag öfter, was gut läuft."
-      },
-      "stonewalling": {
-        "you": "Gottman: Mauern",
-        "short": "Mauern",
-        "tip": "Gottmans Gegenmittel: eine Pause, die du ansagst: „Lass mich kurz durchatmen, ich melde mich in 20 Minuten.“"
-      },
-      "delegates": {
-        "you": "Du gibst Aufgaben ab",
-        "short": "Aufgabe abgegeben",
-        "tip": "Weiter so: nenn die Person und frag, was sie dafür braucht."
-      },
-      "good_question": {
-        "you": "Du stellst gute Fragen",
-        "short": "Gute Frage",
-        "tip": "Weiter so: eine offene Frage, dann zuhören."
-      },
-      "turning_toward": {
-        "you": "Gottman: Zuwendung",
-        "short": "Zuwendung",
-        "tip": "Weiter so. Laut Gottman baut, wer auf die Angebote anderer eingeht, das Vertrauen, das Konflikte aushält."
-      },
-      "repair": {
-        "you": "Gottman: Reparaturversuch",
-        "short": "Reparaturversuch",
-        "tip": "Weiter so. Laut Gottman entscheiden gelungene Reparaturversuche, ob ein Streit kippt."
-      }
-    },
-    "evidence": "Belege",
     "profile": {
       "title": "Profil",
       "none": "Noch nicht geschrieben",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Zurück zum Coach",
-      "marks": "Muster markieren",
-      "marksDescription": "Nach jedem Meeting markiert dein Sprachmodell Muster in dem, was du sagst.",
       "model": "Modell fürs Profil",
       "modelDescription": "Welches Sprachmodell es schreibt.",
       "modelSame": "Wie die Zusammenfassung ({{name}})",

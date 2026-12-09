@@ -307,13 +307,6 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
         // The app applies settings_store.json changes within a second
         // (config_watch.rs).
         Request::Reload => Reply::ok(),
-        Request::CoachRun { meeting, again } => match crate::coach::run_now(app, meeting, again) {
-            Ok(report) => Reply {
-                coach: Some(report),
-                ..Reply::ok()
-            },
-            Err(e) => Reply::error(format!("{e:#}")),
-        },
         Request::CoachProfile { again, page } => {
             match sokki_engine::profile::Kind::parse(page.as_deref().unwrap_or("who"))
                 .ok_or_else(|| anyhow::anyhow!("no such page {page:?}: who or week"))

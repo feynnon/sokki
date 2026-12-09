@@ -1,8 +1,11 @@
-//! The coach in the app: after a meeting's note is ready, the language
-//! model set for summaries reads the transcript once and marks moments
-//! where someone showed a conversation pattern (`sokki_engine::coach`).
-//! The marks go to `coach.jsonl` next to the meeting's audio, then into the
-//! index, and the Coach page reads them from there.
+//! The coach in the app: its two pages about the person, "Wer du bist" and
+//! "Diese Woche" (`sokki_engine::profile`), written in the background when
+//! they are due.
+//!
+//! Until 8 Dec 2026 the coach also read every meeting after its note and
+//! marked conversation patterns ("Belege", margin notes). Robin dropped
+//! that: the Coach keeps only the two pages (docs/research/coach-2026-11.md,
+//! "Only the two pages"), so no model time goes to marks any more.
 //!
 //! Lowest priority of all background work: it waits while a meeting
 //! records and takes its turn after every meeting and summary being
@@ -11,39 +14,17 @@
 
 use anyhow::{bail, Context, Result};
 use serde::Serialize;
-use sokki_api::CoachReport;
 use sokki_engine::coach as engine;
 use specta::Type;
-use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
-/// Sent when a meeting's marks changed (read, or feedback given), and while
-/// "Ältere Meetings auswerten" runs.
+/// Sent when a page starts or ends being written.
 #[derive(Clone, Debug, Serialize, serde::Deserialize, Type, Event)]
 pub struct CoachChanged {
     pub meeting_id: Option<String>,
-}
-
-/// "Ältere Meetings auswerten": how far it is.
-#[derive(Clone, Debug, Serialize, Type, PartialEq)]
-pub struct CoachProgress {
-    pub running: bool,
-    pub done: u32,
-    pub total: u32,
-}
-
-static BACKFILL: AtomicBool = AtomicBool::new(false);
-static DONE: AtomicU32 = AtomicU32::new(0);
-static TOTAL: AtomicU32 = AtomicU32::new(0);
-
-pub fn progress() -> CoachProgress {
-    CoachProgress {
-        running: BACKFILL.load(Ordering::SeqCst),
-        done: DONE.load(Ordering::SeqCst),
-        total: TOTAL.load(Ordering::SeqCst),
-    }
 }
 
 fn changed(app: &AppHandle, meeting_id: Option<&str>) {
@@ -53,7 +34,7 @@ fn changed(app: &AppHandle, meeting_id: Option<&str>) {
     .emit(app);
 }
 
-/// Why the coach can't read now, if it can't.
+/// Why the coach can't write now, if it can't.
 fn not_ready(app: &AppHandle) -> Option<&'static str> {
     let s = crate::settings::get_settings(app);
     if !s.meetings.coach_enabled {
@@ -66,7 +47,7 @@ fn not_ready(app: &AppHandle) -> Option<&'static str> {
     if !sokki_engine::llm::is_ready(&engine.llm, &engine.user_name) {
         return Some("the language model is not ready");
     }
-    // The coach has no fallback: it reads the meeting after the reset.
+    // The coach has no fallback: it writes after the reset.
     if sokki_engine::llm::cli_limited_until(&engine.llm).is_some() {
         return Some("the CLI's usage limit is used up until it resets");
     }
@@ -85,206 +66,15 @@ fn wait_for_quiet() {
     }
 }
 
-/// Reads one meeting now, on the calling (background) thread, holding the
-/// processing turn. `Ok(None)`: read before (and not `again`).
-fn read_one(app: &AppHandle, id: &str, again: bool) -> Result<Option<engine::Outcome>> {
-    let paths = crate::local_index::paths(app).context("no app data folder")?;
-    let dir = paths.meetings_dir.join(id);
-    if !again && sokki_index::coach::has_run(&dir) {
-        return Ok(None);
-    }
-    if !dir.is_dir() {
-        bail!("no meeting {id}");
-    }
-    wait_for_quiet();
-    let _turn = crate::meeting::process::take_turn();
-    if let Some(why) = not_ready(app) {
-        bail!("{why}");
-    }
-    // The index has the transcript as the note shows it now.
-    crate::local_index::sync_meeting(app, id);
-    let s = crate::settings::get_settings(app);
-    let llm_settings = crate::meeting::process::engine_settings(&s).llm;
-    let t0 = Instant::now();
-    let model = sokki_engine::llm::open_with(
-        &llm_settings,
-        &s.meetings.user_name,
-        crate::meeting::priority::recording(),
-    )?;
-    let cfg = model.config();
-    let name = if cfg.model.is_empty() {
-        s.meetings.llm_provider.clone()
-    } else {
-        cfg.model.clone()
-    };
-    let llm = meeting_core::summary::LlmSummarizer::new(cfg.clone());
-    let mut chat = |system: &str, user: &str| llm.chat_plain(system, user);
-    let ix = sokki_index::Index::open(&paths.index)?;
-    let out = engine::run_meeting(&ix, id, &dir, &mut chat, engine::budget(&cfg), &name)?;
-    drop(model);
-    log::info!(
-        "Coach: meeting {id} read in {:.1} s ({} turns, {} requests): {} marks kept, {} proposed, {} dropped ({} quote not found, {} unknown code, {} no such turn, {} second on a turn)",
-        t0.elapsed().as_secs_f64(),
-        out.turns,
-        out.requests,
-        out.marks.len(),
-        out.proposed,
-        out.dropped.total(),
-        out.dropped.quote_not_found,
-        out.dropped.unknown_code,
-        out.dropped.no_turn,
-        out.dropped.second_on_turn
-    );
-    crate::local_index::sync_meeting(app, id);
-    changed(app, Some(id));
-    Ok(Some(out))
-}
-
-/// After a meeting's note is ready (and after a summary added later): reads
-/// it in the background, once.
+/// After a meeting's note is ready (and after a summary added later): the
+/// coach's pages, when they are due. Returns at once; the meeting itself
+/// is not read (no marks since 8 Dec 2026).
 pub fn after_note(app: &AppHandle, id: &str) {
     let store = app.state::<std::sync::Arc<crate::meeting::store::MeetingStore>>();
     if store.get(id).is_some_and(|r| r.sample) {
         return;
     }
-    if let Some(why) = not_ready(app) {
-        log::info!("Coach: not reading meeting {id}: {why}");
-        return;
-    }
-    let app = app.clone();
-    let id = id.to_string();
-    let _ = std::thread::Builder::new()
-        .name(format!("coach-{id}"))
-        .spawn(move || {
-            crate::meeting::priority::follow_recording();
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                read_one(&app, &id, false)
-            }));
-            match r {
-                Ok(Ok(_)) => {}
-                Ok(Err(e)) => log::warn!("Coach: meeting {id} not read: {e:#}"),
-                Err(_) => log::warn!("Coach: meeting {id} not read: it panicked"),
-            }
-            // The coach's pages, when they are due.
-            profile_start(&app, None);
-        });
-}
-
-/// The meetings the index has that the coach has not read, newest first.
-fn unread(app: &AppHandle) -> Result<Vec<String>> {
-    let paths = crate::local_index::paths(app).context("no app data folder")?;
-    let ix = sokki_index::Index::open(&paths.index)?;
-    sokki_index::sync(&ix, &paths)?;
-    // The index leaves the sample meeting out.
-    sokki_index::coach::unread_meetings(&ix)
-}
-
-/// Reads the meetings one after another, counting progress. Stops when the
-/// coach is turned off or can't read.
-fn read_all(app: &AppHandle, ids: &[String], again: bool) -> CoachReport {
-    let mut report = CoachReport::default();
-    for id in ids {
-        if let Some(why) = not_ready(app) {
-            report.skipped.push(format!("{id}: {why}"));
-            break;
-        }
-        match read_one(app, id, again) {
-            Ok(Some(out)) => {
-                report.meetings += 1;
-                report.marks += out.marks.len();
-                report.dropped += out.dropped.total();
-            }
-            Ok(None) => report.skipped.push(format!("{id}: read before")),
-            Err(e) => {
-                log::warn!("Coach: meeting {id} not read: {e:#}");
-                report.skipped.push(format!("{id}: {e:#}"));
-            }
-        }
-        DONE.fetch_add(1, Ordering::SeqCst);
-        changed(app, None);
-    }
-    report
-}
-
-/// "Ältere Meetings auswerten": reads every unread meeting in the
-/// background. Returns at once; a second call while it runs does nothing.
-pub fn backfill(app: &AppHandle) -> CoachProgress {
-    if BACKFILL.swap(true, Ordering::SeqCst) {
-        return progress();
-    }
-    DONE.store(0, Ordering::SeqCst);
-    TOTAL.store(0, Ordering::SeqCst);
-    let app = app.clone();
-    let spawned = std::thread::Builder::new()
-        .name("coach-backfill".into())
-        .spawn(move || {
-            crate::meeting::priority::follow_recording();
-            let t0 = Instant::now();
-            let r = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                let ids = unread(&app)?;
-                TOTAL.store(ids.len() as u32, Ordering::SeqCst);
-                changed(&app, None);
-                anyhow::Ok(read_all(&app, &ids, false))
-            }));
-            match r {
-                Ok(Ok(rep)) => log::info!(
-                    "Coach: older meetings read in {:.0} s: {} meetings, {} marks, {} dropped, {} skipped",
-                    t0.elapsed().as_secs_f64(),
-                    rep.meetings,
-                    rep.marks,
-                    rep.dropped,
-                    rep.skipped.len()
-                ),
-                Ok(Err(e)) => log::warn!("Coach: reading older meetings failed: {e:#}"),
-                Err(_) => log::warn!("Coach: reading older meetings panicked"),
-            }
-            BACKFILL.store(false, Ordering::SeqCst);
-            changed(&app, None);
-        });
-    if spawned.is_err() {
-        BACKFILL.store(false, Ordering::SeqCst);
-    }
-    progress()
-}
-
-/// `sokki coach run [ID|--all] [--again]`: reads now and answers when done.
-pub fn run_now(app: &AppHandle, meeting: Option<String>, again: bool) -> Result<CoachReport> {
-    if let Some(why) = not_ready(app) {
-        bail!("{why}");
-    }
-    let ids = match meeting {
-        Some(id) => vec![id],
-        None => unread(app)?,
-    };
-    crate::meeting::priority::follow_recording();
-    Ok(read_all(app, &ids, again))
-}
-
-/// "Trifft zu" / "Trifft nicht zu" on a mark: kept in its `coach.jsonl`.
-pub fn feedback(
-    app: &AppHandle,
-    meeting_id: &str,
-    at_ms: i64,
-    code: &str,
-    feedback: Option<&str>,
-) -> Result<()> {
-    if let Some(f) = feedback {
-        if f != sokki_index::coach::FEEDBACK_FITS && f != sokki_index::coach::FEEDBACK_WRONG {
-            bail!("unknown feedback {f:?}");
-        }
-    }
-    let paths = crate::local_index::paths(app).context("no app data folder")?;
-    let dir = paths.meetings_dir.join(meeting_id);
-    if !sokki_index::coach::set_feedback(&dir, at_ms, code, feedback)? {
-        bail!("no such mark");
-    }
-    log::info!(
-        "Coach: feedback {} on a {code} mark in meeting {meeting_id}",
-        feedback.unwrap_or("cleared")
-    );
-    crate::local_index::sync_meeting(app, meeting_id);
-    changed(app, Some(meeting_id));
-    Ok(())
+    profile_start(app, None);
 }
 
 // ------------------------------------------------------------ the profile

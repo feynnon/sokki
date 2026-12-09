@@ -465,7 +465,7 @@
     },
     "Coach-Profil.dc.html": {
       "title": "Coach › Wer du bist",
-      "caption": "„Wer du bist“, alle 4 Wochen vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, dein Job geraten, Big Five, Gleichklang mit einer Person, Chronotyp, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen; „Mehr dazu“-Links zu Wikipedia und Chips „Claude“ / „ChatGPT“, die einen neuen Chat mit der Frage öffnen. Darunter in der Liste „Diese Woche“. Die Seite läuft abgeschottet, ohne Zugriff auf Sokki und ohne Verbindung nach draußen, in den Farben, Schriften und Radien der App.",
+      "caption": "„Wer du bist“, alle 4 Wochen vom Sprachmodell als freies HTML geschrieben (hier erfunden): kurz gesagt, dein Job geraten, Big Five, Gleichklang mit einer Person, Chronotyp, zum Spaß. Jedes Zitat geprüft und klickbar, eines nicht gefunden und durchgestrichen; „Mehr dazu“-Links zu Wikipedia und Chips „Claude“ / „ChatGPT“, die einen neuen Chat mit der Frage öffnen. In der Liste links nur noch „Wer du bist“ und „Diese Woche“ (Robin 8.12.). Die Seite läuft abgeschottet, ohne Zugriff auf Sokki und ohne Verbindung nach draußen, in den Farben, Schriften und Radien der App.",
       "shots": ["coach/coach-profil.png"]
     },
     "Coach-Woche.dc.html": {
@@ -475,32 +475,10 @@
     },
     "Coach-Einstellungen.dc.html": {
       "title": "Einstellungen › Coach (Zahnrad am Profil)",
-      "caption": "Das Zahnrad am Profil öffnet Einstellungen an der Gruppe „Coach“: weich hingescrollt, die Gruppe leuchtet kurz (Ring pulsiert zweimal), oben bleibt „Coach › Einstellungen“ und führt zurück. Muster markieren, Seiten von selbst schreiben, Modell für die Seiten, je ein Prompt für „Wer du bist“ und „Diese Woche“ eingeklappt mit „zuletzt geändert von Claude“ (über sokki coach prompt) und Sokkis Prompt zurück; rechts aufgeklappt.",
+      "caption": "Das Zahnrad am Profil öffnet Einstellungen an der Gruppe „Coach“: weich hingescrollt, die Gruppe leuchtet kurz (Ring pulsiert zweimal), oben bleibt „Coach › Einstellungen“ und führt zurück. Seiten von selbst schreiben, Modell für die Seiten, je ein Prompt für „Wer du bist“ und „Diese Woche“ eingeklappt mit „zuletzt geändert von Claude“ (über sokki coach prompt) und Sokkis Prompt zurück; rechts aufgeklappt.",
       "shots": [
         "coach/coach-einstellungen.png",
         "coach/coach-einstellungen-prompt.png"
-      ]
-    },
-    "Coach-Muster.dc.html": {
-      "title": "Coach › Belege › Muster",
-      "caption": "Coach: unter „Profil“ deine Belege der letzten 30 Tage (Muster und Stärken, noch zu wenig gesehen), rechts ein Muster mit „So klang das“, „Einmal anders“, „Probier mal“ und „Trifft zu / Trifft nicht zu“",
-      "shots": ["coach/coach-muster.png"]
-    },
-    "Coach-Leer.dc.html": {
-      "title": "Coach, noch zu wenig gesehen",
-      "shots": ["coach/coach-leer.png"]
-    },
-    "Coach-Person.dc.html": {
-      "title": "Coach › Du und eine Person",
-      "caption": "Du und Jonas: deine Muster mit ihm gegen sonst (Zahlen und Zitate, keine Note), dazu, was Sokki bei ihm sah",
-      "shots": ["coach/coach-person.png"]
-    },
-    "Coach-Randnotizen.dc.html": {
-      "title": "Randnotizen im Transkript",
-      "caption": "Notizen vom Coach am Rand des Transkripts; ein Klick zeigt Zitat, Probier mal, Trifft zu / Trifft nicht zu und „Im Coach ansehen“",
-      "shots": [
-        "coach/coach-randnotizen.png",
-        "coach/coach-randnotiz-offen.png"
       ]
     },
     "Workflows.dc.html": {

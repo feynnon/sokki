@@ -652,13 +652,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
-| CO1 | The built-in Gemma 4 E4B was never tested as coach; only Claude models were (rounds 5–6). Its 16k context also means parts for meetings over ~40 min | – | run `gottman_real.py` style on made-up meetings with Gemma; show the model's name on the page if it misses much |
-| CO2 | The coach is not on Linux: `sokki daemon` refuses `coach run` | `sokki coach run` → "the coach is not on Linux yet" | run `sokki_engine::coach::run_meeting` after the note in `crates/sokki` |
-| CO3 | `sokki coach run --again` replaces the meeting's marks, the person's feedback included | a hidden mark comes back if the model finds it again | carry feedback over by code and quote |
-| CO4 | A mark is a moment in a turn of up to six merged segments; its margin note sits on the line where the quote starts, but a transcript edited by hand afterwards can move lines | – | match the quote's text, not only its time |
-| CO5 | Several design parts are not built: "Muster vorschlagen", the progress strip (A2), "one thing" above the summary (D2), the card before the next meeting with someone (B), the per-person off switch | – | build once Robin wants them (docs/research/coach-2026-11.md, "Built") |
-| CO6 | Speaker names come from the note: "Speaker 2" counts as nobody until named, so its marks are not in "Du und eine Person" | – | grows as speakers get names (voices, guest lists) |
-| CO7 | The pattern threshold (3 marks in 2 meetings) and the 30 days are the designs' numbers, not measured | – | check against real use once there is feedback |
+| CO2 | The coach's pages are not on Linux: `sokki daemon` refuses `coach profile` | `sokki coach profile` → "the coach is not on Linux yet" | write the pages with `sokki_engine::profile` from `crates/sokki` |
 | CO8 | With a CLI model the profile reads only the newest meetings that fit 128k tokens: on the user's Mac 13 of 20 (first real run, 2 Dec 2026, 0.2.100; 23 quotes, 0 made up). Sonnet and Opus take more, but `llm.rs` sets 128,000 for every CLI | the meta line says "Aus 13 Meetings" | raise the CLI's `context_tokens` for models that have more, or read in parts |
 | CO9 | The built-in Gemma's 16k context holds only 1–3 meetings, so its profile reads far fewer than 20 (logged as "left out for the context") | the profile's meta line says "Aus 2 Meetings" | read in parts and merge, or say on the page that a cloud/CLI model reads more |
 | CO10 | Vocabulary counts lowercased word forms, not lemmas ("mache", "macht" are two types), so types and Chao1 are higher than the research's lemma numbers; misrecognitions and names other than the speakers' count as rare | – | compare a person only with the others in the same meetings (what the page does); a lemmatizer if the numbers need to match the research |

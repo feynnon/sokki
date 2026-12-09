@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "コーチ",
-    "range": "30 日間",
-    "patterns": "パターン",
-    "strengths": "強み",
-    "tooFew": "まだ見られた回数が少なすぎます",
-    "tooFewHint": "Sokki が 2 つのミーティングで 3 回以上見つけると、パターンとして表示されます。",
-    "people": "あなたと 1 人",
-    "strength": "強み",
-    "moments_one": "{{count}} 箇所",
-    "moments_other": "{{count}} 箇所",
-    "inMeetings_one": "{{count}} 件のミーティングで",
-    "inMeetings_other": "{{count}} 件のミーティングで",
-    "nMeetings_one": "{{count}} 件のミーティング",
-    "nMeetings_other": "{{count}} 件のミーティング",
-    "shared_one": "共通のミーティング {{count}} 件",
-    "shared_other": "共通のミーティング {{count}} 件",
-    "read_one": "過去 30 日間のミーティングを {{count}} 件読みました",
-    "read_other": "過去 30 日間のミーティングを {{count}} 件読みました",
-    "empty": "まだパターンはありません。Sokki は新しいミーティングのメモができ次第、読み込みます。",
-    "pick": "左側でパターンか人を選んでください。",
-    "soundedLike": "実際の発言",
-    "otherWay": "逆だった場面",
-    "noOtherWay": "逆になった場面はまだ見つかっていません。",
-    "tryThis": "試してみましょう",
-    "fits": "当てはまる",
-    "wrong": "当てはまらない",
-    "feedbackHint": "「当てはまらない」を選ぶと、その箇所は非表示になります。",
     "privacy": "この Mac の中だけ。誰かを評価するためのものではありません。",
     "privacyCloud": "{{provider}} が要約と同じように、過去のミーティングも含めて文字起こしを読みます。人を評価するためのものではありません。",
-    "backfill": "過去のミーティングを読む",
-    "unread_one": "未読のミーティング {{count}} 件",
-    "unread_other": "未読のミーティング {{count}} 件",
-    "backfillRunning": "ミーティングを読んでいます … {{done}} / {{total}}",
     "off": "コーチはオフです。",
     "turnOn": "オンにする",
-    "you": "あなた",
-    "quoted": "「{{quote}}」",
-    "openInMeeting": "ミーティングで開く",
-    "personTitle": "あなたと {{name}}",
-    "personSub": "{{name}} とのミーティングでのあなたのパターン（ほかのすべてと比較）",
-    "personMine": "{{name}} とのあなたのパターン",
-    "withName": "{{name}} と",
-    "otherwise": "それ以外",
-    "count": "{{meetings}}で {{count}}×",
-    "notSeen": "なし",
-    "personTheirs": "{{name}} とのやり取りで Sokki が見たこと",
-    "personTheirsSub": "共通のミーティングで",
-    "personNothing": "共通のミーティングではまだ何も見つかっていません。",
-    "personHint": "二人がどう話しているかについてであり、誰かがどんな人かについてではありません。",
-    "marginNotes_one": "コーチからのメモ {{count}} 件",
-    "marginNotes_other": "コーチからのメモ {{count}} 件",
-    "showInCoach": "コーチで見る",
-    "codes": {
-      "takes_task": {
-        "you": "タスクを自分で引き受ける",
-        "short": "タスクを引き受けた",
-        "tip": "誰がやるかと聞かれたら、少し待ちましょう。誰も話さなければ、一人に直接聞きます：「これ、お願いできますか？」"
-      },
-      "steers": {
-        "you": "会話の方向を決める",
-        "short": "方向を決めた",
-        "tip": "方向を決める前に聞きましょう：「何か付け加えたいことはありましたか？」"
-      },
-      "hedged_point": {
-        "you": "要点が埋もれる",
-        "short": "要点が埋もれた",
-        "tip": "一番大事な一文を最初に、一度だけはっきり言いましょう。前に「たぶん」を付けずに。"
-      },
-      "opinion_not_question": {
-        "you": "質問ではなく意見",
-        "short": "質問でなく意見",
-        "tip": "新しいアイデアにはまず質問を：「どこが良さそうですか？」意見はその後で。"
-      },
-      "defensiveness": {
-        "you": "Gottman: 自己弁護",
-        "short": "自己弁護",
-        "tip": "反論されたら、まず聞きましょう：「うまくいくには何が必要ですか？」"
-      },
-      "criticism": {
-        "you": "Gottman: 批判",
-        "short": "批判",
-        "tip": "人ではなく、起きたことを伝えましょう：「いつも遅れる」ではなく「昨日はレポートが遅れて届いた」。"
-      },
-      "harsh_startup": {
-        "you": "Gottman: 厳しい切り出し",
-        "short": "厳しい切り出し",
-        "tip": "必要なことから話し始めましょう：「私にとって大事なのは …」"
-      },
-      "contempt": {
-        "you": "Gottman: 侮辱",
-        "short": "侮辱",
-        "tip": "当てこすりが口から出そうなときは、代わりに何が引っかかっているかを言いましょう。"
-      },
-      "stonewalling": {
-        "you": "Gottman: ストーンウォーリング",
-        "short": "ストーンウォーリング",
-        "tip": "今すぐ答えられないなら、そう言いましょう：「少し考えさせてください。今日中に返事します。」"
-      },
-      "delegates": {
-        "you": "タスクを任せる",
-        "short": "タスクを任せた",
-        "tip": "この調子で：相手の名前を挙げ、何が必要か聞きましょう。"
-      },
-      "good_question": {
-        "you": "良い質問をする",
-        "short": "良い質問",
-        "tip": "この調子で：開かれた質問を一つ、そして聞く。"
-      },
-      "turning_toward": {
-        "you": "Gottman: 歩み寄り",
-        "short": "歩み寄り",
-        "tip": "この調子で：自分の考えを足す前に、相手のアイデアを受け止めましょう。"
-      },
-      "repair": {
-        "you": "Gottman: 修復の試み",
-        "short": "修復の試み",
-        "tip": "この調子で：ちょうど良いときの「その通りですね」や笑いが、会話全体を助けます。"
-      }
-    },
-    "evidence": "根拠",
     "profile": {
       "title": "プロフィール",
       "none": "まだ作成されていません",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "コーチ",
       "crumbLabel": "コーチに戻る",
-      "marks": "パターンをマーク",
-      "marksDescription": "会議のたびに、言語モデルがあなたの発言のパターンをマークします。",
       "model": "プロフィールのモデル",
       "modelDescription": "どの言語モデルが書くか。",
       "modelSame": "要約と同じ（{{name}}）",

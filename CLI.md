@@ -40,7 +40,6 @@ ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 | `sokki mcp [status\|connect\|disconnect]` | Claude Desktop, Claude Code, Codex and Cursor read Sokki over MCP (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
 | `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
-| `sokki coach run ID\|--all [--again] [--json]` | Let the coach read a meeting now (below), or every meeting it hasn't read. Needs Sokki running (macOS). |
 | `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS). |
 | `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
 | `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`summary`, `coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS. |
@@ -261,23 +260,6 @@ so "prüfen" can show what came back. The flags replace Sokki's whole set
 answer (`-p`, the output format, the schema, no hooks, settings or MCP
 servers of the person's). A line with an open quote is refused.
 
-### The coach: `sokki coach run`
-
-```bash
-sokki coach run meeting-20261130-140000-123      # read one meeting now (once)
-sokki coach run meeting-20261130-140000-123 --again
-sokki coach run --all                            # every meeting not read yet, newest first
-```
-
-The app reads the meeting with the language model set for summaries and
-answers when done: meetings read, marks kept, marks dropped (their quote is
-not in that turn of the transcript, or the code is unknown), and what was
-skipped. A meeting is read once (`coach.jsonl` next to its audio, the truth
-for `coach_marks`); `--again` reads it anew and replaces its marks, the
-person's feedback included. It waits while a meeting records and after any
-meeting being processed, like the app's own run after each note. Off with
-`sokki config meetings.coach_enabled false`; it needs summaries on.
-
 ### The coach's pages: `sokki coach profile`
 
 ```bash
@@ -296,7 +278,7 @@ few minutes with a CLI model). Every version stays in
 `<app data>/coach/profiles/me/` ("Who you are") or `…/me-week/` as JSON. The
 app adds the meetings and the numbers it counted itself after the prompt
 (vocabulary, talk share, questions, language style matching, hours). Off
-with `meetings.coach_enabled`; only by hand (no runs on their own) with
+with `sokki config meetings.coach_enabled false`; it needs summaries on; only by hand (no runs on their own) with
 `meetings.coach_profile_auto false`; their own model with
 `meetings.coach_profile_model` ("provider|model", e.g. `claude_cli|sonnet`;
 empty: the summary's). All of it is also in Einstellungen › Coach (the gear

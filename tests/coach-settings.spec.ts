@@ -159,8 +159,11 @@ test("the pages' model and writing them on their own are set here", async ({
     .getByLabel("Seiten von selbst schreiben")
     .setChecked(false, { force: true });
   expect((await meetings(page)).coach_profile_auto).toBe(false);
-  await group.getByLabel("Muster markieren").setChecked(false, { force: true });
-  expect((await meetings(page)).coach_enabled).toBe(false);
+  // The marks are gone (Robin, 8 Dec 2026), and their switch with them.
+  await expect(group.getByLabel("Muster markieren")).toHaveCount(0);
+  await expect(
+    group.locator("[role=switch], input[type=checkbox]"),
+  ).toHaveCount(1);
 });
 
 test("“Diese Woche” has its own prompt, saved apart from “Wer du bist”", async ({

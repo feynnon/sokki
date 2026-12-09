@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "Coach",
-    "range": "30 giorni",
-    "patterns": "Schemi",
-    "strengths": "Punti di forza",
-    "tooFew": "Visto ancora troppo di rado",
-    "tooFewHint": "Uno schema compare quando Sokki l’ha visto almeno 3 volte in 2 riunioni.",
-    "people": "Tu e una persona",
-    "strength": "Punto di forza",
-    "moments_one": "{{count}} momento",
-    "moments_other": "{{count}} momenti",
-    "inMeetings_one": "in {{count}} riunione",
-    "inMeetings_other": "in {{count}} riunioni",
-    "nMeetings_one": "{{count}} riunione",
-    "nMeetings_other": "{{count}} riunioni",
-    "shared_one": "{{count}} riunione in comune",
-    "shared_other": "{{count}} riunioni in comune",
-    "read_one": "{{count}} riunione degli ultimi 30 giorni letta",
-    "read_other": "{{count}} riunioni degli ultimi 30 giorni lette",
-    "empty": "Ancora nessuno schema. Sokki legge ogni nuova riunione appena la sua nota è pronta.",
-    "pick": "Scegli uno schema o una persona a sinistra.",
-    "soundedLike": "Com’è andata",
-    "otherWay": "Una volta diversamente",
-    "noOtherWay": "Non è ancora stato visto un momento in cui sia andata diversamente.",
-    "tryThis": "Prova così",
-    "fits": "Corrisponde",
-    "wrong": "Non corrisponde",
-    "feedbackHint": "«Non corrisponde» nasconde il momento.",
     "privacy": "Solo su questo Mac. Non è pensato per giudicare nessuno.",
     "privacyCloud": "{{provider}} legge le trascrizioni, come per i tuoi riepiloghi, anche delle riunioni meno recenti. Non serve a giudicare nessuno.",
-    "backfill": "Leggi le riunioni precedenti",
-    "unread_one": "{{count}} riunione non ancora letta",
-    "unread_other": "{{count}} riunioni non ancora lette",
-    "backfillRunning": "Lettura delle riunioni … {{done}} di {{total}}",
     "off": "Il coach è disattivato.",
     "turnOn": "Attiva",
-    "you": "Tu",
-    "quoted": "«{{quote}}»",
-    "openInMeeting": "Apri nella riunione",
-    "personTitle": "Tu e {{name}}",
-    "personSub": "I tuoi schemi nelle riunioni con {{name}}, confrontati con tutte le altre",
-    "personMine": "I tuoi schemi con {{name}}",
-    "withName": "Con {{name}}",
-    "otherwise": "Altrove",
-    "count": "{{count}}× in {{meetings}}",
-    "notSeen": "non visto",
-    "personTheirs": "Cosa ha visto Sokki con {{name}}",
-    "personTheirsSub": "Nelle vostre riunioni in comune",
-    "personNothing": "Ancora niente di visto nelle vostre riunioni in comune.",
-    "personHint": "Riguarda come parlate tra voi, mai come è qualcuno.",
-    "marginNotes_one": "{{count}} nota del coach",
-    "marginNotes_other": "{{count}} note del coach",
-    "showInCoach": "Mostra in Coach",
-    "codes": {
-      "takes_task": {
-        "you": "Ti prendi i compiti",
-        "short": "Compito preso",
-        "tip": "Quando qualcuno chiede chi se ne occupa, aspetta un momento. Se nessuno parla, chiedi direttamente a una persona: «Te ne occupi tu?»"
-      },
-      "steers": {
-        "you": "Guidi la conversazione",
-        "short": "Conversazione guidata",
-        "tip": "Prima di decidere la direzione, chiedi: «Volevi aggiungere qualcosa?»"
-      },
-      "hedged_point": {
-        "you": "Il tuo punto si perde",
-        "short": "Punto perso",
-        "tip": "Di’ prima la frase più importante, una volta e chiaramente, senza un «forse» davanti."
-      },
-      "opinion_not_question": {
-        "you": "Opinione invece di domanda",
-        "short": "Opinione, non domanda",
-        "tip": "A una nuova idea rispondi prima con una domanda: «Cosa avrebbe di buono?» La tua opinione dopo."
-      },
-      "defensiveness": {
-        "you": "Gottman: Atteggiamento difensivo",
-        "short": "Atteggiamento difensivo",
-        "tip": "Davanti a un’obiezione chiedi prima: «Cosa ti servirebbe perché funzioni?»"
-      },
-      "criticism": {
-        "you": "Gottman: Critica",
-        "short": "Critica",
-        "tip": "Descrivi cosa è successo, non la persona: «Ieri il report è arrivato tardi», non «sei sempre in ritardo»."
-      },
-      "harsh_startup": {
-        "you": "Gottman: Inizio brusco",
-        "short": "Inizio brusco",
-        "tip": "Comincia da ciò di cui hai bisogno: «Per me è importante che …»"
-      },
-      "contempt": {
-        "you": "Gottman: Disprezzo",
-        "short": "Disprezzo",
-        "tip": "Quando hai una frecciata sulla punta della lingua, di’ invece cosa ti dà fastidio."
-      },
-      "stonewalling": {
-        "you": "Gottman: Ostruzionismo",
-        "short": "Ostruzionismo",
-        "tip": "Se adesso non puoi rispondere, dillo: «Fammi pensare, ti faccio sapere entro oggi.»"
-      },
-      "delegates": {
-        "you": "Affidi i compiti",
-        "short": "Compito affidato",
-        "tip": "Continua così: nomina la persona e chiedi cosa le serve."
-      },
-      "good_question": {
-        "you": "Fai buone domande",
-        "short": "Buona domanda",
-        "tip": "Continua così: una domanda aperta, poi ascolta."
-      },
-      "turning_toward": {
-        "you": "Gottman: Rivolgersi all’altro",
-        "short": "Rivolgersi all’altro",
-        "tip": "Continua così: riprendi l’idea prima di aggiungere la tua."
-      },
-      "repair": {
-        "you": "Gottman: Tentativo di riparazione",
-        "short": "Tentativo di riparazione",
-        "tip": "Continua così: un «hai ragione» o una risata al momento giusto aiuta tutta la conversazione."
-      }
-    },
-    "evidence": "Prove",
     "profile": {
       "title": "Profilo",
       "none": "Non ancora scritto",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "Coach",
       "crumbLabel": "Torna al coach",
-      "marks": "Segna gli schemi",
-      "marksDescription": "Dopo ogni riunione, il tuo modello linguistico segna schemi in ciò che dici.",
       "model": "Modello del profilo",
       "modelDescription": "Quale modello linguistico lo scrive.",
       "modelSame": "Come i riassunti ({{name}})",

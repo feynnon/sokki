@@ -2059,125 +2059,10 @@
   },
   "coach": {
     "title": "教練",
-    "range": "30 天",
-    "patterns": "模式",
-    "strengths": "長處",
-    "tooFew": "目前出現次數太少",
-    "tooFewHint": "Sokki 在 2 場會議中至少看到 3 次後，才會顯示一個模式。",
-    "people": "您和一個人",
-    "strength": "長處",
-    "moments_one": "{{count}} 處",
-    "moments_other": "{{count}} 處",
-    "inMeetings_one": "在 {{count}} 場會議中",
-    "inMeetings_other": "在 {{count}} 場會議中",
-    "nMeetings_one": "{{count}} 場會議",
-    "nMeetings_other": "{{count}} 場會議",
-    "shared_one": "{{count}} 場共同會議",
-    "shared_other": "{{count}} 場共同會議",
-    "read_one": "已讀過去 30 天的 {{count}} 場會議",
-    "read_other": "已讀過去 30 天的 {{count}} 場會議",
-    "empty": "還沒有模式。每場新會議的筆記一準備好，Sokki 就會讀取。",
-    "pick": "請在左側選擇一個模式或一個人。",
-    "soundedLike": "當時是這樣說的",
-    "otherWay": "有一次相反",
-    "noOtherWay": "還沒有看到相反的時刻。",
-    "tryThis": "試試這樣",
-    "fits": "符合",
-    "wrong": "不符合",
-    "feedbackHint": "「不符合」會隱藏這一處。",
     "privacy": "只在這台 Mac 上。不用於評斷任何人。",
     "privacyCloud": "{{provider}} 會讀取逐字稿，與產生摘要時相同，也包括較早的會議。不用於評斷任何人。",
-    "backfill": "讀取較早的會議",
-    "unread_one": "{{count}} 場會議尚未讀取",
-    "unread_other": "{{count}} 場會議尚未讀取",
-    "backfillRunning": "正在讀取會議 … {{done}} / {{total}}",
     "off": "教練已關閉。",
     "turnOn": "開啟",
-    "you": "您",
-    "quoted": "「{{quote}}」",
-    "openInMeeting": "在會議中開啟",
-    "personTitle": "您和 {{name}}",
-    "personSub": "您在與 {{name}} 的會議中的模式，與其他所有會議相比",
-    "personMine": "您與 {{name}} 的模式",
-    "withName": "與 {{name}}",
-    "otherwise": "其他",
-    "count": "{{meetings}}中 {{count}}×",
-    "notSeen": "未出現",
-    "personTheirs": "Sokki 在與 {{name}} 的交流中看到的",
-    "personTheirsSub": "在你們的共同會議中",
-    "personNothing": "在你們的共同會議中還沒有看到什麼。",
-    "personHint": "這關乎你們之間如何交談，而絕不是某人是什麼樣的人。",
-    "marginNotes_one": "{{count}} 則教練備註",
-    "marginNotes_other": "{{count}} 則教練備註",
-    "showInCoach": "在教練中查看",
-    "codes": {
-      "takes_task": {
-        "you": "您把任務攬到自己身上",
-        "short": "攬下了任務",
-        "tip": "有人問誰來做時，先等一下。如果沒人說話，就直接問一個人：「這個你願意接嗎？」"
-      },
-      "steers": {
-        "you": "您主導對話方向",
-        "short": "主導了方向",
-        "tip": "在定方向之前，先問：「你還想補充什麼嗎？」"
-      },
-      "hedged_point": {
-        "you": "您的重點被淹沒",
-        "short": "重點被淹沒",
-        "tip": "先說最重要的那句話，說一次，說清楚，前面不加「也許」。"
-      },
-      "opinion_not_question": {
-        "you": "用意見代替提問",
-        "short": "意見而非提問",
-        "tip": "面對新想法，先提一個問題：「它好在哪裡？」您的意見放在後面。"
-      },
-      "defensiveness": {
-        "you": "Gottman: 防衛",
-        "short": "防衛",
-        "tip": "有人提出異議時，先問：「要讓它可行，你需要什麼？」"
-      },
-      "criticism": {
-        "you": "Gottman: 批評",
-        "short": "批評",
-        "tip": "描述發生了什麼，而不是描述這個人：「報告昨天晚到了」，而不是「你總是遲到」。"
-      },
-      "harsh_startup": {
-        "you": "Gottman: 嚴厲開場",
-        "short": "嚴厲開場",
-        "tip": "從您需要的東西說起：「對我來說重要的是 …」"
-      },
-      "contempt": {
-        "you": "Gottman: 蔑視",
-        "short": "蔑視",
-        "tip": "當挖苦的話到了嘴邊，改為說出是什麼讓您在意。"
-      },
-      "stonewalling": {
-        "you": "Gottman: 築牆",
-        "short": "築牆",
-        "tip": "如果現在無法回答，就直說：「讓我想一想，今天之內回覆你。」"
-      },
-      "delegates": {
-        "you": "您把任務交給別人",
-        "short": "交出了任務",
-        "tip": "繼續保持：點名具體的人，並問他需要什麼。"
-      },
-      "good_question": {
-        "you": "您會提好問題",
-        "short": "好問題",
-        "tip": "繼續保持：一個開放式問題，然後傾聽。"
-      },
-      "turning_toward": {
-        "you": "Gottman: 轉向對方",
-        "short": "轉向對方",
-        "tip": "繼續保持：先接住對方的想法，再補充您自己的。"
-      },
-      "repair": {
-        "you": "Gottman: 修復嘗試",
-        "short": "修復嘗試",
-        "tip": "繼續保持：恰當時候的一句「你說得對」或一聲笑，對整場對話都有幫助。"
-      }
-    },
-    "evidence": "依據",
     "profile": {
       "title": "側寫",
       "none": "尚未產生",
@@ -2209,8 +2094,6 @@
     "settings": {
       "group": "教練",
       "crumbLabel": "返回教練",
-      "marks": "標記模式",
-      "marksDescription": "每次會議後，語言模型會標記你話語中的模式。",
       "model": "檔案所用模型",
       "modelDescription": "由哪個語言模型撰寫。",
       "modelSame": "與摘要相同（{{name}}）",

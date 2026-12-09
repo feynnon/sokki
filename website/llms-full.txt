@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.139 (9 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.141 (9 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -28,6 +28,7 @@ Facts as of release 0.2.139 (9 Dec 2026). Each fact names where it can be checke
 - 25 languages with NVIDIA Parakeet (default). Whisper, Canary, Qwen-ASR and other models can be picked instead.
 - Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (on by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
 - Optional cleanup of the dictated text with a local language model. Cleanup gets at most 3 seconds after the transcript; what isn't cleaned by then is typed as spoken.
+- Where Sokki can edit the text field, the dictation goes in about half a second after the stop (the parts cleaned while speaking, the rest as spoken); the cleaned end replaces it in place a moment later. Elsewhere Sokki pastes once, cleaned.
 - Clean up with Claude (Settings › Dictation, off by default, shown when Claude Code is installed and signed in): Claude Sonnet cleans the dictation through the user's own Claude Code; the dictated text then goes to Anthropic under the user's account. Offline or at the plan's limit, the built-in model cleans up.
 - The ✕ on the dictation pill discards while recording; after the stop it skips cleanup and types the raw transcript.
 - Writing mode (beta, off by default, `sokki config writing_beta true`): ⌥⇧Space takes an instruction instead of a dictation, and Sokki drafts the text from what is on screen, the user's meetings, calendar and earlier dictations.
@@ -36,7 +37,8 @@ Facts as of release 0.2.139 (9 Dec 2026). Each fact names where it can be checke
 ## Meetings
 
 - Call detection: when Zoom, Microsoft Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once whether to record. No bot joins.
-- Reminders: a reminder comes once per meeting. If the next meeting starts while one is still recording, one click ends that recording and records the next.
+- Reminders: before a calendar meeting with a call link or other people, a row offers to join or record. It comes 1, 3 (default), 5 or 10 minutes ahead (Workflows or Settings › Meetings), once per meeting. If the next meeting starts while one is still recording, one click ends that recording and records the next.
+- Before the meeting: a workflow (hook on `calendar.upcoming`) can run 1 minute to 24 hours ahead (default 5 minutes), once per meeting, with the meeting's link, time and invitees. Example: a CRM note 15 minutes before each meeting (`examples/hooks/crm-notiz.sh`).
 - Auto start: once Sokki knows the user's own voice, it can start a note by itself for an in-person conversation (on by default, one switch turns it off).
 - Two tracks: the microphone and the call are recorded apart; echo is removed (WebRTC).
 - Speakers: detected on the Apple GPU (NVIDIA Sortformer). Name a voice once and Sokki recognises it in later meetings. Voices are kept only with the person's consent. "+ Person" adds someone who was in the call but said nothing (also `sokki meeting add-person`).

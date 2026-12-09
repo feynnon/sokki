@@ -51,6 +51,7 @@ Sokki</a>
 </div>
 <div class="card"><div class="when"><span>After every meeting</span></div><h3>Notes to everyone</h3><p>The summary goes to everyone who spoke, from your own Gmail or Apple Mail.</p></div>
 <div class="card"><div class="when"><span>After a Slack huddle</span></div><h3>Notes into the huddle</h3><p>Summary and transcript in the huddle's own thread, posted as you.</p></div>
+<div class="card"><div class="when"><span>15 minutes before a meeting</span><span class="to">your CRM folder</span></div><h3>Prepared before the call</h3><p>Who joins, the link, and your last three meetings with each of them, in one note.</p></div>
 <div class="card"><div class="when"><span>When a meeting starts</span></div><h3>Slack status: in a call</h3><p>Your status says you're in a call while Sokki records, and clears after.</p></div>
 <div class="card"><div class="when"><span>Fridays at 5 pm</span></div><h3>Your week in review</h3><p>Every decision and open task of the week, in one note.</p></div>
 <div class="card"><div class="when"><span>After every meeting</span><span class="to">your team</span></div><h3>Notes to the team</h3><p>Into a shared Drive folder, Notion, a Git repo, or an n8n or Zapier webhook.</p></div>
@@ -66,7 +67,7 @@ Sokki</a>
 </ol>
 
 <h2 class="title">Or build it in your own AI tool.</h2>
-<p>Any AI with access to your Mac can set up workflows: Claude Code, Codex, OpenCode, Cursor. Sokki gives it a skill and the <code class="mono">sokki</code> command, so it can search every meeting, task and decision, and react to events: a meeting starts, a note is ready, a dictation is done, it’s Friday at five.</p>
+<p>Any AI with access to your Mac can set up workflows: Claude Code, Codex, OpenCode, Cursor. Sokki gives it a skill and the <code class="mono">sokki</code> command, so it can search every meeting, task and decision, and react to events: a meeting is about to start, a meeting starts, a note is ready, a dictation is done, it’s Friday at five.</p>
 <pre class="code">[[hook]]
 name = "work-off-my-tasks"
 on   = "meeting.note_ready"

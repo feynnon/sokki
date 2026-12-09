@@ -22,13 +22,18 @@ if (demo && still) {
   demo.controls = true;
 }
 
-// The video starts muted (browsers allow sound only after a click).
+// The video starts muted (browsers allow sound only after a click). The
+// button says "Click for sound" in the middle for 4 s, then shrinks to an icon.
 const sound = document.querySelector("[data-sound]");
 if (demo && sound) {
+  const shrink = () => sound.classList.add("small");
+  if (still) shrink();
+  else setTimeout(shrink, 4000);
   sound.addEventListener("click", () => {
     demo.muted = !demo.muted;
     if (!demo.muted) demo.play();
-    sound.textContent = demo.muted ? "Sound on" : "Sound off";
+    shrink();
     sound.setAttribute("aria-pressed", String(!demo.muted));
+    sound.setAttribute("aria-label", demo.muted ? "Turn sound on" : "Turn sound off");
   });
 }

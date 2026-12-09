@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.138 (9 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -18,8 +18,8 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 | Where audio is processed | On the Mac. Models download once, then run offline. |
 | Bot in the call | No. Sokki records the Mac's microphone and the call's audio. |
 | Install | `curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh \| bash`, `brew install feynnon/sokki/sokki`, or the zip: https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip (Apple silicon), https://github.com/feynnon/sokki/releases/latest/download/Sokki-x86_64.zip (Intel) |
-| Disk | 48 MB app, 0.9 GB speech and speaker models, 334 MB search model, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
-| Updates | Sokki updates itself from GitHub releases, asked for through sokki.org (GitHub directly if sokki.org is down). |
+| Disk | 50 MB download (104 MB installed), 0.9 GB speech and speaker models, 334 MB search model, 5.1 GB more for the built-in summary model (5.6 GB memory while a summary runs). |
+| Updates | Sokki updates itself from GitHub releases, asked for through sokki.org (GitHub directly if sokki.org is down): it checks a minute after start, after the Mac wakes and every hour, and installs once nothing records or is processed and its window has been left alone for 10 minutes. |
 | Origin | A fork of Handy (https://github.com/cjpais/Handy), the open-source dictation app by CJ Pais. Sokki (速記) is Japanese for shorthand. |
 
 ## Dictation
@@ -30,19 +30,21 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 - Optional cleanup of the dictated text with a local language model. Cleanup gets at most 3 seconds after the transcript; what isn't cleaned by then is typed as spoken.
 - Clean up with Claude (Settings › Dictation, off by default, shown when Claude Code is installed and signed in): Claude Sonnet cleans the dictation through the user's own Claude Code; the dictated text then goes to Anthropic under the user's account. Offline or at the plan's limit, the built-in model cleans up.
 - The ✕ on the dictation pill discards while recording; after the stop it skips cleanup and types the raw transcript.
+- Writing mode (beta, off by default, `sokki config writing_beta true`): ⌥⇧Space takes an instruction instead of a dictation, and Sokki drafts the text from what is on screen, the user's meetings, calendar and earlier dictations.
 - Autocorrect while typing (macOS, on by default): fixes typos at the space bar in apps where macOS does not, such as Chrome, Slack and Electron apps. Backspace undoes a fix. Never in password fields, terminals or password managers.
 
 ## Meetings
 
 - Call detection: when Zoom, Microsoft Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once whether to record. No bot joins.
+- Reminders: a reminder comes once per meeting. If the next meeting starts while one is still recording, one click ends that recording and records the next.
 - Auto start: once Sokki knows the user's own voice, it can start a note by itself for an in-person conversation (on by default, one switch turns it off).
 - Two tracks: the microphone and the call are recorded apart; echo is removed (WebRTC).
-- Speakers: detected on the Apple GPU (NVIDIA Sortformer). Name a voice once and Sokki recognises it in later meetings. Voices are kept only with the person's consent.
-- The note: title, summary, decisions, tasks with an owner, and the full transcript with timestamps, as a Markdown file in any folder (works with Obsidian).
+- Speakers: detected on the Apple GPU (NVIDIA Sortformer). Name a voice once and Sokki recognises it in later meetings. Voices are kept only with the person's consent. "+ Person" adds someone who was in the call but said nothing (also `sokki meeting add-person`).
+- The note: title, a TL;DR line, summary, decisions, tasks with an owner, and the full transcript with timestamps, as a Markdown file in any folder (works with Obsidian). The note names the model that wrote it.
 - Speed: a 20-minute call is ready about 3 minutes after it ends, on an M-series Mac.
-- Notes by mail: after a call, Sokki emails the note (summary, decisions, tasks, and the transcript as an attached text file) to the people named in it, from the user's own Gmail or Mail app account. On by default; one switch turns it off, one turns off the transcript file. In-person meetings are not mailed automatically unless the user turns that on; a note's Send to everyone button sends any meeting by hand. Each person under Meetings › People can be set to receive no notes.
+- Notes by mail: after a call, Sokki emails the note (summary, decisions, tasks, and the transcript as an attached text file) to the people named in it, from the user's own Gmail or Mail app account, 15 minutes after the call so a name can be fixed first ("Send now" and "Don't send" under the speakers). On by default; one switch turns it off, one turns off the transcript file. In-person meetings are not mailed automatically unless the user turns that on; a note's Send to everyone button sends any meeting by hand. Each person under Settings › People can be set to receive no notes.
 - Audio: deleted after the note is written, or kept for the number of days the user chooses.
-- Screen video (Meeting with screen): deleted after 90 days by default; the user picks another period or keeps it forever.
+- Screen video (Meeting with screen, or the screen button in the pill during a meeting): deleted after 90 days by default; the user picks another period or keeps it forever.
 - Consent: recording people needs their consent. Sokki can post a one-line notice in the meeting chat (Zoom, Teams, Google Meet), off by default.
 
 ## Summaries
@@ -54,16 +56,28 @@ Facts as of release 0.2.116 (3 Dec 2026). Each fact names where it can be checke
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
 | Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; the built-in model takes over if the CLI fails or is at its usage limit, until the limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
 
+Setup and Settings › Models list each model with its quality score, best first. Each note starts with a TL;DR line. The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
+
+## Coach
+
+- Two pages about how the user talks in meetings, written by the summary model from the transcripts: "Who you are" every four weeks (from the last 20 meetings: how the user usually talks, listens and handles conflict) and "This week" every Monday (what was different from usual, three things to try, the week's moments).
+- Each page links to where its ideas come from; "Ask Claude" or "Ask ChatGPT" opens a new chat with a question from the page.
+- On by default; one switch turns it off, and with summaries off no page is written. The prompts can be changed (`sokki coach prompt`, `sokki prompt`).
+- Since 0.2.138 the coach has only these two pages: no patterns, per-person views or notes in the transcript margin, and no model runs after each meeting for it.
+- Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md (`meetings.coach_*`), https://github.com/feynnon/sokki/blob/main/CLI.md
+
 ## Privacy
 
 Audio, transcripts, notes and named voices stay on the Mac. Every connection Sokki makes is listed at https://sokki.org/privacy/ and in the README:
 
 - Model downloads (Hugging Face, Handy's mirror), once per model; language models and some speech models are asked for through sokki.org, which counts the file name only.
-- Update check through sokki.org (GitHub if it doesn't answer), a minute after start and every 4 hours; it carries nothing about the user or the Mac; can be switched off.
+- Update check through sokki.org (GitHub if it doesn't answer), a minute after start, after the Mac wakes and every hour; it carries nothing about the user or the Mac; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
-- A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. With "Learn words and typos while typing" on (the default), paragraphs with a word the Mac does not know go to that model too.
+- A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. The coach uses the same model. With "Learn words and typos while typing" on (the default), paragraphs with a word the Mac does not know go to that model too.
 - Clean up with Claude: dictated text goes to Anthropic through the user's Claude Code, only if turned on.
-- Usage reports, error reports, sharing recordings, Share my typos (single word pairs, typo → fix, never a sentence), phone link: all off unless the user turns them on.
+- Error reports, usage reports, Share my texts (text only), Share the sound of my dictations (never meetings), Share my typos (single word pairs, typo → fix, never a sentence), phone link: all off unless the user turns them on. Sokki sells no data.
+- The coach's page, when opened, loads layout scripts and fonts from jsDelivr, cdnjs, unpkg and Google Fonts.
+- AI programs the user connects (MCP) send what they read to their own provider; Sokki itself sends nothing.
 
 ## For AI agents
 
@@ -79,6 +93,8 @@ Sokki has a command-line tool, `sokki`, that agents can call. `install.sh` links
 | `sokki sql "SELECT …"`, `sokki db path`, `sokki db schema` | Read-only SQL on the SQLite index (views: meetings, turns, tasks, decisions, own_notes, dictations, people). |
 | `sokki note append`, `sokki item add` | Write back into a meeting's note (for hooks). |
 | `sokki config [KEY [VALUE]]` | Read or change any setting; the running app applies it. |
+| `sokki prompt list\|get\|set\|reset [NAME]` | The prompts the user can replace: summary, coach, coach-week, tasks. |
+| `sokki coach profile [--week] [--again]` | The coach's page "Who you are" (`--week`: "This week"). |
 | `sokki status`, `sokki events` | What Sokki is doing; `events` streams JSON lines. |
 | `sokki meeting record\|stop`, `sokki dictation start\|stop` | Control the running app. |
 | `sokki hooks …` | Run your own commands on events: https://github.com/feynnon/sokki/blob/main/HOOKS.md |
@@ -92,7 +108,7 @@ mkdir -p ~/.claude/skills/sokki
 curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/docs/skills/sokki/SKILL.md -o ~/.claude/skills/sokki/SKILL.md
 ```
 
-MCP: `sokki mcp` is a local MCP server over stdio, read only, with the tools search, get, list_meetings, list_tasks, list_decisions, list_dictations and list_people. Answers from meetings and dictations carry the transcript passage with its time. `sokki mcp connect claude-desktop|claude-code|codex|cursor|all` writes the program's settings. What a cloud model reads leaves the Mac. Agents with a shell can also use the `sokki` command, the skill, or the SQLite file directly.
+MCP: `sokki mcp` is a local MCP server over stdio, read only, with the tools search, get, list_meetings, list_tasks, list_decisions, list_dictations and list_people. Answers from meetings and dictations carry the transcript passage with its time. `sokki mcp connect claude-desktop|claude-code|codex|cursor|all` writes the program's settings; setup ("Ask your AI about your meetings") and Settings › AI programs do the same with one switch per program. What a cloud model reads leaves the Mac. Agents with a shell can also use the `sokki` command, the skill, or the SQLite file directly.
 
 ## Comparison
 

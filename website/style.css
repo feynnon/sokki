@@ -159,7 +159,20 @@ img, svg { display: block; }
 /* The demo video in the hero (docs/demo-video.md). Served from this site, no player, no tracking. */
 .demo-wrap { position: relative; max-width: 1040px; margin: 96px auto 0; }
 .demo { display: block; width: 100%; height: auto; border-radius: 16px; border: 1px solid var(--line); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.55); background: var(--surface); }
-.demo-sound { position: absolute; right: 16px; bottom: 16px; background: rgba(14, 15, 17, 0.72); backdrop-filter: blur(8px); }
+/* Sound: first "Click for sound" in the middle, after 4 s (or the first click) a round speaker icon bottom right (Robin picked D, 9.12.). */
+.demo-sound { position: absolute; left: 50%; top: 78%; transform: translate(-50%, -50%); display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; color: #fff; font: 600 15px/1 var(--sans); background: rgba(36, 38, 43, 0.82); backdrop-filter: blur(10px); cursor: pointer; transition: background 0.2s; }
+.demo-sound:hover { background: rgba(52, 55, 62, 0.92); }
+.demo-sound svg { flex: none; }
+.demo-sound.small { left: auto; top: auto; right: 16px; bottom: 16px; transform: none; width: 40px; height: 40px; padding: 0; justify-content: center; }
+.demo-sound.small span { display: none; }
+.demo-sound .waves { display: none; }
+.demo-sound[aria-pressed="true"] .waves { display: inline; }
+.demo-sound[aria-pressed="true"] .muted { display: none; }
+@media (max-width: 600px) {
+  .demo-sound { top: 82%; height: 32px; gap: 6px; padding: 0 12px 0 10px; font-size: 13px; }
+  .demo-sound svg { width: 16px; height: 16px; }
+  .demo-sound.small { right: 10px; bottom: 10px; width: 30px; height: 30px; }
+}
 
 /* Hero glow (design system: one per page, behind the hero object). */
 .hero { position: relative; overflow-x: clip; }
@@ -186,3 +199,26 @@ img, svg { display: block; }
 
 /* The counting pixel (website-counter /px): never visible. */
 .px { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* Integrations: calendar in, notes out. */
+.ig-foot { margin-top: 40px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; }
+.ig-agents { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 0; font-size: 15px; color: var(--ink-2); }
+.ig-agents svg { color: var(--ink); flex: none; }
+.ig-note { margin: 0; font-size: 13px; color: var(--ink-3); }
+.ig-mail { margin: 0 auto; max-width: 400px; }
+.ig-mail img { width: 100%; height: auto; border-radius: 16px; box-shadow: 0 40px 80px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(255,255,255,.06); }
+.tile { position: relative; width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; background: var(--raised); border: 1px solid var(--line); color: var(--ink); }
+.tile.dim { color: var(--ink-3); border-style: dashed; }
+.tile.hub { width: 80px; height: 80px; border-radius: 22px; box-shadow: 0 0 0 10px rgba(138,180,255,.05), 0 0 70px rgba(138,180,255,.28); }
+.ig-soon { position: absolute; top: -8px; right: -12px; padding: 1px 7px; border-radius: 999px; background: var(--ground); border: 1px solid var(--line-strong); font-size: 11px; line-height: 16px; color: var(--ink-2); }
+.lbl { font-size: 13px; color: var(--ink-2); margin-top: 10px; white-space: nowrap; }
+.ig-k { font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 14px; }
+
+.pa { display: flex; justify-content: center; align-items: flex-start; gap: 24px; margin: 64px auto 64px; }
+.pa-col { flex: 1 1 0; display: flex; flex-direction: column; align-items: center; }
+.pa-group { display: flex; gap: 8px; }
+.pa-item { display: flex; flex-direction: column; align-items: center; width: 104px; }
+.pa-mid { display: flex; align-items: center; gap: 24px; margin-top: 18px; }
+.pa-line { width: 48px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, rgba(138,180,255,0), var(--accent)); }
+.pa-line.o { background: linear-gradient(90deg, var(--accent), rgba(138,180,255,0)); }
+@media (max-width: 860px) { .pa { flex-direction: column; align-items: center; gap: 20px; } .pa-mid { flex-direction: column; margin: 0; gap: 20px; } .pa-line, .pa-line.o { width: 2px; height: 28px; background: linear-gradient(180deg, rgba(138,180,255,0), var(--accent)); } .pa-line.o { background: linear-gradient(180deg, var(--accent), rgba(138,180,255,0)); } }

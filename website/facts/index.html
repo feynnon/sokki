@@ -46,12 +46,13 @@
       "installUrl": "https://sokki.org/get/",
       "codeRepository": "https://github.com/feynnon/sokki",
       "sameAs": ["https://github.com/feynnon/sokki"],
-      "fileSize": "49MB",
+      "fileSize": "50MB",
       "featureList": [
         "Dictation in any app, 25 languages (NVIDIA Parakeet)",
         "Meeting notes for Zoom, Microsoft Teams, Google Meet, Slack and FaceTime, without a bot",
         "Speaker detection on the Mac; name a voice once and it is recognised later",
-        "Summary, decisions and tasks with owners, as Markdown",
+        "TL;DR, summary, decisions and tasks with owners, as Markdown",
+        "Coach: a page every Monday and every four weeks on how you talk in meetings",
         "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code, Codex or OpenCode",
         "Search by meaning, on the Mac",
         "Command line: sokki transcribe, ask, search, sql, config",
@@ -87,7 +88,7 @@ Sokki</a>
 <main class="wrap facts-wide prose" style="padding-top: 96px">
 <p class="eyebrow">Facts</p>
 <h1 class="display">Sokki, plainly.</h1>
-<p class="lead">Free, open-source dictation and meeting notes that can run entirely on your Mac. As of version 0.2.116, 3 December 2026.</p>
+<p class="lead">Free, open-source dictation and meeting notes that can run entirely on your Mac. As of version 0.2.138, 9 December 2026.</p>
 <p>The same facts as plain text, for AI assistants: <a href="/llms.txt">llms.txt</a> and <a href="/llms-full.txt">llms-full.txt</a>.</p>
 
 <h2 class="title">At a glance</h2>
@@ -99,7 +100,7 @@ Sokki</a>
 <div class="row"><span>Account</span><span>none</span></div>
 <div class="row"><span>Speech, speakers, summaries</span><span>processed on your Mac</span></div>
 <div class="row"><span>Bot in your call</span><span>none</span></div>
-<div class="row"><span>Download</span><span>49 MB, plus models once: about 1 GB for speech, 5 GB for notes on your Mac (none with Claude Code or Codex)</span></div>
+<div class="row"><span>Download</span><span>50 MB, plus models once: about 1 GB for speech, 5 GB for notes on your Mac (none with Claude Code or Codex)</span></div>
 </div>
 
 <h2 class="title">What it does</h2>
@@ -107,13 +108,14 @@ Sokki</a>
 <li><strong>Dictation.</strong> Hold a shortcut, speak, let go. The text lands at your cursor, in any app. 25 languages with NVIDIA Parakeet; Whisper and other models for more. Ums and lists are cleaned up on your Mac, or with Claude through your Claude Code if you turn that on.</li>
 <li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo.</li>
 <li><strong>Speaker names.</strong> Speakers are detected on the Apple GPU. Name a voice once; Sokki knows it next time.</li>
-<li><strong>The note.</strong> Summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
+<li><strong>The note.</strong> A TL;DR line, summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
 <li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your Mac. If Claude Code or Codex is signed in on your Mac, setup picks it instead and says the transcript then goes to Anthropic or OpenAI; you can pick Gemma. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code or Codex (OpenCode through <code>sokki config</code> for now), if one is signed in on your Mac. If it hits its usage limit, your Mac’s model takes over until it resets.</li>
 <li><strong>Search.</strong> ⌘K finds a meeting by meaning, even in other words than were said. The search model runs on your Mac. With Claude Code, Codex or OpenCode as your model, it also writes a short context line for each part of a meeting, so the right passage comes up more often.</li>
-<li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account. In-person meetings only when you send them or turn that on.</li>
+<li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account, 15 min after the call, so you can fix a name first. In-person meetings only when you send them or turn that on.</li>
+<li><strong>Coach.</strong> Two pages from your meetings, written by your summary model: “Who you are” every four weeks, “This week” every Monday, with three things to try. One switch turns it off.</li>
 <li><strong>Autocorrect.</strong> Fixes typos as you type in apps where macOS doesn’t, such as Chrome and Slack. On from the start; one switch turns it off.</li>
 <li><strong>Command line.</strong> <code>sokki transcribe</code>, <code>ask</code>, <code>search</code>, <code>sql</code>, <code>config</code> and more, with JSON output. <a href="https://github.com/feynnon/sokki/blob/main/CLI.md">CLI.md</a></li>
-<li><strong>For AI agents.</strong> A local, read-only MCP server for Claude Desktop, Claude Code, Codex and Cursor: <code>sokki mcp connect</code> sets them up, and answers quote the transcript. A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> also lets an agent transcribe files and ask the local model.</li>
+<li><strong>For AI agents.</strong> A local, read-only MCP server for Claude Desktop, Claude Code, Codex and Cursor: setup connects them with one switch each, or <code>sokki mcp connect</code>, and answers quote the transcript. A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> also lets an agent transcribe files and ask the local model.</li>
 </ul>
 
 <h2 class="title">Compared</h2>

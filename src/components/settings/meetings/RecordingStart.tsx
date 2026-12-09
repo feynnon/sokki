@@ -9,6 +9,7 @@ import {
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { useFormatLocale } from "./useFormatLocale";
+import { REMINDER_LEADS } from "../workflows/WorkflowsPage";
 
 /**
  * Settings › Meetings, first group: the two ways a recording starts
@@ -117,6 +118,31 @@ const Reminders: React.FC<{
         description={t("meetings.settings.remindersDescription")}
         grouped
       />
+      {on && (
+        <div className="flex items-center gap-3 px-4 pb-3 text-[13px]">
+          <label htmlFor="reminder-lead" className="min-w-0 flex-1 text-ink-2">
+            {t("meetings.settings.reminderLead")}
+          </label>
+          <select
+            id="reminder-lead"
+            className="h-7 rounded-md bg-wash px-2 text-[13px] cursor-pointer"
+            value={
+              REMINDER_LEADS.includes(meetingSettings.reminder_lead_s)
+                ? meetingSettings.reminder_lead_s
+                : 180
+            }
+            onChange={(e) =>
+              void save({ reminder_lead_s: Number(e.target.value) })
+            }
+          >
+            {REMINDER_LEADS.map((s) => (
+              <option key={s} value={s}>
+                {t("meetings.settings.reminderLeadOption", { n: s / 60 })}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
       {missing && (
         <div className="flex items-center gap-3 px-4 pb-3 text-[12.5px] leading-[18px] text-ink-3">
           <span className="min-w-0 flex-1">

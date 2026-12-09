@@ -53,6 +53,11 @@ const NEAR_COMMON_ZIPF: f64 = 4.5;
 /// changed.
 const BOUNDARY_ZIPF: f64 = 4.0;
 const BOUNDARY_GAIN: f64 = 2.0;
+/// `Rules::last_letter`: how common (zipf) the word one letter longer must be, how much commoner
+/// than the typed form, and than the next such word.
+const LAST_LETTER_ZIPF: f64 = 5.0;
+const LAST_LETTER_GAIN: f64 = 2.0;
+const LAST_LETTER_MARGIN: f64 = 1.0;
 /// `Rules::irgend`: i + these is a colloquial "irgend-" form (iwas = irgendwas). On Robin's typing
 /// the model made 21 of its 80 wrong letter changes on them (iwas -> was).
 const IRGEND: [&str; 21] = [
@@ -505,6 +510,12 @@ pub struct Rules {
     pub boundary: bool,
     /// German "irgend" short forms (iwas, iwie, iwo, iwelche) are words, never changed.
     pub irgend: bool,
+    /// A non-word one letter short of a very common word at its end: fü -> für, getipp ->
+    /// getippt ([`Typos::last_letter`]). Weekly review 9.12.2026: the commonest slip left.
+    pub last_letter: bool,
+    /// [`Typos::boundary_slip`] takes a letter only from a word that isn't one: "abou the"
+    /// stays, not "about he" (weekly review 9.12.2026).
+    pub boundary_giver: bool,
 }
 
 impl Default for Rules {
@@ -515,6 +526,10 @@ impl Default for Rules {
             near_common: true,
             boundary: true,
             irgend: true,
+            // off: on all typing it also changed clipped colloquial forms the writer means
+            // (nich, kanns, meh, seh); 9.12.2026, docs/research/typing-truth-2026-12.md
+            last_letter: false,
+            boundary_giver: true,
         }
     }
 }
@@ -640,7 +655,9 @@ impl Typos {
                 let mut prevs: Vec<&str> = vec![BOS];
                 prevs.extend_from_slice(&names[..i]);
                 let prevs = &prevs[prevs.len().saturating_sub(3)..];
-                if let Some(fix) = self.correction(w, prevs, None) {
+                // the model also answers with the typed word itself (weiß -> weiß); the app drops
+                // those, so they are no fix here either
+                if let Some(fix) = self.correction(w, prevs, None).filter(|f| f != w) {
                     out.push(Fix {
                         start: *at,
                         typed: w.clone(),
@@ -656,6 +673,14 @@ impl Typos {
     /// sentence's words before it, nearest last, [`BOS`] where the sentence starts. `next`:
     /// the word after, if known.
     pub fn correction(&self, typed: &str, prevs: &[&str], next: Option<&str>) -> Option<String> {
+        let fix = self.correction_inner(typed, prevs, next);
+        if fix.is_none() && self.rules.last_letter {
+            return self.last_letter(typed);
+        }
+        fix
+    }
+
+    fn correction_inner(&self, typed: &str, prevs: &[&str], next: Option<&str>) -> Option<String> {
         if self.rules.irgend && irgend_form(typed) {
             return None;
         }
@@ -1251,6 +1276,8 @@ impl Typos {
         if !plain(prev) || !plain(word) || (self.is_word(prev) && self.is_word(word)) {
             return None;
         }
+        // the word that gives the letter away must not be a word itself ("abou the")
+        let gives = |w: &str| !(self.rules.boundary_giver && self.is_word(w));
         let z = |w: &str| self.table.zipf(&fold(w));
         let typed = z(prev) + z(fixed.unwrap_or(word)).max(z(word));
         let (p, w) = (chars(prev), chars(word));
@@ -1258,13 +1285,49 @@ impl Typos {
             (sub(&p, 0, p.len() - 1), format!("{}{word}", p[p.len() - 1])),
             (format!("{prev}{}", w[0]), sub(&w, 1, w.len())),
         ];
-        options.into_iter().find(|(a, b)| {
-            a.chars().count() >= 2
+        let givers = [prev, word];
+        options.into_iter().zip(givers).find_map(|((a, b), g)| {
+            (gives(g)
+                && a.chars().count() >= 2
                 && b.chars().count() >= 2
-                && z(a) >= BOUNDARY_ZIPF
-                && z(b) >= BOUNDARY_ZIPF
-                && z(a) + z(b) > typed + BOUNDARY_GAIN
+                && z(&a) >= BOUNDARY_ZIPF
+                && z(&b) >= BOUNDARY_ZIPF
+                && z(&a) + z(&b) > typed + BOUNDARY_GAIN)
+                .then_some((a, b))
         })
+    }
+
+    /// `Rules::last_letter`: a word no dictionary spells (web forms like "pleas" and built forms
+    /// like "mindesten" count as typed slips; the user's own words never) that is one letter
+    /// short of a very common word, much commoner than it and than any other such word: fü -> für, getipp -> getippt,
+    /// mindesten -> mindestens. Never for acronyms or words with a capital inside.
+    pub fn last_letter(&self, typed: &str) -> Option<String> {
+        let c = chars(typed);
+        if c.len() < 2
+            || !c.iter().all(|x| x.is_alphabetic())
+            || c[1..].iter().any(|x| x.is_uppercase())
+            || !self.lexicon.spellings(typed).is_empty()
+            || self.lexicon.personal.contains(typed)
+            || self.lexicon.target(&fold(typed))
+        {
+            return None;
+        }
+        let t = fold(typed);
+        let zt = self.table.zipf(&t);
+        let mut found: Vec<(f64, String)> = LETTERS
+            .chars()
+            .map(|l| format!("{t}{l}"))
+            .filter(|w| !self.lexicon.forms(w).is_empty())
+            .map(|w| (self.table.zipf(&w), w))
+            .collect();
+        found.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let (z, w) = found.first()?;
+        let next = found.get(1).map_or(0.0, |n| n.0);
+        (*z >= LAST_LETTER_ZIPF && *z >= zt + LAST_LETTER_GAIN && *z >= next + LAST_LETTER_MARGIN)
+            .then(|| {
+                let spelled = self.lexicon.forms(w).first().map(|f| f.0.clone());
+                as_typed(typed, &spelled.unwrap_or(w.clone()))
+            })
     }
 
     /// A word the user typed often (the host counts) that is theirs: no dictionary has it, it

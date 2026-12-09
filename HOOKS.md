@@ -1,7 +1,7 @@
 # Hooks
 
 Hooks are your own commands, run by Sokki when something happens: a
-meeting starts, a note is ready, a dictation is done, it's Friday at five. Sokki provides the facts
+meeting is about to start, a meeting starts, a note is ready, a dictation is done, it's Friday at five. Sokki provides the facts
 and the events; the hook decides what to do with them, whether that's a
 reminder, a git commit, a language model or anything else. The contract
 works like git hooks and Claude Code hooks: JSON on stdin, a few
@@ -52,7 +52,8 @@ run  = "./weekly-retro.sh"
 | `run` | A command for `/bin/sh -c`, run in the hooks folder. `PATH` also has `~/.local/bin`, `/opt/homebrew/bin` and `/usr/local/bin`. |
 | `cron` | `on = "schedule"` only: five fields in local time (`minute hour day month weekday`), with `*`, `1-5`, `1,15`, `*/10`, names (`fri`, `jan`), or `@hourly`, `@daily`, `@weekly` (Monday 00:00), `@monthly`. |
 | `match` | Optional. `app`: the call app, any of a list. `person`: a participant, any of a list; `"*"` means anyone. `tag`: a meeting tag, any of a list; `"*"` means any tag. A meeting has every participant's tags: `internal`/`external` from the email domain, tags set on the person (Sprecher page or the speaker card), and tags set on their whole domain. Every filter given must match. Case doesn't matter. |
-| `scope` | Optional. Without it the hook gets everything on stdin. With it, only what it names: `summary` (summary and decisions), `tasks`, `transcript`, `dictations`, `own_notes`. Handy for a hook that passes its input on to a cloud model. |
+| `before` | `on = "calendar.upcoming"` only: how long before the start it runs, `"1m"` to `"24h"`. Default 5 minutes. |
+| `scope` | Optional. Without it the hook gets everything on stdin. With it, only what it names: `summary` (summary and decisions), `tasks`, `transcript`, `dictations`, `own_notes`, `invite` (the calendar invitation's text). Handy for a hook that passes its input on to a cloud model. |
 | `timeout` | `"30s"`, `"5m"`, `"1h"` or seconds. Default 5 minutes. |
 | `enabled` | `false` switches a hook off without deleting it. |
 
@@ -64,6 +65,7 @@ and the app shows "Hooks Paused" with the reason.
 
 | Event | When | `id` | `note_path` |
 |---|---|---|---|
+| `calendar.upcoming` | A meeting in the calendar starts in the hook's `before` (macOS: the calendars Sokki may read). Once per hook and meeting, at once (see "Starts run at once"). A meeting is an event with a call link or someone besides you; all-day events, ones you declined and blocks with nobody else don't count. A meeting Sokki learns of later than `before` (a new invite, the Mac waking up) still runs, until it starts. `meta` has `title`, `started_at` (the planned start), `duration_s`, `app` (from the link), `participants`, `people` and `tags` from the invitation; `calendar` has the rest (below). | `cal:<start>\|<title>` | – |
 | `meeting.started` | A meeting started recording. Its hooks run at once, during the recording (see "Starts run at once"). `meta` has `started_at` and `app` (the call app, when Sokki knows it). Every start ends in `meeting.recorded`, or `meeting.deleted` if the recording was thrown away. A meeting that started by itself fires it once it shows, after a minute of listening in. | the meeting | – |
 | `meeting.recorded` | The recording stopped and its audio is saved (also a recording from the phone). The note comes later. | the meeting's folder name | – |
 | `meeting.note_ready` | The note is written. If the summary is waiting for the language model, it fires once the summary is in. It fires again after a reprocess or a summary added by hand. | the meeting | the note |
@@ -74,8 +76,7 @@ and the app shows "Hooks Paused" with the reason.
 | `own_notes.saved` | Your own notes of a meeting were saved and haven't changed for 30 s. | the meeting | the notes file |
 | `schedule` | The hook's `cron` came due. A run missed while the Mac slept or Sokki was closed happens once, when it can. A new hook starts from now. | `schedule:<name>` | – |
 
-The sample meeting from setup fires nothing. `calendar.upcoming` (a few
-minutes before a calendar event) comes later.
+The sample meeting from setup fires nothing.
 
 ## What a hook gets
 
@@ -106,6 +107,12 @@ On stdin, one line of JSON:
   | `dictations` | `text` of a `dictation.done` (cleaned, when the cleanup ran) |
   | `own_notes` | `text` of an `own_notes.saved` |
 
+- `calendar.upcoming` also carries `calendar`: `start`, `end` (RFC 3339),
+  `minutes_before` (the hook's `before`; a run that comes late, after sleep, is closer to the start), `link`
+  (the call link), `location`, `account` (the calendar's account) and
+  `invite`, the invitation's text. `invite` is someone else's words, so
+  like `content` a `scope` without `invite` leaves it out.
+
 - `meta.tags` are the meeting's tags: every participant's, in order
   (`people` has each person's own). A person's tags are `internal` or
   `external` (their email domain is or isn't one of yours: connected
@@ -120,6 +127,8 @@ On stdin, one line of JSON:
 - `schedule` events also carry `schedule`: `cron`, `due`, and `previous`
   (when the run before was due), so a weekly hook covers everything since.
 - `v` changes only if a change would break a hook.
+- A `calendar.upcoming` hook knows who is invited, not who comes; a hook
+  that wants to know more about a person asks `sokki meetings --person`.
 
 The environment:
 
@@ -164,8 +173,9 @@ recording stays alone on the Mac, as it does with `sokki ask` and
 
 ### Starts run at once
 
-A hook on `meeting.started` or `dictation.started` is worth something only
-while it's happening: a Slack status, Focus mode, a timer. So these run at
+A hook on `calendar.upcoming`, `meeting.started` or `dictation.started` is
+worth something only before or while it's happening: a prep note, a Slack
+status, Focus mode, a timer. So these run at
 once, next to the recording. They have a lane of their own: they don't
 wait behind other hooks (not even one paused for the meeting), are never
 paused, and run one at a time among themselves. Keep them short; they run
@@ -278,13 +288,14 @@ produced it (`src-tauri/src/transcription_hook.rs`).
 | `tasks-to-reminders.js` | `meeting.note_ready`, scope `tasks` | One reminder per open action item in the Reminders list "Sokki"; an item that's already there isn't added twice. `REMINDERS_ONLY="Ich"` keeps only your own items. The first real run asks once for permission to control Reminders, for the hook, not for Sokki. |
 | `weekly-retro.sh` | `schedule`, Fridays 17:00 | The week's decisions and tasks from the notes, into `~/.gstack/retro-context.md`, which gstack's `/retro` reads. It replaces only its own marked block in that file. |
 | `notes-to-git.sh` | `meeting.note_ready` | Commits the notes folder after each note, so it has history. Makes it a git repository the first time. Never pushes. |
+| `crm-notiz.sh` | `calendar.upcoming`, `before = "15m"` | A note in `~/Documents/CRM` (`CRM_DIR`) 15 minutes before each meeting: when, the link, who joins and their last three meetings in Sokki. One file per meeting. |
 
 ## Platforms
 
 | | macOS | Linux |
 |---|---|---|
 | Runs hooks | the app (`src-tauri/src/hooks.rs`) | `sokki daemon` |
-| Events | all | all but `meeting.deleted` and `own_notes.saved` (no deleting or own notes there yet) |
+| Events | all | all but `calendar.upcoming`, `meeting.deleted` and `own_notes.saved` (no calendar, deleting or own notes there yet) |
 | A failed hook | a notice in the app and the menu bar | the error event, a notification |
 | Test mode (`SOKKI_TEST_MIC`) | only hooks from `SOKKI_HOOKS_DIR`, never yours | – |
 
@@ -311,8 +322,11 @@ searchable at once. Details: CLI.md, "Writing back".
 ## The Workflows page
 
 Sokki › Workflows (sidebar, under Coach; design E2, Robin 2026-12-02) shows
-everything Sokki does by itself, grouped by when: after every meeting (as a
-flow), when a meeting starts, after a dictation, on a schedule. A box on top
+everything Sokki does by itself, grouped by when: before a meeting (a
+timeline: own `calendar.upcoming` hooks by their `before`, then the
+reminder with "Beitreten" at its 1, 3, 5 or 10 minutes, default 3; design
+A, Robin 3.12.2026), when a meeting starts, after every meeting (as a
+flow), after a dictation, on a schedule. A box on top
 says every workflow can be changed and hands over a prompt for the person's
 own AI tool ("Prompt kopieren": what the `sokki` CLI is, `sokki hooks
 --help`, where hooks.toml is), with the main commands folded out below
@@ -385,7 +399,5 @@ person's own AI tools know the `sokki` command and how to write hooks.
 
 ## Later
 
-- `calendar.upcoming`: a brief before a call from past meetings with the
-  same people.
 - Tags as a write-back.
 - Mail, Slack and the chat notice as built-in hooks on the same runner.

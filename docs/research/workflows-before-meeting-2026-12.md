@@ -123,6 +123,38 @@ visualisierung - finde ich gut! Gerne so!"
   (time on the rail, "eigener Hook", last run, switch). An example hook
   for `examples/hooks/` when built.
 
+## Built (9 Dec 2026, Robin: "nein, Bau das jetzt.")
+
+- **Event** `calendar.upcoming` (`crates/sokki-engine/src/hooks/event.rs`):
+  per hook and meeting, `before` ahead of the start (`hooks.toml`, 1 min to
+  24 h, default 5 min), in the at-once lane next to the starts. Payload:
+  `meta` (title, planned start, length, call app, invited people with
+  tags) and `calendar` (start, end, `minutes_before`, link, location,
+  account, `invite`). The invitation's text is someone else's words: a
+  hook with a `scope` gets it only with scope `invite`.
+- **Watcher** `src-tauri/src/meeting/before_hooks.rs`: every 10 s while a
+  hook on the event is on, the same calendars as the reminder (Mac and
+  Google, never asks for access), the reminder's rule for what is a
+  meeting (`meeting_mail::reminder::upcoming`). What ran is kept in
+  `<app data>/hooks/calendar-ran.json`, so a restart doesn't run it
+  twice. macOS only (Linux reads no calendar yet, KNOWN_ISSUES H15).
+- **Reminder lead** `meetings.reminder_lead_s` (60, 180, 300, 600; default
+  180) on the Workflows page and in Settings › Meetings.
+- **Page:** version A as picked; screenshot
+  `test-results/workflows/vor-dem-meeting.png`.
+- **Example** `examples/hooks/crm-notiz.sh` (15 min before: a note in
+  `~/Documents/CRM` with when, link, who and their last three meetings).
+
+Measured (made-up calendar, test app, `scripts/test-before-hooks.sh`, 9 Dec
+2026): both hooks ran 1–4 s after the app started (event 55 s away, hooks
+`before = "1m"`), each in 110 ms, once; not again after a quit and a new
+start; a switched-off hook, a focus block with nobody else and a meeting
+10 min away didn't run; the payload had title, Zoom link and app, the
+invited person and the invitation, which the hook with `scope =
+["summary"]` didn't get. Unit tests: `cargo test` in `crates/sokki-engine`
+(169 + example hooks) and `crates/meeting-mail` (69); fake app
+`tests/workflows.spec.ts` (31 with `meeting-reminder.spec.ts`).
+
 ## Sources
 
 [1] https://docs.granola.ai/help-center/taking-notes/notifications ·

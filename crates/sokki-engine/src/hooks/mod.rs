@@ -10,9 +10,9 @@
 //!   ([`store`]): one hook at a time, one retry, a log file per run. A
 //!   meeting outranks every hook: none starts while one records or is
 //!   processed, and a running one is paused until it is over ([`exec`]).
-//!   The exception are the starts (`meeting.started`, `dictation.started`,
-//!   [`event::AT_ONCE`]): their hooks have a second thread of their own and
-//!   run at once, next to the recording.
+//!   The exception are the starts (`meeting.started`, `dictation.started`)
+//!   and `calendar.upcoming` ([`event::AT_ONCE`]): their hooks have a
+//!   second thread of their own and run at once, next to the recording.
 //! - **Free code:** a hook in hooks.toml runs; there is no approval. An
 //!   agent adds one by writing hooks.toml and its script. On macOS a hook
 //!   runs apart from Sokki, so it never gets Sokki's privacy grants
@@ -34,7 +34,7 @@ pub mod store;
 pub mod tools;
 
 pub use config::{Config, Hook, Match, Scope, CONFIG_FILE};
-pub use event::{Content, HookEvent, Meta, PersonMeta, ScheduleInfo, Task, EVENTS};
+pub use event::{CalendarInfo, Content, HookEvent, Meta, PersonMeta, ScheduleInfo, Task, EVENTS};
 pub use exec::Outcome;
 
 use std::collections::{HashMap, VecDeque};

@@ -33,3 +33,12 @@ name = "notes-to-git"
 on = "meeting.note_ready"
 run = "./notes-to-git.sh"
 timeout = "1m"
+
+# 15 minutes before every meeting in the calendar: a note in ~/Documents/CRM
+# with when, the link, who joins, and their last meetings in Sokki.
+[[hook]]
+name = "crm-notiz"
+on = "calendar.upcoming"
+before = "15m"
+run = "./crm-notiz.sh"
+timeout = "1m"

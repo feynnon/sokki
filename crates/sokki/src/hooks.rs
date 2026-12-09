@@ -42,7 +42,8 @@ hooks.toml (~/.config/sokki/hooks.toml; $SOKKI_HOOKS_DIR elsewhere). Scripts go 
 
 A mistake (unknown event, misspelt field) pauses every hook until it's fixed.
 
-Events: meeting.started (runs at once, during the recording), meeting.recorded,
+Events: calendar.upcoming (macOS only: `before` = "15m" before a calendar
+meeting, at once), meeting.started (runs at once, during the recording), meeting.recorded,
 meeting.note_ready, meeting.speakers_named, meeting.deleted, dictation.started,
 dictation.done, own_notes.saved, schedule.
 

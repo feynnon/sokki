@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use super::config::{self, Config, Hook};
 use super::content;
-use super::event::{self, HookEvent, Meta, ScheduleInfo};
+use super::event::{self, CalendarInfo, HookEvent, Meta, PersonMeta, ScheduleInfo};
 use super::exec::{self, Outcome};
 use super::store::{Run, Store};
 use super::{Gate, Paths};
@@ -79,6 +79,49 @@ pub fn fixture_event(kind: &str, dir: &Path) -> Result<HookEvent> {
             ..HookEvent::new(event::SCHEDULE, "schedule:test")
         },
         event::DICTATION_STARTED => HookEvent::dictation_started(Meta::default()),
+        event::CALENDAR_UPCOMING => {
+            let start = chrono::Local::now() + chrono::Duration::minutes(5);
+            let end = start + chrono::Duration::minutes(30);
+            let rfc = |t: chrono::DateTime<chrono::Local>| {
+                t.to_rfc3339_opts(chrono::SecondsFormat::Secs, false)
+            };
+            let mut e = HookEvent::calendar_upcoming(
+                &format!("{}|Planung Herbstfest", start.timestamp()),
+                Meta {
+                    title: Some("Planung Herbstfest".into()),
+                    started_at: Some(rfc(start)),
+                    app: Some("Zoom".into()),
+                    participants: vec!["Ich".into(), "Anna Beispiel".into()],
+                    tags: vec!["internal".into(), "external".into()],
+                    people: vec![
+                        PersonMeta {
+                            name: "Ich".into(),
+                            emails: vec![],
+                            tags: vec!["internal".into()],
+                        },
+                        PersonMeta {
+                            name: "Anna Beispiel".into(),
+                            emails: vec!["anna@example.com".into()],
+                            tags: vec!["external".into()],
+                        },
+                    ],
+                    ..Default::default()
+                },
+                CalendarInfo {
+                    start: rfc(start),
+                    end: rfc(end),
+                    minutes_before: 5.0,
+                    link: Some("https://zoom.us/j/1234567890".into()),
+                    location: None,
+                    account: Some("ich@example.com".into()),
+                    invite: Some("Agenda: Halle, Budget, Einladungen.".into()),
+                },
+                "test",
+            );
+            // By hand or in a test, any hook on the event may take it.
+            e.target = None;
+            e
+        }
         event::MEETING_STARTED => HookEvent::meeting(
             kind,
             FIXTURE_ID,
@@ -231,7 +274,9 @@ mod tests {
             let e = fixture_event(kind, &dir).unwrap();
             assert_eq!(e.event, kind);
         }
-        assert!(fixture_event("calendar.upcoming", &dir).is_err());
+        assert!(fixture_event("calendar.later", &dir).is_err());
+        let cal = fixture_event(event::CALENDAR_UPCOMING, &dir).unwrap();
+        assert!(cal.calendar.is_some() && cal.target.is_none());
         let started = fixture_event(event::MEETING_STARTED, &dir).unwrap();
         assert!(started.note_path.is_none() && started.meta.title.is_none());
         let _ = std::fs::remove_dir_all(&dir);

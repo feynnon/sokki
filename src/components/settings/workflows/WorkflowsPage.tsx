@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowUp,
+  BellRing,
   Bot,
   Lock,
   Check,
@@ -60,6 +61,9 @@ const AFTER_MEETING = [
   "meeting.speakers_named",
 ];
 const AT_START = ["meeting.started"];
+const BEFORE_MEETING = ["calendar.upcoming"];
+/** The reminder's leads, in seconds (`meeting_mail::reminder::LEADS_S`). */
+export const REMINDER_LEADS = [60, 180, 300, 600];
 const DICTATION = ["dictation.started", "dictation.done"];
 
 const POLL_MS = 4000;
@@ -76,6 +80,8 @@ const Step: React.FC<{
   sub: React.ReactNode;
   right?: React.ReactNode;
   testId?: string;
+  /** Left of the rail: when it runs ("−3 Min."), before a meeting. */
+  time?: string;
   /** Unfolded under the gear: shown inside the card, under its row. */
   open?: boolean;
   children?: React.ReactNode;
@@ -90,6 +96,7 @@ const Step: React.FC<{
   sub,
   right,
   testId,
+  time,
   open,
   children,
 }) => {
@@ -103,7 +110,15 @@ const Step: React.FC<{
           : "border-ink-3 bg-transparent";
   return (
     <div className="grid grid-cols-[22px_1fr] gap-3" data-workflow={testId}>
-      <div className="flex flex-col items-center">
+      <div className="relative flex flex-col items-center">
+        {time && (
+          <span
+            className="absolute end-[26px] top-[14px] text-[11px] font-semibold text-ink-3 whitespace-nowrap tabular-nums"
+            data-workflow-time
+          >
+            {time}
+          </span>
+        )}
         <span
           className={`mt-[19px] size-3 rounded-full border-2 shrink-0 ${dotClass}`}
         />
@@ -265,6 +280,15 @@ export const WorkflowsPage: React.FC = () => {
   const company = view.tasks.agent === "codex" ? "OpenAI" : "Anthropic";
   const waiting = view.waiting;
 
+  const minutes = (seconds: number) =>
+    Number.isInteger(seconds / 60)
+      ? seconds / 60
+      : Math.round((seconds / 60) * 10) / 10;
+  const minusMinutes = (seconds: number) =>
+    t("workflows.minusMinutes", {
+      n: minutes(seconds).toLocaleString(i18n.language),
+    });
+
   const hookRow = (h: HookRow, last: boolean) => {
     const isDraft = draft === h.name && !h.enabled;
     const when = h.on === "schedule" && h.cron ? `${h.cron} · ` : "";
@@ -285,6 +309,7 @@ export const WorkflowsPage: React.FC = () => {
       <Step
         key={h.name}
         testId={h.name}
+        time={h.before_s != null ? minusMinutes(h.before_s) : undefined}
         dot={isDraft ? "draft" : h.enabled ? "on" : "off"}
         draft={isDraft}
         last={last}
@@ -324,13 +349,25 @@ export const WorkflowsPage: React.FC = () => {
     );
   };
 
+  const beforeHooks = view.hooks
+    .filter((h) => BEFORE_MEETING.includes(h.on))
+    .sort((a, b) => (b.before_s ?? 0) - (a.before_s ?? 0));
+  const lead = REMINDER_LEADS.includes(ms.reminder_lead_s)
+    ? ms.reminder_lead_s
+    : 180;
   const meetingHooks = view.hooks.filter((h) => AFTER_MEETING.includes(h.on));
   const startHooks = view.hooks.filter((h) => AT_START.includes(h.on));
   const dictationHooks = view.hooks.filter((h) => DICTATION.includes(h.on));
   const scheduleHooks = view.hooks.filter((h) => h.on === "schedule");
   const otherHooks = view.hooks.filter(
     (h) =>
-      ![...AFTER_MEETING, ...AT_START, ...DICTATION, "schedule"].includes(h.on),
+      ![
+        ...BEFORE_MEETING,
+        ...AFTER_MEETING,
+        ...AT_START,
+        ...DICTATION,
+        "schedule",
+      ].includes(h.on),
   );
 
   return (
@@ -364,6 +401,68 @@ export const WorkflowsPage: React.FC = () => {
           )}
 
           <InfoBox view={view} />
+
+          <GroupHead>{t("workflows.beforeMeeting")}</GroupHead>
+          {beforeHooks.map((h) => hookRow(h, false))}
+          <Step
+            testId="reminder"
+            time={minusMinutes(lead)}
+            dot={ms.reminders_enabled ? "on" : "off"}
+            last
+            icon={<BellRing size={15} />}
+            title={t("workflows.reminder")}
+            sub={t("workflows.reminderSub")}
+            right={
+              <>
+                <select
+                  aria-label={t("meetings.settings.reminderLead")}
+                  className="h-6 rounded-md bg-wash text-[12px] px-1.5 cursor-pointer"
+                  value={lead}
+                  onChange={(e) =>
+                    void save({ reminder_lead_s: Number(e.target.value) })
+                  }
+                >
+                  {REMINDER_LEADS.map((s) => (
+                    <option key={s} value={s}>
+                      {t("meetings.settings.reminderLeadOption", {
+                        n: s / 60,
+                      })}
+                    </option>
+                  ))}
+                </select>
+                <Switch
+                  checked={ms.reminders_enabled}
+                  onChange={(v) => void save({ reminders_enabled: v })}
+                  ariaLabel={t("workflows.reminder")}
+                />
+              </>
+            }
+          />
+          <div
+            className="flex items-center gap-2.5 mt-3.5 -mb-1.5 text-[11.5px] text-ink-3"
+            data-workflow-meeting-starts
+          >
+            <span className="flex-1 h-px bg-line" />
+            {t("workflows.meetingStarts")}
+            <span className="flex-1 h-px bg-line" />
+          </div>
+
+          <GroupHead>{t("workflows.atStart")}</GroupHead>
+          <Step
+            testId="chat_notice"
+            dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
+            last={startHooks.length === 0}
+            icon={<MessageSquare size={15} />}
+            title={t("workflows.chatNotice")}
+            sub={t("workflows.chatNoticeSub")}
+            right={
+              <ChatNoticeChoice
+                mode={ms.chat_notice ?? "never"}
+                onChange={(chat_notice) => void save({ chat_notice })}
+              />
+            }
+          />
+          {startHooks.map((h, i) => hookRow(h, i === startHooks.length - 1))}
 
           <GroupHead>{t("workflows.afterMeeting")}</GroupHead>
           <Step
@@ -486,23 +585,6 @@ export const WorkflowsPage: React.FC = () => {
           {meetingHooks.map((h, i) =>
             hookRow(h, i === meetingHooks.length - 1),
           )}
-
-          <GroupHead>{t("workflows.atStart")}</GroupHead>
-          <Step
-            testId="chat_notice"
-            dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
-            last={startHooks.length === 0}
-            icon={<MessageSquare size={15} />}
-            title={t("workflows.chatNotice")}
-            sub={t("workflows.chatNoticeSub")}
-            right={
-              <ChatNoticeChoice
-                mode={ms.chat_notice ?? "never"}
-                onChange={(chat_notice) => void save({ chat_notice })}
-              />
-            }
-          />
-          {startHooks.map((h, i) => hookRow(h, i === startHooks.length - 1))}
 
           {dictationHooks.length > 0 && (
             <>

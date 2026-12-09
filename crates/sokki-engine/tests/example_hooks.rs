@@ -2,7 +2,7 @@
 //! made-up meeting (`tools::FIXTURE_NOTE`). Nothing reaches Reminders or a
 //! real notes folder.
 
-use sokki_engine::hooks::event::{MEETING_NOTE_READY, SCHEDULE};
+use sokki_engine::hooks::event::{CALENDAR_UPCOMING, MEETING_NOTE_READY, SCHEDULE};
 use sokki_engine::hooks::{tools, Gate, Outcome, Paths, ScheduleInfo};
 use std::path::{Path, PathBuf};
 
@@ -53,8 +53,15 @@ fn the_examples_parse() {
     let names: Vec<&str> = cfg.hooks.iter().map(|h| h.name.as_str()).collect();
     assert_eq!(
         names,
-        ["tasks-to-reminders", "weekly-retro", "notes-to-git"]
+        [
+            "tasks-to-reminders",
+            "weekly-retro",
+            "notes-to-git",
+            "crm-notiz"
+        ]
     );
+    let crm = cfg.hooks.iter().find(|h| h.name == "crm-notiz").unwrap();
+    assert_eq!(crm.before, Some(std::time::Duration::from_secs(900)));
 }
 
 #[test]
@@ -175,4 +182,36 @@ fn notes_to_git_commits_each_change_once() {
         .output()
         .unwrap();
     assert_eq!(String::from_utf8_lossy(&count.stdout).trim(), "1");
+}
+
+#[test]
+fn crm_notiz_writes_one_note_per_meeting() {
+    let (paths, notes) = setup("crm");
+    let crm = notes.parent().unwrap().join("crm");
+    let event = tools::fixture_event(CALENDAR_UPCOMING, &notes).unwrap();
+    // No real `sokki`: the test never reads this Mac's meetings.
+    let no_sokki = Path::new("/usr/bin/false");
+
+    let (outcome, log) = run(&paths, "crm-notiz", &event, "test", &[("CRM_DIR", &crm)]);
+    assert_eq!(outcome, Outcome::Ok, "{log}");
+    assert!(log.contains("# Planung Herbstfest"), "{log}");
+    assert!(!crm.exists(), "a test writes nothing");
+
+    let env = [("CRM_DIR", crm.as_path()), ("SOKKI_BIN", no_sokki)];
+    for _ in 0..2 {
+        let (outcome, log) = run(&paths, "crm-notiz", &event, "manual", &env);
+        assert_eq!(outcome, Outcome::Ok, "{log}");
+    }
+    let files: Vec<_> = std::fs::read_dir(&crm).unwrap().flatten().collect();
+    assert_eq!(files.len(), 1, "a second run replaces the note");
+    let text = std::fs::read_to_string(files[0].path()).unwrap();
+    for want in [
+        "# Planung Herbstfest",
+        "- Link: https://zoom.us/j/1234567890",
+        "### Ich",
+        "### Anna Beispiel",
+        "(keine Meetings)",
+    ] {
+        assert!(text.contains(want), "{want}: {text}");
+    }
 }

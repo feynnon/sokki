@@ -72,7 +72,10 @@ test("the overview shows built-in steps, the default and own hooks", async ({
 test("switches change the same setting as Settings, and hooks.toml", async ({
   page,
 }) => {
+  // Tall enough that every switch is on screen: "Vor dem Meeting" and
+  // "Beim Start" sit above "Nach jedem Meeting" now.
   await open(page, de);
+  await page.setViewportSize({ width: 1120, height: 1600 });
   await page
     .getByRole("checkbox", { name: "An alle mailen" })
     .click({ force: true });
@@ -331,4 +334,36 @@ test("the box on top hands the person's AI tool what it needs", async ({
     "sokki --help",
   ])
     await expect(cli).toContainText(c);
+});
+
+test("before the meeting: own hooks and the reminder, by their minutes", async ({
+  page,
+}) => {
+  await open(page, de);
+  const heads = page.locator("div.uppercase");
+  await expect(heads.nth(0)).toHaveText("Vor dem Meeting");
+  await expect(heads.nth(1)).toHaveText("Beim Start eines Meetings");
+  await expect(heads.nth(2)).toHaveText("Nach jedem Meeting");
+  await expect(
+    page.locator("[data-workflow='crm-notiz'] [data-workflow-time]"),
+  ).toHaveText("−15 Min.");
+  const reminder = page.locator("[data-workflow='reminder']");
+  await expect(reminder).toContainText("Erinnerung mit Beitreten");
+  await expect(reminder.locator("[data-workflow-time]")).toHaveText("−3 Min.");
+  await expect(page.locator("[data-workflow-meeting-starts]")).toHaveText(
+    "Meeting beginnt",
+  );
+  await reminder
+    .getByRole("combobox", { name: "Wie lange vorher" })
+    .selectOption("300");
+  await expect
+    .poll(async () =>
+      (await calls(page)).some(
+        ([c, a]) =>
+          c === "set_meeting_settings" && a.settings.reminder_lead_s === 300,
+      ),
+    )
+    .toBe(true);
+  await expect(reminder.locator("[data-workflow-time]")).toHaveText("−5 Min.");
+  await shot(page, "vor-dem-meeting");
 });

@@ -259,6 +259,7 @@ mod tests {
             on: MEETING_NOTE_READY.into(),
             run: run.into(),
             cron: None,
+            before: None,
             matches: Match::default(),
             scope: vec![],
             timeout: Duration::from_millis(timeout_ms),

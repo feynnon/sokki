@@ -271,3 +271,40 @@ fn own_words_are_not_habitual_typos() {
     assert!(t.own_word("zorbix"));
     assert!(!t.own_word("cih") && !t.own_word("nicht") && !t.own_word("tracken"));
 }
+
+#[test]
+fn the_typed_word_itself_is_no_fix() {
+    let t = typos();
+    let got = fixed(&t, "Ich weiß, was das heißt.");
+    assert!(got.iter().all(|(a, b)| a != b), "{got:?}");
+}
+
+#[test]
+fn a_missing_last_letter_comes_back_behind_its_switch() {
+    let mut t = typos();
+    t.rules.last_letter = true;
+    let got = fixed(&t, "Das ist fü dich.");
+    assert!(got.contains(&("fü".into(), "für".into())), "{got:?}");
+    // a word stays a word, and so do the user's own
+    assert_eq!(t.last_letter("Das"), None);
+    assert_eq!(t.last_letter("pleas"), None);
+    t.rules.last_letter = false;
+    assert!(fixed(&t, "Das ist fü dich.").is_empty());
+}
+
+#[test]
+fn a_letter_leaves_only_a_word_that_isnt_one() {
+    let mut t = typos();
+    t.rules.boundary_giver = true;
+    // "the" is a word: "abou the" is about the, not "about he"
+    assert_eq!(t.boundary_slip("abou", "the", None), None);
+    assert_eq!(
+        t.boundary_slip("wi", "rhaben", None),
+        Some(("wir".into(), "haben".into()))
+    );
+    t.rules.boundary_giver = false;
+    assert_eq!(
+        t.boundary_slip("abou", "the", None),
+        Some(("about".into(), "he".into()))
+    );
+}

@@ -954,12 +954,16 @@ pub struct MeetingSettings {
     /// listening in (Robin: "Conversation keeps going for more than 2 mins
     /// (else drop)").
     pub auto_start_min_talk_s: u32,
-    /// Three minutes before a calendar event with a call link or other people:
-    /// a row with "join" (records and opens the call) or "record"
-    /// (`meeting/reminder.rs`). On by default, but it only works with the
-    /// calendar access the person gave (for mail, or with this switch); it
-    /// never asks by itself.
+    /// Before a calendar event with a call link or other people
+    /// (`reminder_lead_s`): a row with "join" (records and opens the call)
+    /// or "record" (`meeting/reminder.rs`). On by default, but it only
+    /// works with the calendar access the person gave (for mail, or with
+    /// this switch); it never asks by itself.
     pub reminders_enabled: bool,
+    /// How many seconds before the start the reminder comes: 60, 180, 300
+    /// or 600. Default 180 (Robin 2026-12-03: "lass es uns auf 3 min setzen
+    /// per default"). Set on the Workflows page and in Settings › Meetings.
+    pub reminder_lead_s: u32,
     /// Google accounts whose calendar Sokki reads directly
     /// (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
     pub google_calendars: Vec<String>,
@@ -1075,6 +1079,7 @@ impl Default for MeetingSettings {
             auto_start_show_after_s: 60,
             auto_start_min_talk_s: 120,
             reminders_enabled: true,
+            reminder_lead_s: 180,
             google_calendars: Vec::new(),
             own_calendars: Vec::new(),
             internal_domains: Vec::new(),

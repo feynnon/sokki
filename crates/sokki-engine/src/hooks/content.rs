@@ -218,10 +218,16 @@ pub fn for_scope(event: &HookEvent, scope: &[Scope]) -> HookEvent {
             }
         }
     }
-    HookEvent {
+    let mut out = HookEvent {
         content,
         ..event.clone()
+    };
+    if !has(Scope::Invite) {
+        if let Some(c) = out.calendar.as_mut() {
+            c.invite = None;
+        }
     }
+    out
 }
 
 #[cfg(test)]

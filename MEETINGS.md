@@ -519,8 +519,10 @@ switch and "Nicht dabei".
 
 ## Reminder before a calendar meeting
 
-Three minutes before a calendar event with a call link or other people, a
-compact row shows top right (`meeting/reminder.rs`, page
+Three minutes before a calendar event with a call link or other people
+(1, 3, 5 or 10, `meetings.reminder_lead_s`, set in Settings › Meetings or
+on the Workflows page, where the reminder is the first step "Vor dem
+Meeting"; Robin 3.12.2026), a compact row shows top right (`meeting/reminder.rs`, page
 `src/meeting-prompt/` with `kind=reminder`; Robin's pick 2026-11-29,
 canvas page "Sokki heute", boards
 [Erinnerung-vor-dem-Meeting](https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF#artboard-Erinnerung-vor-dem-Meeting)

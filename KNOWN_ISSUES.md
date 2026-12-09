@@ -541,6 +541,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
 | H1 | Fixed: `own_notes.saved` fires on the Mac, 30 s after the last save (`meeting/own_notes.rs::save`) | – | – |
+| H15 | Linux has no `calendar.upcoming` | the daemon reads no calendar | fire it once Linux reads one (the engine side is shared) |
 | H2 | Linux has no `meeting.deleted` and no `own_notes.saved` | the Linux service can't delete a meeting and has no own notes | fire both once it has them |
 | H3 | Linux dictation ids are times, not history ids | `d:1764194412000` | once Linux keeps a dictation history |
 | H4 | `sokki hooks` on the Mac needed the repository's build of `crates/sokki` | – | fixed 27.11.: the app bundles the Rust CLI (`resources/bin/sokki`, `scripts/build-sokki-cli.sh`), `install.sh` links it; `scripts/sokki` runs it |

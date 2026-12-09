@@ -256,8 +256,10 @@ Short records of choices that are not obvious from the code.
   Accessibility or Screen Recording grants (`hooks/spawn.rs`). `scope`
   optionally narrows what goes on stdin. The queue lives in SQLite so a
   quit loses nothing. Hooks wait for a meeting, except the starts'
-  (`meeting.started`, `dictation.started`), which run at once in a lane of
-  their own (Robin, 29.11.2026). Robin's plan of 26.11.2026: Sokki as a platform, LLM
+  (`meeting.started`, `dictation.started`) and `calendar.upcoming`, which
+  run at once in a lane of their own (Robin, 29.11.2026). The Mac host
+  emits `calendar.upcoming` from a watcher of its own
+  (`meeting/before_hooks.rs`), one event per hook and meeting. Robin's plan of 26.11.2026: Sokki as a platform, LLM
   workflows on one's own data.
 - **Echo cancellation, not voice merging.** WebRTC AEC3 on the mic track
   (with the call track as reference) removed the extra "speaker" the call

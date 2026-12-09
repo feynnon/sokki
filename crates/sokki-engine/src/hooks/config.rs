@@ -14,6 +14,12 @@
 //! on   = "schedule"
 //! cron = "0 17 * * fri"
 //! run  = "./weekly-retro.sh"
+//!
+//! [[hook]]
+//! name   = "crm-notiz"
+//! on     = "calendar.upcoming"
+//! before = "15m"                          # default 5 minutes
+//! run    = "./crm-notiz.sh"
 //! ```
 
 use anyhow::{bail, Context, Result};
@@ -22,12 +28,18 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use super::cron::Cron;
-use super::event::{Meta, EVENTS, LATER, SCHEDULE};
+use super::event::{Meta, CALENDAR_UPCOMING, EVENTS, LATER, SCHEDULE};
 
 pub const CONFIG_FILE: &str = "hooks.toml";
 
 /// Unless the hook sets its own.
 pub const DEFAULT_TIMEOUT: Duration = Duration::from_secs(5 * 60);
+
+/// How long before a calendar meeting a `calendar.upcoming` hook runs,
+/// unless it sets `before`; and the shortest and longest it may set.
+pub const DEFAULT_BEFORE: Duration = Duration::from_secs(5 * 60);
+pub const MIN_BEFORE: Duration = Duration::from_secs(60);
+pub const MAX_BEFORE: Duration = Duration::from_secs(24 * 3600);
 
 /// What goes on a hook's stdin besides the event and its meta. Without a
 /// `scope` a hook gets all of it; a scope narrows that, e.g. for a hook
@@ -44,15 +56,19 @@ pub enum Scope {
     Dictations,
     /// The person's own notes of a meeting.
     OwnNotes,
+    /// A calendar invitation's text: whoever invited wrote it, so
+    /// untrusted input.
+    Invite,
 }
 
 impl Scope {
-    pub const ALL: [Scope; 5] = [
+    pub const ALL: [Scope; 6] = [
         Scope::Summary,
         Scope::Tasks,
         Scope::Transcript,
         Scope::Dictations,
         Scope::OwnNotes,
+        Scope::Invite,
     ];
 
     pub fn as_str(self) -> &'static str {
@@ -62,6 +78,7 @@ impl Scope {
             Scope::Transcript => "transcript",
             Scope::Dictations => "dictations",
             Scope::OwnNotes => "own_notes",
+            Scope::Invite => "invite",
         }
     }
 
@@ -119,6 +136,8 @@ pub struct Hook {
     pub on: String,
     pub run: String,
     pub cron: Option<Cron>,
+    /// `calendar.upcoming` only: how long before the meeting it runs.
+    pub before: Option<Duration>,
     pub matches: Match,
     /// Sorted, without duplicates.
     pub scope: Vec<Scope>,
@@ -205,6 +224,7 @@ struct RawHook {
     on: String,
     run: String,
     cron: Option<String>,
+    before: Option<RawTimeout>,
     #[serde(rename = "match")]
     matches: Option<RawMatch>,
     scope: Option<Vec<String>>,
@@ -270,6 +290,25 @@ pub fn parse(text: &str, dir: &Path) -> Result<Config> {
             (Some(_), false) => bail!("hook {name:?}: cron only works with on = \"schedule\""),
             (None, false) => None,
         };
+        let before = match (r.before, on == CALENDAR_UPCOMING) {
+            (None, true) => Some(DEFAULT_BEFORE),
+            (Some(b), true) => {
+                let d = match b {
+                    RawTimeout::Seconds(s) => Duration::from_secs(s),
+                    RawTimeout::Text(t) => parse_duration(&t).with_context(|| {
+                        format!("hook {name:?}: before {t:?}; use e.g. \"10m\" or \"1h\"")
+                    })?,
+                };
+                if d < MIN_BEFORE || d > MAX_BEFORE {
+                    bail!("hook {name:?}: before must be between 1 minute and 24 hours");
+                }
+                Some(d)
+            }
+            (Some(_), false) => {
+                bail!("hook {name:?}: before only works with on = \"calendar.upcoming\"")
+            }
+            (None, false) => None,
+        };
         if r.run.trim().is_empty() {
             bail!("hook {name:?}: run is empty");
         }
@@ -311,6 +350,7 @@ pub fn parse(text: &str, dir: &Path) -> Result<Config> {
             on,
             run: r.run.trim().to_string(),
             cron,
+            before,
             matches,
             scope,
             timeout,
@@ -383,14 +423,31 @@ enabled = false
     }
 
     #[test]
+    fn calendar_hooks_get_their_before() {
+        let c = parse(
+            "[[hook]]\nname=\"crm\"\non=\"calendar.upcoming\"\nrun=\"x\"\nbefore=\"15m\"\n\n[[hook]]\nname=\"plain\"\non=\"calendar.upcoming\"\nrun=\"x\"\nscope=[\"invite\"]\n",
+            Path::new("/h"),
+        )
+        .unwrap();
+        assert_eq!(c.hooks[0].before, Some(Duration::from_secs(900)));
+        assert_eq!(c.hooks[1].before, Some(DEFAULT_BEFORE));
+        assert_eq!(c.hooks[1].scope, vec![Scope::Invite]);
+        assert!(c.hooks[0].has(Scope::Invite), "no scope means everything");
+    }
+
+    #[test]
     fn refuses_mistakes_with_a_clear_message() {
         let bad = |toml: &str| format!("{:#}", parse(toml, Path::new("/h")).unwrap_err());
         assert!(
             bad("[[hook]]\nname=\"a\"\non=\"meeting.done\"\nrun=\"x\"").contains("unknown event")
         );
         assert!(
-            bad("[[hook]]\nname=\"a\"\non=\"calendar.upcoming\"\nrun=\"x\"")
-                .contains("later version")
+            bad("[[hook]]\nname=\"a\"\non=\"calendar.upcoming\"\nrun=\"x\"\nbefore=\"30s\"")
+                .contains("between 1 minute and 24 hours")
+        );
+        assert!(
+            bad("[[hook]]\nname=\"a\"\non=\"meeting.started\"\nrun=\"x\"\nbefore=\"5m\"")
+                .contains("only works with on = \"calendar.upcoming\"")
         );
         assert!(bad("[[hook]]\nname=\"a\"\non=\"schedule\"\nrun=\"x\"").contains("needs a cron"));
         assert!(

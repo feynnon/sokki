@@ -42,8 +42,10 @@ elif out=$(bunx eslint src 2>&1); then ok; else bad "$(echo "$out" | tail -12)";
 CUR="website approval"; step "$CUR"
 site=$(git diff --name-only "$BASE...HEAD" -- website/ | head -5)
 if [[ -z "$site" ]]; then ok "no website change"
-elif [[ -n "${WEBSITE_OK:-}" ]] || git log "$BASE..HEAD" --format=%B | grep -q '^Website-OK:'; then
-  ok "Website-OK: ${WEBSITE_OK:-$(git log "$BASE..HEAD" --format=%B | grep -m1 '^Website-OK:' | cut -c13-)}"
+# Read the messages first: under pipefail, `git log | grep -q` fails when grep
+# stops early and git log gets SIGPIPE, so a present line went unseen (9.12.).
+elif msgs=$(git log "$BASE..HEAD" --format=%B); [[ -n "${WEBSITE_OK:-}" ]] || grep -q '^Website-OK:' <<<"$msgs"; then
+  ok "Website-OK: ${WEBSITE_OK:-$(grep -m1 '^Website-OK:' <<<"$msgs" | cut -c13-)}"
 else
   bad "website/ changes go live with the next release (memory 'website merge = publish'):" \
       "$site" \

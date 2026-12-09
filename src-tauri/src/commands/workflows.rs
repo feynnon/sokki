@@ -25,6 +25,8 @@ pub struct HookRow {
     /// The event ("meeting.note_ready", "schedule", …).
     pub on: String,
     pub cron: Option<String>,
+    /// `calendar.upcoming`: how many seconds before the meeting it runs.
+    pub before_s: Option<u32>,
     pub run: String,
     pub enabled: bool,
     /// The last run: "ok", "failed", "timeout", "error", "running".
@@ -235,6 +237,7 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
             name: info.hook.name.clone(),
             on: info.hook.on.clone(),
             cron: info.hook.cron.as_ref().map(|c| c.text.clone()),
+            before_s: info.hook.before.map(|d| d.as_secs() as u32),
             run: info.hook.run.clone(),
             enabled: info.hook.enabled,
             last_status,

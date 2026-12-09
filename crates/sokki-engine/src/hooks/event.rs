@@ -41,9 +41,15 @@ pub const DICTATION_DONE: &str = "dictation.done";
 pub const OWN_NOTES_SAVED: &str = "own_notes.saved";
 /// A hook's `cron` came due.
 pub const SCHEDULE: &str = "schedule";
+/// A calendar meeting starts in the hook's `before` (Robin, 2026-12-03:
+/// "basically our showing the sokki starter to the meeting is a 'before
+/// meeting' hook"). Its hooks run at once ([`AT_ONCE`]): a meeting that
+/// starts soon can't wait for another one's processing.
+pub const CALENDAR_UPCOMING: &str = "calendar.upcoming";
 
 /// Every event a hook can listen to.
-pub const EVENTS: [&str; 9] = [
+pub const EVENTS: [&str; 10] = [
+    CALENDAR_UPCOMING,
     MEETING_STARTED,
     MEETING_RECORDED,
     MEETING_NOTE_READY,
@@ -57,13 +63,14 @@ pub const EVENTS: [&str; 9] = [
 
 /// Events that are planned but not there yet; a hook on one is refused with
 /// a clear message instead of never running.
-pub const LATER: [&str; 1] = ["calendar.upcoming"];
+pub const LATER: [&str; 0] = [];
 
 /// Events whose hooks run at once: a start is worth something only while
-/// it is happening (a status, Focus, a timer). They have their own lane:
-/// they don't wait for a meeting (a running one is never paused for it)
-/// nor behind other hooks, and run one at a time among themselves.
-pub const AT_ONCE: [&str; 2] = [MEETING_STARTED, DICTATION_STARTED];
+/// it is happening (a status, Focus, a timer), and a meeting that is about
+/// to start only before it does. They have their own lane: they don't wait
+/// for a meeting (a running one is never paused for it) nor behind other
+/// hooks, and run one at a time among themselves.
+pub const AT_ONCE: [&str; 3] = [MEETING_STARTED, DICTATION_STARTED, CALENDAR_UPCOMING];
 
 pub fn runs_at_once(event: &str) -> bool {
     AT_ONCE.contains(&event)
@@ -90,6 +97,35 @@ pub struct HookEvent {
     /// Only for `schedule`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub schedule: Option<ScheduleInfo>,
+    /// Only for `calendar.upcoming`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub calendar: Option<CalendarInfo>,
+    /// The one hook this event is for (`calendar.upcoming`: each hook has
+    /// its own `before`). Never on stdin.
+    #[serde(skip)]
+    pub target: Option<String>,
+}
+
+/// The calendar event a `calendar.upcoming` hook runs before.
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct CalendarInfo {
+    /// RFC 3339 local time.
+    pub start: String,
+    pub end: String,
+    /// The hook's `before`, in minutes.
+    pub minutes_before: f64,
+    /// The call link (Zoom, Meet, Teams, …), when the event has one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub link: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub location: Option<String>,
+    /// The calendar's account, e.g. "mira@example.com".
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
+    /// Scope `invite`: the invitation's text. Whoever invited wrote it, so
+    /// it is untrusted input, like a transcript.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub invite: Option<String>,
 }
 
 /// One participant with their known addresses and effective tags.
@@ -244,12 +280,27 @@ impl HookEvent {
         }
     }
 
+    /// `calendar.upcoming` for one hook. `key` names the event's
+    /// occurrence (the reminder's key: start and title).
+    pub fn calendar_upcoming(key: &str, meta: Meta, info: CalendarInfo, hook: &str) -> Self {
+        HookEvent {
+            meta,
+            calendar: Some(info),
+            target: Some(hook.to_string()),
+            ..HookEvent::new(CALENDAR_UPCOMING, format!("cal:{key}"))
+        }
+    }
+
     /// The event without any content: what `sokki events` streams.
     pub fn without_content(&self) -> Self {
-        HookEvent {
+        let mut e = HookEvent {
             content: Content::default(),
             ..self.clone()
+        };
+        if let Some(c) = e.calendar.as_mut() {
+            c.invite = None;
         }
+        e
     }
 
     pub fn to_json(&self) -> String {
@@ -300,8 +351,38 @@ mod tests {
     }
 
     #[test]
+    fn calendar_payload_and_target() {
+        let e = HookEvent::calendar_upcoming(
+            "1764000000|Wochenplanung",
+            Meta {
+                title: Some("Wochenplanung".into()),
+                participants: vec!["Anna Beispiel".into()],
+                ..Default::default()
+            },
+            CalendarInfo {
+                start: "2026-11-24T17:00:00+01:00".into(),
+                end: "2026-11-24T17:30:00+01:00".into(),
+                minutes_before: 10.0,
+                link: Some("https://zoom.us/j/1".into()),
+                invite: Some("Agenda".into()),
+                ..Default::default()
+            },
+            "crm-notiz",
+        );
+        let v: serde_json::Value = serde_json::to_value(&e).unwrap();
+        assert_eq!(v["event"], "calendar.upcoming");
+        assert_eq!(v["id"], "cal:1764000000|Wochenplanung");
+        assert_eq!(v["calendar"]["minutes_before"], 10.0);
+        assert_eq!(v["calendar"]["link"], "https://zoom.us/j/1");
+        assert!(v.get("target").is_none(), "the target never reaches stdin");
+        assert_eq!(e.target.as_deref(), Some("crm-notiz"));
+        assert!(e.without_content().calendar.unwrap().invite.is_none());
+    }
+
+    #[test]
     fn only_starts_run_at_once() {
         assert!(runs_at_once(MEETING_STARTED) && runs_at_once(DICTATION_STARTED));
+        assert!(runs_at_once(CALENDAR_UPCOMING));
         for e in EVENTS.iter().filter(|e| !AT_ONCE.contains(e)) {
             assert!(!runs_at_once(e), "{e}");
         }

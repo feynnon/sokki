@@ -235,7 +235,7 @@
     "Erinnerung-vor-dem-Meeting.dc.html": {
       "title": "Erinnerung vor dem Meeting",
       "volatile": "the spec sets the meeting times from the real clock (tests/meeting-reminder.spec.ts), so the times differ each run; scripts/ui-check.sh flags it only above 5 %",
-      "intro": "Zeile oben rechts, 1 Minute vor dem Termin. Echte Größe ×1,5.",
+      "intro": "Zeile oben rechts, 3 Minuten vor dem Termin (einstellbar: 1, 3, 5 oder 10). Echte Größe ×1,5.",
       "scale": 1.5,
       "shots": [
         "meeting-reminder/upcoming-de.png",
@@ -483,10 +483,11 @@
     },
     "Workflows.dc.html": {
       "title": "Workflows",
-      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Oben „Alle Workflows sind frei anpassbar“ (Prompt fürs eigene KI-Tool, Sokki CLI); ein Zahnrad an „Aufgaben abarbeiten lassen“ (Befehl mit Schaltern, Prompt mit Variablen) und an jedem eigenen Hook (sein Eintrag in hooks.toml); „2 prüfen“ öffnet, was der Agent vorbereitet hat (Design G, Robin 3.12.2026). „Neuer Workflow“ per Chat: der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet.",
+      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Oben „Alle Workflows sind frei anpassbar“ (Prompt fürs eigene KI-Tool, Sokki CLI); ein Zahnrad an „Aufgaben abarbeiten lassen“ (Befehl mit Schaltern, Prompt mit Variablen) und an jedem eigenen Hook (sein Eintrag in hooks.toml); „2 prüfen“ öffnet, was der Agent vorbereitet hat (Design G, Robin 3.12.2026). „Neuer Workflow“ per Chat: der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet. Ganz oben „Vor dem Meeting“ als Zeitleiste (Version A, Robin 3.12.2026): eigene Hooks auf calendar.upcoming nach ihrer Minute, dann die Erinnerung mit Beitreten (1, 3, 5 oder 10 Min., Standard 3), dann „Meeting beginnt“.",
       "scale": 0.75,
       "shots": [
         "workflows/uebersicht.png",
+        "workflows/vor-dem-meeting.png",
         "workflows/neu-ergebnis.png",
         "workflows/freigabe.png",
         "workflows/anpassen-aufgaben.png",

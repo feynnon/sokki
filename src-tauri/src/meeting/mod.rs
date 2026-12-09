@@ -14,6 +14,8 @@
 
 #[cfg(target_os = "macos")]
 pub mod auto;
+#[cfg(target_os = "macos")]
+pub mod before_hooks;
 pub mod calendar;
 #[cfg(target_os = "macos")]
 pub mod call_speakers;

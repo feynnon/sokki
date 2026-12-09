@@ -60,6 +60,35 @@ impl Ctx {
         self.rules.person_tags(&emails, &manual, self.is_user(name))
     }
 
+    /// A calendar attendee with their tags: the address from the invitation
+    /// next to the ones Sokki knows for the name. `is_me`: the calendar
+    /// marks them as the person using Sokki, who is named as in the notes.
+    pub fn attendee(
+        &self,
+        name: &str,
+        email: Option<&str>,
+        is_me: bool,
+    ) -> sokki_engine::hooks::PersonMeta {
+        let name = if is_me { self.user_name.as_str() } else { name };
+        let (mut emails, manual) = self.emails_and_manual(name);
+        if let Some(e) = email.filter(|e| !e.trim().is_empty()) {
+            if !emails.iter().any(|x| x.eq_ignore_ascii_case(e)) {
+                emails.push(e.to_string());
+            }
+        }
+        let tags = self
+            .rules
+            .person_tags(&emails, &manual, is_me || self.is_user(name))
+            .into_iter()
+            .map(|t| t.tag)
+            .collect();
+        sokki_engine::hooks::PersonMeta {
+            name: name.to_string(),
+            emails,
+            tags,
+        }
+    }
+
     /// A meeting's tags (every participant's) and its people with theirs.
     pub fn meeting(
         &self,
@@ -83,6 +112,11 @@ impl Ctx {
         let tags = tags::meeting_tags(people.iter().map(|p| p.tags.as_slice()));
         (tags, people)
     }
+}
+
+/// The meeting's tags from its people's.
+pub fn meeting_tags(people: &[sokki_engine::hooks::PersonMeta]) -> Vec<String> {
+    tags::meeting_tags(people.iter().map(|p| p.tags.as_slice()))
 }
 
 pub fn info(t: PersonTag) -> PersonTagInfo {

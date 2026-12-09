@@ -356,6 +356,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         meeting::auto::spawn(app_handle);
         meeting::gcal_account::spawn(app_handle);
         meeting::reminder::spawn(app_handle);
+        meeting::before_hooks::spawn(app_handle);
         // Notes mails planned before a quit go out once they're due.
         meeting::mail::start(app_handle);
         // One person, one name: joins first-name and full-name records of

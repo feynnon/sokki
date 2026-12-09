@@ -141,3 +141,35 @@ measures at most 3 rules, adds a row here and hands the branch to the release ma
 | Week | Typed words | Slips | Top kind | App fixed (swaps) | Note |
 |---|---|---|---|---|---|
 | to 3 Dec 2026 (all so far) | 90,482 | 2,370 | noun lower case (46 %) | 83 of 222 | first run |
+| 2–9 Dec 2026 (Mac journal) | 47,199 | 1,234 | noun lower case (37 %) | 80 of 162 (+17 of 55 at the end) | missing letters up 12 → 18 %; giver rule on |
+
+### 9 Dec 2026
+
+Task: the weekly review (`weekly.sh`, truth by Claude Opus, 78 calls, 0 failed). All typing now
+126,000 words, 3,083 slips. Shares this week against 3 Dec:
+
+- **Grew:** a letter missing 12 → 18 % (224: inside 94, at the end 63, one of a double 39),
+  umlaut or ß left out 2 → 4 % (44). **Fell:** noun in lower case 46 → 37 %, space slips 8 → 4 %.
+- **Autocorrect leaves most:** nouns in lower case (254 left), swaps (77 + 37 at the end), a
+  letter missing inside (61) and at the end (54: fü, tim, abou, getipp; the model fixes 9).
+- **Autocorrect changed 382 right words** (truth): 277 English nouns capitalised in German
+  sentences (claude, agent, hook, meeting: the truth is unsure there), 105 letters, of them ~85
+  the user's own abbreviations written out on purpose (eig, vllt, evtl, wsl, bzgl).
+- **Model fixes, app doesn't deliver (M10):** nouns 323 vs 199, swaps 125 vs 80, Shift held too
+  long 30 vs 9 (UNd, ODer stayed), umlauts 22 vs 8, missing inside 50 vs 30: ~200 a week.
+- **Measurement fix:** 206 of the model's 1,429 "right words changed" were the word itself
+  (weiß → weiß, heißt → heißt), which the app already drops. `Typos::fixes` now drops them too.
+
+Rules tried (replay on all typing, `scripts/typo-rules/replay.py`; truth, `analyse.py`):
+
+| Rule (general form) | Typos fixed right | Fixed wrong | Right words changed | Kept? |
+|---|---|---|---|---|
+| Before (3 Dec rules) | 343 | 10 | 51 (truth: 1,223) | — |
+| **A letter leaves only a word that isn't one** (`Rules::boundary_giver`): "abou the" was "about he"; the word giving the letter away across the space must not be a word itself | 344 | 9 | 51 (truth: 1,223) | **yes, on** |
+| A non-word one letter short of a very common word (`Rules::last_letter`, zipf ≥ 5, 100× commoner than typed and 10× than the next): fü → für, abou → about, tha → that | 361 | 10 | 54 (truth: 1,247: nich, kanns, meh, seh) | no, switch off |
+| Missing space split ("wielange", `rules_probe.py`) | 1 | 8 | 19 | no, as on 3 Dec |
+
+The last-letter rule fixes 18 more but also takes clipped colloquial forms the writer means; it
+needs a way to tell those apart (they recur, a slip rarely does the same way twice) before it can
+go on.
+

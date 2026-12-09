@@ -3150,7 +3150,11 @@ export type HookRow = { name: string;
 /**
  * The event ("meeting.note_ready", "schedule", …).
  */
-on: string; cron: string | null; run: string; enabled: boolean; 
+on: string; cron: string | null; 
+/**
+ * `calendar.upcoming`: how many seconds before the meeting it runs.
+ */
+before_s: number | null; run: string; enabled: boolean; 
 /**
  * The last run: "ok", "failed", "timeout", "error", "running".
  */
@@ -4351,6 +4355,12 @@ auto_start_min_talk_s: number;
  * never asks by itself.
  */
 reminders_enabled: boolean; 
+/**
+ * How many seconds before the start the reminder comes: 60, 180, 300
+ * or 600. Default 180 (Robin 2026-12-03: "lass es uns auf 3 min setzen
+ * per default"). Set on the Workflows page and in Settings › Meetings.
+ */
+reminder_lead_s: number; 
 /**
  * Google accounts whose calendar Sokki reads directly
  * (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.

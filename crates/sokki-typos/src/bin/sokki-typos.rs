@@ -55,7 +55,7 @@ fn main() {
             typos.lexicon.set_targets(words);
         }
     }
-    // SOKKI_TYPOS_RULES: the 3.12.2026 rules to use, comma separated (shift, denglish, near, boundary, irgend), or
+    // SOKKI_TYPOS_RULES: the 3.12.2026 rules to use, comma separated (shift, denglish, near, boundary, irgend, last, giver), or
     // "none" for the model before them; all when unset
     if let Ok(r) = std::env::var("SOKKI_TYPOS_RULES") {
         let on: Vec<&str> = r.split(',').map(str::trim).collect();
@@ -65,6 +65,8 @@ fn main() {
             near_common: on.contains(&"near"),
             boundary: on.contains(&"boundary"),
             irgend: on.contains(&"irgend"),
+            last_letter: on.contains(&"last"),
+            boundary_giver: on.contains(&"giver"),
         };
     }
     eprintln!("loaded in {} ms", t0.elapsed().as_millis());

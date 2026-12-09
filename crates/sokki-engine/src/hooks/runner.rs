@@ -9,7 +9,9 @@ use std::time::{Duration, Instant};
 
 use super::config::{self, Config};
 use super::content;
-use super::event::{runs_at_once, HookEvent, ScheduleInfo, DICTATION_DONE, SCHEDULE};
+use super::event::{
+    runs_at_once, HookEvent, ScheduleInfo, CALENDAR_UPCOMING, DICTATION_DONE, SCHEDULE,
+};
 use super::exec;
 use super::store::{now_ms, Job, Lane, Store, KEEP_RUNS};
 use super::{Gate, Host, Report, Shared};
@@ -33,11 +35,15 @@ pub(super) fn queue_into(store: &Store, cfg: &Config, events: Vec<HookEvent>) {
         content::complete_meta(&mut event);
         let whole = event.to_json();
         for hook in cfg.for_event(&event.event, &event.meta) {
-            // A dictation's text is kept in the queue only for hooks that
-            // may read it. Meeting content is read when the hook runs, so
-            // it is never stored here.
+            // An event for one hook (a calendar meeting, by its `before`).
+            if event.target.as_deref().is_some_and(|t| t != hook.name) {
+                continue;
+            }
+            // A dictation's text and an invitation are kept in the queue
+            // only for hooks that may read them. Meeting content is read
+            // when the hook runs, so it is never stored here.
             let scoped;
-            let payload = if event.event == DICTATION_DONE {
+            let payload = if event.event == DICTATION_DONE || event.event == CALENDAR_UPCOMING {
                 scoped = content::for_scope(&event, &hook.scope).to_json();
                 &scoped
             } else {

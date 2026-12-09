@@ -25,7 +25,7 @@ use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use meeting_mail::reminder::{due, Reminder, LEAD_S};
+use meeting_mail::reminder::{due_with_lead, Reminder};
 use serde::Serialize;
 use tauri::{AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder};
 
@@ -115,7 +115,7 @@ fn with_state<T>(f: impl FnOnce(&mut State) -> T) -> T {
     f(guard.get_or_insert_with(State::default))
 }
 
-fn now_s() -> f64 {
+pub(crate) fn now_s() -> f64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs_f64())
@@ -249,12 +249,22 @@ fn note(why: &str) {
     }
 }
 
+/// The lead in seconds: one the settings offer, else the default (a hand-
+/// edited settings file can say anything).
+pub fn lead_s(setting: u32) -> f64 {
+    let s = f64::from(setting);
+    if meeting_mail::reminder::LEADS_S.contains(&s) {
+        s
+    } else {
+        meeting_mail::reminder::LEAD_S
+    }
+}
+
 /// Rows that should be on screen now.
 fn wanted(app: &AppHandle) -> Vec<Reminder> {
-    if !crate::settings::get_settings(app)
-        .meetings
-        .reminders_enabled
-    {
+    let meetings = crate::settings::get_settings(app).meetings;
+    let lead = lead_s(meetings.reminder_lead_s);
+    if !meetings.reminders_enabled {
         note("off (switched off in the settings)");
         return Vec::new();
     }
@@ -264,7 +274,7 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
         return Vec::new();
     }
     let now = now_s();
-    let events = match calendar::fetch(now - 6.0 * 3600.0, now + LEAD_S + 10.0) {
+    let events = match calendar::fetch(now - 6.0 * 3600.0, now + lead + 10.0) {
         Ok(events) => events,
         Err(_) => {
             // `calendar::fetch` logged the error itself.
@@ -272,7 +282,7 @@ fn wanted(app: &AppHandle) -> Vec<Reminder> {
             return Vec::new();
         }
     };
-    let rows = due(&events, now);
+    let rows = due_with_lead(&events, now, lead);
     // Also while a meeting records: back-to-back meetings (Robin
     // 2026-12-07: "Ich krieg keinen neuen ‚Meeting startet' reminder
     // angezeigt"). Until then the rows stayed away during a recording and

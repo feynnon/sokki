@@ -25,7 +25,7 @@
 //! ## Hook events
 //!
 //! Subscribers also get one `sokki_engine::hooks::HookEvent` line per event hooks run on
-//! (`meeting.started`, `meeting.recorded`, `meeting.note_ready`,
+//! (`calendar.upcoming`, `meeting.started`, `meeting.recorded`, `meeting.note_ready`,
 //! `meeting.speakers_named`, `meeting.deleted`, `dictation.started`,
 //! `dictation.done`, `own_notes.saved`, `schedule`; see
 //! `sokki_engine::hooks::event`). Its `event` field is dotted, so it never

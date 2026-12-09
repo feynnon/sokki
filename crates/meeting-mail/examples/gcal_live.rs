@@ -48,10 +48,7 @@ fn main() {
             std::process::exit(1);
         }
     };
-    let calendar = signed
-        .scopes
-        .iter()
-        .any(|s| s.ends_with("/calendar.events.readonly"));
+    let calendar = gcal::grants_calendar(&signed.scopes);
     let email = signed.email.clone().unwrap_or_default();
     let kind = if email.ends_with("@gmail.com") {
         "a gmail.com account"
@@ -75,6 +72,17 @@ fn main() {
                 timed.len(),
                 timed.iter().filter(|e| e.url.is_some()).count(),
                 timed.iter().filter(|e| !e.attendees.is_empty()).count(),
+            );
+            // Invitations: someone else organizes, the account is a guest.
+            let invited: Vec<_> = timed
+                .iter()
+                .filter(|e| e.organizer.as_ref().is_some_and(|o| !o.is_me))
+                .collect();
+            println!(
+                "invitations from others: {}, with guests: {}, with a call link: {}",
+                invited.len(),
+                invited.iter().filter(|e| !e.attendees.is_empty()).count(),
+                invited.iter().filter(|e| e.url.is_some()).count(),
             );
             for e in timed.iter().filter(|e| e.start > now).take(5) {
                 println!(

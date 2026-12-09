@@ -29,6 +29,14 @@ no consent banner.
   Browsers that show the page load it, most bots don't: a plain count of the
   page (from the Referer, path only) and its link tag, fixed id. Compare with
   `$pageview` to see how much traffic is bots.
+- **`web_section`**: switched off: no page carries the pixel (Robin 9.12.,
+  "trichter nicht"). `sokki.org/px?sec=<name>` would be a lazy `<img>` at
+  the end of a section. The browser loads it as the section
+  nears the screen (Safari about one screen ahead, Chrome 1.5 to 4 screens),
+  so it shows how far pages are read, not exact reach. Same plain count as
+  `web_render` plus the section name (`^[a-z0-9-]{1,40}$`). Legal standing is
+  weaker than the page pixel (DSK Rz. 88 lists behaviour on the page);
+  `docs/research/website-section-reach-2026-12.md`. Each one is a Worker run.
 - **`from_path`** on `$pageview`: the sokki.org page a click came from (path
   only), for page-to-page counts.
 - **`zip_downloads`**: every hour, new zip downloads from GitHub's release

@@ -577,6 +577,18 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 - Google Calendar reads only the primary calendar of each account, every
   5 minutes. An event added less than 5 minutes before its start can miss
   its reminder.
+- Google Calendar: a failed read waits the full 5 minutes before the next
+  try. Seen 2026-12-09 in a test app: the first read after launch timed
+  out ("Google Calendar unreadable: Gmail: timeout: global"; the error
+  text also says "Gmail"), so for 5 minutes Sokki knew no events and a
+  reminder due then would have been missed. A relaunch read at once.
+- A meeting's `invitees.json` lists the user twice when they are both the
+  event's organizer and one of its attendees (seen 2026-12-09 with a
+  Google Calendar event: the owner's address appeared twice, `is_me`
+  both times).
+- The test apps (`scripts/test-dictation.sh`) write meeting notes into the
+  real notes folder (`~/Documents/Sokki`), since `notes_dir` defaults to
+  it. A test meeting leaves a note there that has to be removed by hand.
 - **Fixed 2026-12-01:** reminders and meeting guests came from other
   people's calendars. A colleague's Google calendar the user had added
   syncs to the Mac with the account, and EventKit marks the colleague as

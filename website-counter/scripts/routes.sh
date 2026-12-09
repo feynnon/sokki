@@ -5,7 +5,9 @@
 # Run after `wrangler deploy` (it uses wrangler's login).
 set -euo pipefail
 ZONE=d1f9bd2eedf4798a7e1f5d979810a5f4   # sokki.org
-ASSETS=(style.css app.js v.js favicon.svg og.png CNAME 404.html)
+# demo.* (9.12.): the hero video loads in several range requests per view,
+# each one a Worker run; past the daily limit counting would pause on launch day.
+ASSETS=(style.css app.js v.js favicon.svg og.png CNAME 404.html demo.mp4 demo.webm demo.jpg robots.txt sitemap.xml llms.txt llms-full.txt)
 npx wrangler whoami >/dev/null
 TOKEN=$(grep '^oauth_token' ~/Library/Preferences/.wrangler/config/default.toml | cut -d'"' -f2)
 api() { curl -fsS "https://api.cloudflare.com/client/v4/zones/$ZONE/workers/routes$1" \

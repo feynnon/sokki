@@ -32,9 +32,15 @@ the video, not as a file of its own, so the mp3 is not in the repo:
 How it was chosen: `docs/research/demo-video-music-2026-11.md`.
 
 On sokki.org the video autoplays muted (browsers allow sound only after a
-click); "Sound on" turns it on. With reduced motion it waits for a click.
+click); "Click for sound" sits in the middle for 4 s, then a speaker icon bottom right turns it on. With reduced motion it waits for a click.
 
 ## Rebuild after a UI change
+
+Tried on 9.12.2026 and dropped: a re-render with the 0.2.138 interface and
+an extra Search scene (50 s). Robin: "das alte video war besser, lass mal
+das alte video drin". Ask before rebuilding it. Also: since the settings
+sidebar (8.12.) the "your data" shot in `tests/demo-video.spec.ts` lands on
+General; click "Data & Sharing" first.
 
 ```bash
 # 1. Frames from the fake app (a free port: another checkout's dev server may hold 1420)

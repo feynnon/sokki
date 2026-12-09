@@ -2,7 +2,8 @@
 //! (EventKit). Robin, 2026-11-30: "Ich will eig gar nicht, dass das über
 //! apple kalender läuft … Geht das nicht direkt über Google?"
 //!
-//! - Scope `calendar.events.readonly` only (read events, nothing else),
+//! - Scope `calendar.events.owned.readonly` only (read the events of the
+//!   person's own calendars, nothing else; Sokki reads only `primary`),
 //!   plus `openid email` to label the account. Its own sign-in per account
 //!   (`gmail::sign_in_for`, loopback + PKCE): the account whose calendar
 //!   holds the meetings is often not the one Gmail sends from.
@@ -21,9 +22,18 @@ use crate::gmail::{Gmail, TokenStore};
 use crate::SendError;
 use serde_json::Value;
 
-/// What the calendar connection asks Google for.
+/// What the calendar connection asks Google for: the narrowest scope that
+/// reads `primary` (docs/research/google-calendar-2026-11.md, 9.12.).
 pub const SCOPES: &str =
-    "https://www.googleapis.com/auth/calendar.events.readonly openid email";
+    "https://www.googleapis.com/auth/calendar.events.owned.readonly openid email";
+
+/// Whether Google granted a scope that reads events: the one Sokki asks for,
+/// or `calendar.events.readonly` that accounts connected before 9.12. hold.
+pub fn grants_calendar(scopes: &[String]) -> bool {
+    scopes.iter().any(|s| {
+        s.ends_with("/calendar.events.owned.readonly") || s.ends_with("/calendar.events.readonly")
+    })
+}
 
 const EVENTS_URL: &str = "https://www.googleapis.com/calendar/v3/calendars/primary/events";
 
@@ -242,6 +252,17 @@ mod tests {
     use super::*;
     use crate::reminder::due;
     use serde_json::json;
+
+    #[test]
+    fn asks_for_the_owned_scope_and_accepts_the_old_one() {
+        assert!(SCOPES.contains("/auth/calendar.events.owned.readonly"));
+        assert!(!SCOPES.contains("/auth/calendar.events.readonly"));
+        let g = |s: &str| grants_calendar(&[s.to_string(), "openid".to_string()]);
+        assert!(g("https://www.googleapis.com/auth/calendar.events.owned.readonly"));
+        assert!(g("https://www.googleapis.com/auth/calendar.events.readonly"));
+        assert!(!g("https://www.googleapis.com/auth/calendar.calendarlist.readonly"));
+        assert!(!grants_calendar(&["openid".to_string(), "email".to_string()]));
+    }
 
     const T: f64 = 1_796_025_600.0; // 2026-11-30T08:00:00Z
 

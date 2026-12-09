@@ -93,3 +93,34 @@ Screenshots: `docs/assets/meeting-reminder/setup-calendar-*.png`.
 - Calendar API quota: https://developers.google.com/calendar/api/guides/quota and usage limits https://developers.google.com/calendar/pricing
 - Incremental sync: https://developers.google.com/calendar/api/guides/sync
 - Sokki: `crates/meeting-mail/src/gmail.rs` (OAuth), `src-tauri/src/meeting/gmail_account.rs` (Keychain, `GOOGLE_VERIFIED`), `src-tauri/swift/calendar.swift` (EventKit).
+
+## Review preparation (2026-12-09)
+
+Task (Robin via the release manager): get `calendar.events.readonly` through Google's review so Google Calendar can ship to everyone (`CALENDAR_VERIFIED`).
+
+- **Console state, 9.12.:** branding verified; data access verified for `gmail.send` (review of 1.12. done, `GOOGLE_VERIFIED = true` since 455937fbf). No calendar scope on the Data access page yet. App "In Produktion", external, 2 of 100 users toward the unverified cap. One OAuth client, "Sokki Mac" (desktop).
+- **Saving a new sensitive scope on Data access is the submission:** the page wants the justification (max 1000 characters) and a YouTube link in the same save.
+- **A narrower scope exists:** `calendar.events.owned.readonly` ("see the events on Google calendars you own"), marked sensitive like `calendar.events.readonly`, so the review is the same. Sokki reads only `primary`, which the user owns. Not yet tested: whether invitations organized by others (on the user's primary calendar) come with attendees and `hangoutLink`. Google's docs don't define "owned". Test with one live sign-in before switching `gcal::SCOPES` (accept both scopes for already-connected accounts).
+- **Demo video rules:** consent flow end to end, consent screen in English, the browser's address bar with the client ID, the unverified-app screen shown, then the feature; YouTube, unlisted. Needs a real screen recording (extension screenshots have no address bar), so a night run.
+- **Privacy page:** the calendar section was one sentence; rewritten like the Gmail section (what is read, what it's for, where kept, never, disconnect). Waits for Robin's OK.
+- Review time: "up to 10 days" for sensitive scopes.
+
+Sources: https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification, https://support.google.com/cloud/answer/13464321, https://support.google.com/cloud/answer/13804565, https://developers.google.com/workspace/calendar/api/auth
+
+## Spontaneous meetings into Google Calendar (2026-12-09, design)
+
+Robin: "wenn es ein spontanes meeting gab, dann könnten wir das im Kalender vermerken, und einen Link zu den notes … By default active, aber kann man ausschalten."
+
+- Console (9.12.): `calendar.app.created` ("create secondary calendars and see, create, change and delete events on them") and `calendar.calendarlist.readonly` carry **no** sensitive mark; `calendar.events`, `calendar.events.owned`, `calendar.readonly`, `calendar.events.readonly`, `calendar.events.owned.readonly` do. So a Sokki-owned calendar needs no Google review; writing into the main calendar would.
+- Event without guests (guests would get an invitation), names in the description. Notes link via `sokki.org/m#<id>` (id after `#`, never sent to a server), which opens Sokki on the Mac; needs a `sokki://` scheme for the Mac app (only the phone app has one).
+- Four versions on the canvas, page "Offen": A own calendar "Sokki" with link and names (recommended), B plus summary and tasks (meeting content at Google), C main calendar (sensitive write scope, review), D every recording, planned ones too.
+- **Dropped (Robin, 2026-12-09):** "Scheiß da mal drauf. Wir machen nur die reads". Sokki only reads the calendar; the four boards left the canvas. If it comes back: start from version A (own calendar via the non-sensitive `calendar.app.created`, no guests, link via `sokki.org/m#<id>`).
+
+## Submitted for review (2026-12-09)
+
+- Task: get `calendar.events.owned.readonly` through Google's OAuth review, so Sokki can drop `CALENDAR_VERIFIED=false`.
+- Scope: `calendar.events.owned.readonly`. Live test with a Workspace account: sign-in OK, scope granted, events read, an invitation organized by someone else came through with its guests. Consent text (EN): "See the events on Google calendars you own."
+- Demo video (1:50, unlisted): https://youtu.be/g8LVSo5yxmA. Made with the test app "Sokki Test Gcal" (`SOKKI_TEST_SHOW_MAIN`, `SOKKI_TEST_OAUTH_URL_FILE`), a made-up event "Weekly sync" with made-up guests, filmed window by window (`screencapture -l<window id>`, never the full screen), cards rendered locally. Shows: Connect, Google's unverified warning, consent with client_id in the address bar, connected account, the reminder, guests offered as speaker names.
+- Submitted 2026-12-09 (Data access → Verification center → "Zur Prüfung einreichen"). Saving the Data access page alone does not submit; the Verification center's "Prepare for verification" does. Status after: "Der Datenzugriff Ihrer Anwendung wird überprüft." Google: up to 10 days, answers go to the project's contact address.
+- Open at submission: sokki.org/privacy still named `calendar.events.readonly`; the new text (Robin's OK 2026-12-09) goes live with the next release. The reviewers were told so in "Additional information".
+- After approval: `CALENDAR_VERIFIED=true` in `src-tauri/src/meeting/gcal_account.rs`, remove the "soon" badge on sokki.org (needs a website OK).

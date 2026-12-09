@@ -102,7 +102,7 @@ pub fn accounts(app: &AppHandle) -> Vec<String> {
         .collect()
 }
 
-/// Whether Google has reviewed the `calendar.events.readonly` scope. The
+/// Whether Google has reviewed the calendar scope (`gcal::SCOPES`). The
 /// review approved on 2026-12-01 covered `gmail.send` only; the calendar
 /// scope isn't on the consent screen's data access yet
 /// (docs/research/google-calendar-2026-11.md). Until it is reviewed, others
@@ -351,6 +351,16 @@ fn connect_inner(app: &AppHandle) -> Result<String, String> {
     }
     let client = gmail_account::client().ok_or("This build of Sokki has no Google connection.")?;
     let signed = gmail::sign_in_for(&client, gcal::SCOPES, |url| {
+        // Test mode: an agent drives the consent in its own browser tab
+        // (the demo video for Google's review), so hand it the URL.
+        if crate::test_mic::active() {
+            if let Some(file) = std::env::var_os("SOKKI_TEST_OAUTH_URL_FILE") {
+                if let Err(e) = std::fs::write(&file, url) {
+                    log::warn!("Google Calendar: writing the sign-in URL failed: {e}");
+                }
+                return;
+            }
+        }
         if let Err(e) = std::process::Command::new("open").arg(url).spawn() {
             log::warn!("Google Calendar: opening the browser failed: {e}");
         }
@@ -361,11 +371,7 @@ fn connect_inner(app: &AppHandle) -> Result<String, String> {
         gmail::GmailError::Cancelled(m) => format!("cancelled: {m}"),
         other => other.to_string(),
     })?;
-    if !signed
-        .scopes
-        .iter()
-        .any(|s| s.ends_with("/calendar.events.readonly"))
-    {
+    if !gcal::grants_calendar(&signed.scopes) {
         let _ = gmail::revoke(&signed.refresh_token);
         return Err("no_calendar_scope".into());
     }

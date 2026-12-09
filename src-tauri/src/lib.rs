@@ -161,6 +161,15 @@ pub(crate) fn show_main_window(app: &AppHandle) {
             }
             return;
         }
+        // SOKKI_TEST_SHOW_MAIN=1: the window shows on screen, unfocused, to
+        // be filmed window by window (the demo video for Google's review).
+        if std::env::var_os("SOKKI_TEST_SHOW_MAIN").is_some_and(|v| !v.is_empty()) {
+            if let Some(w) = app.get_webview_window("main") {
+                let _ = w.show();
+                log::info!("Test mode: the main window shows, for a recording");
+            }
+            return;
+        }
         log::info!("Test mode: the main window stays hidden");
         return;
     }

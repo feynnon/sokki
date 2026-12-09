@@ -160,3 +160,54 @@ test("the pixel with e=1 counts a real visit, without it a plain render", async 
     assert.equal(sent[0].properties.$pathname, "/get/");
   }
 });
+
+// Section reach: a lazy pixel per section (/px?sec=<name>), a plain count.
+async function pixelEvents(path, referer, ua = BROWSER) {
+  const sent = [];
+  globalThis.fetch = async (_u, init) => {
+    sent.push(...JSON.parse(init.body).batch);
+    return new Response("{}");
+  };
+  const c = ctx();
+  const res = await worker.fetch(page(path, ua, referer), env(), c);
+  await Promise.all(c.waits);
+  return { res, sent };
+}
+
+test("a section pixel counts web_section with page, section and link tag, nothing else", async () => {
+  const { res, sent } = await pixelEvents("/px?sec=meetings", "https://sokki.org/?s=hn");
+  assert.equal(res.headers.get("content-type"), "image/gif");
+  assert.equal(sent.length, 1);
+  assert.equal(sent[0].event, "web_section");
+  assert.equal(sent[0].distinct_id, "sokki-website");
+  const { $pathname, section, link_tag, ...rest } = sent[0].properties;
+  assert.deepEqual([$pathname, section, link_tag], ["/", "meetings", "hn"]);
+  assert.deepEqual(Object.keys(rest).sort(), ["$geoip_disable", "$lib", "$process_person_profile"]);
+});
+
+test("a section pixel with a crafted name, from another site or from a bot counts nothing", async () => {
+  for (const [path, ref, ua] of [
+    ["/px?sec=Hello%20World", "https://sokki.org/", BROWSER],
+    ["/px?sec=" + "a".repeat(41), "https://sokki.org/", BROWSER],
+    ["/px?sec=", "https://sokki.org/", BROWSER],
+    ["/px?sec=meetings", "https://evil.example/", BROWSER],
+    ["/px?sec=meetings", "https://sokki.org/", GOOGLEBOT],
+  ]) {
+    const { res, sent } = await pixelEvents(path, ref, ua);
+    assert.equal(res.status, 200, path);
+    assert.equal(sent.length, 0, `${path} ${ref} ${ua.slice(0, 20)}`);
+  }
+});
+
+test("only the end-of-page pixel becomes the entry pixel, not a section pixel before it", async () => {
+  upstream(
+    () =>
+      new Response(
+        '<img src="/px?sec=meetings" loading="lazy" alt="" width="1" height="1" class="px"><img src="/px" alt="" width="1" height="1" class="px">',
+        { headers: { "content-type": "text/html" } },
+      ),
+  );
+  const body = await (await worker.fetch(page("/", BROWSER, "https://news.ycombinator.com/"), env(), ctx())).text();
+  assert.match(body, /src="\/px\?sec=meetings"/);
+  assert.match(body, /src="\/px\?e=1"/);
+});

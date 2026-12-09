@@ -123,7 +123,15 @@ Sokki</a>
 <p>When you connect Slack, Sokki may post messages and see huddles in your workspace, so it can post a huddle’s note into its thread. Slack’s token stays in your Mac’s Keychain; the note goes only to Slack.</p>
 
 <h3>Calendar</h3>
-<p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Or you connect Google Calendar: Sokki then asks Google to <strong>see your events</strong> (<code>calendar.events.readonly</code>) and your email address, and can’t change anything. Its token stays in your Mac’s Keychain. Calendar data stays on your Mac. Attendees’ addresses leave only in the mails Sokki sends for you. Google data falls under the Limited Use statement above.</p>
+<p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Or you connect Google Calendar: Sokki then asks Google to <strong>see the events in calendars you own</strong> (<code>calendar.events.owned.readonly</code>) and your email address, to show which account is connected. Sokki can’t create, change or delete events.</p>
+<ul>
+<li><strong>What Sokki reads:</strong> the events in your main Google calendar from six hours ago to tomorrow night, every five minutes: title, start and end, call link, location, description, organizer, and attendees with their names, addresses and answers.</li>
+<li><strong>What Sokki does with it:</strong> reminds you shortly before a call, with a button to join and record it; names the recording after the event; uses the attendees as the speakers’ names; and, if you send notes, takes their addresses as the recipients (see Gmail above). Nothing else.</li>
+<li><strong>Where it’s kept:</strong> Google’s token stays in your Mac’s Keychain. Events come straight from Google to your Mac and stay in memory; the event that matches a recording is saved with that meeting on your Mac. None of it reaches Sokki’s servers. Attendees’ addresses leave your Mac only in the notes Sokki sends for you.</li>
+<li><strong>Never:</strong> shared, sold, used for ads, or used to train AI models.</li>
+<li><strong>Disconnect:</strong> in Sokki’s settings, which also revokes the token at Google, or at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+<p>Google data falls under the Limited Use statement above.</p>
 
 <h2 class="title">Delete everything</h2>
 <p>Under <strong>Settings › Your data</strong>: delete your recordings, and <strong>Delete what was shared</strong> to remove everything the counter holds of your Mac; this also turns sharing off. Transcripts and counts are deleted at once; the audio files within a few days at most. Meeting notes are plain files: delete them like any file.</p>

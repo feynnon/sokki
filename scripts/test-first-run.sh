@@ -52,6 +52,10 @@ fi
 bin_strings="$(strings "$TESTAPP/Contents/MacOS/sokki")"
 grep -q /usr/bin/tccutil <<<"$bin_strings" && fail "the test app contains tccutil; rebuild it"
 grep -q SOKKI_TEST_NOTES_DIR <<<"$bin_strings" || fail "the test app is older than this test; rebuild it"
+# Without the bundled CLI setup skips "Ask your AI" (a fresh worktree has no
+# src-tauri/resources/bin/sokki until scripts/build-sokki-cli.sh ran).
+[ -x "$TESTAPP/Contents/Resources/resources/bin/sokki" ] \
+  || fail "the test app has no sokki CLI; run scripts/build-sokki-cli.sh, then rebuild it"
 swiftc -O -o "$ax" "$here/night/ax.swift" 2>/dev/null || fail "could not build the Accessibility helper"
 
 test_pids() { pgrep -f "^$TESTAPP/Contents/MacOS/" || true; }
@@ -81,7 +85,7 @@ rm -rf "$HOME/Library/WebKit/$ID" "$HOME/Library/Caches/$ID" "$HOME/Library/HTTP
 mkdir -p "$HF"
 
 work="$(mktemp -d)"
-say -v Samantha -o "$work/say.aiff" "Hi, this is my first dictation with Sokki. Let's see how fast it shows up."
+say -v Samantha -o "$work/say.aiff" "Hi, this is my first dictation. Let's see how fast it shows up."
 afconvert -f WAVE -d LEI16@16000 -c 1 "$work/say.aiff" "$work/say.wav"
 
 # Made-up AI programs: setup offers to connect Sokki to them. In test mode the
@@ -170,6 +174,10 @@ think; press 10 "Later"                                  # Calendar
 think
 if [ "${NOTES:-}" = later ]; then press 10 "Set up notes later"; sleep 0.5; fi
 press 20 "AXButton=Download*" "AXButton=Continue"        # Models
+# "Help make Sokki better?" (since 4.12., once per install): a new user's no.
+if "$ax" "$pid" wait "Help make Sokki better?" 5 >/dev/null; then
+  think; press 10 "AXButton=No thanks"
+fi
 "$ax" "$pid" wait "Ask your AI about your meetings" 15 >/dev/null || fail "setup did not offer the AI programs"
 think; press 10 "AXButton=Connect"                       # AI programs
 for _ in $(seq 1 40); do

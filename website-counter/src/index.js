@@ -21,6 +21,10 @@
 //                       to GitHub (second endpoint in tauri.conf.json).
 //   sokki.org/px        an <img> at the end of each page: a plain count of
 //                       rendered views (browsers, mostly not bots)
+//   sokki.org/px?sec=<name>
+//                       a lazy <img> in a section of a page: the browser loads
+//                       it as the section nears the screen, a plain count of
+//                       how many views reach that section
 //   sokki.org/dl?u=<url>
 //                       a model download from the app: counts the file's
 //                       name (nothing about who asked), then redirects to the file on Hugging Face or
@@ -205,7 +209,16 @@ export async function markEntry(req, url, res) {
   return new Response(out, { status: res.status, headers });
 }
 
-/** The counting pixel: a plain count of the page that loaded it. */
+// Section names the pixel accepts: lowercase words, so a crafted URL can't
+// put free text into the count.
+const SECTION = /^[a-z0-9-]{1,40}$/;
+
+/**
+ * The counting pixel: a plain count of the page that loaded it. With
+ * ?sec=<name> it sits lazily in a section of the page, so the browser loads
+ * it only when the section comes near the screen: "web_section", the same
+ * plain count (page, section, link tag, fixed id), nothing about the visitor.
+ */
 function pixel(req, env, ctx, url) {
   if (req.method === "GET" && isPerson(req)) {
     let page = "";
@@ -213,7 +226,20 @@ function pixel(req, env, ctx, url) {
       const r = new URL(req.headers.get("referer") || "");
       if (r.hostname === url.hostname) page = r.pathname.slice(0, 100);
     } catch {}
-    if (page) {
+    const sec = url.searchParams.get("sec");
+    if (page && sec !== null) {
+      if (SECTION.test(sec)) {
+        const s = new URL(req.headers.get("referer")).searchParams.get("s") || "";
+        ctx.waitUntil(
+          tally(
+            env,
+            "web_section",
+            { $pathname: page, section: sec, ...(s ? { link_tag: s.slice(0, 100) } : {}) },
+            "sokki-website",
+          ).catch(() => {}),
+        );
+      }
+    } else if (page) {
       const s = new URL(req.headers.get("referer")).searchParams.get("s") || "";
       ctx.waitUntil(
         tally(

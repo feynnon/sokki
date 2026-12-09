@@ -146,6 +146,11 @@ img, svg { display: block; }
   .display-xl { font-size: 52px; }
   .display { font-size: 40px; }
   .hide-sm { display: none; }
+  /* Tap targets (9.12.): header and footer links were 20px high on phones.
+     Padding grows the tap area to 44px (header) and 40px (footer, its 20px
+     row gap leaves no overlap); the negative margin keeps the layout as it was. */
+  .links a:not(.hide-sm) { display: inline-block; padding: 12px 0; margin: -12px 0; }
+  .footer nav a { display: inline-block; padding: 10px 0; margin: -10px 0; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; scroll-behavior: auto !important; }

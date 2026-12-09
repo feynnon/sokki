@@ -276,6 +276,10 @@ pub struct View {
     /// Cleaned paragraphs, separated by blank lines; empty before the first
     /// step.
     pub cleaned: String,
+    /// Of those, the final ones (`cleaned` without the open paragraph).
+    pub fixed: String,
+    /// The open paragraph: cleaned once, cleaned again with what follows.
+    pub open: String,
     consumed: Vec<String>,
 }
 
@@ -285,6 +289,27 @@ impl View {
     /// words.
     pub fn rest<'a>(&self, text: &'a str) -> Option<&'a str> {
         after_prefix_close(text, &self.consumed).map(|(at, _)| text[at..].trim_start())
+    }
+
+    /// The draft for the final transcript `text` from what is cleaned now, without waiting
+    /// for a step still running: the final paragraphs, then the open one and the rest as
+    /// transcribed. The whole transcript when it no longer starts with the cleaned words.
+    pub fn draft(&self, text: &str) -> Draft {
+        match self.rest(text) {
+            Some(rest) if !self.cleaned.is_empty() => Draft {
+                fixed: self.fixed.clone(),
+                rest: [self.open.as_str(), rest.trim()]
+                    .iter()
+                    .filter(|p| !p.is_empty())
+                    .copied()
+                    .collect::<Vec<_>>()
+                    .join("\n\n"),
+            },
+            _ => Draft {
+                fixed: String::new(),
+                rest: text.trim().to_string(),
+            },
+        }
     }
 }
 
@@ -515,6 +540,8 @@ impl Live {
         }
         View {
             cleaned,
+            fixed: self.committed.join("\n\n"),
+            open: self.open.clone(),
             consumed: self.cleaned_keys.clone(),
         }
     }
@@ -1610,6 +1637,29 @@ mod tests {
         let mut w: Vec<String> = (0..n).map(|i| format!("{tag}{i}q")).collect();
         w[n - 1].push('.');
         w.join(" ")
+    }
+
+    #[test]
+    fn the_draft_is_built_now_from_what_is_cleaned_and_the_raw_rest() {
+        struct Upper;
+        impl Model for Upper {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                Ok(user.to_uppercase())
+            }
+        }
+        let mut live = Live::new(&[]).with_piece_words(3);
+        let spoken = "Eins zwei drei vier. Fünf sechs sieben acht.";
+        for p in live.ready(spoken) {
+            live.step(&Upper, &p, false).unwrap();
+        }
+        let d = live
+            .view()
+            .draft("Eins zwei drei vier. Fünf sechs sieben acht. Und neun zehn");
+        assert!(d.text().starts_with("EINS ZWEI DREI VIER."), "{d:?}");
+        assert!(d.text().ends_with("Und neun zehn"), "{d:?}");
+        // A transcript that no longer starts with the cleaned words: all of it, raw.
+        let d = live.view().draft("Ganz anders gesagt.");
+        assert_eq!(d.text(), "Ganz anders gesagt.");
     }
 
     #[test]

@@ -497,9 +497,14 @@ impl Pending {
         }
         let t0 = Instant::now();
         let words = transcript.split_whitespace().count();
+        // The draft goes in now, from what is cleaned so far: the cleanup's own thread may
+        // still be in a live step for 1–2.5 s (9.12.2026: the draft came 1.6–1.9 s after the
+        // stop instead of 0.4 s).
+        if let Some(on_draft) = on_draft {
+            on_draft(self.0.view().draft(&transcript));
+        }
         let result = tauri::async_runtime::spawn_blocking(move || {
-            self.0
-                .finish_by(&transcript, STOP_DEADLINE, &skip, on_draft)
+            self.0.finish_by(&transcript, STOP_DEADLINE, &skip, None)
         })
         .await;
         let s = t0.elapsed().as_secs_f64();

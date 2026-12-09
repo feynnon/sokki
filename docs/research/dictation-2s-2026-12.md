@@ -281,3 +281,19 @@ unless noted; stop → raw text in the field / → cleaned end in):
 
 Night test, not run yet: `scripts/night/test-blind-paste.sh` (TextEdit and a Chrome
 contenteditable field: draft, Shift+Left edit, Cmd+Z twice).
+
+## 9 Dec: the draft waited for a live step (Robin's log)
+
+Robin's log, 9.12. (Sokki 0.2.11x, Gemma, instant paste, two Mac dictations of 119 s and 70 s):
+transcript 0.31–0.95 s after the stop, but the draft in the field only 1.6–1.9 s after it. The
+draft was made on the cleanup's own thread, which first finished the live step it was in
+(Gemma steps take 1–4 s). In the 70 s dictation that delay also used up the 3 s deadline.
+
+Fix: the draft is built at once on the host from what is cleaned so far
+(`View::draft`: final paragraphs, then the open paragraph and the rest as transcribed) and
+pasted before the cleanup thread gets the final transcript. Sokki Test, made-up 2-minute
+dictation, Gemma: draft 0.56 s after the stop with a live step still running at the stop
+(4.39 s step), 0.39 s and 0.35 s (blind field) otherwise.
+
+Not seen in Robin's logs yet: a dictation into a field Sokki can't read (the blind mode); the
+logs kept cover only 7.–9.12. with three Mac dictations.

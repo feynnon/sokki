@@ -428,7 +428,6 @@
     "verifyingGeneric": "पुष्टि हो रही है...",
     "downloading": "{{percentage}}% डाउनलोड हो रहा है",
     "downloadingMultiple": "{{count}} मॉडल डाउनलोड हो रहे हैं...",
-    "modelReady": "मॉडल तैयार है",
     "loading": "{{modelName}} लोड हो रहा है...",
     "loadingGeneric": "लोड हो रहा है...",
     "modelError": "मॉडल में गड़बड़ी",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "बाद में",
-      "ok": "ठीक है"
+      "ok": "ठीक है",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "डेवलपर मोड",

@@ -428,7 +428,6 @@
     "verifyingGeneric": "Verificerer...",
     "downloading": "Downloader {{percentage}}%",
     "downloadingMultiple": "Downloader {{count}} modeller...",
-    "modelReady": "Model klar",
     "loading": "Indlæser {{modelName}}...",
     "loadingGeneric": "Indlæser...",
     "modelError": "Modelfejl",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Senere",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Udviklertilstand",

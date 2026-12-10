@@ -460,6 +460,84 @@ test.describe("main window", () => {
     await expect(dialog).toBeHidden();
   });
 
+  test("a better model is offered in the message window and one click downloads and uses it", async ({
+    page,
+  }) => {
+    const hf = (repo: string, file: string, size: number, on: boolean) => ({
+      id: `${repo}/${file}`,
+      name: file,
+      description: "",
+      filename: file,
+      source: { HuggingFace: { repo_id: repo, revision: "main" } },
+      size_mb: size,
+      is_downloaded: on,
+      is_downloading: false,
+      partial_size: 0,
+      accuracy_score: 0,
+      speed_score: 0,
+      supports_translation: false,
+      is_recommended: false,
+      supported_languages: ["de", "en"],
+      supports_language_selection: true,
+      is_custom: false,
+      supports_streaming: false,
+      supports_language_detection: true,
+    });
+    const cohere = hf(
+      "handy-computer/cohere-transcribe-2.0-gguf",
+      "cohere-transcribe-2.0-Q8_0.gguf",
+      2243,
+      false,
+    );
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      extra: {
+        get_available_models: [
+          hf(
+            "handy-computer/parakeet-ultra-gguf",
+            "parakeet-ultra-Q8_0.gguf",
+            705,
+            true,
+          ),
+          cohere,
+        ],
+        download_model: null,
+        set_active_model: null,
+        pending_message: {
+          id: -20261210,
+          title: "Neues Spracherkennungsmodell: Cohere Transcribe 2",
+          text: "In unseren Tests macht es bis zu halb so viele Fehler, vor allem in lauter Umgebung. Dafür ist es größer (2,3 GB statt 0,7 GB) und braucht pro Diktat einen Moment länger, bleibt aber viel schneller als Echtzeit.\n\nSokki lädt es einmal herunter und nutzt es dann für Diktate und Meetings. Zurück zu Parakeet geht es jederzeit unter Einstellungen › Modelle.",
+          action_label: "Laden und nutzen",
+          action_url: null,
+          action_update: false,
+          action_model: "cohere-transcribe-2.0",
+        },
+      },
+    });
+    const dialog = page.getByRole("alertdialog");
+    await expect(dialog).toBeVisible();
+    await shot(page, "d-modell-angebot");
+    // Answered once the button is pressed; the window doesn't come back.
+    await page.evaluate(
+      () => ((window as any).__override = { pending_message: null }),
+    );
+    await dialog.getByRole("button", { name: "Laden und nutzen" }).click();
+    await expect(dialog).toBeHidden();
+    // The Models page shows the download at once.
+    await expect(page.locator('[data-section="models"]')).toBeVisible();
+    await shot(page, "d-modell-laedt");
+    const args = await page.evaluate(
+      () => (window as any).__args as [string, any][],
+    );
+    expect(args).toContainEqual(["download_model", { modelId: cohere.id }]);
+    expect(args).toContainEqual(["set_active_model", { modelId: cohere.id }]);
+    expect(args).toContainEqual([
+      "answer_message",
+      { id: -20261210, answer: "done" },
+    ]);
+  });
+
   test("no message window while a meeting records", async ({ page }) => {
     await open(page, {
       lang: "de",

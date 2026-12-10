@@ -428,7 +428,6 @@
     "verifyingGeneric": "جارٍ التحقق...",
     "downloading": "جاري التنزيل {{percentage}}%",
     "downloadingMultiple": "جاري تنزيل {{count}} من النماذج...",
-    "modelReady": "النموذج جاهز",
     "loading": "جاري تحميل {{modelName}}...",
     "loadingGeneric": "جاري التحميل...",
     "modelError": "خطأ في النموذج",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "لاحقًا",
-      "ok": "حسنًا"
+      "ok": "حسنًا",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "وضع المطوّر",

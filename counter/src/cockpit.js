@@ -150,6 +150,11 @@ details ul{color:var(--muted);font-size:13px;line-height:1.55;max-width:76ch;pad
   </section>
 </div>
 
+<section>
+  <h2>Sprachmodelle in Benutzung (7 Tage, Macs mit „Share usage“)</h2>
+  <div class="wrap"><table><thead><tr><th>Modell</th><th>Macs</th><th>Diktate</th><th>Meetings</th></tr></thead><tbody id="tb-inuse"></tbody></table></div>
+</section>
+
 <details>
   <summary>Was die Zahlen bedeuten und was sie nicht zeigen</summary>
   <ul>
@@ -308,6 +313,7 @@ details ul{color:var(--muted);font-size:13px;line-height:1.55;max-width:76ch;pad
     table($("tb-pages"), d.pages.rows, ["page", "views", "rendered"], "Noch keine.");
     table($("tb-trans"), d.transitions.rows, ["from", "to", "count"], "Noch keine Klicks zwischen Seiten.");
     table($("tb-models"), d.models.rows, ["file", "downloads", "last_7_days"], "Noch keine.");
+    table($("tb-inuse"), d.models_in_use ? d.models_in_use.rows : [], ["model", "macs", "dictations", "meetings"], "Noch keine Berichte.");
   }
 
   function load() {

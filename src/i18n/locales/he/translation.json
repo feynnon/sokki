@@ -428,7 +428,6 @@
     "verifyingGeneric": "מאמת...",
     "downloading": "מוריד {{percentage}}%",
     "downloadingMultiple": "מוריד {{count}} מודלים...",
-    "modelReady": "המודל מוכן",
     "loading": "טוען את {{modelName}}...",
     "loadingGeneric": "טוען...",
     "modelError": "שגיאת מודל",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "אחר כך",
-      "ok": "אישור"
+      "ok": "אישור",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "מצב מפתחים",

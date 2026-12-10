@@ -13,7 +13,7 @@ Status: open unless marked.
 | A4 | English loanwords in German | "Release" → "Liliase"; "live gegangen" → "lieber/liefer gegangen"; "Status Update" → "Status Optata"; "Planungsmeeting" → "Planungsmeting" | glossary of the user's terms + LLM correction |
 | A5 | Dropped consonants on the remote voice | "die haben wir aber schon behoben" → "die abend wir aber schon beoben" | LLM correction |
 | A6 | Parakeet has no vocabulary biasing on transcribe-cpp 0.4.2 (neither v3 nor Ultra supports `Feature::Vocabulary`) | – | **fixed with transcribe-cpp 0.6.0** (branch `claude-r/transcription-quality`): phrase boost, made-up names 18 → 28 % right, no other change (`docs/research/transcription-quality-2026-12.md` §4) |
-| A8 | Café and restaurant noise (other people talking) break recognition, German worse than English | Parakeet Ultra, German: 3.3 % word errors clean → 10 % at 5 dB café → 38.5 % at 0 dB, 24 % at 5 dB restaurant; own dictations: 28 % of words change at 5 dB café | Cohere Transcribe 2: 4.3 / 9.9 / 7.1 % (Robin decides). Denoisers before recognition make it worse (RNNoise, DeepFilterNet, macOS Sound Isolation). Not measured: Sokki's VAD in babble (`transcription-quality-2026-12.md`) |
+| A8 | Café and restaurant noise (other people talking) break recognition, German worse than English | Parakeet Ultra, German: 3.3 % word errors clean → 10 % at 5 dB café → 38.5 % at 0 dB, 24 % at 5 dB restaurant; own dictations: 28 % of words change at 5 dB café | Cohere Transcribe 2: 4.3 / 9.9 / 7.1 %; on strong machines the default since 10.12.2026 (new installs; old installs are offered it). Denoisers before recognition make it worse (RNNoise, DeepFilterNet, macOS Sound Isolation). Not measured: Sokki's VAD in babble (`transcription-quality-2026-12.md`) |
 | A7 | Test metric counts digit formatting as errors ("18" vs "achtzehn") | inflates WER by a few points | normalise numbers in the metric |
 
 ## Dictionary and "Keep what I write" (2026-11-24)
@@ -127,6 +127,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 
 | # | Problem | Fix idea |
 |---|---|---|
+| X28 | Models page, German: the column heads "Genauigkeit", "Geschwindigkeit" and "Größe" run into each other at the window's default width (seen in the canvas shot S-Modelle, 10.12.2026) | give the heads their columns' widths, or shorter words |
 | X1 | The real recording flow in the app (mic + system tap → processing with the dictation engine → note) has not run yet | first real meeting |
 | X2 | Diarization models download during the first meeting's processing, no progress shown; offline → no speakers (warning) | download on first start with progress |
 | X3 | Quitting the app while a meeting is processing may crash at exit (ggml-metal assert) | probably gone with X25's fix (4.12.): ggml's destructors no longer run at quit; not reproduced on its own |

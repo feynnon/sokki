@@ -428,7 +428,6 @@
     "verifyingGeneric": "Überprüfung...",
     "downloading": "Herunterladen {{percentage}}%",
     "downloadingMultiple": "Lade {{count}} Modelle herunter...",
-    "modelReady": "Modell bereit",
     "loading": "Lade {{modelName}}...",
     "loadingGeneric": "Wird geladen...",
     "modelError": "Modellfehler",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Später",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "{{name}} konnte nicht geladen werden. Versuch es unter Einstellungen › Modelle noch einmal."
     },
     "developer": {
       "title": "Entwicklermodus",

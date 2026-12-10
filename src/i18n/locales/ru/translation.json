@@ -428,7 +428,6 @@
     "verifyingGeneric": "Проверка...",
     "downloading": "Загрузка {{percentage}} %",
     "downloadingMultiple": "Загрузка моделей {{count}}...",
-    "modelReady": "Модель готова",
     "loading": "Загрузка {{modelName}}...",
     "loadingGeneric": "Загрузка...",
     "modelError": "Ошибка модели",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Позже",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Режим разработчика",

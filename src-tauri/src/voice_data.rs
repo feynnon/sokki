@@ -131,6 +131,11 @@ struct Config {
     /// The latest important message from Sokki, shown as a window in the app.
     #[serde(default)]
     message: Option<StoredMessage>,
+    /// A message Sokki makes itself, in the same window: a better speech
+    /// model for this Mac (`crate::model_offer`). Kept apart from the
+    /// counter's, so neither replaces the other.
+    #[serde(default)]
+    model_offer: Option<StoredMessage>,
     /// Unix seconds: the counter said "try later" to uploads (its daily
     /// budget); none before this.
     #[serde(default)]
@@ -1722,6 +1727,9 @@ pub struct MessageAction {
     pub url: Option<String>,
     #[serde(default)]
     pub update: bool,
+    /// Download this catalog model (its id) and use it.
+    #[serde(default)]
+    pub model: Option<String>,
 }
 
 /// An important message from Sokki, as the counter serves it in `notice`:
@@ -1768,6 +1776,8 @@ pub struct MessageView {
     pub action_label: Option<String>,
     pub action_url: Option<String>,
     pub action_update: bool,
+    /// The catalog model to download and use.
+    pub action_model: Option<String>,
 }
 
 /// "Later" brings the message back after a day.
@@ -1792,6 +1802,7 @@ fn due_message(m: &StoredMessage, now: i64, today: &str, german: bool) -> Option
         action_label: m.action.as_ref().map(|a| a.label.pick(german)),
         action_url: m.action.as_ref().and_then(|a| a.url.clone()),
         action_update: m.action.as_ref().is_some_and(|a| a.update),
+        action_model: m.action.as_ref().and_then(|a| a.model.clone()),
     })
 }
 
@@ -1805,14 +1816,47 @@ fn german(app: &AppHandle) -> bool {
 pub fn pending_message(app: &AppHandle) -> Result<Option<MessageView>> {
     let config = read_config(&dir(app)?);
     let now = chrono::Local::now();
-    Ok(config.message.as_ref().and_then(|m| {
-        due_message(
-            m,
-            now.timestamp(),
-            &now.format("%Y-%m-%d").to_string(),
-            german(app),
-        )
-    }))
+    let today = now.format("%Y-%m-%d").to_string();
+    let german = german(app);
+    // Sokki's own message waits until the counter's is answered.
+    let due = [config.message.as_ref(), config.model_offer.as_ref()]
+        .into_iter()
+        .flatten()
+        .find_map(|m| due_message(m, now.timestamp(), &today, german));
+    Ok(due)
+}
+
+/// Puts up a message Sokki makes itself, once per `id`: one answered or
+/// already up is left as it is.
+pub fn offer_message(
+    app: &AppHandle,
+    id: i64,
+    title: Localized,
+    text: Localized,
+    action: MessageAction,
+) -> Result<bool> {
+    let d = dir(app)?;
+    if read_config(&d)
+        .model_offer
+        .as_ref()
+        .is_some_and(|m| m.id == id)
+    {
+        return Ok(false);
+    }
+    update_config(&d, |c| {
+        c.model_offer = Some(StoredMessage {
+            id,
+            title,
+            text,
+            action: Some(action),
+            until: None,
+            later_until: 0,
+            done: false,
+        })
+    });
+    use tauri::Emitter;
+    let _ = app.emit("sokki-message", ());
+    Ok(true)
 }
 
 /// "later" puts the message off for a day; "done" ends it for good.
@@ -1820,7 +1864,11 @@ pub fn answer_message(app: &AppHandle, id: i64, answer: &str) -> Result<()> {
     let d = dir(app)?;
     let now = chrono::Local::now().timestamp();
     update_config(&d, |c| {
-        if let Some(m) = c.message.as_mut().filter(|m| m.id == id) {
+        for m in [c.message.as_mut(), c.model_offer.as_mut()]
+            .into_iter()
+            .flatten()
+            .filter(|m| m.id == id)
+        {
             match answer {
                 "later" => m.later_until = now + MESSAGE_LATER_S,
                 _ => m.done = true,

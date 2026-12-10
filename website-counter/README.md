@@ -24,7 +24,10 @@ no consent banner.
   blob.handy.computer; any other host gets a 403, so it is no open redirect.
   The app (`sokki_engine::download_link`) sends language models and URL/mirror
   speech models this way and downloads directly when it fails. Speech models
-  fetched with hf-hub (most catalog models) don't pass here.
+  fetched with hf-hub (most catalog models) are counted with one request to
+  the same link that isn't followed (`count_download` in
+  `src-tauri/src/managers/model.rs`, since 10.12.2026); the file itself
+  comes from Hugging Face.
 - **`web_render`**: `sokki.org/px`, an `<img>` at the end of every page.
   Browsers that show the page load it, most bots don't: a plain count of the
   page (from the Referer, path only) and its link tag, fixed id. Compare with

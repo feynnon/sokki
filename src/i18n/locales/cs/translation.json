@@ -428,7 +428,6 @@
     "verifyingGeneric": "Ověřování...",
     "downloading": "Stahování {{percentage}}%",
     "downloadingMultiple": "Stahování {{count}} modelů...",
-    "modelReady": "Model připraven",
     "loading": "Načítám {{modelName}}...",
     "loadingGeneric": "Načítání...",
     "modelError": "Chyba modelu",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Později",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Vývojářský režim",

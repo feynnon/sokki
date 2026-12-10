@@ -25,6 +25,12 @@ pub fn via_sokki(url: &str) -> Option<String> {
     Some(format!("{VIA}{}", encode(url)))
 }
 
+/// The Hugging Face URL of one file at a revision, for counting a download
+/// that hf-hub makes itself (see `via_sokki`).
+pub fn hf_file_url(repo: &str, revision: &str, filename: &str) -> String {
+    format!("https://huggingface.co/{repo}/resolve/{revision}/{filename}")
+}
+
 /// Whether an answer from the sokki.org link means "download directly
 /// instead": 403 (host refused), 5xx (sokki.org or the redirect failed).
 pub fn fall_back(status: u16) -> bool {
@@ -46,6 +52,20 @@ fn encode(s: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hf_downloads_are_counted_by_repo_and_file() {
+        let url = hf_file_url(
+            "handy-computer/cohere-transcribe-2.0-gguf",
+            "c5ee",
+            "cohere-transcribe-2.0-Q8_0.gguf",
+        );
+        assert_eq!(
+            url,
+            "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/resolve/c5ee/cohere-transcribe-2.0-Q8_0.gguf"
+        );
+        assert!(via_sokki(&url).is_some());
+    }
 
     #[test]
     fn known_hosts_go_through_sokki_org() {

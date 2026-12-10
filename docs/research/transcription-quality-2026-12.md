@@ -185,6 +185,38 @@ term F-score 42.5 → 70.4) is the documented path, and transcribe-cpp has it. R
 dictations would be the data (a few hours), but the gain from switching to Cohere 2 is larger than
 anything a small speaker finetune is reported to give. Not pursued.
 
+## 4b. Robin's own recordings, no reference (2026-12-10, afternoon)
+
+Task: Robin asked to see Cohere 2 on his own recordings before deciding. Sample `real-v1`
+(private, `$SOKKI_EVALS/asr-noise/private/real-v1/`): 7 meetings from 25 Nov–10 Dec (4 in the room,
+mic only; 3 online, mic and system track), 4 passages of 60 s each at 10/35/60/85 % of the
+meeting, plus all 51 dictations on the Mac; 91 clips, 73 min, ~10,100 words. Parakeet Ultra ran
+with Robin's word list (226 terms, as in 0.2.143), Cohere 2 without (it takes none).
+
+No human reference, so: align both transcripts, cut every spot where they differ (686), and let
+three blind judges (Claude, text only, A/B order random, Robin's term list as spelling help) pick
+the more likely version and say whether the loser's error changes the meaning.
+
+| | Cohere 2 right | Ultra right | of those, meaning changed: Ultra wrong / Cohere wrong | same (mostly a filler on one side) | both wrong |
+|---|---:|---:|---:|---:|---:|
+| dictations (51) | 102 | 61 | 52 / 15 | 226 | 4 |
+| meetings in the room (16 passages) | 71 | 36 | 24 / 10 | 90 | 10 |
+| online meetings (24 passages) | 45 | 22 | 5 / 6 | 17 | 2 |
+| **all** | **218** | **119** | **81 / 31** | 333 | 16 |
+
+- Cohere 2 is right in 65 % of the spots that decide, and makes 2.6× fewer meaning-changing
+  errors (0.3 vs 0.8 per 100 words). The gain is in dictations and room meetings; online meetings
+  are even on serious errors.
+- Ultra's typical serious errors: garbled German words and English terms in German speech
+  (business, tech, names of places and companies). Cohere 2's: dropped words (9 of 31), names
+  that only Ultra's word list knows (4), one invented name.
+- Caveat: the judges read text, not audio, and a fluent wrong sentence can look right. The
+  human-referenced numbers (section 2) point the same way.
+- Word list on Ultra: 25 spots differ with and without it; the list is right in 13, wrong in 3.
+- An online meeting's mic track with only faint bleed: Ultra wrote 21 words of garble, Cohere 2
+  nothing.
+- Speed on this sample: Ultra 60×, Cohere 2 31× real time.
+
 ## 5. Recommendation
 
 1. **Upgrade transcribe-cpp to 0.6.0 and the model catalog to `@handy-computer/models` 0.5.0**
@@ -195,6 +227,39 @@ anything a small speaker finetune is reported to give. Not pursued.
    on long dictations). Costs a 2.3 GB download and ~0.3 s more per dictation.
 3. No denoiser. Later, if café use matters: test VAD thresholds on `asr-noise`, and a denoised
    side chain for VAD only.
+
+### In the app: Cohere 2 as the one model (Sokki Test, 10 Dec 2026)
+
+One of Robin's dictations (121 s) played as the microphone in Sokki Test, live text on,
+long-form chunking on (his settings). Sokki decodes each ~15 s chunk once its cut is certain
+and keeps that text; only the last chunk is decoded at the stop. The growing chunk is
+previewed for the live text, display only.
+
+| | chunks decoded while recording | stop → text | live preview, median / p90 | chunk decode, median |
+|---|---:|---:|---:|---:|
+| Parakeet Ultra | 9 of 10 | 0.31 s | 0.42 / 0.60 s | 0.32 s |
+| Cohere 2 for everything | 9 of 10 | 0.75 s | 0.61 / 0.83 s (max 3.6 s, other jobs on the GPU) | 0.48 s |
+
+So a second model for the live text isn't needed: Cohere 2 alone keeps up, and the live text
+of the decoded chunks is what gets pasted. From Robin's logs (9–10 Dec): after the stop a
+dictation's draft was pasted at 1.9 s and cleaned at 2.9 s (the transcription part 0.3 s); a
+49 min meeting's note took 20.8 s, of which transcription 2.5 s (the rest is decoded during the
+call) and the summary 18.1 s. Cohere 2 adds about 0.45 s per dictation and 2–3 s per meeting.
+
+### Decision (Robin, 10 Dec 2026)
+
+"Super, wie du empfiehlst!" Cohere Transcribe 2 becomes the one speech model on strong machines
+(Apple Silicon with 16 GB or more, or a GPU with 6 GB or more and 16 GB RAM: `machineClass` in
+`src/lib/models/machine.ts`, built by the Windows session), Parakeet Ultra elsewhere. New
+installs get it as the pick in setup, with the other model shown as the second choice with its
+pros and cons. Existing installs keep their model and get a "Message from Sokki" offering
+Cohere 2 with one button that downloads it and switches (`src-tauri/src/model_offer.rs`).
+Speech models downloaded through hf-hub are now counted at sokki.org too (file name and repo
+only), and the cockpit shows which speech model the Macs with "Share usage" use.
+
+Dropped: Ultra for the live text and Cohere 2 for the pasted text (two models, 3.1 GB of GPU
+memory, no gain: Cohere 2 alone keeps up). Switching existing installs automatically (Robin
+wants them asked).
 
 ## 6. Checking new models now and then
 

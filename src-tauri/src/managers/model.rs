@@ -331,6 +331,30 @@ fn hf_caches() -> Vec<Cache> {
     caches
 }
 
+/// Counts one download of a Hugging Face file at sokki.org without
+/// following its redirect (the file itself comes through hf-hub). In the
+/// background; nothing waits on it.
+fn count_download(repo_id: &str, revision: &str, filename: &str) {
+    let url = sokki_engine::download_link::hf_file_url(repo_id, revision, filename);
+    let Some(via) = sokki_engine::download_link::via_sokki(&url) else {
+        return;
+    };
+    tauri::async_runtime::spawn(async move {
+        let client = match reqwest::Client::builder()
+            .redirect(reqwest::redirect::Policy::none())
+            .timeout(sokki_engine::download_link::VIA_TIMEOUT)
+            .build()
+        {
+            Ok(c) => c,
+            Err(_) => return,
+        };
+        match client.get(&via).send().await {
+            Ok(r) => debug!("Counted the download at sokki.org ({})", r.status()),
+            Err(e) => debug!("sokki.org didn't count the download: {}", e),
+        }
+    });
+}
+
 fn hf_cached_path(repo_id: &str, revision: &str, filename: &str) -> Option<PathBuf> {
     hf_cached_path_in(&hf_caches(), repo_id, revision, filename)
 }
@@ -1840,6 +1864,15 @@ impl ModelManager {
             if let Some(model) = models.get_mut(&model_id) {
                 model.is_downloading = true;
             }
+        }
+
+        // hf-hub fetches the file itself, so the download is counted with one
+        // request to the sokki.org link that isn't followed: sokki.org adds
+        // one for the file's name and repo and nothing about who asked
+        // (sokki_engine::download_link, website-counter/README.md). Never
+        // waits on it; a failure only misses one count.
+        if !model_present {
+            count_download(&repo_id, &revision, &filename);
         }
 
         // Register a cancellation token so `cancel_download` can abort this

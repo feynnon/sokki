@@ -428,7 +428,6 @@
     "verifyingGeneric": "Verificando...",
     "downloading": "Baixando {{percentage}}%",
     "downloadingMultiple": "Baixando {{count}} modelos...",
-    "modelReady": "Modelo Pronto",
     "loading": "Carregando {{modelName}}...",
     "loadingGeneric": "Carregando...",
     "modelError": "Erro no Modelo",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Mais tarde",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Modo desenvolvedor",

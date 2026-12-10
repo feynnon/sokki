@@ -428,7 +428,6 @@
     "verifyingGeneric": "S'està verificant...",
     "downloading": "S'està baixant: {{percentage}}%",
     "downloadingMultiple": "S'estan baixant {{count}} models...",
-    "modelReady": "Model a punt",
     "loading": "S'està carregant {{modelName}}...",
     "loadingGeneric": "S'està carregant...",
     "modelError": "Error del model",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Més tard",
-      "ok": "D’acord"
+      "ok": "D’acord",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Mode de desenvolupador",

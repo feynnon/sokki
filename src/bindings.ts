@@ -3923,7 +3923,11 @@ export type MessageView = { id: number; title: string; text: string;
 /**
  * The main button; none: just "OK".
  */
-action_label: string | null; action_url: string | null; action_update: boolean }
+action_label: string | null; action_url: string | null; action_update: boolean; 
+/**
+ * The catalog model to download and use.
+ */
+action_model: string | null }
 export type AutoOutcome = 
 /**
  * Still recording.

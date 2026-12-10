@@ -428,7 +428,6 @@
     "verifyingGeneric": "正在驗證...",
     "downloading": "下載中 {{percentage}}%",
     "downloadingMultiple": "正在下載 {{count}} 個模型...",
-    "modelReady": "模型已就緒",
     "loading": "正在載入 {{modelName}}...",
     "loadingGeneric": "載入中...",
     "modelError": "模型錯誤",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "稍後",
-      "ok": "好"
+      "ok": "好",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "開發者模式",

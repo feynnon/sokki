@@ -428,7 +428,6 @@
     "verifyingGeneric": "प्रमाणित गरिँदैछ...",
     "downloading": "डाउनलोड गरिँदैछ {{percentage}}%",
     "downloadingMultiple": "{{count}} वटा मोडेल डाउनलोड गरिँदैछ...",
-    "modelReady": "मोडेल तयार छ",
     "loading": "{{modelName}} लोड गरिँदैछ...",
     "loadingGeneric": "लोड गरिँदैछ...",
     "modelError": "मोडेल त्रुटि",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "पछि",
-      "ok": "ठीक छ"
+      "ok": "ठीक छ",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "विकासकर्ता मोड",

@@ -38,6 +38,7 @@ mod meaning_index;
 pub mod meeting;
 mod memory;
 mod milestones;
+mod model_offer;
 mod notes_space;
 mod notices;
 mod optin;
@@ -347,6 +348,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     usage::init(app_handle);
     optin::init(app_handle);
     voice_data::start_notice_watch(app_handle.clone());
+    model_offer::start(app_handle.clone());
     // The person's hooks (HOOKS.md), after the meeting store exists.
     hooks::start(app_handle);
 

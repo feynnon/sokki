@@ -428,7 +428,6 @@
     "verifyingGeneric": "Doğrulanıyor...",
     "downloading": "%{{percentage}} indiriliyor",
     "downloadingMultiple": "{{count}} model indiriliyor...",
-    "modelReady": "Model Hazır",
     "loading": "{{modelName}} yükleniyor...",
     "loadingGeneric": "Yükleniyor...",
     "modelError": "Model Hatası",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Sonra",
-      "ok": "Tamam"
+      "ok": "Tamam",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Geliştirici modu",

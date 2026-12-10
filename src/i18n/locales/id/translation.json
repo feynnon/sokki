@@ -428,7 +428,6 @@
     "verifyingGeneric": "Memverifikasi...",
     "downloading": "Mengunduh {{percentage}}%",
     "downloadingMultiple": "Mengunduh {{count}} model...",
-    "modelReady": "Model Siap",
     "loading": "Memuat {{modelName}}...",
     "loadingGeneric": "Memuat...",
     "modelError": "Kesalahan Model",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Nanti",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Mode pengembang",

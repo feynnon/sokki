@@ -428,7 +428,6 @@
     "verifyingGeneric": "검증 중...",
     "downloading": "다운로드 중 {{percentage}}%",
     "downloadingMultiple": "{{count}}개 모델 다운로드 중...",
-    "modelReady": "모델 준비 완료",
     "loading": "{{modelName}} 로딩 중...",
     "loadingGeneric": "로딩 중...",
     "modelError": "모델 오류",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "나중에",
-      "ok": "확인"
+      "ok": "확인",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "개발자 모드",

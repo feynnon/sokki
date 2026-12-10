@@ -428,7 +428,6 @@
     "verifyingGeneric": "Đang xác minh...",
     "downloading": "Đang tải xuống {{percentage}}%",
     "downloadingMultiple": "Đang tải xuống {{count}} mô hình...",
-    "modelReady": "Mô Hình Sẵn Sàng",
     "loading": "Đang tải {{modelName}}...",
     "loadingGeneric": "Đang tải...",
     "modelError": "Lỗi Mô Hình",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Để sau",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Chế độ nhà phát triển",

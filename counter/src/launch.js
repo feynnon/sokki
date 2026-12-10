@@ -122,6 +122,14 @@ const QUERIES = {
            countIf(toDate(toTimeZone(timestamp, '${TZ}')) >= today() - 6)
     FROM events WHERE event = 'model_download' AND timestamp >= '${START}'
     GROUP BY f ORDER BY 3 DESC LIMIT 50`,
+  // The speech model each Mac with "Share usage" uses (its daily report's
+  // `model`), last 7 days: Macs, and their dictations and meetings.
+  models_in_use: `
+    SELECT properties.model AS m, uniq(distinct_id), sum(toInt(properties.dictations)),
+           sum(toInt(properties.meetings))
+    FROM events WHERE event = 'app_daily' AND ${APP}
+      AND timestamp >= now() - INTERVAL 7 DAY
+    GROUP BY m ORDER BY 2 DESC LIMIT 30`,
   pages: `
     SELECT properties.$pathname p, countIf(event = '$pageview'), countIf(event = 'web_render')
     FROM events WHERE event IN ('$pageview', 'web_render') AND timestamp >= now() - INTERVAL 30 DAY
@@ -282,6 +290,20 @@ export function build(q, gh, prev = null, nowDate = new Date()) {
         downloads,
         last_7_days,
       })),
+    },
+    models_in_use: {
+      updated_at,
+      rows: (q.models_in_use || []).map(
+        ([model, macs, dictations, meetings]) => ({
+          // "handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf" → its file
+          model: String(model || "—")
+            .split("/")
+            .pop(),
+          macs,
+          dictations: dictations || 0,
+          meetings: meetings || 0,
+        }),
+      ),
     },
     pages: {
       updated_at,

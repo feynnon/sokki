@@ -26,6 +26,8 @@
 #                                               # draft ("first paste") and the edit
 #   (needs Sokki's cleanup model; the "not pasted" line then shows the
 #   cleaned text, "live text" the transcript)
+#   MODEL_OFFER=1 scripts/test-dictation.sh ... # put up the "new speech model" message
+#                                               # (`model_offer.rs`) whatever the Mac
 #   HOOKS=dir scripts/test-dictation.sh ...     # run the hooks in dir/hooks.toml (HOOKS.md)
 #                                               # and print each run's log
 #   WRITE=1 SCREEN=screen.json scripts/test-dictation.sh instruction.wav
@@ -187,6 +189,7 @@ open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]
   ${THREADS:+--env SOKKI_TEST_DECODE_THREADS="$THREADS"} \
   ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} \
   ${WRITE:+--env SOKKI_TEST_WRITE=1} \
+  ${MODEL_OFFER:+--env SOKKI_TEST_MODEL_OFFER=1} \
   ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$(cd "$(dirname "$CALENDAR")" && pwd)/$(basename "$CALENDAR")"} \
   ${SCREEN:+--env SOKKI_TEST_WRITING_SCREEN="$(cd "$(dirname "$SCREEN")" && pwd)/$(basename "$SCREEN")"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(cd "$HOOKS" && pwd)"} -a "$TESTAPP"

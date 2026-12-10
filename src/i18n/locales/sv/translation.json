@@ -428,7 +428,6 @@
     "verifyingGeneric": "Verifierar...",
     "downloading": "Laddar ner {{percentage}}%",
     "downloadingMultiple": "Laddar ner {{count}} modeller...",
-    "modelReady": "Modell klar",
     "loading": "Laddar {{modelName}}...",
     "loadingGeneric": "Laddar...",
     "modelError": "Modellfel",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Senare",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Utvecklarläge",

@@ -10,6 +10,10 @@
       "title": "Wichtige Nachricht",
       "shots": ["main-window/d-nachricht.png"]
     },
+    "Modell-Angebot.dc.html": {
+      "title": "Neues Sprachmodell angeboten",
+      "shots": ["main-window/d-modell-angebot.png", "main-window/d-modell-laedt.png"]
+    },
     "Stern-DE.dc.html": {
       "title": "GitHub-Stern",
       "shots": ["star-card/stern-dark-de.png"]

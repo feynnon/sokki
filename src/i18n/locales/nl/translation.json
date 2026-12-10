@@ -428,7 +428,6 @@
     "verifyingGeneric": "Verifiëren...",
     "downloading": "Downloaden {{percentage}}%",
     "downloadingMultiple": "Downloaden van {{count}} modellen...",
-    "modelReady": "Model gereed",
     "loading": "Laden van {{modelName}}...",
     "loadingGeneric": "Laden...",
     "modelError": "Modelfout",
@@ -1851,7 +1850,8 @@
     },
     "message": {
       "later": "Later",
-      "ok": "OK"
+      "ok": "OK",
+      "modelFailed": "Couldn't download {{name}}. Try again in Settings › Models."
     },
     "developer": {
       "title": "Ontwikkelaarsmodus",

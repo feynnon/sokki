@@ -22,6 +22,7 @@ const empty = {
   rate: [[null, 0]],
   retention: [],
   models: [],
+  models_in_use: [],
   pages: [],
   transitions: [],
 };
@@ -55,6 +56,10 @@ test("build: days without gaps, sources, estimate, retention, GitHub", () => {
       ["2026-11-30 00:00:00", 2, 0],
     ],
     models: [["m.gguf", null, 7, 2]],
+    models_in_use: [
+      ["handy-computer/x-gguf/x-Q8_0.gguf", 3, 40, 2],
+      [null, 1, null, 0],
+    ],
   };
   const gh = {
     repo: { stargazers_count: 5, forks_count: 1, subscribers_count: 0 },
@@ -103,6 +108,10 @@ test("build: days without gaps, sources, estimate, retention, GitHub", () => {
   assert.equal(d.github.latest_release, "v1");
   assert.deepEqual(d.models.rows, [
     { file: "m.gguf", repo: "", downloads: 7, last_7_days: 2 },
+  ]);
+  assert.deepEqual(d.models_in_use.rows, [
+    { model: "x-Q8_0.gguf", macs: 3, dictations: 40, meetings: 2 },
+    { model: "—", macs: 1, dictations: 0, meetings: 0 },
   ]);
   assert.equal(d.daily.updated_at, "2026-11-27T10:00:00Z");
 });
@@ -215,12 +224,24 @@ test("build: real visits from entry renders; Macs per day as a range from counte
   const q = {
     ...empty,
     rendered: [["2026-11-24", 9, 4]],
-    pings: [["2026-11-24", 12], ["2026-11-25", 3]],
+    pings: [
+      ["2026-11-24", 12],
+      ["2026-11-25", 3],
+    ],
     installs: [["2026-11-25", 0, 2]],
   };
-  const [a, b] = build(q, null, null, new Date("2026-11-25T10:00:00Z")).daily.rows;
+  const [a, b] = build(q, null, null, new Date("2026-11-25T10:00:00Z")).daily
+    .rows;
   assert.equal(a.rendered_views, 9);
   assert.equal(a.real_visits, 4);
-  assert.deepEqual([a.macs_low, a.macs_high], [3, 12], "at most 5 reads a Mac and day, at least 1");
-  assert.deepEqual([b.macs_low, b.macs_high], [2, 3], "reporting installs are a floor");
+  assert.deepEqual(
+    [a.macs_low, a.macs_high],
+    [3, 12],
+    "at most 5 reads a Mac and day, at least 1",
+  );
+  assert.deepEqual(
+    [b.macs_low, b.macs_high],
+    [2, 3],
+    "reporting installs are a floor",
+  );
 });

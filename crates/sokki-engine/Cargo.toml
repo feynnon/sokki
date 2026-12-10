@@ -43,7 +43,7 @@ flate2 = "1"
 libc = "0.2"
 
 [target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false, features = ["metal"], optional = true }
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["metal"], optional = true }
 
 [target.'cfg(not(all(target_os = "macos", target_arch = "aarch64")))'.dependencies]
-transcribe-cpp = { version = "0.4.2", default-features = false, optional = true }
+transcribe-cpp = { version = "0.6.0", default-features = false, optional = true }

@@ -38,7 +38,7 @@ claxon = "0.4"
 # Model downloads with progress, hash-checked.
 sha2 = "0.10"
 # GPU through Vulkan on Linux (AMD, Intel, NVIDIA), CPU otherwise.
-transcribe-cpp = { version = "0.4.2", default-features = false, features = ["vulkan"] }
+transcribe-cpp = { version = "0.6.0", default-features = false, features = ["vulkan"] }
 
 [dev-dependencies]
 sokki-index = { path = "../sokki-index", features = ["fixtures"] }

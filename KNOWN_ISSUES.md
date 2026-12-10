@@ -12,7 +12,8 @@ Status: open unless marked.
 | A3 | Words merged or split | "bis Freitag darum" → "bis drei Tadladung"; "Einverstanden" → "Ein verstanden" | LLM correction |
 | A4 | English loanwords in German | "Release" → "Liliase"; "live gegangen" → "lieber/liefer gegangen"; "Status Update" → "Status Optata"; "Planungsmeeting" → "Planungsmeting" | glossary of the user's terms + LLM correction |
 | A5 | Dropped consonants on the remote voice | "die haben wir aber schon behoben" → "die abend wir aber schon beoben" | LLM correction |
-| A6 | Parakeet has no vocabulary biasing (checked: neither v3 nor Ultra supports `Feature::Vocabulary`) | – | correction after ASR is the only lever, or a model that supports vocabulary |
+| A6 | Parakeet has no vocabulary biasing on transcribe-cpp 0.4.2 (neither v3 nor Ultra supports `Feature::Vocabulary`) | – | **fixed with transcribe-cpp 0.6.0** (branch `claude-r/transcription-quality`): phrase boost, made-up names 18 → 28 % right, no other change (`docs/research/transcription-quality-2026-12.md` §4) |
+| A8 | Café and restaurant noise (other people talking) break recognition, German worse than English | Parakeet Ultra, German: 3.3 % word errors clean → 10 % at 5 dB café → 38.5 % at 0 dB, 24 % at 5 dB restaurant; own dictations: 28 % of words change at 5 dB café | Cohere Transcribe 2: 4.3 / 9.9 / 7.1 % (Robin decides). Denoisers before recognition make it worse (RNNoise, DeepFilterNet, macOS Sound Isolation). Not measured: Sokki's VAD in babble (`transcription-quality-2026-12.md`) |
 | A7 | Test metric counts digit formatting as errors ("18" vs "achtzehn") | inflates WER by a few points | normalise numbers in the metric |
 
 ## Dictionary and "Keep what I write" (2026-11-24)

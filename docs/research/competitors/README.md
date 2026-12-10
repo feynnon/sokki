@@ -27,6 +27,7 @@ other apps.
 | Meetings, cloud | [Granola](granola.md), [Otter](otter.md), [Fathom](fathom.md), [Fireflies](fireflies.md), [tl;dv](tldv.md), [Jamie](jamie.md), [Krisp](krisp.md) |
 | Meetings, local | [Meetily](meetily.md), [Yogurt](yogurt.md), [Anarlog (ex-Hyprnote)](anarlog.md) |
 | Both, local | [OpenWhispr](openwhispr.md), [Muesli](muesli.md) |
+| Next door (planner, 10 Dec) | [Woday](woday.md) |
 
 Spotted but not yet written up: [Talat](https://talat.app) (local Mac meeting notes, $49–99
 once, TechCrunch 24 Mar 2026), [Daisy](https://mydaisy.io) (Apache-2.0, meetings and dictation on

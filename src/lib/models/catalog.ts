@@ -15,6 +15,11 @@ import type { GradeLetter } from "@/components/shared/GradeChip";
 export type { CatalogModel, MachineTier };
 
 const M = catalog.methodology;
+/** How the full list trades speed for accuracy. The models package (0.5.0)
+ * replaced these with its own picker's knobs; Sokki keeps the values it had
+ * (package 0.2.3) so the list's order doesn't change with the upgrade. */
+const WAIT_WEIGHT = 0.5;
+const FREE_WAIT_SECONDS = 3;
 
 /** Curated speech models. */
 export const CURATED_ASR: CatalogModel[] = catalog.curatedModels.filter(
@@ -125,7 +130,7 @@ const rankFor = (
       return {
         model,
         worst: Math.max(...(errors as number[])),
-        cost: error + M.waitWeight * Math.max(0, wait - M.freeWaitSeconds),
+        cost: error + WAIT_WEIGHT * Math.max(0, wait - FREE_WAIT_SECONDS),
       };
     })
     .filter((s) => s !== null);

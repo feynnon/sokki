@@ -149,7 +149,7 @@ const GEMMA_DRAFT: ModelFile = ModelFile {
 /// and 2.25, with about half the wrong facts (7/12 vs 12/24) and mix-ups
 /// (3/3 vs 9/6), better in every meeting; 22 s instead of 42 s per summary.
 /// 5.6 GB resident with the draft model at 16k context (sample meeting,
-/// 25.11.), against 6.2–6.4 GB.
+/// 25.11.), against 6.2–6.4 GB; 5.2–5.8 GB at 32k on 45–65-minute calls.
 pub const BUILTIN_MODEL: BuiltinModel = BuiltinModel {
     id: "gemma-4-e4b-it-q4_k_m",
     file: GEMMA_WEIGHTS.file,
@@ -171,9 +171,13 @@ pub const BUILTIN_MODEL: BuiltinModel = BuiltinModel {
         "--repeat-penalty",
         "1.0",
     ],
-    // As the 9B had (and Ollama's `num_ctx`): a meeting up to about this
-    // size goes in one request, a longer one in parts.
-    context: 16_384,
+    // A meeting up to about this size goes in one request, a longer one
+    // (about 100 minutes and more) in parts. 32k instead of 16k since
+    // 10.12.2026: 45–65-minute calls in one request instead of 4–6 parts
+    // are 30–40 % faster with notes as good (blind judges, 3 calls × 3),
+    // for ~0.2 GB more at peak (5.8 GB); Gemma 4 shares its key/value cache
+    // across layers (`docs/research/summary-quality-2026-12.md`).
+    context: 32_768,
     // Writes faster (53 instead of 33 tokens/s in the dictation tests);
     // llama.cpp checks each drafted token against the model's own sample.
     draft: Some(GEMMA_DRAFT),
@@ -1797,7 +1801,7 @@ mod tests {
         let cfg = config(&s, "Robin");
         assert_eq!(cfg.backend, Backend::OpenAiCompatible);
         assert_eq!(cfg.model, BUILTIN_MODEL.id);
-        assert_eq!(cfg.context_tokens, 16_384);
+        assert_eq!(cfg.context_tokens, 32_768);
         assert_eq!(cfg.temperature, None);
         assert_eq!(cfg.user_name.as_deref(), Some("Robin"));
         // Speaker turns only for Gemma: they made Claude's notes worse (R16).
@@ -1831,7 +1835,7 @@ mod tests {
     fn summaries_and_dictation_cleanup_share_one_download() {
         assert_eq!(BUILTIN_MODEL.files(), CLEANUP_MODEL.files());
         assert_eq!(BUILTIN_MODEL.download_size(), 4_977_171_584 + 98_653_248);
-        assert_eq!(BUILTIN_MODEL.context, 16_384);
+        assert_eq!(BUILTIN_MODEL.context, 32_768);
         assert_eq!(CLEANUP_MODEL.context, 8_192);
     }
 

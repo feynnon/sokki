@@ -39,12 +39,13 @@ const CHECK_EVERY: Duration = Duration::from_secs(5);
 const RETRY_EVERY: Duration = Duration::from_secs(30);
 
 /// What the loaded model uses (resident memory of llama-server with
-/// Gemma 4 E4B and its draft model, 16k context, measured 25.11.2026).
-pub const MODEL_BYTES: u64 = 5_600_000_000;
+/// Gemma 4 E4B and its draft model: 5.6 GB at 16k context, measured
+/// 25.11.2026; peak 5.8 GB at 32k on 45–65-minute calls, 10.12.2026).
+pub const MODEL_BYTES: u64 = 5_800_000_000;
 
 /// The model loads only when, after loading it, at least a quarter of the
 /// Mac's memory would still be free and macOS reports no memory pressure.
-/// A 32 GB Mac needs 13.6 GB free, a 16 GB Mac 9.6 GB. A Mac with less than
+/// A 32 GB Mac needs 13.8 GB free, a 16 GB Mac 9.8 GB. A Mac with less than
 /// twice the model's memory (an 8 GB Mac) never loads it during a meeting.
 pub fn may_load(free_bytes: u64, total_bytes: u64, pressure: i64) -> bool {
     pressure <= 1 && total_bytes >= 2 * MODEL_BYTES && free_bytes >= MODEL_BYTES + total_bytes / 4

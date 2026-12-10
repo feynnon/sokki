@@ -1072,6 +1072,8 @@
     "pasteFailed": "Không thể dán văn bản vào ứng dụng đang hoạt động.",
     "pasteBlockedElevatedTitle": "Không thể dán vào ứng dụng admin",
     "pasteBlockedElevated": "Ứng dụng đang hoạt động chạy với quyền quản trị viên nên Sokki không thể dán vào đó. Bạn có thể sao chép bản chép lời từ Lịch sử.",
+    "pasteUnconfirmedTitle": "Văn bản đang ở bộ nhớ tạm",
+    "pasteUnconfirmed": "Ứng dụng không nhận văn bản kịp thời. Nhấn ⌘V để dán. Bạn cũng tìm thấy nó trong Đọc chính tả.",
     "postProcessFailedTitle": "Đã dán không qua xử lý sau",
     "postProcessFailed": "Xử lý sau chưa hoàn tất nên bản chép lời được dán nguyên trạng.",
     "filePostProcessFailedTitle": "Đã chép lời không qua xử lý sau",
@@ -1746,9 +1748,9 @@
         "title": "Những gì được chia sẻ",
         "usage": "Cách bạn dùng Sokki: các bước thiết lập, tính năng và cài đặt bạn dùng, số lần đọc chính tả và cuộc họp, độ dài và số người nói, ứng dụng gọi, mô hình và ngôn ngữ đọc chính tả bạn đã chọn",
         "data": "Dữ liệu của bạn: số giờ theo ngôn ngữ, từ đọc chính tả hoặc cuộc họp",
-        "problems": "Sự cố và tốc độ: lỗi treo ứng dụng, bản đọc chính tả và cuộc họp sẵn sàng nhanh đến đâu, lỗi và cảnh báo trong nhật ký của Sokki, không kèm văn bản trích dẫn hay đường dẫn tệp",
-        "mac": "Mac của bạn: kiểu máy, chip, bộ nhớ, dung lượng ổ đĩa, phiên bản macOS, ngôn ngữ và vùng",
-        "footer": "Không bao giờ gồm những gì bạn nói, bản ghi, tên của bạn hay tên Mac của bạn. Gửi mỗi ngày một lần dưới một ID ngẫu nhiên. Tắt bất cứ lúc nào trong Dữ liệu của bạn.",
+        "problems": "Sự cố và tốc độ: lỗi treo ứng dụng, các lần đọc chính tả thất bại kèm mức bận của máy tính lúc đó (tải, bộ nhớ trống, nhiệt độ), bản đọc chính tả và cuộc họp sẵn sàng nhanh đến đâu, lỗi và cảnh báo trong nhật ký của Sokki, không kèm văn bản trích dẫn hay đường dẫn tệp",
+        "mac": "Máy tính của bạn: kiểu máy, chip, số nhân, bộ nhớ, dung lượng ổ đĩa, phiên bản hệ thống, ngôn ngữ và vùng",
+        "footer": "Không bao giờ gồm những gì bạn nói, bản ghi, tên của bạn hay tên máy tính của bạn. Gửi mỗi ngày một lần dưới một ID ngẫu nhiên. Tắt bất cứ lúc nào trong Dữ liệu của bạn.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS sẽ hỏi khởi động lại Sokki: chọn “Để sau” để cuộc họp tiếp tục.",
     "allow": "Cho phép",
     "later": "Để sau",
-    "waiting": "Đang chờ macOS …"
+    "waiting": "Đang chờ macOS …",
+    "notListed": "Không thấy Sokki trong danh sách?",
+    "notListedHow": "Bấm “+” bên dưới danh sách rồi chọn Sokki trong Ứng dụng. Hoặc kéo Sokki từ Finder vào danh sách.",
+    "reveal": "Hiện Sokki trong Finder"
   }
 }

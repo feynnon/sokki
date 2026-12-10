@@ -1333,6 +1333,13 @@ async screenPermissionOffered() : Promise<void> {
     await TAURI_INVOKE("screen_permission_offered");
 },
 /**
+ * "Sokki isn't in the list": opens System Settings › Screen Recording and
+ * shows Sokki.app in the Finder, to add it with "+" or by dragging it in.
+ */
+async screenPermissionReveal() : Promise<void> {
+    await TAURI_INVOKE("screen_permission_reveal");
+},
+/**
  * The recording pill's screen button: adds the screen to the meeting that
  * records, or takes it out again (Robin's pick A, 7.12.2026). Returns
  * whether the screen is in now. "screen_not_allowed": the meeting goes on
@@ -4991,7 +4998,7 @@ resets_at: number | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting" | "ScreenNotRecorded"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "PasteUnconfirmed" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting" | "ScreenNotRecorded"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Sokki can't do its job.

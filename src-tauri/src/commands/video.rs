@@ -121,6 +121,15 @@ pub fn screen_permission_offered() {
     crate::video::mark_offered();
 }
 
+/// "Sokki isn't in the list": opens System Settings › Screen Recording and
+/// shows Sokki.app in the Finder, to add it with "+" or by dragging it in.
+#[tauri::command]
+#[specta::specta]
+pub fn screen_permission_reveal() {
+    #[cfg(target_os = "macos")]
+    crate::video::reveal_for_settings();
+}
+
 /// Asks macOS for Screen Recording (its own prompt, or System Settings when
 /// declined before). True when it is already allowed; once allowed, macOS
 /// asks to quit and reopen Sokki.

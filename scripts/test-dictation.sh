@@ -28,6 +28,11 @@
 #   cleaned text, "live text" the transcript)
 #   MODEL_OFFER=1 scripts/test-dictation.sh ... # put up the "new speech model" message
 #                                               # (`model_offer.rs`) whatever the Mac
+#   PASTE_READ_MS=2000 PASTE_OUT=f.txt scripts/test-dictation.sh ... # a real clipboard
+#                                               # paste, read by a stand-in for a busy app
+#                                               # 2 s later (writes what it got to f.txt;
+#                                               # LEGACY_PASTE=1: the old fixed-delay path).
+#                                               # Uses the Mac's clipboard: scripts/test-paste-under-load.sh
 #   HOOKS=dir scripts/test-dictation.sh ...     # run the hooks in dir/hooks.toml (HOOKS.md)
 #                                               # and print each run's log
 #   WRITE=1 SCREEN=screen.json scripts/test-dictation.sh instruction.wav
@@ -129,7 +134,8 @@ HOLD="${2:-$(echo "$LENGTH + 1" | bc)}"
 mkdir -p "$DATA"
 jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]] && echo true || echo false)" \
   --argjson claude "$([[ -n "${CLAUDE:-}" ]] && echo true || echo false)" --arg claude_model "${CLAUDE_MODEL:-}" \
-  --argjson write "$([[ -n "${WRITE:-}" ]] && echo true || echo false)" '.settings.onboarding_completed = true
+  --argjson write "$([[ -n "${WRITE:-}" ]] && echo true || echo false)" \
+  --argjson paste "$([[ -n "${PASTE_READ_MS:-}" ]] && echo true || echo false)" '.settings.onboarding_completed = true
   | .settings.dictation_cleanup_enabled = $cleanup
   | .settings.dictation_cleanup_cli = $claude
   | .settings.dictation_cleanup_cli_model = $claude_model
@@ -140,7 +146,8 @@ jq --arg overlay "${OVERLAY:-live}" --argjson cleanup "$([[ -n "${CLEANUP:-}" ]]
   | .settings.overlay_style = $overlay
   | .settings.meetings.detection_enabled = false
   | .settings.meetings.phone_link_enabled = false
-  | .settings.writing_beta = $write' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
+  | .settings.writing_beta = $write
+  | if $paste then .settings.paste_method = "ctrl_v" | .settings.clipboard_handling = "dont_modify" else . end' "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 
 # Never start a build that could still reset a macOS permission.
 if strings "$TESTAPP/Contents/MacOS/sokki" | grep -q /usr/bin/tccutil; then
@@ -188,6 +195,9 @@ open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]
   ${CHUNK:+--env SOKKI_TEST_CHUNK_S="$CHUNK"} \
   ${THREADS:+--env SOKKI_TEST_DECODE_THREADS="$THREADS"} \
   ${INSTANT:+--env SOKKI_TEST_INSTANT_PASTE="$INSTANT"} \
+  ${PASTE_READ_MS:+--env SOKKI_TEST_PASTE="$PASTE_READ_MS"} \
+  ${PASTE_OUT:+--env SOKKI_TEST_PASTE_OUT="$PASTE_OUT"} \
+  ${LEGACY_PASTE:+--env SOKKI_TEST_LEGACY_PASTE=1} \
   ${WRITE:+--env SOKKI_TEST_WRITE=1} \
   ${MODEL_OFFER:+--env SOKKI_TEST_MODEL_OFFER=1} \
   ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$(cd "$(dirname "$CALENDAR")" && pwd)/$(basename "$CALENDAR")"} \
@@ -195,7 +205,7 @@ open -g --env SOKKI_TEST_MIC="$WAV" --env SOKKI_TEST_HOLD_S="$HOLD" ${LLM_ENV[@]
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(cd "$HOOKS" && pwd)"} -a "$TESTAPP"
 # Wait for the paste: the dictation itself, then up to 60 s more.
 for _ in $(seq 1 $(( (${HOLD%.*} + 63) * 2 ))); do
-  tail -c +"$FROM" "$LOG" 2>/dev/null | grep -qE "Test mode, (not pasted|edited)|Instant paste: (left|nothing|the cleanup failed)" && break
+  tail -c +"$FROM" "$LOG" 2>/dev/null | grep -qE "Test mode, (not pasted|edited|paste outcome)|Instant paste: (left|nothing|the cleanup failed)" && break
   sleep 0.5
 done
 sleep 1  # the lines logged right after the paste
@@ -215,7 +225,7 @@ if [[ -n "${HOOKS:-}" ]]; then
 fi
 
 tail -c +"$FROM" "$LOG" \
-  | grep -E "Test mode|anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|Claude Code|Hook|ERROR|WARN" \
+  | grep -E "Test mode|reliable-paste|Paste: |anguage model|Live text|Live long-form|previewed|Decoded long-form|chunks were decoded|not pasted|Dictation clean|Instant paste|Claude Code|Hook|ERROR|WARN" \
   | grep -v "Loaded settings"
 if [[ -n "${HOOKS:-}" ]]; then
   # Each run's log: the hook's own output (the test's made-up data only).

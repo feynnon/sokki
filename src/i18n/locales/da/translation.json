@@ -1072,6 +1072,8 @@
     "pasteFailed": "Teksten kunne ikke indsættes i det aktive program.",
     "pasteBlockedElevatedTitle": "Kan ikke indsætte i admin-apps",
     "pasteBlockedElevated": "Det aktive program kører som administrator, så Sokki kan ikke indsætte i det. Du kan kopiere transskriptionen fra Historik.",
+    "pasteUnconfirmedTitle": "Teksten er i udklipsholderen",
+    "pasteUnconfirmed": "Appen tog ikke imod teksten i tide. Tryk ⌘V for at indsætte den. Du finder den også under Diktater.",
     "postProcessFailedTitle": "Indsat uden efterbehandling",
     "postProcessFailed": "Efterbehandlingen blev ikke færdig, så transskriptionen blev indsat, som den er.",
     "filePostProcessFailedTitle": "Transskriberet uden efterbehandling",
@@ -1746,9 +1748,9 @@
         "title": "Hvad der deles",
         "usage": "Hvordan du bruger Sokki: opsætningstrin, hvilke funktioner og indstillinger du bruger, hvor mange diktater og møder, deres længde og antal talere, opkaldsappen, modellen og diktatsproget, du har valgt",
         "data": "Dine data: timer pr. sprog, fra diktat eller møder",
-        "problems": "Problemer og hastighed: nedbrud, hvor hurtigt diktater og møder er klar, fejl og advarsler fra Sokkis log, uden citeret tekst eller filstier",
-        "mac": "Din Mac: model, chip, hukommelse, diskplads, macOS-version, sprog og område",
-        "footer": "Aldrig hvad du sagde, dine optagelser, dit navn eller din Macs navn. Sendes én gang om dagen under et tilfældigt ID. Slå det fra når som helst under Dine data.",
+        "problems": "Problemer og hastighed: nedbrud, mislykkede diktater med hvor travl din computer var i øjeblikket (belastning, ledig hukommelse, varme), hvor hurtigt diktater og møder er klar, fejl og advarsler fra Sokkis log, uden citeret tekst eller filstier",
+        "mac": "Din computer: model, chip, kerner, hukommelse, diskplads, systemversion, sprog og område",
+        "footer": "Aldrig hvad du sagde, dine optagelser, dit navn eller din computers navn. Sendes én gang om dagen under et tilfældigt ID. Slå det fra når som helst under Dine data.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS spørger derefter, om Sokki skal genstartes: vælg “Senere”, så mødet fortsætter.",
     "allow": "Tillad",
     "later": "Senere",
-    "waiting": "Venter på macOS …"
+    "waiting": "Venter på macOS …",
+    "notListed": "Mangler Sokki på listen?",
+    "notListedHow": "Klik på “+” under listen, og vælg Sokki i Programmer. Eller træk Sokki fra Finder ind på listen.",
+    "reveal": "Vis Sokki i Finder"
   }
 }

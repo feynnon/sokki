@@ -1072,6 +1072,8 @@
     "pasteFailed": "Text nebylo možné vložit do aktivní aplikace.",
     "pasteBlockedElevatedTitle": "Nelze vložit do aplikace správce",
     "pasteBlockedElevated": "Aktivní aplikace běží jako správce, takže do ní Sokki nemůže vkládat. Přepis můžete zkopírovat z Historie.",
+    "pasteUnconfirmedTitle": "Text je ve schránce",
+    "pasteUnconfirmed": "Aplikace text nepřevzala včas. Stiskni ⌘V a vlož ho. Najdeš ho také v Diktátech.",
     "postProcessFailedTitle": "Vloženo bez následného zpracování",
     "postProcessFailed": "Následné zpracování se nedokončilo, takže byl přepis vložen beze změn.",
     "filePostProcessFailedTitle": "Přepsáno bez následného zpracování",
@@ -1746,9 +1748,9 @@
         "title": "Co se sdílí",
         "usage": "Jak používáš Sokki: kroky nastavení, které funkce a nastavení používáš, kolik diktátů a schůzek, jejich délka a počet mluvčích, aplikace pro hovory, zvolený model a jazyk diktování",
         "data": "Tvoje data: hodiny podle jazyka, z diktování nebo schůzek",
-        "problems": "Problémy a rychlost: pády, jak rychle jsou diktáty a schůzky hotové, chyby a varování z logu Sokki, bez citovaného textu a cest k souborům",
-        "mac": "Tvůj Mac: model, čip, paměť, místo na disku, verze macOS, jazyk a oblast",
-        "footer": "Nikdy to, co jsi řekl, tvoje nahrávky, tvoje jméno ani název tvého Macu. Posílá se jednou denně pod náhodným ID. Kdykoli to vypneš v Tvoje data.",
+        "problems": "Problémy a rychlost: pády, nepovedené diktáty s tím, jak vytížený byl počítač v tu chvíli (zátěž, volná paměť, teplota), jak rychle jsou diktáty a schůzky hotové, chyby a varování z logu Sokki, bez citovaného textu a cest k souborům",
+        "mac": "Tvůj počítač: model, čip, jádra, paměť, místo na disku, verze systému, jazyk a oblast",
+        "footer": "Nikdy to, co jsi řekl, tvoje nahrávky, tvoje jméno ani název tvého počítače. Posílá se jednou denně pod náhodným ID. Kdykoli to vypneš v Tvoje data.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS se pak zeptá na restart Sokki: zvolte „Později“, aby schůzka pokračovala.",
     "allow": "Povolit",
     "later": "Později",
-    "waiting": "Čekám na macOS …"
+    "waiting": "Čekám na macOS …",
+    "notListed": "Sokki v seznamu chybí?",
+    "notListedHow": "Klikněte na „+“ pod seznamem a vyberte Sokki v Aplikacích. Nebo Sokki přetáhněte z Finderu do seznamu.",
+    "reveal": "Ukázat Sokki ve Finderu"
   }
 }

@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { listen } from "@tauri-apps/api/event";
 import {
   commands,
   events,
@@ -97,6 +98,8 @@ export const useNoticeStore = create<NoticeStore>()((set, get) => ({
         });
       });
     });
+    // The menu bar's notice line opens the list (lib.rs).
+    await listen("show-notices", () => get().openPanel());
     const notices = await commands.getActiveNotices();
     if (!changed) set({ notices });
   },

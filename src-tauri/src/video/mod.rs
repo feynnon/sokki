@@ -270,6 +270,38 @@ pub fn request_screen() -> bool {
     false
 }
 
+/// For a Mac where Sokki doesn't show up in System Settings › Screen
+/// Recording after it asked (8.12.2026 on Robin's Mac: macOS filed the
+/// request under the app's old bundle id). Opens that pane and shows
+/// Sokki.app in the Finder, so the person can add it with "+" or drag it
+/// into the list.
+pub fn reveal_for_settings() {
+    let bundle = std::env::current_exe().ok().and_then(|exe| {
+        exe.ancestors()
+            .find(|p| p.extension().is_some_and(|e| e == "app"))
+            .map(std::path::Path::to_path_buf)
+    });
+    log::info!(
+        "Screen video: Sokki isn't in the list; opening System Settings and showing {}",
+        bundle
+            .as_deref()
+            .map(|b| b.display().to_string())
+            .unwrap_or_else(|| "no app bundle".into())
+    );
+    if crate::test_mic::active() {
+        return;
+    }
+    let _ = std::process::Command::new("open")
+        .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
+        .status();
+    if let Some(bundle) = bundle {
+        let _ = std::process::Command::new("open")
+            .arg("-R")
+            .arg(bundle)
+            .spawn();
+    }
+}
+
 /// Test mode: Screen Recording counts as not allowed
 /// (`SOKKI_TEST_SCREEN_FAIL=denied`, until the test allows it).
 fn test_denied() -> bool {
@@ -578,7 +610,7 @@ pub fn answer_permission(app: &AppHandle, answer: &str) {
     if answer != "allow" {
         return;
     }
-    if crate::test_mic::active() {
+    if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_SCREEN_REAL_ASK").is_none() {
         log::info!("Screen video: would ask macOS for Screen Recording now (test mode)");
         grant_in_test_after_asking();
     } else {

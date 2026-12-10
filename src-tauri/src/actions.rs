@@ -1104,8 +1104,18 @@ impl ShortcutAction for TranscribeAction {
                                             None => Some(final_text),
                                         };
                                         let pasted = match to_paste {
+                                            None if instant
+                                                .as_ref()
+                                                .is_some_and(|i| i.unread()) =>
+                                            {
+                                                Ok(utils::PasteOutcome::Unconfirmed)
+                                            }
                                             None => Ok(utils::PasteOutcome::Pasted),
-                                            Some(final_text) if crate::test_mic::active() => {
+                                            Some(final_text)
+                                                if crate::test_mic::active()
+                                                    && crate::paste_tx::test_reader_delay()
+                                                        .is_none() =>
+                                            {
                                                 log::info!(
                                                     "Test mode, not pasted ({:?} after the stop): {final_text}",
                                                     stop_time.elapsed()
@@ -1116,6 +1126,13 @@ impl ShortcutAction for TranscribeAction {
                                                 utils::paste(final_text, ah_clone.clone())
                                             }
                                         };
+                                        if crate::test_mic::active() {
+                                            log::info!(
+                                                "Test mode, paste outcome {:?} ({} ms after the stop)",
+                                                pasted,
+                                                stop_time.elapsed().as_millis()
+                                            );
+                                        }
                                         let (outcome, notice) =
                                             match pasted {
                                                 Ok(utils::PasteOutcome::Pasted) => {
@@ -1145,8 +1162,31 @@ impl ShortcutAction for TranscribeAction {
                                                         NoticeSource::Dictation,
                                                     )),
                                                 ),
+                                                // Never the old clipboard: the
+                                                // text waits there for ⌘V.
+                                                Ok(utils::PasteOutcome::Unconfirmed) => {
+                                                    crate::usage::dictation_problem(
+                                                        &ah_clone,
+                                                        "paste_not_read",
+                                                        sample_count,
+                                                        stop_time,
+                                                    );
+                                                    (
+                                                        TranscriptionOutcome::Failed,
+                                                        Some(Notice::new(
+                                                            NoticeCode::PasteUnconfirmed,
+                                                            NoticeSource::Dictation,
+                                                        )),
+                                                    )
+                                                }
                                                 Err(e) => {
                                                     error!("Failed to paste transcription: {}", e);
+                                                    crate::usage::dictation_problem(
+                                                        &ah_clone,
+                                                        "paste_failed",
+                                                        sample_count,
+                                                        stop_time,
+                                                    );
                                                     (
                                                         TranscriptionOutcome::Failed,
                                                         Some(Notice::new(
@@ -1194,6 +1234,12 @@ impl ShortcutAction for TranscribeAction {
                         }
                         Err(err) => {
                             error!("Transcription failed: {}", err);
+                            crate::usage::dictation_problem(
+                                &ah,
+                                "transcription_failed",
+                                sample_count,
+                                stop_time,
+                            );
                             notices::raise(
                                 &ah,
                                 Notice::new(

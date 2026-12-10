@@ -1341,53 +1341,10 @@ fn donate_pending(dir: &Path) {
 
 // ----- The daily report ("Help improve") -----
 
-fn sysctl(name: &str) -> Option<String> {
-    let out = std::process::Command::new("sysctl")
-        .args(["-n", name])
-        .output()
-        .ok()?;
-    let s = String::from_utf8_lossy(&out.stdout).trim().to_string();
-    (!s.is_empty()).then_some(s)
-}
-
-/// The Mac's model, chip, memory and macOS version. Never its name or
-/// serial number.
+/// The computer's model, chip, memory and OS version (`crate::machine`).
+/// Never its name or serial number.
 fn device() -> serde_json::Value {
-    let os = std::process::Command::new("sw_vers")
-        .arg("-productVersion")
-        .output()
-        .ok()
-        .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string());
-    serde_json::json!({
-        "os": std::env::consts::OS,
-        "os_version": os,
-        "arch": std::env::consts::ARCH,
-        "model": sysctl("hw.model"),
-        "chip": sysctl("machdep.cpu.brand_string"),
-        "cores": std::thread::available_parallelism().map(|n| n.get()).ok(),
-        "disk_gb": disk_gb(),
-        "region": std::process::Command::new("defaults")
-            .args(["read", "-g", "AppleLocale"])
-            .output()
-            .ok()
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-            .filter(|s| !s.is_empty()),
-        "ram_gb": sysctl("hw.memsize")
-            .and_then(|b| b.parse::<u64>().ok())
-            .map(|b| (b as f64 / 1_073_741_824.0).round()),
-    })
-}
-
-/// Size and free space of the startup disk, in GB.
-fn disk_gb() -> Option<serde_json::Value> {
-    let out = std::process::Command::new("df")
-        .args(["-k", "/"])
-        .output()
-        .ok()?;
-    let text = String::from_utf8_lossy(&out.stdout);
-    let cols: Vec<&str> = text.lines().nth(1)?.split_whitespace().collect();
-    let gb = |kb: &str| kb.parse::<f64>().ok().map(|k| (k / 1_048_576.0).round());
-    Some(serde_json::json!({ "size": gb(cols.get(1)?)?, "free": gb(cols.get(3)?)? }))
+    crate::machine::device()
 }
 
 /// Warnings and errors from the app's log since `since` (unix seconds), at

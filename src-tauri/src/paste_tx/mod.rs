@@ -26,10 +26,15 @@
 //!
 //! The restore is additionally gated on a short quiet period after the *last*
 //! receipt, because some applications read the clipboard several times per
-//! paste (Chromium probes, then reads). A bounded timeout caps how long the
-//! transcript may occupy the clipboard; the failure mode is always "the
-//! transcript stays on the clipboard a bit longer", never "stale content gets
-//! pasted".
+//! paste (Chromium probes, then reads). The failure mode is always "the
+//! transcript stays on the clipboard", never "stale content gets pasted".
+//!
+//! On macOS this is how Sokki always pastes (since 2026-12-10): a user's
+//! MacBook under load pasted the old clipboard after long dictations, because
+//! the target read it after the legacy path's fixed 60 ms
+//! (docs/research/dictation-under-load-2026-12.md). There, the caller waits
+//! for the first read ([`Delivery`]); with no read by the timeout the
+//! transcript stays on the clipboard and the caller reports it.
 
 // The shared transaction state is compiled on all platforms (for the unit
 // tests), but only the macOS/Windows platform modules consume all of it.
@@ -61,6 +66,44 @@ pub(crate) const RESTORE_TIMEOUT: Duration = Duration::from_secs(8);
 /// When the chord could not be injected at all, no legitimate receipt can
 /// arrive, so restore quickly instead of waiting out the full timeout.
 pub(crate) const FAILED_INJECTION_TIMEOUT: Duration = Duration::from_millis(500);
+
+/// Whether the target read the transcript, sent to the caller once per paste.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Delivery {
+    /// A consumer read the transcript after the chord.
+    Read,
+    /// Nothing read it by the timeout (or the chord failed, or the user
+    /// copied something else first): the transcript was left on the clipboard.
+    NotRead,
+}
+
+/// Test mode only (`SOKKI_TEST_PASTE=<ms>`): instead of the paste chord, a
+/// separate process reads the clipboard after `<ms>`, as a busy app handles
+/// ⌘V late, and writes what it got to `SOKKI_TEST_PASTE_OUT`. No keys are
+/// sent. `None` outside test mode.
+pub(crate) fn test_reader_delay() -> Option<u64> {
+    if !crate::test_mic::active() {
+        return None;
+    }
+    std::env::var("SOKKI_TEST_PASTE").ok()?.trim().parse().ok()
+}
+
+/// Starts the simulated late reader (see [`test_reader_delay`]).
+pub(crate) fn spawn_test_reader(delay_ms: u64) -> Result<(), String> {
+    let out = std::env::var("SOKKI_TEST_PASTE_OUT")
+        .unwrap_or_else(|_| "/tmp/sokki-test-paste.txt".into());
+    log::info!("Test mode: simulated app reads the clipboard in {delay_ms} ms");
+    std::process::Command::new("/bin/sh")
+        .arg("-c")
+        .arg(format!(
+            "sleep {}; /usr/bin/pbpaste > \"$0\"",
+            delay_ms as f64 / 1000.0
+        ))
+        .arg(out)
+        .spawn()
+        .map(|_| ())
+        .map_err(|e| format!("test reader: {e}"))
+}
 
 /// Shared, cross-thread record of one paste transaction.
 #[derive(Debug)]
@@ -156,6 +199,33 @@ pub(crate) fn evaluate(state: &TxState, now: Instant) -> WaitDecision {
     WaitDecision::KeepWaiting
 }
 
+/// What settling does with the clipboard.
+#[derive(Debug, PartialEq, Eq)]
+pub(crate) enum SettleAction {
+    /// The user copied something else meanwhile: theirs wins.
+    LeaveAlone,
+    /// The transcript stays: asked for, or nothing read it yet.
+    KeepTranscript,
+    /// Put the previous clipboard back.
+    Restore,
+}
+
+/// Restores only after the target read the transcript: a restore before
+/// that hands a late reader (a busy app) the old clipboard.
+pub(crate) fn settle_action(
+    still_ours: bool,
+    receipt_seen: bool,
+    preserve_transcript: bool,
+) -> SettleAction {
+    if !still_ours {
+        SettleAction::LeaveAlone
+    } else if !receipt_seen || preserve_transcript {
+        SettleAction::KeepTranscript
+    } else {
+        SettleAction::Restore
+    }
+}
+
 /// Modifier hold for the receipt-sequenced chord, kept at parity with the
 /// legacy path (100ms) for the beta: that hold was added in #165 because real
 /// users' systems dropped chords released too quickly, and the beta should
@@ -174,6 +244,9 @@ pub(crate) fn send_chord(
     paste_method: &crate::settings::PasteMethod,
 ) -> Result<(), String> {
     use crate::settings::PasteMethod;
+    if let Some(delay) = test_reader_delay() {
+        return spawn_test_reader(delay);
+    }
     match paste_method {
         PasteMethod::CtrlV => crate::input::send_paste_ctrl_v(enigo, CHORD_HOLD_MS),
         PasteMethod::CtrlShiftV => crate::input::send_paste_ctrl_shift_v(enigo, CHORD_HOLD_MS),
@@ -189,17 +262,20 @@ pub(crate) fn send_chord(
 /// been published when the platform transaction cannot start, in which case
 /// the caller should fall back to the legacy paste path. On `Ok`, publishing
 /// and chord injection have completed and the guarded restore (plus
-/// auto-submit) finishes asynchronously.
+/// auto-submit) finishes asynchronously; the receiver gets one [`Delivery`]
+/// (on Windows at once, as before).
 #[cfg(any(target_os = "macos", target_os = "windows"))]
 pub(crate) fn try_reliable_paste(
     text: &str,
     app_handle: &tauri::AppHandle,
     paste_method: &crate::settings::PasteMethod,
-    enigo: &mut enigo::Enigo,
+    enigo: Option<&mut enigo::Enigo>,
     auto_submit: bool,
     auto_submit_key: crate::settings::AutoSubmitKey,
     clipboard_handling: crate::settings::ClipboardHandling,
-) -> Result<(), String> {
+) -> Result<std::sync::mpsc::Receiver<Delivery>, String> {
+    let (tx, rx) = std::sync::mpsc::channel();
+    #[cfg(target_os = "macos")]
     platform::run(
         text,
         app_handle,
@@ -208,7 +284,22 @@ pub(crate) fn try_reliable_paste(
         auto_submit,
         auto_submit_key,
         clipboard_handling,
-    )
+        tx,
+    )?;
+    #[cfg(target_os = "windows")]
+    {
+        platform::run(
+            text,
+            app_handle,
+            paste_method,
+            enigo.ok_or("Enigo state not initialized")?,
+            auto_submit,
+            auto_submit_key,
+            clipboard_handling,
+        )?;
+        let _ = tx.send(Delivery::Read);
+    }
+    Ok(rx)
 }
 
 #[cfg(test)]
@@ -272,6 +363,22 @@ mod tests {
         let mut s = state_after_publish(FAILED_INJECTION_TIMEOUT);
         s.injection_failed = true;
         assert!(matches!(evaluate(&s, Instant::now()), WaitDecision::Finish));
+    }
+
+    #[test]
+    fn never_restores_before_a_read() {
+        // A busy Mac (2026-12-10): the old clipboard was pasted because it
+        // was restored before the app read the transcript.
+        assert_eq!(
+            settle_action(true, false, false),
+            SettleAction::KeepTranscript
+        );
+        assert_eq!(settle_action(true, true, false), SettleAction::Restore);
+        assert_eq!(
+            settle_action(true, true, true),
+            SettleAction::KeepTranscript
+        );
+        assert_eq!(settle_action(false, false, false), SettleAction::LeaveAlone);
     }
 
     #[test]

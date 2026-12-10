@@ -1072,6 +1072,8 @@
     "pasteFailed": "Der Text konnte nicht in die aktive Anwendung eingefügt werden.",
     "pasteBlockedElevatedTitle": "Kein Einfügen in Admin-Apps",
     "pasteBlockedElevated": "Die aktive Anwendung läuft als Administrator, daher kann Sokki dort nichts einfügen. Du kannst das Transkript aus dem Verlauf kopieren.",
+    "pasteUnconfirmedTitle": "Text in der Zwischenablage",
+    "pasteUnconfirmed": "Die App hat den Text nicht rechtzeitig übernommen. Mit ⌘V einfügen. Du findest ihn auch unter „Diktate“.",
     "postProcessFailedTitle": "Ohne Nachbearbeitung eingefügt",
     "postProcessFailed": "Die Nachbearbeitung wurde nicht abgeschlossen, daher wurde das Transkript unverändert eingefügt.",
     "filePostProcessFailedTitle": "Ohne Nachbearbeitung transkribiert",
@@ -1746,9 +1748,9 @@
         "title": "Was geteilt wird",
         "usage": "Wie du Sokki nutzt: Schritte der Einrichtung, welche Funktionen und Einstellungen du nutzt, wie viele Diktate und Meetings, ihre Länge und Sprecherzahl, die Call-App, das gewählte Modell und die Diktiersprache",
         "data": "Deine Daten: Stunden pro Sprache, aus Diktaten oder Meetings",
-        "problems": "Probleme und Tempo: Abstürze, wie schnell Diktate und Meetings fertig sind, Fehler und Warnungen aus Sokkis Protokoll, ohne zitierten Text und Dateipfade",
-        "mac": "Dein Mac: Modell, Chip, Arbeitsspeicher, Speicherplatz, macOS-Version, Sprache und Region",
-        "footer": "Nie, was du gesagt hast, keine Aufnahmen, nicht dein Name und nicht der Name deines Macs. Einmal am Tag unter einer zufälligen ID gesendet. Jederzeit unter „Deine Daten“ abschaltbar.",
+        "problems": "Probleme und Tempo: Abstürze, misslungene Diktate mit der Auslastung deines Computers in dem Moment (Last, freier Arbeitsspeicher, Wärme), wie schnell Diktate und Meetings fertig sind, Fehler und Warnungen aus Sokkis Protokoll, ohne zitierten Text und Dateipfade",
+        "mac": "Dein Computer: Modell, Chip, Kerne, Arbeitsspeicher, Speicherplatz, Systemversion, Sprache und Region",
+        "footer": "Nie, was du gesagt hast, keine Aufnahmen, nicht dein Name und nicht der Name deines Computers. Einmal am Tag unter einer zufälligen ID gesendet. Jederzeit unter „Deine Daten“ abschaltbar.",
         "errorsHeading": "Fehlerberichte",
         "usageHeading": "Nutzung"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS fragt dann, ob Sokki neu starten soll: „Später“ wählen, damit das Meeting weiterläuft.",
     "allow": "Erlauben",
     "later": "Später",
-    "waiting": "Warte auf macOS …"
+    "waiting": "Warte auf macOS …",
+    "notListed": "Sokki fehlt in der Liste?",
+    "notListedHow": "Unter der Liste auf „+“ klicken und Sokki in „Programme“ wählen. Oder Sokki aus dem Finder in die Liste ziehen.",
+    "reveal": "Sokki im Finder zeigen"
   }
 }

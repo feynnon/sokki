@@ -250,6 +250,49 @@ click; a grant during the wait starts 3.1 s after the click. Dialog and setup ro
 rows fit). Not tested: macOS's own prompt and System Settings on a real
 Mac (no session may grant Screen Recording).
 
+## Sokki missing from the list (8.12.2026, 0.2.134)
+
+Task (Robin, 8.12.2026 11:20, via the release manager): "jetzt kam der
+Trigger, kam auf ne Page wo ich keine permission setzen konnte. Bitte lass
+das den Agent end to end testen." System Settings › Screen & System Audio
+Recording had no Sokki; the dialog stayed on "Warte auf macOS …".
+
+Found (`log show --info`, `tccd`, and the system TCC database read-only):
+
+- Sokki asked: 10:20:23 UTC `TCCAccessRequest kTCCServiceScreenCapture`
+  from `org.sokki.app` (Developer ID, the installed app, responsible for
+  itself). `tccd`: "Auth Right: Unknown, promptType 1, DB Action: None",
+  notifies `universalAccessAuthWarn` and answers denied. That is macOS 26's
+  normal path: `tccd` writes nothing; the alert helper writes the row
+  ("Denied (System Set)") that makes the app appear in the list.
+- The helper resolved `file:///Applications/Sokki.app/` to
+  `dev.handymeetings.app` ("failed to find an Application URL for bundle
+  ID: dev.handymeetings.app") and updated that row. The helper had run
+  since 22.11., when that path still held a build with the old bundle id;
+  it kept that bundle cached. System Settings can't resolve the row, so
+  Sokki had no switch.
+- Not the cause: the signature (Developer ID, `org.sokki.app`), the
+  responsible process (Sokki itself), LaunchServices (`/Applications/
+  Sokki.app` registered as `org.sokki.app` 0.2.134).
+
+Fix: on Robin's Mac, the helper ended (by its PID; launchd starts it again
+when needed). In Sokki: 4 s after "Erlauben" the dialog shows "Sokki fehlt
+in der Liste?" with the "+" steps and "Sokki im Finder zeigen", which opens
+System Settings › Screen Recording and shows Sokki.app in the Finder to
+drag in (`video::reveal_for_settings`). Sokki can't read the system
+database itself (Full Disk Access), so the hint shows while it waits.
+
+Tests: `tests/screen-permission.spec.ts` (the hint after 4 s, the button
+calls `screen_permission_reveal`). Night: `scripts/night/test-screen-register.sh`
+copies Sokki Test to a fresh bundle id, answers the launch dialog "allow"
+with a real request (`SCREEN_REAL_ASK=1`) and reads the database; macOS's
+alert shows on screen. Run 8.12.2026 16:11 on Robin's Mac (he asked for it
+by day): PASS in 18 s. tccd logged the request from
+`org.sokki.test.scrreg202612081611` and "Update Access Record:
+kTCCServiceScreenCapture … to Denied (System Set)", so the row the list
+shows exists under the right id (auth 0, reason 4). The installed
+`org.sokki.app` has no row yet: it gets one at Robin's next "Erlauben".
+
 ## Sources
 
 - Apple, `SCContentSharingPicker` (macOS 14, the system's own picker for

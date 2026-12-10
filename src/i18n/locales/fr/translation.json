@@ -1072,6 +1072,8 @@
     "pasteFailed": "Le texte n'a pas pu être collé dans l'application active.",
     "pasteBlockedElevatedTitle": "Collage bloqué par une app admin",
     "pasteBlockedElevated": "L'application active s'exécute en tant qu'administrateur, Sokki ne peut donc pas y coller de texte. Vous pouvez copier la transcription depuis Historique.",
+    "pasteUnconfirmedTitle": "Texte dans le presse-papiers",
+    "pasteUnconfirmed": "L'app n'a pas pris le texte à temps. Appuyez sur ⌘V pour le coller. Vous le trouverez aussi dans Dictées.",
     "postProcessFailedTitle": "Collé sans post-traitement",
     "postProcessFailed": "Le post-traitement n'a pas abouti, la transcription a donc été collée telle quelle.",
     "filePostProcessFailedTitle": "Transcrit sans post-traitement",
@@ -1746,9 +1748,9 @@
         "title": "Ce qui est partagé",
         "usage": "Votre usage de Sokki : étapes de configuration, fonctions et réglages utilisés, nombre de dictées et de réunions, leur durée et leur nombre d’intervenants, l’app d’appel, le modèle et la langue de dictée choisis",
         "data": "Vos données : heures par langue, issues de la dictée ou des réunions",
-        "problems": "Problèmes et vitesse : plantages, délai avant que dictées et réunions soient prêtes, erreurs et avertissements du journal de Sokki, sans texte cité ni chemins de fichiers",
-        "mac": "Votre Mac : modèle, puce, mémoire, espace disque, version de macOS, langue et région",
-        "footer": "Jamais ce que vous avez dit, vos enregistrements, votre nom ni celui de votre Mac. Envoyé une fois par jour sous un ID aléatoire. Désactivable à tout moment dans Vos données.",
+        "problems": "Problèmes et vitesse : plantages, dictées échouées avec la charge de votre ordinateur à ce moment (charge, mémoire libre, température), délai avant que dictées et réunions soient prêtes, erreurs et avertissements du journal de Sokki, sans texte cité ni chemins de fichiers",
+        "mac": "Votre ordinateur : modèle, puce, cœurs, mémoire, espace disque, version du système, langue et région",
+        "footer": "Jamais ce que vous avez dit, vos enregistrements, votre nom ni celui de votre ordinateur. Envoyé une fois par jour sous un ID aléatoire. Désactivable à tout moment dans Vos données.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS propose alors de redémarrer Sokki : choisissez « Plus tard » pour que la réunion continue.",
     "allow": "Autoriser",
     "later": "Plus tard",
-    "waiting": "En attente de macOS …"
+    "waiting": "En attente de macOS …",
+    "notListed": "Sokki n’est pas dans la liste ?",
+    "notListedHow": "Cliquez sur « + » sous la liste et choisissez Sokki dans Applications. Ou faites glisser Sokki depuis le Finder dans la liste.",
+    "reveal": "Afficher Sokki dans le Finder"
   }
 }

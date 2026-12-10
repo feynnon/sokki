@@ -1072,6 +1072,8 @@
     "pasteFailed": "Tekst kon niet worden geplakt in de actieve applicatie.",
     "pasteBlockedElevatedTitle": "Kan niet plakken in admin-apps",
     "pasteBlockedElevated": "De actieve applicatie draait als administrator, dus Sokki kan er niet in plakken. Je kunt de transcriptie kopiëren vanuit Geschiedenis.",
+    "pasteUnconfirmedTitle": "Tekst staat op het klembord",
+    "pasteUnconfirmed": "De app nam de tekst niet op tijd over. Druk op ⌘V om te plakken. Je vindt hem ook onder Dictaten.",
     "postProcessFailedTitle": "Geplakt zonder naverwerking",
     "postProcessFailed": "De naverwerking is niet voltooid, dus de transcriptie is ongewijzigd geplakt.",
     "filePostProcessFailedTitle": "Getranscribeerd zonder naverwerking",
@@ -1746,9 +1748,9 @@
         "title": "Wat wordt gedeeld",
         "usage": "Hoe je Sokki gebruikt: installatiestappen, welke functies en instellingen je gebruikt, hoeveel dictaten en meetings, hun lengte en aantal sprekers, de gespreksapp, het model en de dicteertaal die je koos",
         "data": "Je gegevens: uren per taal, uit dictaten of meetings",
-        "problems": "Problemen en snelheid: crashes, hoe snel dictaten en meetings klaar zijn, fouten en waarschuwingen uit het log van Sokki, zonder geciteerde tekst of bestandspaden",
-        "mac": "Je Mac: model, chip, geheugen, schijfruimte, macOS-versie, taal en regio",
-        "footer": "Nooit wat je zei, je opnamen, je naam of de naam van je Mac. Eén keer per dag verstuurd onder een willekeurige ID. Zet het altijd uit onder Je gegevens.",
+        "problems": "Problemen en snelheid: crashes, mislukte dictaten met hoe druk je computer op dat moment was (belasting, vrij geheugen, warmte), hoe snel dictaten en meetings klaar zijn, fouten en waarschuwingen uit het log van Sokki, zonder geciteerde tekst of bestandspaden",
+        "mac": "Je computer: model, chip, kernen, geheugen, schijfruimte, systeemversie, taal en regio",
+        "footer": "Nooit wat je zei, je opnamen, je naam of de naam van je computer. Eén keer per dag verstuurd onder een willekeurige ID. Zet het altijd uit onder Je gegevens.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS vraagt dan om Sokki te herstarten: kies ‘Later’ zodat de vergadering doorgaat.",
     "allow": "Toestaan",
     "later": "Later",
-    "waiting": "Wachten op macOS …"
+    "waiting": "Wachten op macOS …",
+    "notListed": "Staat Sokki niet in de lijst?",
+    "notListedHow": "Klik op ‘+’ onder de lijst en kies Sokki in Apps. Of sleep Sokki vanuit de Finder naar de lijst.",
+    "reveal": "Toon Sokki in Finder"
   }
 }

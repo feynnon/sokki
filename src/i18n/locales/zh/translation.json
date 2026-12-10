@@ -1072,6 +1072,8 @@
     "pasteFailed": "无法将文本粘贴到当前活动的应用程序中。",
     "pasteBlockedElevatedTitle": "无法粘贴到管理员应用",
     "pasteBlockedElevated": "当前活动的应用程序以管理员身份运行，因此 Sokki 无法粘贴到其中。可以从历史记录中复制转录内容。",
+    "pasteUnconfirmedTitle": "文本在剪贴板上",
+    "pasteUnconfirmed": "应用没有及时接收文本。按 ⌘V 粘贴。你也可以在“听写”中找到它。",
     "postProcessFailedTitle": "已粘贴，未经后处理",
     "postProcessFailed": "后处理未完成，因此按原样粘贴转录内容。",
     "filePostProcessFailedTitle": "已转录，未经后处理",
@@ -1746,9 +1748,9 @@
         "title": "分享哪些内容",
         "usage": "您如何使用 Sokki：设置步骤、您使用的功能和设置、听写和会议的数量、时长和发言者人数、通话应用、您选择的模型和听写语言",
         "data": "您的数据：每种语言的时长，来自听写或会议",
-        "problems": "问题和速度：崩溃、听写和会议多快就绪、Sokki 日志中的错误和警告，不含引用的文字或文件路径",
-        "mac": "您的 Mac：型号、芯片、内存、磁盘空间、macOS 版本、语言和地区",
-        "footer": "绝不分享您说的话、您的录音、您的姓名或您 Mac 的名称。每天以随机 ID 发送一次。随时可在“您的数据”中关闭。",
+        "problems": "问题和速度：崩溃、失败的听写及当时电脑的繁忙程度（负载、可用内存、温度）、听写和会议多快就绪、Sokki 日志中的错误和警告，不含引用的文字或文件路径",
+        "mac": "您的电脑：型号、芯片、核心数、内存、磁盘空间、系统版本、语言和地区",
+        "footer": "绝不分享您说的话、您的录音、您的姓名或您电脑的名称。每天以随机 ID 发送一次。随时可在“您的数据”中关闭。",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS 会询问是否重启 Sokki：选择“稍后”，会议继续。",
     "allow": "允许",
     "later": "稍后",
-    "waiting": "正在等待 macOS …"
+    "waiting": "正在等待 macOS …",
+    "notListed": "列表里没有 Sokki？",
+    "notListedHow": "点按列表下方的“+”，在“应用程序”中选择 Sokki。或者从访达把 Sokki 拖进列表。",
+    "reveal": "在访达中显示 Sokki"
   }
 }

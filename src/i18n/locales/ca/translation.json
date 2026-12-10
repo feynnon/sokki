@@ -1072,6 +1072,8 @@
     "pasteFailed": "No s'ha pogut enganxar el text a l'aplicació activa.",
     "pasteBlockedElevatedTitle": "No es pot enganxar en apps admin",
     "pasteBlockedElevated": "L'aplicació activa s'executa com a administrador, així que Sokki no hi pot enganxar. Pots copiar la transcripció des d'Historial.",
+    "pasteUnconfirmedTitle": "Text al porta-retalls",
+    "pasteUnconfirmed": "L'app no ha agafat el text a temps. Prem ⌘V per enganxar-lo. També el trobaràs a Dictats.",
     "postProcessFailedTitle": "Enganxat sense postprocessament",
     "postProcessFailed": "El postprocessament no ha acabat, així que la transcripció s'ha enganxat tal qual.",
     "filePostProcessFailedTitle": "Transcrit sense postprocessament",
@@ -1746,9 +1748,9 @@
         "title": "Què es comparteix",
         "usage": "Com fas servir el Sokki: passos de configuració, quines funcions i opcions fas servir, quants dictats i reunions, la seva durada i nombre de parlants, l’app de trucades, el model i l’idioma de dictat que has triat",
         "data": "Les teves dades: hores per idioma, de dictat o de reunions",
-        "problems": "Problemes i velocitat: tancaments inesperats, com de ràpid estan a punt els dictats i les reunions, errors i avisos del registre del Sokki, sense text citat ni camins de fitxers",
-        "mac": "El teu Mac: model, xip, memòria, espai al disc, versió de macOS, idioma i regió",
-        "footer": "Mai el que has dit, les teves gravacions, el teu nom ni el nom del teu Mac. S’envia un cop al dia amb un ID aleatori. Desactiva-ho quan vulguis a Les teves dades.",
+        "problems": "Problemes i velocitat: tancaments inesperats, dictats fallits amb com d'ocupat estava l'ordinador en aquell moment (càrrega, memòria lliure, temperatura), com de ràpid estan a punt els dictats i les reunions, errors i avisos del registre del Sokki, sense text citat ni camins de fitxers",
+        "mac": "El teu ordinador: model, xip, nuclis, memòria, espai al disc, versió del sistema, idioma i regió",
+        "footer": "Mai el que has dit, les teves gravacions, el teu nom ni el nom del teu ordinador. S’envia un cop al dia amb un ID aleatori. Desactiva-ho quan vulguis a Les teves dades.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "El macOS demana llavors reiniciar Sokki: tria «Més tard» perquè la reunió continuï.",
     "allow": "Permet",
     "later": "Més tard",
-    "waiting": "Esperant el macOS …"
+    "waiting": "Esperant el macOS …",
+    "notListed": "Sokki no és a la llista?",
+    "notListedHow": "Fes clic a «+» sota la llista i tria Sokki a Aplicacions. O arrossega Sokki des del Finder a la llista.",
+    "reveal": "Mostra Sokki al Finder"
   }
 }

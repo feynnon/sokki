@@ -667,7 +667,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
         None
     };
 
-    // Clicking opens the window, where the footer has the details.
+    // Clicking opens the window with the list of notices (lib.rs, "show-notices").
     let notice_line = inputs
         .notice
         .map(|code| {

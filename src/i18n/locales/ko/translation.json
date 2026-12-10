@@ -1072,6 +1072,8 @@
     "pasteFailed": "활성 애플리케이션에 텍스트를 붙여넣을 수 없습니다.",
     "pasteBlockedElevatedTitle": "관리자 앱에는 붙여넣을 수 없음",
     "pasteBlockedElevated": "활성 애플리케이션이 관리자 권한으로 실행 중이어서 Sokki가 붙여넣을 수 없습니다. 히스토리에서 받아쓰기 결과를 복사할 수 있습니다.",
+    "pasteUnconfirmedTitle": "텍스트가 클립보드에 있습니다",
+    "pasteUnconfirmed": "앱이 제때 텍스트를 받지 못했습니다. ⌘V를 눌러 붙여넣으세요. 받아쓰기에서도 찾을 수 있습니다.",
     "postProcessFailedTitle": "후처리 없이 붙여넣음",
     "postProcessFailed": "후처리가 완료되지 않아 받아쓰기 결과를 그대로 붙여넣었습니다.",
     "filePostProcessFailedTitle": "후처리 없이 받아씀",
@@ -1746,9 +1748,9 @@
         "title": "공유되는 내용",
         "usage": "Sokki 사용 방식: 설정 단계, 사용하는 기능과 설정, 받아쓰기와 회의 횟수, 길이와 화자 수, 통화 앱, 선택한 모델과 받아쓰기 언어",
         "data": "내 데이터: 받아쓰기 또는 회의에서 나온 언어별 시간",
-        "problems": "문제와 속도: 충돌, 받아쓰기와 회의가 준비되는 속도, Sokki 로그의 오류와 경고(인용된 텍스트나 파일 경로 제외)",
-        "mac": "내 Mac: 모델, 칩, 메모리, 디스크 공간, macOS 버전, 언어 및 지역",
-        "footer": "말한 내용, 녹음, 내 이름, Mac 이름은 절대 포함되지 않습니다. 하루 한 번 무작위 ID로 전송됩니다. 언제든 내 데이터에서 끌 수 있습니다.",
+        "problems": "문제와 속도: 충돌, 실패한 받아쓰기와 그때의 컴퓨터 부하(부하, 여유 메모리, 온도), 받아쓰기와 회의가 준비되는 속도, Sokki 로그의 오류와 경고(인용된 텍스트나 파일 경로 제외)",
+        "mac": "내 컴퓨터: 모델, 칩, 코어, 메모리, 디스크 공간, 시스템 버전, 언어 및 지역",
+        "footer": "말한 내용, 녹음, 내 이름, 컴퓨터 이름은 절대 포함되지 않습니다. 하루 한 번 무작위 ID로 전송됩니다. 언제든 내 데이터에서 끌 수 있습니다.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS가 Sokki 재시작을 묻습니다: 회의가 계속되도록 ‘나중에’를 선택하세요.",
     "allow": "허용",
     "later": "나중에",
-    "waiting": "macOS 기다리는 중 …"
+    "waiting": "macOS 기다리는 중 …",
+    "notListed": "목록에 Sokki가 없나요?",
+    "notListedHow": "목록 아래의 ‘+’를 클릭하고 응용 프로그램에서 Sokki를 선택하세요. 또는 Finder에서 Sokki를 목록으로 드래그하세요.",
+    "reveal": "Finder에서 Sokki 보기"
   }
 }

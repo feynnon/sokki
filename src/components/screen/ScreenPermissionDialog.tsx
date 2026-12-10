@@ -10,6 +10,12 @@ import { useCardStore } from "@/stores/cardStore";
 
 /** How often the dialog checks whether macOS allowed it, while it waits. */
 const CHECK_MS = 1000;
+/**
+ * After "Erlauben", how long until the dialog says what to do when Sokki
+ * isn't in System Settings' list (8.12.2026: on Robin's Mac macOS filed
+ * the request under an old bundle id, so the list had no switch for Sokki).
+ */
+const NOT_LISTED_AFTER_MS = 4000;
 
 /**
  * "Bildschirmaufnahme erlauben" (video::ask_for_permission; Robin's pick B,
@@ -25,6 +31,7 @@ export const ScreenPermissionDialog: React.FC = () => {
   /** null: closed; otherwise whether a meeting records. */
   const [during, setDuring] = useState<boolean | null>(null);
   const [waiting, setWaiting] = useState(false);
+  const [notListed, setNotListed] = useState(false);
   const setShown = useCardStore((s) => s.setShown);
 
   useEffect(() => {
@@ -45,14 +52,22 @@ export const ScreenPermissionDialog: React.FC = () => {
 
   // Waiting for macOS: closes by itself once the screen may be recorded.
   useEffect(() => {
+    setNotListed(false);
     if (!waiting) return;
+    const hint = window.setTimeout(
+      () => setNotListed(true),
+      NOT_LISTED_AFTER_MS,
+    );
     const id = window.setInterval(async () => {
       if (await commands.screenPermission().catch(() => false)) {
         setWaiting(false);
         setDuring(null);
       }
     }, CHECK_MS);
-    return () => window.clearInterval(id);
+    return () => {
+      window.clearTimeout(hint);
+      window.clearInterval(id);
+    };
   }, [waiting]);
 
   if (during === null) return null;
@@ -121,6 +136,27 @@ export const ScreenPermissionDialog: React.FC = () => {
           <li key={s}>{s}</li>
         ))}
       </ol>
+      {waiting && notListed && (
+        <div
+          className="mt-4 rounded-lg border border-line bg-wash px-3.5 py-3"
+          data-testid="screen-permission-not-listed"
+        >
+          <p className="m-0 text-[13.5px] font-medium leading-[1.45] text-text">
+            {t("screenPermission.notListed")}
+          </p>
+          <p className="mt-1 mb-0 text-[13px] leading-[1.45] text-ink-2">
+            {t("screenPermission.notListedHow")}
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2.5"
+            onClick={() => void commands.screenPermissionReveal()}
+          >
+            {t("screenPermission.reveal")}
+          </Button>
+        </div>
+      )}
     </Dialog>
   );
 };

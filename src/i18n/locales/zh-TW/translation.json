@@ -1072,6 +1072,8 @@
     "pasteFailed": "無法將文字貼上至目前作用中的應用程式。",
     "pasteBlockedElevatedTitle": "無法貼上到系統管理員應用程式",
     "pasteBlockedElevated": "目前作用中的應用程式以系統管理員身分執行，因此 Sokki 無法貼上到其中。可以從歷史紀錄中複製轉錄內容。",
+    "pasteUnconfirmedTitle": "文字在剪貼簿上",
+    "pasteUnconfirmed": "應用程式沒有及時接收文字。按 ⌘V 貼上。你也可以在「聽寫」中找到它。",
     "postProcessFailedTitle": "已貼上，未經後處理",
     "postProcessFailed": "後處理未完成，因此按原樣貼上轉錄內容。",
     "filePostProcessFailedTitle": "已轉錄，未經後處理",
@@ -1746,9 +1748,9 @@
         "title": "分享哪些內容",
         "usage": "您如何使用 Sokki：設定步驟、您使用的功能和設定、聽寫和會議的數量、長度和發言者人數、通話 App、您選擇的模型和聽寫語言",
         "data": "您的資料：每種語言的時數，來自聽寫或會議",
-        "problems": "問題和速度：當機、聽寫和會議多快就緒、Sokki 日誌中的錯誤和警告，不含引用的文字或檔案路徑",
-        "mac": "您的 Mac：機型、晶片、記憶體、磁碟空間、macOS 版本、語言和地區",
-        "footer": "絕不分享您說的話、您的錄音、您的姓名或您 Mac 的名稱。每天以隨機 ID 傳送一次。隨時可在「您的資料」中關閉。",
+        "problems": "問題和速度：當機、失敗的聽寫及當時電腦的忙碌程度（負載、可用記憶體、溫度）、聽寫和會議多快就緒、Sokki 日誌中的錯誤和警告，不含引用的文字或檔案路徑",
+        "mac": "您的電腦：機型、晶片、核心數、記憶體、磁碟空間、系統版本、語言和地區",
+        "footer": "絕不分享您說的話、您的錄音、您的姓名或您電腦的名稱。每天以隨機 ID 傳送一次。隨時可在「您的資料」中關閉。",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS 會詢問是否重新啟動 Sokki：選擇「稍後」，會議繼續。",
     "allow": "允許",
     "later": "稍後",
-    "waiting": "正在等待 macOS …"
+    "waiting": "正在等待 macOS …",
+    "notListed": "清單裡沒有 Sokki？",
+    "notListedHow": "按一下清單下方的「+」，在「應用程式」中選擇 Sokki。或從 Finder 把 Sokki 拖進清單。",
+    "reveal": "在 Finder 中顯示 Sokki"
   }
 }

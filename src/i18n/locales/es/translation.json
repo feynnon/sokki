@@ -1072,6 +1072,8 @@
     "pasteFailed": "No se pudo pegar el texto en la aplicación activa.",
     "pasteBlockedElevatedTitle": "No se puede pegar en apps admin",
     "pasteBlockedElevated": "La aplicación activa se ejecuta como administrador, así que Sokki no puede pegar en ella. Puedes copiar la transcripción desde Historial.",
+    "pasteUnconfirmedTitle": "Texto en el portapapeles",
+    "pasteUnconfirmed": "La app no tomó el texto a tiempo. Pulsa ⌘V para pegarlo. También lo encontrarás en Dictados.",
     "postProcessFailedTitle": "Pegado sin post proceso",
     "postProcessFailed": "El post proceso no terminó, así que la transcripción se pegó tal cual.",
     "filePostProcessFailedTitle": "Transcrito sin post proceso",
@@ -1746,9 +1748,9 @@
         "title": "Qué se comparte",
         "usage": "Cómo usas Sokki: pasos de configuración, qué funciones y ajustes usas, cuántos dictados y reuniones, su duración y número de hablantes, la app de llamadas, el modelo y el idioma de dictado que elegiste",
         "data": "Tus datos: horas por idioma, de dictado o de reuniones",
-        "problems": "Problemas y velocidad: cierres inesperados, cuánto tardan en estar listos los dictados y las reuniones, errores y advertencias del registro de Sokki, sin texto citado ni rutas de archivo",
-        "mac": "Tu Mac: modelo, chip, memoria, espacio en disco, versión de macOS, idioma y región",
-        "footer": "Nunca lo que dijiste, tus grabaciones, tu nombre ni el nombre de tu Mac. Se envía una vez al día con un ID aleatorio. Desactívalo cuando quieras en Tus datos.",
+        "problems": "Problemas y velocidad: cierres inesperados, dictados fallidos con lo ocupado que estaba tu ordenador en ese momento (carga, memoria libre, temperatura), cuánto tardan en estar listos los dictados y las reuniones, errores y advertencias del registro de Sokki, sin texto citado ni rutas de archivo",
+        "mac": "Tu ordenador: modelo, chip, núcleos, memoria, espacio en disco, versión del sistema, idioma y región",
+        "footer": "Nunca lo que dijiste, tus grabaciones, tu nombre ni el nombre de tu ordenador. Se envía una vez al día con un ID aleatorio. Desactívalo cuando quieras en Tus datos.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS pregunta entonces si reiniciar Sokki: elige «Más tarde» para que la reunión siga.",
     "allow": "Permitir",
     "later": "Más tarde",
-    "waiting": "Esperando a macOS …"
+    "waiting": "Esperando a macOS …",
+    "notListed": "¿Sokki no está en la lista?",
+    "notListedHow": "Haz clic en «+» bajo la lista y elige Sokki en Aplicaciones. O arrastra Sokki desde el Finder a la lista.",
+    "reveal": "Mostrar Sokki en el Finder"
   }
 }

@@ -1072,6 +1072,8 @@
     "pasteFailed": "Teks tidak dapat ditempelkan ke aplikasi aktif.",
     "pasteBlockedElevatedTitle": "Gagal Tempel ke Aplikasi Admin",
     "pasteBlockedElevated": "Aplikasi aktif berjalan sebagai administrator, jadi Sokki tidak dapat menempel ke dalamnya. Anda dapat menyalin transkrip dari Riwayat.",
+    "pasteUnconfirmedTitle": "Teks ada di papan klip",
+    "pasteUnconfirmed": "Aplikasi tidak menerima teks tepat waktu. Tekan ⌘V untuk menempelkannya. Anda juga menemukannya di Dikte.",
     "postProcessFailedTitle": "Ditempel Tanpa Pascaproses",
     "postProcessFailed": "Pascaproses tidak selesai, jadi transkrip ditempelkan apa adanya.",
     "filePostProcessFailedTitle": "Ditranskripsi Tanpa Pascaproses",
@@ -1746,9 +1748,9 @@
         "title": "Apa yang dibagikan",
         "usage": "Cara Anda memakai Sokki: langkah penyiapan, fitur dan pengaturan yang Anda pakai, berapa banyak dikte dan rapat, durasi dan jumlah pembicaranya, aplikasi panggilan, model dan bahasa dikte yang Anda pilih",
         "data": "Data Anda: jam per bahasa, dari dikte atau rapat",
-        "problems": "Masalah dan kecepatan: crash, seberapa cepat dikte dan rapat siap, kesalahan dan peringatan dari log Sokki, tanpa kutipan teks atau jalur file",
-        "mac": "Mac Anda: model, chip, memori, ruang disk, versi macOS, bahasa dan wilayah",
-        "footer": "Tidak pernah apa yang Anda ucapkan, rekaman, nama Anda, atau nama Mac Anda. Dikirim sekali sehari dengan ID acak. Matikan kapan saja di Data Anda.",
+        "problems": "Masalah dan kecepatan: crash, dikte yang gagal beserta seberapa sibuk komputer Anda saat itu (beban, memori kosong, suhu), seberapa cepat dikte dan rapat siap, kesalahan dan peringatan dari log Sokki, tanpa kutipan teks atau jalur file",
+        "mac": "Komputer Anda: model, chip, inti, memori, ruang disk, versi sistem, bahasa dan wilayah",
+        "footer": "Tidak pernah apa yang Anda ucapkan, rekaman, nama Anda, atau nama komputer Anda. Dikirim sekali sehari dengan ID acak. Matikan kapan saja di Data Anda.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS lalu menanyakan mulai ulang Sokki: pilih “Nanti” agar rapat terus berjalan.",
     "allow": "Izinkan",
     "later": "Nanti",
-    "waiting": "Menunggu macOS …"
+    "waiting": "Menunggu macOS …",
+    "notListed": "Sokki tidak ada di daftar?",
+    "notListedHow": "Klik “+” di bawah daftar lalu pilih Sokki di Aplikasi. Atau seret Sokki dari Finder ke daftar.",
+    "reveal": "Tampilkan Sokki di Finder"
   }
 }

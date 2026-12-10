@@ -48,6 +48,9 @@ pub enum NoticeCode {
     TranscriptionFailed,
     PasteFailed,
     PasteBlockedElevated,
+    /// No app read the dictation from the clipboard in time (a busy Mac);
+    /// it stays on the clipboard (`paste_tx`).
+    PasteUnconfirmed,
     NoMicrophone,
     MicrophoneSilent,
     MicPermissionDenied,
@@ -91,7 +94,8 @@ impl NoticeCode {
             | Self::MeetingStartFailed
             | Self::MeetingStopFailed => NoticeLevel::Error,
             // The note or dictation is there; the hook's step is not.
-            Self::PostProcessFailed
+            Self::PasteUnconfirmed
+            | Self::PostProcessFailed
             | Self::FilePostProcessFailed
             | Self::HookFailed
             | Self::HooksConfigInvalid
@@ -112,6 +116,7 @@ impl NoticeCode {
             Self::TranscriptionFailed => &strings.transcription_failed_title,
             Self::PasteFailed => &strings.paste_failed_title,
             Self::PasteBlockedElevated => &strings.paste_blocked_elevated_title,
+            Self::PasteUnconfirmed => &strings.paste_unconfirmed_title,
             Self::NoMicrophone => &strings.no_input_device_title,
             Self::MicrophoneSilent => &strings.microphone_silent_title,
             Self::MicPermissionDenied => &strings.mic_permission_denied_title,

@@ -359,6 +359,31 @@ pub fn time(app: &AppHandle, what: Timing, took: std::time::Duration) {
     });
 }
 
+// ----- Dictation problems -----
+
+/// A dictation that went wrong (`kind`: "transcription_failed",
+/// "paste_failed", "paste_not_read"), with how busy the computer was at
+/// that moment ([`crate::machine::load`]). Only numbers. Goes out with "Send error
+/// reports" only, like crashes (docs/research/dictation-under-load-2026-12.md).
+pub fn dictation_problem(
+    app: &AppHandle,
+    kind: &str,
+    sample_count: usize,
+    stop_time: std::time::Instant,
+) {
+    let mut props = crate::machine::load();
+    props.insert("kind".into(), kind.into());
+    props.insert(
+        "audio_s".into(),
+        (((sample_count as f64 / 16_000.0) * 10.0).round() / 10.0).into(),
+    );
+    props.insert(
+        "wait_ms".into(),
+        (stop_time.elapsed().as_millis().min(u64::MAX as u128) as u64).into(),
+    );
+    with_state(app, |s| push(s, "dictation_problem", props));
+}
+
 // ----- Crashes -----
 
 /// Where a panic happened, without the home folder or the cargo cache path.
@@ -568,7 +593,7 @@ fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
 
 /// The report's `usage` part, and what it took. With "Share usage"
 /// (`usage_on`): setup, features, settings, counts; with "Send error
-/// reports" (`errors_on`): crashes and how fast things were ready. What a
+/// reports" (`errors_on`): crashes, dictation problems with the machine's load, and how fast things were ready. What a
 /// choice that is off would carry stays here and isn't taken.
 pub fn report(app: &AppHandle, usage_on: bool, errors_on: bool) -> (serde_json::Value, Taken) {
     let version = app.package_info().version.to_string();
@@ -584,7 +609,7 @@ pub fn report(app: &AppHandle, usage_on: bool, errors_on: bool) -> (serde_json::
     let events: Vec<Event> = events
         .into_iter()
         .filter(|e| {
-            if e.event == "crash" {
+            if e.event == "crash" || e.event == "dictation_problem" {
                 errors_on
             } else {
                 usage_on

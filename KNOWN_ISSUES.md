@@ -155,6 +155,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 | X25 | The same quits (e.g. 3.12. 16:13:58, 0.2.111, update restart via the Quit AppleEvent) also end in a native SIGABRT: `exit()` runs C++ static destructors on the main thread while the `auto-meeting` thread still runs C++ code, which then calls `std::terminate`. Reported as `kind: native, EXC_CRASH`. Like X3 | **fixed** 4.12.: after saving, the app leaves with `_exit` (`src-tauri/src/quit.rs`), so no C++ destructors run. Reproduced outside the app (`scripts/test-exit-race.sh`, speaker model in a loop while the process exits): `exit()` 5 of 50 SIGABRT with one thread, 27 of 50 crashes with four; `_exit()` 0 of 100. In the test app 30 quits with the listener on: 0 crash reports, a running recording kept (`scripts/test-quit.sh`). `docs/research/quit-crash-2026-12.md` |
 | X26 | Intel Macs (since 4.12.): speed never measured on a real Intel Mac. The Intel build was tested only under Rosetta on the M1 Pro, which proves it works, not how fast: a dictation of 35 words transcribed in 13.7 s there, speaker detection took 46 s and 268 s for 30 s of audio (Sortformer on the CPU; Rosetta translates AVX2 slowly). Estimates from sources: Parakeet ~8–10× real time on an 8-core i9 (`docs/research/intel-mac-2026-12.md`) | measure on a GitHub `macos-15-intel` runner (made-up recording, `SOKKI_TEST_MIC`) and from the first Intel user's log; if speaker detection is too slow there, switch it off by default on Intel |
 | X27 | Intel Macs: no built-in language model (no llama-server for x86_64; Gemma too slow on the CPU, Metal on AMD GPUs broken in llama.cpp). Summaries run only through Claude Code or Codex, dictation cleanup only through Claude Code. Without one, meetings get no summary (setup says so) and dictations are pasted uncleaned; a failed or rate-limited CLI means the summary waits, nothing takes over. Search by meaning (EmbeddingGemma) is off too, plain word search stays | by design (Robin, 4.12.2026: "Gemma … macht für die keinen Sinn"); revisit only if an Intel user asks for offline summaries |
+| X28 | **Fixed 2026-12-10:** on a busy Mac a dictation pasted the old clipboard instead of the text, worst after long dictations (a user's report). Sokki put the text on the clipboard, pressed ⌘V and put the old clipboard back after a fixed 60 ms; a busy app handled the ⌘V later and read the old one (Handy #502). | macOS always waits until the app reads the text (`paste_tx`, was a debug switch); if none reads it within 8 s the text stays on the clipboard and a "Text Is on the Clipboard" notice says ⌘V; the dictation is in History either way (`docs/research/dictation-under-load-2026-12.md`). Windows still has it behind the debug switch, Linux has a longer delay only |
 
 - Builds log "stripping debug info with `rust-objcopy` failed: signal: 6"
   (35 build-slot logs since 29.11., release builds of 1.–3.12. among them):
@@ -275,6 +276,22 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   after the grant or only after macOS's "Quit & Reopen" (no session may
   grant it); the dialog during a meeting says to pick "Später" so the
   meeting goes on. The after-meeting "Allow now" bar is gone.
+- 8.12.2026, 0.2.134 on Robin's Mac: after "Erlauben" Sokki wasn't in
+  System Settings › Screen & System Audio Recording, so there was no
+  switch. Sokki did ask (`tccd`: request from `org.sokki.app`, "DB Action:
+  None", alert shown). macOS's alert helper (`universalAccessAuthWarn`,
+  running since 22.11.) then filed the row under `dev.handymeetings.app`,
+  the bundle id `/Applications/Sokki.app` had before the rename; it had
+  cached that bundle. The list can't name a row for an app that no longer
+  exists, so it showed nothing. Affects Macs where the same path held a
+  build with another bundle id while that helper ran (the renamed builds
+  from before 25.11.). Fixed on Robin's Mac by ending the helper (launchd
+  starts it fresh; a restart does the same). Since then the dialog says,
+  4 s after "Erlauben", what to do if Sokki isn't in the list ("+" or drag
+  it in) and opens System Settings with Sokki.app shown in the Finder.
+  Night test: `scripts/night/test-screen-register.sh` (a fresh bundle id
+  asks for real; PASS when macOS's database has its row). Passed
+  8.12.2026 on Robin's Mac after the helper restart.
 - Before that fix the screen capture started before the meeting and waited
   without end while macOS showed one of its own prompts, so a "Meeting with
   screen" could fail to start at all. Now the meeting starts first and the

@@ -499,11 +499,32 @@ const EVENTS = new Set([
   "first_meeting",
   "app_updated",
   "crash",
+  // A dictation that failed or wasn't read, with the Mac's load then
+  // (docs/research/dictation-under-load-2026-12.md).
+  "dictation_problem",
 ]);
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : undefined);
 const word = (v) =>
   typeof v === "string" && /^[A-Za-z0-9_.:\/ ~+-]{1,120}$/.test(v) ? v : undefined;
+
+/** The computer's model as its maker names it ("Mac14,2", "LENOVO 20XW00A1GE"; `word` has no comma). */
+const deviceModel = (v) => (typeof v === "string" && /^[A-Za-z0-9 ,.()_+-]{1,80}$/.test(v) ? v : undefined);
+
+/** The chip ("Apple M2", "Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz"; `word` has no brackets). */
+const chipName = (v) => (typeof v === "string" && /^[A-Za-z0-9 ().,@_-]{1,80}$/.test(v) ? v : undefined);
+
+/** The machine figures both report kinds carry; never a name or serial. */
+function machine(device) {
+  const disk = device.disk_gb || {};
+  return {
+    chip: chipName(device.chip),
+    device_model: deviceModel(device.model),
+    cores: num(device.cores),
+    ram_gb: num(device.ram_gb),
+    disk_free_gb: num(disk.free),
+  };
+}
 
 /** Keeps numbers, booleans and short plain words of a flat object. */
 function flat(obj, prefix, out = {}) {
@@ -529,7 +550,7 @@ function errorReportEvents(id, r, t) {
   const err = r.error || {};
   const crash = err.crash || {};
   const at = new Date(t * 1000).toISOString();
-  const common = { ...base, app_version: word(app.version), os_version: word(device.os_version), chip: word(device.chip) };
+  const common = { ...base, app_version: word(app.version), os_version: word(device.os_version), ...machine(device) };
   const out = [
     {
       event: "app_error_report",
@@ -559,8 +580,7 @@ export function posthogEvents(id, r, t) {
     app_version: word(app.version),
     os: word(device.os),
     os_version: word(device.os_version),
-    chip: word(device.chip),
-    ram_gb: num(device.ram_gb),
+    ...machine(device),
     region: word(device.region),
     model: word(app.model),
     language: word(app.language),

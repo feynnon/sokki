@@ -47,6 +47,21 @@ fn with_enigo<T: Send + 'static>(
         .map_err(|_| "Main thread dropped the input request".to_string())?
 }
 
+/// Runs `f` on the main thread and waits for its result.
+fn on_main_thread<T: Send + 'static>(
+    app_handle: &AppHandle,
+    f: impl FnOnce() -> Result<T, String> + Send + 'static,
+) -> Result<T, String> {
+    let (tx, rx) = mpsc::sync_channel(1);
+    app_handle
+        .run_on_main_thread(move || {
+            let _ = tx.send(f());
+        })
+        .map_err(|e| format!("Failed to run on the main thread: {}", e))?;
+    rx.recv()
+        .map_err(|_| "Main thread dropped the request".to_string())?
+}
+
 /// Selects the `n` characters before the cursor with Shift+Left, for replacing the end of a
 /// paste in a field Sokki can't read (`instant_paste`).
 pub fn select_back(app_handle: &AppHandle, n: usize) -> Result<(), String> {
@@ -149,6 +164,12 @@ fn paste_via_clipboard(
 
         #[cfg(not(target_os = "linux"))]
         let key_combo_sent = false;
+
+        // Test mode (`SOKKI_TEST_PASTE`): a late reader instead of the keys.
+        #[cfg(any(target_os = "macos", target_os = "windows"))]
+        if let Some(delay) = crate::paste_tx::test_reader_delay() {
+            return crate::paste_tx::spawn_test_reader(delay);
+        }
 
         // Fall back to enigo if no native tool handled it
         if !key_combo_sent {
@@ -907,6 +928,9 @@ pub enum PasteOutcome {
     Pasted,
     /// The focused window takes no input from Sokki, so nothing arrived.
     Blocked,
+    /// macOS: no app read the text from the clipboard in time (a busy Mac,
+    /// or nothing in front takes text). The text stays on the clipboard.
+    Unconfirmed,
 }
 
 /// Whether `paste_method` works by sending keystrokes to the focused window.
@@ -933,7 +957,7 @@ pub fn paste(text: String, app_handle: AppHandle) -> Result<PasteOutcome, String
         sends_keys(settings.paste_method) && crate::utils::foreground_window_is_elevated();
     let result = paste_as_configured(text, app_handle, settings);
     if !blocked {
-        return result.map(|()| PasteOutcome::Pasted);
+        return result;
     }
     if let Err(e) = result {
         log::warn!("Paste into an elevated window failed: {e}");
@@ -949,14 +973,36 @@ pub fn paste_plain(text: String, app_handle: AppHandle) -> Result<(), String> {
     let mut settings = get_settings(&app_handle);
     settings.append_trailing_space = false;
     settings.auto_submit = false;
-    paste_as_configured(text, app_handle, settings)
+    match paste_as_configured(text, app_handle, settings)? {
+        PasteOutcome::Unconfirmed => Err("no app read the text in time".into()),
+        _ => Ok(()),
+    }
+}
+
+/// How long a paste waits for the target to read the text. Past
+/// `paste_tx::RESTORE_TIMEOUT` the transaction settles by itself; the margin
+/// covers a main thread that is slow to run the settle.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+const DELIVERY_WAIT: Duration = Duration::from_secs(12);
+
+/// Whether the clipboard paste waits for the target to read the text
+/// (`paste_tx`). Always on macOS since 2026-12-10, where the fixed delay
+/// pasted the old clipboard on a busy Mac; a setting (beta) on Windows.
+/// `SOKKI_TEST_LEGACY_PASTE` brings back the old path in test mode, to
+/// measure it.
+#[cfg(any(target_os = "macos", target_os = "windows"))]
+fn waits_for_read(settings: &AppSettings) -> bool {
+    if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_LEGACY_PASTE").is_some() {
+        return false;
+    }
+    cfg!(target_os = "macos") || settings.reliable_paste
 }
 
 fn paste_as_configured(
     text: String,
     app_handle: AppHandle,
     settings: AppSettings,
-) -> Result<(), String> {
+) -> Result<PasteOutcome, String> {
     let paste_method = settings.paste_method;
     let paste_delay_ms = settings.paste_delay_ms;
     let paste_delay_after_ms = settings.paste_delay_after_ms;
@@ -993,7 +1039,7 @@ fn paste_as_configured(
             // clipboard handling) asynchronously; on failure fall through to
             // the legacy path untouched.
             #[cfg(any(target_os = "macos", target_os = "windows"))]
-            if settings.reliable_paste {
+            if waits_for_read(&settings) {
                 // Runs entirely on the main thread, as it requires.
                 let (text, app) = (text.clone(), app_handle.clone());
                 let (auto_submit, auto_submit_key, clipboard_handling) = (
@@ -1001,7 +1047,7 @@ fn paste_as_configured(
                     settings.auto_submit_key,
                     settings.clipboard_handling,
                 );
-                let reliable_result = with_enigo(&app_handle, move |enigo| {
+                let reliable = move |enigo: Option<&mut Enigo>| {
                     crate::paste_tx::try_reliable_paste(
                         &text,
                         &app,
@@ -1011,9 +1057,38 @@ fn paste_as_configured(
                         auto_submit_key,
                         clipboard_handling,
                     )
-                });
+                };
+                // Test mode has no input simulation; its stand-in reader
+                // (`SOKKI_TEST_PASTE`) needs none.
+                let reliable_result = if crate::paste_tx::test_reader_delay().is_some()
+                    && app_handle.try_state::<EnigoState>().is_none()
+                {
+                    on_main_thread(&app_handle, move || reliable(None))
+                } else {
+                    with_enigo(&app_handle, move |enigo| reliable(Some(enigo)))
+                };
                 match reliable_result {
-                    Ok(()) => return Ok(()),
+                    Ok(delivery) => {
+                        // On this worker thread, holding the paste lock: the
+                        // next paste starts only once this one was read.
+                        let waited = std::time::Instant::now();
+                        let read = delivery.recv_timeout(DELIVERY_WAIT);
+                        let ms = waited.elapsed().as_millis();
+                        return Ok(match read {
+                            Ok(crate::paste_tx::Delivery::Read) => {
+                                if ms > 500 {
+                                    info!("Paste: the app read the text after {ms} ms");
+                                }
+                                PasteOutcome::Pasted
+                            }
+                            _ => {
+                                log::warn!(
+                                    "Paste: no app read the text within {ms} ms; it stays on the clipboard"
+                                );
+                                PasteOutcome::Unconfirmed
+                            }
+                        });
+                    }
                     Err(e) => {
                         log::warn!("Reliable paste unavailable ({e}); falling back to legacy paste")
                     }
@@ -1052,7 +1127,7 @@ fn paste_as_configured(
         write_text_to_clipboard(&app_handle, &text)?;
     }
 
-    Ok(())
+    Ok(PasteOutcome::Pasted)
 }
 
 #[cfg(test)]

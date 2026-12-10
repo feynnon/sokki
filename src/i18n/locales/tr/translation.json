@@ -1072,6 +1072,8 @@
     "pasteFailed": "Metin etkin uygulamaya yapıştırılamadı.",
     "pasteBlockedElevatedTitle": "Yapıştırma engellendi",
     "pasteBlockedElevated": "Etkin uygulama yönetici olarak çalışıyor, bu yüzden Sokki içine yapıştıramıyor. Metni Geçmiş'ten kopyalayabilirsiniz.",
+    "pasteUnconfirmedTitle": "Metin panoda",
+    "pasteUnconfirmed": "Uygulama metni zamanında almadı. Yapıştırmak için ⌘V'ye basın. Dikteler bölümünde de bulabilirsiniz.",
     "postProcessFailedTitle": "Son işlem olmadan yapıştırıldı",
     "postProcessFailed": "Son işlem tamamlanmadı, bu yüzden metin olduğu gibi yapıştırıldı.",
     "filePostProcessFailedTitle": "Son işlem olmadan yazıya döküldü",
@@ -1746,9 +1748,9 @@
         "title": "Neler paylaşılır",
         "usage": "Sokki'yi nasıl kullandığınız: kurulum adımları, hangi özellikleri ve ayarları kullandığınız, kaç dikte ve toplantı, süreleri ve konuşmacı sayısı, görüşme uygulaması, seçtiğiniz model ve dikte dili",
         "data": "Verileriniz: dil başına saat, dikteden veya toplantılardan",
-        "problems": "Sorunlar ve hız: çökmeler, dikte ve toplantıların ne kadar hızlı hazır olduğu, Sokki günlüğündeki hata ve uyarılar, alıntılanan metin veya dosya yolları olmadan",
-        "mac": "Mac'iniz: model, çip, bellek, disk alanı, macOS sürümü, dil ve bölge",
-        "footer": "Söyledikleriniz, kayıtlarınız, adınız veya Mac'inizin adı asla. Günde bir kez rastgele bir kimlikle gönderilir. İstediğiniz zaman Verileriniz bölümünden kapatın.",
+        "problems": "Sorunlar ve hız: çökmeler, başarısız dikteler ve o anda bilgisayarınızın ne kadar meşgul olduğu (yük, boş bellek, ısı), dikte ve toplantıların ne kadar hızlı hazır olduğu, Sokki günlüğündeki hata ve uyarılar, alıntılanan metin veya dosya yolları olmadan",
+        "mac": "Bilgisayarınız: model, çip, çekirdekler, bellek, disk alanı, sistem sürümü, dil ve bölge",
+        "footer": "Söyledikleriniz, kayıtlarınız, adınız veya bilgisayarınızın adı asla. Günde bir kez rastgele bir kimlikle gönderilir. İstediğiniz zaman Verileriniz bölümünden kapatın.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS ardından Sokki’yi yeniden başlatmayı sorar: toplantı sürsün diye “Daha Sonra”yı seçin.",
     "allow": "İzin ver",
     "later": "Daha sonra",
-    "waiting": "macOS bekleniyor …"
+    "waiting": "macOS bekleniyor …",
+    "notListed": "Sokki listede yok mu?",
+    "notListedHow": "Listenin altındaki “+”ya tıklayın ve Uygulamalar’dan Sokki’yi seçin. Ya da Sokki’yi Finder’dan listeye sürükleyin.",
+    "reveal": "Sokki’yi Finder’da göster"
   }
 }

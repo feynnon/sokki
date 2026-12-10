@@ -31,8 +31,9 @@ use std::sync::{Arc, Condvar, Mutex};
 use std::time::{Duration, Instant};
 use tauri::AppHandle;
 
-/// How long the edit waits for the draft's paste to finish.
-const PASTE_WAIT: Duration = Duration::from_secs(3);
+/// How long the edit waits for the draft's paste to finish. A paste waits up
+/// to 12 s for a busy app to read the text (`clipboard::DELIVERY_WAIT`).
+const PASTE_WAIT: Duration = Duration::from_secs(13);
 
 enum State {
     /// No draft yet.
@@ -42,6 +43,9 @@ enum State {
     Pasted(Pasted),
     /// The draft's paste failed: the cleaned text is pasted as before.
     Failed,
+    /// No app read the draft in time; it stays on the clipboard. Not pasted
+    /// again: a busy app may still take the first one.
+    Unread,
     /// The dictation went in another way (the X skipped the processing before the draft
     /// came): a draft that comes late is not pasted, or the text would be in twice.
     Closed,
@@ -75,6 +79,8 @@ pub struct InstantPaste {
     stop: Instant,
     mode: Mode,
     state: Arc<(Mutex<State>, Condvar)>,
+    /// `finish` found the draft unread (`State::Unread`).
+    unread: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl InstantPaste {
@@ -96,6 +102,7 @@ impl InstantPaste {
             stop,
             mode,
             state: Arc::new((Mutex::new(State::Waiting), Condvar::new())),
+            unread: Default::default(),
         })
     }
 
@@ -177,11 +184,20 @@ impl InstantPaste {
                     keys: sokki_keys::key_downs(),
                 }));
             }
+            Ok(crate::utils::PasteOutcome::Unconfirmed) => {
+                warn!("Instant paste: no app read the draft; it stays on the clipboard");
+                self.set(State::Unread);
+            }
             other => {
                 warn!("Instant paste: the draft's paste failed ({other:?}); pasting once");
                 self.set(State::Failed);
             }
         }
+    }
+
+    /// `finish` left the field because no app read the draft.
+    pub fn unread(&self) -> bool {
+        self.unread.load(std::sync::atomic::Ordering::SeqCst)
     }
 
     /// After the cleanup: `Some(final_text)` when the caller still has to paste it (no
@@ -193,6 +209,10 @@ impl InstantPaste {
             Taken::PasteYourself => return Some(final_text),
             Taken::StillPasting => {
                 warn!("Instant paste: the draft's paste didn't finish; leaving the field");
+                return None;
+            }
+            Taken::Unread => {
+                self.unread.store(true, std::sync::atomic::Ordering::SeqCst);
                 return None;
             }
         };
@@ -347,6 +367,8 @@ enum Taken {
     PasteYourself,
     /// The draft's paste didn't finish in time: leave the field alone.
     StillPasting,
+    /// No app read the draft: leave the field alone and say so.
+    Unread,
 }
 
 /// Waits up to `wait` for a draft being pasted, then closes the gate for a late one.
@@ -364,6 +386,7 @@ fn take_for_finish(state: &Shared, wait: Duration) -> Taken {
         State::Pasted(p) => Taken::Pasted(p),
         State::Waiting | State::Failed | State::Closed => Taken::PasteYourself,
         State::Pasting => Taken::StillPasting,
+        State::Unread => Taken::Unread,
     }
 }
 

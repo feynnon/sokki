@@ -1072,6 +1072,8 @@
     "pasteFailed": "Non è stato possibile incollare il testo nell'applicazione attiva.",
     "pasteBlockedElevatedTitle": "Impossibile incollare in app admin",
     "pasteBlockedElevated": "L'applicazione attiva è in esecuzione come amministratore, quindi Sokki non può incollarvi il testo. Puoi copiare la trascrizione da Cronologia.",
+    "pasteUnconfirmedTitle": "Testo negli appunti",
+    "pasteUnconfirmed": "L'app non ha preso il testo in tempo. Premi ⌘V per incollarlo. Lo trovi anche in Dettature.",
     "postProcessFailedTitle": "Incollato senza post-elaborazione",
     "postProcessFailed": "La post-elaborazione non è terminata, quindi la trascrizione è stata incollata così com'è.",
     "filePostProcessFailedTitle": "Trascritto senza post-elaborazione",
@@ -1746,9 +1748,9 @@
         "title": "Cosa viene condiviso",
         "usage": "Come usi Sokki: passaggi di configurazione, quali funzioni e impostazioni usi, quante dettature e riunioni, la loro durata e il numero di interlocutori, l’app di chiamata, il modello e la lingua di dettatura scelti",
         "data": "I tuoi dati: ore per lingua, da dettatura o riunioni",
-        "problems": "Problemi e velocità: arresti anomali, quanto velocemente sono pronte dettature e riunioni, errori e avvisi dal log di Sokki, senza testo citato né percorsi di file",
-        "mac": "Il tuo Mac: modello, chip, memoria, spazio su disco, versione di macOS, lingua e area geografica",
-        "footer": "Mai ciò che hai detto, le tue registrazioni, il tuo nome o il nome del tuo Mac. Inviato una volta al giorno con un ID casuale. Disattivalo quando vuoi in I tuoi dati.",
+        "problems": "Problemi e velocità: arresti anomali, dettature non riuscite con quanto era occupato il computer in quel momento (carico, memoria libera, temperatura), quanto velocemente sono pronte dettature e riunioni, errori e avvisi dal log di Sokki, senza testo citato né percorsi di file",
+        "mac": "Il tuo computer: modello, chip, core, memoria, spazio su disco, versione del sistema, lingua e area geografica",
+        "footer": "Mai ciò che hai detto, le tue registrazioni, il tuo nome o il nome del tuo computer. Inviato una volta al giorno con un ID casuale. Disattivalo quando vuoi in I tuoi dati.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS chiede poi di riavviare Sokki: scegli «Più tardi» così la riunione continua.",
     "allow": "Consenti",
     "later": "Più tardi",
-    "waiting": "In attesa di macOS …"
+    "waiting": "In attesa di macOS …",
+    "notListed": "Sokki non è nell’elenco?",
+    "notListedHow": "Fai clic su «+» sotto l’elenco e scegli Sokki in Applicazioni. Oppure trascina Sokki dal Finder nell’elenco.",
+    "reveal": "Mostra Sokki nel Finder"
   }
 }

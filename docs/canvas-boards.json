@@ -383,11 +383,12 @@
     },
     "Meeting-Bildschirm-Erlauben.dc.html": {
       "title": "Bildschirmaufnahme erlauben",
-      "intro": "Darf Sokki den Bildschirm nicht aufnehmen, kommt es mit diesem Dialog nach vorn: einmal beim Start (nur wenn es noch nie gefragt hat, auch nicht in der Einrichtung) und einmal pro Meeting, das den Bildschirm will (Knopf der Pille, Call- oder Kalender-Zeile). „Später“ fragt nichts mehr. Nach „Erlauben“ wartet er auf macOS und geht von selbst zu. Links beim Start, rechts im Meeting. Robins Wahl B, 8.12.2026.",
+      "intro": "Darf Sokki den Bildschirm nicht aufnehmen, kommt es mit diesem Dialog nach vorn: einmal beim Start (nur wenn es noch nie gefragt hat, auch nicht in der Einrichtung) und einmal pro Meeting, das den Bildschirm will (Knopf der Pille, Call- oder Kalender-Zeile). „Später“ fragt nichts mehr. Nach „Erlauben“ wartet er auf macOS und geht von selbst zu; nach 4 s sagt er, was zu tun ist, wenn Sokki in der Liste fehlt. Beim Start, im Meeting, und der Hinweis „Sokki fehlt in der Liste?“. Robins Wahl B, 8.12.2026.",
       "scale": 0.6,
       "shots": [
         "screen-permission/dialog-de.png",
-        "screen-permission/dialog-de-during.png"
+        "screen-permission/dialog-de-during.png",
+        "screen-permission/dialog-de-not-listed.png"
       ]
     },
     "F5-Titel.dc.html": {

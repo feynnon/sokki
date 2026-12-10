@@ -1072,6 +1072,8 @@
     "pasteFailed": "Text could not be pasted into the active application.",
     "pasteBlockedElevatedTitle": "Can't Paste into Admin Apps",
     "pasteBlockedElevated": "The active application is running as administrator, so Sokki can't paste into it. You can copy the transcript from History.",
+    "pasteUnconfirmedTitle": "Text Is on the Clipboard",
+    "pasteUnconfirmed": "The app didn't take the text in time. Press ⌘V to paste it. You'll also find it in Dictations.",
     "postProcessFailedTitle": "Pasted Without Post-Processing",
     "postProcessFailed": "Post Process didn't finish, so the transcript was pasted as is.",
     "filePostProcessFailedTitle": "Transcribed Without Post-Processing",
@@ -1746,9 +1748,9 @@
         "title": "What's shared",
         "usage": "How you use Sokki: setup steps, which features and settings you use, how many dictations and meetings, their length and number of speakers, the call app, the model and dictation language you picked",
         "data": "Your data: hours per language, from dictation or meetings",
-        "problems": "Problems and speed: crashes, how fast dictations and meetings are ready, errors and warnings from Sokki's log, without quoted text or file paths",
-        "mac": "Your Mac: model, chip, memory, disk space, macOS version, language and region",
-        "footer": "Never what you said, your recordings, your name or your Mac's name. Sent once a day under a random ID. Turn it off any time under Your data.",
+        "problems": "Problems and speed: crashes, failed dictations with how busy your computer was then (load, free memory, heat), how fast dictations and meetings are ready, errors and warnings from Sokki's log, without quoted text or file paths",
+        "mac": "Your computer: model, chip, cores, memory, disk space, system version, language and region",
+        "footer": "Never what you said, your recordings, your name or your computer's name. Sent once a day under a random ID. Turn it off any time under Your data.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS then asks to restart Sokki: choose “Later” so the meeting keeps going.",
     "allow": "Allow",
     "later": "Later",
-    "waiting": "Waiting for macOS …"
+    "waiting": "Waiting for macOS …",
+    "notListed": "Sokki isn't in the list?",
+    "notListedHow": "Click “+” below the list and choose Sokki in Applications. Or drag Sokki from the Finder into the list.",
+    "reveal": "Show Sokki in Finder"
   }
 }

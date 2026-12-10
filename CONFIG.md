@@ -186,7 +186,7 @@ Most useful keys:
 | `show_tray_icon` | `bool` | `true` | Show the menu bar icon (needed for the meeting status). |
 | `paste_delay_ms` | `u64` | `60` | Wait before pasting, ms. |
 | `paste_delay_after_ms` | `u64` | `60` | Wait after pasting before restoring the clipboard, ms. |
-| `reliable_paste` | `bool` | `false` | Debug-gated ("beta") receipt-sequenced paste: restore the clipboard only after the target app actually reads the transcript, instead of after a fixed delay. See `paste_tx`. macOS and Windows only. |
+| `reliable_paste` | `bool` | `false` | Windows, debug-gated ("beta"): receipt-sequenced paste, restoring the clipboard only after the target app reads the transcript instead of after a fixed delay. See `paste_tx`. Always on for macOS since 2026-12-10, whatever this says. |
 | `writing_beta` | `bool` | `false` | Beta, macOS: writing mode (`writing.rs`). The post-processing key (⌥⇧Space) records an instruction ("reply that Friday works"); Sokki reads the app in front (selection, field, the window's text), finds passages in the meetings and pastes what a language model writes. Off by default; `sokki config writing_beta true` turns it on (docs/research/scribe-mode-2026-12.md). |
 | `writing_beta_claude` | `bool` | `false` | Writing mode with Claude Code instead of the built-in model: the instruction, the window's text and the passages go to Anthropic. |
 | `typing_tool` | `TypingTool` | `"auto"` | Linux only. |

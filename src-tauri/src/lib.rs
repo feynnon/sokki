@@ -33,6 +33,7 @@ mod llm_client;
 #[cfg(target_os = "macos")]
 mod local_api;
 mod local_index;
+mod machine;
 mod managers;
 mod meaning_index;
 pub mod meeting;
@@ -469,7 +470,10 @@ fn initialize_core_logic(app_handle: &AppHandle) {
                 show_main_window(app);
             }
             "notice" => {
+                // The window lists the notices; the footer that held them is
+                // gone since 2026-11-23, so the window opens the list itself.
                 show_main_window(app);
+                let _ = app.emit("show-notices", ());
             }
             "check_updates" => {
                 let settings = settings::get_settings(app);
@@ -1038,6 +1042,7 @@ pub fn run(cli_args: CliArgs) {
             commands::video::screen_permission_asking,
             commands::video::screen_permission_answer,
             commands::video::screen_permission_offered,
+            commands::video::screen_permission_reveal,
             commands::video::toggle_meeting_screen,
             commands::video::meeting_screen_on,
             commands::video::meeting_screen_choice,

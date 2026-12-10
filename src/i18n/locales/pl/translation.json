@@ -1072,6 +1072,8 @@
     "pasteFailed": "Nie można było wkleić tekstu do aktywnej aplikacji.",
     "pasteBlockedElevatedTitle": "Nie można wkleić do aplikacji admina",
     "pasteBlockedElevated": "Aktywna aplikacja działa jako administrator, więc Sokki nie może do niej wklejać. Transkrypcję możesz skopiować z Historii.",
+    "pasteUnconfirmedTitle": "Tekst jest w schowku",
+    "pasteUnconfirmed": "Aplikacja nie przejęła tekstu na czas. Naciśnij ⌘V, aby go wkleić. Znajdziesz go też w Dyktowaniach.",
     "postProcessFailedTitle": "Wklejono bez postprocesu",
     "postProcessFailed": "Postproces nie został ukończony, więc transkrypcja została wklejona bez zmian.",
     "filePostProcessFailedTitle": "Przetranskrybowano bez postprocesu",
@@ -1746,9 +1748,9 @@
         "title": "Co jest udostępniane",
         "usage": "Jak używasz Sokki: kroki konfiguracji, jakich funkcji i ustawień używasz, ile dyktowań i spotkań, ich długość i liczba mówców, aplikacja do rozmów, wybrany model i język dyktowania",
         "data": "Twoje dane: godziny na język, z dyktowania lub spotkań",
-        "problems": "Problemy i szybkość: awarie, jak szybko gotowe są dyktowania i spotkania, błędy i ostrzeżenia z logu Sokki, bez cytowanego tekstu i ścieżek plików",
-        "mac": "Twój Mac: model, chip, pamięć, miejsce na dysku, wersja macOS, język i region",
-        "footer": "Nigdy to, co powiedziałeś, Twoje nagrania, Twoje imię ani nazwa Twojego Maca. Wysyłane raz dziennie pod losowym ID. Wyłączysz to w każdej chwili w Twoje dane.",
+        "problems": "Problemy i szybkość: awarie, nieudane dyktowania wraz z obciążeniem komputera w tej chwili (obciążenie, wolna pamięć, temperatura), jak szybko gotowe są dyktowania i spotkania, błędy i ostrzeżenia z logu Sokki, bez cytowanego tekstu i ścieżek plików",
+        "mac": "Twój komputer: model, chip, rdzenie, pamięć, miejsce na dysku, wersja systemu, język i region",
+        "footer": "Nigdy to, co powiedziałeś, Twoje nagrania, Twoje imię ani nazwa Twojego komputera. Wysyłane raz dziennie pod losowym ID. Wyłączysz to w każdej chwili w Twoje dane.",
         "errorsHeading": "Error reports",
         "usageHeading": "Usage"
       },
@@ -2354,6 +2356,9 @@
     "step3During": "macOS zapyta wtedy o ponowne uruchomienie Sokki: wybierz „Później”, by spotkanie trwało dalej.",
     "allow": "Zezwól",
     "later": "Później",
-    "waiting": "Czekam na macOS …"
+    "waiting": "Czekam na macOS …",
+    "notListed": "Sokki nie ma na liście?",
+    "notListedHow": "Kliknij „+” pod listą i wybierz Sokki w Aplikacjach. Albo przeciągnij Sokki z Findera na listę.",
+    "reveal": "Pokaż Sokki w Finderze"
   }
 }

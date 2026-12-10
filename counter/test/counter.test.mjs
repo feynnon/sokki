@@ -89,6 +89,30 @@ test("posthogEvents drops events outside the list", () => {
   assert.deepEqual(out.map((e) => e.event), ["app_daily", "crash", "app_problem"]);
 });
 
+test("dictation problems and the Mac's model, cores and free disk reach PostHog", () => {
+  const r = {
+    ...newReport,
+    device: { os: "macos", os_version: "15.1", model: "Mac14,2", chip: "Apple M2", cores: 8, ram_gb: 8, disk_gb: { size: 245, free: 12 } },
+    usage: { events: [{ event: "dictation_problem", at: 1795000000, props: { kind: "paste_not_read", audio_s: 94.5, wait_ms: 21000, load1: 14.2, mem_free_pct: 9, thermal: 2 } }] },
+  };
+  const out = posthogEvents(ID, r, 1795000100);
+  const daily = out.find((e) => e.event === "app_daily").properties;
+  assert.equal(daily.device_model, "Mac14,2");
+  assert.equal(daily.cores, 8);
+  assert.equal(daily.disk_free_gb, 12);
+  const intel = posthogEvents(ID, { ...r, device: { chip: "Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz" } }, 1795000100);
+  assert.equal(intel[0].properties.chip, "Intel(R) Core(TM) i7-8850H CPU @ 2.60GHz");
+  const p = out.find((e) => e.event === "dictation_problem").properties;
+  assert.equal(p.kind, "paste_not_read");
+  assert.equal(p.load1, 14.2);
+  assert.equal(p.mem_free_pct, 9);
+  // Anything that isn't a plain model name is dropped, not passed on.
+  const pc = posthogEvents(ID, { ...r, device: { os: "windows", model: "LENOVO 20XW00A1GE" } }, 1795000100);
+  assert.equal(pc[0].properties.device_model, "LENOVO 20XW00A1GE");
+  const odd = posthogEvents(ID, { ...r, device: { model: "<script>" } }, 1795000100);
+  assert.equal(odd[0].properties.device_model, undefined);
+});
+
 test("storedBytes sums once, then reads the running total", async () => {
   const empty = fakeDB({ "SUM(bytes)": { b: 1234 } });
   assert.equal(await storedBytes({ DB: empty }), 1234);

@@ -5,14 +5,16 @@
 //! requests the text, AppKit calls `pasteboard:provideDataForType:` on our
 //! owner object — that callback is the read receipt. The previous clipboard is
 //! restored once receipts go quiet (see `paste_tx::evaluate`), guarded by the
-//! pasteboard `changeCount` so we never clobber a newer user copy.
+//! pasteboard `changeCount` so we never clobber a newer user copy. With no
+//! read by the timeout the transcript stays on the clipboard as plain text:
+//! restoring then would hand a late reader the old clipboard.
 //!
 //! Threading: publishing and chord injection happen on the calling (main)
 //! thread, because promised pasteboard data is serviced by AppKit on the main
 //! run loop. The (potentially seconds-long) wait runs on a worker thread; the
 //! guarded restore is dispatched back to the main thread.
 
-use std::sync::{Arc, Mutex};
+use std::sync::{mpsc, Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -24,7 +26,7 @@ use objc2_foundation::{NSArray, NSInteger, NSObject, NSString};
 use tauri::{AppHandle, Manager};
 use tauri_plugin_clipboard_manager::ClipboardExt;
 
-use super::{evaluate, send_chord, TxState, WaitDecision};
+use super::{evaluate, send_chord, Delivery, TxState, WaitDecision};
 use crate::clipboard::send_return_key;
 use crate::input::EnigoState;
 use crate::settings::{AutoSubmitKey, ClipboardHandling, PasteMethod};
@@ -108,6 +110,9 @@ struct MacPending {
     /// The transcript, for the `preserve_transcript` re-write at settle time.
     transcript: String,
     settled: bool,
+    /// Tells the caller whether the target read the transcript; taken by
+    /// the first read, or by `settle` when none came.
+    delivery: Option<mpsc::Sender<Delivery>>,
 }
 
 /// The transaction currently holding the clipboard, if any. A new paste
@@ -156,24 +161,39 @@ fn settle(
 
     let still_ours =
         !ownership_lost && NSPasteboard::generalPasteboard().changeCount() == p.change_count;
-    if !still_ours {
-        info!("[reliable-paste] clipboard changed externally; leaving it untouched");
-    } else if p.preserve_transcript {
-        // The user asked for the transcript to stay on the clipboard: replace
-        // the concealed promise with plain text so clipboard managers record
-        // it and it survives this app exiting.
-        let _ = app_handle.clipboard().write_text(&p.transcript);
-        info!("[reliable-paste] left transcript on clipboard as plain text");
-    } else {
-        let clipboard = app_handle.clipboard();
-        if let Some(text) = &p.saved_text {
-            let _ = clipboard.write_text(text);
-        } else if let Some(image) = &p.saved_image {
-            let _ = clipboard.write_image(image);
-        } else {
-            let _ = clipboard.clear();
+    match super::settle_action(still_ours, receipt_seen, p.preserve_transcript) {
+        super::SettleAction::LeaveAlone => {
+            info!("[reliable-paste] clipboard changed externally; leaving it untouched");
         }
-        info!("[reliable-paste] restored previous clipboard");
+        super::SettleAction::KeepTranscript => {
+            // Plain text, so clipboard managers record it and it outlives the
+            // promise. Without a read, a busy app may still handle the ⌘V:
+            // restoring then would paste the old clipboard into it.
+            let _ = app_handle.clipboard().write_text(&p.transcript);
+            info!(
+                "[reliable-paste] left transcript on clipboard ({})",
+                if receipt_seen { "as asked" } else { "not read" }
+            );
+        }
+        super::SettleAction::Restore => {
+            let clipboard = app_handle.clipboard();
+            if let Some(text) = &p.saved_text {
+                let _ = clipboard.write_text(text);
+            } else if let Some(image) = &p.saved_image {
+                let _ = clipboard.write_image(image);
+            } else {
+                let _ = clipboard.clear();
+            }
+            info!("[reliable-paste] restored previous clipboard");
+        }
+    }
+
+    if let Some(tx) = p.delivery.take() {
+        let _ = tx.send(if receipt_seen {
+            Delivery::Read
+        } else {
+            Delivery::NotRead
+        });
     }
 
     // Release the owner; any outstanding promise dies with the pasteboard
@@ -183,13 +203,13 @@ fn settle(
 
 /// If a previous transaction is still holding the clipboard, settle it now so
 /// the caller's snapshot captures the user's original clipboard content.
-fn flush_pending(app_handle: &AppHandle, enigo: &mut enigo::Enigo) {
+fn flush_pending(app_handle: &AppHandle, enigo: Option<&mut enigo::Enigo>) {
     let previous = match PENDING.lock() {
         Ok(mut slot) => slot.take(),
         Err(_) => None,
     };
     if let Some(previous) = previous {
-        settle(&previous, app_handle, Some(enigo));
+        settle(&previous, app_handle, enigo);
     }
 }
 
@@ -198,7 +218,7 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
         let outcome = loop {
             thread::sleep(Duration::from_millis(15));
             let (decision, state_snapshot) = {
-                let p = match pending.lock() {
+                let mut p = match pending.lock() {
                     Ok(p) => p,
                     Err(_) => return,
                 };
@@ -218,6 +238,13 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
                     }
                     Err(_) => return,
                 };
+                // The first read: the caller may go on at once; the restore
+                // still waits for the reads to go quiet.
+                if result.1 .0 {
+                    if let Some(tx) = p.delivery.take() {
+                        let _ = tx.send(Delivery::Read);
+                    }
+                }
                 result
             };
             if let WaitDecision::Finish = decision {
@@ -231,9 +258,9 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
         } else if receipt_seen {
             info!("[reliable-paste] settling: reads went quiet");
         } else if injection_failed {
-            info!("[reliable-paste] settling: chord injection failed, restoring quickly");
+            info!("[reliable-paste] settling: chord injection failed");
         } else {
-            info!("[reliable-paste] settling: no read within timeout, restoring anyway");
+            info!("[reliable-paste] settling: no read within timeout");
         }
 
         let pending_for_finish = pending.clone();
@@ -253,18 +280,20 @@ fn spawn_waiter(pending: Arc<Mutex<MacPending>>, app_handle: AppHandle) {
     });
 }
 
+#[allow(clippy::too_many_arguments)]
 pub(super) fn run(
     text: &str,
     app_handle: &AppHandle,
     paste_method: &PasteMethod,
-    enigo: &mut enigo::Enigo,
+    mut enigo: Option<&mut enigo::Enigo>,
     auto_submit: bool,
     auto_submit_key: AutoSubmitKey,
     clipboard_handling: ClipboardHandling,
+    delivery: mpsc::Sender<Delivery>,
 ) -> Result<(), String> {
     // Settle any previous transaction first so the snapshot below captures the
     // user's original clipboard, not the previous transcript.
-    flush_pending(app_handle, enigo);
+    flush_pending(app_handle, enigo.as_deref_mut());
 
     let clipboard = app_handle.clipboard();
     let saved_text = clipboard.read_text().ok().filter(|t| !t.is_empty());
@@ -301,7 +330,15 @@ pub(super) fn run(
     if let Ok(mut st) = state.lock() {
         st.injected_at = Some(Instant::now());
     }
-    match send_chord(enigo, paste_method) {
+    let sent = match enigo {
+        Some(enigo) => send_chord(enigo, paste_method),
+        // Test mode without input simulation: the stand-in reader only.
+        None => match super::test_reader_delay() {
+            Some(delay) => super::spawn_test_reader(delay),
+            None => Err("input simulation not initialized".to_string()),
+        },
+    };
+    match sent {
         Ok(()) => {
             info!("[reliable-paste] paste chord sent ({paste_method:?})");
         }
@@ -326,6 +363,7 @@ pub(super) fn run(
         preserve_transcript: clipboard_handling == ClipboardHandling::CopyToClipboard,
         transcript: text.to_string(),
         settled: false,
+        delivery: Some(delivery),
     }));
     if let Ok(mut slot) = PENDING.lock() {
         *slot = Some(pending.clone());

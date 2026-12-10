@@ -88,6 +88,38 @@ test("Erlauben asks macOS, waits, and closes once allowed", async ({
   await expect(dialog).toHaveCount(0, { timeout: 3000 });
 });
 
+test("Sokki not in the list: after 4 s the dialog says how and shows Sokki in Finder", async ({
+  page,
+}) => {
+  await openAsking(page, "de", false);
+  await page.evaluate(() => {
+    (window as any).__override = { screen_permission: false };
+  });
+  const dialog = page.getByRole("dialog", {
+    name: "Bildschirmaufnahme erlauben",
+  });
+  await dialog.getByRole("button", { name: "Erlauben" }).click();
+  const hint = dialog.getByTestId("screen-permission-not-listed");
+  await expect(hint).toHaveCount(0);
+  await expect(hint).toBeVisible({ timeout: 6000 });
+  await expect(hint).toContainText("Sokki fehlt in der Liste?");
+  await expect(hint).toContainText("„+“");
+  await page.screenshot({ path: `${SHOTS}/dialog-de-not-listed.png` });
+  await hint.getByRole("button", { name: "Sokki im Finder zeigen" }).click();
+  const reveals = await page.evaluate(
+    () =>
+      ((window as any).__args as [string, any][]).filter(
+        ([c]) => c === "screen_permission_reveal",
+      ).length,
+  );
+  expect(reveals).toBe(1);
+  // Still waiting: it closes once the switch is on.
+  await page.evaluate(() => {
+    (window as any).__override = { screen_permission: true };
+  });
+  await expect(dialog).toHaveCount(0, { timeout: 3000 });
+});
+
 test("Später and Esc close it and ask nothing more", async ({ page }) => {
   await openAsking(page, "de", false);
   const dialog = page.getByRole("dialog", {

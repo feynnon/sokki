@@ -19,7 +19,8 @@
 //! Test mode: `SOKKI_TEST_REMINDER=<join|record|join_screen|record_screen|close|settings>` with
 //! `SOKKI_TEST_CALENDAR` clicks that in the first row once it shows; the
 //! window is built hidden and the link is logged, not opened
-//! (`scripts/test-meeting-reminder.sh`).
+//! (`scripts/test-meeting-reminder.sh`; `SOKKI_TEST_OPEN_LINK=1` opens it,
+//! for the night run's front-app check).
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex};
@@ -451,7 +452,8 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
                     ),
                 }
             }
-            // Recording first (instant), then the call opens behind it.
+            // Recording first (instant), then the call opens and stays in front
+            // (`join_front`).
             let source =
                 service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
             let started = if screen {
@@ -541,14 +543,15 @@ fn redraw(app: &AppHandle) {
 }
 
 fn open_link(app: &AppHandle, link: &str) {
-    if crate::test_mic::active() {
+    // The night run (`scripts/night/test-popup-focus.sh`) opens it for real
+    // with SOKKI_TEST_OPEN_LINK, to see what ends up in front.
+    if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_OPEN_LINK").is_none() {
         log::info!("Test mode: would open the call link ({})", link_host(link));
         return;
     }
-    use tauri_plugin_opener::OpenerExt;
-    if let Err(e) = app.opener().open_url(link, None::<&str>) {
-        log::warn!("Meeting reminder: opening the call failed: {e}");
-    }
+    // From inside Sokki, and the call stays in front (not `/usr/bin/open`,
+    // after which macOS put Sokki in front; Robin 2026-12-10).
+    super::join_front::open(app, link, link_host(link));
 }
 
 /// The link's host, for the log (the rest can hold a meeting password).

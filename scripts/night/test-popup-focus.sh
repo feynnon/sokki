@@ -12,7 +12,13 @@
 # 1. The calendar reminder's X.
 # 2. The call question's X ("not now").
 # 3. The recording pill's stop button.
-# 4. Opening Sokki from the installed app's pill still works: run
+# 4. "Join" on a calendar reminder: the call's link (a local page standing
+#    in for Meet) opens in the default browser, and the browser ends up in
+#    front, not Sokki (Robin 2026-12-10: "Dann komme ich auf sokki, statt auf
+#    den neuen Google meets tab"). Sokki's main window is open, as when it
+#    happened. Clicked by the test hook, not the mouse: the click itself
+#    activates nothing (case 1).
+# 5. Opening Sokki from the installed app's pill still works: run
 #    scripts/night/test-pill-click.sh after the release is installed.
 #
 # Moves the mouse: run ONLY when nobody uses the Mac (night run), never on a
@@ -152,6 +158,31 @@ sleep 2
 read -r px py pw _ < <("$mouse" pill)
 "$mouse" click $((px + pw - 20)) $((py + 20))
 still_there "recording pill, stop"
+
+quit_test_app
+
+# 4. Join: the browser ends up in front.
+browser=$(swift -e 'import AppKit; print(NSWorkspace.shared.urlForApplication(toOpen: URL(string: "https://example.com")!).flatMap { Bundle(url: $0)?.bundleIdentifier } ?? "")' 2>/dev/null)
+[ -n "$browser" ] || fail "join: no default browser"
+page="$out/call.html"
+echo '<!doctype html><title>Sokki night test: call</title><p>Sokki night test: a stand-in for the call. Close this tab.</p>' > "$page"
+now=$(date +%s)
+jq -n --argjson now "$now" --arg url "file://$page" '[{title: "Wochenplanung Herbstaktion", start: ($now + 90),
+  end: ($now + 1890), all_day: false, url: $url, location: null, notes: null, attendees: []}]' > "$out/events-join.json"
+# The main window opens at the start (unfocused), as it was for Robin.
+jq '.settings.start_hidden = false' "$DATA/settings_store.json" > "$out/s.json" && cp "$out/s.json" "$DATA/settings_store.json"
+textedit_in_front
+start=$(wc -l < "$LOG")
+open -g --env SOKKI_TEST_MIC="$silence" --env SOKKI_TEST_SHOW_WINDOWS=1 --env SOKKI_TEST_SHOW_MAIN=1 \
+  --env SOKKI_TEST_CALENDAR="$out/events-join.json" --env SOKKI_TEST_REMINDER=join \
+  --env SOKKI_TEST_OPEN_LINK=1 --env SOKKI_TEST_AUTO=1 --env SOKKI_TEST_MEETING=1 \
+  --env SOKKI_TEST_SYSTEM="$silence" --env SOKKI_TEST_NO_LIVE=1 -a "$TESTAPP"
+for _ in $(seq 1 120); do log_since | grep -q "Join: in front" && break; sleep 0.5; done
+log_since | grep "Join:" || true
+log_since | grep -q "Join: call opened" || fail "join: the link was not opened"
+sleep 1
+[ "$(front)" = "$browser" ] || fail "join: the front app is $(front), not the browser ($browser)"
+echo "ok: join: the browser ($browser) is in front"
 
 quit_test_app
 echo "PASS"

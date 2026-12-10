@@ -150,6 +150,18 @@ pill back at once. The window's footer still says it for 20 s.
   einfach weitermachen"). Every floating window goes through
   `floating::keep_focus`; only the gear and a click on the recording pill's
   body open Sokki.
+- **"Join" ends in the call, not in Sokki** (Robin 10.12.2026: "Dann komme
+  ich auf sokki, statt auf den neuen Google meets tab in chrome. Letzteres
+  wäre offensichtlich geiler – gleiches für alle OSs und alle Meeting
+  platformen"). The recording starts first, then the link opens from inside
+  Sokki, and for 4 s after that Sokki hands the front back to the app that
+  opened the link whenever Sokki itself is in front (`meeting/join_front.rs`).
+  Meet, Zoom, Teams, Webex and any other link work the same: the browser,
+  or the call app it starts, ends up in front. The one exception is "Join
+  with screen" without Screen Recording allowed: Sokki's window then comes
+  forward with the dialog, as decided on 08.12. Today only macOS has the
+  reminder; a host that adds one (Windows, Linux `crates/sokki`) keeps the
+  same rule. Cause and measurements: `docs/research/join-focus-2026-12.md`.
 - No sound, no bounce in the Dock.
 - One surface per event; a newer one replaces the older of the same kind
   (`prompt.rs` bumps `round`, so a late click can't answer the next
@@ -161,7 +173,7 @@ pill back at once. The window's footer still says it for 20 s.
   verwirrt. Sie sollte halt KOMMEN, auch WENN man in nem Meeting ist."
   Its button (and ⌥M) first ends the running recording, which becomes its
   note as after "Beenden", then records the next meeting as its own and
-  opens the call behind it (`reminder.rs` `act`). Ignored, the row stays
+  opens the call in front (`reminder.rs` `act`). Ignored, the row stays
   until the meeting ends, as always; nothing splits by itself. Until then
   (0.2.51–0.2.126) the reminder stayed away during a recording and was
   marked done, so it didn't come back after it either. Four versions

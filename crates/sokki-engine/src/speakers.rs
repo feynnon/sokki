@@ -55,6 +55,11 @@ pub struct SavedSpeaker {
     /// Speech time in the transcript, seconds.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speech_s: Option<f64>,
+    /// A few seconds of this voice, kept after the meeting's sound is
+    /// deleted so the user can still hear who it is (file name in the
+    /// meeting folder's `samples/`; `meetings.speaker_sample_hours`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sample: Option<String>,
 }
 
 pub fn save(dir: &Path, speakers: &[SpeakerInfo]) {
@@ -71,6 +76,7 @@ pub fn save(dir: &Path, speakers: &[SpeakerInfo]) {
                 .to_string(),
             ),
             speech_s: Some(s.speech_s),
+            sample: None,
         })
         .collect();
     if let Ok(text) = serde_json::to_string(&saved) {
@@ -83,6 +89,29 @@ pub fn load(dir: &Path) -> Vec<SavedSpeaker> {
         .ok()
         .and_then(|t| serde_json::from_str(&t).ok())
         .unwrap_or_default()
+}
+
+/// "Nur meine Stimme merken": removes the voice embedding of every speaker
+/// in `dir`'s speakers file for whom `keep` is false (everyone but the
+/// user). Names, tracks and speech time stay, so naming later still works;
+/// only recognising the voice in other meetings doesn't. Returns how many
+/// voices went.
+pub fn drop_voices(dir: &Path, keep: impl Fn(&str) -> bool) -> std::io::Result<usize> {
+    let mut speakers = load(dir);
+    let mut n = 0;
+    for s in &mut speakers {
+        if s.embedding.is_some() && !keep(&s.name) {
+            s.embedding = None;
+            n += 1;
+        }
+    }
+    if n > 0 {
+        let text = serde_json::to_string(&speakers).map_err(std::io::Error::other)?;
+        let tmp = dir.join(format!("{SPEAKERS_FILE}.tmp"));
+        std::fs::write(&tmp, text)?;
+        std::fs::rename(&tmp, dir.join(SPEAKERS_FILE))?;
+    }
+    Ok(n)
 }
 
 /// Renames a speaker in the note, the speakers file and the transcript's
@@ -191,12 +220,48 @@ pub fn is_placeholder(name: &str) -> bool {
 mod tests {
     use super::*;
 
+    #[test]
+    fn drop_voices_keeps_only_the_users_voice() {
+        let dir = std::env::temp_dir().join(format!("sokki-drop-voices-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let d = DirGuard(dir);
+        let all = vec![
+            saved("Alex Muster", 0.1, "mic", 30.0),
+            saved("Speaker 2", 0.2, "system", 20.0),
+            saved("Kim Beispiel", 0.3, "system", 10.0),
+        ];
+        std::fs::write(d.path().join(SPEAKERS_FILE), serde_json::to_string(&all).unwrap())
+            .unwrap();
+        assert_eq!(drop_voices(d.path(), |n| n == "Alex Muster").unwrap(), 2);
+        let after = load(d.path());
+        assert_eq!(after.len(), 3);
+        assert!(after[0].embedding.is_some());
+        assert!(after[1].embedding.is_none() && after[2].embedding.is_none());
+        assert_eq!(after[2].name, "Kim Beispiel");
+        assert_eq!(after[1].speech_s, Some(20.0));
+        // Nothing left to drop: the file isn't written again.
+        assert_eq!(drop_voices(d.path(), |n| n == "Alex Muster").unwrap(), 0);
+    }
+
+    struct DirGuard(std::path::PathBuf);
+    impl DirGuard {
+        fn path(&self) -> &Path {
+            &self.0
+        }
+    }
+    impl Drop for DirGuard {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     fn saved(name: &str, e: f32, track: &str, speech: f64) -> SavedSpeaker {
         SavedSpeaker {
             name: name.into(),
             embedding: Some(vec![e; 3]),
             track: Some(track.into()),
             speech_s: Some(speech),
+            sample: None,
         }
     }
 

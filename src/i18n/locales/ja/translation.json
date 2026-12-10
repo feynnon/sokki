@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "録音の保持期間",
-      "description": "古い会議は音声だけが削除され、テキストは残ります。古い音声入力は削除されます。",
+      "description": "古い会議は音声だけが削除され、テキストは残ります。古い音声入力は削除されます。「メモの直後」は会議にのみ適用されます。",
       "days3": "3日間",
       "weeks2": "2週間",
       "months3": "3か月",
       "forever": "無期限",
-      "latest": "最新の音声入力 {{count}} 件"
+      "latest": "最新の音声入力 {{count}} 件",
+      "afterNote": "メモの直後に音声を削除"
     },
     "settings": {
       "title": "設定",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "プライバシー",
+      "description": "Sokki が会議から保存するもの。すべてこの Mac に残ります。",
+      "audio": {
+        "title": "会議の音声",
+        "description": "メモと文字起こしは残ります。音声が必要なのは、ある箇所を聞き直すときだけです。",
+        "afterNote": "メモの直後",
+        "forever": "無期限",
+        "days": "{{count}} 日",
+        "afterNoteNoSample": "メモの直後（音声サンプルなし）",
+        "descriptionSample": "メモと文字起こしは残ります。誰が話しているか聞き分けられるよう、話者ごとに 8 秒のサンプルが {{count}} 時間残ります。"
+      },
+      "clips": {
+        "title": "会議での自分の音声クリップ",
+        "description": "自分の発言を短い音声クリップとして保存します。共有をオンにした場合の共有用だけです。他の人の声は保存しません。",
+        "descriptionKept": "自分の発言を短い音声クリップとして保存します。共有をオンにした場合の共有用だけです。他の人の声は保存しません。現在この Mac に：{{duration}}。",
+        "detailsLabel": "Sokki は何に使うのですか？",
+        "details": "普段気づくようなことには使いません。Sokki はこのクリップであなたを認識するわけではなく、自動開始や話者名はクリップなしで動作します。下の「テキストを共有」をオンにした場合（テキストのみ）にだけ、この Mac の外に出ます。「保存しない」を選ぶと、保存済みのクリップも削除されます。音声入力はそのまま残ります。",
+        "none": "保存しない",
+        "days30": "30 日",
+        "keep": "自分で削除するまで"
+      },
+      "voice": {
+        "title": "自分の声だけを記憶",
+        "description": "Sokki はあなただけを認識します。他の人の声紋は保存せず、他の人の名前は招待状またはあなたの入力から取得します。",
+        "detailsLabel": "声紋とは？",
+        "details": "Sokki が次の会議で声を聞き分けるための数値の列です。GDPR（EU 一般データ保護規則）では生体データ（第 9 条）にあたり、本人の明示的な同意が必要です。オンにすると、他の全員の声紋が、すべての会議と記憶済みのすべての人物から削除されます。名前とメールアドレスは残ります。以降、Sokki は声ではなく招待状だけをもとに名前を提案します。"
+      },
+      "video": {
+        "title": "画面付き会議の動画",
+        "description": "映像はこの期間残ります。動画の通話音声は、上の音声と同時に削除されます。"
+      },
+      "mail": {
+        "title": "メールでメモを送信",
+        "off": "オフ。Sokki は会議後に何も送信しません。",
+        "on": "会議のたびに、顧客を含む招待者全員に送信されます：要約とタスク。",
+        "onTranscript": "会議のたびに、顧客を含む招待者全員に送信されます：要約、タスク、文字起こし全文。",
+        "change": "変更"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "「自分の声だけを記憶」がオンです：Sokki はあなたの声だけを保存します。"
   },
   "search": {
     "title": "検索",

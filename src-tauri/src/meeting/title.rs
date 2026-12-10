@@ -211,6 +211,7 @@ mod tests {
             warnings: Vec::new(),
             summary_missing: None,
             audio_deleted: false,
+            samples_until: None,
             keep_audio: false,
             online: None,
             title_by_hand: false,

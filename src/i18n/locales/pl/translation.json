@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Zachowuj nagrania przez",
-      "description": "Starsze spotkania tracą audio; tekst zostaje. Starsze dyktanda są usuwane.",
+      "description": "Starsze spotkania tracą audio; tekst zostaje. Starsze dyktanda są usuwane. „Zaraz po notatce” dotyczy tylko spotkań.",
       "days3": "3 dni",
       "weeks2": "2 tygodnie",
       "months3": "3 miesiące",
       "forever": "Zawsze",
-      "latest": "Ostatnie dyktowania: {{count}}"
+      "latest": "Ostatnie dyktowania: {{count}}",
+      "afterNote": "Dźwięk zaraz po notatce"
     },
     "settings": {
       "title": "Ustawienia",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Prywatność",
+      "description": "Co Sokki zachowuje z Twoich spotkań. Wszystko zostaje na tym Macu.",
+      "audio": {
+        "title": "Dźwięk spotkań",
+        "description": "Notatka i transkrypcja zostają. Dźwięk jest Ci potrzebny tylko, by odsłuchać fragment jeszcze raz.",
+        "afterNote": "Zaraz po notatce",
+        "forever": "Zawsze",
+        "days": "Dni: {{count}}",
+        "afterNoteNoSample": "Zaraz po notatce, bez próbki głosu",
+        "descriptionSample": "Notatka i transkrypcja zostają. 8-sekundowa próbka każdej mówiącej osoby zostaje na {{count}} godz., żebyś słyszał, kto mówi."
+      },
+      "clips": {
+        "title": "Moje fragmenty głosu ze spotkań",
+        "description": "Twoje własne zdania jako krótkie fragmenty dźwięku, tylko do udostępniania, jeśli to włączysz. Nigdy głosy innych osób.",
+        "descriptionKept": "Twoje własne zdania jako krótkie fragmenty dźwięku, tylko do udostępniania, jeśli to włączysz. Nigdy głosy innych osób. Teraz na tym Macu: {{duration}}.",
+        "detailsLabel": "Do czego Sokki ich potrzebuje?",
+        "details": "Do niczego, co zauważysz na co dzień. Sokki nie rozpoznaje Cię po tych fragmentach; automatyczny start i nazwy mówiących działają bez nich. Opuszczają ten Mac tylko wtedy, gdy włączysz poniżej „Udostępniaj moje teksty” (tylko tekst). „Nie zachowuj” usuwa też te już zachowane. Dyktanda zostają bez zmian.",
+        "none": "Nie zachowuj",
+        "days30": "30 dni",
+        "keep": "Dopóki ich nie usunę"
+      },
+      "voice": {
+        "title": "Zapamiętuj tylko mój głos",
+        "description": "Sokki rozpoznaje tylko Ciebie. Nie zachowuje odcisku głosu nikogo innego; ich imiona pochodzą z zaproszenia albo od Ciebie.",
+        "detailsLabel": "Czym jest odcisk głosu?",
+        "details": "Ciąg liczb, po którym Sokki rozpoznaje głos na następnym spotkaniu. RODO zalicza go do danych biometrycznych (art. 9), które wymagają wyraźnej zgody danej osoby. Włączenie usuwa odciski głosu wszystkich innych osób, z każdego spotkania i każdej zapamiętanej osoby; imiona i adresy e-mail zostają. Potem Sokki proponuje imiona tylko z zaproszenia, już nie na podstawie głosu."
+      },
+      "video": {
+        "title": "Nagrania wideo spotkań z ekranem",
+        "description": "Obraz zostaje tak długo. Wideo traci dźwięk rozmowy razem z dźwiękiem powyżej."
+      },
+      "mail": {
+        "title": "Notatki mailem",
+        "off": "Wyłączone. Sokki nic nie wysyła po spotkaniach.",
+        "on": "Trafiają po każdym spotkaniu do wszystkich zaproszonych, także klientów: podsumowanie i zadania.",
+        "onTranscript": "Trafiają po każdym spotkaniu do wszystkich zaproszonych, także klientów: podsumowanie, zadania i cała transkrypcja.",
+        "change": "Zmień"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "„Zapamiętuj tylko mój głos” jest włączone: Sokki zachowuje tylko Twój głos."
   },
   "search": {
     "title": "Szukaj",

@@ -95,6 +95,11 @@
       "intro": "Oben die Karte im Meeting, unten Einstellungen › Personen mit Lea gewählt. Erfundene Personen.",
       "shots": ["canvas/S-Sprecher-Karte.png", "canvas/S-Sprecher.png"]
     },
+    "S-Datenschutz.dc.html": {
+      "title": "Einstellungen › Datenschutz",
+      "caption": "Robin 10.12. (Entwurf 1): was Sokki von Meetings behält, für Business-Nutzer mit Kundengesprächen. Ton direkt nach der Notiz (Hörprobe je Sprecher 48 Std.), eigene Schnipsel 30 Tage, Nur meine Stimme merken, Video-Ton, Notizen-Mail.",
+      "shots": ["privacy/Datenschutz.png"]
+    },
     "S-Deine-Daten.dc.html": {
       "title": "Einstellungen › Deine Daten",
       "caption": "Ordner zeigen, Meine Aufnahmen löschen (mit Rückfrage), Geteiltes löschen: früher die Seite „Deine Daten“, seit Leiste A (7.12.) eine Gruppe unter Teilen.",

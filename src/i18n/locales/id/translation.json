@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Simpan rekaman selama",
-      "description": "Audio rapat lama dihapus; teksnya tetap ada. Dikte lama dihapus.",
+      "description": "Audio rapat lama dihapus; teksnya tetap ada. Dikte lama dihapus. \"Langsung setelah catatan\" hanya untuk rapat.",
       "days3": "3 hari",
       "weeks2": "2 minggu",
       "months3": "3 bulan",
       "forever": "Selamanya",
-      "latest": "{{count}} dikte terakhir"
+      "latest": "{{count}} dikte terakhir",
+      "afterNote": "Suara langsung setelah catatan"
     },
     "settings": {
       "title": "Pengaturan",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privasi",
+      "description": "Apa yang disimpan Sokki dari rapat Anda. Semuanya tetap di Mac ini.",
+      "audio": {
+        "title": "Suara rapat",
+        "description": "Catatan dan transkrip tetap ada. Suara hanya Anda perlukan untuk mendengarkan ulang suatu bagian.",
+        "afterNote": "Langsung setelah catatan",
+        "forever": "Selamanya",
+        "days": "{{count}} hari",
+        "afterNoteNoSample": "Langsung setelah catatan, tanpa sampel suara",
+        "descriptionSample": "Catatan dan transkrip tetap ada. Sampel 8 detik dari setiap pembicara disimpan {{count}} jam, agar Anda bisa mendengar siapa yang berbicara."
+      },
+      "clips": {
+        "title": "Klip suara saya dari rapat",
+        "description": "Kalimat Anda sendiri sebagai klip suara pendek, hanya untuk dibagikan jika Anda mengaktifkannya. Tidak pernah suara orang lain.",
+        "descriptionKept": "Kalimat Anda sendiri sebagai klip suara pendek, hanya untuk dibagikan jika Anda mengaktifkannya. Tidak pernah suara orang lain. Saat ini di Mac ini: {{duration}}.",
+        "detailsLabel": "Untuk apa Sokki memerlukannya?",
+        "details": "Tidak untuk apa pun yang Anda rasakan sehari-hari. Sokki tidak mengenali Anda dari klip ini; mulai otomatis dan nama pembicara berfungsi tanpanya. Klip ini hanya keluar dari Mac ini jika Anda mengaktifkan \"Bagikan teks saya\" di bawah (hanya teks). \"Jangan simpan\" juga menghapus yang sudah tersimpan. Dikte tetap seperti apa adanya.",
+        "none": "Jangan simpan",
+        "days30": "30 hari",
+        "keep": "Sampai saya menghapusnya"
+      },
+      "voice": {
+        "title": "Hanya ingat suara saya",
+        "description": "Sokki hanya mengenali Anda. Sokki tidak menyimpan sidik suara orang lain; nama mereka berasal dari undangan atau dari Anda.",
+        "detailsLabel": "Apa itu sidik suara?",
+        "details": "Deretan angka yang dipakai Sokki untuk mengenali suara di rapat berikutnya. GDPR menggolongkannya sebagai data biometrik (Pasal 9), yang memerlukan persetujuan eksplisit dari orang tersebut. Mengaktifkan ini menghapus sidik suara semua orang lain, dari setiap rapat dan setiap orang yang diingat; nama dan alamat email tetap ada. Setelah itu Sokki hanya menyarankan nama dari undangan, tidak lagi dari suara."
+      },
+      "video": {
+        "title": "Video rapat dengan layar",
+        "description": "Gambar tetap selama ini. Video kehilangan suara panggilan bersamaan dengan suara di atas."
+      },
+      "mail": {
+        "title": "Catatan via email",
+        "off": "Nonaktif. Sokki tidak mengirim apa pun setelah rapat.",
+        "on": "Dikirim setelah setiap rapat ke semua undangan, termasuk klien: ringkasan dan tugas.",
+        "onTranscript": "Dikirim setelah setiap rapat ke semua undangan, termasuk klien: ringkasan, tugas, dan seluruh transkrip.",
+        "change": "Ubah"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Hanya ingat suara saya\" aktif: Sokki hanya menyimpan suara Anda."
   },
   "search": {
     "title": "Cari",

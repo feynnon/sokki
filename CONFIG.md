@@ -48,6 +48,9 @@ Most useful keys:
 | Language model | `meetings.llm_provider` (`builtin`, `local`, `anthropic`, `openai`, `openrouter`, `claude_cli`, `codex_cli`, `opencode_cli`), `meetings.llm_model` (local), `meetings.cloud_model`, `meetings.cli_model` |
 | Keep audio | `meetings.keep_audio_days` |
 | Keep screen videos | `meetings.keep_video_days` (default `90`; `0` = forever) |
+| My voice clips from meetings | `meetings.meeting_clips` (`"keep"`, `"days30"`, `"none"`) |
+| Remember only my voice | `meetings.speaker_sample_hours` | `u32` | `48` | When a meeting's sound is deleted after its note, a few seconds of each speaker stay this many hours, so the user can still hear who speaks while naming them. 0 keeps none. Default 48 (Robin, 10 Dec 2026). |
+| `meetings.only_my_voice` |
 | Meeting shortcut | `bindings.meeting.current_binding` (e.g. `"option+m"`) |
 | Dictation shortcut | `bindings.transcribe.current_binding` |
 | Speech model | `selected_model` |
@@ -97,8 +100,10 @@ Most useful keys:
 | `meetings.llm_model` | `String` | `"gemma4:e4b"` | Model on the local server. |
 | `meetings.cli_model` | `String` | `""` | Model for a CLI provider: "opus", "sonnet", "haiku" for Claude Code, a model name for Codex. Empty: Sokki's default (`sokki_engine::llm::default_cli_model`). |
 | `meetings.cli_path` | `String` | `""` | Path of the CLI binary, when Sokki doesn't find it by itself (it looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local, nvm's folders and more). Empty: found. |
-| `meetings.keep_audio_days` | `u32` | `0` | Keep the recorded audio for this many days after the note is written. 0 deletes it as soon as processing succeeds. |
+| `meetings.keep_audio_days` | `u32` | `0` | Keep the recorded audio for this many days after the note is written. 0 deletes it as soon as processing succeeds, and the audio of older finished meetings too. |
 | `meetings.keep_video_days` | `u32` | `90` | Keep screen video recordings for this many days before deleting them automatically. Default: 90. 0 keeps them forever. |
+| `meetings.meeting_clips` | `MeetingClips` | `"days30"` | The user's own microphone segments from meetings, kept as sound clips with their text in "Deine Daten" (`voice_data`). They serve only the sharing choices and the hours shown there; nothing recognises a voice from them (10 Dec 2026, a business user's data protection agreement; docs/research/privacy-for-business-2026-12.md). `keep`, `days30` (deleted 30 days after the meeting; the default, Robin 10 Dec 2026) or `none` (none kept; turning it on deletes those already kept). |
+| `meetings.only_my_voice` | `bool` | `false` | "Nur meine Stimme merken": Sokki keeps no voiceprint of anyone but the user. Each meeting's `speakers.json` loses the other speakers' embeddings once Sokki has named them, voice profiles keep only the user's voice, and no one else's voice can be remembered. Turning it on deletes what is kept already. Names and addresses stay. |
 | `meetings.detection_enabled` | `bool` | `true` | Offer to record when a meeting app starts using the microphone. |
 | `meetings.chat_notice` | `ChatNoticeMode` | `"never"` | When Sokki records a detected call (Zoom, Teams, Google Meet in Chrome, Arc, Edge or Brave): one line in the meeting's chat, once per call, from the user's account, that Sokki records, locally, and that "stop" in the chat stops and deletes the recording. `ask`: a row top right on every recorded call offers to post it; `always`: posted without asking; `never` (default, Robin 2026-12-07). Uses Accessibility (`meeting/chat_notice.rs`; Robin's picks 2026-12-06/07, docs/research/chat-notice-2026-12.md). |
 | `meetings.chat_notice_text` | `String` | `""` | The line posted into the meeting chat, as the user wrote it. Empty: Sokki's own line in the app's language (`chat_notice::texts`). |

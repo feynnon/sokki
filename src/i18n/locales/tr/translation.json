@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Kayıtları saklama süresi",
-      "description": "Eski toplantıların sesi silinir, metin kalır. Eski dikteler silinir.",
+      "description": "Eski toplantıların sesi silinir, metin kalır. Eski dikteler silinir. \"Nottan hemen sonra\" yalnızca toplantılar için geçerlidir.",
       "days3": "3 gün",
       "weeks2": "2 hafta",
       "months3": "3 ay",
       "forever": "Süresiz",
-      "latest": "Son {{count}} dikte"
+      "latest": "Son {{count}} dikte",
+      "afterNote": "Ses nottan hemen sonra"
     },
     "settings": {
       "title": "Ayarlar",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Gizlilik",
+      "description": "Sokki'nin toplantılarınızdan sakladıkları. Her şey bu Mac'te kalır.",
+      "audio": {
+        "title": "Toplantı sesi",
+        "description": "Not ve transkript kalır. Sese yalnızca bir bölümü yeniden dinlemek için ihtiyacınız olur.",
+        "afterNote": "Nottan hemen sonra",
+        "forever": "Süresiz",
+        "days": "{{count}} gün",
+        "afterNoteNoSample": "Nottan hemen sonra, ses örneği olmadan",
+        "descriptionSample": "Not ve transkript kalır. Kimin konuştuğunu duyabilmeniz için her konuşmacıdan 8 saniyelik bir örnek {{count}} saat kalır."
+      },
+      "clips": {
+        "title": "Toplantılardaki ses kliplerim",
+        "description": "Kendi cümleleriniz kısa ses klipleri olarak, yalnızca açarsanız paylaşım için. Asla başkalarının sesi değil.",
+        "descriptionKept": "Kendi cümleleriniz kısa ses klipleri olarak, yalnızca açarsanız paylaşım için. Asla başkalarının sesi değil. Şu an bu Mac'te: {{duration}}.",
+        "detailsLabel": "Sokki bunlara neden ihtiyaç duyuyor?",
+        "details": "Günlük kullanımda fark edeceğiniz hiçbir şey için. Sokki sizi bu kliplerden tanımaz; otomatik başlatma ve konuşmacı adları onlarsız da çalışır. Yalnızca aşağıda \"Metinlerimi paylaş\" seçeneğini açarsanız (yalnızca metin) bu Mac'ten çıkarlar. \"Saklama\" mevcut olanları da siler. Dikteler olduğu gibi kalır.",
+        "none": "Saklama",
+        "days30": "30 gün",
+        "keep": "Ben silene kadar"
+      },
+      "voice": {
+        "title": "Yalnızca sesimi hatırla",
+        "description": "Sokki yalnızca sizi tanır. Başka kimsenin ses izini saklamaz; diğerlerinin adları davetten ya da sizden gelir.",
+        "detailsLabel": "Ses izi nedir?",
+        "details": "Sokki'nin bir sesi sonraki toplantıda tanımak için kullandığı bir sayı dizisi. GDPR bunu biyometrik veri sayar (md. 9); bunun için kişinin açık rızası gerekir. Bunu açmak diğer herkesin ses izlerini her toplantıdan ve hatırlanan her kişiden siler; adlar ve e-posta adresleri kalır. Bundan sonra Sokki adları yalnızca davetten önerir, artık sesten değil."
+      },
+      "video": {
+        "title": "Ekranlı toplantıların videoları",
+        "description": "Görüntü bu süre boyunca kalır. Video, görüşmenin sesini yukarıdaki sesle birlikte kaybeder."
+      },
+      "mail": {
+        "title": "E-postayla notlar",
+        "off": "Kapalı. Sokki toplantılardan sonra hiçbir şey göndermez.",
+        "on": "Her toplantıdan sonra müşteriler dahil tüm davetlilere gider: özet ve görevler.",
+        "onTranscript": "Her toplantıdan sonra müşteriler dahil tüm davetlilere gider: özet, görevler ve transkriptin tamamı.",
+        "change": "Değiştir"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Yalnızca sesimi hatırla\" açık: Sokki yalnızca sizin sesinizi saklar."
   },
   "search": {
     "title": "Ara",

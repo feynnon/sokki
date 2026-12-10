@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Keep recordings for",
-      "description": "Older meetings lose their audio; the text stays. Older dictations are deleted.",
+      "description": "Older meetings lose their audio; the text stays. Older dictations are deleted. \"Right after the note\" is for meetings only.",
       "days3": "3 days",
       "weeks2": "2 weeks",
       "months3": "3 months",
       "forever": "Forever",
-      "latest": "Latest {{count}} dictations"
+      "latest": "Latest {{count}} dictations",
+      "afterNote": "Sound right after the note"
     },
     "settings": {
       "title": "Settings",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "What Sokki keeps of your meetings. Everything stays on this Mac.",
+      "audio": {
+        "title": "Meeting sound",
+        "description": "The note and transcript stay. You only need the sound to listen to a passage again.",
+        "afterNote": "Right after the note",
+        "forever": "Forever",
+        "days": "{{count}} days",
+        "afterNoteNoSample": "Right after the note, no voice sample",
+        "descriptionSample": "The note and transcript stay. An 8-second sample of each speaker stays {{count}} hours, so you can hear who is speaking."
+      },
+      "clips": {
+        "title": "My voice clips from meetings",
+        "description": "Your own sentences as short sound clips, only for sharing if you turn it on. Never other people's voices.",
+        "descriptionKept": "Your own sentences as short sound clips, only for sharing if you turn it on. Never other people's voices. On this Mac now: {{duration}}.",
+        "detailsLabel": "What does Sokki need them for?",
+        "details": "Nothing you notice day to day. Sokki doesn't recognise you from these clips; auto start and speaker names work without them. They only leave this Mac if you turn on \"Share my texts\" below (text only). \"Don't keep\" also deletes the ones already kept. Dictations stay as they are.",
+        "none": "Don't keep",
+        "days30": "30 days",
+        "keep": "Until I delete them"
+      },
+      "voice": {
+        "title": "Remember only my voice",
+        "description": "Sokki recognises only you. It keeps no voiceprint of anyone else; their names come from the invitation or from you.",
+        "detailsLabel": "What is a voiceprint?",
+        "details": "A row of numbers Sokki uses to recognise a voice in the next meeting. The GDPR counts it as biometric data (Art. 9), which needs the person's explicit consent. Turning this on deletes everyone else's voiceprints, from every meeting and every remembered person; names and email addresses stay. After that Sokki suggests names only from the invitation, not from the voice."
+      },
+      "video": {
+        "title": "Videos of meetings with screen",
+        "description": "The picture stays this long. The video loses the call's sound together with the sound above."
+      },
+      "mail": {
+        "title": "Notes by mail",
+        "off": "Off. Sokki sends nothing after meetings.",
+        "on": "Go to everyone invited after each meeting, clients too: summary and tasks.",
+        "onTranscript": "Go to everyone invited after each meeting, clients too: summary, tasks and the whole transcript.",
+        "change": "Change"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Remember only my voice\" is on: Sokki keeps only your voice."
   },
   "search": {
     "title": "Search",

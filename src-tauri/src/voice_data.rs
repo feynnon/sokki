@@ -36,6 +36,8 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use tauri::AppHandle;
 
+use crate::settings::MeetingClips;
+
 const DIR: &str = "voice-data";
 const MANIFEST: &str = "manifest.jsonl";
 const CONFIG: &str = "config.json";
@@ -571,9 +573,15 @@ pub struct OwnSegment<'a> {
     pub text: &'a str,
 }
 
-/// Keeps the user's own microphone segments of a processed meeting.
+/// Keeps the user's own microphone segments of a processed meeting, unless
+/// `meetings.meeting_clips` says to keep none.
 pub fn add_meeting(app: &AppHandle, mic: &[f32], segments: &[OwnSegment]) {
     if segments.is_empty() {
+        return;
+    }
+    let clips = crate::settings::get_settings(app).meetings.meeting_clips;
+    if clips == MeetingClips::None {
+        log::info!("Voice data: no clips kept from meetings (setting)");
         return;
     }
     let result = (|| -> Result<usize> {
@@ -615,6 +623,57 @@ pub fn add_meeting(app: &AppHandle, mic: &[f32], segments: &[OwnSegment]) {
         }
         Err(e) => log::warn!("Voice data: meeting segments not kept: {e:#}"),
     }
+}
+
+/// Meeting clips are deleted this long after they were kept, with
+/// [`MeetingClips::Days30`].
+const MEETING_CLIP_DAYS: i64 = 30;
+
+/// Deletes the meeting clips that `clips` no longer keeps: all of them
+/// with [`MeetingClips::None`], those older than 30 days with
+/// [`MeetingClips::Days30`]. Dictations stay. Runs at launch, after each
+/// meeting and when the setting changes.
+pub fn apply_meeting_clips(app: &AppHandle) {
+    let clips = crate::settings::get_settings(app).meetings.meeting_clips;
+    let Ok(d) = dir(app) else { return };
+    let n = prune_meeting_clips(&d, clips, chrono::Utc::now().timestamp());
+    if n > 0 {
+        log::info!("Voice data: deleted {n} clips from meetings ({clips:?})");
+    }
+}
+
+/// [`apply_meeting_clips`] in `dir` at `now` (Unix seconds). Returns how
+/// many clips went.
+fn prune_meeting_clips(dir: &Path, clips: MeetingClips, now: i64) -> usize {
+    let cutoff = match clips {
+        MeetingClips::Keep => return 0,
+        MeetingClips::Days30 => now - MEETING_CLIP_DAYS * 24 * 3600,
+        MeetingClips::None => i64::MAX,
+    };
+    let _g = LOCK.lock().unwrap_or_else(|e| e.into_inner());
+    let all = read_clips(dir);
+    let (gone, kept): (Vec<Clip>, Vec<Clip>) = all
+        .into_iter()
+        .partition(|c| c.source == "meeting" && c.created < cutoff);
+    if gone.is_empty() {
+        return 0;
+    }
+    let text: String = kept
+        .iter()
+        .filter_map(|c| serde_json::to_string(c).ok())
+        .map(|l| l + "\n")
+        .collect();
+    let tmp = dir.join(format!("{MANIFEST}.tmp"));
+    if let Err(e) =
+        std::fs::write(&tmp, text).and_then(|_| std::fs::rename(&tmp, dir.join(MANIFEST)))
+    {
+        log::warn!("Voice data: meeting clips not deleted: {e}");
+        return 0;
+    }
+    for c in &gone {
+        let _ = std::fs::remove_file(dir.join(&c.file));
+    }
+    gone.len()
 }
 
 fn read_clips(dir: &Path) -> Vec<Clip> {
@@ -2019,6 +2078,47 @@ mod tests {
         assert!(
             serde_json::from_str::<MessageJson>(r#"{"language":"de","text":"500 hours"}"#).is_err()
         );
+    }
+
+    #[test]
+    fn meeting_clips_go_by_the_setting_and_dictations_stay() {
+        let d = tempfile::tempdir().unwrap();
+        std::fs::create_dir_all(d.path().join("clips")).unwrap();
+        let day = 24 * 3600;
+        let now = 100 * day;
+        for (name, src, created) in [
+            ("dictation-old", "dictation", now - 90 * day),
+            ("meeting-old", "meeting", now - 31 * day),
+            ("meeting-new", "meeting", now - 2 * day),
+        ] {
+            let file = format!("clips/{name}.wav");
+            std::fs::write(d.path().join(&file), b"x").unwrap();
+            append(
+                d.path(),
+                &Clip {
+                    file,
+                    text: "made-up words".into(),
+                    language: Some("en".into()),
+                    seconds: 2.0,
+                    source: src.into(),
+                    created,
+                },
+            )
+            .unwrap();
+        }
+        let names =
+            |d: &Path| -> Vec<String> { read_clips(d).into_iter().map(|c| c.file).collect() };
+        assert_eq!(prune_meeting_clips(d.path(), MeetingClips::Keep, now), 0);
+        assert_eq!(prune_meeting_clips(d.path(), MeetingClips::Days30, now), 1);
+        assert_eq!(
+            names(d.path()),
+            ["clips/dictation-old.wav", "clips/meeting-new.wav"]
+        );
+        assert!(!d.path().join("clips/meeting-old.wav").exists());
+        assert_eq!(prune_meeting_clips(d.path(), MeetingClips::None, now), 1);
+        assert_eq!(names(d.path()), ["clips/dictation-old.wav"]);
+        assert!(d.path().join("clips/dictation-old.wav").exists());
+        assert!(!d.path().join("clips/meeting-new.wav").exists());
     }
 
     #[test]

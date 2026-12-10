@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Conservar grabaciones",
-      "description": "Las reuniones más antiguas pierden su audio; el texto se queda. Los dictados más antiguos se borran.",
+      "description": "Las reuniones más antiguas pierden su audio; el texto se queda. Los dictados más antiguos se borran. «Justo después de la nota» es solo para reuniones.",
       "days3": "3 días",
       "weeks2": "2 semanas",
       "months3": "3 meses",
       "forever": "Siempre",
-      "latest": "Últimos {{count}} dictados"
+      "latest": "Últimos {{count}} dictados",
+      "afterNote": "Sonido justo después de la nota"
     },
     "settings": {
       "title": "Configuración",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privacidad",
+      "description": "Lo que Sokki guarda de tus reuniones. Todo se queda en este Mac.",
+      "audio": {
+        "title": "Sonido de las reuniones",
+        "description": "La nota y la transcripción se quedan. El sonido solo te hace falta para volver a escuchar un fragmento.",
+        "afterNote": "Justo después de la nota",
+        "forever": "Siempre",
+        "days": "{{count}} días",
+        "afterNoteNoSample": "Justo después de la nota, sin muestra de voz",
+        "descriptionSample": "La nota y la transcripción se quedan. Una muestra de 8 segundos de cada persona que habla se queda {{count}} horas, para que oigas quién habla."
+      },
+      "clips": {
+        "title": "Mis fragmentos de voz de reuniones",
+        "description": "Tus propias frases como fragmentos de sonido cortos, solo para compartir si lo activas. Nunca la voz de otras personas.",
+        "descriptionKept": "Tus propias frases como fragmentos de sonido cortos, solo para compartir si lo activas. Nunca la voz de otras personas. Ahora en este Mac: {{duration}}.",
+        "detailsLabel": "¿Para qué los necesita Sokki?",
+        "details": "Para nada que notes en el día a día. Sokki no te reconoce por estos fragmentos; el inicio automático y los nombres de quienes hablan funcionan sin ellos. Solo salen de este Mac si activas «Compartir mis textos» más abajo (solo texto). «No guardar» también borra los que ya hay. Los dictados se quedan como están.",
+        "none": "No guardar",
+        "days30": "30 días",
+        "keep": "Hasta que los borre"
+      },
+      "voice": {
+        "title": "Recordar solo mi voz",
+        "description": "Sokki solo te reconoce a ti. No guarda la huella de voz de nadie más; sus nombres vienen de la invitación o de ti.",
+        "detailsLabel": "¿Qué es una huella de voz?",
+        "details": "Una serie de números con la que Sokki reconoce una voz en la siguiente reunión. El RGPD la considera un dato biométrico (art. 9), que requiere el consentimiento explícito de la persona. Al activarlo se borran las huellas de voz de todos los demás, de cada reunión y de cada persona recordada; los nombres y correos se quedan. Después, Sokki solo sugiere nombres a partir de la invitación, ya no a partir de la voz."
+      },
+      "video": {
+        "title": "Vídeos de reuniones con pantalla",
+        "description": "La imagen se queda este tiempo. El vídeo pierde el sonido de la llamada junto con el sonido de arriba."
+      },
+      "mail": {
+        "title": "Notas por correo",
+        "off": "Desactivado. Sokki no envía nada después de las reuniones.",
+        "on": "Se envían tras cada reunión a todas las personas invitadas, también clientes: resumen y tareas.",
+        "onTranscript": "Se envían tras cada reunión a todas las personas invitadas, también clientes: resumen, tareas y la transcripción completa.",
+        "change": "Cambiar"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "«Recordar solo mi voz» está activado: Sokki solo guarda tu voz."
   },
   "search": {
     "title": "Buscar",

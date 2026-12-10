@@ -320,6 +320,24 @@ impl VoiceProfiles {
         Ok(n)
     }
 
+    /// "Nur meine Stimme merken": deletes the voice (and its consent) of
+    /// everyone for whom `keep` is false; their names, addresses and tags
+    /// stay. Returns how many voices went; saves if any.
+    pub fn forget_voices_except(&mut self, keep: impl Fn(&VoiceProfile) -> bool) -> Result<usize> {
+        let mut n = 0;
+        for p in &mut self.profiles {
+            if !p.embeddings.is_empty() && !keep(p) {
+                p.embeddings.clear();
+                p.consent_at = None;
+                n += 1;
+            }
+        }
+        if n > 0 {
+            self.save()?;
+        }
+        Ok(n)
+    }
+
     /// Removes every stored sample that is `embedding` (cosine ≥ 0.999),
     /// from whoever holds it: a "speaker" marked as no person was learned
     /// as a voice before (30 Nov 2026: the call's echo, learned as a person
@@ -424,6 +442,27 @@ mod tests {
         let p = VoiceProfiles::open(tmp_path("missing")).unwrap();
         assert!(p.names().is_empty());
         assert_eq!(p.identify(&[1.0, 0.0]), None);
+    }
+
+    #[test]
+    fn forget_voices_except_keeps_names_and_the_users_voice() {
+        let path = tmp_path("forget-except");
+        let mut p = VoiceProfiles::open(&path).unwrap();
+        p.enroll("Alex", &[1.0, 0.0, 0.0]).unwrap();
+        p.enroll("Kim", &[0.0, 1.0, 0.0]).unwrap();
+        p.update("Kim", |k| {
+            k.emails.push("kim@example.com".into());
+            k.consent_at = Some("2026-12-01T00:00:00Z".into());
+        })
+        .unwrap();
+        assert_eq!(p.forget_voices_except(|v| v.name == "Alex").unwrap(), 1);
+        let back = VoiceProfiles::open(&path).unwrap();
+        assert_eq!(back.person("Alex").unwrap().embeddings.len(), 1);
+        let kim = back.person("Kim").unwrap();
+        assert!(kim.embeddings.is_empty() && kim.consent_at.is_none());
+        assert_eq!(kim.emails, ["kim@example.com"]);
+        assert_eq!(back.identify(&[0.0, 1.0, 0.0]), None);
+        let _ = std::fs::remove_dir_all(path.parent().unwrap());
     }
 
     #[test]

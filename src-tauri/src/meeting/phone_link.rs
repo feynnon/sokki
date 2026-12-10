@@ -717,6 +717,7 @@ pub(super) fn phone_record(id: &str, started_at: &str, duration_s: f64) -> Meeti
         warnings: Vec::new(),
         summary_missing: None,
         audio_deleted: false,
+        samples_until: None,
         keep_audio: false,
         online: None,
         title_by_hand: false,

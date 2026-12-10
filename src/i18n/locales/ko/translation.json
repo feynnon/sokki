@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "녹음 보관 기간",
-      "description": "오래된 회의는 오디오만 삭제되고 텍스트는 남습니다. 오래된 받아쓰기는 삭제됩니다.",
+      "description": "오래된 회의는 오디오만 삭제되고 텍스트는 남습니다. 오래된 받아쓰기는 삭제됩니다. \"메모 직후\"는 회의에만 적용됩니다.",
       "days3": "3일",
       "weeks2": "2주",
       "months3": "3개월",
       "forever": "영구",
-      "latest": "최근 받아쓰기 {{count}}개"
+      "latest": "최근 받아쓰기 {{count}}개",
+      "afterNote": "메모 직후 소리 삭제"
     },
     "settings": {
       "title": "설정",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "개인정보 보호",
+      "description": "Sokki가 회의에서 보관하는 것. 모든 것이 이 Mac에 남습니다.",
+      "audio": {
+        "title": "회의 소리",
+        "description": "메모와 전사본은 남습니다. 소리는 특정 부분을 다시 들을 때만 필요합니다.",
+        "afterNote": "메모 직후",
+        "forever": "영구",
+        "days": "{{count}}일",
+        "afterNoteNoSample": "메모 직후, 음성 샘플 없음",
+        "descriptionSample": "메모와 전사본은 남습니다. 누가 말하는지 들을 수 있도록 화자마다 8초 샘플이 {{count}}시간 동안 남습니다."
+      },
+      "clips": {
+        "title": "회의 속 내 음성 클립",
+        "description": "내가 한 문장을 짧은 음성 클립으로 보관합니다. 공유를 켠 경우 공유용으로만 쓰입니다. 다른 사람의 목소리는 보관하지 않습니다.",
+        "descriptionKept": "내가 한 문장을 짧은 음성 클립으로 보관합니다. 공유를 켠 경우 공유용으로만 쓰입니다. 다른 사람의 목소리는 보관하지 않습니다. 현재 이 Mac에: {{duration}}.",
+        "detailsLabel": "Sokki는 이걸 어디에 쓰나요?",
+        "details": "일상에서 느낄 만한 곳에는 쓰지 않습니다. Sokki는 이 클립으로 나를 알아보지 않으며, 자동 시작과 화자 이름은 클립 없이도 작동합니다. 아래의 \"내 텍스트 공유\"를 켠 경우(텍스트만)에만 이 Mac 밖으로 나갑니다. \"보관 안 함\"을 고르면 이미 보관된 클립도 삭제됩니다. 받아쓰기는 그대로 남습니다.",
+        "none": "보관 안 함",
+        "days30": "30일",
+        "keep": "직접 삭제할 때까지"
+      },
+      "voice": {
+        "title": "내 목소리만 기억",
+        "description": "Sokki는 나만 알아봅니다. 다른 사람의 성문은 보관하지 않으며, 그들의 이름은 초대장이나 내가 입력한 내용에서 가져옵니다.",
+        "detailsLabel": "성문이란?",
+        "details": "Sokki가 다음 회의에서 목소리를 알아보는 데 쓰는 숫자 배열입니다. GDPR(EU 일반 개인정보 보호법)은 이를 생체 정보(제9조)로 보며, 당사자의 명시적 동의가 필요합니다. 켜면 다른 모든 사람의 성문이 모든 회의와 기억된 모든 사람에서 삭제됩니다. 이름과 이메일 주소는 남습니다. 이후 Sokki는 목소리가 아닌 초대장으로만 이름을 제안합니다."
+      },
+      "video": {
+        "title": "화면 포함 회의 동영상",
+        "description": "영상은 이 기간 동안 남습니다. 동영상의 통화 소리는 위의 소리와 함께 삭제됩니다."
+      },
+      "mail": {
+        "title": "메일로 메모 보내기",
+        "off": "끔. Sokki는 회의 후 아무것도 보내지 않습니다.",
+        "on": "회의가 끝날 때마다 고객을 포함한 모든 초대 대상자에게 갑니다: 요약과 할 일.",
+        "onTranscript": "회의가 끝날 때마다 고객을 포함한 모든 초대 대상자에게 갑니다: 요약, 할 일, 전체 전사본.",
+        "change": "변경"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"내 목소리만 기억\"이 켜져 있습니다: Sokki는 내 목소리만 보관합니다."
   },
   "search": {
     "title": "검색",

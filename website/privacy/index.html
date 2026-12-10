@@ -25,16 +25,25 @@ Sokki</a>
 
 <h2 class="title">What stays</h2>
 <div class="rows" style="margin-top: 24px">
-<div class="row"><span>Meeting audio</span><span>on your Mac, deleted after the period you choose</span></div>
+<div class="row"><span>Meeting audio</span><span>on your Mac, deleted right after the note or after the period you choose. By default an 8-second sample of each speaker stays 48 hours, so you can hear who is speaking while you name them; you can turn that off too.</span></div>
 <div class="row"><span>Transcripts and notes</span><span>on your Mac, in the folder you choose</span></div>
-<div class="row"><span>Your own recordings</span><span>on your Mac until you delete them</span></div>
-<div class="row"><span>Screen video</span><span>on your Mac, in ~/Movies/Sokki, deleted after 90 days unless you choose another period</span></div>
-<div class="row"><span>Voices you named</span><span>on your Mac</span></div>
+<div class="row"><span>Your own recordings</span><span>your dictations, and your own lines from meetings as short clips, on your Mac; clips from meetings go after 30 days unless you keep them longer or not at all</span></div>
+<div class="row"><span>Screen video</span><span>on your Mac, in ~/Movies/Sokki, deleted after 90 days unless you choose another period. Its sound goes when the meeting’s audio goes; the picture stays.</span></div>
+<div class="row"><span>Voices you named</span><span>on your Mac; a person’s voice only once you tick that they agreed. With <strong>Remember only my voice</strong>, none but yours.</span></div>
 <div class="row"><span>What you write in other apps</span><span>on your Mac until you delete it</span></div>
 </div>
 <p>Sokki turns speech into text on your Mac, and writes notes there too unless you pick a cloud model or Claude Code or Codex. It has no account and no server that holds your meetings.</p>
 <p><strong>Keep what I write</strong> is on: when you send or leave a field in another app, Sokki keeps its text, the app’s name and the time in its folder on your Mac. Never password fields, anything typed while macOS hides your keys (as in password managers), terminals or Sokki itself. It is never uploaded or shared. Turn it off or <strong>Delete all</strong> in Settings › Developer mode. With <strong>Learn my words</strong> (on by default; turn it off in Settings › Developer mode), a model on your Mac adds names and terms from it to your Vocabulary.</p>
 <p><strong>Start meetings by themselves</strong> is on, once Sokki knows your own voice (after you name yourself in a meeting and keep your voice). While nothing records, Sokki then listens on your Mac’s built-in microphone, and macOS shows its orange dot. It starts a meeting only when it hears your voice talking for a while: not for other voices, not during a call (Sokki asks then), a dictation or while an app plays sound. The last 35 seconds stay in memory only, never written to disk or sent. When it hears you, it first records the first minute into memory only; only a conversation that goes on becomes a meeting, and one under two minutes is deleted when it stops. Turn it off with the <strong>Auto start</strong> switch on the card that appears when a meeting starts by itself.</p>
+
+<p><strong>Recording client meetings.</strong> Sokki runs on your Mac and has no server that receives your meetings, so their sound, transcripts and notes stay with you. Under <strong>Settings › Privacy</strong> you choose what Sokki keeps:</p>
+<ul>
+<li><strong>Meeting sound:</strong> deleted right after the note (by default an 8-second sample of each speaker stays 48 hours, so you can name them; or none at all), or after 3 days up to never.</li>
+<li><strong>My voice clips from meetings:</strong> 30 days (the default), don’t keep, or until you delete them. Sokki doesn’t recognise you from them; they only serve sharing, which is off.</li>
+<li><strong>Remember only my voice:</strong> a voiceprint lets Sokki recognise a voice in the next meeting, and the GDPR counts it as biometric data (Art. 9). With this on, Sokki keeps no one’s but yours, deletes the others it kept, and names other people only from the invitation or by you.</li>
+<li><strong>Videos of meetings with screen:</strong> the picture stays for its own period; the call’s sound goes with the meeting sound.</li>
+<li><strong>Notes by mail:</strong> on by default. After each meeting the summary, tasks and the whole transcript go to everyone invited, clients too. Turn it off, or leave out the transcript, in Settings.</li>
+</ul>
 
 <h2 class="title">Every request that leaves</h2>
 <div class="rows" style="margin-top: 24px">
@@ -134,7 +143,7 @@ Sokki</a>
 <p>Google data falls under the Limited Use statement above.</p>
 
 <h2 class="title">Delete everything</h2>
-<p>Under <strong>Settings › Your data</strong>: delete your recordings, and <strong>Delete what was shared</strong> to remove everything the counter holds of your Mac; this also turns sharing off. Transcripts and counts are deleted at once; the audio files within a few days at most. Meeting notes are plain files: delete them like any file.</p>
+<p>Under <strong>Settings › Your data</strong>: delete your recordings, and <strong>Delete what was shared</strong> to remove everything the counter holds of your Mac; this also turns sharing off. Transcripts and counts are deleted at once; the audio files within a few days at most. Meeting notes are plain files: delete them like any file. Under <strong>Settings › Privacy</strong>, “Don’t keep” deletes your voice clips from meetings, and <strong>Remember only my voice</strong> deletes everyone else’s voiceprints, at once.</p>
 
 <h2 class="title">Permissions</h2>
 <div class="rows" style="margin-top: 24px">

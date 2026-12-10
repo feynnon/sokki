@@ -11,6 +11,9 @@
 #   scripts/test-dictation.sh --build                 # build the test app first
 #   scripts/test-meeting.sh mic.wav system.wav [hold] # 16 kHz mono WAVs; hold in s
 #   NO_LIVE=1 scripts/test-meeting.sh ...             # without the live transcript (A/B)
+#   KEEP_AUDIO_DAYS=0 scripts/test-meeting.sh ...      # sound deleted after the note: the log
+#                                                      # then shows a clip from the speaker's
+#                                                      # sample (meetings.speaker_sample_hours)
 #   SYSTEM_DELAY=12 scripts/test-meeting.sh ...        # system audio starts 12 s late
 #   DEAD_AT=20 scripts/test-meeting.sh ...             # the system audio tap goes dead at 20 s
 #                                                      # (exact zeros, as on 2026-11-24) until
@@ -70,6 +73,8 @@
 #                                                     # scripts/screen-eval/bench.swift); checks the
 #                                                     # finished .mp4: codec, size, frame rate, MB/min.
 #                                                     # The video is deleted with the temp folder.
+#                                                     # With KEEP_AUDIO_DAYS=0 the video must
+#                                                     # have lost its sound with the meeting's.
 #   SCREEN_FAIL=denied|error|hang WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
 #                                                     # the screen fails as on a real Mac (not
 #                                                     # allowed, capture refuses, capture never
@@ -225,7 +230,8 @@ jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${
   | .settings.meetings.chat_notice_text = $chattext
   | .settings.meetings.slack_post_huddles = ($slack != "")
   | .settings.meetings.summary_prompt = $sprompt
-  | .settings.meetings.notes_dir = $notes' --arg title "${TITLE_AFTER:-}" "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
+  | (if $keep != "" then .settings.meetings.keep_audio_days = ($keep|tonumber) else . end)
+  | .settings.meetings.notes_dir = $notes' --arg keep "${KEEP_AUDIO_DAYS:-}" --arg title "${TITLE_AFTER:-}" "$SOKKI_SETTINGS" > "$DATA/settings_store.json"
 rm -f "$DATA/slack_auth.json"
 if [[ -n "${SLACK:-}" ]]; then
   install -m 600 "$SLACK" "$DATA/slack_auth.json"
@@ -349,6 +355,9 @@ for _ in $(seq 1 "$LIMIT"); do
       || (( $(date +%s) - ${MAILWAIT:=$(date +%s)} > 120 )) || continue
     # The screen video is finished after the note.
     [[ -z "${WITH_SCREEN:-}${SCREEN_TOGGLE:-}" ]] || grep -qE "Test mode: (screen video ready|the screen video|the meeting failed)" "$EVENTS" || continue
+    # KEEP_AUDIO_DAYS=0: the video loses its sound with the meeting's (2 min at most).
+    [[ -z "${WITH_SCREEN:-}" || "${KEEP_AUDIO_DAYS:-}" != 0 ]] || grep -qE "Screen video .*: sound (taken out|not taken out)" "$WORK/log.txt" \
+      || (( $(date +%s) - ${MUTEWAIT:=$(date +%s)} > 120 )) || continue
     # The coach reads the meeting after the note (COACH=1); 2 min at most.
     [[ -z "${COACH:-}" ]] || grep -qE "Coach: meeting .* (read in|not read)|Coach: not reading|the meeting failed" "$EVENTS" \
       || (( $(date +%s) - ${COACHWAIT:=$(date +%s)} > 120 )) || continue
@@ -483,13 +492,13 @@ elif [[ -n "${WITH_SCREEN:-}" ]]; then
   VIDEO=$(sed -n 's/.*Test mode: screen video ready .*after the stop: \(.*\.mp4\) (.*/\1/p' "$WORK/log.txt" | tail -1)
   if [[ -f "$VIDEO" ]]; then
     ffprobe -v error -count_packets -show_entries stream=codec_type,codec_name,width,height,nb_read_packets,channels,sample_rate:format=duration,size \
-      -of json "$VIDEO" | jq -r '
+      -of json "$VIDEO" | jq -r --argjson tracks "$([[ "${KEEP_AUDIO_DAYS:-}" == 0 ]] && echo 0 || echo 1)" '
       (.format.duration|tonumber) as $d | (.format.size|tonumber) as $b
       | (.streams[] | select(.codec_type=="video")) as $v
       | "Screen video: \($v.codec_name) \($v.width)x\($v.height), \($v.nb_read_packets) frames in \($d|floor) s (\(($v.nb_read_packets|tonumber)/$d*100|floor/100) fps on average), \($b) bytes = \($b/1e6/$d*60*100|floor/100) MB per minute; audio tracks: \([.streams[]|select(.codec_type=="audio")|"\(.codec_name) \(.channels)ch \(.sample_rate) Hz"]|join(", "))",
         (if $v.codec_name != "hevc" then "FAIL: video codec is \($v.codec_name), not hevc" else empty end),
         (if ($v.height|tonumber) > 1080 then "FAIL: \($v.height) pixels high, more than 1080" else empty end),
-        (if ([.streams[]|select(.codec_type=="audio")]|length) != 1 then "FAIL: not one audio track" else empty end)'
+        (if ([.streams[]|select(.codec_type=="audio")]|length) != $tracks then "FAIL: not \($tracks) audio track(s)" else empty end)'
     ls "$(dirname "$VIDEO")"
   else
     echo "FAIL: no screen video"

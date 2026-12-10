@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Conserva le registrazioni per",
-      "description": "Le riunioni più vecchie perdono l’audio; il testo resta. Le dettature più vecchie vengono eliminate.",
+      "description": "Le riunioni più vecchie perdono l’audio; il testo resta. Le dettature più vecchie vengono eliminate. \"Subito dopo la nota\" vale solo per le riunioni.",
       "days3": "3 giorni",
       "weeks2": "2 settimane",
       "months3": "3 mesi",
       "forever": "Sempre",
-      "latest": "Ultime {{count}} dettature"
+      "latest": "Ultime {{count}} dettature",
+      "afterNote": "Audio subito dopo la nota"
     },
     "settings": {
       "title": "Impostazioni",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "Cosa tiene Sokki delle tue riunioni. Tutto resta su questo Mac.",
+      "audio": {
+        "title": "Audio delle riunioni",
+        "description": "La nota e la trascrizione restano. L’audio ti serve solo per riascoltare un passaggio.",
+        "afterNote": "Subito dopo la nota",
+        "forever": "Sempre",
+        "days": "{{count}} giorni",
+        "afterNoteNoSample": "Subito dopo la nota, senza campione di voce",
+        "descriptionSample": "La nota e la trascrizione restano. Un campione di 8 secondi di ogni persona che parla resta {{count}} ore, così senti chi parla."
+      },
+      "clips": {
+        "title": "I miei frammenti vocali dalle riunioni",
+        "description": "Le tue frasi come brevi frammenti audio, solo per la condivisione se la attivi. Mai le voci degli altri.",
+        "descriptionKept": "Le tue frasi come brevi frammenti audio, solo per la condivisione se la attivi. Mai le voci degli altri. Ora su questo Mac: {{duration}}.",
+        "detailsLabel": "A cosa servono a Sokki?",
+        "details": "A niente che noti nel quotidiano. Sokki non ti riconosce da questi frammenti; avvio automatico e nomi di chi parla funzionano anche senza. Lasciano questo Mac solo se attivi \"Condividi i miei testi\" qui sotto (solo testo). \"Non tenere\" elimina anche quelli già tenuti. Le dettature restano come sono.",
+        "none": "Non tenere",
+        "days30": "30 giorni",
+        "keep": "Finché non li elimino"
+      },
+      "voice": {
+        "title": "Ricorda solo la mia voce",
+        "description": "Sokki riconosce solo te. Non tiene l’impronta vocale di nessun altro; i loro nomi vengono dall’invito o da te.",
+        "detailsLabel": "Cos’è un’impronta vocale?",
+        "details": "Una serie di numeri con cui Sokki riconosce una voce nella riunione successiva. Il GDPR la considera un dato biometrico (art. 9), che richiede il consenso esplicito della persona. Attivarlo elimina le impronte vocali di tutti gli altri, da ogni riunione e da ogni persona ricordata; nomi e indirizzi email restano. Da quel momento Sokki suggerisce nomi solo dall’invito, non più dalla voce."
+      },
+      "video": {
+        "title": "Video delle riunioni con schermo",
+        "description": "L’immagine resta per questo tempo. Il video perde l’audio della chiamata insieme all’audio qui sopra."
+      },
+      "mail": {
+        "title": "Note via email",
+        "off": "Disattivato. Sokki non invia nulla dopo le riunioni.",
+        "on": "Vanno a tutti gli invitati dopo ogni riunione, anche ai clienti: riepilogo e attività.",
+        "onTranscript": "Vanno a tutti gli invitati dopo ogni riunione, anche ai clienti: riepilogo, attività e l’intera trascrizione.",
+        "change": "Cambia"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Ricorda solo la mia voce\" è attivo: Sokki tiene solo la tua voce."
   },
   "search": {
     "title": "Cerca",

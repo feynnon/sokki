@@ -70,7 +70,7 @@ Setup and Settings › Models list each model with its quality score, best first
 
 ## Privacy
 
-Audio, transcripts, notes and named voices stay on the Mac. Every connection Sokki makes is listed at https://sokki.org/privacy/ and in the README:
+Audio, transcripts, notes and named voices stay on the Mac. For client meetings, Settings › Privacy offers: meeting sound deleted right after the note; no voice clips from meetings; “Remember only my voice” (no voiceprint of anyone else, which the GDPR treats as biometric data, Art. 9); screen videos lose the call’s sound with the meeting sound; notes by mail go to everyone invited, with the transcript unless turned off. Every connection Sokki makes is listed at https://sokki.org/privacy/ and in the README:
 
 - Model downloads (Hugging Face, Handy's mirror), once per model; language and speech models are counted through sokki.org, which counts the file name only.
 - Update check through sokki.org (GitHub if it doesn't answer), a minute after start, after the Mac wakes and every hour; it carries nothing about the user or the Mac; can be switched off.

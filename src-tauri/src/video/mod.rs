@@ -5,8 +5,12 @@
 //!
 //! Files live in `~/Movies/Sokki/<date time>/`: `screen.mov` (until the
 //! render), copies of the audio tracks, the finished `<date time>.mp4` and
-//! `video.json` (this module's record of it). The meeting's own audio may be
-//! deleted after its note is written; the copies here stay.
+//! `video.json` (this module's record of it). The copies of the audio go
+//! once the `.mp4` is rendered. The `.mp4` keeps its picture for
+//! `meetings.keep_video_days`; its sound goes when the meeting's own audio is
+//! deleted ([`mute_for_meeting`]; Robin, 10.12.2026: the video's sound
+//! follows "Ton der Meetings", a client call's sound doesn't outlive it in
+//! the video).
 //!
 //! Size: the screen is captured scaled down, at a few frames per second, and
 //! encoded once, during the recording ([`ENCODING`]). The render copies that
@@ -113,6 +117,10 @@ pub struct VideoMeta {
     pub rendered: Option<String>,
     /// "recording", "rendering", "ready" or "failed".
     pub status: String,
+    /// The sound was taken out of the `.mp4` because the meeting's audio
+    /// was deleted.
+    #[serde(default)]
+    pub muted: bool,
     pub error: Option<String>,
 }
 
@@ -969,6 +977,7 @@ fn begin(
         rendered: None,
         status: "recording".into(),
         error: None,
+        muted: false,
     };
     {
         // Under the lock: `on_meeting_stopped` takes it after the meeting
@@ -1189,9 +1198,18 @@ fn rendered_name(meta: &VideoMeta) -> String {
     format!("{base}.mp4")
 }
 
+/// One render or mute at a time.
+static RENDERING: Mutex<()> = Mutex::new(());
+
+/// Whether the meeting's own audio is already deleted.
+fn meeting_audio_deleted(app: &AppHandle, meeting_id: &str) -> bool {
+    app.try_state::<Arc<crate::meeting::store::MeetingStore>>()
+        .and_then(|s| s.get(meeting_id))
+        .is_some_and(|r| r.audio_deleted)
+}
+
 /// Renders on a background thread, one at a time.
 fn spawn_render(app: AppHandle, meta: VideoMeta) {
-    static RENDERING: Mutex<()> = Mutex::new(());
     std::thread::spawn(move || {
         let _one = RENDERING.lock().unwrap_or_else(|e| e.into_inner());
         let mut meta = meta;
@@ -1207,10 +1225,19 @@ fn spawn_render(app: AppHandle, meta: VideoMeta) {
                 meta.status = "ready".into();
                 crate::notices::clear(&app, crate::notices::NoticeSource::Screen);
                 meta.error = None;
-                // The .mp4 holds the same video, copied as it was recorded.
+                // The .mp4 holds the same video, copied as it was recorded,
+                // and the sound: the loose copies of the tracks go too
+                // (until 10 Dec 2026 they stayed as long as the video).
                 let folder = Path::new(&meta.folder);
                 for f in [SCREEN_FILE.to_string(), format!("{SCREEN_FILE}.first_us")] {
                     let _ = std::fs::remove_file(folder.join(f));
+                }
+                for t in std::mem::take(&mut meta.audio) {
+                    let _ = std::fs::remove_file(folder.join(&t.file));
+                }
+                // The note was quicker and its sound is gone already.
+                if meeting_audio_deleted(&app, &meta.meeting_id) {
+                    mute(&mut meta);
                 }
             }
             Err(e) => {
@@ -1242,6 +1269,61 @@ pub fn render(meta: &VideoMeta) -> Result<String, String> {
         "out": folder.join(&name),
     }))?;
     Ok(name)
+}
+
+/// Takes the sound out of a rendered `.mp4`, keeping its picture as it is
+/// (copied, not encoded again). False when it failed; the video then keeps
+/// its sound until the next try (at launch).
+fn mute(meta: &mut VideoMeta) -> bool {
+    let Some(name) = meta.rendered.clone() else {
+        return false;
+    };
+    let folder = Path::new(&meta.folder);
+    let file = folder.join(&name);
+    let tmp = folder.join(format!(".muting-{name}"));
+    let result = bridge::render(&serde_json::json!({
+        "screen": { "path": file, "first_us": 0 },
+        "audio": [],
+        "out": tmp,
+    }))
+    .and_then(|()| std::fs::rename(&tmp, &file).map_err(|e| e.to_string()));
+    match result {
+        Ok(()) => {
+            log::info!(
+                "Screen video {}: sound taken out with the meeting's audio",
+                meta.folder
+            );
+            meta.muted = true;
+            true
+        }
+        Err(e) => {
+            let _ = std::fs::remove_file(&tmp);
+            log::warn!("Screen video {}: sound not taken out: {e}", meta.folder);
+            false
+        }
+    }
+}
+
+/// The meeting's audio was deleted: its screen videos lose their sound too.
+/// Videos still rendering are muted when their render ends.
+pub fn mute_for_meeting(app: &AppHandle, meeting_id: &str) {
+    let videos: Vec<_> = list()
+        .into_iter()
+        .filter(|m| m.meeting_id == meeting_id && m.status == "ready" && !m.muted)
+        .collect();
+    if videos.is_empty() {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let _one = RENDERING.lock().unwrap_or_else(|e| e.into_inner());
+        for mut meta in videos {
+            if mute(&mut meta) {
+                write_meta(&meta);
+                emit(&app, &meta.folder);
+            }
+        }
+    });
 }
 
 /// All screen videos, newest first.
@@ -1360,8 +1442,9 @@ pub fn finalize_on_exit(app: &AppHandle) {
     }
 }
 
-/// At launch: renders videos that were cut off by a quit, and marks
-/// recordings that never got their Stop.
+/// At launch: renders videos that were cut off by a quit, marks
+/// recordings that never got their Stop, and takes the sound out of videos
+/// whose meeting audio is gone (made before 10 Dec 2026, or a failed try).
 pub fn resume(app: &AppHandle) {
     for mut meta in list() {
         match meta.status.as_str() {
@@ -1390,8 +1473,32 @@ pub fn resume(app: &AppHandle) {
                     write_meta(&meta);
                 }
             }
+            // Rendered before 10 Dec 2026: the loose copies of its sound
+            // still lie next to the .mp4.
+            "ready" if !meta.audio.is_empty() => {
+                let folder = Path::new(&meta.folder);
+                if meta
+                    .rendered
+                    .as_ref()
+                    .is_some_and(|n| folder.join(n).exists())
+                {
+                    for t in std::mem::take(&mut meta.audio) {
+                        let _ = std::fs::remove_file(folder.join(&t.file));
+                    }
+                    write_meta(&meta);
+                }
+            }
             _ => {}
         }
+    }
+    let mut to_mute = std::collections::BTreeSet::new();
+    for meta in list() {
+        if meta.status == "ready" && !meta.muted && meeting_audio_deleted(app, &meta.meeting_id) {
+            to_mute.insert(meta.meeting_id);
+        }
+    }
+    for id in to_mute {
+        mute_for_meeting(app, &id);
     }
 }
 
@@ -1478,6 +1585,7 @@ mod tests {
             rendered: None,
             status: "rendering".into(),
             error: None,
+            muted: false,
         };
         let name = render(&meta).unwrap();
         let size = std::fs::metadata(out.join(&name)).unwrap().len();
@@ -1490,6 +1598,16 @@ mod tests {
             size < screen + 2 * sound + 100_000,
             "{size} > {screen} + 2 × {sound}"
         );
+        // The meeting's audio goes: the video keeps its picture, not its sound.
+        let mut meta = VideoMeta {
+            rendered: Some(name.clone()),
+            ..meta
+        };
+        assert!(mute(&mut meta));
+        assert!(meta.muted);
+        let muted = std::fs::metadata(out.join(&name)).unwrap().len();
+        assert!(muted > 10_000 && muted < size, "{muted} vs {size}");
+        assert!(!out.join(format!(".muting-{name}")).exists());
         let _ = std::fs::remove_dir_all(&out);
     }
 
@@ -1512,6 +1630,7 @@ mod tests {
             rendered: Some(format!("{name}.mp4")),
             status: status.into(),
             error: None,
+            muted: false,
         };
         write_meta(&meta);
         folder

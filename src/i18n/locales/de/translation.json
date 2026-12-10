@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Aufnahmen behalten",
-      "description": "Ältere Meetings verlieren ihr Audio, der Text bleibt. Ältere Diktate werden gelöscht.",
+      "description": "Ältere Meetings verlieren ihren Ton, der Text bleibt. Ältere Diktate werden gelöscht. „Direkt nach der Notiz“ gilt nur für Meetings.",
       "days3": "3 Tage",
       "weeks2": "2 Wochen",
       "months3": "3 Monate",
       "forever": "Für immer",
-      "latest": "Letzte {{count}} Diktate"
+      "latest": "Letzte {{count}} Diktate",
+      "afterNote": "Ton direkt nach der Notiz"
     },
     "settings": {
       "title": "Einstellungen",
@@ -1904,6 +1905,46 @@
       "send": "Senden",
       "dontSend": "Nicht senden",
       "close": "Schließen"
+    },
+    "privacy": {
+      "title": "Datenschutz",
+      "description": "Was Sokki von deinen Meetings behält. Alles bleibt auf diesem Mac.",
+      "audio": {
+        "title": "Ton der Meetings",
+        "description": "Notiz und Transkript bleiben. Den Ton brauchst du nur, um eine Stelle nachzuhören.",
+        "afterNote": "Direkt nach der Notiz",
+        "forever": "Für immer",
+        "days": "{{count}} Tage",
+        "afterNoteNoSample": "Direkt nach der Notiz, ohne Hörprobe",
+        "descriptionSample": "Notiz und Transkript bleiben. Eine Hörprobe je Sprecher (8 Sekunden) bleibt {{count}} Stunden, damit du hörst, wer spricht."
+      },
+      "clips": {
+        "title": "Meine Sprachschnipsel aus Meetings",
+        "description": "Deine eigenen Sätze als kurze Tonschnipsel, nur fürs Teilen, wenn du es einschaltest. Nie die Stimmen anderer.",
+        "descriptionKept": "Deine eigenen Sätze als kurze Tonschnipsel, nur fürs Teilen, wenn du es einschaltest. Nie die Stimmen anderer. Gerade auf diesem Mac: {{duration}}.",
+        "detailsLabel": "Wofür braucht Sokki die?",
+        "details": "Für nichts, was du im Alltag merkst. Sokki erkennt dich nicht an diesen Schnipseln, Auto-Start und Sprecher-Namen gehen auch ohne sie. Sie gehen nur raus, wenn du unten „Meine Texte teilen“ (nur Text) einschaltest. „Nicht behalten“ löscht auch die vorhandenen. Diktate bleiben, wie sie sind.",
+        "none": "Nicht behalten",
+        "days30": "30 Tage",
+        "keep": "Bis ich sie lösche"
+      },
+      "voice": {
+        "title": "Nur meine Stimme merken",
+        "description": "Sokki erkennt nur dich wieder. Von anderen behält es keinen Stimmabdruck; ihre Namen kommen aus der Einladung oder von dir.",
+        "detailsLabel": "Was ist ein Stimmabdruck?",
+        "details": "Eine Zahlenreihe, an der Sokki eine Stimme im nächsten Meeting wiedererkennt. Die DSGVO zählt sie zu den biometrischen Daten (Art. 9), dafür braucht es die ausdrückliche Einwilligung der Person. Einschalten löscht die Stimmabdrücke aller anderen, aus jedem Meeting und von jeder gemerkten Person; Namen und Mailadressen bleiben. Danach schlägt Sokki Namen nur noch aus der Einladung vor, nicht mehr aus der Stimme."
+      },
+      "video": {
+        "title": "Videos von Meetings mit Bildschirm",
+        "description": "Das Bild bleibt so lange. Den Ton des Calls verliert das Video zusammen mit dem Ton oben."
+      },
+      "mail": {
+        "title": "Notizen per Mail",
+        "off": "Aus. Sokki schickt nach Meetings nichts.",
+        "on": "Gehen nach jedem Meeting an alle Eingeladenen, auch Kunden: Zusammenfassung und Aufgaben.",
+        "onTranscript": "Gehen nach jedem Meeting an alle Eingeladenen, auch Kunden: Zusammenfassung, Aufgaben und das ganze Transkript.",
+        "change": "Ändern"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Nicht dabei",
     "notPresentHint": "Raus aus Notiz und Mail",
     "addedMail": "{{name}} war dabei, ohne zu sprechen, und bekommt die Notizen.",
-    "addedNoMail": "{{name}} war dabei, ohne zu sprechen. Ohne Adresse gehen keine Notizen raus."
+    "addedNoMail": "{{name}} war dabei, ohne zu sprechen. Ohne Adresse gehen keine Notizen raus.",
+    "onlyMyVoice": "„Nur meine Stimme merken“ ist an: Sokki behält nur deine Stimme."
   },
   "search": {
     "title": "Suchen",

@@ -120,7 +120,7 @@ Run your own commands after each meeting: [HOOKS.md](HOOKS.md).
 
 ## Stays on your Mac.
 
-Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is deleted after the period you choose. Recording people needs their consent: tell everyone on the call.
+Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is deleted right after the note or after the period you choose; with “Remember only my voice” (Settings › Privacy) Sokki keeps no voiceprint of anyone but you. Recording people needs their consent: tell everyone on the call.
 
 **Every connection Sokki makes:**
 

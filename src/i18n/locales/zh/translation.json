@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "录音保留时间",
-      "description": "较早会议的音频会被删除，文字保留。较早的听写会被删除。",
+      "description": "较早会议的音频会被删除，文字保留。较早的听写会被删除。“笔记生成后立即”仅适用于会议。",
       "days3": "3 天",
       "weeks2": "2 周",
       "months3": "3 个月",
       "forever": "永久",
-      "latest": "最近 {{count}} 次听写"
+      "latest": "最近 {{count}} 次听写",
+      "afterNote": "笔记生成后立即删除声音"
     },
     "settings": {
       "title": "设置",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "隐私",
+      "description": "Sokki 会保留您会议中的哪些内容。所有内容都留在这台 Mac 上。",
+      "audio": {
+        "title": "会议声音",
+        "description": "笔记和转录会保留。只有在重听某一段时才需要声音。",
+        "afterNote": "笔记生成后立即",
+        "forever": "永久",
+        "days": "{{count}} 天",
+        "afterNoteNoSample": "笔记生成后立即，不留声音样本",
+        "descriptionSample": "笔记和转录会保留。每位发言人的 8 秒声音样本保留 {{count}} 小时，方便您听出是谁在说话。"
+      },
+      "clips": {
+        "title": "我在会议中的语音片段",
+        "description": "您自己说的句子，以简短声音片段保存，仅在您开启分享时用于分享。绝不包含他人的声音。",
+        "descriptionKept": "您自己说的句子，以简短声音片段保存，仅在您开启分享时用于分享。绝不包含他人的声音。目前在这台 Mac 上：{{duration}}。",
+        "detailsLabel": "Sokki 用它们做什么？",
+        "details": "不用于您日常会注意到的任何功能。Sokki 不会通过这些片段识别您；自动开始和发言人名称不需要它们也能工作。只有当您在下方开启“分享我的文字”（仅文字）时，它们才会离开这台 Mac。“不保留”也会删除已保留的片段。听写保持不变。",
+        "none": "不保留",
+        "days30": "30 天",
+        "keep": "直到我删除"
+      },
+      "voice": {
+        "title": "只记住我的声音",
+        "description": "Sokki 只识别您。它不保留任何其他人的声纹；他们的名字来自会议邀请或由您填写。",
+        "detailsLabel": "什么是声纹？",
+        "details": "一串数字，Sokki 用它在下一次会议中识别某个声音。欧盟《通用数据保护条例》（GDPR）将其视为生物识别数据（第 9 条），需要本人明确同意。开启后会删除其他所有人的声纹，包括每场会议和每个已记住的人；名字和邮箱地址保留。此后 Sokki 只根据会议邀请推荐名字，不再根据声音。"
+      },
+      "video": {
+        "title": "带屏幕的会议视频",
+        "description": "画面保留这么久。视频中的通话声音会与上方的声音一起删除。"
+      },
+      "mail": {
+        "title": "通过邮件发送笔记",
+        "off": "关闭。会议结束后 Sokki 不发送任何内容。",
+        "on": "每次会议后发送给所有受邀者，包括客户：摘要和任务。",
+        "onTranscript": "每次会议后发送给所有受邀者，包括客户：摘要、任务和完整转录。",
+        "change": "更改"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "“只记住我的声音”已开启：Sokki 只保留您的声音。"
   },
   "search": {
     "title": "搜索",

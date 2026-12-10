@@ -284,3 +284,21 @@ DeepFilterNet https://github.com/Rikorose/DeepFilterNet; RNNoise models
 https://github.com/GregorR/rnnoise-models; AUSoundIsolation
 https://developer.apple.com/forums/thread/829792; Silero VAD
 https://github.com/snakers4/silero-vad.
+
+## Real meeting: Parakeet Ultra vs Cohere Transcribe 2 (10.12.2026)
+
+Task (Robin, 10.12.): "Kannst du auf der Voice file mal beide Modelle laufen lassen und die Ergebnisse vergleichen?" after he found the transcript of an in-person German meeting (two people, one laptop microphone, 18.7 min) poor.
+
+- The note had used Parakeet Ultra Q8_0 with 242 vocabulary terms. Its transcript was put together from **live** pieces (64 pieces; only 26 s were transcribed after the stop).
+- Rerun offline through `crates/meeting-e2e/examples/asr_bench`, on the same 55 clips cut at the meeting's speaker turns (924 s), with no vocabulary and no language hint.
+
+| | Parakeet Ultra | Cohere Transcribe 2 |
+|---|---|---|
+| Speed (× real time, M-series) | 73× | 31× |
+| Words | 1,955 | 2,033 |
+| Fillers ("ähm", "mhm") | 1 | 43 |
+| Differing words between the two, fillers left out | 10 % | |
+
+- There is no reference transcript, so this has no WER. Reading 5 passages: Cohere got the words Parakeet missed, such as abbreviations, technical words and pronouns ("was du jemandem" for "was dem", "das muss man" for "es muss").
+- Cohere keeps fillers. Before it becomes the meeting default, fillers need removing from the transcript.
+- Both offline runs read better than the note's live-stitched transcript, which had broken sentence starts and words that don't exist. The live path is a quality problem of its own.

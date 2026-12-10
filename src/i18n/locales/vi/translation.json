@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Giữ bản ghi trong",
-      "description": "Cuộc họp cũ hơn bị xóa âm thanh, văn bản vẫn còn. Bản đọc chính tả cũ hơn bị xóa.",
+      "description": "Cuộc họp cũ hơn bị xóa âm thanh, văn bản vẫn còn. Bản đọc chính tả cũ hơn bị xóa. \"Ngay sau ghi chú\" chỉ áp dụng cho cuộc họp.",
       "days3": "3 ngày",
       "weeks2": "2 tuần",
       "months3": "3 tháng",
       "forever": "Mãi mãi",
-      "latest": "{{count}} bản đọc chính tả gần nhất"
+      "latest": "{{count}} bản đọc chính tả gần nhất",
+      "afterNote": "Âm thanh ngay sau ghi chú"
     },
     "settings": {
       "title": "Cài đặt",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Quyền riêng tư",
+      "description": "Những gì Sokki giữ lại từ các cuộc họp của bạn. Mọi thứ đều ở trên Mac này.",
+      "audio": {
+        "title": "Âm thanh cuộc họp",
+        "description": "Ghi chú và bản chép lời vẫn còn. Bạn chỉ cần âm thanh để nghe lại một đoạn.",
+        "afterNote": "Ngay sau ghi chú",
+        "forever": "Mãi mãi",
+        "days": "{{count}} ngày",
+        "afterNoteNoSample": "Ngay sau ghi chú, không có mẫu giọng",
+        "descriptionSample": "Ghi chú và bản chép lời vẫn còn. Một mẫu 8 giây của mỗi người nói được giữ {{count}} giờ, để bạn nghe được ai đang nói."
+      },
+      "clips": {
+        "title": "Đoạn giọng nói của tôi trong cuộc họp",
+        "description": "Các câu của chính bạn dưới dạng đoạn âm thanh ngắn, chỉ để chia sẻ nếu bạn bật tính năng này. Không bao giờ có giọng người khác.",
+        "descriptionKept": "Các câu của chính bạn dưới dạng đoạn âm thanh ngắn, chỉ để chia sẻ nếu bạn bật tính năng này. Không bao giờ có giọng người khác. Hiện trên Mac này: {{duration}}.",
+        "detailsLabel": "Sokki cần chúng để làm gì?",
+        "details": "Không cho điều gì bạn nhận thấy hằng ngày. Sokki không nhận ra bạn qua các đoạn này; tự động bắt đầu và tên người nói vẫn hoạt động mà không cần chúng. Chúng chỉ rời khỏi Mac này nếu bạn bật \"Chia sẻ văn bản của tôi\" bên dưới (chỉ văn bản). \"Không giữ\" cũng xóa những đoạn đã có. Bản đọc chính tả vẫn giữ nguyên.",
+        "none": "Không giữ",
+        "days30": "30 ngày",
+        "keep": "Cho đến khi tôi xóa"
+      },
+      "voice": {
+        "title": "Chỉ nhớ giọng của tôi",
+        "description": "Sokki chỉ nhận ra bạn. Sokki không giữ dấu giọng nói của ai khác; tên của họ lấy từ lời mời hoặc từ bạn.",
+        "detailsLabel": "Dấu giọng nói là gì?",
+        "details": "Một dãy số Sokki dùng để nhận ra một giọng nói ở cuộc họp sau. GDPR xếp nó vào dữ liệu sinh trắc học (Điều 9), loại dữ liệu cần sự đồng ý rõ ràng của người đó. Bật tùy chọn này sẽ xóa dấu giọng nói của mọi người khác, khỏi mọi cuộc họp và mọi người đã được ghi nhớ; tên và địa chỉ email vẫn còn. Sau đó Sokki chỉ gợi ý tên từ lời mời, không còn dựa vào giọng nói."
+      },
+      "video": {
+        "title": "Video cuộc họp có màn hình",
+        "description": "Hình ảnh được giữ trong thời gian này. Video mất âm thanh cuộc gọi cùng lúc với âm thanh ở trên."
+      },
+      "mail": {
+        "title": "Ghi chú qua email",
+        "off": "Tắt. Sokki không gửi gì sau cuộc họp.",
+        "on": "Được gửi sau mỗi cuộc họp cho tất cả người được mời, kể cả khách hàng: tóm tắt và việc cần làm.",
+        "onTranscript": "Được gửi sau mỗi cuộc họp cho tất cả người được mời, kể cả khách hàng: tóm tắt, việc cần làm và toàn bộ bản chép lời.",
+        "change": "Thay đổi"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Chỉ nhớ giọng của tôi\" đang bật: Sokki chỉ giữ giọng của bạn."
   },
   "search": {
     "title": "Tìm kiếm",

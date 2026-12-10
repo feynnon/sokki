@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Manter gravações por",
-      "description": "Reuniões mais antigas perdem o áudio; o texto fica. Ditados mais antigos são apagados.",
+      "description": "Reuniões mais antigas perdem o áudio; o texto fica. Ditados mais antigos são apagados. \"Logo após a nota\" vale só para reuniões.",
       "days3": "3 dias",
       "weeks2": "2 semanas",
       "months3": "3 meses",
       "forever": "Para sempre",
-      "latest": "Últimos {{count}} ditados"
+      "latest": "Últimos {{count}} ditados",
+      "afterNote": "Som logo após a nota"
     },
     "settings": {
       "title": "Ajustes",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privacidade",
+      "description": "O que o Sokki guarda das suas reuniões. Tudo fica neste Mac.",
+      "audio": {
+        "title": "Som das reuniões",
+        "description": "A nota e a transcrição ficam. Você só precisa do som para ouvir um trecho de novo.",
+        "afterNote": "Logo após a nota",
+        "forever": "Para sempre",
+        "days": "{{count}} dias",
+        "afterNoteNoSample": "Logo após a nota, sem amostra de voz",
+        "descriptionSample": "A nota e a transcrição ficam. Uma amostra de 8 segundos de cada pessoa que fala fica {{count}} horas, para você ouvir quem está falando."
+      },
+      "clips": {
+        "title": "Meus trechos de voz das reuniões",
+        "description": "Suas próprias frases como trechos curtos de som, só para compartilhar se você ativar. Nunca a voz de outras pessoas.",
+        "descriptionKept": "Suas próprias frases como trechos curtos de som, só para compartilhar se você ativar. Nunca a voz de outras pessoas. Neste Mac agora: {{duration}}.",
+        "detailsLabel": "Para que o Sokki precisa deles?",
+        "details": "Para nada que você perceba no dia a dia. O Sokki não reconhece você por esses trechos; o início automático e os nomes de quem fala funcionam sem eles. Eles só saem deste Mac se você ativar \"Compartilhar meus textos\" abaixo (só texto). \"Não guardar\" também apaga os que já existem. Os ditados ficam como estão.",
+        "none": "Não guardar",
+        "days30": "30 dias",
+        "keep": "Até eu apagar"
+      },
+      "voice": {
+        "title": "Lembrar só a minha voz",
+        "description": "O Sokki reconhece só você. Ele não guarda a impressão de voz de mais ninguém; os nomes das outras pessoas vêm do convite ou de você.",
+        "detailsLabel": "O que é uma impressão de voz?",
+        "details": "Uma sequência de números com a qual o Sokki reconhece uma voz na próxima reunião. O RGPD (GDPR) da UE a considera um dado biométrico (art. 9), que exige o consentimento explícito da pessoa. Ativar isto apaga as impressões de voz de todas as outras pessoas, de cada reunião e de cada pessoa lembrada; nomes e endereços de e-mail ficam. Depois disso, o Sokki sugere nomes só a partir do convite, não mais pela voz."
+      },
+      "video": {
+        "title": "Vídeos de reuniões com tela",
+        "description": "A imagem fica por esse tempo. O vídeo perde o som da chamada junto com o som acima."
+      },
+      "mail": {
+        "title": "Notas por e-mail",
+        "off": "Desativado. O Sokki não envia nada depois das reuniões.",
+        "on": "Vão para todos os convidados após cada reunião, clientes também: resumo e tarefas.",
+        "onTranscript": "Vão para todos os convidados após cada reunião, clientes também: resumo, tarefas e a transcrição completa.",
+        "change": "Alterar"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Lembrar só a minha voz\" está ativado: o Sokki guarda só a sua voz."
   },
   "search": {
     "title": "Buscar",

@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Behåll inspelningar i",
-      "description": "Äldre möten förlorar sitt ljud; texten finns kvar. Äldre dikteringar raderas.",
+      "description": "Äldre möten förlorar sitt ljud; texten finns kvar. Äldre dikteringar raderas. \"Direkt efter anteckningen\" gäller bara möten.",
       "days3": "3 dagar",
       "weeks2": "2 veckor",
       "months3": "3 månader",
       "forever": "För alltid",
-      "latest": "Senaste {{count}} diktaten"
+      "latest": "Senaste {{count}} diktaten",
+      "afterNote": "Ljud direkt efter anteckningen"
     },
     "settings": {
       "title": "Inställningar",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Integritet",
+      "description": "Vad Sokki sparar från dina möten. Allt stannar på den här Macen.",
+      "audio": {
+        "title": "Ljud från möten",
+        "description": "Anteckningen och transkriptionen finns kvar. Ljudet behöver du bara för att lyssna på ett ställe igen.",
+        "afterNote": "Direkt efter anteckningen",
+        "forever": "För alltid",
+        "days": "{{count}} dagar",
+        "afterNoteNoSample": "Direkt efter anteckningen, utan röstprov",
+        "descriptionSample": "Anteckningen och transkriptionen finns kvar. Ett prov på 8 sekunder från varje talare finns kvar i {{count}} timmar, så att du hör vem som talar."
+      },
+      "clips": {
+        "title": "Mina röstklipp från möten",
+        "description": "Dina egna meningar som korta ljudklipp, bara för delning om du slår på det. Aldrig andras röster.",
+        "descriptionKept": "Dina egna meningar som korta ljudklipp, bara för delning om du slår på det. Aldrig andras röster. På den här Macen nu: {{duration}}.",
+        "detailsLabel": "Vad behöver Sokki dem till?",
+        "details": "Inget du märker i vardagen. Sokki känner inte igen dig på de här klippen; automatisk start och talarnamn fungerar utan dem. De lämnar bara den här Macen om du slår på \"Dela mina texter\" nedan (bara text). \"Spara inte\" raderar också de som redan sparats. Dikteringar förblir som de är.",
+        "none": "Spara inte",
+        "days30": "30 dagar",
+        "keep": "Tills jag raderar dem"
+      },
+      "voice": {
+        "title": "Kom bara ihåg min röst",
+        "description": "Sokki känner bara igen dig. Den sparar inget röstavtryck av någon annan; deras namn kommer från inbjudan eller från dig.",
+        "detailsLabel": "Vad är ett röstavtryck?",
+        "details": "En talserie som Sokki använder för att känna igen en röst i nästa möte. GDPR räknar det som biometriska uppgifter (art. 9), som kräver personens uttryckliga samtycke. När du slår på det raderas allas andra röstavtryck, från varje möte och varje ihågkommen person; namn och e-postadresser finns kvar. Därefter föreslår Sokki namn bara utifrån inbjudan, inte längre utifrån rösten."
+      },
+      "video": {
+        "title": "Videor av möten med skärm",
+        "description": "Bilden finns kvar så länge. Videon förlorar samtalets ljud samtidigt som ljudet ovan."
+      },
+      "mail": {
+        "title": "Anteckningar via mejl",
+        "off": "Av. Sokki skickar inget efter möten.",
+        "on": "Går efter varje möte till alla inbjudna, även kunder: sammanfattning och uppgifter.",
+        "onTranscript": "Går efter varje möte till alla inbjudna, även kunder: sammanfattning, uppgifter och hela transkriptionen.",
+        "change": "Ändra"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Kom bara ihåg min röst\" är på: Sokki sparar bara din röst."
   },
   "search": {
     "title": "Sök",

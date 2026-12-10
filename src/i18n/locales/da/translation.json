@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Behold optagelser i",
-      "description": "Ældre møder mister deres lyd; teksten bliver. Ældre dikteringer slettes.",
+      "description": "Ældre møder mister deres lyd; teksten bliver. Ældre dikteringer slettes. \"Lige efter noten\" gælder kun møder.",
       "days3": "3 dage",
       "weeks2": "2 uger",
       "months3": "3 måneder",
       "forever": "For altid",
-      "latest": "Seneste {{count}} diktater"
+      "latest": "Seneste {{count}} diktater",
+      "afterNote": "Lyd lige efter noten"
     },
     "settings": {
       "title": "Indstillinger",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privatliv",
+      "description": "Hvad Sokki gemmer fra dine møder. Alt bliver på denne Mac.",
+      "audio": {
+        "title": "Lyd fra møder",
+        "description": "Noten og transskriptionen bliver. Du skal kun bruge lyden til at lytte til et sted igen.",
+        "afterNote": "Lige efter noten",
+        "forever": "For altid",
+        "days": "{{count}} dage",
+        "afterNoteNoSample": "Lige efter noten, uden stemmeprøve",
+        "descriptionSample": "Noten og transskriptionen bliver. En prøve på 8 sekunder af hver taler bliver i {{count}} timer, så du kan høre, hvem der taler."
+      },
+      "clips": {
+        "title": "Mine stemmeklip fra møder",
+        "description": "Dine egne sætninger som korte lydklip, kun til deling, hvis du slår det til. Aldrig andres stemmer.",
+        "descriptionKept": "Dine egne sætninger som korte lydklip, kun til deling, hvis du slår det til. Aldrig andres stemmer. På denne Mac lige nu: {{duration}}.",
+        "detailsLabel": "Hvad skal Sokki bruge dem til?",
+        "details": "Intet, du mærker i hverdagen. Sokki genkender dig ikke ud fra disse klip; automatisk start og talernavne virker uden dem. De forlader kun denne Mac, hvis du slår \"Del mine tekster\" til nedenfor (kun tekst). \"Gem ikke\" sletter også dem, der allerede er gemt. Dikteringer forbliver, som de er.",
+        "none": "Gem ikke",
+        "days30": "30 dage",
+        "keep": "Indtil jeg sletter dem"
+      },
+      "voice": {
+        "title": "Husk kun min stemme",
+        "description": "Sokki genkender kun dig. Den gemmer ikke andres stemmeaftryk; deres navne kommer fra invitationen eller fra dig.",
+        "detailsLabel": "Hvad er et stemmeaftryk?",
+        "details": "En række tal, som Sokki bruger til at genkende en stemme i næste møde. GDPR regner det for biometriske data (art. 9), som kræver personens udtrykkelige samtykke. Slår du det til, slettes alle andres stemmeaftryk, fra hvert møde og hver husket person; navne og mailadresser bliver. Derefter foreslår Sokki kun navne ud fra invitationen, ikke længere ud fra stemmen."
+      },
+      "video": {
+        "title": "Videoer af møder med skærm",
+        "description": "Billedet bliver så længe. Videoen mister opkaldets lyd sammen med lyden ovenfor."
+      },
+      "mail": {
+        "title": "Noter på mail",
+        "off": "Fra. Sokki sender intet efter møder.",
+        "on": "Sendes efter hvert møde til alle inviterede, også kunder: resumé og opgaver.",
+        "onTranscript": "Sendes efter hvert møde til alle inviterede, også kunder: resumé, opgaver og hele transskriptionen.",
+        "change": "Skift"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Husk kun min stemme\" er slået til: Sokki gemmer kun din stemme."
   },
   "search": {
     "title": "Søg",

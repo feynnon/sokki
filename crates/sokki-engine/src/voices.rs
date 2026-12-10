@@ -586,6 +586,7 @@ mod tests {
             embedding: e,
             track: None,
             speech_s: None,
+            sample: None,
         };
         let speakers = vec![
             sp("Ich", Some(vec![1.0, 0.0])),
@@ -608,6 +609,7 @@ mod tests {
             embedding: Some(e.to_vec()),
             track: None,
             speech_s: None,
+            sample: None,
         }
     }
 

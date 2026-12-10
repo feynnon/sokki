@@ -3975,6 +3975,27 @@ talk_s: number | null;
  * The meeting's title, filled in when read (not stored).
  */
 title?: string | null }
+/**
+ * What Sokki keeps of the user's own voice from meetings in "Deine Daten"
+ * (`voice_data::add_meeting`; `MeetingSettings::meeting_clips`).
+ */
+export type MeetingClips = 
+/**
+ * Every own microphone segment, until the user deletes them (as
+ * before 10 Dec 2026).
+ */
+"keep" | 
+/**
+ * Deleted 30 days after the meeting. The default (Robin, 10 Dec 2026:
+ * "dass man seine eigenen snippets 30 Tage behält, falls man damit
+ * iwas machen will").
+ */
+"days30" | 
+/**
+ * None: nothing of a meeting goes into "Deine Daten", and turning this
+ * on deletes the meeting clips already kept.
+ */
+"none"
 export type MeetingRecord = { id: string; 
 /**
  * Local start time, RFC 3339.
@@ -4001,6 +4022,12 @@ summary_missing?: SummaryMissing | null;
  * When the audio was deleted, if it was.
  */
 audio_deleted: boolean; 
+/**
+ * Until when (RFC 3339) a few seconds of each speaker stay after the
+ * audio was deleted (`meetings.speaker_sample_hours`), so the user can
+ * still hear who speaks. `None`: no samples.
+ */
+samples_until?: string | null; 
 /**
  * The person chose to keep this meeting's recording, whatever
  * `meetings.keep_audio_days` says (a doctor's visit to listen to again).
@@ -4249,7 +4276,8 @@ cli_model: string;
 cli_path: string; 
 /**
  * Keep the recorded audio for this many days after the note is written.
- * 0 deletes it as soon as processing succeeds.
+ * 0 deletes it as soon as processing succeeds, and the audio of older
+ * finished meetings too.
  */
 keep_audio_days: number; 
 /**
@@ -4257,6 +4285,29 @@ keep_audio_days: number;
  * automatically. Default: 90. 0 keeps them forever.
  */
 keep_video_days: number; 
+/**
+ * The user's own microphone segments from meetings, kept as sound
+ * clips with their text in "Deine Daten" (`voice_data`). They serve
+ * only the sharing choices and the hours shown there; nothing
+ * recognises a voice from them (10 Dec 2026, a business user's data
+ * protection agreement; docs/research/privacy-for-business-2026-12.md).
+ */
+meeting_clips: MeetingClips; 
+/**
+ * When a meeting's sound is deleted after its note, a few seconds of
+ * each speaker stay this many hours, so the user can still hear who
+ * speaks while naming them. 0 keeps none. Default 48 (Robin, 10 Dec
+ * 2026).
+ */
+speaker_sample_hours: number; 
+/**
+ * "Nur meine Stimme merken": Sokki keeps no voiceprint of anyone but
+ * the user. Each meeting's `speakers.json` loses the other speakers'
+ * embeddings once Sokki has named them, voice profiles keep only the
+ * user's voice, and no one else's voice can be remembered. Turning it
+ * on deletes what is kept already. Names and addresses stay.
+ */
+only_my_voice: boolean; 
 /**
  * Offer to record when a meeting app starts using the microphone.
  */
@@ -5293,7 +5344,12 @@ rendered: string | null;
 /**
  * "recording", "rendering", "ready" or "failed".
  */
-status: string; error: string | null }
+status: string; error: string | null; 
+/**
+ * The sound was taken out of the `.mp4` because the meeting's audio
+ * was deleted.
+ */
+muted?: boolean }
 /**
  * One recorded track in the video's folder.
  */

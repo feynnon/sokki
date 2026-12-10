@@ -580,7 +580,10 @@ const NamePanel: React.FC<{
   const placeholder = PLACEHOLDER.test(speaker);
   const [name, setName] = useState(placeholder ? "" : speaker);
   const [emails, setEmails] = useState("");
-  const audio = !record.audio_deleted;
+  // The sound, or while it lasts the speaker's sample (48 h by default).
+  const audio =
+    !record.audio_deleted ||
+    (!!record.samples_until && Date.parse(record.samples_until) > Date.now());
   const card = useRef<HTMLDivElement>(null);
   // The person's saved addresses, so the field shows them and a save only
   // happens when they changed.

@@ -799,10 +799,13 @@ pub fn delete_meeting(app: AppHandle, id: String) -> Result<(), String> {
 #[specta::specta]
 pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result<(), String> {
     let mut all = crate::settings::get_settings(&app);
+    let was = all.meetings.clone();
     all.meetings = settings;
+    let now = all.meetings.clone();
     crate::settings::write_settings(&app, all);
     meeting::detect::sync_with_settings(&app);
     meeting::phone_link::sync_with_settings(&app);
+    meeting::voices::privacy_changed(&app, &was, &now);
     Ok(())
 }
 
@@ -1322,7 +1325,9 @@ pub fn rename_meeting_speaker(
         dir.join(meeting::process::SPEAKERS_FILE),
         serde_json::to_string(&speakers).unwrap_or_default(),
     );
-    if remember {
+    if remember && !meeting::voices::may_remember(&app, &to) {
+        log::info!("Only my voice: {to}'s voice is not remembered");
+    } else if remember {
         let embedding = embedding.ok_or("This speaker has no voice sample to remember.")?;
         let mut profiles =
             meeting::process::voice_profiles(&app).ok_or("Voice profiles unavailable")?;

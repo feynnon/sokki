@@ -88,6 +88,104 @@ fn user_names(app: &AppHandle) -> Vec<String> {
     out
 }
 
+/// `meetings.only_my_voice` ("Nur meine Stimme merken") is on.
+pub fn only_my_voice(app: &AppHandle) -> bool {
+    crate::settings::get_settings(app).meetings.only_my_voice
+}
+
+/// Whether `name` is the person using Sokki (any of their names).
+fn is_user(names: &[String], name: &str) -> bool {
+    let n = norm(name);
+    !n.is_empty() && names.iter().any(|u| norm(u) == n)
+}
+
+/// Whether Sokki may keep `name`'s voice: always the user's; anyone
+/// else's only while "Nur meine Stimme merken" is off.
+pub fn may_remember(app: &AppHandle, name: &str) -> bool {
+    !only_my_voice(app) || is_user(&user_names(app), name)
+}
+
+/// "Nur meine Stimme merken" for meeting `id`, once Sokki has named its
+/// speakers: every voice but the user's leaves its `speakers.json`.
+pub fn drop_other_voices(app: &AppHandle, id: &str) {
+    if !only_my_voice(app) {
+        return;
+    }
+    let names = user_names(app);
+    let dir = store(app).audio_dir(id);
+    match sokki_engine::speakers::drop_voices(&dir, |n| is_user(&names, n)) {
+        Ok(0) => {}
+        Ok(n) => log::info!("Meeting {id}: {n} voice(s) of other people not kept (only my voice)"),
+        Err(e) => log::warn!("Meeting {id}: other voices not dropped: {e}"),
+    }
+}
+
+/// "Nur meine Stimme merken" was turned on (or is on at launch): deletes
+/// every voice but the user's, in every meeting's `speakers.json` and in
+/// the voice profiles. Names, addresses and tags stay. Returns
+/// (meeting voices, profile voices) deleted.
+pub fn forget_other_voices(app: &AppHandle) -> (usize, usize) {
+    if !only_my_voice(app) {
+        return (0, 0);
+    }
+    let _naming = naming();
+    let names = user_names(app);
+    let store = store(app);
+    let mut in_meetings = 0;
+    for r in store.list() {
+        match sokki_engine::speakers::drop_voices(&store.audio_dir(&r.id), |n| is_user(&names, n)) {
+            Ok(n) => in_meetings += n,
+            Err(e) => log::warn!("Meeting {}: other voices not dropped: {e}", r.id),
+        }
+    }
+    let in_profiles = process::voice_profiles(app)
+        .map(|mut p| {
+            p.forget_voices_except(|v| {
+                is_user(&names, &v.name) || v.aliases.iter().any(|a| is_user(&names, a))
+            })
+            .unwrap_or_else(|e| {
+                log::warn!("Voice profiles: other voices not deleted: {e:#}");
+                0
+            })
+        })
+        .unwrap_or(0);
+    if in_meetings + in_profiles > 0 {
+        log::info!(
+            "Only my voice: deleted {in_meetings} voice(s) in meetings and {in_profiles} remembered voice(s)"
+        );
+    }
+    (in_meetings, in_profiles)
+}
+
+/// The meeting settings changed (in the app, or the settings file was
+/// edited): applies the privacy choices (meeting clips, only my voice, a
+/// shorter audio period) in the background, so what they no longer keep
+/// goes at once.
+pub fn privacy_changed(
+    app: &AppHandle,
+    was: &crate::settings::MeetingSettings,
+    now: &crate::settings::MeetingSettings,
+) {
+    let clips = now.meeting_clips != was.meeting_clips;
+    let voices = now.only_my_voice && !was.only_my_voice;
+    let audio = now.keep_audio_days < was.keep_audio_days;
+    if !clips && !voices && !audio {
+        return;
+    }
+    let app = app.clone();
+    std::thread::spawn(move || {
+        if audio {
+            process::apply_retention(&app);
+        }
+        if clips {
+            crate::voice_data::apply_meeting_clips(&app);
+        }
+        if voices {
+            forget_other_voices(&app);
+        }
+    });
+}
+
 /// A name compared without case and extra spaces.
 fn norm(name: &str) -> String {
     name.split_whitespace()
@@ -697,6 +795,8 @@ pub fn name_voice(
     // "mara lind" for a known "Mara Lind" is them, not someone new.
     let canonical = person_name(app, to);
     let to = canonical.as_str();
+    // "Nur meine Stimme merken": only the user's voice is ever kept.
+    let consent = consent && may_remember(app, to);
     let store = store(app);
     let mut embeddings = Vec::new();
     let mut ids: Vec<String> = Vec::new();
@@ -872,6 +972,9 @@ pub fn learn_voice_sample(
     let store = store(app);
     keep_for_undo(app, &store, id)?;
     let name = person_name(app, name);
+    if !may_remember(app, &name) {
+        return Ok(VoiceSampleCheck::not("no_consent"));
+    }
     let dir = store.audio_dir(id);
     let Some(s) = process::load_speakers(&dir)
         .into_iter()
@@ -1021,7 +1124,8 @@ pub fn voice_offer(app: &AppHandle, id: &str) -> Vec<String> {
         return Vec::new();
     }
     let dir = store.audio_dir(id);
-    if dir.join(VOICE_OFFER_DONE).exists() {
+    // "Nur meine Stimme merken": no one else's voice is offered.
+    if dir.join(VOICE_OFFER_DONE).exists() || only_my_voice(app) {
         return Vec::new();
     }
     let profiles = process::voice_profiles(app);
@@ -1112,6 +1216,8 @@ pub fn after_processing(app: &AppHandle, id: &str, recognised: &[String]) {
             );
         }
     }
+    // Naming is done: with "Nur meine Stimme merken", the others' voices go.
+    drop_other_voices(app, id);
     let Some(mut profiles) = process::voice_profiles(app) else {
         return;
     };
@@ -1346,6 +1452,18 @@ pub fn clip(app: &AppHandle, id: &str, speaker: &str, start_s: Option<f64>) -> R
     let store = store(app);
     let r = store.get(id).context("Meeting not found")?;
     if r.audio_deleted || !has_audio(&store, &r) {
+        // The sound is gone; the speaker's sample may still be there
+        // (`meetings.speaker_sample_hours`).
+        let dir = store.audio_dir(id);
+        if let Some(file) = process::load_speakers(&dir)
+            .into_iter()
+            .find(|s| s.name == speaker)
+            .and_then(|s| s.sample)
+        {
+            let samples =
+                crate::audio_toolkit::read_wav_samples(dir.join(process::SAMPLES_DIR).join(file))?;
+            return wav_data_url(&samples);
+        }
         bail!("The audio of this meeting is deleted.");
     }
     let md = r

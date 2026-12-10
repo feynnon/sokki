@@ -303,11 +303,22 @@ fn process(
             .collect();
         crate::voice_data::add_meeting(app, &mic.samples, &own);
     }
+    // "30 Tage": older meeting clips go.
+    crate::voice_data::apply_meeting_clips(app);
 
     // Audio retention.
     // Read now, not at the start: the switch can flip while it processes.
     let keep = store.get(id).is_some_and(|r| r.keep_audio);
     let delete_audio = settings.keep_audio_days == 0 && !keep;
+    // A few seconds of each speaker stay for a while, so the user can still
+    // hear who speaks while naming them (Robin, 10 Dec 2026: 48 hours).
+    let samples_until = (delete_audio && settings.speaker_sample_hours > 0)
+        .then(|| keep_speaker_samples(&dir, &out))
+        .filter(|&n| n > 0)
+        .map(|_| {
+            (chrono::Local::now() + chrono::Duration::hours(settings.speaker_sample_hours as i64))
+                .to_rfc3339()
+        });
     if delete_audio {
         for f in [MIC_FILE, SYSTEM_FILE] {
             let _ = std::fs::remove_file(dir.join(f));
@@ -331,9 +342,15 @@ fn process(
             r.online = Some(out.online);
             if delete_audio {
                 r.audio_deleted = true;
+                r.samples_until = samples_until.clone();
             }
         })
         .inspect(super::title::write_typed_into_note)?;
+    // The video of a meeting with screen loses its sound with the meeting's.
+    #[cfg(target_os = "macos")]
+    if delete_audio {
+        crate::video::mute_for_meeting(app, id);
+    }
     #[cfg(target_os = "macos")]
     if let Some(r) = store.get(id) {
         super::present::write_into_note(store, &r);
@@ -872,13 +889,101 @@ fn clear_wait(app: &AppHandle) {
     }
 }
 
-/// Deletes audio older than the retention period (called at startup).
+/// Folder in a meeting's audio folder that holds the speakers' samples.
+pub const SAMPLES_DIR: &str = "samples";
+/// A speaker's sample is at most this long, seconds (the length of a clip).
+const SAMPLE_MAX_S: f64 = 8.0;
+
+/// Cuts each speaker's longest line (at most [`SAMPLE_MAX_S`]) from its
+/// track into `samples/<n>.wav` and notes the file in `speakers.json`.
+/// Returns how many were kept.
+fn keep_speaker_samples(dir: &std::path::Path, out: &sokki_engine::process::Output) -> usize {
+    const RATE: f64 = 16_000.0;
+    let mut speakers = load_speakers(dir);
+    let mut kept = 0;
+    for (n, saved) in speakers.iter_mut().enumerate() {
+        let Some(info) = out.speaker_info.iter().find(|i| i.name == saved.name) else {
+            continue;
+        };
+        let Some(seg) = out
+            .transcript
+            .segments
+            .iter()
+            .filter(|s| s.speaker == saved.name && s.track == info.track)
+            .max_by(|a, b| (a.end_s - a.start_s).total_cmp(&(b.end_s - b.start_s)))
+        else {
+            continue;
+        };
+        let Some(track) = out
+            .tracks
+            .get(info.track_index)
+            .filter(|t| t.kind == info.track)
+            .or_else(|| out.tracks.iter().find(|t| t.kind == info.track))
+        else {
+            continue;
+        };
+        let end = seg.end_s.min(seg.start_s + SAMPLE_MAX_S);
+        let a = ((seg.start_s * RATE) as usize).min(track.samples.len());
+        let b = ((end * RATE) as usize).min(track.samples.len());
+        if b <= a {
+            continue;
+        }
+        let name = format!("{n}.wav");
+        let folder = dir.join(SAMPLES_DIR);
+        if std::fs::create_dir_all(&folder).is_err()
+            || crate::audio_toolkit::save_wav_file(folder.join(&name), &track.samples[a..b])
+                .is_err()
+        {
+            continue;
+        }
+        saved.sample = Some(name);
+        kept += 1;
+    }
+    if kept > 0 {
+        if let Ok(text) = serde_json::to_string(&speakers) {
+            let _ = std::fs::write(dir.join(SPEAKERS_FILE), text);
+        }
+    }
+    kept
+}
+
+/// Deletes the speakers' samples whose time is up (at launch, every hour).
+pub fn delete_old_samples(app: &AppHandle) {
+    let store = app.state::<Arc<MeetingStore>>();
+    let now = chrono::Local::now();
+    for r in store.list() {
+        let Some(until) = r.samples_until.as_deref() else {
+            continue;
+        };
+        let due = chrono::DateTime::parse_from_rfc3339(until)
+            .map(|t| t <= now)
+            .unwrap_or(true);
+        if !due {
+            continue;
+        }
+        let dir = store.audio_dir(&r.id);
+        let _ = std::fs::remove_dir_all(dir.join(SAMPLES_DIR));
+        let mut speakers = load_speakers(&dir);
+        if speakers.iter().any(|s| s.sample.is_some()) {
+            for s in &mut speakers {
+                s.sample = None;
+            }
+            if let Ok(text) = serde_json::to_string(&speakers) {
+                let _ = std::fs::write(dir.join(SPEAKERS_FILE), text);
+            }
+        }
+        let _ = store.update(&r.id, |r| r.samples_until = None);
+        log::info!("Meeting {}: speaker samples deleted", r.id);
+    }
+}
+
+/// Deletes audio older than the retention period (at startup, and when the
+/// period changes). 0 ("Direkt nach der Notiz") deletes the audio of every
+/// finished meeting; until 10 Dec 2026 it deleted none of the older ones,
+/// so picking it later left them all.
 pub fn apply_retention(app: &AppHandle) {
     let settings = crate::settings::get_settings(app).meetings;
     let store = app.state::<Arc<MeetingStore>>();
-    if settings.keep_audio_days == 0 {
-        return;
-    }
     let cutoff = chrono::Local::now() - chrono::Duration::days(settings.keep_audio_days as i64);
     for r in store.list() {
         let old = chrono::DateTime::parse_from_rfc3339(&r.started_at)
@@ -890,6 +995,8 @@ pub fn apply_retention(app: &AppHandle) {
                 let _ = std::fs::remove_file(dir.join(f));
             }
             let _ = store.update(&r.id, |r| r.audio_deleted = true);
+            #[cfg(target_os = "macos")]
+            crate::video::mute_for_meeting(app, &r.id);
         }
     }
 }
@@ -1310,6 +1417,7 @@ mod tests {
             warnings: Vec::new(),
             summary_missing: None,
             audio_deleted: false,
+            samples_until: None,
             keep_audio: false,
             online: None,
             title_by_hand: false,

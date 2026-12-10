@@ -25,6 +25,7 @@ import { TranslateToEnglish } from "../TranslateToEnglish";
 import { AppDataDirectory } from "../AppDataDirectory";
 import { LogDirectory } from "../debug/LogDirectory";
 import { KeepRecordings } from "./KeepRecordings";
+import { PrivacyGroup } from "./PrivacyGroup";
 import { SoundGroup } from "./SoundPage";
 import { SharingGroup } from "./SharingGroup";
 import { DataGroup } from "./DataGroup";
@@ -476,6 +477,7 @@ export const SokkiSettingsPage: React.FC = () => {
         {osType === "macos" && <CoachGroup glow={glow} />}
       </div>
       <div id="settings-part-data" className={PART}>
+        {osType === "macos" && <PrivacyGroup />}
         <div id="sokki-settings-sharing" className="scroll-mt-14 empty:hidden">
           <SharingGroup />
         </div>

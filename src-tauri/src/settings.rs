@@ -200,6 +200,24 @@ pub enum ChatNoticeMode {
     Never,
 }
 
+/// What Sokki keeps of the user's own voice from meetings in "Deine Daten"
+/// (`voice_data::add_meeting`; `MeetingSettings::meeting_clips`).
+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
+#[serde(rename_all = "snake_case")]
+pub enum MeetingClips {
+    /// Every own microphone segment, until the user deletes them (the
+    /// only way until 10 Dec 2026).
+    Keep,
+    /// Deleted 30 days after the meeting. The default (Robin, 10 Dec 2026:
+    /// "dass man seine eigenen snippets 30 Tage behält, falls man damit
+    /// iwas machen will").
+    #[default]
+    Days30,
+    /// None: nothing of a meeting goes into "Deine Daten", and turning this
+    /// on deletes the meeting clips already kept.
+    None,
+}
+
 #[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Type, Default)]
 #[serde(rename_all = "snake_case")]
 pub enum ClipboardHandling {
@@ -869,11 +887,29 @@ pub struct MeetingSettings {
     /// nvm's folders and more). Empty: found.
     pub cli_path: String,
     /// Keep the recorded audio for this many days after the note is written.
-    /// 0 deletes it as soon as processing succeeds.
+    /// 0 deletes it as soon as processing succeeds, and the audio of older
+    /// finished meetings too.
     pub keep_audio_days: u32,
     /// Keep screen video recordings for this many days before deleting them
     /// automatically. Default: 90. 0 keeps them forever.
     pub keep_video_days: u32,
+    /// The user's own microphone segments from meetings, kept as sound
+    /// clips with their text in "Deine Daten" (`voice_data`). They serve
+    /// only the sharing choices and the hours shown there; nothing
+    /// recognises a voice from them (10 Dec 2026, a business user's data
+    /// protection agreement; docs/research/privacy-for-business-2026-12.md).
+    pub meeting_clips: MeetingClips,
+    /// When a meeting's sound is deleted after its note, a few seconds of
+    /// each speaker stay this many hours, so the user can still hear who
+    /// speaks while naming them. 0 keeps none. Default 48 (Robin, 10 Dec
+    /// 2026).
+    pub speaker_sample_hours: u32,
+    /// "Nur meine Stimme merken": Sokki keeps no voiceprint of anyone but
+    /// the user. Each meeting's `speakers.json` loses the other speakers'
+    /// embeddings once Sokki has named them, voice profiles keep only the
+    /// user's voice, and no one else's voice can be remembered. Turning it
+    /// on deletes what is kept already. Names and addresses stay.
+    pub only_my_voice: bool,
     /// Offer to record when a meeting app starts using the microphone.
     pub detection_enabled: bool,
     /// When Sokki records a detected call (Zoom, Teams, Google Meet in
@@ -1062,6 +1098,9 @@ impl Default for MeetingSettings {
             cli_path: String::new(),
             keep_audio_days: 0,
             keep_video_days: 90,
+            meeting_clips: MeetingClips::Days30,
+            speaker_sample_hours: 48,
+            only_my_voice: false,
             detection_enabled: true,
             chat_notice: ChatNoticeMode::Never,
             chat_notice_text: String::new(),
@@ -3430,6 +3469,15 @@ mod tests {
         .unwrap();
         assert_eq!(loaded.keep_audio_days, 7);
         assert_eq!(loaded.keep_video_days, 90);
+        assert_eq!(loaded.meeting_clips, MeetingClips::Days30);
+        assert_eq!(loaded.speaker_sample_hours, 48);
+        assert!(!loaded.only_my_voice);
+        let strict: MeetingSettings = serde_json::from_value(serde_json::json!({
+            "meeting_clips": "none", "only_my_voice": true
+        }))
+        .unwrap();
+        assert_eq!(strict.meeting_clips, MeetingClips::None);
+        assert!(strict.only_my_voice);
     }
 
     /// Quitting empties Tauri's resource table (`cleanup_before_exit`), and a

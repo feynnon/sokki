@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Uchovávat nahrávky",
-      "description": "Starší schůzky přijdou o zvuk; text zůstane. Starší diktáty se smažou.",
+      "description": "Starší schůzky přijdou o zvuk; text zůstane. Starší diktáty se smažou. „Hned po poznámce“ platí jen pro schůzky.",
       "days3": "3 dny",
       "weeks2": "2 týdny",
       "months3": "3 měsíce",
       "forever": "Navždy",
-      "latest": "Posledních {{count}} diktátů"
+      "latest": "Posledních {{count}} diktátů",
+      "afterNote": "Zvuk hned po poznámce"
     },
     "settings": {
       "title": "Nastavení",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Soukromí",
+      "description": "Co Sokki ze tvých schůzek uchovává. Všechno zůstává na tomto Macu.",
+      "audio": {
+        "title": "Zvuk schůzek",
+        "description": "Poznámka a přepis zůstanou. Zvuk potřebuješ jen k tomu, abys znovu poslechl nějaké místo.",
+        "afterNote": "Hned po poznámce",
+        "forever": "Navždy",
+        "days": "Dny: {{count}}",
+        "afterNoteNoSample": "Hned po poznámce, bez ukázky hlasu",
+        "descriptionSample": "Poznámka a přepis zůstanou. Osmisekundová ukázka každého mluvčího zůstane {{count}} h, abys slyšel, kdo mluví."
+      },
+      "clips": {
+        "title": "Moje hlasové úryvky ze schůzek",
+        "description": "Tvoje vlastní věty jako krátké zvukové úryvky, jen pro sdílení, pokud ho zapneš. Nikdy hlasy ostatních.",
+        "descriptionKept": "Tvoje vlastní věty jako krátké zvukové úryvky, jen pro sdílení, pokud ho zapneš. Nikdy hlasy ostatních. Teď na tomto Macu: {{duration}}.",
+        "detailsLabel": "K čemu je Sokki potřebuje?",
+        "details": "K ničemu, čeho si v běžném dni všimneš. Sokki tě podle těchto úryvků nepoznává; automatický start a jména mluvčích fungují i bez nich. Tento Mac opustí jen tehdy, když níže zapneš „Sdílet moje texty“ (jen text). „Neuchovávat“ smaže i ty, které už jsou uložené. Diktáty zůstanou, jak jsou.",
+        "none": "Neuchovávat",
+        "days30": "30 dní",
+        "keep": "Dokud je nesmažu"
+      },
+      "voice": {
+        "title": "Pamatovat si jen můj hlas",
+        "description": "Sokki poznává jen tebe. Neuchovává hlasový otisk nikoho jiného; jejich jména pocházejí z pozvánky nebo od tebe.",
+        "detailsLabel": "Co je hlasový otisk?",
+        "details": "Řada čísel, podle které Sokki pozná hlas na další schůzce. GDPR ho řadí mezi biometrické údaje (čl. 9), ke kterým je potřeba výslovný souhlas dané osoby. Zapnutí smaže hlasové otisky všech ostatních, ze všech schůzek a u všech zapamatovaných lidí; jména a e-mailové adresy zůstanou. Potom Sokki navrhuje jména jen z pozvánky, už ne podle hlasu."
+      },
+      "video": {
+        "title": "Videa schůzek s obrazovkou",
+        "description": "Obraz zůstane takto dlouho. Video přijde o zvuk hovoru spolu se zvukem výše."
+      },
+      "mail": {
+        "title": "Poznámky e-mailem",
+        "off": "Vypnuto. Sokki po schůzkách nic neposílá.",
+        "on": "Po každé schůzce odcházejí všem pozvaným, i klientům: shrnutí a úkoly.",
+        "onTranscript": "Po každé schůzce odcházejí všem pozvaným, i klientům: shrnutí, úkoly a celý přepis.",
+        "change": "Změnit"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "„Pamatovat si jen můj hlas“ je zapnuto: Sokki uchovává jen tvůj hlas."
   },
   "search": {
     "title": "Hledat",

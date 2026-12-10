@@ -370,6 +370,18 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         std::thread::spawn(move || {
             meeting::voices::join_name_variants(&handle);
             meeting::voices::enrich_meetings(&handle);
+            // What the privacy choices no longer keep (30 days passed, a
+            // settings file edited while Sokki was closed).
+            voice_data::apply_meeting_clips(&handle);
+            meeting::voices::forget_other_voices(&handle);
+        });
+        // Speakers' samples go when their time is up; clips from meetings
+        // after 30 days. Checked every hour.
+        let handle = app_handle.clone();
+        std::thread::spawn(move || loop {
+            meeting::process::delete_old_samples(&handle);
+            voice_data::apply_meeting_clips(&handle);
+            std::thread::sleep(std::time::Duration::from_secs(3600));
         });
         // A click on one of Sokki's banners opens its window.
         let handle = app_handle.clone();

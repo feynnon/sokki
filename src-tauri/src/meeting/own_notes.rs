@@ -84,6 +84,7 @@ pub fn new_note(store: &MeetingStore) -> Result<MeetingRecord> {
         warnings: Vec::new(),
         summary_missing: None,
         audio_deleted: false,
+        samples_until: None,
         online: None,
         title_by_hand: false,
         title_provisional: false,

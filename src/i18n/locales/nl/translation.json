@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Opnamen bewaren",
-      "description": "Oudere meetings verliezen hun audio; de tekst blijft. Oudere dictaten worden verwijderd.",
+      "description": "Oudere meetings verliezen hun audio; de tekst blijft. Oudere dictaten worden verwijderd. \"Direct na de notitie\" geldt alleen voor meetings.",
       "days3": "3 dagen",
       "weeks2": "2 weken",
       "months3": "3 maanden",
       "forever": "Altijd",
-      "latest": "Laatste {{count}} dictaten"
+      "latest": "Laatste {{count}} dictaten",
+      "afterNote": "Geluid direct na de notitie"
     },
     "settings": {
       "title": "Instellingen",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privacy",
+      "description": "Wat Sokki van je meetings bewaart. Alles blijft op deze Mac.",
+      "audio": {
+        "title": "Geluid van meetings",
+        "description": "De notitie en het transcript blijven. Het geluid heb je alleen nodig om een stuk terug te luisteren.",
+        "afterNote": "Direct na de notitie",
+        "forever": "Altijd",
+        "days": "{{count}} dagen",
+        "afterNoteNoSample": "Direct na de notitie, zonder stemfragment",
+        "descriptionSample": "De notitie en het transcript blijven. Een fragment van 8 seconden per spreker blijft {{count}} uur, zodat je hoort wie er spreekt."
+      },
+      "clips": {
+        "title": "Mijn stemfragmenten uit meetings",
+        "description": "Je eigen zinnen als korte geluidsfragmenten, alleen om te delen als je dat aanzet. Nooit de stemmen van anderen.",
+        "descriptionKept": "Je eigen zinnen als korte geluidsfragmenten, alleen om te delen als je dat aanzet. Nooit de stemmen van anderen. Nu op deze Mac: {{duration}}.",
+        "detailsLabel": "Waar heeft Sokki ze voor nodig?",
+        "details": "Voor niets wat je dagelijks merkt. Sokki herkent je niet aan deze fragmenten; automatisch starten en sprekersnamen werken zonder. Ze verlaten deze Mac alleen als je hieronder \"Mijn teksten delen\" aanzet (alleen tekst). \"Niet bewaren\" verwijdert ook de fragmenten die er al zijn. Dictaten blijven zoals ze zijn.",
+        "none": "Niet bewaren",
+        "days30": "30 dagen",
+        "keep": "Tot ik ze verwijder"
+      },
+      "voice": {
+        "title": "Alleen mijn stem onthouden",
+        "description": "Sokki herkent alleen jou. Het bewaart van niemand anders een stemafdruk; hun namen komen uit de uitnodiging of van jou.",
+        "detailsLabel": "Wat is een stemafdruk?",
+        "details": "Een reeks getallen waarmee Sokki een stem in de volgende meeting herkent. De AVG rekent die tot biometrische gegevens (art. 9), waarvoor de uitdrukkelijke toestemming van de persoon nodig is. Aanzetten verwijdert de stemafdrukken van alle anderen, uit elke meeting en van elke onthouden persoon; namen en e-mailadressen blijven. Daarna stelt Sokki namen alleen nog voor op basis van de uitnodiging, niet meer op basis van de stem."
+      },
+      "video": {
+        "title": "Video’s van meetings met scherm",
+        "description": "Het beeld blijft zo lang. De video verliest het geluid van het gesprek samen met het geluid hierboven."
+      },
+      "mail": {
+        "title": "Notities per mail",
+        "off": "Uit. Sokki stuurt niets na meetings.",
+        "on": "Gaan na elke meeting naar alle genodigden, ook klanten: samenvatting en taken.",
+        "onTranscript": "Gaan na elke meeting naar alle genodigden, ook klanten: samenvatting, taken en het hele transcript.",
+        "change": "Wijzigen"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "\"Alleen mijn stem onthouden\" staat aan: Sokki bewaart alleen jouw stem."
   },
   "search": {
     "title": "Zoeken",

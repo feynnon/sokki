@@ -8,6 +8,7 @@ import {
   type VoiceInfo,
 } from "@/bindings";
 import { Button } from "@/components/ui/Button";
+import { useSettings } from "@/hooks/useSettings";
 import { Input } from "@/components/ui/Input";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 import { parseEmails, useVoiceClip } from "./voiceClip";
@@ -306,6 +307,8 @@ const VoiceDetail: React.FC<{
   );
   // Consent is the person's, so the box starts empty (GDPR Art. 7).
   const [consent, setConsent] = useState(false);
+  // "Nur meine Stimme merken": no box for anyone but the user.
+  const onlyMyVoice = useSettings().settings?.meetings?.only_my_voice ?? false;
   const [noMail, setNoMail] = useState(voice.no_mail);
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState<string | null>(null);
@@ -487,6 +490,13 @@ const VoiceDetail: React.FC<{
                 {t("speakers.forget")}
               </button>
             </div>
+          ) : onlyMyVoice && !voice.is_user ? (
+            <p
+              className="text-[12px] text-ink-3"
+              data-only-my-voice-hint
+            >
+              {t("speakers.onlyMyVoice")}
+            </p>
           ) : (
             <label className="flex items-center gap-2 text-[12px] text-ink-2">
               <input

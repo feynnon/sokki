@@ -69,6 +69,11 @@ pub struct MeetingRecord {
     pub summary_missing: Option<SummaryMissing>,
     /// When the audio was deleted, if it was.
     pub audio_deleted: bool,
+    /// Until when (RFC 3339) a few seconds of each speaker stay after the
+    /// audio was deleted (`meetings.speaker_sample_hours`), so the user can
+    /// still hear who speaks. `None`: no samples.
+    #[serde(default)]
+    pub samples_until: Option<String>,
     /// The person chose to keep this meeting's recording, whatever
     /// `meetings.keep_audio_days` says (a doctor's visit to listen to again).
     #[serde(default)]
@@ -490,6 +495,7 @@ mod tests {
             warnings: vec![],
             summary_missing: None,
             audio_deleted: false,
+            samples_until: None,
             keep_audio: false,
             online: None,
             title_by_hand: false,

@@ -1613,12 +1613,13 @@
     },
     "keep": {
       "title": "Conserva les gravacions durant",
-      "description": "Les reunions més antigues perden l’àudio; el text es queda. Els dictats més antics s’esborren.",
+      "description": "Les reunions més antigues perden l’àudio; el text es queda. Els dictats més antics s’esborren. «Just després de la nota» només és per a reunions.",
       "days3": "3 dies",
       "weeks2": "2 setmanes",
       "months3": "3 mesos",
       "forever": "Sempre",
-      "latest": "Els últims {{count}} dictats"
+      "latest": "Els últims {{count}} dictats",
+      "afterNote": "So just després de la nota"
     },
     "settings": {
       "title": "Configuració",
@@ -1904,6 +1905,46 @@
       "send": "Send",
       "dontSend": "Don't send",
       "close": "Close"
+    },
+    "privacy": {
+      "title": "Privadesa",
+      "description": "El que Sokki guarda de les teves reunions. Tot es queda en aquest Mac.",
+      "audio": {
+        "title": "So de les reunions",
+        "description": "La nota i la transcripció es queden. El so només el necessites per tornar a escoltar un fragment.",
+        "afterNote": "Just després de la nota",
+        "forever": "Sempre",
+        "days": "{{count}} dies",
+        "afterNoteNoSample": "Just després de la nota, sense mostra de veu",
+        "descriptionSample": "La nota i la transcripció es queden. Una mostra de 8 segons de cada persona que parla es queda {{count}} hores, perquè sentis qui parla."
+      },
+      "clips": {
+        "title": "Els meus fragments de veu de reunions",
+        "description": "Les teves pròpies frases com a fragments de so curts, només per compartir si ho actives. Mai la veu d’altres persones.",
+        "descriptionKept": "Les teves pròpies frases com a fragments de so curts, només per compartir si ho actives. Mai la veu d’altres persones. Ara en aquest Mac: {{duration}}.",
+        "detailsLabel": "Per a què els necessita Sokki?",
+        "details": "Per a res que notis en el dia a dia. Sokki no et reconeix per aquests fragments; l’inici automàtic i els noms de qui parla funcionen sense ells. Només surten d’aquest Mac si actives «Comparteix els meus textos» a sota (només text). «No guardar» també esborra els que ja hi ha. Els dictats es queden com estan.",
+        "none": "No guardar",
+        "days30": "30 dies",
+        "keep": "Fins que els esborri"
+      },
+      "voice": {
+        "title": "Recordar només la meva veu",
+        "description": "Sokki només et reconeix a tu. No guarda l’empremta de veu de ningú més; els seus noms vénen de la invitació o de tu.",
+        "detailsLabel": "Què és una empremta de veu?",
+        "details": "Una sèrie de números amb què Sokki reconeix una veu a la reunió següent. El RGPD la considera una dada biomètrica (art. 9), que requereix el consentiment explícit de la persona. Activar-ho esborra les empremtes de veu de tots els altres, de cada reunió i de cada persona recordada; els noms i les adreces de correu es queden. Després, Sokki només suggereix noms a partir de la invitació, ja no a partir de la veu."
+      },
+      "video": {
+        "title": "Vídeos de reunions amb pantalla",
+        "description": "La imatge es queda aquest temps. El vídeo perd el so de la trucada juntament amb el so de dalt."
+      },
+      "mail": {
+        "title": "Notes per correu",
+        "off": "Desactivat. Sokki no envia res després de les reunions.",
+        "on": "S’envien després de cada reunió a totes les persones convidades, també clients: resum i tasques.",
+        "onTranscript": "S’envien després de cada reunió a totes les persones convidades, també clients: resum, tasques i tota la transcripció.",
+        "change": "Canvia"
+      }
     }
   },
   "speakers": {
@@ -2008,7 +2049,8 @@
     "notPresent": "Wasn't there",
     "notPresentHint": "Out of the note and the mail",
     "addedMail": "{{name}} was there without speaking and gets the notes.",
-    "addedNoMail": "{{name}} was there without speaking. No address, so no notes."
+    "addedNoMail": "{{name}} was there without speaking. No address, so no notes.",
+    "onlyMyVoice": "«Recordar només la meva veu» està activat: Sokki només guarda la teva veu."
   },
   "search": {
     "title": "Cerca",

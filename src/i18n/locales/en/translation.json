@@ -1126,7 +1126,12 @@
     "stopping": "Stopping",
     "screenAdd": "Add Screen",
     "screenOn": "Recording the Screen",
-    "screenAllowFirst": "Allow it in the Sokki window"
+    "screenAllowFirst": "Allow it in the Sokki window",
+    "choosing": "Choose what to record …",
+    "choiceWindow": "Window",
+    "choiceWindowOf": "{{name}} Window",
+    "choiceApp": "App",
+    "choiceDisplay": "Screen"
   },
   "overlay": {
     "transcribing": "Transcribing...",

@@ -1126,7 +1126,12 @@
     "stopping": "جارٍ الإيقاف",
     "screenAdd": "إضافة الشاشة",
     "screenOn": "يتم تسجيل الشاشة",
-    "screenAllowFirst": "اسمح في نافذة Sokki"
+    "screenAllowFirst": "اسمح في نافذة Sokki",
+    "choosing": "اختر ما تريد تسجيله …",
+    "choiceWindow": "نافذة",
+    "choiceWindowOf": "نافذة {{name}}",
+    "choiceApp": "تطبيق",
+    "choiceDisplay": "الشاشة"
   },
   "overlay": {
     "transcribing": "جاري التفريغ...",

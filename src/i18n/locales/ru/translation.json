@@ -1126,7 +1126,12 @@
     "stopping": "Остановка",
     "screenAdd": "Добавить экран",
     "screenOn": "Идёт запись экрана",
-    "screenAllowFirst": "Разрешите в окне Sokki"
+    "screenAllowFirst": "Разрешите в окне Sokki",
+    "choosing": "Выберите, что записывать …",
+    "choiceWindow": "Окно",
+    "choiceWindowOf": "Окно {{name}}",
+    "choiceApp": "Приложение",
+    "choiceDisplay": "Экран"
   },
   "overlay": {
     "transcribing": "Расшифровка...",

@@ -1126,7 +1126,12 @@
     "stopping": "Interruzione",
     "screenAdd": "Aggiungi schermo",
     "screenOn": "Registrazione dello schermo",
-    "screenAllowFirst": "Consenti nella finestra di Sokki"
+    "screenAllowFirst": "Consenti nella finestra di Sokki",
+    "choosing": "Scegli cosa registrare …",
+    "choiceWindow": "Finestra",
+    "choiceWindowOf": "Finestra di {{name}}",
+    "choiceApp": "App",
+    "choiceDisplay": "Schermo"
   },
   "overlay": {
     "transcribing": "Trascrizione...",

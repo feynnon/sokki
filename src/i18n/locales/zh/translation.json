@@ -1126,7 +1126,12 @@
     "stopping": "正在停止",
     "screenAdd": "添加屏幕",
     "screenOn": "正在录制屏幕",
-    "screenAllowFirst": "请在 Sokki 窗口中允许"
+    "screenAllowFirst": "请在 Sokki 窗口中允许",
+    "choosing": "选择要录制的内容 …",
+    "choiceWindow": "窗口",
+    "choiceWindowOf": "{{name}} 窗口",
+    "choiceApp": "应用",
+    "choiceDisplay": "屏幕"
   },
   "overlay": {
     "transcribing": "正在转录...",

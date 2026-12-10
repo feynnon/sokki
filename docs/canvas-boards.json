@@ -422,6 +422,16 @@
         "pill-screen/3-not-allowed.png"
       ]
     },
+    "Pille-Bildschirm-Auswahl.dc.html": {
+      "title": "Was aufgenommen wird: Auswahl von macOS",
+      "intro": "Jeder Start mit Bildschirm (Fenster, Pille, Call- und Kalenderzeile) öffnet die Auswahl von macOS: ein Fenster, eine App oder ein Bildschirm, wie beim Teilen in Google Meet. Die Pille sagt „Wähle, was aufgenommen wird …“, dann was gewählt wurde. Auswahl geschlossen: das Meeting läuft ohne Bildschirm, ohne Fehlermeldung. Robins Wahl 2, 10.12.2026. Echte Größe ×3.",
+      "scale": 3,
+      "crop": [0, 0, 440, 60],
+      "shots": [
+        "pill-screen/4-picking.png",
+        "pill-screen/5-chosen.png"
+      ]
+    },
     "S-Sprachmodell.dc.html": {
       "title": "Modelle › Sprachmodell",
       "shots": ["canvas/S-Sprachmodell.png"]

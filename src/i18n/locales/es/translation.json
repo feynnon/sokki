@@ -1126,7 +1126,12 @@
     "stopping": "Deteniendo",
     "screenAdd": "Añadir pantalla",
     "screenOn": "Grabando la pantalla",
-    "screenAllowFirst": "Permítelo en la ventana de Sokki"
+    "screenAllowFirst": "Permítelo en la ventana de Sokki",
+    "choosing": "Elige qué grabar …",
+    "choiceWindow": "Ventana",
+    "choiceWindowOf": "Ventana de {{name}}",
+    "choiceApp": "App",
+    "choiceDisplay": "Pantalla"
   },
   "overlay": {
     "transcribing": "Transcribiendo...",

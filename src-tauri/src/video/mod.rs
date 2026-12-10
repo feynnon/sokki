@@ -18,6 +18,14 @@
 //! Each stretch of screen becomes its own folder and `.mp4`, rendered when
 //! the meeting stops (its sound is complete only then).
 //!
+//! What is recorded: on macOS 14+ every start with the screen shows macOS's
+//! own picker (window, app or display), as Google Meet and Loom ask when
+//! sharing; Robin's pick 2, 10.12.2026 ("It's a known and understood
+//! pattern"). Content chosen there needs no Screen Recording permission.
+//! Closing the picker leaves the meeting without its screen. Older macOS
+//! records the main display, with the permission.
+//! Research: `docs/research/screen-picker-2026-12.md`.
+//!
 //! Test mode (`SOKKI_TEST_SCREEN` = a video file): no capture and no
 //! permission prompt; at Stop that file is copied in as if recorded.
 
@@ -31,6 +39,7 @@ use specta::Type;
 use tauri::{AppHandle, Manager};
 use tauri_specta::Event;
 
+pub use crate::commands::video::ScreenChoice;
 use crate::meeting::store::MeetingStore;
 use crate::meeting::{TrackTiming, MIC_FILE, SYSTEM_FILE, TIMING_FILE};
 
@@ -58,8 +67,20 @@ pub const ENCODING: Encoding = Encoding {
     key_frame_s: 10.0,
 };
 
-fn screen_config(folder: &Path) -> serde_json::Value {
+/// How long macOS's picker may stay open before Sokki gives up on the
+/// screen (the meeting itself records all along).
+const PICK_TIMEOUT: std::time::Duration = std::time::Duration::from_secs(120);
+
+/// Whether a start with the screen asks with macOS's picker (macOS 14+).
+/// `SOKKI_SCREEN_PICKER=0` records the main display as before.
+pub fn uses_picker() -> bool {
+    std::env::var("SOKKI_SCREEN_PICKER").as_deref() != Ok("0") && bridge::picker_available()
+}
+
+fn screen_config(folder: &Path, pick: bool) -> serde_json::Value {
     serde_json::json!({
+        "pick": pick,
+        "pick_timeout_s": PICK_TIMEOUT.as_secs(),
         "display": null,
         "path": folder.join(SCREEN_FILE),
         "max_height": ENCODING.max_height,
@@ -122,9 +143,19 @@ pub struct VideoManager {
     /// Screens taken out of a meeting that still records: rendered when the
     /// meeting stops, once its sound is complete.
     removed: Mutex<Vec<VideoMeta>>,
+    /// What the screen video shows now, for the pill (`ScreenChoice`).
+    choice: Mutex<ScreenChoice>,
 }
 
 impl VideoManager {
+    pub fn choice(&self) -> ScreenChoice {
+        self.choice.lock().map(|c| c.clone()).unwrap_or_default()
+    }
+
+    fn set_choice(&self, choice: ScreenChoice) {
+        *self.choice.lock().unwrap_or_else(|e| e.into_inner()) = choice;
+    }
+
     pub fn is_recording(&self) -> bool {
         self.active.lock().map(|a| a.is_some()).unwrap_or(false)
             || self.starting.lock().map(|s| s.is_some()).unwrap_or(false)
@@ -290,7 +321,7 @@ fn pending_path() -> PathBuf {
 /// meeting to lose. Err("screen_permission_pending") while it waits.
 pub fn start_or_ask(app: &AppHandle, source_app: Option<String>) -> Result<String, String> {
     let test = test_capture() && !test_denied();
-    if test || screen_allowed() {
+    if test || screen_allowed() || (!crate::test_mic::active() && uses_picker()) {
         return start(app, source_app);
     }
     let pending = Pending {
@@ -438,6 +469,11 @@ fn launch_should_ask(
 /// `SOKKI_TEST_SCREEN_FAIL=denied`.
 pub fn check_at_launch(app: &AppHandle) {
     if crate::test_mic::active() && !test_denied() {
+        return;
+    }
+    // macOS's picker records what the person chooses without the
+    // permission: nothing to ask for at launch.
+    if !crate::test_mic::active() && uses_picker() {
         return;
     }
     let app = app.clone();
@@ -644,7 +680,8 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
         return Ok(());
     }
     let test = test_capture() && !test_denied();
-    if !test && !screen_allowed() {
+    let pick = !test && uses_picker();
+    if !test && !pick && !screen_allowed() {
         screen_failed(
             app,
             meeting_id,
@@ -670,10 +707,21 @@ pub fn add_to_meeting(app: &AppHandle, meeting_id: &str) -> Result<(), String> {
     let app = app.clone();
     let meeting_id = meeting_id.to_string();
     std::thread::spawn(move || {
-        let result = begin(&app, &manager, &meeting_id, test);
+        let result = begin(&app, &manager, &meeting_id, test, pick);
         *manager.starting.lock().unwrap_or_else(|e| e.into_inner()) = None;
-        if let Err((kind, detail)) = result {
-            screen_failed(&app, &meeting_id, kind, &detail);
+        match result {
+            // The person closed macOS's picker: no screen, as they chose.
+            Err(("cancelled", _)) => {
+                log::info!(
+                    "Screen video: picker closed; meeting {meeting_id} goes on without the screen"
+                );
+                manager.set_choice(ScreenChoice::default());
+            }
+            Err((kind, detail)) => {
+                manager.set_choice(ScreenChoice::default());
+                screen_failed(&app, &meeting_id, kind, &detail);
+            }
+            Ok(()) => {}
         }
         tell_pill(&app);
     });
@@ -746,6 +794,12 @@ fn tell_pill(app: &AppHandle) {
         .active_id()
         .is_some_and(|id| recording_for(app, &id));
     let _ = app.emit("meeting-screen", on);
+    let choice = if on {
+        app.state::<Arc<VideoManager>>().choice()
+    } else {
+        ScreenChoice::default()
+    };
+    let _ = app.emit("meeting-screen-choice", choice);
 }
 
 /// Starts the capture for `meeting_id` and, if the meeting still records
@@ -755,8 +809,10 @@ fn begin(
     manager: &Arc<VideoManager>,
     meeting_id: &str,
     test: bool,
+    pick: bool,
 ) -> Result<(), (&'static str, String)> {
     let begun = std::time::Instant::now();
+    manager.set_choice(ScreenChoice::default());
     let now = chrono::Local::now();
     let name = now.format("%Y-%m-%d %H.%M.%S").to_string();
     let folder = videos_dir().join(&name);
@@ -764,6 +820,27 @@ fn begin(
         .map_err(|e| ("folder", format!("{}: {e}", folder.display())))?;
 
     let capture = if test {
+        // Test mode: `SOKKI_TEST_SCREEN_PICK` stands in for macOS's picker:
+        // "cancel", or "<kind>[:<name>]" chosen a second after it opened.
+        if let Some(answer) = test_pick() {
+            manager.set_choice(ScreenChoice {
+                picking: true,
+                ..Default::default()
+            });
+            tell_pill(app);
+            std::thread::sleep(std::time::Duration::from_secs(1));
+            if answer == "cancel" {
+                let _ = std::fs::remove_dir_all(&folder);
+                return Err(("cancelled", "the picker was closed (test)".into()));
+            }
+            let (kind, name) = answer.split_once(':').unwrap_or((answer.as_str(), ""));
+            log::info!("Screen video: chosen in macOS's picker (test): {kind} {name}");
+            manager.set_choice(ScreenChoice {
+                picking: false,
+                kind: Some(kind.to_string()),
+                name: (!name.is_empty()).then(|| name.to_string()),
+            });
+        }
         match test_failure().as_deref() {
             Some("error") => {
                 let _ = std::fs::remove_dir_all(&folder);
@@ -785,36 +862,67 @@ fn begin(
             },
         }
     } else {
-        // ScreenCaptureKit can wait without end (a macOS prompt it waits
-        // on): give it START_TIMEOUT, then let the meeting go on without
-        // the screen. A capture that starts after all is stopped at once.
-        let config = serde_json::json!({ "screen": screen_config(&folder) });
-        let (tx, rx) = std::sync::mpsc::channel();
-        let late_folder = folder.clone();
-        std::thread::spawn(move || {
-            let started = bridge::start(&config);
-            if let Err(std::sync::mpsc::SendError(late)) = tx.send(started) {
-                if let Ok(h) = late {
-                    log::warn!("Screen video: the capture started too late; stopped");
-                    bridge::stop(h);
+        if pick {
+            manager.set_choice(ScreenChoice {
+                picking: true,
+                ..Default::default()
+            });
+            tell_pill(app);
+        }
+        match start_capture(&folder, pick) {
+            Ok(h) => {
+                if pick {
+                    let picked = bridge::picked(&h);
+                    let text = |k: &str| {
+                        picked[k]
+                            .as_str()
+                            .filter(|s| !s.is_empty())
+                            .map(String::from)
+                    };
+                    log::info!("Screen video: chosen in macOS's picker: {}", picked);
+                    manager.set_choice(ScreenChoice {
+                        picking: false,
+                        kind: text("kind"),
+                        name: text("name"),
+                    });
                 }
-                let _ = std::fs::remove_dir_all(&late_folder);
+                Capture::Real(h)
             }
-        });
-        match rx.recv_timeout(START_TIMEOUT) {
-            Ok(Ok(h)) => Capture::Real(h),
-            Ok(Err(e)) => {
+            Err(e) if pick && e == "cancelled" => {
                 let _ = std::fs::remove_dir_all(&folder);
-                return Err(("start", e));
+                return Err(("cancelled", e));
             }
-            Err(_) => {
+            // macOS's picker didn't come up (a macOS fault): record the main
+            // display as before when that is allowed, else say so.
+            Err(e) if pick && e.starts_with("picker_") => {
+                log::warn!("Screen video: macOS's picker failed ({e}); recording the main display");
+                manager.set_choice(ScreenChoice::default());
+                tell_pill(app);
+                if !screen_allowed() {
+                    let _ = std::fs::remove_dir_all(&folder);
+                    ask_for_permission(app, AskReason::Meeting(meeting_id.to_string()));
+                    return Err(("not_allowed", e));
+                }
+                match start_capture(&folder, false) {
+                    Ok(h) => Capture::Real(h),
+                    Err(e) => {
+                        let _ = std::fs::remove_dir_all(&folder);
+                        return Err(("start", e));
+                    }
+                }
+            }
+            Err(e) if e == "timeout" => {
                 return Err((
                     "timeout",
                     format!(
                         "the capture didn't start within {} s",
-                        START_TIMEOUT.as_secs()
+                        start_timeout(pick).as_secs()
                     ),
                 ));
+            }
+            Err(e) => {
+                let _ = std::fs::remove_dir_all(&folder);
+                return Err(("start", e));
             }
         }
     };
@@ -869,6 +977,48 @@ fn begin(
     Ok(())
 }
 
+/// How long a capture may take to start: with macOS's picker, the time the
+/// person takes to choose.
+fn start_timeout(pick: bool) -> std::time::Duration {
+    if pick {
+        PICK_TIMEOUT + START_TIMEOUT
+    } else {
+        START_TIMEOUT
+    }
+}
+
+/// Starts ScreenCaptureKit, with macOS's picker first when `pick`.
+/// ScreenCaptureKit can wait without end (a macOS prompt it waits on): after
+/// [`start_timeout`] the meeting goes on without the screen ("timeout"), and
+/// a capture that starts after all is stopped at once.
+fn start_capture(folder: &Path, pick: bool) -> Result<bridge::Handle, String> {
+    let config = serde_json::json!({ "screen": screen_config(folder, pick) });
+    let (tx, rx) = std::sync::mpsc::channel();
+    let late_folder = folder.to_path_buf();
+    std::thread::spawn(move || {
+        let started = bridge::start(&config);
+        if let Err(std::sync::mpsc::SendError(late)) = tx.send(started) {
+            if let Ok(h) = late {
+                log::warn!("Screen video: the capture started too late; stopped");
+                bridge::stop(h);
+            }
+            let _ = std::fs::remove_dir_all(&late_folder);
+        }
+    });
+    rx.recv_timeout(start_timeout(pick))
+        .unwrap_or_else(|_| Err("timeout".into()))
+}
+
+/// Test mode only: the stand-in answer of macOS's picker.
+fn test_pick() -> Option<String> {
+    if !crate::test_mic::active() {
+        return None;
+    }
+    std::env::var("SOKKI_TEST_SCREEN_PICK")
+        .ok()
+        .filter(|v| !v.is_empty())
+}
+
 /// Whether the screen of `meeting_id` is being recorded (or starting).
 pub fn recording_for(app: &AppHandle, meeting_id: &str) -> bool {
     let manager = app.state::<Arc<VideoManager>>();
@@ -919,6 +1069,12 @@ fn stop_capture(capture: Capture, mut meta: VideoMeta) -> VideoMeta {
     match capture {
         Capture::Real(handle) => {
             let report = bridge::stop(handle);
+            if report["stopped_in_menu"].as_bool() == Some(true) {
+                log::info!(
+                    "Screen video {}: ended in macOS's screen sharing menu; the video so far is kept",
+                    meta.folder
+                );
+            }
             let first = report["screen"]["first_us"].as_u64().unwrap_or(0);
             if first > 0 {
                 meta.screen = Some(VideoTrack {
@@ -1239,8 +1395,10 @@ mod tests {
     /// second, a fixed quality (docs/research/screen-recording-size-2026-11.md).
     #[test]
     fn screen_config_carries_the_encoding() {
-        let config = screen_config(Path::new("/tmp/sokki-video"));
+        let config = screen_config(Path::new("/tmp/sokki-video"), false);
         assert_eq!(config["path"], "/tmp/sokki-video/screen.mov");
+        assert_eq!(config["pick"], false);
+        assert_eq!(screen_config(Path::new("/tmp/sokki-video"), true)["pick"], true);
         assert_eq!(config["max_height"], ENCODING.max_height);
         assert_eq!(config["fps"], ENCODING.fps);
         assert_eq!(config["quality"], ENCODING.quality);

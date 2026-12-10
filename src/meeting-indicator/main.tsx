@@ -8,7 +8,8 @@ import {
 } from "@tauri-apps/api/window";
 import { useTranslation } from "react-i18next";
 import { Monitor } from "lucide-react";
-import { commands, events } from "@/bindings";
+import { commands, events, type ScreenChoice } from "@/bindings";
+import { screenChoiceText } from "./choice";
 import "@/i18n";
 import { syncLanguageFromSettings } from "@/i18n";
 import { SokkiMark } from "@/components/icons/SokkiLogo";
@@ -95,6 +96,9 @@ const Indicator: React.FC = () => {
   const [hoverScreen, setHoverScreen] = useState(false);
   const [screenTip, setScreenTip] = useState(false);
   const [screenDown, setScreenDown] = useState(false);
+  // What the screen video shows: macOS's picker is open, or what was
+  // chosen there (Robin's pick 2, 10.12.2026; video/mod.rs `ScreenChoice`).
+  const [choice, setChoice] = useState<ScreenChoice | null>(null);
   // Screen Recording isn't allowed: "only after the meeting", 4 s.
   const [screenNote, setScreenNote] = useState(false);
   const frame = useRef<HTMLDivElement>(null);
@@ -112,7 +116,9 @@ const Indicator: React.FC = () => {
         setNote(false);
         setStartedAt(Date.parse(rec.started_at));
         setScreenOn(await commands.meetingScreenOn());
+        setChoice(await commands.meetingScreenChoice());
       } else {
+        setChoice(null);
         setStartedAt(null);
         setStopping(false);
         level.current = 0;
@@ -144,6 +150,9 @@ const Indicator: React.FC = () => {
     const offScreen = listen<boolean>("meeting-screen", (e) =>
       setScreenOn((was) => (was === null ? null : e.payload)),
     );
+    const offChoice = listen<ScreenChoice>("meeting-screen-choice", (e) =>
+      setChoice(e.payload),
+    );
     // The app ends the note ("" ): its clock stands still while the mouse
     // is on the pill (meeting/indicator.rs `flash_no_speech`).
     const offNote = listen<string>("meeting-indicator-note", (e) =>
@@ -157,6 +166,7 @@ const Indicator: React.FC = () => {
       offHoverBody.then((fn) => fn());
       offHoverScreen.then((fn) => fn());
       offScreen.then((fn) => fn());
+      offChoice.then((fn) => fn());
     };
   }, []);
 
@@ -331,6 +341,7 @@ const Indicator: React.FC = () => {
   const screenLabel = screenOn
     ? t("meetingPill.screenOn")
     : t("meetingPill.screenAdd");
+  const choiceText = choice ? screenChoiceText(choice, t) : null;
 
   return (
     <div ref={frame} className="frame">
@@ -359,6 +370,14 @@ const Indicator: React.FC = () => {
           <span className="time">
             {startedAt ? elapsed(now - startedAt) : "0:00"}
           </span>
+          {screenOn && choiceText && (
+            <span
+              className={choice?.picking ? "choice is-picking" : "choice"}
+              data-testid="pill-screen-choice"
+            >
+              {choiceText}
+            </span>
+          )}
         </button>
         {screenOn !== null && (
           <button

@@ -1126,7 +1126,12 @@
     "stopping": "Zatrzymywanie",
     "screenAdd": "Dodaj ekran",
     "screenOn": "Nagrywanie ekranu",
-    "screenAllowFirst": "Zezwól w oknie Sokki"
+    "screenAllowFirst": "Zezwól w oknie Sokki",
+    "choosing": "Wybierz, co nagrać …",
+    "choiceWindow": "Okno",
+    "choiceWindowOf": "Okno {{name}}",
+    "choiceApp": "Aplikacja",
+    "choiceDisplay": "Ekran"
   },
   "overlay": {
     "transcribing": "Transkrypcja...",

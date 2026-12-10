@@ -1126,7 +1126,12 @@
     "stopping": "Parando",
     "screenAdd": "Adicionar ecrã",
     "screenOn": "A gravar o ecrã",
-    "screenAllowFirst": "Permita na janela do Sokki"
+    "screenAllowFirst": "Permita na janela do Sokki",
+    "choosing": "Escolhe o que gravar …",
+    "choiceWindow": "Janela",
+    "choiceWindowOf": "Janela do {{name}}",
+    "choiceApp": "App",
+    "choiceDisplay": "Ecrã"
   },
   "overlay": {
     "transcribing": "Transcrevendo...",

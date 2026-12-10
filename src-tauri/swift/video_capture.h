@@ -16,9 +16,19 @@ char *sokki_video_sources(void);
 // declined before). Returns true when access is already allowed.
 bool sokki_video_request_screen(void);
 
-// Starts recording. config: {"screen":{"display":<id>|null,"path":"…"}}.
-// Returns a handle, or NULL with *out_error set (free with sokki_video_free).
+// Whether macOS's picker (SCContentSharingPicker, macOS 14+) is there.
+bool sokki_video_picker_available(void);
+
+// Starts recording. config: {"screen":{"display":<id>|null,"path":"…"}}, or
+// with "pick":true (and "pick_timeout_s") macOS's picker first: blocks until
+// the person chooses a window, an app or a display. Returns a handle, or NULL
+// with *out_error set (free with sokki_video_free); "cancelled" when the
+// person closed the picker.
 void *sokki_video_start(const char *config, char **out_error);
+
+// What the person chose in the picker: {"kind":"window|application|display",
+// "name":"<app>"} ("name" only on macOS 15.2+), or {}.
+char *sokki_video_picked(void *handle);
 
 // Stops, finishes the file and frees the handle. Blocks until it is written.
 // Returns {"screen":{"path","first_us","frames"}|null,"errors":[…]}; first_us

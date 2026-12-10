@@ -1040,6 +1040,7 @@ pub fn run(cli_args: CliArgs) {
             commands::video::screen_permission_offered,
             commands::video::toggle_meeting_screen,
             commands::video::meeting_screen_on,
+            commands::video::meeting_screen_choice,
             commands::meeting::request_system_audio_permission,
             commands::voice::voice_data_stats,
             commands::voice::usage_totals,

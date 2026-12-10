@@ -21,6 +21,16 @@ mod stubs {
 #[cfg(not(target_os = "macos"))]
 pub use stubs::*;
 
+/// What the pill says about the screen: macOS's picker is open, or what was
+/// chosen there ("window", "application", "display", with the app's name on
+/// macOS 15.2+). Empty when the main display is recorded without asking.
+#[derive(Clone, Debug, Default, serde::Serialize, serde::Deserialize, specta::Type, PartialEq)]
+pub struct ScreenChoice {
+    pub picking: bool,
+    pub kind: Option<String>,
+    pub name: Option<String>,
+}
+
 #[cfg(not(target_os = "macos"))]
 const UNAVAILABLE: &str = "Screen recording needs macOS.";
 
@@ -169,5 +179,23 @@ pub fn meeting_screen_on(app: AppHandle) -> Option<bool> {
     {
         let _ = app;
         None
+    }
+}
+
+/// What the screen video of the meeting that records shows, for the pill:
+/// macOS's picker is open, or what was chosen there.
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_screen_choice(app: AppHandle) -> ScreenChoice {
+    #[cfg(target_os = "macos")]
+    {
+        use std::sync::Arc;
+        use tauri::Manager;
+        return app.state::<Arc<crate::video::VideoManager>>().choice();
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        let _ = app;
+        ScreenChoice::default()
     }
 }

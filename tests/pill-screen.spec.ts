@@ -109,3 +109,55 @@ test("not allowed: the pill points to the Sokki window", async ({ page }) => {
   // Gone after 4 s.
   await expect(note).toBeHidden({ timeout: 6000 });
 });
+
+test("macOS's picker: the pill asks, then says what is recorded", async ({
+  page,
+}) => {
+  // Robin's pick 2, 10.12.2026: every start with the screen opens macOS's
+  // picker; the pill shows it is open, then what was chosen.
+  await pill(page);
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__emit("meeting-screen", true);
+    w.__emit("meeting-screen-choice", {
+      picking: true,
+      kind: null,
+      name: null,
+    });
+  });
+  const choice = page.getByTestId("pill-screen-choice");
+  await expect(choice).toHaveText("Wähle, was aufgenommen wird …");
+  await page.screenshot({
+    path: `${SHOTS}/4-picking.png`,
+    animations: "disabled",
+  });
+  await page.evaluate(() =>
+    (window as any).__emit("meeting-screen-choice", {
+      picking: false,
+      kind: "window",
+      name: "Zoom",
+    }),
+  );
+  await expect(choice).toHaveText("Zoom-Fenster");
+  await page.screenshot({
+    path: `${SHOTS}/5-chosen.png`,
+    animations: "disabled",
+  });
+  // The pill is as wide as its content: the stop button stays inside.
+  const p = (await page.locator(".pill").boundingBox())!;
+  const stop = (await page
+    .getByRole("button", { name: "Aufnahme beenden" })
+    .boundingBox())!;
+  expect(stop.x + stop.width).toBeLessThanOrEqual(p.x + p.width);
+  // The picker closed: no screen, no words.
+  await page.evaluate(() => {
+    const w = window as any;
+    w.__emit("meeting-screen-choice", {
+      picking: false,
+      kind: null,
+      name: null,
+    });
+    w.__emit("meeting-screen", false);
+  });
+  await expect(choice).toBeHidden();
+});

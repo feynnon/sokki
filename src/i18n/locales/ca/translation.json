@@ -1126,7 +1126,12 @@
     "stopping": "S'està aturant",
     "screenAdd": "Afegeix la pantalla",
     "screenOn": "S'està gravant la pantalla",
-    "screenAllowFirst": "Permet-ho a la finestra de Sokki"
+    "screenAllowFirst": "Permet-ho a la finestra de Sokki",
+    "choosing": "Tria què vols gravar …",
+    "choiceWindow": "Finestra",
+    "choiceWindowOf": "Finestra de {{name}}",
+    "choiceApp": "App",
+    "choiceDisplay": "Pantalla"
   },
   "overlay": {
     "transcribing": "S'està transcrivint...",

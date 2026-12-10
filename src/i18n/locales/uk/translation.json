@@ -1126,7 +1126,12 @@
     "stopping": "Зупинка",
     "screenAdd": "Додати екран",
     "screenOn": "Триває запис екрана",
-    "screenAllowFirst": "Дозвольте у вікні Sokki"
+    "screenAllowFirst": "Дозвольте у вікні Sokki",
+    "choosing": "Виберіть, що записувати …",
+    "choiceWindow": "Вікно",
+    "choiceWindowOf": "Вікно {{name}}",
+    "choiceApp": "Застосунок",
+    "choiceDisplay": "Екран"
   },
   "overlay": {
     "transcribing": "Обробка...",

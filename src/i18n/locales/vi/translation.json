@@ -1126,7 +1126,12 @@
     "stopping": "Đang dừng",
     "screenAdd": "Thêm màn hình",
     "screenOn": "Đang ghi màn hình",
-    "screenAllowFirst": "Cho phép trong cửa sổ Sokki"
+    "screenAllowFirst": "Cho phép trong cửa sổ Sokki",
+    "choosing": "Chọn nội dung cần ghi …",
+    "choiceWindow": "Cửa sổ",
+    "choiceWindowOf": "Cửa sổ {{name}}",
+    "choiceApp": "Ứng dụng",
+    "choiceDisplay": "Màn hình"
   },
   "overlay": {
     "transcribing": "Đang chuyển đổi...",

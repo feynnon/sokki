@@ -1126,7 +1126,12 @@
     "stopping": "Menghentikan",
     "screenAdd": "Tambahkan Layar",
     "screenOn": "Merekam Layar",
-    "screenAllowFirst": "Izinkan di jendela Sokki"
+    "screenAllowFirst": "Izinkan di jendela Sokki",
+    "choosing": "Pilih yang akan direkam …",
+    "choiceWindow": "Jendela",
+    "choiceWindowOf": "Jendela {{name}}",
+    "choiceApp": "Aplikasi",
+    "choiceDisplay": "Layar"
   },
   "overlay": {
     "transcribing": "Mentranskripsikan...",

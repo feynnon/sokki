@@ -1126,7 +1126,12 @@
     "stopping": "Stoppar",
     "screenAdd": "Lägg till skärmen",
     "screenOn": "Skärmen spelas in",
-    "screenAllowFirst": "Tillåt i Sokki-fönstret"
+    "screenAllowFirst": "Tillåt i Sokki-fönstret",
+    "choosing": "Välj vad som spelas in …",
+    "choiceWindow": "Fönster",
+    "choiceWindowOf": "{{name}}-fönster",
+    "choiceApp": "App",
+    "choiceDisplay": "Skärm"
   },
   "overlay": {
     "transcribing": "Transkriberar...",

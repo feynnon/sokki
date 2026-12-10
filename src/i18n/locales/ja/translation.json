@@ -1126,7 +1126,12 @@
     "stopping": "停止中",
     "screenAdd": "画面を追加",
     "screenOn": "画面を録画中",
-    "screenAllowFirst": "Sokki のウインドウで許可"
+    "screenAllowFirst": "Sokki のウインドウで許可",
+    "choosing": "録画する対象を選択 …",
+    "choiceWindow": "ウインドウ",
+    "choiceWindowOf": "{{name}}のウインドウ",
+    "choiceApp": "アプリ",
+    "choiceDisplay": "画面"
   },
   "overlay": {
     "transcribing": "文字起こし中…",

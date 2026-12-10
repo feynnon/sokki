@@ -1126,7 +1126,12 @@
     "stopping": "Arrêt en cours",
     "screenAdd": "Ajouter l'écran",
     "screenOn": "Enregistrement de l'écran",
-    "screenAllowFirst": "Autorisez dans la fenêtre Sokki"
+    "screenAllowFirst": "Autorisez dans la fenêtre Sokki",
+    "choosing": "Choisis quoi enregistrer …",
+    "choiceWindow": "Fenêtre",
+    "choiceWindowOf": "Fenêtre {{name}}",
+    "choiceApp": "App",
+    "choiceDisplay": "Écran"
   },
   "overlay": {
     "transcribing": "Transcription...",

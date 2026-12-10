@@ -1126,7 +1126,12 @@
     "stopping": "עוצר",
     "screenAdd": "הוספת המסך",
     "screenOn": "המסך מוקלט",
-    "screenAllowFirst": "לאשר בחלון של Sokki"
+    "screenAllowFirst": "לאשר בחלון של Sokki",
+    "choosing": "בחרו מה להקליט …",
+    "choiceWindow": "חלון",
+    "choiceWindowOf": "חלון {{name}}",
+    "choiceApp": "אפליקציה",
+    "choiceDisplay": "מסך"
   },
   "overlay": {
     "transcribing": "מתמלל...",

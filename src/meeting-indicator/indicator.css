@@ -142,6 +142,31 @@
   background: #ff6a60;
 }
 
+/* What the screen video shows (Robin's pick 2, 10.12.2026): macOS's picker
+   is open ("Wähle, was aufgenommen wird …"), or what was chosen there. Part
+   of the pill's body: a click opens the meeting. */
+.choice {
+  flex: none;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 8px;
+  border-radius: 7px;
+  background: rgba(138, 180, 255, 0.16);
+  color: #c9dcff;
+  font:
+    600 11.5px/1.4 -apple-system,
+    BlinkMacSystemFont,
+    "SF Pro Text",
+    sans-serif;
+}
+
+.choice.is-picking {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e6e7ea;
+}
+
 /* Screen: adds the screen to the meeting, or takes it out (Robin's pick A,
    7.12.2026). Grey when out; blue with a red dot while it records. */
 .screen {

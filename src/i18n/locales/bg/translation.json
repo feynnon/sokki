@@ -1126,7 +1126,12 @@
     "stopping": "Спиране",
     "screenAdd": "Добавяне на екрана",
     "screenOn": "Екранът се записва",
-    "screenAllowFirst": "Разрешете в прозореца на Sokki"
+    "screenAllowFirst": "Разрешете в прозореца на Sokki",
+    "choosing": "Изберете какво да се записва …",
+    "choiceWindow": "Прозорец",
+    "choiceWindowOf": "Прозорец на {{name}}",
+    "choiceApp": "Приложение",
+    "choiceDisplay": "Екран"
   },
   "overlay": {
     "transcribing": "Транскрибиране...",

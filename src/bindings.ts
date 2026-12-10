@@ -1355,6 +1355,13 @@ async meetingScreenOn() : Promise<boolean | null> {
     return await TAURI_INVOKE("meeting_screen_on");
 },
 /**
+ * What the screen video of the meeting that records shows, for the pill:
+ * macOS's picker is open, or what was chosen there.
+ */
+async meetingScreenChoice() : Promise<ScreenChoice> {
+    return await TAURI_INVOKE("meeting_screen_choice");
+},
+/**
  * Asks macOS for Screen Recording (its own prompt, or System Settings when
  * declined before). True when it is already allowed; once allowed, macOS
  * asks to quit and reopen Sokki.
@@ -5066,6 +5073,12 @@ export type Rect = { x: number; y: number; w: number; h: number }
  * A retired ONNX model found on disk.
  */
 export type RetiredModel = { id: string; name: string; size_mb: number; replacement_repo: string }
+/**
+ * What the pill says about the screen: macOS's picker is open, or what was
+ * chosen there ("window", "application", "display", with the app's name on
+ * macOS 15.2+). Empty when the main display is recorded without asking.
+ */
+export type ScreenChoice = { picking: boolean; kind: string | null; name: string | null }
 export type SecretMap = Partial<{ [key in string]: string }>
 export type SecureInputStatus = { 
 /**

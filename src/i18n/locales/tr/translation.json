@@ -1126,7 +1126,12 @@
     "stopping": "Durduruluyor",
     "screenAdd": "Ekranı ekle",
     "screenOn": "Ekran kaydediliyor",
-    "screenAllowFirst": "Sokki penceresinde izin verin"
+    "screenAllowFirst": "Sokki penceresinde izin verin",
+    "choosing": "Neyin kaydedileceğini seç …",
+    "choiceWindow": "Pencere",
+    "choiceWindowOf": "{{name}} penceresi",
+    "choiceApp": "Uygulama",
+    "choiceDisplay": "Ekran"
   },
   "overlay": {
     "transcribing": "Transkribe ediliyor...",

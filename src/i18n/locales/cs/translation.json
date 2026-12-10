@@ -1126,7 +1126,12 @@
     "stopping": "Zastavuje se",
     "screenAdd": "Přidat obrazovku",
     "screenOn": "Nahrává se obrazovka",
-    "screenAllowFirst": "Povolte v okně Sokki"
+    "screenAllowFirst": "Povolte v okně Sokki",
+    "choosing": "Vyber, co nahrávat …",
+    "choiceWindow": "Okno",
+    "choiceWindowOf": "Okno {{name}}",
+    "choiceApp": "Aplikace",
+    "choiceDisplay": "Obrazovka"
   },
   "overlay": {
     "transcribing": "Přepisuji...",

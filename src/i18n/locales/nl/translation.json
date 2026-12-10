@@ -1126,7 +1126,12 @@
     "stopping": "Bezig met stoppen",
     "screenAdd": "Scherm toevoegen",
     "screenOn": "Scherm wordt opgenomen",
-    "screenAllowFirst": "Sta het toe in het Sokki-venster"
+    "screenAllowFirst": "Sta het toe in het Sokki-venster",
+    "choosing": "Kies wat je opneemt …",
+    "choiceWindow": "Venster",
+    "choiceWindowOf": "{{name}}-venster",
+    "choiceApp": "App",
+    "choiceDisplay": "Scherm"
   },
   "overlay": {
     "transcribing": "Transcriberen...",

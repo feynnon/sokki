@@ -1126,7 +1126,12 @@
     "stopping": "중지 중",
     "screenAdd": "화면 추가",
     "screenOn": "화면 녹화 중",
-    "screenAllowFirst": "Sokki 창에서 허용하세요"
+    "screenAllowFirst": "Sokki 창에서 허용하세요",
+    "choosing": "녹화할 항목 선택 …",
+    "choiceWindow": "윈도우",
+    "choiceWindowOf": "{{name}} 윈도우",
+    "choiceApp": "앱",
+    "choiceDisplay": "화면"
   },
   "overlay": {
     "transcribing": "텍스트로 변환 중...",

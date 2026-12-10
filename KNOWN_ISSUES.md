@@ -206,10 +206,31 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
   12 frames in 6 s, 1670×1080 HEVC, picture not black. Inside Sokki Test it
   still runs on a sample file, since no session may grant Sokki Test
   Screen Recording.
-- Always records the main display (the one with the menu bar); with
-  several screens, the others are not in the video. There is no screen or
-  window picker (macOS 14's system picker, as Chrome uses for sharing,
-  would be the way to add one).
+- What is recorded (10.12.2026, Robin's pick 2): on macOS 14+ every start
+  with the screen (window, pill, call and calendar rows) shows macOS's own
+  picker: a window, an app or a display, as Google Meet and Loom ask. Not
+  yet seen on a real Mac: the picker itself, whether it comes up in front
+  while Sokki isn't the active app, and whether content chosen there really
+  records without the Screen Recording permission on 14.2, 15 and 26 (Apple
+  says so; Chrome uses the picker only from macOS 26.4 on "due to OS issues
+  in earlier versions"). If the picker fails, Sokki records the main display
+  as before (with the permission). Night run.
+  `docs/research/screen-picker-2026-12.md`.
+- A single Chrome tab can't be chosen (macOS offers windows, apps and
+  displays); the Chrome window records whichever tab is in front.
+- A chosen window that is closed: macOS stops sending frames but doesn't end
+  the stream (measured 10.12.2026); the video stands still until the meeting
+  ends, and the pill still shows the window. A minimized window pauses the
+  video and resumes.
+- A change made in macOS's menu-bar item for screen sharing (other window,
+  or "stop sharing") is followed by the recording, but the pill doesn't show
+  it: it keeps the first choice and the blue screen button.
+- A whole display chosen in the picker shows Sokki's own pill in the video,
+  except on macOS 15.2+ with Screen Recording allowed (then Sokki leaves its
+  windows out, as before). On macOS 14–15.1 the pill names no app ("Fenster",
+  "App"); macOS tells the app's name only from 15.2.
+- macOS 13 and older: no picker; the main display (the one with the menu
+  bar), as before.
 - The screen added to a running meeting from the pill (7.12.2026): each
   stretch with the screen in becomes its own video; there is no one video
   of the whole meeting with gaps. Without Screen Recording allowed the

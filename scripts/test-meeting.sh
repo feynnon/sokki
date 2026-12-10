@@ -97,6 +97,12 @@
 #                                                     # must join the meeting by itself.
 #                                                     # SCREEN_OFFERED=1: offered before (a launch
 #                                                     # or setup), so the launch must stay quiet
+#   SCREEN_PICK=cancel|window:Chrome WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
+#                                                     # macOS's picker (Robin's pick 2, 10.12.2026),
+#                                                     # answered a second after it opens: "cancel"
+#                                                     # must leave the meeting without its screen and
+#                                                     # without an error notice; a choice must give
+#                                                     # the video. Also with SCREEN_TOGGLE.
 #   SCREEN_REOPEN=1 WITH_SCREEN=screen.mov scripts/test-meeting.sh ...
 #                                                     # Sokki reopened by macOS after the grant: the
 #                                                     # waiting meeting with screen starts at launch
@@ -318,6 +324,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
   ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} \
+  ${SCREEN_PICK:+--env SOKKI_TEST_SCREEN_PICK="$SCREEN_PICK"} \
   ${SCREEN_GRANT_AT:+--env SOKKI_TEST_SCREEN_GRANT_AT_S="$SCREEN_GRANT_AT"} \
   ${SCREEN_REOPEN:+--env SOKKI_TEST_SCREEN_REOPEN=1} \
   ${SCREEN_ASK:+--env SOKKI_TEST_SCREEN_ANSWER="$SCREEN_ASK"} \
@@ -416,6 +423,23 @@ elif [[ -n "${SCREEN_ASK:-}" ]]; then
   fi
   grep -q "Test mode: meeting processed" "$WORK/log.txt" || { echo "SCREEN_ASK: the meeting wasn't processed"; RESULT=FAIL; }
   echo "SCREEN_ASK=$SCREEN_ASK${SCREEN_CHECK_AFTER:+ (at launch)}${SCREEN_OFFERED:+ (offered before)}: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
+elif [[ -n "${SCREEN_PICK:-}" && -z "${SCREEN_TOGGLE:-}" ]]; then
+  # macOS's picker: closed means no screen and no error; a choice, a video.
+  RESULT=PASS
+  MS=$(sed -n 's/.*Test mode: first meeting recording \([0-9.]*\) ms after the click.*/\1/p' "$WORK/log.txt" | head -1)
+  [[ -n "$MS" ]] && (( $(echo "$MS < 1000" | bc) )) || { echo "SCREEN_PICK: no recording within 1 s of the click ($MS)"; RESULT=FAIL; }
+  if [[ "$SCREEN_PICK" == cancel ]]; then
+    grep -q "picker closed; meeting .* goes on without the screen" "$WORK/log.txt" || { echo "SCREEN_PICK: no 'picker closed' line"; RESULT=FAIL; }
+    ! grep -q "Screen video: not recorded" "$WORK/log.txt" || { echo "SCREEN_PICK: closing the picker was reported as a failure"; RESULT=FAIL; }
+    ! grep -q "Test mode: notice ScreenNotRecorded" "$WORK/log.txt" || { echo "SCREEN_PICK: closing the picker raised a notice"; RESULT=FAIL; }
+    ! grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_PICK: a video after closing the picker"; RESULT=FAIL; }
+  else
+    grep -q "chosen in macOS's picker (test): ${SCREEN_PICK%%:*}" "$WORK/log.txt" || { echo "SCREEN_PICK: the choice wasn't taken"; RESULT=FAIL; }
+    grep -q "Test mode: screen video ready" "$WORK/log.txt" || { echo "SCREEN_PICK: no video"; RESULT=FAIL; }
+  fi
+  grep -q "Test mode: meeting processed" "$WORK/log.txt" || { echo "SCREEN_PICK: the meeting wasn't processed"; RESULT=FAIL; }
+  echo "SCREEN_PICK=$SCREEN_PICK: $RESULT"
   [[ $RESULT == PASS ]] || FAKE_FAILED=1
 elif [[ -n "${SCREEN_TOGGLE:-}" ]]; then
   # In, out, in: one video per stretch with the screen in.

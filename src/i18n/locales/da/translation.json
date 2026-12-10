@@ -1126,7 +1126,12 @@
     "stopping": "Stopper",
     "screenAdd": "Tilføj skærm",
     "screenOn": "Skærmen optages",
-    "screenAllowFirst": "Tillad i Sokki-vinduet"
+    "screenAllowFirst": "Tillad i Sokki-vinduet",
+    "choosing": "Vælg, hvad der optages …",
+    "choiceWindow": "Vindue",
+    "choiceWindowOf": "{{name}}-vindue",
+    "choiceApp": "App",
+    "choiceDisplay": "Skærm"
   },
   "overlay": {
     "transcribing": "Transskriberer...",

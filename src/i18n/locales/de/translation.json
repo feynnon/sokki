@@ -1126,7 +1126,12 @@
     "stopping": "Wird beendet",
     "screenAdd": "Bildschirm dazunehmen",
     "screenOn": "Bildschirm wird aufgenommen",
-    "screenAllowFirst": "Im Sokki-Fenster erlauben"
+    "screenAllowFirst": "Im Sokki-Fenster erlauben",
+    "choosing": "Wähle, was aufgenommen wird …",
+    "choiceWindow": "Fenster",
+    "choiceWindowOf": "{{name}}-Fenster",
+    "choiceApp": "App",
+    "choiceDisplay": "Bildschirm"
   },
   "overlay": {
     "transcribing": "Transkribiere...",

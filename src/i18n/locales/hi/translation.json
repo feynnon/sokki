@@ -1126,7 +1126,12 @@
     "stopping": "रोका जा रहा है",
     "screenAdd": "स्क्रीन जोड़ें",
     "screenOn": "स्क्रीन रिकॉर्ड हो रही है",
-    "screenAllowFirst": "Sokki विंडो में अनुमति दें"
+    "screenAllowFirst": "Sokki विंडो में अनुमति दें",
+    "choosing": "चुनें कि क्या रिकॉर्ड करना है …",
+    "choiceWindow": "विंडो",
+    "choiceWindowOf": "{{name}} विंडो",
+    "choiceApp": "ऐप",
+    "choiceDisplay": "स्क्रीन"
   },
   "overlay": {
     "transcribing": "ट्रांसक्राइब हो रहा है...",

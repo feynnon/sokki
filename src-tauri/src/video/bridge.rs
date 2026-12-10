@@ -10,6 +10,8 @@ extern "C" {
     fn sokki_video_stop(handle: *mut c_void) -> *mut c_char;
     fn sokki_video_render(config: *const c_char, out_error: *mut *mut c_char) -> bool;
     fn sokki_video_free(s: *mut c_char);
+    fn sokki_video_picker_available() -> bool;
+    fn sokki_video_picked(handle: *mut c_void) -> *mut c_char;
 }
 
 /// A running recording. Stopping consumes it.
@@ -37,6 +39,18 @@ pub fn sources() -> serde_json::Value {
 /// Shows macOS's Screen Recording prompt. True when already allowed.
 pub fn request_screen() -> bool {
     unsafe { sokki_video_request_screen() }
+}
+
+/// Whether macOS's own picker (window, app or display) is there: macOS 14+.
+pub fn picker_available() -> bool {
+    unsafe { sokki_video_picker_available() }
+}
+
+/// What the person chose in macOS's picker for this recording:
+/// {"kind":"window|application|display","name":"<app>"}, or {}.
+pub fn picked(handle: &Handle) -> serde_json::Value {
+    let text = take(unsafe { sokki_video_picked(handle.0) });
+    serde_json::from_str(&text).unwrap_or(serde_json::Value::Null)
 }
 
 pub fn start(config: &serde_json::Value) -> Result<Handle, String> {

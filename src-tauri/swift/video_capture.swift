@@ -192,6 +192,7 @@ private final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
     private var stream: SCStream?
     private let queue = DispatchQueue(label: "org.sokki.video.screen")
     private(set) var stopError: String?
+    private(set) var stoppedByPerson = false
     private let encoding: Encoding
 
     init(path: String, encoding: Encoding) throws {
@@ -208,13 +209,24 @@ private final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
         let ownBundle = Bundle.main.bundleIdentifier
         let own = content.applications.filter { $0.bundleIdentifier == ownBundle || $0.processID == getpid() }
         let filter = SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
-
-        let config = SCStreamConfiguration()
         let scale = CGFloat(CGDisplayPixelsWide(display.displayID)) / CGFloat(max(display.width, 1))
         let factor = max(scale, 1)
+        try await start(filter: filter, width: CGFloat(display.width) * factor, height: CGFloat(display.height) * factor)
+    }
+
+    /// Records what the person chose in macOS's picker (`filter`), sized to
+    /// its content.
+    @available(macOS 14.0, *)
+    func start(picked filter: SCContentFilter) async throws {
+        let scale = CGFloat(filter.pointPixelScale)
+        let rect = filter.contentRect
+        try await start(filter: filter, width: rect.width * max(scale, 1), height: rect.height * max(scale, 1))
+    }
+
+    private func start(filter: SCContentFilter, width pixelsWide: CGFloat, height pixelsHigh: CGFloat) async throws {
+        let config = SCStreamConfiguration()
         // ScreenCaptureKit scales on the GPU, so a smaller size also costs less.
-        let (width, height) = encoding.size(
-            width: Int(CGFloat(display.width) * factor), height: Int(CGFloat(display.height) * factor))
+        let (width, height) = encoding.size(width: max(Int(pixelsWide), 2), height: max(Int(pixelsHigh), 2))
         config.width = width
         config.height = height
         config.minimumFrameInterval = CMTime(seconds: 1 / encoding.fps, preferredTimescale: 600)
@@ -226,6 +238,20 @@ private final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
         try stream.addStreamOutput(self, type: .screen, sampleHandlerQueue: queue)
         try await stream.startCapture()
         self.stream = stream
+    }
+
+    /// The person chose something else for this recording (macOS's menu-bar
+    /// item for screen sharing, or the picker shown again): records that from
+    /// now on, in the same file.
+    func update(_ filter: SCContentFilter) {
+        stream?.updateContentFilter(filter) { error in
+            if let error { NSLog("Sokki screen: the new choice could not be applied: \(error.localizedDescription)") }
+        }
+    }
+
+    func owns(_ other: SCStream?) -> Bool {
+        guard let other, let stream else { return false }
+        return other === stream
     }
 
     func stream(_ stream: SCStream, didOutputSampleBuffer buffer: CMSampleBuffer, of type: SCStreamOutputType) {
@@ -240,6 +266,13 @@ private final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 
     func stream(_ stream: SCStream, didStopWithError error: Error) {
+        // Stopped in macOS's menu-bar item for screen sharing: the person
+        // ended it on purpose; the file so far is kept.
+        if (error as NSError).code == SCStreamError.Code.userStopped.rawValue {
+            NSLog("Sokki screen: stopped in macOS's screen sharing menu")
+            stoppedByPerson = true
+            return
+        }
         stopError = error.localizedDescription
     }
 
@@ -252,10 +285,157 @@ private final class ScreenRecorder: NSObject, SCStreamOutput, SCStreamDelegate {
     }
 }
 
+// MARK: - macOS's picker
+
+/// What the person chose in macOS's picker, for the pill: {"kind":
+/// "window|application|display", "name": app name or ""}. The name is known
+/// only on macOS 15.2+.
+@available(macOS 14.0, *)
+private func describe(_ filter: SCContentFilter) -> [String: Any] {
+    var kind = "display"
+    switch filter.style {
+    case .window: kind = "window"
+    case .application: kind = "application"
+    default: kind = "display"
+    }
+    var name = ""
+    if #available(macOS 15.2, *) {
+        if kind == "window" {
+            name = filter.includedWindows.first?.owningApplication?.applicationName ?? ""
+        } else if kind == "application" {
+            name = filter.includedApplications.first?.applicationName ?? ""
+        }
+    }
+    return ["kind": kind, "name": name]
+}
+
+/// A display chosen in the picker shows Sokki's own pill. With Screen
+/// Recording allowed and macOS 15.2+, the same display without Sokki's
+/// windows; otherwise the picker's filter as it is.
+@available(macOS 14.0, *)
+private func withoutSokki(_ filter: SCContentFilter) async -> SCContentFilter {
+    guard filter.style == .display, CGPreflightScreenCaptureAccess() else { return filter }
+    guard #available(macOS 15.2, *), let picked = filter.includedDisplays.first else { return filter }
+    guard let content = try? await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: true),
+          let display = content.displays.first(where: { $0.displayID == picked.displayID })
+    else { return filter }
+    let ownBundle = Bundle.main.bundleIdentifier
+    let own = content.applications.filter { $0.bundleIdentifier == ownBundle || $0.processID == getpid() }
+    return SCContentFilter(display: display, excludingApplications: own, exceptingWindows: [])
+}
+
+/// macOS's own picker (`SCContentSharingPicker`, macOS 14+), the one Chrome
+/// and other apps show when sharing: window, app or display. Content chosen
+/// there may be recorded without the Screen Recording permission, for that
+/// one recording (WWDC23 "What's new in privacy"). One choice at a time;
+/// changes the person makes later (macOS's menu-bar item) go to the
+/// recording that owns the stream.
+@available(macOS 14.0, *)
+private final class Picker: NSObject, SCContentSharingPickerObserver {
+    static let shared = Picker()
+
+    enum Outcome {
+        case picked(SCContentFilter)
+        case cancelled
+        case failed(String)
+    }
+
+    private let lock = NSLock()
+    private var waiting: ((Outcome) -> Void)?
+    /// The recordings running now, to pass a changed choice on to.
+    private var recorders: [ScreenRecorder] = []
+    private var installed = false
+
+    /// Shows the picker and waits for the choice, at most `timeout` seconds.
+    func pick(timeout: Double) -> Outcome {
+        let done = DispatchSemaphore(value: 0)
+        var outcome: Outcome = .cancelled
+        lock.lock()
+        if waiting != nil {
+            lock.unlock()
+            return .failed("macOS's picker is open already.")
+        }
+        waiting = { result in
+            outcome = result
+            done.signal()
+        }
+        lock.unlock()
+        DispatchQueue.main.async {
+            let picker = SCContentSharingPicker.shared
+            if !self.installed {
+                picker.add(self)
+                self.installed = true
+            }
+            var config = SCContentSharingPickerConfiguration()
+            config.allowedPickerModes = [.singleWindow, .singleApplication, .singleDisplay]
+            config.allowsChangingSelectedContent = true
+            if let own = Bundle.main.bundleIdentifier { config.excludedBundleIDs = [own] }
+            picker.defaultConfiguration = config
+            picker.isActive = true
+            picker.present()
+        }
+        if done.wait(timeout: .now() + timeout) == .timedOut {
+            lock.lock()
+            waiting = nil
+            lock.unlock()
+            return .cancelled
+        }
+        return outcome
+    }
+
+    func track(_ recorder: ScreenRecorder) {
+        lock.lock(); recorders.append(recorder); lock.unlock()
+    }
+
+    func untrack(_ recorder: ScreenRecorder) {
+        lock.lock(); recorders.removeAll { $0 === recorder }; lock.unlock()
+    }
+
+    private func finish(_ outcome: Outcome) -> Bool {
+        lock.lock()
+        let callback = waiting
+        waiting = nil
+        lock.unlock()
+        guard let callback else { return false }
+        callback(outcome)
+        return true
+    }
+
+    func contentSharingPicker(_ picker: SCContentSharingPicker, didUpdateWith filter: SCContentFilter, for stream: SCStream?) {
+        if stream == nil, finish(.picked(filter)) { return }
+        lock.lock()
+        let owner = recorders.first { $0.owns(stream) } ?? (stream == nil ? recorders.last : nil)
+        lock.unlock()
+        guard let owner else { return }
+        Task {
+            let filter = await withoutSokki(filter)
+            owner.update(filter)
+            NSLog("Sokki screen: the person chose something else to record: \(describe(filter))")
+        }
+    }
+
+    func contentSharingPicker(_ picker: SCContentSharingPicker, didCancelFor stream: SCStream?) {
+        if stream == nil { _ = finish(.cancelled) }
+    }
+
+    func contentSharingPickerStartDidFailWithError(_ error: Error) {
+        _ = finish(.failed(error.localizedDescription))
+    }
+}
+
+/// Whether this macOS has the picker (macOS 14+). Never shows anything.
+@_cdecl("sokki_video_picker_available")
+public func sokki_video_picker_available() -> Bool {
+    if #available(macOS 14.0, *) { return true }
+    return false
+}
+
 // MARK: - Recording handle
 
 private final class Recording {
     var screen: AnyObject?
+    /// What the person chose in macOS's picker, if it was used.
+    var picked: [String: Any]?
 }
 
 // MARK: - Sources and permissions
@@ -307,11 +487,58 @@ public func sokki_video_start(
     }
     do {
         let recorder = try ScreenRecorder(path: path, encoding: Encoding(screen))
-        let display = (screen["display"] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
-        let error: Error? = blocking {
-            do { try await recorder.start(displayID: display); return nil } catch { return error }
+        if let windowID = (screen["test_window_id"] as? NSNumber)?.uint32Value {
+            // Test only (scripts/screen-picker/run.sh): records this window
+            // the way a window chosen in the picker is recorded, without
+            // showing the picker (which needs a person).
+            guard #available(macOS 14.0, *) else {
+                setError(outError, "picker_unavailable")
+                return nil
+            }
+            let error: Error? = blocking {
+                do {
+                    let content = try await SCShareableContent.excludingDesktopWindows(false, onScreenWindowsOnly: false)
+                    guard let window = content.windows.first(where: { $0.windowID == windowID }) else {
+                        throw NSError(domain: "Sokki", code: 2, userInfo: [NSLocalizedDescriptionKey: "No such window."])
+                    }
+                    let filter = SCContentFilter(desktopIndependentWindow: window)
+                    recording.picked = describe(filter)
+                    try await recorder.start(picked: filter)
+                    return nil
+                } catch { return error }
+            }
+            if let error { throw error }
+        } else if screen["pick"] as? Bool == true {
+            // macOS's picker: the person chooses a window, an app or a display.
+            guard #available(macOS 14.0, *) else {
+                setError(outError, "picker_unavailable")
+                return nil
+            }
+            let timeout = (screen["pick_timeout_s"] as? NSNumber)?.doubleValue ?? 120
+            switch Picker.shared.pick(timeout: timeout) {
+            case .cancelled:
+                setError(outError, "cancelled")
+                try? FileManager.default.removeItem(atPath: path)
+                return nil
+            case .failed(let message):
+                setError(outError, "picker_failed: \(message)")
+                return nil
+            case .picked(let chosen):
+                let error: Error? = blocking {
+                    let filter = await withoutSokki(chosen)
+                    do { try await recorder.start(picked: filter); return nil } catch { return error }
+                }
+                if let error { throw error }
+                recording.picked = describe(chosen)
+                Picker.shared.track(recorder)
+            }
+        } else {
+            let display = (screen["display"] as? NSNumber)?.uint32Value ?? CGMainDisplayID()
+            let error: Error? = blocking {
+                do { try await recorder.start(displayID: display); return nil } catch { return error }
+            }
+            if let error { throw error }
         }
-        if let error { throw error }
         recording.screen = recorder
     } catch {
         setError(outError, error.localizedDescription)
@@ -326,13 +553,25 @@ public func sokki_video_stop(_ handle: UnsafeMutableRawPointer?) -> UnsafeMutabl
     let recording = Unmanaged<Recording>.fromOpaque(handle).takeRetainedValue()
     var errors: [String] = []
     var screenReport: Any = NSNull()
+    var stoppedInMenu = false
     if #available(macOS 12.3, *), let screen = recording.screen as? ScreenRecorder {
+        if #available(macOS 14.0, *) { Picker.shared.untrack(screen) }
         blocking { await screen.stop() }
         if let e = screen.stopError { errors.append("Screen: \(e)") }
+        if screen.stoppedByPerson { stoppedInMenu = true }
         if screen.writer.frames > 0 { screenReport = screen.writer.report }
         if let e = screen.writer.error { errors.append("Screen: \(e)") }
     }
-    return json(["screen": screenReport, "errors": errors])
+    return json(["screen": screenReport, "errors": errors, "stopped_in_menu": stoppedInMenu])
+}
+
+/// What the person chose in macOS's picker for this recording:
+/// {"kind","name"}, or {} when the picker wasn't used.
+@_cdecl("sokki_video_picked")
+public func sokki_video_picked(_ handle: UnsafeMutableRawPointer?) -> UnsafeMutablePointer<CChar>? {
+    guard let handle else { return json([:]) }
+    let recording = Unmanaged<Recording>.fromOpaque(handle).takeUnretainedValue()
+    return json(recording.picked ?? [:])
 }
 
 @_cdecl("sokki_video_free")

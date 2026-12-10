@@ -11,7 +11,9 @@
 #
 #   scripts/test-first-run.sh                # fresh: every model downloads
 #   CACHED=1 scripts/test-first-run.sh       # the models from the last run stay
-#   NOTES=later scripts/test-first-run.sh    # "Set up notes later" (no Gemma)
+#   NOTES=gemma scripts/test-first-run.sh    # pick Gemma for the notes, also where a
+#                                            # signed-in Claude Code or Codex is preselected
+#   (NOTES=later is gone: setup lost "Set up notes later" on 3.12.2026)
 #   PARALLEL=1 …                             # both models download at once (before 3.12.2026)
 #   WAIT_SUMMARY=1 …                         # also wait until the first note has its summary
 #   NO_MEETING=1 …                           # stop after setup (no sample meeting)
@@ -44,6 +46,8 @@ fail() { echo "FAIL: $*"; exit 1; }
 if grep -q '"kind": *"\(recording\|processing\|queued\)"' "$REAL_INDEX" 2>/dev/null; then
   fail "Robin's Sokki records or processes a meeting; try later"
 fi
+[ "${NOTES:-}" != later ] \
+  || fail "NOTES=later: setup has no \"Set up notes later\" since 3.12.2026; run without NOTES, or NOTES=gemma"
 if ioreg -n Root -d1 -a 2>/dev/null | grep -A1 ScreenIsLocked | grep -q true; then
   echo "SKIP: the screen is locked; Accessibility shows no windows then."
   exit 0
@@ -172,7 +176,9 @@ for _ in 1 2 3; do think; press 10 "AXButton=Allow" || break; sleep 1.2; done
 press 10 "Continue"
 think; press 10 "Later"                                  # Calendar
 think
-if [ "${NOTES:-}" = later ]; then press 10 "Set up notes later"; sleep 0.5; fi
+case "${NOTES:-}" in
+  gemma) press 10 "Gemma 4 E4B*" "*Gemma 4 E4B*" || fail "setup offers no Gemma row"; sleep 0.5 ;;
+esac
 press 20 "AXButton=Download*" "AXButton=Continue"        # Models
 # "Help make Sokki better?" (since 4.12., once per install): a new user's no.
 if "$ax" "$pid" wait "Help make Sokki better?" 5 >/dev/null; then

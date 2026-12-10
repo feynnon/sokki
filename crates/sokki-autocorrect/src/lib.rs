@@ -452,10 +452,34 @@ impl Autocorrect {
             .as_ref()
             .map_or((0, 0), |p| (keys_at_read.saturating_sub(p.keys), p.owed));
         let allowed = pressed + owed_before + u64::from(pressed > 0);
-        let edit = prev
+        let mut edit = prev
             .as_ref()
             .and_then(|p| edit_at_cursor(&p.text, p.cursor, &text, cursor))
             .filter(|&(_, added)| added as u64 <= allowed);
+        // The text shows the new keys but the cursor hasn't moved past them yet: T3 Code (a rich
+        // editor in Electron) shows the selection a few ms after the text. Such a read broke the
+        // typed run: 234 words whose fix Sokki knew were left (5–10 Dec 2026, chacne -> Chance),
+        // and the simulation fixed 305 of 1,440 typos. When all that changed is characters added
+        // exactly at the last read's cursor, the cursor is after them, wherever it shows.
+        // A space typed at the end counts too: the edit check lets whitespace at the end come and
+        // go, so it "fits" with nothing added and the cursor before the space.
+        let mut cursor = cursor;
+        if pressed + owed_before > 0 {
+            let late = prev.as_ref().and_then(|p| {
+                let grew = u16_len(&text) > u16_len(&p.text);
+                if !edit.is_none_or(|(_, added)| added == 0 && grew) {
+                    return None;
+                }
+                let k = inserted_exactly_at(&p.text, p.cursor, &text)?;
+                (k as u64 <= allowed && cursor < p.cursor + k && cursor + CURSOR_LATE >= p.cursor)
+                    .then_some((p.cursor, k))
+            });
+            if let Some((at, k)) = late {
+                log::debug!("autocorrect: the cursor shows {} late", at + k - cursor);
+                cursor = at + k;
+                edit = Some((at, k));
+            }
+        }
         let edit_from = edit.map(|(from, _)| from);
         // keys still to show up, at most a few (a key that typed nothing must not open the
         // door to a paste later)
@@ -1126,6 +1150,9 @@ fn edit_at_cursor(
     Some((from, cursor - from))
 }
 
+/// How many characters the cursor may show behind the text (`Autocorrect::on_key`).
+const CURSOR_LATE: usize = 8;
+
 /// How long after a key went to the app the field surely shows it. Chrome shows a key a few
 /// ms late (`docs/research/autocorrect-typing-race-2026-11.md`).
 const KEY_SHOWS_MS: u64 = 40;
@@ -1152,6 +1179,22 @@ fn inserted_at(old: &str, at: usize, new: &str) -> Option<usize> {
         return None;
     }
     let same = |x: &u16, y: &u16| x == y || (is_space(*x) && is_space(*y));
+    let k = b.len() - a.len();
+    let ok = a[..at].iter().zip(&b[..at]).all(|(x, y)| same(x, y))
+        && a[at..].iter().zip(&b[at + k..]).all(|(x, y)| same(x, y));
+    ok.then_some(k)
+}
+
+/// [`inserted_at`] with only a no-break space taken for a space (web editors swap the two at a
+/// line's end), not a line break: how many characters `new` has more than `old`, all at `at`.
+fn inserted_exactly_at(old: &str, at: usize, new: &str) -> Option<usize> {
+    let a: Vec<u16> = old.encode_utf16().collect();
+    let b: Vec<u16> = new.encode_utf16().collect();
+    if at > a.len() || b.len() <= a.len() {
+        return None;
+    }
+    let space = |u: u16| u == 0x20 || u == 0xa0;
+    let same = |x: &u16, y: &u16| x == y || (space(*x) && space(*y));
     let k = b.len() - a.len();
     let ok = a[..at].iter().zip(&b[..at]).all(|(x, y)| same(x, y))
         && a[at..].iter().zip(&b[at + k..]).all(|(x, y)| same(x, y));

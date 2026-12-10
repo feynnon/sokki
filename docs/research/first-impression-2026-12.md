@@ -221,3 +221,32 @@ to Maya, and that sliver, transcribed alone, came out empty or invented.
 Real calls can show the same slivers when two voices sound alike: see
 KNOWN_ISSUES FR6.
 
+
+## Weekly check (Robin, 3 Dec: "1x pro Woche … das Onboarding frisch halten")
+
+Task: a fresh install of `meetings` in Sokki Test First, every model
+downloaded, 3 s reading per screen (`THINK=3 scripts/test-first-run.sh`);
+pass: first dictation < 3 min, setup ("on Try it") < 30 s, no DEAD END,
+sample live and note 0 word errors. Screens: `tests/setup.spec.ts` and
+friends. Promises: `scripts/check-website-facts.ts` and the week's
+`settings.rs` changes against `website/`.
+
+| Date | Build | Notes by | Setup | First dictation | Sample live | Sample note | First summary |
+|---|---|---|---|---|---|---|---|
+| 9 Dec | meetings 47357d8 (0.2.140+) | Claude Code (preselected: signed in on this Mac) | 30.0 s | 86.9 s | 0 / 264 | 0 / 307 | 267 s (Claude Code, 11.7 s) |
+| 9 Dec | same | Gemma, picked (`NOTES=gemma`) | 37.6 s (one more click) | 93.5 s | 0 / 264 | 0 / 307 | 620 s: Gemma on disk ~8 min after it started (it waits 56 s for the speech model), then 1 min waiting for memory (pressure 1), summary 14.4 s |
+
+- First time the whole Gemma path reached its summary in one run (on
+  4 Dec it never came within 30 min: memory pressure 2).
+- Setup is at the 30 s limit (24.4 s on 3 Dec): two screens more,
+  "Help make Sokki better?" (4 Dec) and "Ask your AI about your meetings".
+- New since 8 Dec: the permissions screen lists four rows under "Three
+  permissions, then you're set"; the fourth, Screen recording, is marked
+  Optional and isn't counted. Asked Robin.
+- Harness: `NOTES=later` pressed "Set up notes later", which setup lost on
+  3 Dec, so it ended in a DEAD END; replaced by `NOTES=gemma`, which picks
+  Gemma where a signed-in Claude Code or Codex is preselected. Without it,
+  `WAIT_SUMMARY=1` on this Mac measures Claude Code, not Gemma.
+- Website: 13 of 13 claims match the defaults; the week's changed default
+  (chat notice off, 7 Dec) and the Intel build are on the site.
+- Playwright (setup, summary-wait, meeting-setup, main-window): 73 passed.

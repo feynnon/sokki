@@ -104,6 +104,10 @@ struct App {
     /// in the app, while Accessibility reports the range asked for (suspected in web editors,
     /// 29 Nov 2026)
     selection_runs_into_next_line: bool,
+    /// how much longer than the text the selection takes to show, ms: T3 Code (an Electron
+    /// app with a rich editor) shows a typed key in the text before the cursor moves past it
+    /// (10 Dec 2026, `docs/research/autocorrect-baseline-2026-12.md`)
+    sel_lag: f64,
 }
 
 impl App {
@@ -113,6 +117,7 @@ impl App {
             read,
             drops_typed_newlines: false,
             selection_runs_into_next_line: false,
+            sel_lag: 0.0,
         }
     }
 }
@@ -241,7 +246,12 @@ impl Sim {
 
     /// What Accessibility shows now.
     fn seen(&self) -> State {
-        let at = self.now.get() - self.app.lag;
+        self.seen_at(self.app.lag)
+    }
+
+    /// What Accessibility showed `lag` ms ago.
+    fn seen_at(&self, lag: f64) -> State {
+        let at = self.now.get() - lag;
         let h = self.history.borrow();
         h.iter().rev().find(|(t, _)| *t <= at).unwrap().1.clone()
     }
@@ -265,7 +275,7 @@ impl Field for Sim {
     }
     fn selection(&self) -> Option<(usize, usize)> {
         self.pass(self.app.read / 2.0);
-        let s = self.seen();
+        let s = self.seen_at(self.app.lag + self.app.sel_lag);
         Some(s.shown.unwrap_or(s.sel))
     }
     fn replaceable(&self) -> bool {
@@ -434,7 +444,11 @@ fn run_in(
             seen = now;
             key_at = sim.now.get();
         }
-        match ac.on_key(&sim, &|| sim.keys()) {
+        let o = ac.on_key(&sim, &|| sim.keys());
+        if std::env::var_os("SIM_TRACE").is_some() {
+            eprintln!("{:8.1} look: {o:?} stale {}", sim.now.get(), ac.stale());
+        }
+        match o {
             Outcome::Fixed { .. } => fixed += 1,
             Outcome::Skipped(why) => skipped.push(why),
             Outcome::Missed { why, .. } => skipped.push(why),
@@ -471,7 +485,23 @@ fn trace_one() {
             it.next().unwrap(),
             it.next().unwrap() as u64,
         );
-        let r = run(App::new(lag, 2.0), TYPED, per_s, seed * 7919);
+        let mut app = App::new(lag, 2.0);
+        app.sel_lag = it.next().unwrap_or(0.0);
+        let r = if std::env::var_os("SIM_LINES").is_some() {
+            let mut ac = Autocorrect::new(typos(), None);
+            let typed = "Das ist nihct gut.\nUnd wroks nicht.\n";
+            run_in(
+                &mut ac,
+                app,
+                typed,
+                per_s,
+                seed * 104_729,
+                "\nZweite Zeile\n\nDritte Zeile",
+                0,
+            )
+        } else {
+            run(app, TYPED, per_s, seed * 7919)
+        };
         eprintln!("{:?} {:?}", r.text, r.skipped);
     }
 }
@@ -530,6 +560,59 @@ fn fast_typing_never_loses_or_moves_a_key() {
         wrong.is_empty(),
         "{} of {runs} runs ended wrong",
         wrong.len()
+    );
+}
+
+/// T3 Code shows a typed key in the text a few ms before the cursor moves past it: 229 of
+/// 1,132 fixes Sokki knew on Robin's Mac were left as "edit not seen typed", 234 of them in T3
+/// Code (5–10 Dec 2026, chacne -> Chance among them). Every typo must still be fixed, and no
+/// key lost or moved.
+#[test]
+fn a_cursor_that_shows_after_the_text_still_fixes() {
+    let mut wrong = Vec::new();
+    let (mut runs, mut fixes) = (0, 0);
+    let mut skipped: std::collections::BTreeMap<&str, usize> = Default::default();
+    let mut by_lag: std::collections::BTreeMap<u32, usize> = Default::default();
+    for per_s in [8.0, 12.0, 15.0, 20.0] {
+        for lag in [0.0, 5.0, 10.0] {
+            for sel_lag in [3.0, 8.0, 15.0] {
+                for seed in 1..=20u64 {
+                    let mut app = App::new(lag, 2.0);
+                    app.sel_lag = sel_lag;
+                    let r = run(app, TYPED, per_s, seed * 7919);
+                    runs += 1;
+                    fixes += r.fixed;
+                    *by_lag.entry(sel_lag as u32).or_default() += r.fixed;
+                    for s in r.skipped {
+                        *skipped.entry(s).or_default() += 1;
+                    }
+                    if !acceptable(&r.text) {
+                        wrong.push(format!(
+                            "{per_s}/s, {lag}+{sel_lag} ms, seed {seed}: {:?}",
+                            r.text
+                        ));
+                    }
+                }
+            }
+        }
+    }
+    eprintln!(
+        "cursor behind the text: {runs} runs, {} wrong, {fixes} of {} typos fixed, skipped {skipped:?}, fixed per cursor lag {by_lag:?}",
+        wrong.len(),
+        runs * 2
+    );
+    for w in wrong.iter().take(8) {
+        eprintln!("  {w}");
+    }
+    assert!(
+        wrong.is_empty(),
+        "{} of {runs} runs ended wrong",
+        wrong.len()
+    );
+    assert!(
+        fixes * 100 >= runs * 2 * 95,
+        "only {fixes} of {} typos fixed",
+        runs * 2
     );
 }
 
@@ -622,6 +705,12 @@ fn typing_above_other_lines_never_loses_a_line_break() {
                     let r = run_in(&mut ac, app, typed, per_s, seed * 104_729, below, 0);
                     runs += 1;
                     fixes += r.fixed;
+                    if std::env::var_os("SIM_RUNS").is_some() {
+                        eprintln!(
+                            "run {drops} {runs_on} {per_s} {lag} {seed}: {} {:?}",
+                            r.fixed, r.skipped
+                        );
+                    }
                     if !ok(&r.text) {
                         wrong.push(format!(
                             "drops {drops}, runs on {runs_on}, {per_s}/s, {lag} ms behind, seed {seed}: {:?}",

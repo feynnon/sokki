@@ -308,3 +308,42 @@ fn a_letter_leaves_only_a_word_that_isnt_one() {
         Some(("about".into(), "he".into()))
     );
 }
+
+/// Robin, 10.12.2026: "chacne" in an English sentence must become "chance", not the German
+/// "Chance"; English also lists names (More), so a word typed in lower case stays lower case.
+#[test]
+fn a_fix_takes_the_spelling_of_the_sentence_language() {
+    let mut t = typos();
+    let en = fixed(
+        &t,
+        "there is a good chacne that it works. I want one omore try.",
+    );
+    assert!(en.contains(&("chacne".into(), "chance".into())), "{en:?}");
+    assert!(en.contains(&("omore".into(), "more".into())), "{en:?}");
+    let de = fixed(&t, "Das ist eine gute chacne für uns.");
+    assert!(de.contains(&("chacne".into(), "Chance".into())), "{de:?}");
+    t.rules.sentence_spelling = false;
+    let before = fixed(&t, "there is a good chacne that it works.");
+    assert!(
+        before.contains(&("chacne".into(), "Chance".into())),
+        "{before:?}"
+    );
+}
+
+/// A form the web never writes, one slip from a common word, is fixed with a smaller share
+/// (`Rules::bold_nonword`); real words and names stay.
+#[test]
+fn a_non_word_the_web_never_writes_is_fixed_more_boldly() {
+    let mut t = typos();
+    let text = "The proceses are slow. Please adust the volume.";
+    let got = fixed(&t, text);
+    assert!(
+        got.contains(&("proceses".into(), "processes".into())),
+        "{got:?}"
+    );
+    assert!(got.contains(&("adust".into(), "adjust".into())), "{got:?}");
+    assert!(fixed(&t, "Qwen and Ollama run locally.").is_empty());
+    t.rules.bold_nonword = false;
+    let before = fixed(&t, text);
+    assert!(!before.iter().any(|f| f.0 == "proceses"), "{before:?}");
+}

@@ -44,6 +44,11 @@ const EN_IN_GERMAN_GAP: f64 = 1.0;
 /// 0 changed one; 2.0 fixed the same.
 const WEB_TYPO_GAP: f64 = 1.0;
 const COMPOUND_MIN: usize = 9;
+/// `Rules::bold_nonword`: the share the best word needs, how common (zipf) it must be, and how
+/// long the typed form. Measured 10.12.2026 (docs/research/autocorrect-baseline-2026-12.md).
+const BOLD_TAU: f64 = 0.8;
+const BOLD_ZIPF: f64 = 4.0;
+const BOLD_MIN_LEN: usize = 4;
 /// `Rules::near_common`: how common (zipf) the dictionary word one slip away must be, and how
 /// much commoner than the typed form. Measured 3.12.2026 (docs/research/typo-rules-2026-12.md).
 const NEAR_COMMON_ZIPF: f64 = 4.5;
@@ -516,6 +521,13 @@ pub struct Rules {
     /// [`Typos::boundary_slip`] takes a letter only from a word that isn't one: "abou the"
     /// stays, not "about he" (weekly review 9.12.2026).
     pub boundary_giver: bool,
+    /// A fix one slip away takes the spelling of the sentence's language when both
+    /// dictionaries have the word: chacne -> "chance" in English, "Chance" in German
+    /// (10.12.2026, docs/research/autocorrect-baseline-2026-12.md).
+    pub sentence_spelling: bool,
+    /// A non-word the web never writes takes the best common word one slip away with a smaller
+    /// share (`BOLD_TAU`): shok -> shock (10.12.2026).
+    pub bold_nonword: bool,
 }
 
 impl Default for Rules {
@@ -530,6 +542,8 @@ impl Default for Rules {
             // (nich, kanns, meh, seh); 9.12.2026, docs/research/typing-truth-2026-12.md
             last_letter: false,
             boundary_giver: true,
+            sentence_spelling: true,
+            bold_nonword: true,
         }
     }
 }
@@ -1005,17 +1019,42 @@ impl Typos {
         }
         let (top, word) = best_of(&scored);
         let total: f64 = scored.iter().map(|(s, _)| 10f64.powf(s - top)).sum();
-        let sure = 1.0 / total >= TAU;
+        // A form the web never writes (zipf 0) that no rule builds is a typo for sure; the best
+        // word one slip away may then win with a smaller share, if it is common
+        // (`Rules::bold_nonword`, 10.12.2026, docs/research/autocorrect-baseline-2026-12.md).
+        let tau = if self.rules.bold_nonword
+            && zt == 0.0
+            && cap.is_none()
+            && tn >= BOLD_MIN_LEN
+            && !self.known(typed)
+            && !two_slips.contains(&word)
+            && table.zipf(&word) >= BOLD_ZIPF
+        {
+            BOLD_TAU
+        } else {
+            TAU
+        };
+        let sure = 1.0 / total >= tau;
         if word != t && sure {
-            let spelling = if two_slips.contains(&word) {
-                // the spelling of the sentence's language: million in English, Million in German
-                let forms = self.lexicon.forms(&word);
+            let forms = self.lexicon.forms(&word);
+            // the spelling of the sentence's language: million in English, Million in German.
+            // With `Rules::sentence_spelling` also for a word one slip away (chacne -> "chance" in
+            // an English sentence, not the German "Chance": Robin, 10.12.2026), and a word typed
+            // in lower case takes a lower-case form when there is one: English lists names too
+            // (Chance, More), and "omore" became "More".
+            let spelling = if two_slips.contains(&word) || self.rules.sentence_spelling {
                 let lang = sentence();
-                forms
-                    .iter()
-                    .find(|f| f.1 == lang)
-                    .or(forms.first())
+                let of_lang: Vec<&(String, &str)> = forms.iter().filter(|f| f.1 == lang).collect();
+                let pool: Vec<&(String, &str)> = if of_lang.is_empty() {
+                    forms.iter().collect()
+                } else {
+                    of_lang
+                };
+                pool.iter()
+                    .find(|f| self.rules.sentence_spelling && is_lower(typed) && is_lower(&f.0))
+                    .or(pool.first())
                     .map(|f| f.0.clone())
+                    .or_else(|| spelled(&word))
             } else {
                 spelled(&word)
             };

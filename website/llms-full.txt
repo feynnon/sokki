@@ -72,7 +72,7 @@ Setup and Settings › Models list each model with its quality score, best first
 
 Audio, transcripts, notes and named voices stay on the Mac. Every connection Sokki makes is listed at https://sokki.org/privacy/ and in the README:
 
-- Model downloads (Hugging Face, Handy's mirror), once per model; language models and some speech models are asked for through sokki.org, which counts the file name only.
+- Model downloads (Hugging Face, Handy's mirror), once per model; language and speech models are counted through sokki.org, which counts the file name only.
 - Update check through sokki.org (GitHub if it doesn't answer), a minute after start, after the Mac wakes and every hour; it carries nothing about the user or the Mac; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
 - A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. The coach uses the same model. With "Learn words and typos while typing" on (the default), paragraphs with a word the Mac does not know go to that model too.

@@ -106,11 +106,20 @@ im Hintergrund."
    off-screen (`SOKKI_TEST_WINDOW=1`, `ax <pid> press|set` in
    `scripts/night/ax.swift`; no mouse, no keyboard, no focus). Example:
    `scripts/night/test-speaker-merge.sh`.
-2. Only what really needs the real mouse, keyboard or front window (global
-   shortcuts, the pill, pasting into another app) waits for the night run.
-   Announce it: tell Robin in your handover what runs which night and what
-   the Mac needs (lid open, on power), and put a reminder in his calendar
-   for that evening.
+2. Front-window tests and screen videos run on a hidden virtual display
+   with backstage (`~/PycharmProjects/backstage`, its README), any time,
+   while Robin works. Robin (2026-12-11): "Bitte lass alle zukünftigen sokki
+   sessions so arbeiten - das ist richtig geil, dass die agents jetzt einfach
+   unabhängig selber testen können, wann auch immer". Herd the windows onto
+   the stage (`keep <pid>`), click through Accessibility (`press`), and check
+   focus by the order apps were activated, not by who is in front at the
+   end. Never bring Robin's own apps forward: where Sokki opens a link or
+   another app, a test-mode-only override sends it to the stage. Add what
+   you learn to backstage's README.
+3. Only what backstage can't do (real global shortcuts, typing or pasting
+   into Robin's apps) waits for the night run. Announce it: tell Robin in
+   your handover what runs which night and what the Mac needs (lid open, on
+   power), and put a reminder in his calendar for that evening.
 
 Never start Sokki's binary from a shell, only `open -a Sokki`: a shell-started
 Sokki gets the shell's macOS permissions, and on 2026-11-19 its onboarding

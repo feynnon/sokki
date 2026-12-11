@@ -211,3 +211,47 @@ test("only the end-of-page pixel becomes the entry pixel, not a section pixel be
   assert.match(body, /src="\/px\?sec=meetings"/);
   assert.match(body, /src="\/px\?e=1"/);
 });
+
+// The Windows installer reaches a release about an hour after the Mac files.
+const releases = (...list) => () =>
+  new Response(JSON.stringify(list), { headers: { "content-type": "application/json" } });
+const rel = (tag, names) => ({
+  tag_name: tag,
+  draft: false,
+  prerelease: false,
+  assets: names.map((name) => ({ name, browser_download_url: `https://github.com/feynnon/sokki/releases/download/${tag}/${name}` })),
+});
+
+test("/download/windows links the newest release that has the Windows installer", async () => {
+  upstream(releases(rel("v0.2.153", ["Sokki-arm64.zip", "latest.json"]), rel("v0.2.152", ["Sokki-arm64.zip", "Sokki-x64-setup.exe"])));
+  const c = ctx();
+  const res = await worker.fetch(get("/download/windows", BROWSER), env(), c);
+  assert.equal(res.status, 302);
+  assert.equal(res.headers.get("location"), "https://github.com/feynnon/sokki/releases/download/v0.2.152/Sokki-x64-setup.exe");
+  assert.equal(c.waits.length, 1, "the click is counted");
+  await Promise.all(c.waits);
+});
+
+test("once the newest release has it, /download/windows/ links that one", async () => {
+  upstream(releases(rel("v0.2.153", ["Sokki-x64-setup.exe"]), rel("v0.2.152", ["Sokki-x64-setup.exe"])));
+  const res = await worker.fetch(get("/download/windows/", BROWSER), env(), ctx());
+  assert.equal(res.headers.get("location"), "https://github.com/feynnon/sokki/releases/download/v0.2.153/Sokki-x64-setup.exe");
+});
+
+test("when GitHub's API fails, /download/windows falls back to the latest release's installer", async () => {
+  for (const answer of [new TypeError("down"), () => new Response("rate limited", { status: 403 })]) {
+    upstream(answer);
+    const res = await worker.fetch(get("/download/windows", BROWSER), env(), ctx());
+    assert.equal(res.status, 302);
+    assert.equal(res.headers.get("location"), "https://github.com/feynnon/sokki/releases/latest/download/Sokki-x64-setup.exe");
+  }
+});
+
+test("the old Windows preview links go to the live pages", async () => {
+  upstream();
+  for (const [from, to] of [["/win-preview/get/", "/get/"], ["/win-preview/", "/"], ["/win-preview", "/"], ["/win-preview/?os=windows", "/?os=windows"]]) {
+    const res = await worker.fetch(get(from, BROWSER), env(), ctx());
+    assert.equal(res.status, 301, from);
+    assert.equal(res.headers.get("location"), `https://sokki.org${to}`, from);
+  }
+});

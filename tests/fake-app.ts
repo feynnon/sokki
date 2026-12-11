@@ -339,15 +339,16 @@ function fixtures(s: Scenario) {
           id: "transcribe",
           name: "Transcribe",
           description: "",
-          default_binding: "option+space",
-          current_binding: "option+space",
+          // Windows' own defaults (settings.rs), as the real app has them.
+          default_binding: s.os === "windows" ? "ctrl+space" : "option+space",
+          current_binding: s.os === "windows" ? "ctrl+space" : "option+space",
         },
         meeting: {
           id: "meeting",
           name: "Meeting",
           description: "",
-          default_binding: "option+m",
-          current_binding: "option+m",
+          default_binding: s.os === "windows" ? "ctrl+shift+m" : "option+m",
+          current_binding: s.os === "windows" ? "ctrl+shift+m" : "option+m",
         },
         cancel: {
           id: "cancel",

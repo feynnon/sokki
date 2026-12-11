@@ -5,9 +5,8 @@
  <rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ECEDEF"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ECEDEF"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ECEDEF"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8AB4FF"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ECEDEF"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ECEDEF"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ECEDEF"/>
 </g>
 <g font-family="Helvetica Neue, Helvetica, Arial, sans-serif" text-anchor="middle">
- <text x="600" y="320" font-weight="700" font-size="68" letter-spacing="-1.5" fill="#ECEDEF">Everything you say and type,</text>
- <text x="600" y="398" font-weight="700" font-size="68" letter-spacing="-1.5" fill="#ECEDEF">on your Mac.</text>
- <text x="600" y="458" font-size="30" fill="#B3B7BF">Local, free, open source.</text>
+ <text x="600" y="345" font-weight="700" font-size="72" letter-spacing="-1.5" fill="#ECEDEF">Everything you say or type.</text>
+ <text x="600" y="412" font-size="30" fill="#B3B7BF">Local, free, open source. For Mac and Windows.</text>
  <text x="600" y="540" font-size="24" fill="#8AB4FF">sokki.org</text>
 </g>
 </svg>

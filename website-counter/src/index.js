@@ -7,6 +7,13 @@
 // address, no number made from it, no country, browser or device.
 //
 //   sokki.org/download  counts a click, then redirects to the latest release
+//   sokki.org/win-preview/…
+//                       the hidden preview of the Windows launch (testers got
+//                       its link, 11 Dec 2026): 301 to the same page live
+//   sokki.org/download/windows
+//                       counts a click, then redirects to the Windows installer
+//                       of the newest release that has one (it reaches a
+//                       release about an hour after the Mac files)
 //   sokki.org/github    counts a click, then redirects to the repository
 //   sokki.org/sponsor/github
 //                       counts a click, then redirects to GitHub Sponsors
@@ -51,6 +58,11 @@ const PIXEL_PATH = "/px";
 const GIF = Uint8Array.from(atob("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"), (c) => c.charCodeAt(0));
 // Where model files live; sokki.org/dl redirects only there.
 const MODEL_HOSTS = ["https://huggingface.co/", "https://blob.handy.computer/"];
+// The Windows installer's fixed name in every release (scripts/windows/build-release.sh).
+const WIN_PATH = "/download/windows";
+const WIN_EXE = "Sokki-x64-setup.exe";
+const WIN_LATEST = `${RELEASES}/download/${WIN_EXE}`;
+const RECENT_RELEASES_API = "https://api.github.com/repos/feynnon/sokki/releases?per_page=10";
 const GITHUB_SPONSORS = "https://github.com/sponsors/feynnon";
 const LINKS = {
   "/download": [RELEASES, "download_click"],
@@ -81,6 +93,10 @@ export default {
     if (url.pathname === FEED_PATH) return feed(req, env, ctx, url);
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
     if (url.pathname === PIXEL_PATH) return pixel(req, env, ctx, url);
+    if (url.pathname.replace(/\/$/, "") === WIN_PATH) return windowsDownload(req, env, ctx, url);
+    if (url.pathname === "/win-preview" || url.pathname.startsWith("/win-preview/")) {
+      return Response.redirect(`${url.origin}${url.pathname.slice("/win-preview".length) || "/"}${url.search}`, 301);
+    }
     const link = LINKS[url.pathname.replace(/\/$/, "")];
     if (link) {
       const [to, event] = link;
@@ -119,6 +135,40 @@ export async function page(req) {
     console.log("upstream failed", String(e), new URL(req.url).pathname);
   }
   return fetch(req);
+}
+
+/**
+ * The Windows download. The installer is built after the Mac release
+ * (.github/workflows/windows-release.yml, on the release tag), so for about
+ * an hour the latest release has none: this links the newest release that
+ * has it. GitHub's answer is cached five minutes; if it fails, the link goes
+ * to the latest release's installer as before.
+ */
+export async function windowsDownload(req, env, ctx, url) {
+  countLater(ctx, req, env, url, "download_click");
+  let to = WIN_LATEST;
+  try {
+    const res = await fetch(RECENT_RELEASES_API, {
+      headers: { "User-Agent": "sokki-website-counter", Accept: "application/vnd.github+json" },
+      cf: { cacheTtl: 300, cacheEverything: true },
+    });
+    if (res.ok) {
+      for (const release of await res.json()) {
+        if (release.draft || release.prerelease) continue;
+        const exe = (release.assets || []).find((a) => a.name === WIN_EXE);
+        if (exe?.browser_download_url?.startsWith("https://github.com/feynnon/sokki/releases/download/")) {
+          to = exe.browser_download_url;
+          break;
+        }
+      }
+    } else {
+      res.body?.cancel();
+      console.log("windows download: github", res.status);
+    }
+  } catch (e) {
+    console.log("windows download failed", String(e));
+  }
+  return Response.redirect(to, 302);
 }
 
 /**

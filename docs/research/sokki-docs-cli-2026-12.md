@@ -63,3 +63,71 @@ once and needed nothing else.
   merge (`meetings.speaker_sample_hours`, `dictation_cleanup_cli*`), so they
   were missing from the reference tables. Moved back; the new test would
   have caught it.
+
+## 11.12.: the code, too (`sokki docs source`)
+
+Task (Robin, 11.12.): let an agent check in Sokki's code what `sokki docs`
+says, since Sokki is open source; either point it to the repository or ship
+the code with the download.
+
+Choice: point to the repository, pinned to the version on this computer.
+
+| Option | Verdict |
+|---|---|
+| Ship the source in the app | No: a shallow clone of v0.2.150 is 44 MB to download (137 MB unpacked) on top of every download and update, for the few who ask. |
+| Link the repository's `main` | No: `main` can be newer than the installed Sokki, so an agent may check code that isn't running. |
+| Link the tag of this version, list the files per flow | Yes. Every release is tagged `v<version>` on github.com/feynnon/sokki with the release's tree; one `git clone --depth 1 --branch v<version>` (about 5 s) gives an agent the exact code. |
+
+What it does: `sokki docs source` (MCP: `about_sokki` topic `source`) gives
+the tag URL, a raw-file URL pattern, the clone line, the licence and, for
+every flow and kept thing of `sokki docs privacy`, the files that do it.
+`privacy` names the same files on each line ("Code: …") and in `--json`
+(`code`). The version is the Mac app's own (Info.plist), else the one the
+build was released as (`src-tauri/brands/sokki/tauri.conf.json`, which the
+release script sets before tagging). Without a tag (a build between
+releases) it says to use `main`. Tests: every listed file exists, every flow
+and kept thing has files, and no stale id is listed.
+
+Test: `claude -p` with only `sokki docs`, `git clone`, Read, Grep and Glob,
+asked to check two answers in this version's code: does an error report
+carry the Mac's serial number or name, and who gets the notes mail and when.
+Both answered right with file and line (`src-tauri/src/machine.rs`: never
+name or serial; `src-tauri/src/meeting/mail.rs`: named speakers with an
+address and huddle members, 15 minutes after the note, from the user's own
+mailbox). The installed app had just updated to a version whose tag wasn't
+on GitHub yet; the agent fell back to `main` as told and said so.
+
+Found on the way: `crates/meeting-mail/src/recipients.rs` said "everyone
+invited to the event" while the app passes only the speakers; the agent
+flagged it. Its comment now says what the app hands in.
+
+### Without git or a browser (Robin, 11.12.)
+
+Robin: business users have no git, and an agent shouldn't need browser use;
+"something in the CLI so the LLM can pull the whole code if needed". A
+Mac without Xcode's command line tools has only git's stub, which opens an
+install dialog. So Sokki fetches the code itself:
+`sokki docs source --download` gets the tag's tarball from GitHub with
+Sokki's own HTTP client (44 MB, about 6 s) and unpacks it with the system's
+`tar` into the cache folder. `sokki docs source PATH [--lines A-B]` and
+`--find TEXT` read and search it, downloading first if needed; over MCP the
+same is `about_sokki` with `file`/`lines`/`find`, 300 lines at a time so a
+3,500-line file doesn't fill the agent's context. `sokki docs privacy` lists
+the download as a flow ("only when asked", GitHub, nothing sent) and the
+copy as kept.
+
+Test: `claude -p` connected only to Sokki's MCP server (fake settings; every
+tool but `about_sokki` and every built-in tool, Bash included, disallowed),
+as a business user's Claude Desktop would be. Same two questions. It called
+`about_sokki` 13 times (overview, privacy, five searches, six file parts),
+the first file call downloaded v0.2.152, and both answers were right with
+file and line, down to the counter's code. It also again flagged the old
+recipients comment, still in v0.2.152.
+
+Simplified the same day (Robin: "wenn das abgelegt ist können wir dem LLM
+doch einfach den Pfad sagen"): the CLI only downloads and prints the folder;
+an agent with a shell reads and searches it with its own tools. Reading and
+searching stay in the MCP tool only, for clients such as Claude Desktop that
+can't read this computer's files. Size for comparison: the app is a 50 MB
+download (106 MB installed); the code would add 44 MB to every download and
+update.

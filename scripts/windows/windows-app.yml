@@ -16,6 +16,11 @@ jobs:
     timeout-minutes: 180
     env:
       CARGO_INCREMENTAL: "0"
+      # Sokki's Google sign-in (Gmail, Google Calendar), built in by
+      # src-tauri/build.rs; on the Mac it comes from ~/.config/sokki/google-oauth.env
+      # (KNOWN_ISSUES W13). Repository secrets of the probe repo.
+      SOKKI_GOOGLE_CLIENT_ID: ${{ secrets.SOKKI_GOOGLE_CLIENT_ID }}
+      SOKKI_GOOGLE_CLIENT_SECRET: ${{ secrets.SOKKI_GOOGLE_CLIENT_SECRET }}
     steps:
       - name: Enable long paths
         shell: pwsh
@@ -53,7 +58,8 @@ jobs:
           mkdir -p .llama src-tauri/resources/llm
           curl -sSL -o .llama/llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b12572/llama-b12572-bin-win-cpu-x64.zip
           echo "a5f3305d21854eabab5bf1311536a90b3c735a76d1dc403a40cffb780b631408  .llama/llama.zip" | sha256sum -c -
-          unzip -q -o .llama/llama.zip -d .llama/x
+          # The runner image dropped unzip (11 Dec); Python's zipfile is always there.
+          python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" .llama/llama.zip .llama/x
           (cd .llama/x && cp llama-server.exe llama-server-impl.dll llama.dll llama-common.dll mtmd.dll libomp.dll ggml*.dll ../../src-tauri/resources/llm/)
           ls -la src-tauri/resources/llm
       - name: The sokki command (crates/sokki, release), into the app

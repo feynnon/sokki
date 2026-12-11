@@ -109,6 +109,8 @@ test("demo: your data", async ({ page }) => {
   // Sharing and Your data, everything on this Mac and who gets what.
   await open(page, { lang: "en", theme: "dark", section: "settings" });
   await page.setViewportSize({ width: 1280, height: 800 });
+  // Settings opens on General since the settings sidebar (8.12.2026).
+  await page.getByRole("button", { name: "Data & Sharing" }).click();
   await expect(
     page.locator("#sokki-settings-data").getByRole("button", {
       name: "Show folder",

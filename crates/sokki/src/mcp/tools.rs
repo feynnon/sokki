@@ -40,7 +40,7 @@ has named; don't guess who it is.
 in the meeting's language, with few words, and try others if nothing comes back.
 - Questions about Sokki itself (privacy, what leaves this computer, what is kept where and how long, \
 how to delete, settings, commands): about_sokki, topic privacy first. It reads this computer's \
-settings, not the meetings.";
+settings, not the meetings. Sokki is open source; topic source names the code behind each answer, and with file or find reads it.";
 
 const DEFAULT_TOKENS: usize = 4_000;
 const MOST_TOKENS: usize = 12_000;
@@ -188,14 +188,21 @@ impl SokkiTools<'_> {
 /// Sokki's own documentation (`sokki docs`): reads settings, not the index,
 /// so it neither opens the index nor goes into the access log.
 fn about_sokki(arguments: &Value) -> Called {
-    if let Some(k) = arguments
-        .as_object()
-        .and_then(|o| o.keys().find(|k| *k != "topic"))
-    {
-        return Err(format!("about_sokki doesn't take {k:?}; it takes topic"));
+    if let Some(k) = arguments.as_object().and_then(|o| {
+        o.keys()
+            .find(|k| !["topic", "file", "lines", "find"].contains(&k.as_str()))
+    }) {
+        return Err(format!(
+            "about_sokki doesn't take {k:?}; it takes topic, and for topic source file, lines or find"
+        ));
     }
     let topic = arguments["topic"].as_str().unwrap_or("privacy");
-    crate::docs::for_agent(topic)
+    crate::docs::for_agent(
+        topic,
+        arguments["file"].as_str(),
+        arguments["lines"].as_str(),
+        arguments["find"].as_str(),
+    )
 }
 
 fn say(e: anyhow::Error) -> String {
@@ -1104,8 +1111,13 @@ pub fn definitions() -> Value {
         tool(
             "about_sokki",
             "About Sokki: privacy, data, settings",
-            "Sokki's own documentation, for questions about Sokki rather than about the meetings: what leaves this computer and when, what is kept where and for how long, how to delete it (privacy); paths and sizes (files); models; every setting (settings); every command (cli); hooks. privacy and files start with this computer's settings now.",
-            json!({ "topic": { "type": "string", "enum": crate::docs::topic_names(), "description": "default privacy" } }),
+            "Sokki's own documentation, for questions about Sokki rather than about the meetings: what leaves this computer and when, what is kept where and for how long, how to delete it (privacy); paths and sizes (files); models; every setting (settings); every command (cli); hooks; this version's open-source code: which file does what, and with file or find one file or a search in it, downloaded from GitHub the first time (source). privacy and files start with this computer's settings now.",
+            json!({
+                "topic": { "type": "string", "enum": crate::docs::topic_names(), "description": "default privacy" },
+                "file": { "type": "string", "description": "topic source only: one file of this version's code, path from the repository's root (e.g. src-tauri/src/voice_data.rs), returned with line numbers, 300 lines at a time" },
+                "lines": { "type": "string", "description": "with file: which lines, like \"300-600\"" },
+                "find": { "type": "string", "description": "topic source only: lines in this version's code that contain this text (case ignored), as path:line" },
+            }),
             &[],
         ),
     ])

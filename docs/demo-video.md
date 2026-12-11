@@ -1,4 +1,4 @@
-# Demo video (45 s)
+# Demo video (40 s)
 
 On sokki.org (hero, `website/demo.*`, anchor `#demo`); the README shows a poster that links there. Made-up
 content only: no real meeting, name, mail or account in any frame. Built
@@ -14,14 +14,44 @@ over a screen recording on 30.11.2026 ("I like Video B").
 | 2   | 330–630         | Meeting notes: summary, a cite's quote, the jump into the transcript                                                          | `tests/demo-video.spec.ts`   |
 | 3   | 630–900         | Autocorrect ("definately" → "definitely", "Backspace undoes a fix."), Vocabulary's "Learned from your writing" and "Heard as" | drawn + Vocabulary page      |
 | 4   | 900–1110        | Your data, and a terminal: `sokki search`, `sokki tasks`, `hooks.toml`                                                        | Settings › Your data + drawn |
-| 5   | 1110–1260       | Community skills, "Checked by Sokki", marked **Coming soon** (no skill store exists yet; Robin: keep it as coming soon)       | drawn, made-up skills        |
-| 6   | 1260–1350       | "Local, free, open source." sokki.org                                                                                         | drawn                        |
+| 5   | 1110–1200       | "Local, free, open source." sokki.org                                                                                         | drawn                        |
 
 The dictation pill (scene 1) is drawn to match the app's
 (`src/overlay/RecordingOverlay.tsx`): accent dot, nine accent bars, the ✕, no
 timer. On 1.12.2026 the video still showed a red dot with a timer, and the
 word pill asking "Add Quorbit to Vocabulary?", which the app dropped in
 0.2.81 (it learns quietly now); both were redrawn or removed.
+
+Robin (11.12.2026) had the "Skills from the community, coming soon" scene
+cut: there is no skill store and none is planned. The site files were cut
+from the published video (37–42 s removed), not re-rendered.
+
+## Windows cut (11.12.2026)
+
+`website/demo-win.{mp4,webm,jpg}`, played on sokki.org to Windows PCs (and
+with `?os=windows`). Robin: "Try to edit only the stuff that is different,
+really." So it is the Mac video, frame for frame, with only these painted
+over (`SokkiDemoWindows` in `video/src/Composition.tsx`):
+
+- Title: "Everything you say or type." (the site's headline once Windows is
+  public; the Mac cut still says "…, on your Mac.")
+- Dictation and Autocorrect: Windows window bars (title left, minimise,
+  maximise, close right) instead of the traffic lights.
+- "Fixes typos where Windows doesn’t." and "On your PC. Ready for your tools."
+- The terminal's prompt is PowerShell's `PS>`.
+
+Meeting and the end are the Mac video's own frames, and so is its
+music. Title and dictation are drawn again (they hold no screenshot); the
+rest is patched on top of `website/demo.mp4`, with patches in the colour
+Remotion decodes the video's ground to (`VIDEO_GROUND`), so no box shows.
+The 3.12. screenshots were never kept, so redrawing those scenes from today's
+app would have changed more than the Windows bits. Left as on the Mac,
+because they are too small to read in the video: ⌘K and ⌥⌘N in the
+your-data screenshot's sidebar.
+
+```bash
+scripts/demo/windows.sh   # → website/demo-win.{mp4,webm,jpg}
+```
 
 ## Music
 

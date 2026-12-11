@@ -3,21 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sokki: dictation, meeting notes and autocorrect for Mac. Local, free, open source.</title>
-<meta name="description" content="Everything you say and type, on your Mac. Dictation, meeting notes and autocorrect. Speaker names, summaries, tasks. No bot, no account, no cloud. Free and open source.">
+<title>Sokki: dictation, meeting notes and autocorrect for Mac and Windows. Local, free, open source.</title>
+<meta name="description" content="Everything you say or type. Dictation, meeting notes and autocorrect. Speaker names, summaries, tasks. No bot, no account, no cloud. Free and open source.">
 <link rel="canonical" href="https://sokki.org/">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/style.css">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Sokki for AI assistants">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Sokki">
-<meta property="og:title" content="Sokki: everything you say and type, on your Mac.">
+<meta property="og:title" content="Sokki: everything you say or type.">
 <meta property="og:description" content="Dictation, meeting notes and autocorrect. Local, free, open source.">
 <meta property="og:image" content="https://sokki.org/og.png">
 <meta property="og:image:alt" content="Sokki. Everything you say and type, on your Mac.">
 <meta property="og:url" content="https://sokki.org/">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Sokki: everything you say and type, on your Mac.">
+<meta name="twitter:title" content="Sokki: everything you say or type.">
 <meta name="twitter:description" content="Dictation, meeting notes and autocorrect. Local, free, open source.">
 <script type="application/ld+json">
 {
@@ -34,10 +34,10 @@
       "@id": "https://sokki.org/#app",
       "name": "Sokki",
       "url": "https://sokki.org/",
-      "description": "Everything you say and type, on your Mac: free, open-source dictation, meeting notes and autocorrect. Speech recognition, speaker detection and summaries run on the Mac, with no account and no bot in the call.",
+      "description": "Everything you say or type: free, open-source dictation, meeting notes and autocorrect for Mac and Windows. Speech recognition, speaker detection and summaries run on your computer, with no account and no bot in the call.",
       "applicationCategory": "BusinessApplication",
       "applicationSubCategory": "Dictation, meeting notes and autocorrect",
-      "operatingSystem": "macOS 14.2 or later (Apple silicon or Intel)",
+      "operatingSystem": "macOS 14.2 or later (Apple silicon or Intel); Windows 10 or 11, 64-bit (beta)",
       "license": "https://opensource.org/license/mit",
       "isAccessibleForFree": true,
       "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
@@ -50,19 +50,20 @@
       "featureList": [
         "Dictation in any app, 25 languages (NVIDIA Parakeet)",
         "Meeting notes for Zoom, Microsoft Teams, Google Meet, Slack and FaceTime, without a bot",
-        "Speaker detection on the Mac; name a voice once and it is recognised later",
+        "Speaker detection on your computer; name a voice once and it is recognised later",
         "Summary, decisions and tasks with owners, as Markdown",
-        "Autocorrect as you type in apps macOS leaves alone, such as Chrome and Slack",
+        "Autocorrect as you type in apps that leave typos alone, such as Chrome and Slack",
         "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key",
         "Command line: sokki transcribe, ask, search, sql, config",
         "Claude Code skill for AI agents",
-        "No account; audio and notes stay on the Mac"
+        "No account; audio and notes stay on your computer"
       ]
     }
   ]
 }
 </script>
 <script src="/app.js" defer></script>
+<style>.pa-group.four .pa-item { width: 88px; } @media (max-width: 420px) { .pa-group.four { flex-wrap: wrap; justify-content: center; row-gap: 16px; } }</style>
 </head>
 <body>
 
@@ -83,10 +84,10 @@ Sokki</a>
 <main>
 <section class="wrap center hero" style="padding-top: 120px">
 <div class="glow" aria-hidden="true"></div>
-<h1 class="display-xl">Everything you say and type, on your Mac.</h1>
-<p class="lead">Local, free, open source.</p>
+<h1 class="display-xl">Everything you say or type.</h1>
+<p class="lead">Local, free, open source. For Mac and Windows.</p>
 <div class="buttons" style="margin-top: 48px">
-<a class="btn primary" href="#download">Download for Mac</a>
+<a class="btn primary" href="#download" data-win="Download for Windows">Download for Mac</a>
 <a class="btn" href="/github">View on GitHub</a>
 </div>
 <p class="caption">Dictation, meeting notes, autocorrect and workflows.</p>
@@ -108,7 +109,7 @@ Sokki</a>
 <p class="lead">Hold a key, talk, let go. Ums out, lists in. Any app, 25 languages.</p>
 </div>
 <div class="card" style="padding: 28px; display: flex; flex-direction: column; gap: 20px">
-<div style="display: flex; align-items: center; gap: 10px"><span class="key">⌥ Space</span><span style="font-size: 15px; color: var(--ink-3)">hold</span></div>
+<div style="display: flex; align-items: center; gap: 10px"><span class="key" data-win="Ctrl Space">⌥ Space</span><span style="font-size: 15px; color: var(--ink-3)">hold</span></div>
 <div style="background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px">Note for Anna: the launch moves to Monday.<ul style="margin: 8px 0 0; padding-left: 20px"><li>Ben sends the final copy by Friday.</li><li>I’ll do two ad variants.</li></ul></div>
 </div>
 </div>
@@ -162,11 +163,13 @@ Sokki</a>
 <div class="pa-col"><p class="ig-k">Calendar in</p><div class="pa-group">
 <div class="pa-item"><div class="tile"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></div><div class="lbl">Apple Calendar</div></div>
 <div class="pa-item"><div class="tile dim"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.316 5.684H24v12.632h-5.684V5.684zM5.684 24h12.632v-5.684H5.684V24zM18.316 5.684V0H1.895A1.894 1.894 0 0 0 0 1.895v16.421h5.684V5.684h12.632zm-7.207 6.25v-.065c.272-.144.5-.349.687-.617s.279-.595.279-.982c0-.379-.099-.72-.3-1.025a2.05 2.05 0 0 0-.832-.714 2.703 2.703 0 0 0-1.197-.257c-.6 0-1.094.156-1.481.467-.386.311-.65.671-.793 1.078l1.085.452c.086-.249.224-.461.413-.633.189-.172.445-.257.767-.257.33 0 .602.088.816.264a.86.86 0 0 1 .322.703c0 .33-.12.589-.36.778-.24.19-.535.284-.886.284h-.567v1.085h.633c.407 0 .748.109 1.02.327.272.218.407.499.407.843 0 .336-.129.614-.387.832s-.565.327-.924.327c-.351 0-.651-.103-.897-.311-.248-.208-.422-.502-.521-.881l-1.096.452c.178.616.505 1.082.977 1.401.472.319.984.478 1.538.477a2.84 2.84 0 0 0 1.293-.291c.382-.193.684-.458.902-.794.218-.336.327-.72.327-1.149 0-.429-.115-.797-.344-1.105a2.067 2.067 0 0 0-.881-.689zm2.093-1.931l.602.913L15 10.045v5.744h1.187V8.446h-.827l-2.158 1.557zM22.105 0h-3.289v5.184H24V1.895A1.894 1.894 0 0 0 22.105 0zm-3.289 23.5l4.684-4.684h-4.684V23.5zM0 22.105C0 23.152.848 24 1.895 24h3.289v-5.184H0v3.289z"/></svg><span class="ig-soon">soon</span></div><div class="lbl">Google Calendar</div></div>
+<div class="pa-item"><div class="tile"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg><span class="ig-soon">PC</span></div><div class="lbl">Outlook</div></div>
 </div></div>
 <div class="pa-mid"><div class="pa-line"></div><div class="tile hub"><svg width="46" height="46" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg></div><div class="pa-line o"></div></div>
-<div class="pa-col"><p class="ig-k">Notes out</p><div class="pa-group">
+<div class="pa-col"><p class="ig-k">Notes out</p><div class="pa-group four">
 <div class="pa-item"><div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z"/></svg></div><div class="lbl">Gmail</div></div>
 <div class="pa-item"><div class="tile"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zM15.53 3.83c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.559-1.701"/></svg></div><div class="lbl">Apple Mail</div></div>
+<div class="pa-item"><div class="tile"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 6.5l8.5 6.5 8.5-6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg><span class="ig-soon">PC</span></div><div class="lbl">Outlook</div></div>
 <div class="pa-item"><div class="tile"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5.042 15.165a2.528 2.528 0 0 1-2.52 2.523A2.528 2.528 0 0 1 0 15.165a2.527 2.527 0 0 1 2.522-2.52h2.52v2.52zM6.313 15.165a2.527 2.527 0 0 1 2.521-2.52 2.527 2.527 0 0 1 2.521 2.52v6.313A2.528 2.528 0 0 1 8.834 24a2.528 2.528 0 0 1-2.521-2.522v-6.313zM8.834 5.042a2.528 2.528 0 0 1-2.521-2.52A2.528 2.528 0 0 1 8.834 0a2.528 2.528 0 0 1 2.521 2.522v2.52H8.834zM8.834 6.313a2.528 2.528 0 0 1 2.521 2.521 2.528 2.528 0 0 1-2.521 2.521H2.522A2.528 2.528 0 0 1 0 8.834a2.528 2.528 0 0 1 2.522-2.521h6.312zM18.956 8.834a2.528 2.528 0 0 1 2.522-2.521A2.528 2.528 0 0 1 24 8.834a2.528 2.528 0 0 1-2.522 2.521h-2.522V8.834zM17.688 8.834a2.528 2.528 0 0 1-2.523 2.521 2.527 2.527 0 0 1-2.52-2.521V2.522A2.527 2.527 0 0 1 15.165 0a2.528 2.528 0 0 1 2.523 2.522v6.312zM15.165 18.956a2.528 2.528 0 0 1 2.523 2.522A2.528 2.528 0 0 1 15.165 24a2.527 2.527 0 0 1-2.52-2.522v-2.522h2.52zM15.165 17.688a2.527 2.527 0 0 1-2.52-2.523 2.526 2.526 0 0 1 2.52-2.52h6.313A2.527 2.527 0 0 1 24 15.165a2.528 2.528 0 0 1-2.522 2.523h-6.313z"/></svg></div><div class="lbl">Slack</div></div>
 </div></div>
 </div>
@@ -180,7 +183,7 @@ Sokki</a>
 <div>
 <p class="eyebrow">Autocorrect</p>
 <h2 class="display">Typos, fixed.</h2>
-<p class="lead">In Chrome, Slack and the other apps macOS leaves alone. Backspace undoes a fix.</p>
+<p class="lead">In Chrome, Slack and every other app that leaves typos alone. Backspace undoes a fix.</p>
 </div>
 <div class="card" style="padding: 28px; display: flex; flex-direction: column; gap: 20px">
 <div style="background: var(--ground); border: 1px solid var(--line); border-radius: 10px; padding: 18px 20px">I’ll <s style="color: var(--ink-3)">definately</s> definitely send it today.</div>
@@ -209,14 +212,14 @@ Sokki</a>
 <div class="split top">
 <div>
 <p class="eyebrow">Privacy</p>
-<h2 class="display">Stays on your Mac.</h2>
-<p class="lead">No account, no cookies, no bot in your call. Nothing about you leaves your Mac unless you turn it on.</p>
+<h2 class="display">Stays on your computer.</h2>
+<p class="lead">No account, no cookies, no bot in your call. Nothing about you leaves your computer unless you turn it on.</p>
 </div>
 <div>
 <div class="rows">
-<div class="row"><span>Audio</span><span>on your Mac, shared only if you choose</span></div>
-<div class="row"><span>Notes</span><span>on your Mac, mailed to the people in the call</span></div>
-<div class="row"><span>Summaries</span><span>on your Mac, or your Claude or ChatGPT plan</span></div>
+<div class="row"><span>Audio</span><span>on your computer, shared only if you choose</span></div>
+<div class="row"><span>Notes</span><span>on your computer, mailed to the people in the call</span></div>
+<div class="row"><span>Summaries</span><span>on your computer, or your Claude or ChatGPT plan</span></div>
 <div class="row"><span>Usage reports</span><span>off unless you opt in</span></div>
 <div class="row"><span>Cookies on this site</span><span>none</span></div>
 </div>
@@ -227,19 +230,19 @@ Sokki</a>
 
 <section class="wrap sec center">
 <h2 class="display">Free. Entirely.</h2>
-<p class="lead">Superwhisper charges $8.49 a month to run Parakeet, a free model, on your own Mac. Sokki doesn’t. No trial, no limits, no paid tier.</p>
+<p class="lead">Superwhisper charges $8.49 a month to run Parakeet, a free model, on your own computer. Sokki doesn’t. No trial, no limits, no paid tier.</p>
 <p style="margin: 24px 0 0; font-size: 15px"><a href="/about/">Why I built Sokki</a> · <a href="/why-free/">Why Sokki is free</a></p>
 </section>
 
 <section id="download" class="wrap sec center">
 <svg width="72" height="72" viewBox="0 0 64 64" style="margin: 0 auto" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
 <h2 class="display" style="margin-top: 24px">Get Sokki.</h2>
-<div class="buttons" style="margin-top: 32px"><a class="btn primary" href="/download">Download for Mac</a></div>
-<div class="card cmd">
+<div class="buttons" style="margin-top: 32px"><a class="btn primary" href="/download">Download for Mac</a><a class="btn" href="/download/windows" data-win-first>Download for Windows</a></div>
+<div class="card cmd" data-mac-only>
 <code id="install">curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash</code>
 <button type="button" class="btn small" data-copy="install">Copy command</button>
 </div>
-<p class="caption">macOS 14.2 or later. Apple silicon or Intel; on Intel, summaries come from your Claude Code or Codex.</p>
+<p class="caption"><span data-mac-first>Mac: macOS 14.2 or later, Apple silicon or Intel; on Intel, summaries come from your Claude Code or Codex.<br></span><span>Windows: 10 or 11, 64-bit, as a beta. Windows may say it protected your PC: click More info, then Run anyway.</span></p>
 </section>
 </main>
 
@@ -251,5 +254,35 @@ Sokki</a>
 </div>
 </footer>
 <img src="/px" alt="" width="1" height="1" class="px">
+<script>
+// Windows or Mac: the download and the keys for this device. No tracking.
+(() => {
+  // ?os=windows or ?os=mac shows the page as that computer sees it, for this tab.
+  const forced = new URLSearchParams(location.search).get("os") || sessionStorage.getItem("os");
+  if (forced) sessionStorage.setItem("os", forced);
+  const win = forced ? forced === "windows" : /Windows/.test(navigator.userAgent);
+  if (!win) return;
+  document.querySelectorAll("[data-win]").forEach((el) => (el.textContent = el.dataset.win));
+  document.querySelectorAll("[data-win-href]").forEach((el) => (el.href = el.dataset.winHref));
+  // The demo's Windows cut (scripts/demo/windows.sh).
+  const demo = document.querySelector("video.demo");
+  if (demo) {
+    demo.poster = "/demo-win.jpg";
+    demo.querySelectorAll("source").forEach((s) => (s.src = s.getAttribute("src").replace("/demo.", "/demo-win.")));
+    demo.load();
+  }
+  document.querySelectorAll("[data-mac-only]").forEach((el) => (el.style.display = "none"));
+  // The Mac's line after the Windows one.
+  document.querySelectorAll("[data-mac-first]").forEach((el) => {
+    el.innerHTML = el.innerHTML.replace("<br>", "");
+    el.parentNode.append(document.createElement("br"), el);
+  });
+  document.querySelectorAll("[data-win-first]").forEach((el) => {
+    el.parentNode.querySelectorAll(".primary").forEach((b) => b.classList.remove("primary"));
+    el.classList.add("primary");
+    el.parentNode.prepend(el);
+  });
+})();
+</script>
 </body>
 </html>

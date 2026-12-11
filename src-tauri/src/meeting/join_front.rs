@@ -137,8 +137,18 @@ fn open_on_main(link: &str) -> Result<(Option<String>, bool), String> {
     let mtm = MainThreadMarker::new().ok_or("not on the main thread")?;
     let url = NSURL::URLWithString(&NSString::from_str(link)).ok_or("not a link")?;
     let workspace = NSWorkspace::sharedWorkspace();
-    let handler = workspace
-        .URLForApplicationToOpenURL(&url)
+    // Test mode: SOKKI_TEST_OPEN_WITH=<path to an .app> opens the link in that
+    // app instead of the default browser, so the stage test
+    // (`scripts/stage/test-join-focus.sh`) can use a stand-in on a hidden
+    // display and never touch the person's browser.
+    let with_app = crate::test_mic::active()
+        .then(|| std::env::var("SOKKI_TEST_OPEN_WITH").ok())
+        .flatten()
+        .filter(|p| !p.is_empty())
+        .map(|p| NSURL::fileURLWithPath(&NSString::from_str(&p)));
+    let handler = with_app
+        .clone()
+        .or_else(|| workspace.URLForApplicationToOpenURL(&url))
         .and_then(|app_url| NSBundle::bundleWithURL(&app_url))
         .and_then(|bundle| bundle.bundleIdentifier())
         .map(|id| id.to_string());
@@ -160,7 +170,15 @@ fn open_on_main(link: &str) -> Result<(Option<String>, bool), String> {
             );
         }
     });
-    workspace.openURL_configuration_completionHandler(&url, &config, Some(&done));
+    match &with_app {
+        Some(app_url) => workspace.openURLs_withApplicationAtURL_configuration_completionHandler(
+            &objc2_foundation::NSArray::from_retained_slice(&[url.clone()]),
+            app_url,
+            &config,
+            Some(&done),
+        ),
+        None => workspace.openURL_configuration_completionHandler(&url, &config, Some(&done)),
+    }
     Ok((handler, sokki_active))
 }
 

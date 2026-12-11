@@ -20,8 +20,9 @@ Sokki</a>
 
 <main class="wrap narrow prose" style="padding-top: 96px">
 <p class="eyebrow">Privacy</p>
-<h1 class="display">Stays on your Mac.</h1>
-<p class="lead">No account, no cookies. Nothing about you leaves your Mac unless you turn it on. Below: what stays, every request that leaves, and how to check.</p>
+<h1 class="display">Stays on your computer.</h1>
+<p class="lead">No account, no cookies. Nothing about you leaves your computer unless you turn it on. Below: what stays, every request that leaves, and how to check.</p>
+<p><strong>On Windows</strong> all of it holds; read “PC” where it says “Mac”. What differs: screen videos go to Videos\Sokki. <strong>Keep what I write</strong> is off until you turn it on. While Sokki listens for your voice, Windows shows its microphone icon in the taskbar. Google’s token is kept in Windows Credential Manager instead of the Keychain. Reports name the Windows version and your PC’s maker and model.</p>
 
 <h2 class="title">What stays</h2>
 <div class="rows" style="margin-top: 24px">
@@ -64,6 +65,9 @@ Sokki</a>
 
 <h3>Model downloads</h3>
 <p>When you pick a speech or language model, Sokki downloads it once from Hugging Face, or from Handy’s mirror (blob.handy.computer) if that fails. Then it runs offline. Language and speech models are asked for through sokki.org, which adds one to a count per file (the file’s name only, nothing about who asked) and sends Sokki on to Hugging Face or the mirror. Speech models Sokki fetches from Hugging Face itself are counted with one request to the same link, which Sokki doesn’t follow. So we know which models, and so which features, people use.</p>
+
+<h3>Sokki’s own code</h3>
+<p>Sokki is open source. Only when you, or an AI program you connected, asks to read Sokki’s code (<code>sokki docs source</code>), Sokki downloads the public code of its version from GitHub into its cache folder. It sends nothing with the request.</p>
 
 <h3>Updates</h3>
 <p>A minute after start, when your Mac wakes and every hour, Sokki asks sokki.org whether there is a new version (GitHub, if sokki.org doesn’t answer). The question carries nothing about you or your Mac. sokki.org adds one to a count of update checks per day and keeps nothing else from the request: no IP address, no number made from it, no version. If there is a new version, it downloads it, checks its signature and installs it as soon as nothing is recording or being processed and Sokki’s window has been left alone for 10 minutes. Turn it off in Settings › Debug › Check for Updates.</p>
@@ -129,7 +133,7 @@ Sokki</a>
 <p>Without Gmail, Sokki sends the same mails through the Mail app on your Mac, from your own account. If someone answers a note with “stop”, Sokki stops mailing them; for that it reads the first line of such replies, on your Mac. Nothing of this leaves your Mac.</p>
 
 <h3>Slack</h3>
-<p>When you connect Slack, Sokki may post messages and see huddles in your workspace, so it can post a huddle’s note into its thread. Slack’s token stays in your Mac’s Keychain; the note goes only to Slack.</p>
+<p>When you connect Slack, Sokki may post messages and see huddles in your workspace, so it can post a huddle’s note into its thread. Slack’s token stays on your Mac, in a file in Sokki’s folder that only your user can read; the note goes only to Slack.</p>
 
 <h3>Calendar</h3>
 <p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Or you connect Google Calendar: Sokki then asks Google to <strong>see the events in calendars you own</strong> (<code>calendar.events.owned.readonly</code>) and your email address, to show which account is connected. Sokki can’t create, change or delete events.</p>

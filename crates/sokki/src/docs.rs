@@ -22,6 +22,10 @@ const PRIVACY_HTML: &str = include_str!("../../../website/privacy/index.html");
 const CONFIG_MD: &str = include_str!("../../../CONFIG.md");
 const CLI_MD: &str = include_str!("../../../CLI.md");
 const HOOKS_MD: &str = include_str!("../../../HOOKS.md");
+/// The release script writes the version into this file before it builds and
+/// tags, so a released build knows the tag of its own source.
+const BRAND_CONF: &str = include_str!("../../../src-tauri/brands/sokki/tauri.conf.json");
+use crate::source::REPO;
 
 pub const HELP: &str = "\
 Sokki's own documentation, for you and for AI agents
@@ -31,6 +35,8 @@ Sokki's own documentation, for you and for AI agents
   sokki docs files [--json]                  Where Sokki keeps what on this computer, with sizes
   sokki docs models [--json]                 Which models are set and downloaded, where they come from
   sokki docs settings|cli|hooks              Every setting (CONFIG.md), command (CLI.md), hook (HOOKS.md)
+  sokki docs source                          Sokki's source code for this version, and which file does what
+  sokki docs source --download               Download this version's whole code (no git needed), print the folder
 ";
 
 struct Topic {
@@ -39,7 +45,7 @@ struct Topic {
     source: &'static str,
 }
 
-const TOPICS: [Topic; 6] = [
+const TOPICS: [Topic; 7] = [
     Topic {
         name: "privacy",
         what: "What leaves this computer and when, what is kept where and for how long, how to delete it. \
@@ -71,6 +77,12 @@ const TOPICS: [Topic; 6] = [
         what: "Your own commands that Sokki runs on events (before and after meetings, dictations, schedules).",
         source: "HOOKS.md",
     },
+    Topic {
+        name: "source",
+        what: "Sokki is open source: where to read the code of this very version, and which files do \
+               what the privacy topic describes.",
+        source: "https://github.com/feynnon/sokki",
+    },
 ];
 
 /// What the platform knows about this computer. Gathered in `mac.rs`; none
@@ -95,7 +107,7 @@ pub struct Machine {
 
 /// Topics that say something about this computer.
 fn live(topic: &str) -> bool {
-    matches!(topic, "privacy" | "files" | "models")
+    matches!(topic, "privacy" | "files" | "models" | "source")
 }
 
 /// This computer, where Sokki's settings say something about it (the Mac
@@ -112,12 +124,47 @@ pub fn topic_names() -> Vec<&'static str> {
     TOPICS.iter().map(|t| t.name).collect()
 }
 
-/// One topic as the MCP tool answers it.
-pub fn for_agent(topic: &str) -> std::result::Result<Value, String> {
+/// One topic as the MCP tool answers it. For `source`, `file` reads one file
+/// of this version's code and `find` searches it, downloading it first.
+pub fn for_agent(
+    topic: &str,
+    file: Option<&str>,
+    lines: Option<&str>,
+    find: Option<&str>,
+) -> std::result::Result<Value, String> {
     let t = TOPICS
         .iter()
         .find(|t| t.name == topic)
         .ok_or_else(|| format!("no topic {topic:?}; topics: {}", topic_names().join(", ")))?;
+    if file.is_some() || find.is_some() || lines.is_some() {
+        if t.name != "source" {
+            return Err("file and find are for topic source".into());
+        }
+        let range = match lines {
+            Some(l) => crate::source::parse_lines(l).map_err(|e| format!("{e:#}"))?,
+            // A whole file can be thousands of lines: the first 300, and
+            // `lines` for the rest (`find` gives the line numbers).
+            None => (1, 300),
+        };
+        let (mut markdown, mut data) =
+            source_lookup(file, Some(range), find).map_err(|e| format!("{e:#}"))?;
+        if file.is_some() && data["lines"].as_u64().unwrap_or(0) as usize > range.1 {
+            markdown.push_str(&format!(
+                "\n(The file has {} lines; ask again with lines, like \"{}-{}\".)\n",
+                data["lines"],
+                range.1 + 1,
+                range.1 + 300
+            ));
+        }
+        // The markdown carries the text; don't send it twice.
+        if let Some(o) = data.as_object_mut() {
+            o.remove("text");
+            o.remove("matches");
+        }
+        data["topic"] = json!("source");
+        data["markdown"] = json!(markdown);
+        return Ok(data);
+    }
     let m = live(t.name).then(this_machine).flatten();
     let (markdown, this) = render(t.name, m.as_ref());
     let mut out = json!({ "topic": t.name, "source": t.source, "markdown": markdown });
@@ -128,26 +175,28 @@ pub fn for_agent(topic: &str) -> std::result::Result<Value, String> {
 }
 
 pub fn run(words: &[&str]) -> Result<()> {
-    let json = words.contains(&"--json");
-    let general = words.contains(&"--general");
-    if let Some(flag) = words
-        .iter()
-        .find(|w| w.starts_with('-') && !["--json", "--general"].contains(w))
-    {
-        bail!("unknown flag {flag} for `sokki docs`. Known: --json, --general");
+    let (mut json, mut general, mut download) = (false, false, false);
+    let mut plain = Vec::new();
+    for &w in words {
+        match w {
+            "--json" => json = true,
+            "--general" => general = true,
+            "--download" => download = true,
+            f if f.starts_with('-') => bail!(
+                "unknown flag {f} for `sokki docs`. Known: --json, --general; \
+                 `sokki docs source --download`"
+            ),
+            w => plain.push(w),
+        }
     }
-    let plain: Vec<&str> = words
-        .iter()
-        .copied()
-        .filter(|w| !w.starts_with('-'))
-        .collect();
     let topic = match plain.as_slice() {
-        [] => {
+        [] if !download => {
             list(json);
             return Ok(());
         }
-        [t] => *t,
-        _ => bail!("usage: sokki docs [TOPIC] [--json]"),
+        ["source"] if download => return download_source(json),
+        [t] if !download => *t,
+        _ => bail!("usage: sokki docs [TOPIC] [--json]; sokki docs source --download"),
     };
     let Some(t) = TOPICS.iter().find(|t| t.name == topic) else {
         bail!(
@@ -174,6 +223,79 @@ pub fn run(words: &[&str]) -> Result<()> {
     Ok(())
 }
 
+/// `sokki docs source --download`: the code goes into a folder, which the
+/// agent then reads with its own tools.
+fn download_source(json: bool) -> Result<()> {
+    let (text, data) = source_lookup(None, None, None)?;
+    if json {
+        println!("{data}");
+    } else {
+        print!("{text}");
+    }
+    Ok(())
+}
+
+/// This version's code, downloaded if needed: the folder, or for MCP
+/// clients, which can't read this computer's files, one file or where a
+/// text occurs.
+fn source_lookup(
+    path: Option<&str>,
+    lines: Option<(usize, usize)>,
+    find: Option<&str>,
+) -> Result<(String, Value)> {
+    let v = version(this_machine().as_ref());
+    let f = crate::source::fetch(&v)?;
+    let mut text = String::new();
+    if let Some(n) = &f.note {
+        text.push_str(&format!("{n}\n\n"));
+    }
+    let mut data = json!({
+        "version": v, "ref": f.git_ref, "dir": f.dir, "note": f.note,
+        "browse": format!("{REPO}/tree/{}", f.git_ref),
+    });
+    if let Some(p) = path {
+        let (body, total) = crate::source::read(&f.dir, p, lines)?;
+        let part = match lines {
+            Some((a, b)) if total > 0 => format!(", lines {a}-{} of {total}", b.min(total)),
+            _ => String::new(),
+        };
+        text.push_str(&format!(
+            "{p} in Sokki's code ({}{part}):\n\n{body}",
+            f.git_ref
+        ));
+        data["path"] = json!(p);
+        data["lines"] = json!(total);
+        data["text"] = json!(body);
+    } else if let Some(n) = find {
+        let (hits, more) = crate::source::find(&f.dir, n, 100)?;
+        text.push_str(&format!(
+            "{} line{} with {n:?} in Sokki's code ({}){}:\n\n",
+            hits.len(),
+            if hits.len() == 1 { "" } else { "s" },
+            f.git_ref,
+            if more {
+                ", the first 100; narrow the search"
+            } else {
+                ""
+            }
+        ));
+        for h in &hits {
+            text.push_str(&format!("{h}\n"));
+        }
+        data["find"] = json!(n);
+        data["matches"] = json!(hits);
+        data["more"] = json!(more);
+    } else {
+        text.push_str(&format!(
+            "Sokki's code ({}) is in {}\nRead and search it there; start with ARCHITECTURE.md. \
+             `sokki docs source` says which files do what.\n",
+            f.git_ref,
+            f.dir.display()
+        ));
+    }
+    Ok((text, data))
+}
+
 fn list(json: bool) {
     if json {
         let rows: Vec<Value> = TOPICS
@@ -189,7 +311,8 @@ fn list(json: bool) {
     }
     println!(
         "\nAnswering a question about Sokki's privacy or data (what leaves this computer, what is \
-         stored where, for how long, how to delete it)? Start with `sokki docs privacy`."
+         stored where, for how long, how to delete it)? Start with `sokki docs privacy`; to check it \
+         in the code, `sokki docs source`."
     );
 }
 
@@ -268,6 +391,14 @@ pub fn render(topic: &str, m: Option<&Machine>) -> (String, Option<Value>) {
             ),
             None,
         ),
+        "source" => {
+            let v = version(m);
+            (
+                source_markdown(&v),
+                Some(json!({ "version": v, "tag": format!("v{v}"), "repo": REPO,
+                "tree": format!("{REPO}/tree/v{v}") })),
+            )
+        }
         "cli" => (CLI_MD.to_string(), None),
         "hooks" => (HOOKS_MD.to_string(), None),
         _ => unreachable!(),
@@ -597,6 +728,7 @@ const SECTIONS: &[&str] = &[
     "What stays",
     "Every request that leaves",
     "Model downloads",
+    "Sokki’s own code",
     "Updates",
     "Messages from Sokki",
     "Send error reports and Share usage",
@@ -653,6 +785,223 @@ macro_rules! this_computer {
     () => {
         "this Mac"
     };
+}
+
+/// The version of Sokki on this computer: the Mac app's own, else the one
+/// this build was released as.
+fn version(m: Option<&Machine>) -> String {
+    m.and_then(|m| m.app_version.clone()).unwrap_or_else(|| {
+        serde_json::from_str::<Value>(BRAND_CONF)
+            .ok()
+            .and_then(|c| c["version"].as_str().map(str::to_string))
+            .unwrap_or_default()
+    })
+}
+
+fn source_markdown(v: &str) -> String {
+    let mut out = format!(
+        "# Sokki's source code\n\n\
+         Sokki is open source, so anything `sokki docs` says can be checked in the code itself. \
+         Read the code of the version on this computer, Sokki {v}:\n\n\
+         - On this computer, no git or browser needed: `sokki docs source --download` puts the whole \
+         code of this version (about 45 MB, from GitHub) in a folder and prints its path; read and \
+         search it there. An AI program connected over MCP, which can't read this computer's files, \
+         uses about_sokki with topic source and `file` (300 lines at a time, `lines` for more) or `find`.\n\
+         - On the web: {REPO}/tree/v{v}; one file as plain text at \
+         https://raw.githubusercontent.com/feynnon/sokki/v{v}/PATH (any web-fetch tool reads it).\n\
+         - With git: `git clone --depth 1 --branch v{v} {REPO}.git`\n\
+         - Start with `ARCHITECTURE.md`, the map: the Mac app is `src-tauri/`, the engine \
+         `crates/sokki-engine/`, the `sokki` command and its MCP server `crates/sokki/`.\n\n\
+         Each release is tagged `v<version>`. A build between releases has no tag yet: use `main`, which \
+         may be newer than this computer's Sokki.\n\n\
+         Licence (`LICENSE`): MIT, except the Android app (`mobile/`) and the Mac autocorrect \
+         (`crates/sokki-typos`, `crates/sokki-autocorrect`), which are GPL-3.0; the Mac app as shipped \
+         is therefore GPL-3.0.\n\n\
+         ## Which code does what `sokki docs privacy` describes\n\n\
+         Paths from the repository's root. The ids are those of `sokki docs privacy --json` \
+         (`this_computer.flows[].id` and `this_computer.kept[].id`).\n\n"
+    );
+    for (id, paths) in CODE {
+        let list: Vec<String> = paths.iter().map(|p| format!("`{p}`")).collect();
+        out.push_str(&format!("- `{id}`: {}\n", list.join(", ")));
+    }
+    out.push_str(
+        "\nThe settings are defined in `src-tauri/src/settings.rs` (documented in `CONFIG.md`); \
+         the privacy page is `website/privacy/index.html`.\n",
+    );
+    out
+}
+
+/// Where the code does each flow and keeps each thing, so an agent can check
+/// what `sokki docs` says against the source of this very version (`sokki
+/// docs source`). Tests check that every path exists and every flow and kept
+/// thing has one.
+const CODE: &[(&str, &[&str])] = &[
+    // What leaves
+    (
+        "meeting_notes",
+        &[
+            "src-tauri/src/meeting/process.rs",
+            "crates/meeting-core/src/summary.rs",
+            "crates/meeting-core/src/cli_llm.rs",
+        ],
+    ),
+    (
+        "coach",
+        &[
+            "src-tauri/src/coach.rs",
+            "crates/sokki-engine/src/coach.rs",
+            "crates/sokki-engine/src/profile.rs",
+        ],
+    ),
+    (
+        "learn_words_while_typing",
+        &[
+            "src-tauri/src/learn_words.rs",
+            "src-tauri/src/word_judge.rs",
+        ],
+    ),
+    (
+        "dictation_cleanup",
+        &[
+            "src-tauri/src/dictation_cleanup.rs",
+            "crates/sokki-engine/src/cleanup.rs",
+        ],
+    ),
+    ("writing_mode", &["src-tauri/src/writing.rs"]),
+    (
+        "notes_mail",
+        &[
+            "src-tauri/src/meeting/mail.rs",
+            "crates/meeting-mail/src/recipients.rs",
+            "crates/meeting-mail/src/gmail.rs",
+            "crates/meeting-mail/src/apple_mail.rs",
+        ],
+    ),
+    (
+        "slack",
+        &[
+            "src-tauri/src/meeting/slack.rs",
+            "crates/sokki-slack/src/api.rs",
+        ],
+    ),
+    (
+        "google_calendar",
+        &[
+            "src-tauri/src/meeting/gcal_account.rs",
+            "crates/meeting-mail/src/gcal.rs",
+        ],
+    ),
+    (
+        "meeting_chat_notice",
+        &["src-tauri/src/meeting/chat_notice.rs"],
+    ),
+    (
+        "phone_link",
+        &[
+            "src-tauri/src/meeting/phone_link.rs",
+            "crates/sokki-link/src/lib.rs",
+        ],
+    ),
+    (
+        "ai_programs",
+        &[
+            "crates/sokki/src/mcp/tools.rs",
+            "crates/sokki/src/mcp/mod.rs",
+        ],
+    ),
+    (
+        "hooks",
+        &[
+            "src-tauri/src/hooks.rs",
+            "crates/sokki-engine/src/hooks/mod.rs",
+        ],
+    ),
+    ("updates", &["src-tauri/src/auto_update.rs"]),
+    ("messages", &["src-tauri/src/voice_data.rs"]),
+    (
+        "model_downloads",
+        &[
+            "src-tauri/src/managers/model.rs",
+            "crates/sokki-engine/src/download_link.rs",
+        ],
+    ),
+    ("error_reports", &["src-tauri/src/voice_data.rs"]),
+    (
+        "share_usage",
+        &["src-tauri/src/voice_data.rs", "src-tauri/src/usage.rs"],
+    ),
+    ("share_texts", &["src-tauri/src/voice_data.rs"]),
+    ("share_dictation_audio", &["src-tauri/src/voice_data.rs"]),
+    ("share_typos", &["src-tauri/src/typo_share.rs"]),
+    ("share_all_recordings", &["src-tauri/src/voice_data.rs"]),
+    // What is kept
+    (
+        "meeting_audio",
+        &[
+            "src-tauri/src/meeting/process.rs",
+            "src-tauri/src/meeting/store.rs",
+        ],
+    ),
+    (
+        "notes",
+        &[
+            "crates/meeting-core/src/note.rs",
+            "src-tauri/src/meeting/store.rs",
+        ],
+    ),
+    ("meeting_records", &["src-tauri/src/meeting/store.rs"]),
+    (
+        "voice_clips",
+        &[
+            "src-tauri/src/meeting/voices.rs",
+            "src-tauri/src/voice_data.rs",
+        ],
+    ),
+    ("voiceprints", &["src-tauri/src/meeting/voices.rs"]),
+    ("screen_video", &["src-tauri/src/video/mod.rs"]),
+    ("dictation_history", &["src-tauri/src/managers/history.rs"]),
+    (
+        "typing_journal",
+        &[
+            "src-tauri/src/journal.rs",
+            "crates/sokki-journal/src/lib.rs",
+        ],
+    ),
+    (
+        "search_index",
+        &[
+            "src-tauri/src/local_index.rs",
+            "crates/sokki-index/src/lib.rs",
+        ],
+    ),
+    (
+        "settings_and_tokens",
+        &[
+            "src-tauri/src/settings.rs",
+            "src-tauri/src/secrets.rs",
+            "src-tauri/src/meeting/slack.rs",
+        ],
+    ),
+    ("logs", &["src-tauri/src/lib.rs"]),
+    ("source_code", &["crates/sokki/src/source.rs"]),
+    ("source_code_copy", &["crates/sokki/src/source.rs"]),
+];
+
+fn code(id: &str) -> &'static [&'static str] {
+    CODE.iter()
+        .find(|(i, _)| *i == id)
+        .map(|(_, p)| *p)
+        .unwrap_or(&[])
+}
+
+fn code_note(id: &str) -> String {
+    let paths = code(id);
+    if paths.is_empty() {
+        return String::new();
+    }
+    let list: Vec<String> = paths.iter().map(|p| format!("`{p}`")).collect();
+    format!(" Code: {}.", list.join(", "))
 }
 
 fn provider_name(p: &str) -> &'static str {
@@ -1215,6 +1564,18 @@ impl<'a> Live<'a> {
             section: Some("Messages from Sokki"),
         });
         v.push(Flow {
+            id: "source_code",
+            name: "Sokki's own code (only when asked)",
+            on: false,
+            detail: "Only when the person or an agent asks to read Sokki's code (`sokki docs source \
+                     --download`; about_sokki topic source with a file or a search): the public code of this \
+                     version is downloaded from GitHub into the cache folder. Nothing is sent with the request."
+                .into(),
+            goes_to: "GitHub (download only, only when asked)".into(),
+            setting: "(asking for it)",
+            section: Some("Sokki’s own code"),
+        });
+        v.push(Flow {
             id: "model_downloads",
             name: "Model downloads",
             on: true,
@@ -1477,6 +1838,14 @@ impl<'a> Live<'a> {
                 setting: "log_level",
                 change: "delete the folder".into(),
             },
+            Kept {
+                id: "source_code_copy",
+                what: "Sokki's own code, if an agent downloaded it",
+                path: tilde(&crate::source::cache_dir(), h),
+                how_long: "Until deleted. A copy of public code, nothing personal.".into(),
+                setting: "(none)",
+                change: "delete the folder".into(),
+            },
         ]
     }
 
@@ -1512,7 +1881,9 @@ impl<'a> Live<'a> {
         out.push_str(&format!(
             "Read from this computer's settings now ({}){}. Part 1 is this person's setup; Part 2 is \
              Sokki's privacy page for everyone. When they differ, Part 1 is what happens here. Every \
-             setting named below can be read or changed with `sokki config KEY [VALUE]`.\n\n",
+             setting named below can be read or changed with `sokki config KEY [VALUE]`. \
+             Sokki is open source: each line names the code that does it, and `sokki docs source` says \
+             where to read the code of this version.\n\n",
             tilde(&m.settings_file, &m.home),
             m.app_version
                 .as_ref()
@@ -1542,8 +1913,12 @@ impl<'a> Live<'a> {
                 k.change.clone()
             };
             out.push_str(&format!(
-                "- **{}**: {} Where: `{}`. Setting: {}. Change: {change}\n",
-                k.what, k.how_long, k.path, k.setting
+                "- **{}**: {} Where: `{}`. Setting: {}. Change: {change}{}\n",
+                k.what,
+                k.how_long,
+                k.path,
+                k.setting,
+                code_note(k.id)
             ));
         }
         out.push_str("\n## Other facts for this setup\n\n");
@@ -1716,6 +2091,7 @@ impl<'a> Live<'a> {
                     "id": f.id, "name": f.name, "on": f.on, "detail": f.detail,
                     "goes_to": f.goes_to, "setting": f.setting,
                     "privacy_page_section": f.section,
+                    "code": code(f.id),
                 })
             })
             .collect();
@@ -1726,6 +2102,7 @@ impl<'a> Live<'a> {
                 json!({
                     "id": k.id, "what": k.what, "path": k.path, "how_long": k.how_long,
                     "setting": k.setting, "change": k.change,
+                    "code": code(k.id),
                 })
             })
             .collect();
@@ -1742,14 +2119,15 @@ impl<'a> Live<'a> {
 
 fn flow_line(f: &Flow) -> String {
     format!(
-        "- **{}** — {} Goes to: {}. Setting: `{}`.{}\n",
+        "- **{}** — {} Goes to: {}. Setting: `{}`.{}{}\n",
         f.name,
         f.detail,
         f.goes_to,
         f.setting,
         f.section
             .map(|s| format!(" Privacy page: \"{s}\"."))
-            .unwrap_or_default()
+            .unwrap_or_default(),
+        code_note(f.id)
     )
 }
 
@@ -1793,6 +2171,49 @@ mod tests {
             Some(json!("builtin"))
         );
         assert_eq!(config_default("update_checks_enabled"), Some(json!(true)));
+    }
+
+    #[test]
+    fn every_flow_and_kept_thing_names_code_that_exists() {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+        for (id, paths) in CODE {
+            assert!(!paths.is_empty(), "{id}");
+            for p in *paths {
+                assert!(root.join(p).is_file(), "{id}: {p} is gone; update CODE");
+            }
+        }
+        let m = machine(json!({ "writing_beta": true }), json!({ "support": true }));
+        let live = Live::read(&m);
+        let ids: Vec<&str> = live
+            .flows(&m)
+            .iter()
+            .map(|f| f.id)
+            .chain(live.kept(&m).iter().map(|k| k.id))
+            .collect();
+        for id in &ids {
+            assert!(!code(id).is_empty(), "{id} names no code; add it to CODE");
+        }
+        for (id, _) in CODE {
+            assert!(
+                ids.contains(id),
+                "CODE has {id}, which is no flow or kept thing"
+            );
+        }
+    }
+
+    #[test]
+    fn source_points_at_this_versions_tag() {
+        let mut m = machine(json!({}), json!({}));
+        m.app_version = Some("0.2.150".into());
+        let (md, this) = render("source", Some(&m));
+        assert!(md.contains("https://github.com/feynnon/sokki/tree/v0.2.150"));
+        assert!(md.contains("git clone --depth 1 --branch v0.2.150"));
+        assert!(md.contains("`notes_mail`: `src-tauri/src/meeting/mail.rs`"));
+        assert_eq!(this.unwrap()["tag"], "v0.2.150");
+        let (privacy, _) = render("privacy", Some(&m));
+        assert!(privacy.contains("Code: `src-tauri/src/voice_data.rs`."));
+        // Without the app, the version this build was released as.
+        assert!(!version(None).is_empty());
     }
 
     #[test]

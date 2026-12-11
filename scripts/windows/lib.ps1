@@ -101,6 +101,22 @@ function Wait-Text([int]$procId, [string[]]$patterns, [int]$secs) {
   }
   return $false
 }
+# Clicks into Sokki's first text field with the real mouse, as a person
+# would: a real click is the one way Windows lets a window take the front
+# from another app (SetForegroundWindow alone is refused).
+function Click-Field([int]$procId) {
+  $edit = $null
+  foreach ($e in @(Elements $procId)) {
+    try {
+      if ($e.Current.ControlType.ProgrammaticName -match "Edit|Document" -and -not $e.Current.IsOffscreen) { $edit = $e; break }
+    } catch {}
+  }
+  if (-not $edit) { return $false }
+  $r = $edit.Current.BoundingRectangle
+  [Win]::Click([int]($r.X + $r.Width / 2), [int]($r.Y + $r.Height / 2))
+  Start-Sleep -Milliseconds 400
+  return $true
+}
 # What the window says, to notice a new screen.
 function Screen-Text([int]$procId) {
   $names = foreach ($e in @(Elements $procId)) {

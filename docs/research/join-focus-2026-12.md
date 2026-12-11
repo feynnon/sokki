@@ -81,8 +81,19 @@ is `cfg(target_os = "macos")`; the Linux host `crates/sokki` has none).
 
 - Unit tests (`join_front::tests`): Sokki in front hands over, another app
   or none is left alone, the Screen Recording dialog keeps Sokki.
-- Night run: `scripts/night/test-popup-focus.sh` case 4. TextEdit in front,
-  test app with its main window open, reminder "join" with a local page as
-  the call link (`SOKKI_TEST_OPEN_LINK=1` opens it for real); the default
-  browser must be in front afterwards. Needs the real front app, so it
-  can't run while Robin works.
+- Stage test, by day: `scripts/stage/test-join-focus.sh` (2026-12-11). Runs
+  on backstage's hidden display while the person works. The link opens in a
+  stand-in app on the stage (`SOKKI_TEST_OPEN_WITH`, test mode only), never
+  the person's browser. No focus guard: it waits for 20 s without input,
+  logs every app activation, and passes when the stand-in got the link and
+  was activated and Sokki wasn't activated after it. The earlier night
+  version (case 4 of `scripts/night/test-popup-focus.sh`) never showed a
+  reminder (a `file://` link with nobody invited is no meeting) and is gone.
+
+  Result 2026-12-11 (Sokki Test Focus from this branch, main window open,
+  Preview in front): PASS. Recording started 145 ms after the Join click;
+  "Join: call opened (meet.google.com) in org.sokki.test.call in 1 ms;
+  Sokki active: false"; the only activation was the stand-in's; "Join: in
+  front 4006 ms after the click: org.sokki.test.call". In this run Sokki
+  never became active, so the hand-over path (Sokki in front, then handing
+  over) wasn't needed; the unit tests cover that step.

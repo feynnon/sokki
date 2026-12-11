@@ -62,11 +62,19 @@ function Run-Setup([string]$tag, [string]$wav, [string]$expect, [string]$hf) {
     if ($log -match "Test mode: setup step try" -and -not $tried) {
       # The practice round: Sokki dictates the recording by itself.
       Step "on Try it; waiting for the model download and the dictation"
+      # Sokki counts the take only if it lands in its note, and a fresh
+      # window doesn't always get the front from the last test's Notepad.
+      if (Click-Field $app.Id) { Step "clicked into the note; in front: '$([Win]::Front())'" }
+      else { Step "no note to click into" }
       $wait = (Get-Date).AddMinutes(12)
       while ((Get-Date) -lt $wait -and ((Log-Text).Substring($from) -notmatch "Test mode, not pasted")) { Start-Sleep -Seconds 2 }
       $tried = $true
       if ((Log-Text).Substring($from) -match "Test mode, not pasted") {
         Step "first dictation done"; Start-Sleep -Seconds 2; Shot "$tag-try-it"
+        if (Find $app.Id @("Hmm, nothing landed.*", "*nichts angekommen*")) {
+          Fail "$tag the first dictation did not land in Try it's note (in front: '$([Win]::Front())')"
+          break
+        }
       } else { Fail "$tag the first dictation never finished" }
       continue
     }

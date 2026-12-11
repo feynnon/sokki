@@ -7,6 +7,7 @@ import {
   Composition,
   Easing,
   Img,
+  OffthreadVideo,
   Sequence,
   interpolate,
   staticFile,
@@ -14,6 +15,12 @@ import {
 } from "remotion";
 
 const FPS = 30;
+
+/** Mac or Windows: the window buttons, the words "Mac"/"macOS" and the
+ * terminal prompt. Everything else is the same video (docs/demo-video.md). */
+type Os = "mac" | "windows";
+const OsCtx = React.createContext<Os>("mac");
+const useOs = () => React.useContext(OsCtx);
 const C = {
   ground: "#0e0f11",
   surface: "#16171a",
@@ -35,7 +42,6 @@ const SCENES = {
   meeting: 300,
   typing: 270,
   data: 210,
-  skills: 150,
   end: 90,
 };
 const TOTAL = Object.values(SCENES).reduce((a, b) => a + b, 0);
@@ -133,6 +139,7 @@ const Label: React.FC<{
       {sub ? (
         <div
           style={{
+            whiteSpace: "pre-line",
             fontFamily: SANS,
             fontSize: 30,
             lineHeight: 1.35,
@@ -147,7 +154,8 @@ const Label: React.FC<{
   );
 };
 
-/** A plain Mac window: traffic lights and a title, nothing branded. */
+/** A plain window, nothing branded: on a Mac traffic lights and a title,
+ * on Windows a title and minimise, maximise and close on the right. */
 const Window: React.FC<{
   x: number;
   y: number;
@@ -158,6 +166,7 @@ const Window: React.FC<{
   appear?: number;
 }> = ({ x, y, w, h, title, children, appear = 8 }) => {
   const f = useCurrentFrame();
+  const win = useOs() === "windows";
   return (
     <div
       style={{
@@ -184,27 +193,47 @@ const Window: React.FC<{
           borderBottom: `1px solid ${C.line}`,
         }}
       >
-        {["#ff5f57", "#febc2e", "#28c840"].map((c) => (
-          <span
-            key={c}
-            style={{ width: 14, height: 14, borderRadius: 7, background: c }}
-          />
-        ))}
+        {win
+          ? null
+          : ["#ff5f57", "#febc2e", "#28c840"].map((c) => (
+              <span
+                key={c}
+                style={{ width: 14, height: 14, borderRadius: 7, background: c }}
+              />
+            ))}
         <span
           style={{
             fontFamily: SANS,
             fontSize: 18,
             color: C.ink3,
-            marginLeft: 16,
+            marginLeft: win ? 4 : 16,
           }}
         >
           {title}
         </span>
+        {win ? <WinButtons /> : null}
       </div>
       <div style={{ padding: "36px 44px" }}>{children}</div>
     </div>
   );
 };
+
+/** Windows 11's caption buttons: thin minimise, maximise and close glyphs. */
+const WinButtons: React.FC = () => (
+  <svg
+    width="150"
+    height="20"
+    viewBox="0 0 150 20"
+    style={{ marginLeft: "auto", marginRight: -4 }}
+    fill="none"
+    stroke={C.ink2}
+    strokeWidth="1.4"
+  >
+    <path d="M10 10h14" />
+    <rect x="64" y="3" width="14" height="14" rx="2" />
+    <path d="M120 3l14 14M134 3l-14 14" />
+  </svg>
+);
 
 const Title: React.FC = () => {
   const f = useCurrentFrame();
@@ -229,9 +258,15 @@ const Title: React.FC = () => {
             ...rise(f, 14, 22),
           }}
         >
-          Everything you say and type,
-          <br />
-          on your Mac.
+          {useOs() === "windows" ? (
+            "Everything you say or type."
+          ) : (
+            <>
+              Everything you say and type,
+              <br />
+              on your Mac.
+            </>
+          )}
         </div>
       </AbsoluteFill>
     </Fade>
@@ -438,7 +473,7 @@ const Typing: React.FC = () => {
       <Label
         eyebrow="Autocorrect and vocabulary"
         title="Learns your words."
-        sub="Fixes typos where macOS doesn’t. Learns the names you type and say."
+        sub={`Fixes typos where ${useOs() === "windows" ? "Windows" : "macOS"} doesn’t. Learns the names you type and say.`}
       />
       <div
         style={{
@@ -587,11 +622,12 @@ const TERMINAL: { at: number; text: string; dim?: boolean }[] = [
 
 const Data: React.FC = () => {
   const f = useCurrentFrame();
+  const win = useOs() === "windows";
   return (
     <Fade len={SCENES.data}>
       <Label
         eyebrow="Your data"
-        title="On your Mac. Ready for your tools."
+        title={`On your ${win ? "PC" : "Mac"}. Ready for your tools.`}
         sub="Markdown, SQL and a command line. Hooks run your scripts after each meeting."
       />
       <Shot
@@ -623,10 +659,12 @@ const Data: React.FC = () => {
       >
         {TERMINAL.map((l, i) => {
           const isCmd = l.text.startsWith("$");
+          // PowerShell's prompt on Windows; `cat` and `~` work there too.
+          const text = isCmd && win ? "PS>" + l.text.slice(1) : l.text;
           const shown = isCmd
-            ? l.text.slice(0, Math.max(0, Math.floor((f - l.at) * 1.6)))
+            ? text.slice(0, Math.max(0, Math.floor((f - l.at) * 1.6)))
             : f >= l.at
-              ? l.text
+              ? text
               : "";
           return (
             <div
@@ -643,105 +681,6 @@ const Data: React.FC = () => {
             </div>
           );
         })}
-      </div>
-    </Fade>
-  );
-};
-
-const SKILLS = [
-  ["Tasks to Reminders", "After each meeting"],
-  ["Weekly retro", "Fridays, 5 pm"],
-  ["Notes to Obsidian", "As Markdown"],
-  ["Standup digest", "Every morning"],
-  ["CRM notes", "After sales calls"],
-  ["Decision log", "One file, always current"],
-];
-
-const Skills: React.FC = () => {
-  const f = useCurrentFrame();
-  return (
-    <Fade len={SCENES.skills}>
-      <Label
-        eyebrow="Coming soon"
-        title="Skills from the community."
-        sub="Checked by Sokki before you install one."
-      />
-      <div
-        style={{
-          position: "absolute",
-          left: 760,
-          top: 250,
-          width: 1040,
-          display: "grid",
-          gridTemplateColumns: "1fr 1fr",
-          gap: 24,
-        }}
-      >
-        {SKILLS.map(([name, when], i) => (
-          <div
-            key={name}
-            style={{
-              background: C.surface,
-              border: `1px solid ${C.line}`,
-              borderRadius: 16,
-              padding: "26px 28px",
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "space-between",
-              ...rise(f, 8 + i * 5, 16),
-            }}
-          >
-            <div>
-              <div
-                style={{
-                  fontFamily: SANS,
-                  fontSize: 28,
-                  color: C.ink,
-                  fontWeight: 600,
-                }}
-              >
-                {name}
-              </div>
-              <div
-                style={{
-                  fontFamily: SANS,
-                  fontSize: 20,
-                  color: C.ink3,
-                  marginTop: 6,
-                }}
-              >
-                {when}
-              </div>
-            </div>
-            <div
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 8,
-                fontFamily: SANS,
-                fontSize: 18,
-                color: C.accent,
-                border: `1px solid rgba(138,180,255,0.35)`,
-                borderRadius: 999,
-                padding: "6px 14px",
-                whiteSpace: "nowrap",
-                flexShrink: 0,
-              }}
-            >
-              <svg width="16" height="16" viewBox="0 0 16 16">
-                <path
-                  d="M3 8.5l3 3 7-7"
-                  stroke={C.accent}
-                  strokeWidth="2"
-                  fill="none"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-              Checked by Sokki
-            </div>
-          </div>
-        ))}
       </div>
     </Fade>
   );
@@ -841,7 +780,7 @@ const End: React.FC = () => {
   );
 };
 
-export const Demo: React.FC = () => {
+export const Demo: React.FC<{ os: Os }> = ({ os }) => {
   let at = 0;
   const seq = (len: number, el: React.ReactNode, name: string) => {
     const from = at;
@@ -853,25 +792,256 @@ export const Demo: React.FC = () => {
     );
   };
   return (
+    <OsCtx.Provider value={os}>
     <AbsoluteFill style={{ backgroundColor: C.ground }}>
       {seq(SCENES.title, <Title />, "Title")}
       {seq(SCENES.dictation, <Dictation />, "Dictation")}
       {seq(SCENES.meeting, <Meeting />, "Meeting")}
       {seq(SCENES.typing, <Typing />, "Autocorrect and vocabulary")}
       {seq(SCENES.data, <Data />, "Your data")}
-      {seq(SCENES.skills, <Skills />, "Skills")}
       {seq(SCENES.end, <End />, "End")}
     </AbsoluteFill>
+    </OsCtx.Provider>
+  );
+};
+
+/* ---------- The Windows cut ----------
+ * Robin, 11.12.2026: "Try to edit only the stuff that is different." The
+ * Mac video (website/demo.mp4) plays underneath; title and dictation are
+ * drawn again for Windows (no screenshots in them), and in the other
+ * scenes only what says Mac is painted over: the typing scene's line and
+ * window bar, the data scene's title and terminal. Meeting and the
+ * end are the Mac video's own frames. */
+
+const sceneFade = (f: number, len: number) =>
+  interpolate(f, [0, 10, len - 10, len], [0, 1, 1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+/** The Mac video's ground as Remotion decodes it (sampled), so a patch
+ * doesn't show as a box. */
+const VIDEO_GROUND = "#0b0d10";
+
+/** Paints over one part of a label (a line that says Mac) and draws the
+ * Windows label in that part only; the rest stays the Mac video's. The
+ * right edge fades out, so no edge shows next to a screenshot's shadow. */
+const LabelPatch: React.FC<{
+  len: number;
+  eyebrow: string;
+  title: string;
+  sub: string;
+  cover: { left: number; top: number; width: number; height: number };
+}> = ({ len, cover, ...label }) => {
+  const f = useCurrentFrame();
+  return (
+    <div
+      style={{
+        position: "absolute",
+        ...cover,
+        overflow: "hidden",
+        background: `linear-gradient(to right, ${VIDEO_GROUND} calc(100% - 24px), rgba(11,13,16,0))`,
+      }}
+    >
+      <div
+        style={{
+          position: "absolute",
+          left: -cover.left,
+          top: -cover.top,
+          width: 1920,
+          height: 1200,
+          opacity: sceneFade(f, len),
+        }}
+      >
+        <Label {...label} />
+      </div>
+    </div>
+  );
+};
+
+/** The Windows title bar over the Mac one: same place, same motion. */
+const BarPatch: React.FC<{
+  x: number;
+  y: number;
+  w: number;
+  title: string;
+  appear: number;
+  len: number;
+  gone: [number, number];
+}> = ({ x, y, w, title, appear, len, gone }) => {
+  const f = useCurrentFrame();
+  const r = rise(f, appear, 22);
+  const out = interpolate(f, gone, [1, 0], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+  const box = {
+    position: "absolute" as const,
+    left: x,
+    top: y,
+    width: w,
+    height: 53,
+    borderRadius: "18px 18px 0 0",
+    transform: r.transform,
+  };
+  return (
+    <>
+      <div style={{ ...box, background: VIDEO_GROUND, opacity: out }} />
+      <div
+        style={{
+          ...box,
+          opacity: r.opacity * sceneFade(f, len) * out,
+          background: C.surface,
+          border: `1px solid ${C.line}`,
+          display: "flex",
+          alignItems: "center",
+          padding: "0 20px",
+        }}
+      >
+        <span style={{ fontFamily: SANS, fontSize: 18, color: C.ink3, marginLeft: 4 }}>
+          {title}
+        </span>
+        <WinButtons />
+      </div>
+    </>
+  );
+};
+
+/** The data scene's terminal with PowerShell's prompt, over the Mac one. */
+const TerminalPatch: React.FC = () => {
+  const f = useCurrentFrame();
+  const r = rise(f, 14, 18);
+  return (
+    <div
+      style={{
+        position: "absolute",
+        left: 900,
+        top: 640,
+        width: 940,
+        height: 470,
+        borderRadius: 16,
+        background: "#0b0c0e",
+        border: `1px solid rgba(255,255,255,0.12)`,
+        padding: "28px 32px",
+        fontFamily: MONO,
+        fontSize: 21,
+        lineHeight: 1.6,
+        transform: r.transform,
+        opacity: r.opacity * sceneFade(f, SCENES.data),
+      }}
+    >
+      {TERMINAL.map((l, i) => {
+        const isCmd = l.text.startsWith("$");
+        const text = isCmd ? "PS>" + l.text.slice(1) : l.text;
+        const shown = isCmd
+          ? text.slice(0, Math.max(0, Math.floor((f - l.at) * 1.6)))
+          : f >= l.at
+            ? text
+            : "";
+        return (
+          <div
+            key={i}
+            style={{
+              color: l.dim ? C.ink3 : C.ink,
+              whiteSpace: "pre",
+              overflow: "hidden",
+              minHeight: "1.6em",
+              marginTop: isCmd && i > 0 ? 10 : 0,
+            }}
+          >
+            {shown}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+const MAC_VIDEO = "shots/mac-demo.mp4";
+
+export const WindowsDemo: React.FC = () => {
+  let at = 0;
+  const seq = (len: number, el: React.ReactNode, name: string) => {
+    const from = at;
+    at += len;
+    return (
+      <Sequence key={name} name={name} from={from} durationInFrames={len}>
+        {el}
+      </Sequence>
+    );
+  };
+  // Drawn again in full: ground under them, so no Mac frame shows through.
+  const fresh = (el: React.ReactNode) => (
+    <AbsoluteFill style={{ backgroundColor: C.ground }}>{el}</AbsoluteFill>
+  );
+  return (
+    <OsCtx.Provider value="windows">
+      <AbsoluteFill style={{ backgroundColor: C.ground }}>
+        <OffthreadVideo src={staticFile(MAC_VIDEO)} muted />
+        {seq(SCENES.title, fresh(<Title />), "Title")}
+        {seq(SCENES.dictation, fresh(<Dictation />), "Dictation")}
+        {seq(SCENES.meeting, null, "Meeting (Mac frames)")}
+        {seq(
+          SCENES.typing,
+          <>
+            <LabelPatch
+              len={SCENES.typing}
+              eyebrow="Autocorrect and vocabulary"
+              title="Learns your words."
+              sub={"Fixes typos where Windows doesn’t.\nLearns the names you type and say."}
+              cover={{ left: 110, top: 452, width: 610, height: 96 }}
+            />
+            <BarPatch
+              x={770}
+              y={330}
+              w={1030}
+              title="Team chat"
+              appear={8}
+              len={SCENES.typing}
+              gone={[170, 186]}
+            />
+          </>,
+          "Autocorrect and vocabulary (patched)",
+        )}
+        {seq(
+          SCENES.data,
+          <>
+            <LabelPatch
+              len={SCENES.data}
+              eyebrow="Your data"
+              title="On your PC. Ready for your tools."
+              sub="Markdown, SQL and a command line. Hooks run your scripts after each meeting."
+              cover={{ left: 110, top: 262, width: 520, height: 90 }}
+            />
+            <TerminalPatch />
+          </>,
+          "Your data (patched)",
+        )}
+      </AbsoluteFill>
+    </OsCtx.Provider>
   );
 };
 
 export const MyComposition = () => (
-  <Composition
-    id="SokkiDemo"
-    component={Demo}
-    durationInFrames={TOTAL}
-    fps={FPS}
-    width={1920}
-    height={1200}
-  />
+  <>
+    <Composition
+      id="SokkiDemo"
+      component={Demo}
+      defaultProps={{ os: "mac" as Os }}
+      durationInFrames={TOTAL}
+      fps={FPS}
+      width={1920}
+      height={1200}
+    />
+    {/* Windows: the Mac video with only what differs painted over
+        (scripts/demo/windows.sh). */}
+    <Composition
+      id="SokkiDemoWindows"
+      component={WindowsDemo}
+      durationInFrames={TOTAL}
+      fps={FPS}
+      width={1920}
+      height={1200}
+    />
+  </>
 );

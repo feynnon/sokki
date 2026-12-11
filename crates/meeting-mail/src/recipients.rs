@@ -2,6 +2,11 @@
 //! speakers with a known address (`with_speakers`), except the person
 //! themself, people who declined, rooms and resources, and everyone who
 //! objected.
+//!
+//! The Mac app hands in an event made of the meeting's named speakers only
+//! (and everyone in a Slack huddle), never the calendar invite's guest list
+//! (`src-tauri/src/meeting/mail.rs`): there, invitees who didn't speak get
+//! nothing.
 
 use crate::calendar::{Attendee, CalendarEvent, Kind, Status};
 use crate::objections::Objections;

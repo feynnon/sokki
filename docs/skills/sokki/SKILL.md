@@ -73,11 +73,15 @@ sokki docs privacy        # what leaves this computer and when, what is kept whe
 sokki docs privacy --json # the same as data: this_computer.flows (on, goes_to, setting), .kept (path, how_long)
 sokki docs files          # every folder Sokki keeps, with sizes
 sokki docs settings       # every setting (change one with `sokki config KEY VALUE`)
+sokki docs source         # Sokki is open source: which file does what
+sokki docs source --download  # this version's whole code in a folder (no git needed); read it there
 ```
 
 For a privacy or data-protection question (a questionnaire, "does audio leave my Mac?"), answer from
 `sokki docs privacy`, not from memory: Part 1 is this computer's settings now and wins over Part 2, the
-general privacy page. Name the setting that changes an answer. It reads settings only, never meetings.
+general privacy page. Name the setting that changes an answer. It reads settings only, never meetings. To check an
+answer in the code, `sokki docs source` names the files behind each flow, and `sokki docs source --download` puts this
+version's code in a folder (Sokki downloads it itself, no git or browser needed) to read and search.
 
 ## Write back (hooks)
 

@@ -63,7 +63,7 @@ versions or stubs elsewhere (`meeting/calendar.rs`, `meeting/system_tap.rs`).
    sound), call detection from a made-up Zoom entry in the consent store,
    keep-awake, a toast in the Action Center, the Credential Manager, the
    `sokki` command, MCP and a workflow in Git Bash (M6), and the
-   meetings page. Workflow: `scripts/windows/windows-app.yml`, run by `scripts/windows/push-probe.sh` in the private
+   meetings page. Workflow: `scripts/windows/windows-app.yml`, run by `scripts/windows/push-probe.sh` (ask the release manager first: Actions minutes) in the private
    repo `feynnon/sokki-windows-probe`: it pushes a history-free tree
    snapshot of the branch (other workflows removed) on its `windows-port`
    branch. Results (transcript, screenshot, log, installer) are the run's
@@ -80,15 +80,41 @@ versions or stubs elsewhere (`meeting/calendar.rs`, `meeting/system_tap.rs`).
 
 ## Releasing the Windows installer
 
-`scripts/windows/build-release.sh <version>` on the release commit: the
-runner builds the installer with the release profile and Sokki's brand
-config, runs the whole end-to-end test on it, and the script downloads it,
-signs it for the updater on the Mac (`~/.config/sokki/updater.key`, never on
-GitHub) and adds `windows-x86_64` to `latest.json` in the release folder.
-Checked 10 Dec 2026 with a test version 0.2.999 (run 48585748143, 47 min):
-`Sokki_0.2.999_x64-setup.exe`, end-to-end PASSED, the signature verifies
-against the updater key in `brands/sokki/tauri.conf.json`. The installer
-has no Authenticode signature yet, so SmartScreen warns on first start.
+Since 0.2.153 the release installer is built in the public repo
+feynnon/sokki: `.github/workflows/windows-release.yml` runs when the release
+tag `v<version>` appears (finish-release.sh creates it with the GitHub
+release) or when started by hand (`gh workflow run windows-release.yml -R
+feynnon/sokki -f tag=v<version>`). Standard `windows-latest` runner, free in a
+public repo; no push or pull-request trigger, so a fork's pull request never
+sees the repository secrets `SOKKI_GOOGLE_CLIENT_ID/SECRET` (Sokki's Google
+sign-in, KNOWN_ISSUES W13). It builds the installer with the release profile
+and Sokki's brand config, installs it silently, transcribes a made-up
+recording (Windows speech synthesis) and leaves the installer as the run's
+artifact `installer`.
+
+`scripts/windows/build-release.sh <version> [OUT]` (started by the release
+chain when the release begins) waits for that tag's run, downloads the
+installer, signs it for the updater on the Mac (`~/.config/sokki/updater.key`,
+never on GitHub) and writes `windows-x86_64.json`; the chain then adds it to
+the release and its `latest.json`. `--run <id>` takes a run started by hand.
+Because the tag comes after the Mac build, the Windows installer reaches the
+release about an hour after the Mac files; until then
+`releases/latest/download/Sokki-x64-setup.exe` answers 404. The website's
+Windows buttons go to `sokki.org/download/windows` instead
+(`website-counter`): it links the newest release that has the installer.
+
+The release run has no end-to-end test: that needs the made-up dictations of
+the eval set `windows-probe`, which never go into the repo. Before a release
+that changes Windows behaviour, run the whole test in the private probe repo
+(`scripts/windows/push-probe.sh`, or `build-release.sh <version> --probe` to
+also take its installer). It costs Actions minutes: ask the release manager
+first.
+
+Checked 10 Dec 2026 with a test version 0.2.999 in the probe repo (run
+48585748143, 47 min): `Sokki_0.2.999_x64-setup.exe`, end-to-end PASSED, the
+signature verifies against the updater key in `brands/sokki/tauri.conf.json`.
+The installer has no Authenticode signature yet, so SmartScreen warns on
+first start.
 
 ## Machine check
 

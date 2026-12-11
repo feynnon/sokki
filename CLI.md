@@ -32,7 +32,7 @@ Gyan.FFmpeg`).
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
 | `sokki ask [--think] [PROMPT]` | Asks the local language model Sokki uses for summaries: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), or the Ollama model set in Sokki. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
-| `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`. See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
+| `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`, `source` (the code of this version, and which file does each thing). See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
@@ -392,7 +392,7 @@ sokki mcp disconnect codex            # or all
 | `list_decisions` | `query`, `person`, `tag`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
 | `list_dictations` | `query`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
 | `list_people` | `tag`, `limit`, `cursor`, `max_tokens` |
-| `about_sokki` | `topic` (`privacy`, `files`, `models`, `settings`, `cli`, `hooks`): as `sokki docs TOPIC --json`; reads settings, not the index |
+| `about_sokki` | `topic` (`privacy`, `files`, `models`, `settings`, `cli`, `hooks`, `source`); for `source` also `file` (one file of this version's code, with `lines`) or `find` (text to find in it): as `sokki docs TOPIC --json`; reads settings, not the index |
 
 Every answer from a meeting or dictation quotes the passage with its cite
 (`m:<id>@mm:ss`, `n:<id>`, `d:<id>`). A hit in a summary, task or decision
@@ -415,6 +415,8 @@ sokki docs privacy --general  # only the privacy page, nothing about this comput
 sokki docs files              # every folder and file Sokki keeps, with sizes
 sokki docs models             # speech and language model set, models downloaded
 sokki docs settings|cli|hooks # CONFIG.md, this file, HOOKS.md
+sokki docs source             # where to read this version's code, which file does what
+sokki docs source --download  # this version's whole code into a cache folder (no git needed)
 ```
 
 - `privacy` starts with Part 1, read from this computer's settings: every
@@ -423,6 +425,19 @@ sokki docs settings|cli|hooks # CONFIG.md, this file, HOOKS.md
   data" consents …), on or off, where it goes, and the setting that changes
   it; then what is kept where for how long with the `sokki config` command
   that changes it. Part 2 is the privacy page as built into this version.
+  Every flow and kept thing names the files that do it.
+- `source`: Sokki is open source. It lists the files behind each flow and
+  kept thing and says where the code of the version on this computer is
+  (tag `v<version>` on GitHub), so an agent can check the answer in the
+  code. `--download` fetches that tag's tarball from GitHub and unpacks it
+  with the system's `tar` into the cache folder (`~/Library/Caches/org.sokki.app/source/`,
+  Linux `~/.cache/sokki/source/`) and prints the folder, so neither git nor
+  a browser is needed; the agent reads and searches it with its own tools.
+  MCP clients can't read this computer's files, so `about_sokki` reads and
+  searches it for them (`file`, 300 lines at a time and `lines` for more,
+  or `find`), downloading first if needed. A build
+  between releases has no tag and gets `main`. A test fails when a listed
+  file moves.
 - One source: the general text is compiled in from `website/privacy/`,
   CONFIG.md, CLI.md and HOOKS.md (`crates/sokki/src/docs.rs`), so it can't
   drift from them. Its tests fail when a setting it reads leaves CONFIG.md or

@@ -49,7 +49,7 @@ Sokki</a>
 <h3>Get your tasks done. You only approve.</h3>
 <p>Sokki hands the note and your own tasks to the AI agent you already use. It does as much as it can: drafts the email to the print shop, builds the budget sheet, proposes the follow-up date. Nothing is sent until you click Send in Sokki.</p>
 </div>
-<div class="card"><div class="when"><span>After every meeting</span></div><h3>Notes to everyone</h3><p>The summary goes to everyone who spoke, from your own Gmail or Apple Mail.</p></div>
+<div class="card"><div class="when"><span>After every meeting</span></div><h3>Notes to everyone</h3><p>The summary goes to everyone who spoke, from your own Gmail, Apple Mail or Outlook.</p></div>
 <div class="card"><div class="when"><span>After a Slack huddle</span></div><h3>Notes into the huddle</h3><p>Summary and transcript in the huddle's own thread, posted as you.</p></div>
 <div class="card"><div class="when"><span>15 minutes before a meeting</span><span class="to">your CRM folder</span></div><h3>Prepared before the call</h3><p>Who joins, the link, and your last three meetings with each of them, in one note.</p></div>
 <div class="card"><div class="when"><span>When a meeting starts</span></div><h3>Slack status: in a call</h3><p>Your status says you're in a call while Sokki records, and clears after.</p></div>
@@ -67,7 +67,7 @@ Sokki</a>
 </ol>
 
 <h2 class="title">Or build it in your own AI tool.</h2>
-<p>Any AI with access to your Mac can set up workflows: Claude Code, Codex, OpenCode, Cursor. Sokki gives it a skill and the <code class="mono">sokki</code> command, so it can search every meeting, task and decision, and react to events: a meeting is about to start, a meeting starts, a note is ready, a dictation is done, it’s Friday at five.</p>
+<p>Any AI with access to your computer can set up workflows: Claude Code, Codex, OpenCode, Cursor. Sokki gives it a skill and the <code class="mono">sokki</code> command, so it can search every meeting, task and decision, and react to events: a meeting is about to start, a meeting starts, a note is ready, a dictation is done, it’s Friday at five.</p>
 <pre class="code">[[hook]]
 name = "work-off-my-tasks"
 on   = "meeting.note_ready"
@@ -75,7 +75,7 @@ run  = "claude -p \"$(cat work-off-my-tasks.md)\""</pre>
 <p class="caption">Workflows are plain text in <span class="mono">~/.config/sokki/hooks.toml</span>. <a href="https://github.com/feynnon/sokki/blob/main/HOOKS.md">How hooks work</a></p>
 
 <h2 class="title">Your data goes only where you send it.</h2>
-<p>Sokki records on your Mac and writes notes there, or with your Claude or ChatGPT plan if you pick it. A workflow sends data only where you point it: to your AI provider, your team’s folder, your CRM. Everything else stays on the Mac.</p>
+<p>Sokki records on your computer and writes notes there, or with your Claude or ChatGPT plan if you pick it. A workflow sends data only where you point it: to your AI provider, your team’s folder, your CRM. Everything else stays on your computer.</p>
 
 <div class="buttons" style="margin-top: 48px">
 <a class="btn primary" href="/get/">Get Sokki</a>

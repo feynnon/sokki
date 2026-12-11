@@ -1,0 +1,171 @@
+# Sokki's Windows installer for a release: built on GitHub's Windows runner
+# when the release tag v<version> appears in feynnon/sokki (finish-release.sh
+# creates it with the GitHub release), installed silently and checked with a
+# made-up recording (Windows speech synthesis), then left as the artifact
+# "installer". Unsigned, no updater artifacts: scripts/windows/build-release.sh
+# downloads it on the Mac and signs it for the updater there (the updater key
+# never leaves the Mac). The full end-to-end test (setup, dictation into
+# Notepad, meetings) stays in scripts/windows/windows-app.yml, run by
+# scripts/windows/push-probe.sh before a release that needs it.
+#
+# Only tags and a manual start run it: no pushes, no pull requests, so a
+# fork's pull request never sees the repository secrets below.
+name: Windows release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (e.g. v0.2.153)"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-release-${{ github.event.inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 150
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      CARGO_INCREMENTAL: "0"
+      # Sokki's Google sign-in (Gmail, Google Calendar), built in by
+      # src-tauri/build.rs; on the Mac it comes from ~/.config/sokki/google-oauth.env
+      # (KNOWN_ISSUES W13). Repository secrets of feynnon/sokki.
+      SOKKI_GOOGLE_CLIENT_ID: ${{ secrets.SOKKI_GOOGLE_CLIENT_ID }}
+      SOKKI_GOOGLE_CLIENT_SECRET: ${{ secrets.SOKKI_GOOGLE_CLIENT_SECRET }}
+    steps:
+      - name: Sokki's Google sign-in is set (without it Gmail and Calendar fail on Windows)
+        shell: bash
+        run: |
+          [ -n "$SOKKI_GOOGLE_CLIENT_ID" ] && [ -n "$SOKKI_GOOGLE_CLIENT_SECRET" ] || { echo "::error::repository secrets SOKKI_GOOGLE_CLIENT_ID/SECRET are missing"; exit 1; }
+      - name: Enable long paths
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: windows-release
+          cache-on-failure: true
+      - uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: SPIRV-Headers for ggml-vulkan (vcpkg)
+        shell: pwsh
+        run: |
+          C:\vcpkg\vcpkg.exe install spirv-headers:x64-windows
+          echo "CMAKE_PREFIX_PATH=C:\vcpkg\installed\x64-windows" >> $env:GITHUB_ENV
+      - name: VAD model
+        shell: bash
+        run: |
+          mkdir -p src-tauri/resources/models
+          curl -sSL -o src-tauri/resources/models/silero-vad-v6.2-F32.gguf https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/main/silero-vad-v6.2-F32.gguf
+      - name: Built-in language model server (llama.cpp b12572, CPU)
+        shell: bash
+        run: |
+          # The same llama.cpp release as on the Mac (scripts/build-llama-server.sh),
+          # its own Windows CPU build, checked against its SHA-256. Only the
+          # server and the libraries it loads go into the installer.
+          mkdir -p .llama src-tauri/resources/llm
+          curl -sSL -o .llama/llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b12572/llama-b12572-bin-win-cpu-x64.zip
+          echo "a5f3305d21854eabab5bf1311536a90b3c735a76d1dc403a40cffb780b631408  .llama/llama.zip" | sha256sum -c -
+          # The runner image dropped unzip (11 Dec); Python's zipfile is always there.
+          python -c "import sys, zipfile; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" .llama/llama.zip .llama/x
+          (cd .llama/x && cp llama-server.exe llama-server-impl.dll llama.dll llama-common.dll mtmd.dll libomp.dll ggml*.dll ../../src-tauri/resources/llm/)
+          ls -la src-tauri/resources/llm
+      - name: The sokki command (crates/sokki, release), into the app
+        shell: bash
+        run: |
+          # The app ships it as resources\bin\sokki.exe, as the Mac app ships
+          # resources/bin/sokki (scripts/build-sokki-cli.sh).
+          CARGO_TARGET_DIR=target/cli cargo build --release --manifest-path crates/sokki/Cargo.toml
+          mkdir -p src-tauri/resources/bin
+          cp target/cli/release/sokki.exe src-tauri/resources/bin/sokki.exe
+          ls -la src-tauri/resources/bin
+      - name: Frontend deps
+        run: bun install
+      - name: Build app + NSIS installer (unsigned)
+        shell: bash
+        run: |
+          mkdir -p out
+          set -o pipefail
+          # Sokki's brand config, like the Mac release; never upstream's
+          # Azure signing (signCommand) and no updater key on GitHub.
+          version="${TAG#v}"
+          # sherpa-onnx-sys downloads its static libraries into
+          # target/sherpa-onnx-prebuilt; after a cache restore it once found
+          # no sherpa-onnx-c-api.lib there (10 Dec 2026), so always anew.
+          rm -rf src-tauri/target/sherpa-onnx-prebuilt
+          echo "Building Sokki $version (release)"
+          bun run tauri build --bundles nsis --config src-tauri/brands/sokki/tauri.conf.json --config "{\"version\":\"$version\",\"bundle\":{\"createUpdaterArtifacts\":false,\"windows\":{\"signCommand\":null}}}" -- --profile release 2>&1 | tee out/build.log | grep -E "^(error|warning: unused)|-->|Finished|Built application|nsis" | head -300
+      - name: Error summary
+        if: failure()
+        shell: bash
+        run: |
+          sed 's/\x1b\[[0-9;]*m//g' out/build.log | grep -nE "^error" -A8 | head -400
+      - name: Speech model (Parakeet Ultra) into the Hugging Face cache
+        shell: pwsh
+        run: |
+          python -m pip install --quiet "huggingface_hub[cli]"
+          python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('handy-computer/parakeet-ultra-gguf','parakeet-ultra-Q8_0.gguf'))"
+      - name: Made-up recording (Windows speech synthesis, 16 kHz mono)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+          $s.SetOutputToWaveFile("$PWD\out\test.wav", $fmt)
+          $s.Speak("Good morning everyone. Today we talk about the new printers for the office. The delivery comes in two weeks, and then we install the drivers on every computer.")
+          $s.Dispose()
+          Get-Item out\test.wav
+      - name: Install silently with the NSIS installer
+        shell: pwsh
+        run: |
+          $inst = Get-ChildItem "src-tauri\target\release\bundle\nsis\*.exe" | Select-Object -First 1
+          $inst.Name
+          Start-Process -FilePath $inst.FullName -ArgumentList "/S" -Wait
+          $exe = "$env:LOCALAPPDATA\Sokki\sokki.exe"
+          if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+          echo "SOKKI_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Transcribe the recording (headless, installed app)
+        shell: pwsh
+        run: |
+          # sokki.exe is a GUI-subsystem app: PowerShell's `&` doesn't wait for
+          # it, Start-Process -Wait does and hands it the redirected files.
+          $p = Start-Process -FilePath $env:SOKKI_EXE -ArgumentList "--list-devices" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out\devices.txt -RedirectStandardError out\devices.log
+          "list-devices exit: $($p.ExitCode)"
+          Get-Content out\devices.txt
+          $t = Measure-Command {
+            $p = Start-Process -FilePath $env:SOKKI_EXE -ArgumentList "--transcribe-file","out\test.wav","--model","handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf","--repeat","2" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out\transcript.txt -RedirectStandardError out\transcribe.log
+          }
+          "transcribe exit: $($p.ExitCode), seconds: $($t.TotalSeconds)"
+          Get-Content out\transcript.txt
+          Select-String -Path out\transcribe.log -Pattern "Transcription completed|error|ERROR" | Select-Object -First 20
+          $text = [string](Get-Content out\transcript.txt -Raw)
+          if (-not ($text -match "printer" -and $text -match "office")) { Get-Content out\transcribe.log -Tail 60; throw "transcript is missing the expected words" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-release-results
+          path: out/
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: installer
+          path: src-tauri/target/release/bundle/nsis/*.exe
+          retention-days: 14

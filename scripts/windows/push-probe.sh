@@ -4,6 +4,9 @@
 # repo feynnon/sokki-windows-probe (branch windows-port), with the repo's own
 # workflows replaced by the Windows one. Never meetings' history: the commit
 # has no parent. Prints the run to watch. See docs/windows.md.
+# Releases build in the public repo (.github/workflows/windows-release.yml);
+# this is for the whole end-to-end test before a release. Private-repo
+# Windows minutes cost money: ask the release manager first.
 #
 #   scripts/windows/push-probe.sh                   test build (fastrelease)
 #   scripts/windows/push-probe.sh --release 0.2.150 release build of that

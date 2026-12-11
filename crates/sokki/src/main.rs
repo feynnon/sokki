@@ -12,6 +12,7 @@ mod hooks;
 mod mcp;
 mod memory;
 mod paths;
+mod source;
 // Plain files (meeting.json), also read by `sokki hooks` on the Mac.
 mod store;
 mod workflow;

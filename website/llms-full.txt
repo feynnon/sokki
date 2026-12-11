@@ -1,6 +1,6 @@
 # Sokki: full facts
 
-> Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
+> Sokki: everything you say or type. A free, open-source app for Mac and Windows for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
 Facts as of release 0.2.152 (11 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
@@ -12,8 +12,8 @@ Facts as of release 0.2.152 (11 Dec 2026). Each fact names where it can be check
 | What is it? | A Mac app for dictation (type by voice in any app) and meeting notes (record, transcribe, name speakers, summarise). |
 | Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Voluntary support asked; supporters (from €15) can turn off the Sokki line. Source: https://sokki.org/why-free/ |
 | Licence | MIT for the shared code; GPL-3.0 for the Mac autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), so the Mac app as shipped is GPL-3.0; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
-| Platforms | macOS 14.2 or later, Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. |
-| Not available (yet) | Windows, iOS. An Android app is in development and not public. |
+| Platforms | macOS 14.2 or later, Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. Windows 10 or 11, 64-bit (Intel or AMD), as a beta: dictation, meetings, autocorrect and workflows; on a PC without a graphics card, built-in summaries take a few minutes and dictation cleanup is off. |
+| Not available (yet) | iOS; on Windows: speaker names from the call app's window, the new Outlook, Windows on ARM. An Android app is in development and not public. |
 | Account | None. |
 | Where audio is processed | On the Mac. Models download once, then run offline. |
 | Bot in the call | No. Sokki records the Mac's microphone and the call's audio. |
@@ -125,7 +125,7 @@ Checked on 27 Nov 2026 on each vendor's own pages (sources below). "Cloud" means
 | Account | None | Google or Microsoft sign-in | None | Required | Required |
 | Dictation in any app | Yes | Yes (beta) | Yes | Not listed | Not listed |
 | Open source | Yes | No | No | No | No |
-| Platforms | Mac | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
+| Platforms | Mac, Windows (beta) | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
 | MCP server | Yes, local (also CLI and skill) | Yes | Yes | Yes | Yes |
 
 Sources:
@@ -160,6 +160,6 @@ Sources:
 
 **Which languages?** 25 with Parakeet; more with Whisper and other models. Setup suggests the model for your computer and languages (Cohere Transcribe 2 on Apple silicon with 16 GB or more).
 
-**Does it run on Windows, Linux, iPhone or Android?** The app is Mac only. Android is in development and not public. There is no Windows or iOS version.
+**Does it run on Windows, Linux, iPhone or Android?** On Mac, and on Windows 10 or 11 (64-bit) as a beta. Android is in development and not public. There is no iOS version.
 
 **Can AI agents use my meetings?** Yes, through the local MCP server, the `sokki` command and the Claude Code skill. What a cloud agent reads leaves the Mac; Sokki logs each read locally.

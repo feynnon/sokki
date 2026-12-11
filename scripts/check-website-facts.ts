@@ -30,7 +30,7 @@ const claims: Claim[] = [
   { key: "autocorrect_enabled", want: "true", file: LLMS, says: /Autocorrect while typing \(macOS, on by default\)/ },
   { key: "autocorrect_enabled", want: "true", file: FACTS, says: /Autocorrect\.[\s\S]{0,300}On from the start/ },
   { key: "autocorrect_add_words", want: "true", file: LLMS, says: /Learning words and typos while typing \(on by default\)/ },
-  { key: "dictation_cleanup_enabled", want: "true", file: FACTS, says: /cleaned up on your Mac/ },
+  { key: "dictation_cleanup_enabled", want: "true", file: FACTS, says: /cleaned up on your (Mac|computer)/ },
   { key: "dictation_cleanup_cli", want: "false", file: LLMS, says: /Clean up with Claude \([^)]*off by default/ },
   { key: "dictation_cleanup_cli", want: "false", file: FACTS, says: /with Claude through your Claude Code if you turn that on/ },
   { key: "meetings.auto_start_enabled", want: "true", file: LLMS, says: /Auto start:[^\n]*on by default/ },

@@ -266,6 +266,13 @@ Sokki</a>
   if (!win) return;
   document.querySelectorAll("[data-win]").forEach((el) => (el.textContent = el.dataset.win));
   document.querySelectorAll("[data-win-href]").forEach((el) => (el.href = el.dataset.winHref));
+  // The demo's Windows cut (scripts/demo/windows.sh).
+  const demo = document.querySelector("video.demo");
+  if (demo) {
+    demo.poster = "/demo-win.jpg";
+    demo.querySelectorAll("source").forEach((s) => (s.src = s.getAttribute("src").replace("/demo.", "/demo-win.")));
+    demo.load();
+  }
   document.querySelectorAll("[data-win-first]").forEach((el) => {
     el.parentNode.querySelectorAll(".primary").forEach((b) => b.classList.remove("primary"));
     el.classList.add("primary");

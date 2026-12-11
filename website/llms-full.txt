@@ -56,7 +56,7 @@ Facts as of release 0.2.154 (11 Dec 2026). Each fact names where it can be check
 | Gemma 4 E4B (default, built in, run by llama.cpp; Apple silicon only) | On the Mac |
 | Any Ollama model, or an OpenAI-compatible local server | On the Mac |
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
-| Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; the built-in model takes over if the CLI fails or is at its usage limit, until the limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
+| Claude Code or Codex, signed in on the Mac (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; with several Claude Code logins (subscriptions) on the Mac, a login at its usage limit hands the job to the next one (Sokki finds them itself; more via `meetings.cli_claude_config_dirs`); the built-in model takes over only if the CLI fails or every login is at its limit, until a limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
 
 Setup and Settings › Models list each model with its quality score, best first. Each note starts with a TL;DR line. The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
 

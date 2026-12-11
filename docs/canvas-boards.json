@@ -367,6 +367,15 @@
       "title": "3 Deine Modelle (8-GB-Mac)",
       "shots": ["setup/models-8gb.png"]
     },
+    "Setup-Sprachmodell.dc.html": {
+      "title": "3 Sprachmodell nach Rechner",
+      "intro": "Welches Sprachmodell empfohlen ist, hängt am Rechner, nicht an der Sprache (Robin 10.12. und 11.12.): Apple Silicon ab 16 GB oder eine Grafikkarte ab 6 GB bekommt Cohere Transcribe 2, auch für nur Englisch oder Englisch und Deutsch; alle anderen Parakeet. Das andere steht immer als zweite Karte da, mit seinem Pro und Contra. Links ein Mac mit 16 GB, rechts ein 8-GB-Mac.",
+      "scale": 0.5,
+      "shots": [
+        "setup/speech-strong-mac.png",
+        "setup/speech-standard-mac.png"
+      ]
+    },
     "Setup-Share.dc.html": {
       "title": "4 Sokki besser machen?",
       "intro": "Eigener Schritt nach den Modellen, nur wenn die Frage fällig ist. Eine Frage, „Nein danke“ und „Ja, teilen“ gleich groß; erst nach dem Ja „Noch mehr helfen?“ mit Texten und dem Ton der Diktate, beide aus (der Ton erst mit den Texten). Robin wählte E am 5.12.",

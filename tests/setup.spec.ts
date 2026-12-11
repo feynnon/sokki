@@ -89,6 +89,17 @@ const at = (
   open(page, {
     lang: o.lang ?? "de",
     theme: "dark",
+    // The same computer the notes model sees: Apple Silicon unless Intel.
+    machine: {
+      os: "macos",
+      arch: o.builtin === "unavailable" ? "x86_64" : "aarch64",
+      apple_silicon: o.builtin !== "unavailable",
+      chip:
+        o.builtin === "unavailable" ? "Intel(R) Core(TM) i9" : "Apple M1 Pro",
+      logical_cores: 10,
+      memory_bytes: o.memory ?? 16 * GiB,
+      gpus: [],
+    },
     setup: {
       saved: {
         step,
@@ -398,6 +409,139 @@ test.describe("Models: speech and meeting notes on one screen", () => {
       page.getByRole("heading", { name: "Your models" }),
     ).toHaveCount(0);
     await expect(page.getByText(/Gemma/)).toHaveCount(0);
+  });
+});
+
+/** The speech model setup picks by machine (src/lib/models/machine.ts,
+ * Robin 10 Dec 2026): Cohere Transcribe 2 where it's fast enough, else
+ * Parakeet Ultra; the other one always second, with its pros and cons. */
+test.describe("speech model by machine", () => {
+  const speech = (
+    page: Page,
+    machine: Record<string, unknown>,
+    languages = ["de", "en"],
+  ) =>
+    open(page, {
+      lang: "de",
+      theme: "dark",
+      machine,
+      setup: {
+        saved: {
+          step: "model",
+          uses: { ...all, meetings: false, workflows: false },
+          languages,
+          systemSoundAsked: true,
+        },
+      },
+      perms: none,
+      extra: { get_available_models: MODELS },
+    });
+  const radios = (page: Page) => page.getByRole("radio");
+
+  test("Mac with 16 GB: Cohere Transcribe 2 first, Parakeet Ultra second", async ({
+    page,
+  }) => {
+    await speech(page, {
+      os: "macos",
+      arch: "aarch64",
+      apple_silicon: true,
+      chip: "Apple M1 Pro",
+      logical_cores: 10,
+      memory_bytes: 16 * GiB,
+      gpus: [],
+    });
+    await expect(radios(page)).toHaveCount(2);
+    await expect(radios(page).nth(0)).toContainText("Cohere Transcribe 2");
+    await expect(radios(page).nth(0)).toContainText(
+      "Bis zu halb so viele Fehler",
+    );
+    await expect(radios(page).nth(1)).toContainText("Parakeet");
+    await expect(radios(page).nth(1)).toContainText("schwächer bei Lärm");
+    await shot(page, "speech-strong-mac");
+  });
+
+  // Robin, 11 Dec 2026: half English, half German, and English-only
+  // people on a 16 GB Mac get the multilingual Cohere 2 too, not the
+  // package's English Parakeet or Cohere 2 nano.
+  const mac16 = {
+    os: "macos",
+    arch: "aarch64",
+    apple_silicon: true,
+    chip: "Apple M2",
+    logical_cores: 8,
+    memory_bytes: 16 * GiB,
+    gpus: [],
+  };
+  test("Mac with 16 GB, English only: Cohere Transcribe 2 first, Parakeet English second", async ({
+    page,
+  }) => {
+    await speech(page, mac16, ["en"]);
+    await expect(radios(page)).toHaveCount(2);
+    await expect(radios(page).nth(0)).toContainText("Cohere Transcribe 2");
+    await expect(radios(page).nth(0)).not.toContainText("nano");
+    await expect(radios(page).nth(1)).toContainText("Parakeet");
+  });
+  test("Mac with 16 GB, English and German: Cohere Transcribe 2 first, not nano", async ({
+    page,
+  }) => {
+    await speech(page, mac16, ["en", "de"]);
+    await expect(radios(page)).toHaveCount(2);
+    await expect(radios(page).nth(0)).toContainText("Cohere Transcribe 2");
+    await expect(radios(page).nth(0)).not.toContainText("nano");
+    await expect(radios(page).nth(1)).toContainText("Parakeet");
+  });
+
+  test("Mac with 8 GB: Parakeet Ultra first, Cohere Transcribe 2 as Genauer", async ({
+    page,
+  }) => {
+    await speech(page, {
+      os: "macos",
+      arch: "aarch64",
+      apple_silicon: true,
+      chip: "Apple M1",
+      logical_cores: 8,
+      memory_bytes: 8 * GiB,
+      gpus: [],
+    });
+    await expect(radios(page).nth(0)).toContainText("Parakeet");
+    await expect(radios(page).nth(1)).toContainText("Cohere Transcribe 2");
+    await expect(radios(page).nth(1)).toContainText(/Genauer/i);
+    await expect(radios(page).nth(1)).toContainText("Besser bei Lärm");
+    await shot(page, "speech-standard-mac");
+  });
+
+  test("Windows office PC without a graphics card: Parakeet Ultra first", async ({
+    page,
+  }) => {
+    await open(page, {
+      lang: "de",
+      theme: "dark",
+      os: "windows",
+      machine: {
+        os: "windows",
+        arch: "x86_64",
+        apple_silicon: false,
+        chip: "Intel(R) Core(TM) i5-8500 CPU @ 3.00GHz",
+        logical_cores: 6,
+        memory_bytes: 16 * GiB,
+        gpus: [
+          { name: "Intel(R) UHD Graphics 630", integrated: true, vram_mb: 0 },
+        ],
+      },
+      setup: {
+        saved: {
+          step: "model",
+          uses: { ...all, meetings: false, workflows: false },
+          languages: ["de", "en"],
+          systemSoundAsked: true,
+        },
+      },
+      perms: none,
+      extra: { get_available_models: MODELS },
+    });
+    await expect(radios(page).nth(0)).toContainText("Parakeet");
+    await expect(radios(page).nth(1)).toContainText("Cohere Transcribe 2");
+    await shot(page, "speech-windows-office");
   });
 });
 

@@ -34,6 +34,7 @@ mod llm_client;
 mod local_api;
 mod local_index;
 mod machine;
+mod machine_profile;
 mod managers;
 mod meaning_index;
 pub mod meeting;
@@ -958,6 +959,7 @@ pub fn run(cli_args: CliArgs) {
             shortcut::change_transcribe_accelerator_setting,
             shortcut::change_transcribe_gpu_device,
             shortcut::get_available_accelerators,
+            machine_profile::machine_profile,
             shortcut::native_keys::start_native_keys_recording,
             shortcut::native_keys::stop_native_keys_recording,
             secure_input::get_secure_input_status,

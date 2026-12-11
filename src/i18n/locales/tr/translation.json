@@ -195,6 +195,16 @@
         "faster": "Çabuk, biraz daha fazla hata",
         "accurate": "En az hata, ama yavaş"
       },
+      "about": {
+        "cohere2": {
+          "line": "Yarıya kadar daha az hata, özellikle gürültüde. Sözlük'ü kullanmaz.",
+          "short": "Gürültüde daha iyi, daha yavaş"
+        },
+        "parakeetUltra": {
+          "line": "İki kat hızlı ve Sözlük'ü kullanır. Gürültüde belirgin şekilde daha çok hata.",
+          "short": "Daha hızlı, gürültüde zayıf"
+        }
+      },
       "model": "Model",
       "showAll": "{{count}} modelin tümünü göster",
       "download": "{{size}} indir",
@@ -385,6 +395,7 @@
       "fromAll": "Tüm modeller arasından"
     },
     "speed": "Hız",
+    "speedCode": "Hız",
     "size": "Boyut",
     "accuracy": "Doğruluk",
     "search": "Model ara",

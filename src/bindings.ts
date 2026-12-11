@@ -574,6 +574,14 @@ async changeTranscribeGpuDevice(device: string | null) : Promise<Result<null, st
 async getAvailableAccelerators() : Promise<AvailableAccelerators> {
     return await TAURI_INVOKE("get_available_accelerators");
 },
+async machineProfile() : Promise<Result<MachineProfile, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("machine_profile") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 /**
  * Start key recording mode
  */
@@ -4523,6 +4531,38 @@ free_bytes: number;
  * How long this reason has held, in seconds.
  */
 for_s: number }
+export type MachineGpu = { name: string; 
+/**
+ * Shares the computer's memory (Apple Silicon, Intel/AMD graphics in
+ * the processor), as opposed to a graphics card with its own.
+ */
+integrated: boolean; 
+/**
+ * The card's own memory in MB; 0 when the backend doesn't say.
+ */
+vram_mb: number }
+export type MachineProfile = { 
+/**
+ * "macos", "windows" or "linux".
+ */
+os: string; 
+/**
+ * "aarch64" or "x86_64".
+ */
+arch: string; apple_silicon: boolean; 
+/**
+ * The processor as the system names it ("Apple M1 Pro", "Intel(R)
+ * Core(TM) i5-8500 CPU @ 3.00GHz"); empty when unknown.
+ */
+chip: string; 
+/**
+ * Threads the processor runs at once.
+ */
+logical_cores: number; 
+/**
+ * Memory in bytes; 0 when unknown.
+ */
+memory_bytes: number; gpus: MachineGpu[] }
 export type SummarySetup = { 
 /**
  * The Mac's memory, in bytes; 0 when unknown.

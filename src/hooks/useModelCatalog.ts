@@ -10,6 +10,7 @@ import {
 import { makeGrading } from "@/lib/models/grading";
 import { repoIdOf } from "@/lib/models/retired";
 import { useMachineTier } from "./useMachineTier";
+import { useMachineClass } from "./useMachineClass";
 
 /**
  * The app's models joined to the catalog by repo, with the picks, groups and
@@ -18,6 +19,7 @@ import { useMachineTier } from "./useMachineTier";
  */
 export const useModelCatalog = (languages: string[]) => {
   const tier = useMachineTier();
+  const machine = useMachineClass();
   const infos = useModelStore((s) => s.models);
 
   const infoByRepo = useMemo(() => {
@@ -44,8 +46,8 @@ export const useModelCatalog = (languages: string[]) => {
   );
 
   const picks = useMemo(
-    () => picksFor(langs, (m) => infoByRepo.has(m.repository)),
-    [langs, infoByRepo],
+    () => picksFor(langs, (m) => infoByRepo.has(m.repository), machine),
+    [langs, infoByRepo, machine],
   );
 
   const groups = useMemo(
@@ -62,5 +64,14 @@ export const useModelCatalog = (languages: string[]) => {
   const catalogFor = (infoId: string): CatalogModel | undefined =>
     offered.find((m) => infoByRepo.get(m.repository)?.id === infoId);
 
-  return { tier, offered, picks, groups, grading, infoFor, catalogFor };
+  return {
+    tier,
+    machine,
+    offered,
+    picks,
+    groups,
+    grading,
+    infoFor,
+    catalogFor,
+  };
 };

@@ -195,6 +195,16 @@
         "faster": "Schneller, etwas mehr Fehler",
         "accurate": "Wenigste Fehler, aber langsamer"
       },
+      "about": {
+        "cohere2": {
+          "line": "Bis zu halb so viele Fehler, vor allem bei Lärm. Nutzt dein Wörterbuch nicht.",
+          "short": "Besser bei Lärm, langsamer"
+        },
+        "parakeetUltra": {
+          "line": "Doppelt so schnell und nutzt dein Wörterbuch. Bei Lärm deutlich mehr Fehler.",
+          "short": "Schneller, schwächer bei Lärm"
+        }
+      },
       "model": "Modell",
       "showAll": "Alle {{count}} Modelle anzeigen",
       "download": "{{size}} herunterladen",
@@ -385,6 +395,7 @@
       "fromAll": "Aus allen Modellen"
     },
     "speed": "Geschwindigkeit",
+    "speedCode": "Tempo",
     "size": "Größe",
     "accuracy": "Genauigkeit",
     "search": "Modelle suchen",

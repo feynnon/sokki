@@ -195,6 +195,16 @@
         "faster": "Més ràpid, uns quants errors més",
         "accurate": "Menys errors, però més lent"
       },
+      "about": {
+        "cohere2": {
+          "line": "Fins a la meitat d'errors, sobretot amb soroll. No fa servir el Vocabulari.",
+          "short": "Millor amb soroll, més lent"
+        },
+        "parakeetUltra": {
+          "line": "El doble de ràpid i fa servir el Vocabulari. Clarament més errors amb soroll.",
+          "short": "Més ràpid, pitjor amb soroll"
+        }
+      },
       "model": "Model",
       "showAll": "Mostra els {{count}} models",
       "download": "Baixa {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "De tots els models"
     },
     "speed": "Velocitat",
+    "speedCode": "Velocitat",
     "size": "Mida",
     "accuracy": "Precisió",
     "search": "Cerca models",

@@ -11,6 +11,12 @@ import {
   type MachineTier,
 } from "@handy-computer/models";
 import type { GradeLetter } from "@/components/shared/GradeChip";
+import {
+  alternativeSpeechModelId,
+  defaultSpeechModelId,
+  modelById,
+  type MachineClass,
+} from "./machine";
 
 export type { CatalogModel, MachineTier };
 
@@ -98,20 +104,48 @@ const PACKAGE_ROLES = [
   ["accurate", "accurate"],
 ] as const;
 
-/** The package's picks for these languages, one per model, limited to `offered`. */
+/** The package's picks for these languages, one per model, limited to
+ * `offered`; with the computer's class, its default model is Recommended
+ * and the other side of the choice (faster or more accurate) sits beside it
+ * (`machine.ts`). Without a class (not known yet) the package's picks stand. */
 export const picksFor = (
   languages: string[],
   offered: (model: CatalogModel) => boolean,
-): ModelPick[] =>
-  catalog
+  cls?: MachineClass | null,
+): ModelPick[] => {
+  const fromPackage = catalog
     .recommend(languages)
     .filter((r) => offered(r.model))
     .map((r) => {
       const role = PACKAGE_ROLES.find(([p]) => r.roles.includes(p))?.[1];
       return role ? { model: r.model, role } : null;
     })
-    .filter((p): p is ModelPick => p !== null)
-    .sort((a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role));
+    .filter((p): p is ModelPick => p !== null);
+  const byRole = (picks: ModelPick[]) =>
+    picks.sort(
+      (a, b) => ROLE_ORDER.indexOf(a.role) - ROLE_ORDER.indexOf(b.role),
+    );
+  const pickId = cls && defaultSpeechModelId(languages, cls, offered);
+  const pickModel = pickId ? modelById(pickId) : undefined;
+  if (!cls || !pickModel) return byRole(fromPackage);
+  const picks: ModelPick[] = [{ model: pickModel, role: "pick" }];
+  const alt = alternativeSpeechModelId(languages, cls, offered);
+  const altModel =
+    alt && alt.id !== pickModel.id ? modelById(alt.id) : undefined;
+  if (alt && altModel) picks.push({ model: altModel, role: alt.role });
+  // The package's other picks keep a role nobody took yet. Recommended is
+  // also the accurate one on a strong computer and the fast one elsewhere,
+  // so the package's pick for that role doesn't show beside it.
+  const taken = new Set<PickRole>(picks.map((p) => p.role));
+  taken.add(cls === "strong" ? "accurate" : "faster");
+  for (const p of fromPackage) {
+    if (taken.has(p.role) || picks.some((q) => q.model.id === p.model.id))
+      continue;
+    picks.push(p);
+    taken.add(p.role);
+  }
+  return byRole(picks);
+};
 
 /** Usable models for these languages, ordered by the package's overall cost on this tier. */
 const rankFor = (

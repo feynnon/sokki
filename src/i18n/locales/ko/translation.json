@@ -195,6 +195,16 @@
         "faster": "더 빠름, 오류 약간 많음",
         "accurate": "오류 최소, 더 느림"
       },
+      "about": {
+        "cohere2": {
+          "line": "오류가 최대 절반, 특히 시끄러운 곳에서. 어휘를 사용하지 않음.",
+          "short": "소음에 강함, 더 느림"
+        },
+        "parakeetUltra": {
+          "line": "두 배 빠르고 어휘를 사용함. 시끄러운 곳에서 오류가 확실히 많음.",
+          "short": "더 빠름, 소음에 약함"
+        }
+      },
       "model": "모델",
       "showAll": "모델 {{count}}개 모두 보기",
       "download": "{{size}} 다운로드",
@@ -385,6 +395,7 @@
       "fromAll": "전체 모델에서"
     },
     "speed": "속도",
+    "speedCode": "속도",
     "size": "크기",
     "accuracy": "정확도",
     "search": "모델 검색",

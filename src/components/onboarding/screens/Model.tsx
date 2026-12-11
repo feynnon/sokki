@@ -49,6 +49,15 @@ const ROLE_KEYS: Record<PickRole | "extra", string> = {
   extra: "fromAll",
 };
 
+/** The two models people choose between get their own pros and cons
+ * instead of the role's words (Robin, 10 Dec 2026: "auch das andere als
+ * Top-2-Wahl anzeigen, mit den Pros und Cons"). Numbers:
+ * docs/research/transcription-quality-2026-12.md. */
+const ABOUT: Record<string, string> = {
+  "cohere-transcribe-2.0": "cohere2",
+  "parakeet-ultra": "parakeetUltra",
+};
+
 /** A printable key with no shortcut modifier, Space aside. */
 const isTyping = (e: KeyboardEvent) =>
   e.key.length === 1 && e.key !== " " && !e.metaKey && !e.ctrlKey && !e.altKey;
@@ -264,6 +273,12 @@ export const Model: React.FC<ModelProps> = ({
     </span>
   );
 
+  /** A pick's words: its own pros and cons, else what its role means. */
+  const about = (m: CatalogModel, role: PickRole, kind: "line" | "short") =>
+    ABOUT[m.id]
+      ? t(`onboarding.model.about.${ABOUT[m.id]}.${kind}`)
+      : t(`onboarding.model.${kind}s.${ROLE_KEYS[role]}`);
+
   const roleBase = "shrink-0 font-[650] uppercase tracking-[0.04em]";
   const sizeClass =
     "ms-auto min-w-[50px] text-end text-label text-ink-3 tabular-nums";
@@ -303,10 +318,10 @@ export const Model: React.FC<ModelProps> = ({
             <span {...vt(id, "d")} className="mt-[2px] text-ink-2">
               {role === "extra"
                 ? row.model.description
-                : t(`onboarding.model.lines.${ROLE_KEYS[role]}`)}
+                : about(row.model, role, "line")}
             </span>
           )}
-          <span className="mt-[10px] grid grid-cols-[84px_1fr] items-center gap-x-[12px] gap-y-[8px] self-stretch">
+          <span className="mt-[10px] grid grid-cols-[minmax(84px,max-content)_1fr] items-center gap-x-[12px] gap-y-[8px] self-stretch">
             <span className="text-ink-2">{t("modelTable.accuracy")}</span>
             <span
               className={`grid gap-x-[18px] gap-y-[5px] ${dense ? "grid-cols-[repeat(4,max-content)]" : "grid-cols-[repeat(3,max-content)]"}`}
@@ -404,7 +419,7 @@ export const Model: React.FC<ModelProps> = ({
                 {...vt(id, "d")}
                 className={`min-w-0 flex-[1_1_0] overflow-hidden text-ellipsis text-ink-3 before:me-[8px] before:content-['·'] ${dim ? "opacity-60" : ""}`}
               >
-                {t(`onboarding.model.shorts.${ROLE_KEYS[role]}`)}
+                {about(row.model, role, "short")}
               </span>
             )}
           </span>
@@ -440,9 +455,7 @@ export const Model: React.FC<ModelProps> = ({
           {...vt(id, "d")}
           className={`min-w-0 flex-[1_1_0] overflow-hidden text-ellipsis text-ink-3 ${row.missing.length ? "opacity-60" : ""}`}
         >
-          {role === "extra"
-            ? row.model.name
-            : t(`onboarding.model.shorts.${ROLE_KEYS[role]}`)}
+          {role === "extra" ? row.model.name : about(row.model, role, "short")}
         </span>
         <span className="ms-auto flex shrink-0 items-center gap-[10px]">
           <span {...vt(id, "g")} className="flex items-center gap-[10px]">

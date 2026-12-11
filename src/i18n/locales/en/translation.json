@@ -195,6 +195,16 @@
         "faster": "Quicker, a few more mistakes",
         "accurate": "Fewest mistakes, but slower"
       },
+      "about": {
+        "cohere2": {
+          "line": "Up to half the mistakes, most of all in a noisy room. Doesn't use your Vocabulary.",
+          "short": "Better in noise, but slower"
+        },
+        "parakeetUltra": {
+          "line": "Twice as fast, and uses your Vocabulary. Clearly more mistakes in a noisy room.",
+          "short": "Faster, weaker in noise"
+        }
+      },
       "model": "Model",
       "showAll": "Show all {{count}} models",
       "download": "Download {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "From all models"
     },
     "speed": "Speed",
+    "speedCode": "Speed",
     "size": "Size",
     "accuracy": "Accuracy",
     "search": "Search models",

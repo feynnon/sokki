@@ -48,6 +48,10 @@ export type Scenario = {
   /** First start: setup instead of the main window, resuming from `saved`
    * (what setup keeps in localStorage across a relaunch). */
   setup?: { saved?: Record<string, unknown> };
+  /** The OS the app thinks it runs on (Tauri's os plugin); macOS by
+   * default. "windows" shows the Windows build's UI (no meetings, Ctrl
+   * shortcuts) without a Windows PC. */
+  os?: "macos" | "windows";
   /** macOS permissions at start; a request grants Microphone and
    * Accessibility, Screen only after a relaunch (as macOS does). */
   perms?: { mic: boolean; acc: boolean; scr: boolean };
@@ -69,6 +73,10 @@ export type Scenario = {
   };
   /** More fake answers, by command name; `{ __throw: x }` fails with x. */
   extra?: Record<string, unknown>;
+  /** What `machine_profile` reports (src-tauri/src/machine.rs); by default
+   * an M1 Pro with 16 GB, or with `os: "windows"` the 2-vCPU GitHub
+   * runner without a GPU. Made-up, no real machine's serials. */
+  machine?: Record<string, unknown>;
   /** Overrides for the meeting settings, e.g. the language model. */
   meetingSettings?: Record<string, unknown>;
   /** The coach's pages: invented ones ("full", the default), or none
@@ -825,15 +833,26 @@ export async function open(page: Page, s: Scenario) {
       };
       w.__args = [] as [string, unknown][];
       const perm = { ...(s.perms ?? { mic: true, acc: true, scr: true }) };
-      w.__TAURI_OS_PLUGIN_INTERNALS__ = {
-        platform: "macos",
-        os_type: "macos",
-        family: "unix",
-        version: "26.0",
-        arch: "aarch64",
-        eol: "\n",
-        exe_extension: "",
-      };
+      w.__TAURI_OS_PLUGIN_INTERNALS__ =
+        s.os === "windows"
+          ? {
+              platform: "windows",
+              os_type: "windows",
+              family: "windows",
+              version: "10.0.26100",
+              arch: "x86_64",
+              eol: "\r\n",
+              exe_extension: "exe",
+            }
+          : {
+              platform: "macos",
+              os_type: "macos",
+              family: "unix",
+              version: "26.0",
+              arch: "aarch64",
+              eol: "\n",
+              exe_extension: "",
+            };
       // The fake index: units as passages (see `searchCorpus`).
       const search = (
         query: string,
@@ -1501,6 +1520,29 @@ export async function open(page: Page, s: Scenario) {
           "data:audio/wav;base64,UklGRkQGAABXQVZFZm10IBAAAAABAAEAgD4AAAB9AAACABAAZGF0YSAGAAA=",
         delete_voice_profile: () => null,
         get_available_models: () => [],
+        machine_profile: () =>
+          s.machine ??
+          (s.os === "windows"
+            ? {
+                os: "windows",
+                arch: "x86_64",
+                apple_silicon: false,
+                chip: "AMD EPYC 7763 64-Core Processor",
+                logical_cores: 2,
+                memory_bytes: 8 * 2 ** 30,
+                gpus: [],
+              }
+            : {
+                os: "macos",
+                arch: "aarch64",
+                apple_silicon: true,
+                chip: "Apple M1 Pro",
+                logical_cores: 10,
+                memory_bytes: 16 * 2 ** 30,
+                gpus: [
+                  { name: "Apple M1 Pro", integrated: true, vram_mb: 10923 },
+                ],
+              }),
         get_active_notices: () => [],
         get_available_microphones: () => [],
         get_available_output_devices: () => [],

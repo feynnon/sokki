@@ -18,7 +18,13 @@ struct Read {
 }
 
 /// Read once: they rarely change while Sokki runs.
-static READ: Lazy<Read> = Lazy::new(read);
+static READ: Lazy<Read> = Lazy::new(|| match crate::test_mic::first_run_languages() {
+    Some(languages) => Read {
+        languages,
+        problem: None,
+    },
+    None => read(),
+});
 
 /// The OS's preferred languages, most preferred first, as BCP-47 tags
 /// (`en-US`, `zh-Hant-TW`).

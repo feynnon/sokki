@@ -195,6 +195,16 @@
         "faster": "Sneller, iets meer fouten",
         "accurate": "Minste fouten, maar langzamer"
       },
+      "about": {
+        "cohere2": {
+          "line": "Tot de helft minder fouten, vooral bij lawaai. Gebruikt je Woordenlijst niet.",
+          "short": "Beter bij lawaai, trager"
+        },
+        "parakeetUltra": {
+          "line": "Twee keer zo snel en gebruikt je Woordenlijst. Duidelijk meer fouten bij lawaai.",
+          "short": "Sneller, zwakker bij lawaai"
+        }
+      },
       "model": "Model",
       "showAll": "Alle {{count}} modellen tonen",
       "download": "{{size}} downloaden",
@@ -385,6 +395,7 @@
       "fromAll": "Uit alle modellen"
     },
     "speed": "Snelheid",
+    "speedCode": "Snelheid",
     "size": "Grootte",
     "accuracy": "Nauwkeurigheid",
     "search": "Modellen zoeken",

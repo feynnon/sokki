@@ -195,6 +195,16 @@
         "faster": "Nhanh hơn, sai nhiều hơn chút",
         "accurate": "Ít lỗi nhất, nhưng chậm hơn"
       },
+      "about": {
+        "cohere2": {
+          "line": "Ít lỗi hơn tới một nửa, nhất là khi ồn. Không dùng Từ vựng.",
+          "short": "Tốt hơn khi ồn, chậm hơn"
+        },
+        "parakeetUltra": {
+          "line": "Nhanh gấp đôi và dùng Từ vựng. Khi ồn sai nhiều hơn rõ rệt.",
+          "short": "Nhanh hơn, kém hơn khi ồn"
+        }
+      },
       "model": "Mô hình",
       "showAll": "Hiển thị cả {{count}} mô hình",
       "download": "Tải xuống {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "Từ tất cả mô hình"
     },
     "speed": "Tốc độ",
+    "speedCode": "Tốc độ",
     "size": "Dung lượng",
     "accuracy": "Độ chính xác",
     "search": "Tìm kiếm mô hình",

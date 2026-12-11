@@ -195,6 +195,16 @@
         "faster": "較快，錯誤稍多",
         "accurate": "錯誤最少，但較慢"
       },
+      "about": {
+        "cohere2": {
+          "line": "錯誤最多少一半，尤其在吵雜環境。不使用詞彙表。",
+          "short": "吵雜處更準，較慢"
+        },
+        "parakeetUltra": {
+          "line": "快一倍，並使用詞彙表。吵雜環境中錯誤明顯較多。",
+          "short": "較快，吵雜處較弱"
+        }
+      },
       "model": "模型",
       "showAll": "顯示全部 {{count}} 個模型",
       "download": "下載 {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "所有模型"
     },
     "speed": "速度",
+    "speedCode": "速度",
     "size": "大小",
     "accuracy": "準確度",
     "search": "搜尋模型",

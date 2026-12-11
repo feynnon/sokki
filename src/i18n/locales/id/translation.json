@@ -195,6 +195,16 @@
         "faster": "Lebih cepat, sedikit lebih banyak salah",
         "accurate": "Paling sedikit salah, tetapi lebih lambat"
       },
+      "about": {
+        "cohere2": {
+          "line": "Hingga separuh kesalahan, terutama saat bising. Tidak memakai Kosakata.",
+          "short": "Lebih baik saat bising, lebih lambat"
+        },
+        "parakeetUltra": {
+          "line": "Dua kali lebih cepat dan memakai Kosakata. Jelas lebih banyak salah saat bising.",
+          "short": "Lebih cepat, lemah saat bising"
+        }
+      },
       "model": "Model",
       "showAll": "Tampilkan semua {{count}} model",
       "download": "Unduh {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "Dari semua model"
     },
     "speed": "Kecepatan",
+    "speedCode": "Kecepatan",
     "size": "Ukuran",
     "accuracy": "Akurasi",
     "search": "Cari model",

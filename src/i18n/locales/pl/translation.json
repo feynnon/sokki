@@ -195,6 +195,16 @@
         "faster": "Szybszy, trochę więcej błędów",
         "accurate": "Najmniej błędów, ale wolniejszy"
       },
+      "about": {
+        "cohere2": {
+          "line": "Do połowy mniej błędów, zwłaszcza w hałasie. Nie korzysta ze Słownictwa.",
+          "short": "Lepszy w hałasie, wolniejszy"
+        },
+        "parakeetUltra": {
+          "line": "Dwa razy szybszy i korzysta ze Słownictwa. W hałasie wyraźnie więcej błędów.",
+          "short": "Szybszy, słabszy w hałasie"
+        }
+      },
       "model": "Model",
       "showAll": "Pokaż wszystkie modele ({{count}})",
       "download": "Pobierz ({{size}})",
@@ -385,6 +395,7 @@
       "fromAll": "Spośród wszystkich modeli"
     },
     "speed": "Szybkość",
+    "speedCode": "Szybkość",
     "size": "Rozmiar",
     "accuracy": "Dokładność",
     "search": "Szukaj modeli",

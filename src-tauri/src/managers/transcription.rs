@@ -2019,6 +2019,25 @@ fn gpu_device_options(engine: &EngineSupervisor) -> Vec<GpuDeviceOption> {
         .collect()
 }
 
+/// The GPUs the engine can use: name, whether it shares the computer's
+/// memory (integrated, Apple Silicon), and its own memory in MB (0 when the
+/// backend doesn't say). For the default speech model (`crate::machine`).
+pub fn gpu_details(tm: &TranscriptionManager) -> Vec<(String, bool, u64)> {
+    transcribe_compute_devices(&tm.engine)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(DeviceInfo::is_gpu)
+        .map(|d| {
+            let integrated = matches!(d.device_type, transcribe_cpp::DeviceType::Igpu);
+            (
+                d.label().to_string(),
+                integrated,
+                d.memory_total / (1024 * 1024),
+            )
+        })
+        .collect()
+}
+
 #[derive(Serialize, Clone, Debug, Type)]
 pub struct AvailableAccelerators {
     pub transcribe: Vec<String>,

@@ -112,6 +112,36 @@ pub fn first_run() -> bool {
     active() && std::env::var_os("SOKKI_TEST_FIRST_RUN").is_some_and(|v| !v.is_empty())
 }
 
+/// The first-run test as another computer would see it: its memory in GB
+/// (`SOKKI_TEST_MEMORY_GB=16`), for the speech model setup picks by machine
+/// (`machine_profile.rs`). This Mac's own chip and graphics stay.
+pub fn first_run_memory_bytes() -> Option<u64> {
+    if !first_run() {
+        return None;
+    }
+    let gb: u64 = std::env::var("SOKKI_TEST_MEMORY_GB")
+        .ok()?
+        .trim()
+        .parse()
+        .ok()?;
+    Some(gb * 1024 * 1024 * 1024)
+}
+
+/// The first-run test with other system languages (`SOKKI_TEST_LANGUAGES=en`
+/// or `en,de`), as BCP-47 tags in order (`system_languages.rs`).
+pub fn first_run_languages() -> Option<Vec<String>> {
+    if !first_run() {
+        return None;
+    }
+    let tags: Vec<String> = std::env::var("SOKKI_TEST_LANGUAGES")
+        .ok()?
+        .split(',')
+        .map(|t| t.trim().to_string())
+        .filter(|t| !t.is_empty())
+        .collect();
+    (!tags.is_empty()).then_some(tags)
+}
+
 /// Setup's permissions are simulated in this test: the frontend never asks
 /// macOS (no permission window), and asking counts as allowed.
 pub fn simulated_permissions() -> bool {

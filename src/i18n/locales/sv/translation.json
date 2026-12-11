@@ -195,6 +195,16 @@
         "faster": "Snabbare, några fler fel",
         "accurate": "Minst fel, men långsammare"
       },
+      "about": {
+        "cohere2": {
+          "line": "Upp till hälften så många fel, särskilt i buller. Använder inte Ordförråd.",
+          "short": "Bättre i buller, långsammare"
+        },
+        "parakeetUltra": {
+          "line": "Dubbelt så snabb och använder Ordförråd. Tydligt fler fel i buller.",
+          "short": "Snabbare, sämre i buller"
+        }
+      },
       "model": "Modell",
       "showAll": "Visa alla {{count}} modeller",
       "download": "Ladda ner {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "Bland alla modeller"
     },
     "speed": "Hastighet",
+    "speedCode": "Hastighet",
     "size": "Storlek",
     "accuracy": "Noggrannhet",
     "search": "Sök modeller",

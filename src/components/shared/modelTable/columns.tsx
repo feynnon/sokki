@@ -68,7 +68,11 @@ export const Codes: React.FC<{ langs: string[]; vt?: VtName }> = ({
           {t("modelTable.allLanguages")}
         </span>
       )}
-      <span className={CODE_CLASS}>{t("modelTable.speed")}</span>
+      {/* Its own short word: "Geschwindigkeit" ran over the language
+          codes in the 40 px column (10 Dec 2026). */}
+      <span className={CODE_CLASS} title={t("modelTable.speed")}>
+        {t("modelTable.speedCode")}
+      </span>
       <span className={CODE_CLASS}>{t("modelTable.size")}</span>
     </span>
   );

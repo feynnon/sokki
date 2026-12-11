@@ -195,6 +195,16 @@
         "faster": "Rapido, qualche errore in più",
         "accurate": "Meno errori, ma più lento"
       },
+      "about": {
+        "cohere2": {
+          "line": "Fino alla metà degli errori, soprattutto nel rumore. Non usa il Vocabolario.",
+          "short": "Meglio nel rumore, più lento"
+        },
+        "parakeetUltra": {
+          "line": "Due volte più veloce e usa il Vocabolario. Molti più errori nel rumore.",
+          "short": "Più veloce, peggio nel rumore"
+        }
+      },
       "model": "Modello",
       "showAll": "Mostra tutti i {{count}} modelli",
       "download": "Scarica {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "Tra tutti i modelli"
     },
     "speed": "Velocità",
+    "speedCode": "Velocità",
     "size": "Dimensione",
     "accuracy": "Accuratezza",
     "search": "Cerca modelli",

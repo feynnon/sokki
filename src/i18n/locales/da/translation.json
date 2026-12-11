@@ -195,6 +195,16 @@
         "faster": "Hurtigere, lidt flere fejl",
         "accurate": "Færrest fejl, men langsommere"
       },
+      "about": {
+        "cohere2": {
+          "line": "Op til halvt så mange fejl, især i støj. Bruger ikke Ordforråd.",
+          "short": "Bedre i støj, men langsommere"
+        },
+        "parakeetUltra": {
+          "line": "Dobbelt så hurtig og bruger Ordforråd. Tydeligt flere fejl i støj.",
+          "short": "Hurtigere, svagere i støj"
+        }
+      },
       "model": "Model",
       "showAll": "Vis alle {{count}} modeller",
       "download": "Download {{size}}",
@@ -385,6 +395,7 @@
       "fromAll": "Fra alle modeller"
     },
     "speed": "Hastighed",
+    "speedCode": "Hastighed",
     "size": "Størrelse",
     "accuracy": "Nøjagtighed",
     "search": "Søg efter modeller",

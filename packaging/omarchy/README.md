@@ -13,7 +13,7 @@ How Sokki fits into Omarchy 4: a shell plugin for the bar, a systemd user servic
 | `bin/omarchy-install-dictation-sokki`, `bin/omarchy-remove-dictation-sokki` | Select or unselect Sokki as the dictation engine, the way Omarchy does for Hex and Voxtype. Removing leaves the app installed, since it also takes meeting notes. |
 | `sokki-bin/` | `PKGBUILD` for the release tarballs, its install message, and `.omarchy/package.json` for omarchy-pkgs' release tracking. |
 | `sokki-git/` | `PKGBUILD` that builds `crates/sokki` from the main branch. |
-| `install.sh` | Target of `curl -fsSL https://sokki.org/omarchy \| bash` (pass `-s -- --dictation` to also use it for dictation). |
+| `install.sh` | Target of `curl -fsSL https://sokki.org/omarchy \| bash` (the website Worker serves it from the repository; until that is live, the raw GitHub URL of this file). Asks whether Sokki should be the dictation engine (`--dictation` / `--no-dictation` answer it). |
 
 Keys: `Super + Ctrl + M` opens the meetings panel (or brings a waiting record prompt forward so Enter and Esc answer it), `Super + Ctrl + Alt + M` records or stops right away. Both were free in Omarchy's defaults; the setup leaves a key commented out if Hyprland already uses it.
 
@@ -23,6 +23,12 @@ Each GitHub release that carries Linux builds attaches:
 
 - `sokki-<version>-linux-x86_64.tar.gz` and `sokki-<version>-linux-aarch64.tar.gz`, each with one top folder `sokki-<version>-linux-<arch>/` holding `sokki` (the binary), `LICENSE`, and `omarchy/{bin,plugin,systemd}` copied from this folder;
 - `PKGBUILD` and `sokki-bin.install` from `sokki-bin/`, with `pkgver` and the checksums filled in (`updpkgsums`). `install.sh` builds from these when the package is in neither the configured repositories nor the AUR.
+- The binary carries the tag's version (`SOKKI_VERSION`, `sokki version`).
+- With the secret `AUR_SSH_KEY` set in the repository, the same PKGBUILD goes to the AUR as `sokki-bin` (job `aur`), and `omarchy update` updates Sokki from there.
+
+## Updates
+
+The service checks GitHub's release list once a day and offers a newer release in a notification; its "Update" button runs `sokki update` in Omarchy's floating terminal (AUR if `sokki-bin` is there, else the release's PKGBUILD with makepkg). After pacman replaced `/usr/bin/sokki`, the service restarts itself onto the new binary once nothing is recorded, dictated or processed (exit 75; `Restart=on-failure`), and its start refreshes the user's plugin copy. `[updates] check = false` in `sokki.toml` turns the check off. Test: `packaging/docker/update-test.sh`.
 
 ## Testing in an Omarchy VM
 

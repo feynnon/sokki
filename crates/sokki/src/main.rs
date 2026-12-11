@@ -36,6 +36,8 @@ mod models;
 #[cfg(target_os = "linux")]
 mod output;
 #[cfg(target_os = "linux")]
+mod update;
+#[cfg(target_os = "linux")]
 mod worker;
 
 use anyhow::{bail, Context, Result};
@@ -47,7 +49,9 @@ const PLATFORM_HELP: &str = "\
   sokki transcribe FILE [--json]             Any audio or video file to text
   sokki ask [--think] [PROMPT]               Ask the local language model (stdin is appended)
   sokki models install                       Download the speech models
+  sokki models list                          The model files (path under ~/.local/share/sokki/models, bytes)
   sokki reload                               Re-read ~/.config/sokki/sokki.toml
+  sokki update [--force]                     Install the newest release (asks for your password)
   sokki doctor                               Check the setup
   sokki daemon                               Run the service (systemd does this)
 ";
@@ -249,11 +253,20 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "linux")]
         ["models", "install"] => models_install(),
         #[cfg(target_os = "linux")]
+        ["models", "list"] => {
+            for f in models::all() {
+                println!("{} {}", f.path, f.size);
+            }
+            Ok(())
+        }
+        #[cfg(target_os = "linux")]
         ["transcribe", file] => local::transcribe(file, json),
         #[cfg(target_os = "linux")]
         ["ask", rest @ ..] => local::ask(rest, flag(words, "--think")),
         #[cfg(target_os = "linux")]
         ["doctor"] => doctor(),
+        #[cfg(target_os = "linux")]
+        ["update"] => update::run(flag(words, "--force")),
         #[cfg(app_host)]
         ["transcribe", file] => mac::transcribe(file, json),
         #[cfg(app_host)]
@@ -305,7 +318,7 @@ fn run(words: &[&str]) -> Result<()> {
             Ok(())
         }
         ["version"] => {
-            println!("sokki {}", env!("CARGO_PKG_VERSION"));
+            println!("sokki {}", env!("SOKKI_VERSION"));
             Ok(())
         }
         _ => {
@@ -555,7 +568,7 @@ fn doctor() -> Result<()> {
             println!("  todo  {what}: {fix}");
         }
     };
-    println!("Sokki {}", env!("CARGO_PKG_VERSION"));
+    println!("Sokki {}", env!("SOKKI_VERSION"));
     line(
         have("pw-record") && have("pw-dump"),
         "PipeWire tools",
@@ -604,6 +617,11 @@ fn doctor() -> Result<()> {
     }
     let audio = meeting_detect::audio_input_clients();
     line(audio.is_ok(), "call detection", "needs pw-dump");
+    match update::available() {
+        Ok(None) => line(true, "up to date", ""),
+        Ok(Some(v)) => line(false, &format!("Sokki {v} is out"), "sokki update"),
+        Err(e) => println!("  ?     update check failed: {e:#}"),
+    }
     println!("Config: {}", paths::config_file().display());
     println!("Notes:  {}", cfg.engine().notes_dir.display());
     if llm.state != "ready" {

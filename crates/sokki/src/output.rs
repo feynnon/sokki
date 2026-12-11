@@ -59,9 +59,7 @@ fn run(cmd: &str, args: &[&str]) -> Result<()> {
 /// when clicked. Uses Omarchy's notifier when present, else `notify-send`.
 /// Never blocks.
 pub fn notify(title: &str, body: &str, actions: &[(&str, &[&str])]) {
-    let sokki = std::env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "sokki".into());
+    let sokki = crate::paths::own_exe().to_string_lossy().into_owned();
     let mut cmd;
     if have("omarchy-notification-send") {
         cmd = Command::new("omarchy-notification-send");
@@ -95,5 +93,23 @@ pub fn notify(title: &str, body: &str, actions: &[(&str, &[&str])]) {
         if let Some(words) = chosen.parse::<usize>().ok().and_then(|i| actions.get(i)) {
             let _ = Command::new(&sokki).args(words).status();
         }
+    });
+}
+
+/// Takes a notification away by its title (the question once it was
+/// answered another way: a key, the bar, the CLI). Omarchy only; elsewhere
+/// it times out.
+pub fn dismiss(title: &str) {
+    if !have("omarchy-notification-dismiss") {
+        return;
+    }
+    let title = title.to_string();
+    std::thread::spawn(move || {
+        let _ = Command::new("omarchy-notification-dismiss")
+            .arg(&title)
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
     });
 }

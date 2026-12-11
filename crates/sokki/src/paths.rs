@@ -56,3 +56,20 @@ pub fn socket() -> PathBuf {
 pub fn expand(path: &str) -> PathBuf {
     sokki_engine::process::expand_home(path)
 }
+
+/// This program's path. After a package update replaced the file, Linux
+/// shows the running binary as "/usr/bin/sokki (deleted)"; the new one is
+/// at the same path, and that is what helpers (the worker, a notification's
+/// button) should start.
+pub fn own_exe() -> PathBuf {
+    match std::env::current_exe() {
+        Ok(p) => {
+            let s = p.to_string_lossy();
+            match s.strip_suffix(" (deleted)") {
+                Some(base) => PathBuf::from(base),
+                None => p,
+            }
+        }
+        Err(_) => PathBuf::from("sokki"),
+    }
+}

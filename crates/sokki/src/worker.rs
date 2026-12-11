@@ -26,6 +26,22 @@ pub fn main(id: &str) -> i32 {
             emit(serde_json::json!({ "done": true }));
             0
         }
+        Err(e) if e.downcast_ref::<sokki_engine::NoSpeech>().is_some() => {
+            // Nobody spoke (a yes on a call's waiting room, a mistaken
+            // start): no note, and the meeting leaves the list, as on the
+            // Mac (docs/research/empty-meetings-2026-11.md). One that
+            // already has a note keeps it.
+            let store = Store::new(crate::paths::meetings_dir());
+            let has_note = store.get(id).is_ok_and(|r| r.note_path.is_some());
+            if has_note {
+                let _ = store.update(id, |r| r.status = Status::Done);
+            } else {
+                log::info!("Meeting {id}: no speech, removed");
+                let _ = std::fs::remove_dir_all(store.dir(id));
+            }
+            emit(serde_json::json!({ "empty": true }));
+            0
+        }
         Err(e) => {
             let msg = format!("{e:#}");
             log::error!("Meeting {id} failed: {msg}");

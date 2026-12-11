@@ -5,8 +5,8 @@ post_install() {
 }
 
 post_upgrade() {
-  echo 'Your copy of the Sokki bar plugin updates when the service next starts:'
-  echo '  systemctl --user restart sokki'
+  echo 'Sokki switches to the new version by itself within a few minutes, once'
+  echo 'nothing is being recorded or processed (and brings its bar plugin along).'
 }
 
 post_remove() {

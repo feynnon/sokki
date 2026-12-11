@@ -255,3 +255,36 @@ test("the old Windows preview links go to the live pages", async () => {
     assert.equal(res.headers.get("location"), `https://sokki.org${to}`, from);
   }
 });
+
+test("/omarchy serves the installer as plain text and counts it without anything from the request", async () => {
+  const sent = [];
+  globalThis.fetch = async (req, init) => {
+    const u = typeof req === "string" ? req : req.url;
+    if (u.includes("posthog")) {
+      sent.push(JSON.parse(typeof req === "string" ? init.body : await req.text()));
+      return new Response("{}");
+    }
+    assert.equal(u, "https://raw.githubusercontent.com/feynnon/sokki/main/packaging/omarchy/install.sh");
+    return new Response("#!/bin/bash\necho hi\n");
+  };
+  const c = ctx();
+  const res = await worker.fetch(get("/omarchy", "curl/8.10.1"), env(), c);
+  assert.equal(res.status, 200);
+  assert.match(res.headers.get("content-type"), /^text\/plain/);
+  assert.equal(await res.text(), "#!/bin/bash\necho hi\n");
+  await Promise.all(c.waits);
+  const events = sent.flatMap((b) => b.batch || [b]);
+  assert.equal(events.length, 1);
+  assert.equal(events[0].event, "omarchy_install");
+  assert.equal(events[0].distinct_id, "sokki-website");
+  assert.deepEqual(Object.keys(events[0].properties).sort(), ["$geoip_disable", "$lib", "$process_person_profile"]);
+});
+
+test("when GitHub fails, /omarchy/ answers with a script that says so", async () => {
+  upstream(() => new Response("nope", { status: 500 }));
+  const res = await worker.fetch(get("/omarchy/", "curl/8.10.1"), env(), ctx());
+  assert.equal(res.status, 503);
+  const body = await res.text();
+  assert.match(body, /^#!\/bin\/bash\n/);
+  assert.match(body, /exit 1/);
+});

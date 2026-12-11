@@ -40,8 +40,32 @@ enum Msg {
     HookReport(sokki_engine::hooks::Report),
     /// A hook event, for subscribers (without content).
     HookEvent(Box<sokki_engine::hooks::HookEvent>),
+    /// Every few minutes: restart onto an updated binary when idle.
+    Clock,
+    /// A newer release than this binary (`update.rs`).
+    UpdateAvailable(String),
     Shutdown,
 }
+
+/// How often the clock looks whether the package replaced this binary.
+const CLOCK: Duration = Duration::from_secs(5 * 60);
+/// The first look for a new release after the start, then once a day.
+const UPDATE_FIRST: Duration = Duration::from_secs(10 * 60);
+const UPDATE_EVERY: Duration = Duration::from_secs(24 * 60 * 60);
+
+/// A duration from the environment, for tests only
+/// (`packaging/docker/update-test.sh`): `SOKKI_CLOCK_SECS`,
+/// `SOKKI_UPDATE_FIRST_SECS`.
+fn env_secs(var: &str, default: Duration) -> Duration {
+    std::env::var(var)
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .map(Duration::from_secs)
+        .unwrap_or(default)
+}
+/// Exit code that has systemd start the service again (Restart=on-failure),
+/// now from the new binary.
+const EXIT_RESTART: i32 = 75;
 
 /// What the hooks runner reads to keep out of a meeting's way.
 const GATE_FREE: u8 = 0;
@@ -63,6 +87,8 @@ struct Daemon {
     store: Store,
     lifecycle: Lifecycle,
     asked_at_ms: u64,
+    /// The title of the notification asking to record, while it is shown.
+    ask_notification: Option<String>,
     recording: Option<Recording>,
     /// Detected apps by id, for finding the call's own audio stream.
     apps: HashMap<String, MeetingApp>,
@@ -108,6 +134,7 @@ pub fn main() -> Result<()> {
         tx,
         cfg,
         asked_at_ms: 0,
+        ask_notification: None,
         recording: None,
         apps: HashMap::new(),
         queue: VecDeque::new(),
@@ -127,6 +154,7 @@ pub fn main() -> Result<()> {
         _watcher: None,
     };
     start_hooks(&d.tx, d.gate.clone());
+    start_clock(&d.tx, d.cfg.updates.check);
     d.recover();
     d.start_detection();
     if !d.models.ready {
@@ -136,6 +164,31 @@ pub fn main() -> Result<()> {
     log::info!("Sokki is running ({})", crate::paths::socket().display());
     d.run(rx);
     Ok(())
+}
+
+/// The clock thread: a tick every few minutes, and the release check.
+fn start_clock(tx: &Sender<Msg>, check_updates: bool) {
+    let tx = tx.clone();
+    std::thread::spawn(move || {
+        let clock = env_secs("SOKKI_CLOCK_SECS", CLOCK);
+        let mut next_check = Instant::now() + env_secs("SOKKI_UPDATE_FIRST_SECS", UPDATE_FIRST);
+        loop {
+            std::thread::sleep(clock);
+            if tx.send(Msg::Clock).is_err() {
+                return;
+            }
+            if check_updates && Instant::now() >= next_check {
+                next_check = Instant::now() + UPDATE_EVERY;
+                match crate::update::available() {
+                    Ok(Some(v)) => {
+                        let _ = tx.send(Msg::UpdateAvailable(v));
+                    }
+                    Ok(None) => {}
+                    Err(e) => log::info!("Update check: {e:#}"),
+                }
+            }
+        }
+    });
 }
 
 /// The person's hooks (HOOKS.md): `~/.config/sokki/hooks.toml`, their
@@ -317,6 +370,7 @@ impl Daemon {
             }
             Msg::Detect(MeetingEvent::Ended { app, .. }) => {
                 log::info!("Call ended: {}", label(&app));
+                self.apps.remove(&app.id.to_string());
                 self.lifecycle_input(Input::CallEnded {
                     id: app.id.to_string(),
                 });
@@ -389,8 +443,45 @@ impl Daemon {
                     Report::Succeeded { .. } => {}
                 }
             }
+            Msg::Clock => self.restart_if_replaced(),
+            Msg::UpdateAvailable(v) => {
+                log::info!("Sokki {v} is out (this is {})", crate::update::current());
+                if !crate::update::already_offered(&v) {
+                    crate::update::mark_offered(&v);
+                    crate::output::notify(
+                        &format!("Sokki {v} is ready"),
+                        "Install it now; it asks for your password.",
+                        &[("Update", &["update"])],
+                    );
+                }
+            }
             Msg::Shutdown => {}
         }
+    }
+
+    /// Nothing is being recorded, dictated or processed, and no question
+    /// is waiting.
+    fn idle(&self) -> bool {
+        self.recording.is_none()
+            && self.processing.is_none()
+            && self.queue.is_empty()
+            && matches!(self.dictation, DictationState::Idle)
+            && self.dictation_capture.is_none()
+            && !self.downloading
+            && matches!(self.lifecycle.phase(), Phase::Idle)
+            // A call the person said no to: a new service would ask again.
+            && self.apps.is_empty()
+    }
+
+    /// After a package update: the running service is the old binary.
+    /// Restart onto the new one, but never in the middle of something.
+    fn restart_if_replaced(&mut self) {
+        if !crate::update::binary_replaced() || !self.idle() {
+            return;
+        }
+        log::info!("Sokki was updated; restarting onto the new version");
+        self.shutdown();
+        std::process::exit(EXIT_RESTART);
     }
 
     fn request(&mut self, req: Request) -> Reply {
@@ -508,8 +599,10 @@ impl Daemon {
                     // The shell plugin shows its own prompt; without one, a
                     // notification asks.
                     if self.subscribers.is_empty() {
+                        let title = format!("{} is using your microphone", app.label);
+                        self.ask_notification = Some(title.clone());
                         crate::output::notify(
-                            &format!("{} is using your microphone", app.label),
+                            &title,
                             "Record this call?",
                             &[
                                 ("Record", &["meeting", "record"]),
@@ -518,7 +611,13 @@ impl Daemon {
                         );
                     }
                 }
-                Effect::CloseAsk => {}
+                // Answered by a key, the bar or the CLI, or timed out: the
+                // notification asking goes too.
+                Effect::CloseAsk => {
+                    if let Some(title) = self.ask_notification.take() {
+                        crate::output::dismiss(&title);
+                    }
+                }
                 Effect::StartRecording { app } => {
                     if let Err(e) = self.start_recording(app) {
                         self.error(format!("Recording failed to start: {e:#}"));
@@ -621,7 +720,7 @@ impl Daemon {
         let Some(id) = self.queue.pop_front() else {
             return;
         };
-        let exe = std::env::current_exe().unwrap_or_else(|_| "sokki".into());
+        let exe = crate::paths::own_exe();
         let child = Command::new(exe)
             .args(["process", &id])
             .stdin(Stdio::null())
@@ -674,6 +773,15 @@ impl Daemon {
             Ok(r) => {
                 let msg = r.error.unwrap_or_else(|| "processing stopped".into());
                 self.error(format!("Meeting note failed: {msg}"));
+            }
+            // The worker removed it: nobody spoke.
+            Err(_) if !self.store.dir(id).exists() => {
+                self.send(&Event::State(self.state()));
+                crate::output::notify(
+                    "No speech, nothing saved",
+                    "Sokki heard nobody speak in this recording.",
+                    &[],
+                );
             }
             Err(e) => self.error(format!("Meeting note failed: {e:#}")),
         }

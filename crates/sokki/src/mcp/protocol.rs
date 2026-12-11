@@ -51,7 +51,7 @@ fn failure(code: i64, message: impl Into<String>) -> Failure {
 }
 
 fn server_info() -> Value {
-    json!({ "name": "sokki", "title": "Sokki", "version": env!("CARGO_PKG_VERSION") })
+    json!({ "name": "sokki", "title": "Sokki", "version": env!("SOKKI_VERSION") })
 }
 
 fn supported() -> Vec<&'static str> {

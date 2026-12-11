@@ -50,6 +50,26 @@ then `meetcall.sh play` speaks both sides and `meetcall.sh hangup` ends the call
   video call"), with or without DevTools or automation flags; a Meet test
   needs a Google sign-in in the guest browser.
 
+Learned the hard way (11 Dec 2026):
+
+- The guest boots at 800x600, and `vmshot` scales that up; `qmp.py click`
+  assumes 1400x1050. Set the screen first (the `hyprctl eval` line above);
+  `omarchy-restart-shell` sets it back to 800x600.
+- A notification's buttons don't react to `qmp.py click` (Omarchy's own
+  test notification neither); a click on the card body runs its first
+  action, which is what the user's click on "Update" or "Record" does.
+- On the VM's Omarchy 4.0 the shell keeps a changed plugin's old code until
+  `omarchy-restart-shell`; check a plugin change after that. Quickshell's
+  `console.log` doesn't reach the journal: to trace the plugin, append to a
+  file with `run(["sh", "-c", "echo \"$1\" >> ~/trace.log", "x", text])`.
+- Without the guest's sudo password, `sokki update` (and the notification's
+  "Update") gets as far as `[sudo] password for rob:` after building the
+  package; `packaging/docker/update-test.sh` covers the install itself.
+- The user-local install the tests use: `~/.local/bin/sokki`, the scripts
+  from `packaging/omarchy/bin` beside it, the unit with `%h/.local/bin/`
+  and `Environment=SOKKI_OMARCHY_PLUGIN=%h/vm-share/pkg/plugin`, the plugin
+  copied to `vm-share/pkg/plugin`.
+
 Not covered here: the pacman package (the VM user has no passwordless sudo),
 x86 (the VM is aarch64; `packaging/docker` builds and tests x86_64 under
 emulation), and Google Meet, Zoom or Teams behind a login.

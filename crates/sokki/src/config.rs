@@ -13,6 +13,21 @@ pub struct Config {
     pub meetings: Meetings,
     pub dictation: Dictation,
     pub llm: LlmSettings,
+    pub updates: Updates,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct Updates {
+    /// Look for a new Sokki once a day (one request to GitHub's release
+    /// list) and offer it in a notification. `sokki update` installs it.
+    pub check: bool,
+}
+
+impl Default for Updates {
+    fn default() -> Self {
+        Updates { check: true }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -105,6 +120,7 @@ impl Default for Config {
             meetings: Meetings::default(),
             dictation: Dictation::default(),
             llm: LlmSettings::default(),
+            updates: Updates::default(),
         }
     }
 }
@@ -175,6 +191,7 @@ mod tests {
         assert_eq!(cfg.meetings.user_name, "Robin");
         assert!(cfg.meetings.detect_calls);
         assert_eq!(cfg.llm.model, "qwen3.5:9b");
+        assert!(cfg.updates.check);
         // A file from before the correction step was removed still loads.
         std::fs::write(&path, "[meetings]\ncorrection = true\nsummary = false\n").unwrap();
         let cfg = Config::load(&path).unwrap();

@@ -552,7 +552,17 @@ or pipe it (`sokki.exe --list-models | more`).
 The same binary is the service (`sokki daemon`, a systemd user unit) and its
 command line: `sokki help` lists `meeting`, `dictation`, `status`, `notes`,
 `open`, `speakers`, `name`, `transcribe`, `ask`, the index commands above,
-`models`, `reload`, `events`, `hooks`, `doctor`. `sokki hooks` works the same
-on both platforms ([HOOKS.md](HOOKS.md)), and `sokki events` also streams
-every hook event. Its settings live in `~/.config/sokki/sokki.toml`; edit
-the file, then `sokki reload`.
+`models`, `reload`, `events`, `hooks`, `doctor`, `update`, `version`.
+`sokki hooks` works the same on both platforms ([HOOKS.md](HOOKS.md)), and
+`sokki events` also streams every hook event. Its settings live in
+`~/.config/sokki/sokki.toml`; edit the file, then `sokki reload`.
+
+`sokki update [--force]` installs the newest release: from the AUR when
+`sokki-bin` is there, else the release's PKGBUILD with `makepkg -si` (it asks
+for the password; outside a terminal it opens Omarchy's floating terminal).
+The service looks for a new release once a day and offers it in a
+notification (`[updates] check = false` turns that off), and after an
+update it restarts onto the new binary by itself once nothing is recorded,
+dictated or processed. `sokki version` and `sokki doctor` show the version
+(the release's, stamped from the tag by `linux-release.yml`). Everything
+about Omarchy: [docs/omarchy.md](docs/omarchy.md).

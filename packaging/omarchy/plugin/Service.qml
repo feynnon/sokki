@@ -58,6 +58,9 @@ Item {
   property bool quietPanel: false
   // The panel opened itself for the current question.
   property bool promptedThisAsk: false
+  // The title of the notification that asked, to take it away once the
+  // question is answered another way (a key, the bar, the CLI) or times out.
+  property string askNotification: ""
   // The shell can show a panel without it taking the keyboard and the next
   // click (`yielding`, Omarchy 4.x after 4.0); the widget sets this. Without
   // it, a panel that opens by itself swallows the click meant for the call
@@ -184,6 +187,8 @@ Item {
       // Answered or timed out: a panel that opened only to ask goes away.
       if (promptedThisAsk && quietPanel) closePanel()
       promptedThisAsk = false
+      if (askNotification) run(["omarchy-notification-dismiss", askNotification])
+      askNotification = ""
     }
     if (was.processing && !next.processing) refreshNotes()
   }
@@ -202,8 +207,9 @@ Item {
     // bar): ask in a notification. The bar icon still pulses, and the panel
     // key answers too.
     var seconds = Math.max(5, Model.secondsLeft(current.expiresMs, Date.now()))
+    askNotification = strings.t("prompt.title")
     notify(["-u", "normal", "-g", Model.GLYPH.microphone, "-t", String(seconds * 1000),
-      strings.t("prompt.title"), strings.t("prompt.body").arg(current.app || strings.t("prompt.anApp")),
+      askNotification, strings.t("prompt.body").arg(current.app || strings.t("prompt.anApp")),
       "--action", strings.t("prompt.record"), "sokki", "meeting", "record",
       "--action", strings.t("prompt.notNow"), "sokki", "meeting", "dismiss"])
   }

@@ -210,7 +210,7 @@ pub fn run(words: &[&str]) -> Result<()> {
         let mut out = json!({
             "topic": t.name,
             "source": t.source,
-            "cli_version": env!("CARGO_PKG_VERSION"),
+            "cli_version": env!("SOKKI_VERSION"),
             "markdown": markdown,
         });
         if let Some(this) = this {
@@ -2236,7 +2236,7 @@ mod tests {
     #[test]
     fn privacy_page_reads_as_markdown() {
         let md = privacy_markdown();
-        assert!(md.starts_with("# Stays on your Mac."), "{}", &md[..80]);
+        assert!(md.starts_with("# Stays on your computer."), "{}", &md[..80]);
         assert!(md.contains("\n## What stays\n"));
         assert!(md.contains("- **Meeting audio**: on your Mac"));
         assert!(md.contains("- **Share my texts**: off until you turn it on"));

@@ -538,6 +538,23 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | W20 | Fixed 10 Dec: the `sokki` command went onto the PATH as `\\?\C:\…`, a form cmd and PowerShell can't run from; Sokki now writes the plain path (`commands/workflows.rs` `plain_path`) | runner, `e2e-meetings.ps1` M6 | |
 | W21 | Not checked on a real PC yet: that what the PC plays lands in the note. On GitHub's Windows runner the virtual sound card (VB-CABLE) passes sound on (its recording end hears it), but WASAPI loopback of its output is exact silence, also with Python's `soundcard` and no Sokki (probe run 48745539753, 11 Dec). Sokki's loopback starts there, notices the zeros and rebuilds the tap, as it should | runner, `e2e-meetings.ps1` M3 (says NOT CHECKABLE HERE when the check without Sokki is silent too) | a real Windows PC playing a call through its speakers |
 
+## Omarchy / Linux (2026-12-11, branch `claude-r/omarchy-ready`, `docs/omarchy.md`)
+
+| # | Problem | Seen | Fix / next step |
+|---|---|---|---|
+| OM1 | `sokki-bin` is not in the AUR yet, so `omarchy update` doesn't update Sokki; the service's own daily check and `sokki update` do (makepkg from the release) | AUR RPC: 0 results | an AUR account (Robin), then the secret `AUR_SSH_KEY`; the release's `aur` job pushes every version |
+| OM2 | Fixed 11 Dec: sokki.org/omarchy, the install link in install.sh and the package, was a 404 | `curl -I` | the website Worker serves install.sh there (live with the Worker's next deploy); until then the raw GitHub URL |
+| OM3 | Fixed 11 Dec: after an update the old service kept running until `systemctl --user restart sokki`, and its worker (`/proc/self/exe` "(deleted)") couldn't start the next meeting's processing | – | the service restarts onto the new binary once idle (exit 75); helpers start `paths::own_exe()` |
+| OM4 | Fixed 11 Dec: `sokki version` said 0.3.0 (the crate), not the release | – | `SOKKI_VERSION` from the tag in `linux-release.yml`; the Mac and Windows bundles of the CLI still say 0.3.0 until their builds set it too |
+| OM5 | Fixed 11 Dec: a recording where nobody spoke became a failed meeting with a "Meeting note failed" notification | board card "linux", VM 19 Nov | as on the Mac: no note, the meeting leaves the list, "No speech, nothing saved" |
+| OM6 | Fixed 11 Dec: the "Record this call?" notification stayed after a key, the bar or the CLI answered it | board card "linux"; VM 11 Dec (the shell plugin's card, on shells without a quiet panel) | dismissed by title when the question ends: the service's own card on `CloseAsk`, the plugin's in `transition()` (`omarchy-notification-dismiss`); VM: gone after Super+Ctrl+M, Enter |
+| OM7 | The test VM runs an Omarchy 4.x edge build from 19 Nov; 4.5 and 4.6 (current 4.6.1) changed notifications, dictation (Superwhisper default, Hex), keys and Qt. The plugin passes 4.6.1's `omarchy-plugin-validate` and the dictation adapter matches 4.6.1's contract, but nothing ran on 4.6 yet | – | update the VM (needs its sudo password) and run `docs/omarchy.md` "How to test" |
+| OM8 | x86_64 never ran on a real Omarchy desktop (the VM is aarch64); the container builds and tests it | – | a real x86 laptop with a GPU (board card "linux": the most important test) |
+| OM9 | A pending Linux update restarts the service only at a 5-minute tick after everything went idle; a call declined with "Not now" keeps the old binary until the call ends (a new service would ask again) | design | – |
+| OM10 | ASR: "Omarchy" still comes out as "Omati" now and then, despite the glossary (`glossary = ["Omarchy", "Hyprland"]`, which fixed 5 of 7 on 19 Nov) | VM 11 Dec, `demo_en` (1 of 2 calls) | a stronger correction for glossary words (the Mac's autocorrect) |
+| OM11 | Dictation without cleanup keeps the recogniser's punctuation: "Note for the team The launch moves to Monday" (no colon or period after "team") | VM 11 Dec, made-up TTS dictation | dictation cleanup on Linux (the Mac's Müsli) needs a language model; none runs in a 4 GB VM |
+| OM12 | On the VM's Omarchy 4.0 a changed shell plugin (after `sokki update` or `sokki-omarchy-setup --refresh`) keeps its old code until the shell restarts (`omarchy-restart-shell` or a new login); 4.6.1 reloads a changed plugin with fresh code (`shell.qml` `onLocalPluginChanged` → `reloadPlugins`, `clearComponentCache`) | VM 11 Dec | check on 4.6 with OM7 |
+
 ## Planned
 
 - **D1** LLM correction pass over the transcript (context window + glossary), measured against truth. Built, then removed on 2026-11-20 (R17).
@@ -569,7 +586,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | IX7 | No Settings screen for `agent_access` | – | dropped 27.11.: Robin wants direct access, so the setting is gone; nothing to design |
 | IX8 | On the Mac the API's `models` state always says ready, and `install_models` is refused: the app's Models page manages downloads | `sokki status --json` | report the selected speech model's state |
 | IX9 | `sokki ask` on the Mac talks to `meetings.llm_base_url` (Ollama) only, as the old script did: with the built-in model selected it fails unless Ollama runs | `llm_provider: builtin` | start the built-in model for one question through `sokki_engine::llm::open` |
-| IX10 | The Linux build of `crates/sokki` after the split into macOS and Linux parts | – | fixed 27.11.: `cargo check --all-targets` and `cargo test` in the Arch box (`packaging/docker`, aarch64) without a warning; not yet run in the Omarchy VM |
+| IX10 | The Linux build of `crates/sokki` after the split into macOS and Linux parts | – | fixed 27.11.: `cargo check --all-targets` and `cargo test` in the Arch box (`packaging/docker`, aarch64) without a warning; Omarchy VM: see OM7 |
 | IX11 | No item changes over time (`valid_from`/`invalid_at`): a task closed in a later meeting stays open in the index until the note's checkbox is ticked | – | as in the research, once a real case needs it |
 | IX12 | Hooks needed `agent_access` on to read through `sokki` | – | fixed 27.11.: no gate, a hook reads everything through `sokki` (its `scope` still decides what it gets on stdin) |
 | IX13 | Quitting by signal (SIGTERM, as the test scripts do) skips `RunEvent::Exit`, so `sokki.sock` stays as a file; clients then say "not running", and the next start replaces it (tested 26.11.) | – | none needed; a quit from the menu removes it |

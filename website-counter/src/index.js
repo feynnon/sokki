@@ -14,6 +14,9 @@
 //                       counts a click, then redirects to the Windows installer
 //                       of the newest release that has one (it reaches a
 //                       release about an hour after the Mac files)
+//   sokki.org/omarchy   the Omarchy installer (`curl -fsSL sokki.org/omarchy | bash`):
+//                       packaging/omarchy/install.sh from the repository, as
+//                       plain text, and a plain count of installs
 //   sokki.org/github    counts a click, then redirects to the repository
 //   sokki.org/sponsor/github
 //                       counts a click, then redirects to GitHub Sponsors
@@ -62,6 +65,9 @@ const MODEL_HOSTS = ["https://huggingface.co/", "https://blob.handy.computer/"];
 const WIN_PATH = "/download/windows";
 const WIN_EXE = "Sokki-x64-setup.exe";
 const WIN_LATEST = `${RELEASES}/download/${WIN_EXE}`;
+// The Omarchy installer, served at sokki.org/omarchy.
+const OMARCHY_PATH = "/omarchy";
+const OMARCHY_SCRIPT = "https://raw.githubusercontent.com/feynnon/sokki/main/packaging/omarchy/install.sh";
 const RECENT_RELEASES_API = "https://api.github.com/repos/feynnon/sokki/releases?per_page=10";
 const GITHUB_SPONSORS = "https://github.com/sponsors/feynnon";
 const LINKS = {
@@ -94,6 +100,7 @@ export default {
     if (url.pathname === DL_PATH) return modelDownload(req, env, ctx, url);
     if (url.pathname === PIXEL_PATH) return pixel(req, env, ctx, url);
     if (url.pathname.replace(/\/$/, "") === WIN_PATH) return windowsDownload(req, env, ctx, url);
+    if (url.pathname.replace(/\/$/, "") === OMARCHY_PATH) return omarchyInstaller(env, ctx);
     if (url.pathname === "/win-preview" || url.pathname.startsWith("/win-preview/")) {
       return Response.redirect(`${url.origin}${url.pathname.slice("/win-preview".length) || "/"}${url.search}`, 301);
     }
@@ -169,6 +176,31 @@ export async function windowsDownload(req, env, ctx, url) {
     console.log("windows download failed", String(e));
   }
   return Response.redirect(to, 302);
+}
+
+/**
+ * The Omarchy installer as plain text, so `curl -fsSL sokki.org/omarchy | bash`
+ * runs it and a browser shows it. From the public repository (cached five
+ * minutes); a plain count of fetches under the fixed id, nothing from the
+ * request (curl is no browser, so the page count would skip it). If GitHub
+ * fails, a script that says so, so `| bash` prints a reason instead of
+ * running an error page.
+ */
+export async function omarchyInstaller(env, ctx) {
+  const text = { "content-type": "text/plain; charset=utf-8", "cache-control": "public, max-age=300" };
+  try {
+    const res = await fetch(OMARCHY_SCRIPT, { cf: { cacheTtl: 300, cacheEverything: true } });
+    if (res.ok) {
+      if (env.POSTHOG_KEY) ctx.waitUntil(tally(env, "omarchy_install", {}, "sokki-website").catch(() => {}));
+      return new Response(res.body, { status: 200, headers: text });
+    }
+    res.body?.cancel();
+    console.log("omarchy installer: github", res.status);
+  } catch (e) {
+    console.log("omarchy installer failed", String(e));
+  }
+  const fallback = `#!/bin/bash\necho "sokki.org could not reach GitHub just now. Try again, or: curl -fsSL ${OMARCHY_SCRIPT} | bash" >&2\nexit 1\n`;
+  return new Response(fallback, { status: 503, headers: { ...text, "cache-control": "no-store" } });
 }
 
 /**

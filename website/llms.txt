@@ -2,7 +2,7 @@
 
 > Sokki: everything you say or type. A free, open-source app for Mac and Windows for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
-Facts as of release 0.2.152 (11 Dec 2026). Everything below describes the current release; planned work is marked as such.
+Facts as of release 0.2.153 (11 Dec 2026). Everything below describes the current release; planned work is marked as such.
 
 - Price: free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Sokki asks for voluntary support; supporters (from €15, https://sokki.org/sponsor/) can turn off the Sokki line, and Sokki stops asking.
 - Platforms: macOS 14.2+ on Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. Windows 10 and 11 (64-bit, Intel or AMD): beta with dictation, meetings, autocorrect and workflows; on a PC without a graphics card, built-in summaries take a few minutes and dictation cleanup is off; not yet: speaker names from the call app's window, the new Outlook, Windows on ARM. Not available for iOS or Android yet; an Android app is in development and not public.

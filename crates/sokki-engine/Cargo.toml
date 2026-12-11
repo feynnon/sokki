@@ -42,6 +42,17 @@ flate2 = "1"
 # Pausing and killing a hook's process group.
 libc = "0.2"
 
+[target.'cfg(windows)'.dependencies]
+# The built-in model's server and the hooks' processes end with Sokki (a job
+# object), as the watchdog and process groups do on macOS.
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_Security",
+  "Win32_System_Diagnostics_ToolHelp",
+  "Win32_System_JobObjects",
+  "Win32_System_Threading",
+] }
+
 [target.'cfg(all(target_os = "macos", target_arch = "aarch64"))'.dependencies]
 transcribe-cpp = { version = "0.6.0", default-features = false, features = ["metal"], optional = true }
 

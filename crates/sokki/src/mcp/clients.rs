@@ -12,7 +12,11 @@
 //!
 //! Where each program looks:
 //! - Claude Desktop: `claude_desktop_config.json`, key `mcpServers`
-//!   (modelcontextprotocol.io/docs/develop/connect-local-servers)
+//!   (modelcontextprotocol.io/docs/develop/connect-local-servers). Windows:
+//!   `%APPDATA%\Claude`; the MSIX install (Store, WinGet, claude.ai's
+//!   installer) reads its own copy under
+//!   `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude`
+//!   (anthropics/claude-code#26073, #25579), so both get the entry.
 //! - Claude Code, all projects: `~/.claude.json`, or `.claude.json` in
 //!   `CLAUDE_CONFIG_DIR` (code.claude.com/docs/en/mcp). A person with a
 //!   second account has a second file (the docs' example is
@@ -112,6 +116,10 @@ pub struct Homes {
     pub codex_home: Option<PathBuf>,
     /// Folders that hold installed apps; none in tests.
     pub app_dirs: Vec<PathBuf>,
+    /// Windows' `%APPDATA%` and `%LOCALAPPDATA%`; in tests (and unset)
+    /// the folders under the home.
+    pub appdata: Option<PathBuf>,
+    pub local_appdata: Option<PathBuf>,
 }
 
 fn env_dir(var: &str) -> Option<PathBuf> {
@@ -128,7 +136,10 @@ impl Homes {
         if let Some(home) = env_dir("SOKKI_MCP_HOME") {
             return Ok(Homes::only(home));
         }
-        let home = env_dir("HOME").context("HOME is not set")?;
+        // Windows has no HOME: USERPROFILE.
+        let home = env_dir("HOME")
+            .or_else(|| env_dir("USERPROFILE").filter(|_| cfg!(windows)))
+            .context("HOME is not set")?;
         let app_dirs = if cfg!(target_os = "macos") {
             vec![PathBuf::from("/Applications"), home.join("Applications")]
         } else {
@@ -138,6 +149,8 @@ impl Homes {
             claude_config_dir: env_dir("CLAUDE_CONFIG_DIR"),
             codex_home: env_dir("CODEX_HOME"),
             app_dirs,
+            appdata: env_dir("APPDATA").filter(|_| cfg!(windows)),
+            local_appdata: env_dir("LOCALAPPDATA").filter(|_| cfg!(windows)),
             home,
         })
     }
@@ -148,15 +161,47 @@ impl Homes {
             claude_config_dir: None,
             codex_home: None,
             app_dirs: Vec::new(),
+            appdata: None,
+            local_appdata: None,
         }
+    }
+
+    fn roaming(&self) -> PathBuf {
+        self.appdata
+            .clone()
+            .unwrap_or_else(|| self.home.join("AppData").join("Roaming"))
+    }
+
+    fn local(&self) -> PathBuf {
+        self.local_appdata
+            .clone()
+            .unwrap_or_else(|| self.home.join("AppData").join("Local"))
     }
 
     fn claude_desktop_dir(&self) -> PathBuf {
         if cfg!(target_os = "macos") {
             self.home.join("Library/Application Support/Claude")
+        } else if cfg!(windows) {
+            self.roaming().join("Claude")
         } else {
             self.home.join(".config/Claude")
         }
+    }
+
+    /// Windows: the MSIX Claude app's packages (`Claude_<publisher id>`).
+    fn claude_packages(&self) -> Vec<PathBuf> {
+        if !cfg!(windows) {
+            return Vec::new();
+        }
+        let mut dirs: Vec<PathBuf> = std::fs::read_dir(self.local().join("Packages"))
+            .into_iter()
+            .flatten()
+            .flatten()
+            .filter(|e| e.file_name().to_string_lossy().starts_with("Claude_"))
+            .map(|e| e.path())
+            .collect();
+        dirs.sort();
+        dirs
     }
 
     fn codex_dir(&self) -> PathBuf {
@@ -182,6 +227,18 @@ impl Homes {
     /// for Claude Code the files of other accounts that are there.
     pub fn config_files(&self, client: Client) -> Vec<PathBuf> {
         let mut files = vec![self.config_file(client)];
+        if client == Client::ClaudeDesktop {
+            // The MSIX app's own copy, which is the one it reads.
+            for package in self.claude_packages() {
+                files.push(
+                    package
+                        .join("LocalCache")
+                        .join("Roaming")
+                        .join("Claude")
+                        .join("claude_desktop_config.json"),
+                );
+            }
+        }
         if client != Client::ClaudeCode {
             return files;
         }
@@ -218,7 +275,11 @@ impl Homes {
         let file = self.config_files(client).iter().any(|f| f.is_file());
         file || match client {
             Client::ClaudeDesktop => {
-                self.claude_desktop_dir().is_dir() || self.has_app("Claude.app")
+                self.claude_desktop_dir().is_dir()
+                    || self.has_app("Claude.app")
+                    || !self.claude_packages().is_empty()
+                    // Windows' older installer (Squirrel).
+                    || (cfg!(windows) && self.local().join("AnthropicClaude").is_dir())
             }
             Client::ClaudeCode => {
                 self.home.join(".claude").is_dir()
@@ -294,7 +355,7 @@ impl Entry {
         self.command
             .as_deref()
             .and_then(|c| Path::new(c).file_name())
-            .is_some_and(|f| f == "sokki")
+            .is_some_and(|f| f == "sokki" || f == "sokki.exe")
             && self.args == [ARG]
     }
 
@@ -542,12 +603,15 @@ pub fn status(homes: &Homes, client: Client, command: &str) -> Status {
 /// Replaces `path` in one step. `seen` is what it held when read: if the
 /// program wrote it meanwhile, nothing is written and the caller reads again.
 fn replace(path: &Path, seen: Option<&str>, new: &str) -> Result<bool> {
+    #[cfg(unix)]
     use std::os::unix::fs::{OpenOptionsExt, PermissionsExt};
     // Through a symlink (settings kept in a dotfiles folder), not over it.
     let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     let dir = target.parent().context("no folder")?;
     std::fs::create_dir_all(dir).with_context(|| format!("can't create {}", dir.display()))?;
     // A new file may later hold keys of other servers: for this user only.
+    // (Windows: the user's own folders are private by their rights.)
+    #[cfg(unix)]
     let mode = std::fs::metadata(&target)
         .map(|m| m.permissions().mode() & 0o7777)
         .unwrap_or(0o600);
@@ -558,12 +622,13 @@ fn replace(path: &Path, seen: Option<&str>, new: &str) -> Result<bool> {
     let tmp = dir.join(format!(".{name}.sokki-{}", std::process::id()));
     let _ = std::fs::remove_file(&tmp);
     let written = (|| -> Result<bool> {
-        let mut f = std::fs::OpenOptions::new()
-            .write(true)
-            .create_new(true)
-            .mode(0o600)
-            .open(&tmp)?;
+        let mut open = std::fs::OpenOptions::new();
+        open.write(true).create_new(true);
+        #[cfg(unix)]
+        open.mode(0o600);
+        let mut f = open.open(&tmp)?;
         f.write_all(new.as_bytes())?;
+        #[cfg(unix)]
         f.set_permissions(std::fs::Permissions::from_mode(mode))?;
         f.sync_all()?;
         if read(path)?.as_deref() != seen {
@@ -631,6 +696,7 @@ pub fn disconnect(homes: &Homes, client: Client) -> Result<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::os::unix::fs::PermissionsExt;
 
     const CMD: &str = "/Applications/Sokki.app/Contents/Resources/resources/bin/sokki";
@@ -716,6 +782,7 @@ mod tests {
         let before = "{\n  \"zeta\": 1,\n  \"cost\": 0.30000000000000004,\n  \"mcpServers\": {\n    \"other\": {\n      \"command\": \"npx\",\n      \"env\": {\n        \"TOKEN\": \"made-up\"\n      }\n    }\n  },\n  \"alpha\": \"ü 😀\"\n}\n";
         for c in [Client::ClaudeDesktop, Client::ClaudeCode, Client::Cursor] {
             let p = put(&h, c, before);
+            #[cfg(unix)]
             std::fs::set_permissions(&p, std::fs::Permissions::from_mode(0o640)).unwrap();
             assert!(connect(&h, c, CMD).unwrap());
             let v: Value = serde_json::from_str(&text(&p)).unwrap();
@@ -726,6 +793,7 @@ mod tests {
                 v["mcpServers"]["sokki"].get("type").is_some(),
                 c != Client::ClaudeDesktop
             );
+            #[cfg(unix)]
             assert_eq!(
                 std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
                 0o640
@@ -768,10 +836,12 @@ mod tests {
         for c in [Client::Cursor, Client::Codex] {
             assert!(connect(&h, c, CMD).unwrap());
             let p = h.config_file(c);
+            #[cfg(unix)]
             assert_eq!(
                 std::fs::metadata(&p).unwrap().permissions().mode() & 0o777,
                 0o600
             );
+            assert!(p.is_file());
         }
         assert_eq!(
             text(&h.config_file(Client::Codex)),
@@ -827,6 +897,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&h.home);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_linked_file_stays_a_link() {
         let h = homes("link");
@@ -842,6 +913,33 @@ mod tests {
             .file_type()
             .is_symlink());
         assert!(text(&real).contains("sokki"));
+        let _ = std::fs::remove_dir_all(&h.home);
+    }
+
+    /// Windows: the MSIX Claude app reads its own copy; both get the entry,
+    /// and the copy counts as the program being there.
+    #[cfg(windows)]
+    #[test]
+    fn claude_desktop_msix_copy_gets_the_entry_too() {
+        let h = homes("msix");
+        let package = h.home.join("AppData/Local/Packages/Claude_madeup123");
+        std::fs::create_dir_all(&package).unwrap();
+        assert!(h.installed(Client::ClaudeDesktop));
+        let files = h.config_files(Client::ClaudeDesktop);
+        assert_eq!(files.len(), 2, "{files:?}");
+        assert!(files[0].ends_with("AppData/Roaming/Claude/claude_desktop_config.json"));
+        assert!(files[1].starts_with(&package));
+        let cmd = r"C:\Users\x\AppData\Local\Sokki\resources\bin\sokki.exe";
+        assert!(connect(&h, Client::ClaudeDesktop, cmd).unwrap());
+        for f in &files {
+            let v: Value = serde_json::from_str(&text(f)).unwrap();
+            assert_eq!(v["mcpServers"]["sokki"]["command"], cmd);
+        }
+        assert_eq!(
+            status(&h, Client::ClaudeDesktop, cmd).state,
+            State::Connected
+        );
+        assert!(disconnect(&h, Client::ClaudeDesktop).unwrap());
         let _ = std::fs::remove_dir_all(&h.home);
     }
 }

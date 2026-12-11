@@ -65,9 +65,11 @@ struct KnownApp {
     /// leading `/` (and usually a trailing `.app/`) so they match a path
     /// component, not arbitrary text.
     paths: &'static [&'static str],
-    /// Executable file names on Linux, which has no bundle ids. Matched
-    /// against the last component of the executable path,
-    /// case-insensitive.
+    /// Executable file names on Linux and Windows, which have no bundle
+    /// ids. Matched against the last component of the executable path,
+    /// case-insensitive, without a trailing ".exe". On Windows, bundle ids
+    /// hold the package names of Store apps (`MSTeams`), from the
+    /// microphone's consent store (`windows.rs`).
     bins: &'static [&'static str],
 }
 
@@ -90,13 +92,15 @@ const KNOWN_APPS: &[KnownApp] = &[
         name: "Microsoft Teams",
         kind: AppKind::Native,
         // com.microsoft.teams2 = new Teams, com.microsoft.teams = classic.
-        bundle_ids: &["com.microsoft.teams2", "com.microsoft.teams"],
+        // MSTeams = new Teams from the Microsoft Store (Windows).
+        bundle_ids: &["com.microsoft.teams2", "com.microsoft.teams", "MSTeams"],
         // "Microsoft Teams.app", "Microsoft Teams classic.app",
         // "Microsoft Teams (work or school).app" and their WebView helpers.
         // Listed before Edge: new Teams' helper path also contains
         // "Microsoft Edge Framework".
         paths: &["/microsoft teams"],
-        bins: &["teams-for-linux", "teams"],
+        // ms-teams = new Teams on Windows, Teams = classic Teams.
+        bins: &["teams-for-linux", "teams", "ms-teams"],
     },
     KnownApp {
         id: "webex",
@@ -112,7 +116,8 @@ const KNOWN_APPS: &[KnownApp] = &[
             "/cisco webex meetings.app/",
             "/webex meetings.app/",
         ],
-        bins: &["CiscoCollabHost"],
+        // atmgr = Webex Meetings on Windows.
+        bins: &["CiscoCollabHost", "atmgr"],
     },
     KnownApp {
         id: "slack",
@@ -152,17 +157,22 @@ const KNOWN_APPS: &[KnownApp] = &[
         id: "skype",
         name: "Skype",
         kind: AppKind::Native,
-        bundle_ids: &["com.skype.skype"],
+        bundle_ids: &["com.skype.skype", "Microsoft.SkypeApp"],
         paths: &["/skype.app/"],
-        bins: &["skypeforlinux"],
+        bins: &["skypeforlinux", "Skype"],
     },
     KnownApp {
         id: "whatsapp",
         name: "WhatsApp",
         kind: AppKind::Native,
-        bundle_ids: &["net.whatsapp.WhatsApp", "desktop.WhatsApp"],
+        // 5319275A.WhatsAppDesktop = the Microsoft Store app (Windows).
+        bundle_ids: &[
+            "net.whatsapp.WhatsApp",
+            "desktop.WhatsApp",
+            "5319275A.WhatsAppDesktop",
+        ],
         paths: &["/whatsapp.app/"],
-        bins: &[],
+        bins: &["WhatsApp"],
     },
     KnownApp {
         id: "signal",
@@ -170,7 +180,7 @@ const KNOWN_APPS: &[KnownApp] = &[
         kind: AppKind::Native,
         bundle_ids: &["org.whispersystems.signal-desktop"],
         paths: &["/signal.app/"],
-        bins: &["signal-desktop", "signal-desktop-beta"],
+        bins: &["signal-desktop", "signal-desktop-beta", "Signal"],
     },
     KnownApp {
         id: "telegram",
@@ -276,7 +286,7 @@ const KNOWN_APPS: &[KnownApp] = &[
         kind: AppKind::Browser,
         bundle_ids: &["com.vivaldi.Vivaldi"],
         paths: &["/vivaldi.app/"],
-        bins: &["vivaldi-bin"],
+        bins: &["vivaldi-bin", "vivaldi"],
     },
     KnownApp {
         id: "opera",
@@ -348,6 +358,9 @@ const EXCLUDED_PATHS: &[&str] = &[
     "/macwhisper.app/",
     "/voiceink.app/",
     "/speechrecognitioncore.framework/",
+    // Windows installs (`windows.rs` writes their paths with forward slashes).
+    "/handy/handy",
+    "/wispr flow/",
 ];
 
 /// Bundle-id / path markers of WebKit's out-of-process helpers. They serve
@@ -380,6 +393,7 @@ fn match_known(bundle_id: Option<&str>, path: Option<&str>) -> Option<(usize, Ma
     }
     if let Some(path) = path {
         let file = path.rsplit('/').next().unwrap_or(path);
+        let file = strip_exe(file);
         if let Some(i) = KNOWN_APPS.iter().position(|k| {
             k.paths.iter().any(|f| path_matches(path, f))
                 || k.bins.iter().any(|b| file.eq_ignore_ascii_case(b))
@@ -388,6 +402,16 @@ fn match_known(bundle_id: Option<&str>, path: Option<&str>) -> Option<(usize, Ma
         }
     }
     None
+}
+
+/// A Windows file name without its ".exe" ("Zoom.exe" → "Zoom").
+pub(crate) fn strip_exe(file: &str) -> &str {
+    match file.len().checked_sub(4) {
+        Some(cut) if file.is_char_boundary(cut) && file[cut..].eq_ignore_ascii_case(".exe") => {
+            &file[..cut]
+        }
+        _ => file,
+    }
 }
 
 fn is_excluded(bundle_id: Option<&str>, path: Option<&str>) -> bool {

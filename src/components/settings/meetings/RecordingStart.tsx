@@ -10,6 +10,7 @@ import { SettingsGroup } from "../../ui/SettingsGroup";
 import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { useFormatLocale } from "./useFormatLocale";
 import { REMINDER_LEADS } from "../workflows/WorkflowsPage";
+import { useOsType } from "@/hooks/useOsType";
 
 /**
  * Settings › Meetings, first group: the two ways a recording starts
@@ -59,14 +60,17 @@ export const REMINDERS_ANCHOR = "meeting-reminders-setting";
 
 /**
  * "Remind me before meetings" (canvas 1N): on by default, but it works only
- * with the Mac calendar. Turning it on asks macOS once; without access a
- * line says so, with the one button that fixes it.
+ * with a calendar: the Mac's, Windows' classic Outlook, or Google. Turning
+ * it on asks macOS once (on Windows it connects Outlook); without access a
+ * line says so, with the one button that fixes it. Windows without classic
+ * Outlook has no button: only Google is left, in the calendar group below.
  */
 const Reminders: React.FC<{
   meetingSettings: MeetingSettingsType;
   save: (patch: Partial<MeetingSettingsType>) => Promise<void>;
 }> = ({ meetingSettings, save }) => {
   const { t } = useTranslation();
+  const windows = useOsType() === "windows";
   const [access, setAccess] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -146,25 +150,31 @@ const Reminders: React.FC<{
       {missing && (
         <div className="flex items-center gap-3 px-4 pb-3 text-[12.5px] leading-[18px] text-ink-3">
           <span className="min-w-0 flex-1">
-            {access === "denied"
-              ? t("meetings.settings.remindersDenied")
-              : t("meetings.settings.remindersNoAccess")}
+            {windows
+              ? access === "not_determined"
+                ? t("meetings.settings.remindersNoOutlook")
+                : t("meetings.settings.calendarOutlookMissing")
+              : access === "denied"
+                ? t("meetings.settings.remindersDenied")
+                : t("meetings.settings.remindersNoAccess")}
           </span>
-          <button
-            type="button"
-            className="shrink-0 rounded-md px-2 py-1 font-medium text-accent-ink hover:bg-logo-primary/10"
-            onClick={() =>
-              access === "not_determined"
-                ? void check(true)
-                : void openUrl(
-                    "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
-                  )
-            }
-          >
-            {access === "not_determined"
-              ? t("meetings.settings.remindersAllow")
-              : t("meetings.settings.remindersOpenSettings")}
-          </button>
+          {(!windows || access === "not_determined") && (
+            <button
+              type="button"
+              className="shrink-0 rounded-md px-2 py-1 font-medium text-accent-ink hover:bg-logo-primary/10"
+              onClick={() =>
+                access === "not_determined"
+                  ? void check(true)
+                  : void openUrl(
+                      "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
+                    )
+              }
+            >
+              {access === "not_determined"
+                ? t("meetings.settings.remindersAllow")
+                : t("meetings.settings.remindersOpenSettings")}
+            </button>
+          )}
         </div>
       )}
     </div>

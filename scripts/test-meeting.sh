@@ -157,6 +157,10 @@
 #   LLM_PROVIDER=claude_cli CLI_PATH=/tmp/x/claude ... # a fake CLI instead (scripts/fake-llm-cli,
 #                                                     # copied as claude, with its fake-cli-mode
 #                                                     # file: ok, logged_out, limit, hang): no tokens
+#   CLAUDE_DIRS=/tmp/x/second:… LLM_PROVIDER=claude_cli CLI_PATH=/tmp/x/claude ...
+#                                                     # more Claude logins (meetings.cli_claude_config_dirs):
+#                                                     # with the fake, each folder's own fake-cli-mode
+#                                                     # makes it a second subscription
 #
 # Real recordings stay outside the repository: convert them to WAV in a
 # temporary folder (ffmpeg -i mic.flac -ar 16000 -ac 1 mic.wav).
@@ -214,7 +218,7 @@ CHAT_ANSWER="${CHAT_ASK:-}"
 mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
 jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" --arg ask "${CHAT_ASK:-}" --arg chattext "${CHAT_TEXT:-}" \
-  --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" \
+  --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" --arg claudedirs "${CLAUDE_DIRS:-}" \
   --arg sprompt "${SUMMARY_PROMPT:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
@@ -225,6 +229,7 @@ jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${
   | .settings.meetings.correction_enabled = false
   | .settings.meetings.summary_enabled = ($title != "" or $mail != "" or $dry != "" or $llm != "")
   | (if $llm != "" then .settings.meetings.llm_provider = $llm | .settings.meetings.cli_model = $climodel | .settings.meetings.cli_path = $clipath else . end)
+  | (if $claudedirs != "" then .settings.meetings.cli_claude_config_dirs = ($claudedirs | split(":")) else . end)
   | .settings.meetings.mail_notes_auto = ($mail != "")
   | .settings.meetings.chat_notice = (if $chat != "" then "always" elif $ask != "" then "ask" else "never" end)
   | .settings.meetings.chat_notice_text = $chattext

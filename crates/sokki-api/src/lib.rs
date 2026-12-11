@@ -54,6 +54,19 @@ fn home() -> PathBuf {
         .unwrap_or_else(|| PathBuf::from("."))
 }
 
+/// The user's id for the socket folder. Windows has no uid; its temp
+/// directory is per user already.
+fn user_id() -> u32 {
+    #[cfg(unix)]
+    {
+        unsafe { libc::getuid() }
+    }
+    #[cfg(not(unix))]
+    {
+        0
+    }
+}
+
 /// Where the socket is on this platform (see the module docs).
 pub fn socket_path() -> PathBuf {
     if let Some(p) = std::env::var_os("SOKKI_SOCKET").filter(|p| !p.is_empty()) {
@@ -68,7 +81,7 @@ pub fn socket_path() -> PathBuf {
     let runtime = std::env::var_os("XDG_RUNTIME_DIR")
         .map(PathBuf::from)
         .filter(|p| p.is_absolute())
-        .unwrap_or_else(|| std::env::temp_dir().join(format!("sokki-{}", unsafe { libc::getuid() })));
+        .unwrap_or_else(|| std::env::temp_dir().join(format!("sokki-{}", user_id())));
     runtime.join("sokki/sokki.sock")
 }
 

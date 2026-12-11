@@ -25,7 +25,7 @@ function day(iso: string, locale: string): string {
 
 /** Settings › Developer mode: "Keep what I write" (sokki-journal), with
  * what it keeps and never keeps (behind "What is stored?"), its size, and
- * its files. Mac only. */
+ * its files. On the Mac and on Windows. */
 export const DeveloperGroup: React.FC = () => {
   const { t, i18n } = useTranslation();
   const { getSetting, updateSetting, isUpdating } = useSettings();
@@ -46,7 +46,8 @@ export const DeveloperGroup: React.FC = () => {
     return () => window.clearInterval(timer);
   }, [on, load]);
 
-  if (platform() !== "macos") return null;
+  const os = platform();
+  if (os !== "macos" && os !== "windows") return null;
 
   const entries = stats?.entries ?? 0;
   return (
@@ -66,7 +67,13 @@ export const DeveloperGroup: React.FC = () => {
               <dt className="text-ink-3">{t("sokki.developer.kept")}</dt>
               <dd className="text-ink-2">{t("sokki.developer.keptText")}</dd>
               <dt className="text-ink-3">{t("sokki.developer.never")}</dt>
-              <dd className="text-ink-2">{t("sokki.developer.neverText")}</dd>
+              <dd className="text-ink-2">
+                {t(
+                  os === "windows"
+                    ? "sokki.developer.neverTextWindows"
+                    : "sokki.developer.neverText",
+                )}
+              </dd>
               <dt className="text-ink-3">{t("sokki.developer.where")}</dt>
               <dd className="text-ink-2">{t("sokki.developer.whereText")}</dd>
             </dl>

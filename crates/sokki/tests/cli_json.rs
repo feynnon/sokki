@@ -1,6 +1,7 @@
 //! The `sokki` binary's index commands on made-up data (macOS layout),
-//! checked by their JSON. Runs the real binary.
-#![cfg(target_os = "macos")]
+//! checked by their JSON. Runs the real binary (macOS and Windows, which
+//! share the app layout).
+#![cfg(any(target_os = "macos", windows))]
 
 use serde_json::Value;
 use std::io::Write;

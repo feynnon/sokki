@@ -30,7 +30,9 @@ mod languages;
 mod learn_words;
 mod legacy_data;
 mod llm_client;
-#[cfg(target_os = "macos")]
+#[cfg(windows)]
+mod cli_path;
+#[cfg(any(target_os = "macos", windows))]
 mod local_api;
 mod local_index;
 mod machine;
@@ -52,6 +54,7 @@ pub mod portable;
 mod primary_selection;
 #[cfg(target_os = "macos")]
 mod quit;
+mod secrets;
 mod secure_input;
 mod settings;
 mod shortcut;
@@ -65,7 +68,7 @@ mod tray_i18n;
 mod typo_share;
 mod usage;
 mod utils;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod video;
 pub mod voice_data;
 pub mod webkit_renderer;
@@ -317,7 +320,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     app_handle.manage(model_manager.clone());
     app_handle.manage(transcription_manager.clone());
     app_handle.manage(history_manager.clone());
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         app_handle.manage(Arc::new(meeting::MeetingManager::default()));
         let meetings_root = app_handle
@@ -340,6 +343,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         app_handle.manage(Arc::new(meeting::detect::DetectState::default()));
         app_handle.manage(Arc::new(meeting::chat_notice::ChatNoticeState::default()));
         app_handle.manage(Arc::new(meeting::slack::SlackState::default()));
+        #[cfg(meetings)]
         app_handle.manage(Arc::new(video::VideoManager::default()));
     }
     app_handle.manage(tray::TrayState::new());
@@ -354,7 +358,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
     // The person's hooks (HOOKS.md), after the meeting store exists.
     hooks::start(app_handle);
 
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         meeting::detect::sync_with_settings(app_handle);
         meeting::auto::spawn(app_handle);
@@ -384,24 +388,34 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             voice_data::apply_meeting_clips(&handle);
             std::thread::sleep(std::time::Duration::from_secs(3600));
         });
-        // A click on one of Sokki's banners opens its window.
-        let handle = app_handle.clone();
-        meeting::notify_macos::on_click(move || {
-            let app = handle.clone();
-            let _ = handle.run_on_main_thread(move || show_main_window(&app));
-        });
+        // A click on one of Sokki's banners opens its window. (Windows:
+        // a toast's click launches Sokki, and single-instance shows it.)
+        #[cfg(target_os = "macos")]
+        {
+            let handle = app_handle.clone();
+            meeting::notify_macos::on_click(move || {
+                let app = handle.clone();
+                let _ = handle.run_on_main_thread(move || show_main_window(&app));
+            });
+        }
         meeting::process::apply_retention(app_handle);
         meeting::process::set_builtin_llm_paths(app_handle);
         meeting::process::move_to_gemma(app_handle);
         meeting::resume_interrupted(app_handle);
-        video::resume(app_handle);
-        video::apply_retention(app_handle);
+        #[cfg(meetings)]
+        {
+            video::resume(app_handle);
+            video::apply_retention(app_handle);
+        }
         meeting::process::retry_summaries(app_handle);
         meeting::phone_link::start_if_enabled(app_handle);
         meeting::slack::keep_alive(app_handle);
         // The `sokki` command line: the socket API, and the index it
         // searches brought up to date in the background.
+        #[cfg(any(target_os = "macos", windows))]
         local_api::start(app_handle);
+        #[cfg(windows)]
+        cli_path::ensure(app_handle);
         local_index::refresh(app_handle);
         commands::search::test_on_start(app_handle);
     }
@@ -498,7 +512,7 @@ fn initialize_core_logic(app_handle: &AppHandle) {
             "copy_last_transcript" => {
                 tray::copy_last_transcript(app);
             }
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             "meeting_toggle" => {
                 meeting::toggle_meeting(app, "the menu bar menu");
             }
@@ -857,6 +871,10 @@ pub fn default_settings_json() -> String {
 }
 
 pub fn run(cli_args: CliArgs) {
+    // Toasts and the taskbar button belong to the installed Sokki.
+    #[cfg(target_os = "windows")]
+    meeting::notify_windows::set_app_id();
+
     // Avoid ggml-metal residency-set teardown assertions when a native engine
     // outlives the Tauri shutdown sequence (#1902). This must happen before
     // transcribe-cpp initializes its Metal device. Advanced users can restore
@@ -1037,6 +1055,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::set_meeting_settings,
             commands::meeting::meeting_llm_status,
             commands::meeting::find_llm_clis,
+            commands::meeting::claude_logins,
             commands::meeting::open_cli_login,
             commands::meeting::set_up_llm_cli,
             commands::meeting::retry_cli_now,
@@ -1351,16 +1370,16 @@ pub fn run(cli_args: CliArgs) {
             } else if args.iter().any(|a| a == "--cancel") {
                 crate::utils::cancel_current_operation(app);
             } else if args.iter().any(|a| a == "--toggle-meeting") {
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 meeting::toggle_meeting(app, "the command line (--toggle-meeting)");
             } else if args.iter().any(|a| a == "--start-meeting") {
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 if !app.state::<Arc<meeting::MeetingManager>>().is_recording() {
                     log::info!("Meeting start via the command line (--start-meeting)");
                     let _ = meeting::start_meeting(app, None);
                 }
             } else if args.iter().any(|a| a == "--stop-meeting") {
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 if app.state::<Arc<meeting::MeetingManager>>().is_recording() {
                     log::info!("Meeting stop via the command line (--stop-meeting)");
                     let _ = meeting::stop_meeting(app);
@@ -1485,6 +1504,13 @@ pub fn run(cli_args: CliArgs) {
                     .resizable(true)
                     .maximizable(true)
                     .visible(false);
+            // A hidden window that asks for focus still takes the keyboard on
+            // Windows: what the person typed right after Sokki started went
+            // nowhere (KNOWN_ISSUES W8, runner 10.12.2026). Showing it focuses it.
+            #[cfg(target_os = "windows")]
+            {
+                win_builder = win_builder.focused(false);
+            }
 
             if let Some(data_dir) = portable::data_dir() {
                 win_builder = win_builder.data_directory(data_dir.join("webview"));
@@ -1699,8 +1725,8 @@ pub fn run(cli_args: CliArgs) {
     #[cfg(target_os = "macos")]
     apply_startup_activation_policy(&mut app, headless_mode);
 
-    // `app` is only used by the macOS arm.
-    #[cfg_attr(not(target_os = "macos"), allow(unused_variables))]
+    // `app` is only used by the macOS and Windows arms.
+    #[cfg_attr(not(meetings), allow(unused_variables))]
     app.run(|app, event| match &event {
         #[cfg(target_os = "macos")]
         tauri::RunEvent::Reopen { .. } => {
@@ -1732,6 +1758,15 @@ pub fn run(cli_args: CliArgs) {
             // Last: leaves without C++ destructors, which aborted while
             // background threads still ran C++ code (`quit.rs`, X25).
             quit::finish(app);
+        }
+        // Windows: the running meeting's FLAC files are closed, so its audio
+        // is kept and processed at the next launch.
+        #[cfg(target_os = "windows")]
+        tauri::RunEvent::Exit => {
+            window_frame::note_at_quit(app);
+            meeting::finalize_on_exit(app);
+            local_api::stop(app);
+            hooks::flush();
         }
         // No transcription teardown on exit: transcribe.cpp runs only in the
         // worker process, which exits by itself as soon as this process's end

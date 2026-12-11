@@ -149,7 +149,7 @@ pub fn ask_checked(
             p.timer = Some(HoverTimer::start(timeout, Instant::now()));
         }
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     track_hover(app, round);
     if matches!(kind, Kind::Started { .. }) {
         let now = unix_ms();
@@ -246,7 +246,7 @@ pub fn answer(value: String) {
 /// default answer stands still and the X shows (norm D3). Over a button the
 /// pointing hand shows, from the buttons the page sends
 /// (`crate::pointer::pointer_areas`); about 30 times a second, as the pills.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn track_hover(app: &AppHandle, round: u64) {
     use tauri::Emitter;
     static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());

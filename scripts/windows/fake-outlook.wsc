@@ -1,0 +1,411 @@
+<?xml version="1.0"?>
+<!--
+  A made-up classic Outlook for the GitHub runner (e2e-meetings.ps1, M7):
+  registered as Outlook.Application, it answers the calls Sokki's
+  crates/meeting-mail/src/outlook.rs makes, with made-up data. Never on a
+  PC someone works at: it takes Outlook's name.
+
+  Its folder is $env:SOKKI_FAKE_OUTLOOK_DIR (in the process that uses it):
+    events.txt  one event per line, tab-separated: subject, start, end (unix
+                seconds, UTC), location, body ("\n" for a line break),
+                recurring (0/1), attendees ("name|email|type|response;...",
+                Outlook's OlMeetingRecipientType and OlResponseStatus)
+    inbox.txt   one mail per line: sender, subject, body, received (unix)
+  It writes:
+    sent-N.txt  each mail sent: From, To, Subject, Attachments, then the body
+    calls.txt   each Restrict filter it got, so the test shows the dates
+  The runner's clock is UTC, so a UTC time is also its local time.
+-->
+<package>
+<component id="Outlook">
+<registration description="Sokki test: a made-up Outlook" progid="Outlook.Application" version="1.00" classid="{6F1E0C5A-3D2B-4F7A-9C1E-5B0D7A2E4C91}"/>
+<public>
+  <method name="GetNamespace"><parameter name="kind"/></method>
+  <method name="CreateItem"><parameter name="kind"/></method>
+  <property name="Explorers"><get/></property>
+  <property name="Name"><get/></property>
+  <method name="Quit"/>
+</public>
+<script language="VBScript"><![CDATA[
+Option Explicit
+
+Function FakeDir()
+  FakeDir = CreateObject("WScript.Shell").Environment("PROCESS").Item("SOKKI_FAKE_OUTLOOK_DIR")
+End Function
+
+Function ReadUtf8(path)
+  ReadUtf8 = ""
+  If Not CreateObject("Scripting.FileSystemObject").FileExists(path) Then Exit Function
+  Dim s: Set s = CreateObject("ADODB.Stream")
+  s.Type = 2: s.Charset = "utf-8": s.Open: s.LoadFromFile path
+  ReadUtf8 = s.ReadText(-1)
+  s.Close
+End Function
+
+Sub WriteUtf8(path, text)
+  Dim s: Set s = CreateObject("ADODB.Stream")
+  s.Type = 2: s.Charset = "utf-8": s.Open: s.WriteText text
+  s.SaveToFile path, 2
+  s.Close
+End Sub
+
+Sub Note(line)
+  Dim f: Set f = CreateObject("Scripting.FileSystemObject").OpenTextFile(FakeDir() & "\calls.txt", 8, True)
+  f.WriteLine line
+  f.Close
+End Sub
+
+' A filter's date as Outlook takes it, in the person's own format: German
+' (18.12.2026 21:05) or US (12/18/2026 9:05 PM). VBScript's CDate reads
+' only the system's format, which on the runner is not the person's.
+Function ParseWhen(s)
+  Dim re: Set re = New RegExp
+  Dim m, h
+  re.Pattern = "^(\d{1,2})\.(\d{1,2})\.(\d{4}) (\d{1,2}):(\d{2})$"
+  If re.Test(s) Then
+    Set m = re.Execute(s)(0)
+    ParseWhen = DateSerial(CInt(m.SubMatches(2)), CInt(m.SubMatches(1)), CInt(m.SubMatches(0))) _
+      + TimeSerial(CInt(m.SubMatches(3)), CInt(m.SubMatches(4)), 0)
+    Exit Function
+  End If
+  re.IgnoreCase = True
+  re.Pattern = "^(\d{1,2})/(\d{1,2})/(\d{4}) (\d{1,2}):(\d{2})(?::\d{2})? ?(AM|PM)?$"
+  If re.Test(s) Then
+    Set m = re.Execute(s)(0)
+    h = CInt(m.SubMatches(3))
+    If UCase(m.SubMatches(5)) = "PM" And h < 12 Then h = h + 12
+    If UCase(m.SubMatches(5)) = "AM" And h = 12 Then h = 0
+    ParseWhen = DateSerial(CInt(m.SubMatches(2)), CInt(m.SubMatches(0)), CInt(m.SubMatches(1))) _
+      + TimeSerial(h, CInt(m.SubMatches(4)), 0)
+    Exit Function
+  End If
+  Err.Raise 13, "fake Outlook", "date not understood: " & s
+End Function
+
+Function FromUnix(u)
+  FromUnix = DateAdd("s", CLng(u), DateSerial(1970, 1, 1))
+End Function
+
+Function Lines(path)
+  Dim text: text = Replace(ReadUtf8(path), vbCr, "")
+  If text = "" Then
+    Lines = Array()
+  Else
+    Lines = Split(text, vbLf)
+  End If
+End Function
+
+' ---------- Collections ----------
+Class Coll
+  Private arr(), n, pos
+  Private Sub Class_Initialize
+    n = 0: pos = 0
+    ReDim arr(0)
+  End Sub
+  Public Sub Push(o)
+    ReDim Preserve arr(n)
+    Set arr(n) = o
+    n = n + 1
+  End Sub
+  Public Property Get Count
+    Count = n
+  End Property
+  ' 0-based, for this script; Item is Outlook's, 1-based.
+  Public Function At(i)
+    Set At = arr(i)
+  End Function
+  Public Function Item(i)
+    Set Item = arr(CLng(i) - 1)
+  End Function
+  Public Function GetFirst
+    pos = 0
+    Set GetFirst = NextOne()
+  End Function
+  Public Function GetNext
+    Set GetNext = NextOne()
+  End Function
+  Private Function NextOne
+    If pos < n Then
+      Set NextOne = arr(pos)
+      pos = pos + 1
+    Else
+      Set NextOne = Nothing
+    End If
+  End Function
+End Class
+
+' The calendar's and the inbox's items: Restrict filters them.
+Class Items
+  Public All
+  Public IncludeRecurrences
+  Private Sub Class_Initialize
+    Set All = New Coll
+    IncludeRecurrences = False
+  End Sub
+  Public Property Get Count
+    Count = All.Count
+  End Property
+  Public Sub Sort(key)
+  End Sub
+  Public Function Restrict(filter)
+    Note "Restrict " & filter
+    Dim re: Set re = New RegExp
+    Dim out: Set out = New Coll
+    Dim i, it, m
+    re.Pattern = "^\[Start\] < '([^']+)' AND \[End\] > '([^']+)'$"
+    If re.Test(filter) Then
+      Set m = re.Execute(filter)(0)
+      Dim before, after
+      before = ParseWhen(m.SubMatches(0))
+      after = ParseWhen(m.SubMatches(1))
+      If Not IncludeRecurrences Then Err.Raise 5, "fake Outlook", "IncludeRecurrences not set before Restrict"
+      For i = 0 To All.Count - 1
+        Set it = All.At(i)
+        If it.StartUTC < before And it.EndUTC > after Then out.Push it
+      Next
+    Else
+      re.Pattern = "^\[ReceivedTime\] > '([^']+)'$"
+      If Not re.Test(filter) Then Err.Raise 5, "fake Outlook", "Restrict: filter not understood: " & filter
+      Set m = re.Execute(filter)(0)
+      Dim since: since = ParseWhen(m.SubMatches(0))
+      For i = 0 To All.Count - 1
+        Set it = All.At(i)
+        If it.ReceivedTime > since Then out.Push it
+      Next
+    End If
+    Note "  " & out.Count & " of " & All.Count
+    Set Restrict = out
+  End Function
+  Public Function GetFirst
+    Set GetFirst = All.GetFirst
+  End Function
+  Public Function GetNext
+    Set GetNext = All.GetNext
+  End Function
+End Class
+
+' ---------- Calendar ----------
+Class Appointment
+  Public Subject, StartUTC, EndUTC, Location, Body, IsRecurring, GlobalAppointmentID, AllDayEvent, MeetingStatus, Recipients
+End Class
+
+Class Folder
+  Public Name, Items
+End Class
+
+Function Calendar()
+  Dim f: Set f = New Folder
+  f.Name = "Calendar"
+  Set f.Items = New Items
+  Dim line, p, a, r, who, n
+  n = 0
+  For Each line In Lines(FakeDir() & "\events.txt")
+    p = Split(line, vbTab)
+    If UBound(p) >= 6 Then
+      n = n + 1
+      Set a = New Appointment
+      a.Subject = p(0)
+      a.StartUTC = FromUnix(p(1))
+      a.EndUTC = FromUnix(p(2))
+      a.Location = p(3)
+      a.Body = Replace(p(4), "\n", vbCrLf)
+      a.IsRecurring = (p(5) = "1")
+      a.GlobalAppointmentID = "made-up-" & n
+      a.AllDayEvent = False
+      a.MeetingStatus = 1
+      Set a.Recipients = New Coll
+      For Each who In Split(p(6), ";")
+        r = Split(who, "|")
+        If UBound(r) >= 3 Then
+          Dim invitee: Set invitee = createComponent("Recipient")
+          invitee.Name = r(0): invitee.Address = r(1): invitee.Type = CLng(r(2))
+          invitee.MeetingResponseStatus = CLng(r(3))
+          a.Recipients.Push invitee
+        End If
+      Next
+      f.Items.All.Push a
+    End If
+  Next
+  Set Calendar = f
+End Function
+
+' ---------- Mail ----------
+Class Received
+  Public Subject, Body, SenderEmailAddress, ReceivedTime
+End Class
+
+Function Inbox()
+  Dim f: Set f = New Folder
+  f.Name = "Inbox"
+  Set f.Items = New Items
+  Dim line, p, m
+  For Each line In Lines(FakeDir() & "\inbox.txt")
+    p = Split(line, vbTab)
+    If UBound(p) >= 3 Then
+      Set m = New Received
+      m.SenderEmailAddress = p(0): m.Subject = p(1): m.Body = Replace(p(2), "\n", vbCrLf)
+      m.ReceivedTime = FromUnix(p(3))
+      f.Items.All.Push m
+    End If
+  Next
+  Set Inbox = f
+End Function
+
+Function Outbox()
+  Dim f: Set f = New Folder
+  f.Name = "Outbox"
+  Set f.Items = New Items
+  Set Outbox = f
+End Function
+
+Class User
+  Public Name
+End Class
+
+Class Account
+  Public SmtpAddress, DisplayName, CurrentUser
+End Class
+
+Function Accounts()
+  Dim c: Set c = New Coll
+  Dim a: Set a = New Account
+  a.SmtpAddress = "sam.beispiel@example.org"
+  a.DisplayName = "sam.beispiel@example.org"
+  Set a.CurrentUser = New User
+  a.CurrentUser.Name = "Sam Beispiel"
+  c.Push a
+  Set Accounts = c
+End Function
+
+Class MailRecipients
+  Public All
+  Private Sub Class_Initialize
+    Set All = New Coll
+  End Sub
+  Public Property Get Count
+    Count = All.Count
+  End Property
+  Public Function Item(i)
+    Set Item = All.Item(i)
+  End Function
+  Public Function Add(address)
+    Dim r: Set r = createComponent("Recipient")
+    r.Name = address: r.Address = address
+    All.Push r
+    Set Add = r
+  End Function
+  Public Function ResolveAll
+    ResolveAll = True
+  End Function
+End Class
+
+Class MailAttachments
+  Public Names, Texts
+  Private Sub Class_Initialize
+    Names = "": Texts = ""
+  End Sub
+  Public Function Add(path)
+    Dim fso: Set fso = CreateObject("Scripting.FileSystemObject")
+    Names = Names & fso.GetFileName(path) & "; "
+    Texts = Texts & Left(ReadUtf8(path), 200) & vbCrLf
+    Set Add = Nothing
+  End Function
+End Class
+
+Class MailItem
+  Public Subject, Body, HTMLBody, SendUsingAccount, Recipients, Attachments
+  Private Sub Class_Initialize
+    Subject = "": Body = "": HTMLBody = ""
+    Set SendUsingAccount = Nothing
+    Set Recipients = New MailRecipients
+    Set Attachments = New MailAttachments
+  End Sub
+  Public Sub Send()
+    Dim fso: Set fso = CreateObject("Scripting.FileSystemObject")
+    Dim n: n = 1
+    Do While fso.FileExists(FakeDir() & "\sent-" & n & ".txt")
+      n = n + 1
+    Loop
+    Dim toList, i
+    toList = ""
+    For i = 1 To Recipients.Count
+      toList = toList & Recipients.Item(i).Address & "; "
+    Next
+    Dim fromAddr: fromAddr = ""
+    If Not SendUsingAccount Is Nothing Then fromAddr = SendUsingAccount.SmtpAddress
+    Dim text: text = HTMLBody
+    If text = "" Then text = Body
+    WriteUtf8 FakeDir() & "\sent-" & n & ".txt", "From: " & fromAddr & vbCrLf & "To: " & toList & vbCrLf & _
+      "Subject: " & Subject & vbCrLf & "Attachments: " & Attachments.Names & vbCrLf & _
+      "Attachment text: " & Attachments.Texts & vbCrLf & text
+  End Sub
+End Class
+
+' ---------- The application ----------
+Class OutlookNamespace
+  Public Accounts, CurrentUser
+  Public Function GetDefaultFolder(n)
+    Select Case CLng(n)
+      Case 9: Set GetDefaultFolder = Calendar()
+      Case 6: Set GetDefaultFolder = Inbox()
+      Case 4: Set GetDefaultFolder = Outbox()
+      Case Else: Err.Raise 5, "fake Outlook", "GetDefaultFolder " & n
+    End Select
+  End Function
+  Public Sub SendAndReceive(show)
+  End Sub
+  Public Sub Logon(a, b, c, d)
+  End Sub
+End Class
+
+Class OutlookExplorers
+  Public Count
+End Class
+
+Function GetNamespace(kind)
+  If kind <> "MAPI" Then Err.Raise 5, "fake Outlook", "GetNamespace " & kind
+  Dim ns: Set ns = New OutlookNamespace
+  Set ns.Accounts = Accounts()
+  Set ns.CurrentUser = ns.Accounts.Item(1).CurrentUser
+  Set GetNamespace = ns
+End Function
+
+Function CreateItem(kind)
+  If CLng(kind) <> 0 Then Err.Raise 5, "fake Outlook", "CreateItem " & kind
+  Set CreateItem = New MailItem
+End Function
+
+Function get_Explorers()
+  Dim e: Set e = New OutlookExplorers
+  e.Count = 0
+  Set get_Explorers = e
+End Function
+
+Function get_Name()
+  get_Name = "Outlook"
+End Function
+
+Sub Quit()
+  Note "Quit"
+End Sub
+]]></script>
+</component>
+
+<!-- An invitee or a mail's recipient. VBScript reserves "Type", so the
+     property maps to another name. -->
+<component id="Recipient">
+<public>
+  <property name="Name"/>
+  <property name="Address"/>
+  <property name="MeetingResponseStatus"/>
+  <property name="AddressEntry"/>
+  <property name="Type" internalName="recipientKind"/>
+</public>
+<script language="VBScript"><![CDATA[
+Dim Name, Address, MeetingResponseStatus, AddressEntry, recipientKind
+Set AddressEntry = Nothing
+recipientKind = 1
+MeetingResponseStatus = 0
+]]></script>
+</component>
+</package>

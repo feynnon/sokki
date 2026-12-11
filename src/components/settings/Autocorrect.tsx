@@ -9,14 +9,14 @@ interface AutocorrectProps {
   grouped?: boolean;
 }
 
-/** Fixes typos as you type, in the apps where macOS doesn't
- * (`src-tauri/src/autocorrect.rs`). Off by default; macOS only. */
+/** Fixes typos as you type, in the apps where macOS doesn't, and on Windows
+ * in every app but Office's (`src-tauri/src/autocorrect.rs`). */
 export const Autocorrect: React.FC<AutocorrectProps> = React.memo(
   ({ descriptionMode = "inline", grouped = false }) => {
     const { t } = useTranslation();
     const { getSetting, updateSetting, isUpdating } = useSettings();
     const os = useOsType();
-    if (os !== "macos") return null;
+    if (os !== "macos" && os !== "windows") return null;
     const on = getSetting("autocorrect_enabled") ?? true;
     return (
       <>
@@ -25,7 +25,11 @@ export const Autocorrect: React.FC<AutocorrectProps> = React.memo(
           onChange={(next) => updateSetting("autocorrect_enabled", next)}
           isUpdating={isUpdating("autocorrect_enabled")}
           label={t("sokki.settings.autocorrect")}
-          description={t("sokki.settings.autocorrectDescription")}
+          description={t(
+            os === "windows"
+              ? "sokki.settings.autocorrectDescriptionWindows"
+              : "sokki.settings.autocorrectDescription",
+          )}
           descriptionMode={descriptionMode}
           grouped={grouped}
         />

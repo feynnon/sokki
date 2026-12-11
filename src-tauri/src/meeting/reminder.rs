@@ -142,7 +142,7 @@ pub fn spawn(app: &AppHandle) {
             }
         })
         .ok();
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     std::thread::Builder::new()
         .name("meeting-reminder-pointer".into())
         .spawn(move || track_pointer(&app))
@@ -150,9 +150,9 @@ pub fn spawn(app: &AppHandle) {
 }
 
 /// The row and the button the page was last told the mouse is on.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 static HOVER_ROW: Mutex<Option<usize>> = Mutex::new(None);
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 static HOVER_BUTTON: Mutex<Option<usize>> = Mutex::new(None);
 
 /// While rows show, about 30 times a second: which row the mouse is on
@@ -162,7 +162,7 @@ static HOVER_BUTTON: Mutex<Option<usize>> = Mutex::new(None);
 /// front (Robin 2026-12-01: "I have to click on the notification first, and
 /// then the x appears on hover"; `crate::pointer`). Where the rows and
 /// buttons are, the page sends (`crate::pointer::pointer_areas`).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn track_pointer(app: &AppHandle) {
     static POINTER: Mutex<crate::pointer::Tracker> = Mutex::new(crate::pointer::Tracker::new());
     let mut active = false;
@@ -216,7 +216,7 @@ fn track_pointer(app: &AppHandle) {
 /// Test mode: `SOKKI_TEST_POINTER="x,y"` puts the mouse there in the
 /// reminder's page (CSS pixels from its top left), so the X and the hand can
 /// be tested in the background (`scripts/test-meeting-reminder.sh`).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn test_pointer() -> Option<(f64, f64)> {
     if !crate::test_mic::active() {
         return None;
@@ -230,7 +230,7 @@ fn test_pointer() -> Option<(f64, f64)> {
 /// rows aren't known until it sends them.
 fn reset_pointer() {
     crate::pointer::forget_areas(LABEL);
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         *HOVER_ROW.lock().unwrap_or_else(|e| e.into_inner()) = None;
         *HOVER_BUTTON.lock().unwrap_or_else(|e| e.into_inner()) = None;
@@ -359,7 +359,7 @@ fn tick(app: &AppHandle) {
 /// (the window is never key, so its page gets no mouse moves;
 /// `crate::pointer`). `None`: can't tell.
 fn mouse_on_rows(app: &AppHandle) -> Option<bool> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         let (tx, rx) = std::sync::mpsc::channel();
         let h = app.clone();
@@ -378,7 +378,7 @@ fn mouse_on_rows(app: &AppHandle) -> Option<bool> {
         .ok()?;
         rx.recv_timeout(Duration::from_secs(1)).ok().flatten()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         None
@@ -433,6 +433,8 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
         "join" | "record" | "join_screen" | "record_screen" => {
             forget(vec![(row.key.clone(), row.end)]);
             let screen = action.ends_with("_screen");
+            #[cfg(not(target_os = "macos"))]
+            let _ = screen;
             let join = action.starts_with("join");
             // Back-to-back: the meeting before still records. It ends and
             // becomes its note, as after "Beenden"; the next one records
@@ -456,9 +458,9 @@ pub fn act(app: &AppHandle, key: &str, action: &str) -> Result<(), String> {
             // (`join_front`).
             let source =
                 service_of(&row).map(|s| meeting_mail::reminder::source_app(s).to_string());
+            // The meeting records even if the screen can't
+            // (`video::add_to_meeting` says why).
             let started = if screen {
-                // The meeting records even if the screen can't
-                // (`video::add_to_meeting` says why).
                 crate::video::start(app, source)
             } else {
                 super::start_meeting(app, source)

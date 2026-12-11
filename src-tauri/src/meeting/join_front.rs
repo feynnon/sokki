@@ -17,20 +17,31 @@
 //! (only the active app may, macOS 14's cooperative activation). That works
 //! whatever made Sokki active. The browser itself may pass the front on to
 //! Zoom or Teams; any app but Sokki in front counts as done.
+//!
+//! Windows: the link opens through the shell (`ShellExecuteExW`, the
+//! opener plugin). Windows lets the process the person last clicked hand
+//! the foreground on (`AllowSetForegroundWindow`), and never brings a
+//! hidden Sokki window forward by itself, so the watcher isn't needed.
 
-use std::time::{Duration, Instant};
+#[cfg(target_os = "macos")]
+use std::time::Duration;
+use std::time::Instant;
 
 use tauri::AppHandle;
 
+#[cfg(target_os = "macos")]
 /// How long after the open Sokki watches the front app. The desktop switch
 /// above came 450 ms after the click; a browser that has to start takes
 /// longer.
 const WATCH: Duration = Duration::from_secs(4);
+#[cfg(target_os = "macos")]
 const EVERY: Duration = Duration::from_millis(150);
+#[cfg(target_os = "macos")]
 /// Hand-overs at most; if macOS keeps bringing Sokki back, it stays.
 const MAX_HANDOVERS: u32 = 3;
 
 /// What the watcher does on one look at the front app.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum Step {
     /// Sokki is in front: hand the front to the app that opened the link.
@@ -45,6 +56,7 @@ pub(crate) enum Step {
 
 /// One look: `front_pid` is the front app's process, `own_pid` Sokki's,
 /// `asking` whether Sokki's window asks for Screen Recording.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn step(front_pid: Option<i32>, own_pid: i32, asking: bool) -> Step {
     if asking {
         Step::Stop
@@ -55,8 +67,30 @@ pub(crate) fn step(front_pid: Option<i32>, own_pid: i32, asking: bool) -> Step {
     }
 }
 
+/// Windows: opens `link` in the app that handles it and lets that app take
+/// the foreground.
+#[cfg(target_os = "windows")]
+pub fn open(app: &AppHandle, link: &str, host: &str) {
+    use tauri_plugin_opener::OpenerExt;
+    let begun = Instant::now();
+    // SAFETY: plain Win32 call, no pointers.
+    let _ = unsafe {
+        windows::Win32::UI::WindowsAndMessaging::AllowSetForegroundWindow(
+            windows::Win32::UI::WindowsAndMessaging::ASFW_ANY,
+        )
+    };
+    match app.opener().open_url(link, None::<&str>) {
+        Ok(()) => log::info!(
+            "Join: call opened ({host}) in {} ms",
+            begun.elapsed().as_millis()
+        ),
+        Err(e) => log::warn!("Join: opening the call ({host}) failed: {e}"),
+    }
+}
+
 /// Opens `link` in the app that handles it and keeps that app in front for
 /// [`WATCH`]. Returns at once; the watching runs on its own thread.
+#[cfg(target_os = "macos")]
 pub fn open(app: &AppHandle, link: &str, host: &str) {
     let begun = Instant::now();
     let own_pid = std::process::id() as i32;
@@ -89,6 +123,7 @@ pub fn open(app: &AppHandle, link: &str, host: &str) {
     std::thread::spawn(move || watch(&app, own_pid, handler.as_deref(), begun));
 }
 
+#[cfg(target_os = "macos")]
 /// Main thread. The bundle id of the app that opens `link`, and whether
 /// Sokki was the active app (then it yields to that app first).
 fn open_on_main(link: &str) -> Result<(Option<String>, bool), String> {
@@ -129,6 +164,7 @@ fn open_on_main(link: &str) -> Result<(Option<String>, bool), String> {
     Ok((handler, sokki_active))
 }
 
+#[cfg(target_os = "macos")]
 /// Off the main thread: looks at the front app every [`EVERY`] for
 /// [`WATCH`] and hands Sokki's front over to `handler` (see the module).
 fn watch(app: &AppHandle, own_pid: i32, handler: Option<&str>, begun: Instant) {
@@ -180,6 +216,7 @@ fn watch(app: &AppHandle, own_pid: i32, handler: Option<&str>, begun: Instant) {
     );
 }
 
+#[cfg(target_os = "macos")]
 /// Main thread, Sokki active: yields to `bundle_id`'s running app and asks
 /// it to come forward.
 fn hand_over(bundle_id: &str) -> Result<(), String> {

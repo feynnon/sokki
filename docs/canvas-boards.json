@@ -463,6 +463,15 @@
         "cli-llm/a-einrichten.png"
       ]
     },
+    "Claude-Abos.dc.html": {
+      "title": "Modelle › Sprachmodell: mehrere Claude-Abos",
+      "intro": "Mehrere Claude-Logins auf dem Mac (Robin wählte A, 11.12.): eine Zeile je Abo mit Adresse und Zustand. Ist eins am Limit, schreibt das nächste weiter, ohne Warnung; die Warnung kommt erst, wenn alle am Limit sind, dann schreibt Gemma. Erfundene Adressen.",
+      "shots": [
+        "claude-logins/zweites-schreibt.png",
+        "claude-logins/beide-bereit.png",
+        "claude-logins/alle-am-limit.png"
+      ]
+    },
     "Notiz-Kurz-gesagt.dc.html": {
       "title": "Notiz: TL;DR oben, welches Modell schrieb",
       "caption": "Notiz: TL;DR oben, „Neu“ und „Prompt“ an der Überschrift, welches Modell schrieb",
@@ -529,6 +538,32 @@
       "intro": "Für jemanden, der im Call war, aber nichts gesagt hat: Er kommt in die Notiz (Teilnehmer, Suche, Workflows) und bekommt die Notizen per Mail. Transkript und Zusammenfassung bleiben.",
       "shots": ["add-person/karte.png", "add-person/danach.png"],
       "scale": 0.5
+    },
+    "Windows-Meetings.dc.html": {
+      "title": "Windows: Meetings",
+      "caption": "Windows (Beta, noch nicht veröffentlicht): Meetings wie auf dem Mac, Kürzel mit Ctrl und Alt.",
+      "shots": ["windows/meetings-dark.png"]
+    },
+    "Windows-Workflows.dc.html": {
+      "title": "Windows: Workflows",
+      "caption": "Windows: Workflows laufen in Git Bash, der sokki-Befehl liegt im PATH (W9). Ohne Hinweis im Call-Chat (braucht macOS).",
+      "shots": ["windows/workflows-dark.png"],
+      "crop": [0, 0, 1120, 720]
+    },
+    "Windows-Einrichtung.dc.html": {
+      "title": "Windows: Einrichtung",
+      "caption": "Windows: die Einrichtung bietet Diktieren, Meetings und Workflows; Texte sagen „PC“, wo der Mac „Mac“ sagt (W12).",
+      "shots": ["windows/purpose-dark.png"]
+    },
+    "Windows-Meeting-Einstellungen.dc.html": {
+      "title": "Windows: Meeting-Einstellungen",
+      "caption": "Windows: Kalender aus dem klassischen Outlook auf dem PC (ein Schalter), Bildschirmvideos behalten wie auf dem Mac. Ohne Hinweis im Call-Chat und Namen aus dem Call (brauchen macOS).",
+      "shots": ["windows/meeting-settings-dark.png"]
+    },
+    "Windows-Kalender.dc.html": {
+      "title": "Windows: Einrichtung, Kalender",
+      "caption": "Windows: die Einrichtung verbindet den Outlook-Kalender; mit Sokkis Google-Anmeldung im Build steht Google Kalender daneben.",
+      "shots": ["windows/calendar-dark.png"]
     }
   }
 }

@@ -1,6 +1,7 @@
 //! Sends a meeting's notes to everyone who was invited, from the person's
 //! own mailbox and in their name (board card `notes-to-all`): their Gmail
-//! when connected (`meeting/gmail_account.rs`), else their Apple Mail.
+//! when connected (`meeting/gmail_account.rs`), else their Apple Mail
+//! (Windows: classic Outlook, `meeting_mail::outlook`).
 //!
 //! - **Who:** only people who were there (Robin, 2026-11-26): the meeting's
 //!   named speakers with an address, and after a Slack huddle (Slack
@@ -49,11 +50,10 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use meeting_mail::apple_mail::AppleMail;
 use meeting_mail::calendar::CalendarEvent;
 use meeting_mail::objections::{Objections, Source};
 use meeting_mail::recipients::{address_for, recipients, with_speakers, Skipped};
-use meeting_mail::{compose, Attachment, Mail, MailSender, Recipient, SendError};
+use meeting_mail::{compose, Attachment, Mail, MailApp, MailSender, Recipient, SendError};
 use serde::Serialize;
 use specta::Type;
 use tauri::{AppHandle, Manager};
@@ -483,6 +483,41 @@ fn say(app: &AppHandle, de: &str, en: &str) -> String {
     .to_string()
 }
 
+/// The computer's own mail app, as the person knows it.
+#[cfg(windows)]
+const MAIL_APP: &str = "Outlook";
+#[cfg(not(windows))]
+const MAIL_APP: &str = "Apple Mail";
+
+#[cfg(windows)]
+fn send_error_text(app: &AppHandle, e: &SendError) -> String {
+    match e {
+        SendError::NoAccount => say(
+            app,
+            "In Outlook ist kein Konto eingerichtet.",
+            "Outlook has no account set up.",
+        ),
+        SendError::NotAllowed => say(
+            app,
+            "Outlook hat Sokki das Senden nicht erlaubt. Vielleicht sperrt deine IT das für andere Apps.",
+            "Outlook didn't let Sokki send. Your IT may block other apps from sending through it.",
+        ),
+        SendError::Timeout => say(app, "Outlook hat nicht geantwortet.", "Outlook did not answer."),
+        SendError::Failed(m) => format!("{} {m}", say(app, "Outlook konnte nicht senden:", "Outlook could not send:")),
+        SendError::Unsupported => say(
+            app,
+            "Sokki sendet über das klassische Outlook oder Gmail. Auf diesem PC ist keins davon eingerichtet.",
+            "Sokki sends through classic Outlook or Gmail. Neither is set up on this PC.",
+        ),
+        SendError::SignIn => say(
+            app,
+            "Gmail ist nicht mehr verbunden. Verbinde es in den Einstellungen neu.",
+            "Gmail is no longer connected. Connect it again in Settings.",
+        ),
+    }
+}
+
+#[cfg(not(windows))]
 fn send_error_text(app: &AppHandle, e: &SendError) -> String {
     match e {
         SendError::NoAccount => say(
@@ -509,6 +544,11 @@ fn send_error_text(app: &AppHandle, e: &SendError) -> String {
 fn problem_text(app: &AppHandle, p: MailProblem) -> String {
     match p {
         MailProblem::NoSummary => say(app, "Die Notiz hat noch keine Zusammenfassung.", "The note has no summary yet."),
+        MailProblem::CalendarNotAsked | MailProblem::CalendarDenied if cfg!(windows) => say(
+            app,
+            "Sokki liest noch keinen Kalender. Verbinde Outlook oder Google unter Einstellungen › Meetings.",
+            "Sokki doesn't read a calendar yet. Connect Outlook or Google in Settings › Meetings.",
+        ),
         MailProblem::CalendarNotAsked | MailProblem::CalendarDenied => say(
             app,
             "Sokki darf den Kalender nicht lesen. Erlaube es unter Systemeinstellungen › Datenschutz & Sicherheit › Kalender.",
@@ -568,9 +608,9 @@ pub fn send_to(app: &AppHandle, id: &str, emails: &[String]) -> Result<Mailed, S
 
 /// Sends one mail the person approved on the Workflows page (a draft the
 /// "Aufgaben abarbeiten lassen" agent prepared), from their Gmail when
-/// connected, else Apple Mail, as the notes mail does. Test mode: only to
+/// connected, else Apple Mail (Windows: Outlook), as the notes mail does. Test mode: only to
 /// `SOKKI_TEST_MAIL_TO`, or nowhere with `SOKKI_TEST_MAIL_DRY`. Returns
-/// how it went out ("Gmail", "Apple Mail"). Blocks: call it off the main
+/// how it went out ("Gmail", "Apple Mail", "Outlook"). Blocks: call it off the main
 /// thread.
 pub fn send_prepared(
     app: &AppHandle,
@@ -618,14 +658,10 @@ pub fn send_prepared(
         attachments: Vec::new(),
     };
     let gmail = super::gmail_account::sender(app);
-    let via = if gmail.is_some() {
-        "Gmail"
-    } else {
-        "Apple Mail"
-    };
+    let via = if gmail.is_some() { "Gmail" } else { MAIL_APP };
     match &gmail {
         Some(g) => g.send(&mail),
-        None => AppleMail.send(&mail),
+        None => MailApp.send(&mail),
     }
     .map_err(|e| send_error_text(app, &e))?;
     log::info!(
@@ -787,17 +823,18 @@ fn send_inner(
         return Err(Fail::skip("Test mode: dry run, nothing sent"));
     }
     let mut objections = objections(app);
-    // Gmail when it is connected, else Apple Mail.
+    // Gmail when it is connected, else the computer's mail app (Apple
+    // Mail, Outlook).
     let gmail = super::gmail_account::sender(app);
     let (own, from, via): (Vec<String>, Option<String>, &str) = match &gmail {
         Some(g) => (g.own_addresses().unwrap_or_default(), None, "Gmail"),
         None => {
-            let accounts = AppleMail.accounts().map_err(|e| Fail::send(app, &e))?;
+            let accounts = MailApp.accounts().map_err(|e| Fail::send(app, &e))?;
             if accounts.is_empty() {
                 return Err(Fail::send(app, &SendError::NoAccount));
             }
-            // Apple Mail can read "stop" replies; Gmail (gmail.send) can't.
-            match AppleMail.stop_replies(STOP_REPLIES_SINCE) {
+            // The mail app can read "stop" replies; Gmail (gmail.send) can't.
+            match MailApp.stop_replies(STOP_REPLIES_SINCE) {
                 Ok(senders) => {
                     for s in senders {
                         if let Ok(true) = objections.add(&s, &today(), Source::Reply) {
@@ -809,7 +846,8 @@ fn send_inner(
                 }
                 Err(e) => log::warn!("Mail: reading stop replies failed: {e}"),
             }
-            // Send from the account the calendar event belongs to, when Mail has it.
+            // Send from the account the calendar event belongs to, when the
+            // mail app has it.
             let from = event
                 .account
                 .as_deref()
@@ -825,7 +863,7 @@ fn send_inner(
             (
                 accounts.into_iter().map(|a| a.email).collect(),
                 from,
-                "Apple Mail",
+                MAIL_APP,
             )
         }
     };
@@ -854,7 +892,7 @@ fn send_inner(
     };
     match &gmail {
         Some(g) => g.send(&mail),
-        None => AppleMail.send(&mail),
+        None => MailApp.send(&mail),
     }
     .map_err(|e| Fail::send(app, &e))?;
 
@@ -1084,7 +1122,7 @@ pub fn setup(app: &AppHandle) -> MailSetup {
             error: None,
         };
     }
-    let (accounts, error) = match AppleMail.accounts() {
+    let (accounts, error) = match MailApp.accounts() {
         Ok(a) if a.is_empty() => (
             Vec::new(),
             Some(send_error_text(app, &SendError::NoAccount)),

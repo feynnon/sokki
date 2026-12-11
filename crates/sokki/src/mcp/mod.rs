@@ -30,9 +30,34 @@ AI programs (Claude Desktop, Claude Code, Codex, Cursor): a local MCP server, re
 fn own_command() -> Result<String> {
     let exe = std::env::current_exe().context("can't tell where sokki is")?;
     let exe = std::fs::canonicalize(&exe).unwrap_or(exe);
-    exe.to_str()
-        .map(str::to_string)
-        .context("sokki's path isn't text")
+    let text = exe.to_str().context("sokki's path isn't text")?;
+    // Windows' canonical form starts with `\\?\`: the plain path instead,
+    // as programs' settings files hold it.
+    Ok(text
+        .strip_prefix(r"\\?\")
+        .filter(|rest| rest.as_bytes().get(1) == Some(&b':'))
+        .unwrap_or(text)
+        .to_string())
+}
+
+/// The AI programs on this computer and whether each reads Sokki now:
+/// (name, where what it reads goes, connected). For `sokki docs privacy`.
+pub fn programs() -> Vec<(String, String, bool)> {
+    let (Ok(homes), Ok(command)) = (Homes::from_env(), own_command()) else {
+        return Vec::new();
+    };
+    clients::ALL
+        .iter()
+        .map(|c| clients::status(&homes, *c, &command))
+        .filter(|s| s.installed || s.state != State::Off)
+        .map(|s| {
+            (
+                s.name.to_string(),
+                s.goes_to.to_string(),
+                s.state == State::Connected,
+            )
+        })
+        .collect()
 }
 
 pub fn run(env: &dyn Fn() -> Result<Env>, words: &[&str]) -> Result<()> {

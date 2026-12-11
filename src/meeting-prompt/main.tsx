@@ -1,3 +1,4 @@
+import { platform } from "@tauri-apps/plugin-os";
 import React, { useEffect, useRef, useState } from "react";
 import ReactDOM from "react-dom/client";
 import { useTranslation } from "react-i18next";
@@ -24,9 +25,12 @@ const offerScreen = params.get("screen") === "1";
 /** Seconds until the question answers itself (meeting/prompt.rs): "Call in
  * Zoom" counts as "Not now", "Call ended" stops, the Auto-Start card goes. */
 const secs = Number(params.get("secs") ?? "0");
-/** The meeting key as set ("option+m"), printed "⌥M" (meetings are macOS
- * only). It answers the question (docs/design/meeting-events.md, D4). */
-const meetingKey = keycapLabels(params.get("key") ?? "", "macos").join("");
+/** The meeting key as set ("option+m"), printed "⌥M" on the Mac and
+ * "Alt+M" on Windows. It answers the question (docs/design/meeting-events.md, D4). */
+const os = platform() === "windows" ? "windows" : "macos";
+const meetingKey = keycapLabels(params.get("key") ?? "", os).join(
+  os === "macos" ? "" : "+",
+);
 
 const answer = (value: string) => void commands.meetingPromptAnswer(value);
 

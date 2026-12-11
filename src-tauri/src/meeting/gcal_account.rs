@@ -42,22 +42,15 @@ pub struct Keychain(pub String);
 
 impl TokenStore for Keychain {
     fn get(&self) -> Option<String> {
-        security_framework::passwords::get_generic_password(SERVICE, &self.0)
-            .ok()
-            .and_then(|b| String::from_utf8(b).ok())
+        crate::secrets::get(SERVICE, &self.0).and_then(|b| String::from_utf8(b).ok())
     }
 
     fn set(&self, refresh_token: &str) -> Result<(), String> {
-        security_framework::passwords::set_generic_password(
-            SERVICE,
-            &self.0,
-            refresh_token.as_bytes(),
-        )
-        .map_err(|e| e.to_string())
+        crate::secrets::set(SERVICE, &self.0, refresh_token.as_bytes())
     }
 
     fn delete(&self) {
-        let _ = security_framework::passwords::delete_generic_password(SERVICE, &self.0);
+        crate::secrets::delete(SERVICE, &self.0);
     }
 }
 
@@ -361,7 +354,7 @@ fn connect_inner(app: &AppHandle) -> Result<String, String> {
                 return;
             }
         }
-        if let Err(e) = std::process::Command::new("open").arg(url).spawn() {
+        if let Err(e) = super::open_link(url) {
             log::warn!("Google Calendar: opening the browser failed: {e}");
         }
     })

@@ -1,4 +1,5 @@
-//! Fixes typos as you type, in the apps where macOS doesn't (`crates/sokki-autocorrect`).
+//! Fixes typos as you type, in the apps where macOS doesn't (`crates/sokki-autocorrect`); on
+//! Windows through UI Automation, in every app but Office's, which fixes on its own.
 //!
 //! On by default since schema 13 (`autocorrect_enabled`). No new keyboard hook: the
 //! existing one only counts key presses (`sokki_keys::key_downs`), and the autocorrect thread
@@ -10,14 +11,23 @@
 //! `autocorrect_fixes.jsonl` in the app data folder (`sokki_autocorrect::fixlog`).
 
 use tauri::AppHandle;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 use tauri::Manager;
 
 /// The model's files, bundled as resources (paths relative to src-tauri, as in tauri.conf.json).
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 const TABLES: &str = "../mobile/keyboard/src/main/assets/sokki";
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 const LEXICON: &str = "../crates/sokki-typos/data";
+
+/// Test mode with `SOKKI_TEST_AUTOCORRECT=1`: autocorrect on, whatever the setting, with the
+/// keyboard hook it needs (Windows only: `scripts/windows/e2e.ps1` types into Notepad and
+/// Edge on a GitHub runner; on the Mac test mode never gets a hook).
+pub(crate) fn test_on() -> bool {
+    cfg!(windows)
+        && crate::test_mic::active()
+        && std::env::var_os("SOKKI_TEST_AUTOCORRECT").is_some_and(|v| !v.is_empty())
+}
 
 /// The app in front: (pid, bundle id), from NSWorkspace (no Accessibility call).
 #[cfg(target_os = "macos")]
@@ -33,6 +43,12 @@ pub(crate) fn front_app() -> Option<(i32, String)> {
 pub(crate) fn front_app_name() -> Option<String> {
     let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
     Some(app.localizedName()?.to_string())
+}
+
+/// The app in front: (pid, file name), from the foreground window (no UI Automation call).
+#[cfg(windows)]
+pub(crate) fn front_app() -> Option<(i32, String)> {
+    sokki_autocorrect::windows::front()
 }
 
 #[cfg(not(target_os = "macos"))]
@@ -54,6 +70,12 @@ pub(crate) fn keyboard_rows(app: &AppHandle) -> Option<[String; 3]> {
         .flatten()
 }
 
+/// The letter keys of the layout in use in the app in front (any thread on Windows).
+#[cfg(windows)]
+pub(crate) fn keyboard_rows(_app: &AppHandle) -> Option<[String; 3]> {
+    sokki_autocorrect::windows::keyboard_rows()
+}
+
 /// The words the user kept by undoing a fix, one per line (`sokki_autocorrect`).
 pub fn kept_file(app: &AppHandle) -> Option<std::path::PathBuf> {
     use tauri::Manager;
@@ -66,14 +88,14 @@ pub fn kept_file(app: &AppHandle) -> Option<std::path::PathBuf> {
 }
 
 /// How often a word must have been typed key by key to be a candidate own word.
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 const OWN_WORD_TIMES: usize = 3;
 
 /// Words the user typed key by key at least [`OWN_WORD_TIMES`] times in the journal (the last
 /// 60 days), as typed. Autocorrect keeps those that are theirs (`set_own_words`): on Robin's
 /// typing (3 Dec 2026) 818 right words kept, 24 typos kept, and 9 of the model's 80 wrong
 /// changes avoided (docs/research/typing-truth-2026-12.md).
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 fn typed_often(app: &AppHandle) -> Vec<String> {
     let Some(dir) = crate::portable::app_data_dir(app)
         .ok()
@@ -101,10 +123,12 @@ fn typed_often(app: &AppHandle) -> Vec<String> {
 
 /// Starts the autocorrect thread (idle while the switch is off).
 pub fn start(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     {
         use sokki_autocorrect::{runner, sokki_typos, Outcome};
-        if crate::test_mic::active() {
+        if test_on() {
+            log::info!("Test mode: autocorrect on (SOKKI_TEST_AUTOCORRECT)");
+        } else if crate::test_mic::active() {
             log::info!("Test mode: autocorrect stays off (no keyboard hook)");
             return;
         }
@@ -186,7 +210,7 @@ pub fn start(app: &AppHandle) {
             keys: sokki_keys::key_downs,
             trusted: crate::accessibility::trusted,
             enabled: Box::new(move || {
-                crate::settings::get_settings(&settings_app).autocorrect_enabled
+                test_on() || crate::settings::get_settings(&settings_app).autocorrect_enabled
             }),
             front: front_app,
             report: Box::new(move |app, outcome, took| {
@@ -234,7 +258,7 @@ pub fn start(app: &AppHandle) {
             }),
         });
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(any(target_os = "macos", windows)))]
     let _ = app;
 }
 

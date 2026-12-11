@@ -27,6 +27,7 @@ python3 mobile/keyboard/tools/fetch_evals.py de-clean-10k heliboard-dicts typing
 | A corrected word in later meetings (Parakeet, made-up names) | `fix-word` | made on the Mac: `make.py` (macOS `say`), see the set's README | `sokki transcribe` per file, then `runs/fix-word/score.py` |
 | A speech model's errors, clean and in café noise (German, English) | `asr-noise` | [FLEURS](https://huggingface.co/datasets/google/fleurs) dev + [DEMAND](https://zenodo.org/records/1227121) noise, mixed by `scripts/asr-bench/make_set.py` | `scripts/asr-bench/run.sh MODEL.gguf`, then `score.py` |
 | Stop → paste time of a 2-minute dictation, idle and under load | `dictation-2s` | made on the Mac: made-up German text spoken by macOS `say`, see the set's README | `scripts/bench-dictation-speed.sh` |
+| Windows end to end: setup, first dictation, paste into Notepad (German + English) | `windows-probe` | made on the Mac: two made-up sentences spoken by macOS `say`, see the set's README | `scripts/windows/push-probe.sh` (copies them into the runner's snapshot), then `e2e.ps1` there |
 
 Sources and checksums: `mobile/keyboard/tools/eval_sources.json`. If a file differs (Tatoeba changes
 weekly, Wikimedia drops old dumps), the script says so; your numbers may then differ a little from

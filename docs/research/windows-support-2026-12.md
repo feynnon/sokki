@@ -64,6 +64,58 @@ How the estimate was made:
 
 Unchanged from `windows-2026-12.md`: level 0 "dictation for Windows" ~1–2 weeks of agent work plus signing; level 1 with in-person meetings (mic only) and Gemma summaries on CPU ~4–6 weeks; full parity (call audio, calendar, autocorrect, screen) ~3–4 months. For managed office PCs add: MSI package for software distribution, models installable from a local file (no download from huggingface.co behind a firewall), updater and analytics switchable off by policy, and a German data-protection fact sheet (everything stays on the PC). About one more week.
 
+## 6. The app on real Windows (10 Dec 2026, second session)
+
+Task: build Sokki for Windows, test it from the Mac, report how well it
+works. Set: `windows-probe` (two made-up dictations, `docs/evals.md`).
+Machine: GitHub's `windows-latest` runner (Windows Server 2025, build 26100,
+2 vCPU AMD EPYC, no GPU), installed app, test mode with the WAV as the
+microphone (`scripts/windows/e2e.ps1`).
+
+| Step | Result |
+|---|---|
+| Build, NSIS installer, silent install | works |
+| Setup on English Windows, every button clicked through UI Automation | done in ~39 s; recommends Parakeet Unified English 0.6B, on disk 10 s after launch |
+| Setup on German Windows (`de-DE, en-US`) | recommends Parakeet Ultra (German + English) |
+| First dictation in setup | right text; setup shows "took 8.5 s on this computer. Try a faster model" |
+| Live text | first words after 0.4 s; at 15 s of speech the preview takes 5.2 s |
+| Dictation into Notepad, real Ctrl+V | works, German umlauts included, after W11's fix |
+| Stop → text | 3.0–9.0 s on the runner (varies run to run) |
+| Same files, same model on the Mac (M1, Metal) | word-for-word the same text; RTF 21–30× vs 2.6–2.8× on the runner |
+
+Problems found: `KNOWN_ISSUES.md` W1–W11. W11 (the old clipboard pasted,
+restored 60 ms after Ctrl+V) is fixed: Windows waits 500 ms, as Linux.
+W8 (Sokki takes the keyboard focus at start) is open.
+
+Code signing for a public download (researched 10 Dec): Azure Artifact
+Signing is open to individual developers only in the US and Canada
+(organisations in the EU can use it); Certum's Open Source certificate
+lists about €69; the SignPath Foundation signs open-source projects for free
+if the build runs automatically from the public repo. Unsigned, Windows
+shows SmartScreen's "protected your PC" on first start.
+
+## 7. Fixes checked on the runner (10 Dec 2026, third session)
+
+Task (Robin): fix every problem the second session found, and work out
+which computers get Parakeet and which get Cohere Transcribe 2 (on the Mac
+too). The model rule and its numbers: `machine-model-choice-2026-12.md`.
+
+Runs 48570433412 and 48577629479 (same runner type, same set) after the
+fixes; the second passed every check of `e2e.ps1`:
+
+| Check | Result |
+|---|---|
+| W8, focus at start | Notepad stayed in front while Sokki started; the dictation landed without clicking back (English and German) |
+| W1, tray errors | none in the log (the icon is on by default on Windows) |
+| W2, console output | `sokki --list-models` typed into a cmd window prints its list there |
+| W3/W9, sidebar | "Notes Ctrl+Shift+N" whole; no Workflows; Search without Verlauf |
+| Machine check | runner reported as 2 threads, 8.0 GiB, no GPU → class light → Parakeet Unified English (English Windows) and Parakeet Ultra (German) |
+| Setup → model on disk | 12–14 s after launch |
+| Stop → text in Notepad | 2.9 s (7 s English clip) and 5.6 s (17 s German clip) on an EPYC 9V45 runner; 8.7 s and 8.3 s on an EPYC 7763 runner: GitHub hands out different CPUs, so runner speed is no benchmark |
+
+The M1 Pro (32 GB) reports itself as Apple Silicon with 32 GiB, class
+strong → Cohere Transcribe 2 (Sokki Test, `scripts/test-dictation.sh`).
+
 ## Sources
 
 1. Fujitsu data sheet ESPRIMO P558 (German), via Bechtle: https://media.bechtle.com/asrc/180712/1c4b3d4ee288fc9434f5175bf56070570/c3/-/6c2c6b9673b741adbd35fed7dd1d08e9/fujitsu-esprimo-p558-i5-pc-datenblatt-1
@@ -76,3 +128,7 @@ Unchanged from `windows-2026-12.md`: level 0 "dictation for Windows" ~1–2 week
 8. https://v2.tauri.app/develop/tests/webdriver/
 9. eBay listings https://www.ebay.de/itm/317082152413 , https://www.ebay.de/itm/376486388250 ; https://www.backmarket.de/de-de/p/fujitsu-esprimo-p558e85-core-i5-28-ghz-ssd-512-gb-ram-16-gb/3b3f0742-006c-4407-9cab-706963c79ede (prices 10 Dec 2026)
 10. https://techcommunity.microsoft.com/blog/windowsosplatform/windows-on-arm-runs-more-apps-and-games-with-new-prism-update/4475631
+11. Microsoft, code signing options: https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/code-signing-options
+12. Microsoft Q&A, Artifact Signing for a sole proprietor in Germany: https://learn.microsoft.com/en-us/answers/questions/6074190/artifact-signing-for-a-sole-proprietor-in-germany
+13. Certum Open Source Code Signing: https://shop.certum.eu/open-source-code-signing-code.html
+14. SignPath Foundation terms: https://signpath.org/terms

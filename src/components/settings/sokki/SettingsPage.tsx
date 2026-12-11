@@ -1,3 +1,4 @@
+import { hasMeetings } from "@/lib/platform";
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { getVersion } from "@tauri-apps/api/app";
@@ -450,7 +451,7 @@ export const SokkiSettingsPage: React.FC = () => {
             />
           )}
         </SettingsGroup>
-        {osType === "macos" && (
+        {(osType === "macos" || osType === "windows") && (
           <SettingsGroup
             title={t("sokki.settings.typing")}
             anchor="sokki-settings-typing"
@@ -460,21 +461,23 @@ export const SokkiSettingsPage: React.FC = () => {
         )}
       </div>
       <div id="settings-part-meetings" className={PART}>
-        <SettingsGroup
-          title={t("sokki.settings.meetings")}
-          anchor="sokki-settings-meetings"
-        >
-          <ShortcutInput
-            shortcutId="meeting"
-            grouped
-            descriptionMode="inline"
-            title={t("sokki.settings.startMeeting")}
-            description={t("sokki.settings.startMeetingDescription")}
-          />
-        </SettingsGroup>
+        {hasMeetings(osType) && (
+          <SettingsGroup
+            title={t("sokki.settings.meetings")}
+            anchor="sokki-settings-meetings"
+          >
+            <ShortcutInput
+              shortcutId="meeting"
+              grouped
+              descriptionMode="inline"
+              title={t("sokki.settings.startMeeting")}
+              description={t("sokki.settings.startMeetingDescription")}
+            />
+          </SettingsGroup>
+        )}
       </div>
       <div id="settings-part-coach" className={PART}>
-        {osType === "macos" && <CoachGroup glow={glow} />}
+        {hasMeetings(osType) && <CoachGroup glow={glow} />}
       </div>
       <div id="settings-part-data" className={PART}>
         {osType === "macos" && <PrivacyGroup />}

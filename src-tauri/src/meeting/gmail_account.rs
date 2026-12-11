@@ -45,22 +45,15 @@ pub struct Keychain;
 
 impl TokenStore for Keychain {
     fn get(&self) -> Option<String> {
-        security_framework::passwords::get_generic_password(SERVICE, ACCOUNT)
-            .ok()
-            .and_then(|b| String::from_utf8(b).ok())
+        crate::secrets::get(SERVICE, ACCOUNT).and_then(|b| String::from_utf8(b).ok())
     }
 
     fn set(&self, refresh_token: &str) -> Result<(), String> {
-        security_framework::passwords::set_generic_password(
-            SERVICE,
-            ACCOUNT,
-            refresh_token.as_bytes(),
-        )
-        .map_err(|e| e.to_string())
+        crate::secrets::set(SERVICE, ACCOUNT, refresh_token.as_bytes())
     }
 
     fn delete(&self) {
-        let _ = security_framework::passwords::delete_generic_password(SERVICE, ACCOUNT);
+        crate::secrets::delete(SERVICE, ACCOUNT);
     }
 }
 
@@ -87,8 +80,7 @@ fn save_address(app: &AppHandle, address: Option<String>) {
 /// connected before Sokki kept them: then only `gmail.send openid email`).
 pub fn granted_scopes() -> Vec<String> {
     Keychain.get().map_or_else(Vec::new, |_| {
-        security_framework::passwords::get_generic_password(SERVICE, SCOPES_ACCOUNT)
-            .ok()
+        crate::secrets::get(SERVICE, SCOPES_ACCOUNT)
             .and_then(|b| String::from_utf8(b).ok())
             .unwrap_or_else(|| gmail::SCOPES.to_string())
             .split_whitespace()
@@ -113,18 +105,13 @@ pub fn connect_with(app: &AppHandle, extra_scopes: &[&str]) -> Result<String, St
     }
     let client = client().ok_or("This build of Sokki has no Gmail connection.")?;
     let signed = gmail::sign_in_with(&client, extra_scopes, |url| {
-        if let Err(e) = std::process::Command::new("open").arg(url).spawn() {
+        if let Err(e) = super::open_link(url) {
             log::warn!("Gmail: opening the browser failed: {e}");
         }
     })
     .map_err(|e| e.to_string())?;
     Keychain.set(&signed.refresh_token)?;
-    security_framework::passwords::set_generic_password(
-        SERVICE,
-        SCOPES_ACCOUNT,
-        signed.scopes.join(" ").as_bytes(),
-    )
-    .map_err(|e| e.to_string())?;
+    crate::secrets::set(SERVICE, SCOPES_ACCOUNT, signed.scopes.join(" ").as_bytes())?;
     let address = signed.email.unwrap_or_else(|| "Gmail".to_string());
     save_address(app, Some(address.clone()));
     log::info!("Gmail connected");
@@ -139,7 +126,7 @@ pub fn disconnect(app: &AppHandle) -> Result<(), String> {
         None => Ok(()),
     };
     Keychain.delete();
-    let _ = security_framework::passwords::delete_generic_password(SERVICE, SCOPES_ACCOUNT);
+    crate::secrets::delete(SERVICE, SCOPES_ACCOUNT);
     save_address(app, None);
     log::info!(
         "Gmail disconnected (revoked at Google: {})",

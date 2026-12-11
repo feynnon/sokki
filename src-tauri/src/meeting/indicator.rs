@@ -139,7 +139,7 @@ pub fn flash_no_speech(app: &AppHandle) {
 /// Whether the mouse is on the pill (the window's top [`HEIGHT`] px), asked
 /// on the main thread. `None`: can't tell.
 fn mouse_on_pill(app: &AppHandle) -> Option<bool> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         let (tx, rx) = std::sync::mpsc::channel();
         let h = app.clone();
@@ -160,7 +160,7 @@ fn mouse_on_pill(app: &AppHandle) -> Option<bool> {
             .ok()
             .flatten()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         None
@@ -452,7 +452,7 @@ pub fn start_ticker(app: &AppHandle) {
             let _ = handle.emit_to(LABEL, "meeting-level", levels.clone());
             // The main window's recording bar shows the same levels.
             let _ = handle.emit_to("main", "meeting-level", levels);
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             track_hover(&handle);
             let secs = started.elapsed().as_secs();
             let title = format!("🔴 {}:{:02}", secs / 60, secs % 60);
@@ -535,6 +535,12 @@ pub fn set_menu_bar_status(app: &AppHandle, text: Option<&str>) {
     let _ = app.run_on_main_thread(move || {
         if let Some(tray) = handle.try_state::<tauri::tray::TrayIcon>() {
             let _ = tray.set_title(text.as_deref());
+            // The notification area shows no title; its tooltip says it.
+            #[cfg(target_os = "windows")]
+            let _ = tray.set_tooltip(Some(match &text {
+                Some(t) => format!("{} {t}", crate::brand::app_name()),
+                None => crate::tray::tray_tooltip(),
+            }));
         }
     });
 }
@@ -605,7 +611,7 @@ fn add_glass(window: &tauri::WebviewWindow) {
 /// or "Meeting öffnen") and shows the pointing hand over both, since a
 /// click on either does something (see `crate::pointer`). Called by the
 /// ticker while the meeting records.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn track_hover(app: &AppHandle) {
     use std::sync::atomic::{AtomicBool, Ordering};
     use std::sync::Mutex;

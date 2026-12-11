@@ -400,7 +400,7 @@ fn crash_place(file: &str, line: u32) -> String {
             .or_else(|| file.rsplit_once("/crates/").map(|(_, r)| r))
             .unwrap_or(file),
     };
-    let home = std::env::var("HOME").unwrap_or_default();
+    let home = crate::utils::home_string();
     let file = if home.len() > 1 {
         file.replace(&home, "~")
     } else {

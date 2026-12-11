@@ -12,6 +12,23 @@ pub use crate::clipboard::*;
 pub use crate::overlay::*;
 pub use crate::tray::*;
 
+/// The user's home folder: `HOME`, or on Windows, which has none,
+/// `USERPROFILE` (`C:\Users\<name>`). `None` without either.
+pub fn home_dir() -> Option<std::path::PathBuf> {
+    std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .or_else(|| std::env::var_os("USERPROFILE").filter(|h| !h.is_empty()))
+        .map(std::path::PathBuf::from)
+}
+
+/// [`home_dir`] as text, empty without one: for blanking it out of lines
+/// that leave the machine.
+pub fn home_string() -> String {
+    home_dir()
+        .map(|h| h.to_string_lossy().into_owned())
+        .unwrap_or_default()
+}
+
 /// Preserve diagnostic text in development builds, but redact it in releases.
 /// Do not use for secrets such as API keys, which must always be redacted.
 pub fn redact_text(text: &str) -> &str {

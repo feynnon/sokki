@@ -1,7 +1,8 @@
 import i18n from "i18next";
 import { initReactI18next } from "react-i18next";
-import { locale } from "@tauri-apps/plugin-os";
+import { locale, platform } from "@tauri-apps/plugin-os";
 import { LANGUAGE_METADATA } from "./languages";
+import { forWindows } from "./windows";
 import { commands } from "@/bindings";
 import {
   getLanguageDirection,
@@ -15,12 +16,23 @@ const localeModules = import.meta.glob<{ default: Record<string, unknown> }>(
   { eager: true },
 );
 
+// Windows says "PC" where the texts say "Mac" (./windows.ts).
+const onWindows = (() => {
+  try {
+    return platform() === "windows";
+  } catch {
+    return false;
+  }
+})();
+
 // Build resources from discovered locale files
 const resources: Record<string, { translation: Record<string, unknown> }> = {};
 for (const [path, module] of Object.entries(localeModules)) {
   const langCode = path.match(/\.\/locales\/(.+)\/translation\.json/)?.[1];
   if (langCode) {
-    resources[langCode] = { translation: module.default };
+    resources[langCode] = {
+      translation: onWindows ? forWindows(module.default) : module.default,
+    };
   }
 }
 

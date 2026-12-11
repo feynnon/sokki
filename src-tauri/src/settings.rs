@@ -504,10 +504,11 @@ pub struct AppSettings {
     pub custom_words: Vec<String>,
     /// Developer mode, "Keep what I write": saves the text the user sends
     /// or leaves in any app, with the app and the time, in
-    /// `<app data>/typing_log/` on this Mac only (`sokki-journal`). Never
-    /// password fields, secure input, terminals or password managers.
-    /// On by default since schema 9 (Robin, 2026-11-26: the data stays on
-    /// the Mac, and word learning and autocorrect learn from it).
+    /// `<app data>/typing_log/` on this computer only (`sokki-journal`).
+    /// Never password fields, secure input, terminals or password managers.
+    /// On by default on the Mac since schema 9 (Robin, 2026-11-26: the data
+    /// stays on the Mac, and word learning and autocorrect learn from it);
+    /// off by default on Windows until Robin decides (office PCs).
     #[serde(default = "default_keep_what_i_write")]
     pub keep_what_i_write: bool,
     /// Apps "Keep what I write" never reads, as bundle ids, on top of the
@@ -886,6 +887,11 @@ pub struct MeetingSettings {
     /// looks on PATH, in ~/.local/bin, /opt/homebrew/bin, ~/.claude/local,
     /// nvm's folders and more). Empty: found.
     pub cli_path: String,
+    /// More Claude Code logins (a second subscription): config folders, as
+    /// in `CLAUDE_CONFIG_DIR`. Sokki finds `~/.claude` and T3 Code's Claude
+    /// instances by itself; when one login is at its usage limit, the next
+    /// one writes. Example: `["~/.claude-work"]`.
+    pub cli_claude_config_dirs: Vec<String>,
     /// Keep the recorded audio for this many days after the note is written.
     /// 0 deletes it as soon as processing succeeds, and the audio of older
     /// finished meetings too.
@@ -1004,6 +1010,11 @@ pub struct MeetingSettings {
     /// Google accounts whose calendar Sokki reads directly
     /// (`meeting/gcal_account.rs`; tokens in the Keychain). Empty: none.
     pub google_calendars: Vec<String>,
+    /// Windows: Sokki reads classic Outlook's calendar
+    /// (`meeting_mail::outlook`). Off until the person connects it in setup
+    /// or Settings › Meetings: Windows asks no permission for it, so this
+    /// switch is that permission.
+    pub outlook_calendar: bool,
     /// Names of the calendars whose events count as the user's own, as the
     /// Mac's calendar app shows them. Empty (the default): every calendar
     /// except other people's calendars shared into the user's account
@@ -1096,6 +1107,7 @@ impl Default for MeetingSettings {
             llm_model: "gemma4:e4b".to_string(),
             cli_model: String::new(),
             cli_path: String::new(),
+            cli_claude_config_dirs: Vec::new(),
             keep_audio_days: 0,
             keep_video_days: 90,
             meeting_clips: MeetingClips::Days30,
@@ -1121,6 +1133,7 @@ impl Default for MeetingSettings {
             reminders_enabled: true,
             reminder_lead_s: 180,
             google_calendars: Vec::new(),
+            outlook_calendar: false,
             own_calendars: Vec::new(),
             internal_domains: Vec::new(),
             domain_tags: Default::default(),
@@ -1169,9 +1182,7 @@ fn keep_old_notes_folder(meetings: &mut MeetingSettings, old: &std::path::Path) 
 }
 
 fn dirs_home() -> std::path::PathBuf {
-    std::env::var_os("HOME")
-        .map(std::path::PathBuf::from)
-        .unwrap_or_else(|| std::path::PathBuf::from("."))
+    crate::utils::home_dir().unwrap_or_else(|| std::path::PathBuf::from("."))
 }
 
 fn default_model() -> String {
@@ -1217,8 +1228,11 @@ fn default_learn_words() -> bool {
     true
 }
 
+/// On on the Mac (Robin, 26.11.2026). Off on Windows until Robin decides:
+/// a log of what is typed, on by default on an office PC, is a different
+/// matter for its owner's company than on one's own Mac.
 fn default_keep_what_i_write() -> bool {
-    true
+    cfg!(target_os = "macos")
 }
 
 /// "Keep what I write" became on by default (schema 9, Robin, 2026-11-26:
@@ -1242,7 +1256,7 @@ fn cleanup_on_by_default(settings: &mut AppSettings) {
 }
 
 fn journal_on_by_default(settings: &mut AppSettings) {
-    settings.keep_what_i_write = true;
+    settings.keep_what_i_write = default_keep_what_i_write();
     settings.learn_words = false;
 }
 
@@ -1432,9 +1446,12 @@ fn default_paste_delay_after_ms() -> u64 {
     // Linux apps fetch the pasted text from Sokki only when they handle the
     // key, so restoring the old clipboard too soon pastes the old content
     // (#502). Only new installs get this; existing settings keep their value.
-    #[cfg(target_os = "linux")]
+    // Windows too: on a slow PC Notepad read the clipboard after 60 ms had
+    // passed and pasted the old content (GitHub runner, 2026-12-10,
+    // `scripts/windows/e2e.ps1`).
+    #[cfg(any(target_os = "linux", windows))]
     return 500;
-    #[cfg(not(target_os = "linux"))]
+    #[cfg(not(any(target_os = "linux", windows)))]
     return 60;
 }
 
@@ -1473,8 +1490,10 @@ fn default_app_language() -> String {
 }
 
 fn default_show_tray_icon() -> bool {
-    // Sokki has no menu bar icon: the recording pill shows what's going on.
-    false
+    // Sokki has no menu bar icon on the Mac: the recording pill shows what's
+    // going on. On Windows the tray is how a background app comes back, and
+    // setup says "Sokki's in your system tray now" (runner, 10.12.2026).
+    cfg!(target_os = "windows")
 }
 
 fn default_post_process_provider_id() -> String {

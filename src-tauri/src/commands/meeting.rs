@@ -2,14 +2,14 @@
 //! other platforms the same commands exist (so the generated bindings match)
 //! and report that the feature is unavailable.
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 use crate::meeting::{
     self,
     store::{MeetingRecord, MeetingStatus, MeetingStore},
     MeetingManager,
 };
 use crate::settings::MeetingSettings;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 use std::sync::Arc;
 use tauri::AppHandle;
 
@@ -59,7 +59,7 @@ pub fn qr_code_svg(text: String) -> Result<String, String> {
 #[tauri::command]
 #[specta::specta]
 pub async fn request_system_audio_permission() -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         return tokio::task::spawn_blocking(|| {
             let path = std::env::temp_dir().join(format!("sokki-ask-{}.flac", std::process::id()));
@@ -73,7 +73,7 @@ pub async fn request_system_audio_permission() -> Result<(), String> {
         .await
         .map_err(|e| e.to_string())?;
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     Err("System sound needs macOS.".into())
 }
 
@@ -96,13 +96,13 @@ pub async fn meeting_reminder_action(
     key: String,
     action: String,
 ) -> Result<(), String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         tokio::task::spawn_blocking(move || meeting::reminder::act(&app, &key, &action))
             .await
             .map_err(|e| e.to_string())?
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = (app, key, action);
         Err("meeting reminders need the Mac calendar".into())
@@ -115,7 +115,7 @@ pub async fn meeting_reminder_action(
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_calendar_access(ask: bool) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         use meeting::calendar::{self, CalendarAccess};
         let access = tokio::task::spawn_blocking(move || match calendar::eventkit_access() {
@@ -133,7 +133,7 @@ pub async fn meeting_calendar_access(ask: bool) -> Result<String, String> {
         }
         .into())
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = ask;
         Ok("restricted".into())
@@ -141,7 +141,7 @@ pub async fn meeting_calendar_access(ask: bool) -> Result<String, String> {
 }
 
 /// Phone link pairing details for the settings page.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn get_phone_link_info(app: AppHandle) -> Result<meeting::phone_link::PhoneLinkInfo, String> {
@@ -150,7 +150,7 @@ pub fn get_phone_link_info(app: AppHandle) -> Result<meeting::phone_link::PhoneL
 
 /// A new pairing code; stops new pairings with the old one (paired phones
 /// keep working).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn renew_phone_link_code(app: AppHandle) -> Result<String, String> {
@@ -158,7 +158,7 @@ pub fn renew_phone_link_code(app: AppHandle) -> Result<String, String> {
 }
 
 /// Forgets a paired phone.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn remove_paired_phone(app: AppHandle, id: String) -> Result<(), String> {
@@ -171,12 +171,12 @@ pub fn remove_paired_phone(app: AppHandle, id: String) -> Result<(), String> {
 pub struct MeetingChanged {
     pub id: String,
 }
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 use tauri::{Manager, State};
 
 /// Off the main thread, like the shortcut's path: opening and closing the
 /// captures must never freeze the window or the recording pill.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn start_meeting_recording(app: AppHandle) -> Result<String, String> {
@@ -187,7 +187,7 @@ pub async fn start_meeting_recording(app: AppHandle) -> Result<String, String> {
 }
 
 /// Stops the meeting and starts turning it into a note. Returns its id.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn stop_meeting_recording(app: AppHandle) -> Result<String, String> {
@@ -199,7 +199,7 @@ pub async fn stop_meeting_recording(app: AppHandle) -> Result<String, String> {
 
 /// A click on the recording pill: Sokki's window comes forward on the
 /// meeting's page (the one recording, else the newest).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn open_meeting_from_pill(app: AppHandle) {
@@ -232,7 +232,7 @@ pub fn meeting_page_shown(
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn is_meeting_recording(meetings: State<'_, Arc<MeetingManager>>) -> bool {
@@ -241,7 +241,7 @@ pub fn is_meeting_recording(meetings: State<'_, Arc<MeetingManager>>) -> bool {
 
 /// Moves the running meeting to another microphone ("Sokki hears nothing"
 /// hint in the recording bar). `name` as `get_available_microphones` lists it.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn switch_meeting_microphone(
@@ -252,7 +252,7 @@ pub fn switch_meeting_microphone(
 }
 
 /// Meetings, newest first.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn list_meetings(store: State<'_, Arc<MeetingStore>>) -> Result<Vec<MeetingRecord>, String> {
@@ -261,7 +261,7 @@ pub fn list_meetings(store: State<'_, Arc<MeetingStore>>) -> Result<Vec<MeetingR
 
 /// The last meetings that started by themselves (at most 3), newest first,
 /// with their titles, for Settings › Meetings.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn auto_meeting_recent(
@@ -283,7 +283,7 @@ pub fn auto_meeting_recent(
 /// vault, otherwise with the default app for Markdown.
 /// Summary and transcript of a meeting, read from its note (so edits made
 /// in the note show up here).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn get_meeting_note(
@@ -314,7 +314,7 @@ pub fn get_meeting_note(
 }
 
 /// What the person typed into the meeting's notes, as typed.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn get_meeting_notes(store: State<'_, Arc<MeetingStore>>, id: String) -> String {
@@ -322,7 +322,7 @@ pub fn get_meeting_notes(store: State<'_, Arc<MeetingStore>>, id: String) -> Str
 }
 
 /// Saves the meeting's notes; called as the person types.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_notes(
@@ -341,7 +341,7 @@ pub fn set_meeting_notes(
 }
 
 /// "+ Notiz": a new, empty note without a recording. Returns its id.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn new_note(app: AppHandle) -> Result<String, String> {
@@ -354,7 +354,7 @@ pub fn new_note(app: AppHandle) -> Result<String, String> {
 
 /// "Aufnahme starten" in a note: a meeting starts, the note's lines move
 /// into it. Off the main thread, like every start. Returns the meeting's id.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn start_meeting_from_note(app: AppHandle, id: String) -> Result<String, String> {
@@ -366,7 +366,7 @@ pub async fn start_meeting_from_note(app: AppHandle, id: String) -> Result<Strin
 
 /// Saves the meeting's note as one web page (title, date, summary; no
 /// transcript) that opens in any browser, then shows it in Finder.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn save_meeting_page(
@@ -386,16 +386,15 @@ pub fn save_meeting_page(
     let html = meeting_core::share::note_html(&md, &title, &date, &lang);
     std::fs::write(&path, html)
         .map_err(|e| format!("The page could not be saved ({path}): {e}"))?;
-    let _ = std::process::Command::new("open")
-        .args(["-R", &path])
-        .spawn();
+    // Shown in Finder (Explorer on Windows), selected.
+    let _ = tauri_plugin_opener::reveal_item_in_dir(&path);
     Ok(())
 }
 
 /// What "Send to everyone" would do for a meeting: the calendar event,
 /// who gets the mail and who is left out, and the mail itself. Never opens
 /// Mail or asks for anything.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_mail_preview(
@@ -407,7 +406,7 @@ pub fn meeting_mail_preview(
 
 /// Sends the meeting's notes to everyone in its calendar event, from the
 /// person's Apple Mail. Asks for the calendar first if it never did.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_mail_send(
@@ -420,7 +419,7 @@ pub async fn meeting_mail_send(
 }
 
 /// "Nicht senden": the meeting's automatic mail, waiting to go out, doesn't.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_mail_hold(app: AppHandle, id: String) -> Result<(), String> {
@@ -429,7 +428,7 @@ pub fn meeting_mail_hold(app: AppHandle, id: String) -> Result<(), String> {
 
 /// Sends the meeting's notes to these addresses only: people named after
 /// the notes went out ("Nachsenden").
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_mail_send_to(
@@ -444,7 +443,7 @@ pub async fn meeting_mail_send_to(
 
 /// Asks for what sending needs (calendar, then control of Mail) and says
 /// where it stands. Called when the person turns automatic sending on.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn mail_setup(app: AppHandle) -> Result<crate::meeting::mail::MailSetup, String> {
@@ -454,14 +453,14 @@ pub async fn mail_setup(app: AppHandle) -> Result<crate::meeting::mail::MailSetu
 }
 
 /// Whether this build can send through Gmail, and the connected address.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[derive(serde::Serialize, specta::Type)]
 pub struct GmailStatus {
     pub available: bool,
     pub connected: Option<String>,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn gmail_status(app: AppHandle) -> GmailStatus {
@@ -473,7 +472,7 @@ pub fn gmail_status(app: AppHandle) -> GmailStatus {
 
 /// Opens Google's consent page (only `gmail.send`) and waits for the
 /// answer, up to 5 minutes. Returns the connected address.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn gmail_connect(app: AppHandle) -> Result<String, String> {
@@ -484,14 +483,14 @@ pub async fn gmail_connect(app: AppHandle) -> Result<String, String> {
 
 /// Google Calendar for Settings › Meetings: offered at all, and the
 /// connected accounts with their last read.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[derive(serde::Serialize, specta::Type)]
 pub struct GoogleCalendarStatus {
     pub available: bool,
     pub accounts: Vec<crate::meeting::gcal_account::AccountState>,
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn google_calendar_status(app: AppHandle) -> GoogleCalendarStatus {
@@ -503,7 +502,7 @@ pub fn google_calendar_status(app: AppHandle) -> GoogleCalendarStatus {
 
 /// Opens Google's consent page (calendar, read only) and waits for the
 /// answer, up to 5 minutes. Returns the connected address.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn google_calendar_connect(app: AppHandle) -> Result<String, String> {
@@ -513,7 +512,7 @@ pub async fn google_calendar_connect(app: AppHandle) -> Result<String, String> {
 }
 
 /// Revokes the account's calendar access at Google and forgets it.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn google_calendar_disconnect(app: AppHandle, email: String) -> Result<(), String> {
@@ -523,7 +522,7 @@ pub async fn google_calendar_disconnect(app: AppHandle, email: String) -> Result
 }
 
 /// Revokes Sokki's access at Google and forgets the token.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn gmail_disconnect(app: AppHandle) -> Result<(), String> {
@@ -533,7 +532,7 @@ pub async fn gmail_disconnect(app: AppHandle) -> Result<(), String> {
 }
 
 /// The people who asked for no more mail, lower case.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn mail_objections(app: AppHandle) -> Vec<String> {
@@ -545,7 +544,7 @@ pub fn mail_objections(app: AppHandle) -> Vec<String> {
 }
 
 /// Puts an address on the no-more-mail list. False: no address, or listed.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn mail_objection_add(app: AppHandle, email: String) -> Result<bool, String> {
@@ -553,14 +552,14 @@ pub fn mail_objection_add(app: AppHandle, email: String) -> Result<bool, String>
 }
 
 /// Takes an address off the no-more-mail list.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn mail_objection_remove(app: AppHandle, email: String) -> Result<bool, String> {
     crate::meeting::mail::remove_objection(&app, &email)
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn open_meeting_note(store: State<'_, Arc<MeetingStore>>, id: String) -> Result<(), String> {
@@ -574,15 +573,12 @@ pub fn open_meeting_note(store: State<'_, Arc<MeetingStore>>, id: String) -> Res
         Some(url) => url,
         None => path.to_string_lossy().into_owned(),
     };
-    std::process::Command::new("open")
-        .arg(&target)
-        .spawn()
-        .map_err(|e| format!("Opening the note failed: {e}"))?;
+    meeting::open_link(&target).map_err(|e| format!("Opening the note failed: {e}"))?;
     Ok(())
 }
 
 /// `obsidian://open?path=…` when the file sits inside an Obsidian vault.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn obsidian_url(path: &std::path::Path) -> Option<String> {
     let in_vault = path
         .ancestors()
@@ -605,7 +601,7 @@ fn obsidian_url(path: &std::path::Path) -> Option<String> {
 }
 
 /// Processes a meeting again from its audio (e.g. after changing the model).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn reprocess_meeting(app: AppHandle, id: String) -> Result<(), String> {
@@ -639,7 +635,7 @@ pub fn reprocess_meeting(app: AppHandle, id: String) -> Result<(), String> {
 /// Adds the missing summary to a done meeting's note, from the note itself
 /// (works after the audio is deleted). Starts Ollama first if it isn't
 /// running. The card follows through `emit_changed`.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn summarize_meeting(app: AppHandle, id: String) -> Result<(), String> {
@@ -654,7 +650,7 @@ pub fn summarize_meeting(app: AppHandle, id: String) -> Result<(), String> {
 
 /// "Neu zusammenfassen": writes the summary again with the prompt and model
 /// set now, from the note's transcript. Returns at once.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn rewrite_meeting_summary(app: AppHandle, id: String) -> Result<(), String> {
@@ -662,7 +658,7 @@ pub fn rewrite_meeting_summary(app: AppHandle, id: String) -> Result<(), String>
 }
 
 /// "Vorherige zurück": the summary from before the last rewrite.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn restore_meeting_summary(app: AppHandle, id: String) -> Result<(), String> {
@@ -672,7 +668,7 @@ pub fn restore_meeting_summary(app: AppHandle, id: String) -> Result<(), String>
 /// Writes a waiting summary now with the person's signed-in CLI
 /// ("claude_cli" or "codex_cli"), once, leaving the chosen model as it is:
 /// the meeting card's way out while the model on this Mac waits.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn summarize_meeting_with(app: AppHandle, id: String, provider: String) -> Result<(), String> {
@@ -692,8 +688,8 @@ pub fn summarize_meeting_with(app: AppHandle, id: String, provider: String) -> R
 /// for the meeting card.
 #[tauri::command]
 #[specta::specta]
-pub fn summary_wait() -> meeting::process::SummaryWait {
-    meeting::process::summary_wait()
+pub fn summary_wait() -> crate::meeting::process::SummaryWait {
+    crate::meeting::process::summary_wait()
 }
 
 /// The locale dates and times follow: the Mac's region and clock setting
@@ -703,6 +699,24 @@ pub fn summary_wait() -> meeting::process::SummaryWait {
 #[tauri::command]
 #[specta::specta]
 pub fn date_format_locale() -> Option<String> {
+    #[cfg(target_os = "windows")]
+    {
+        // Region settings: the format's locale ("de-DE") and its short
+        // time ("HH:mm" is 24-hour, "h:mm tt" 12-hour).
+        let intl = winreg::RegKey::predef(winreg::enums::HKEY_CURRENT_USER)
+            .open_subkey(r"Control Panel\International")
+            .ok()?;
+        let id: String = intl.get_value("LocaleName").ok()?;
+        let time: String = intl.get_value("sShortTime").unwrap_or_default();
+        let cycle = if time.contains('H') {
+            Some("h23")
+        } else if time.contains('h') {
+            Some("h12")
+        } else {
+            None
+        };
+        return bcp47(&id, cycle);
+    }
     #[cfg(target_os = "macos")]
     {
         use objc2_foundation::{NSLocale, NSString, NSUserDefaults};
@@ -718,12 +732,12 @@ pub fn date_format_locale() -> Option<String> {
         };
         return bcp47(&id, cycle);
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     None
 }
 
 /// "en_DE@calendar=gregorian" → "en-DE", with `-u-hc-<cycle>` when given.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(meetings), allow(dead_code))]
 fn bcp47(id: &str, cycle: Option<&str>) -> Option<String> {
     let base = id.split('@').next()?.replace('_', "-");
     if base.is_empty() {
@@ -750,7 +764,7 @@ mod locale_tests {
 
 /// Sets the title the person typed; nothing replaces it later. It goes into
 /// the note's title heading too (once there is a note).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_title(app: AppHandle, id: String, title: String) -> Result<(), String> {
@@ -769,7 +783,7 @@ pub fn set_meeting_title(app: AppHandle, id: String, title: String) -> Result<()
 }
 
 /// Deletes the meeting record and its audio. The note stays in the notes folder.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn delete_meeting(app: AppHandle, id: String) -> Result<(), String> {
@@ -784,6 +798,7 @@ pub fn delete_meeting(app: AppHandle, id: String) -> Result<(), String> {
         }
     }
     store.remove(&id).map_err(|e| e.to_string())?;
+    #[cfg(meetings)]
     crate::video::delete_for_meeting(&id);
     meeting::emit_changed(&app, &id);
     // Its rows leave the index too (secure_delete).
@@ -794,7 +809,7 @@ pub fn delete_meeting(app: AppHandle, id: String) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result<(), String> {
@@ -811,7 +826,7 @@ pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result
 
 /// The language model's state for the settings page. `probe` makes a tiny
 /// real request to a cloud provider.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_llm_status(
@@ -856,10 +871,62 @@ pub async fn find_llm_clis() -> Result<Vec<FoundLlmCli>, String> {
     .map_err(|e| e.to_string())
 }
 
+/// One Claude Code login on this Mac (a subscription), for Settings ›
+/// Models: whether it is signed in, under which address and plan, whether
+/// it is at its usage limit, and whether it writes next.
+#[derive(serde::Serialize, specta::Type, Clone, Debug)]
+pub struct ClaudeLogin {
+    /// Its config folder; null: the default (`~/.claude`).
+    pub dir: Option<String>,
+    /// "default", "t3", "env" or "settings".
+    pub source: String,
+    pub logged_in: Option<bool>,
+    pub email: Option<String>,
+    /// "max", "pro", …
+    pub plan: Option<String>,
+    /// At its usage limit until then (Unix seconds).
+    pub limited_until: Option<i64>,
+    /// The next request runs under it.
+    pub writing: bool,
+}
+
+/// Claude Code's logins on this Mac: `~/.claude`, T3 Code's Claude
+/// instances and `meetings.cli_claude_config_dirs`. About a second, off the
+/// main thread; spends no tokens.
+#[tauri::command]
+#[specta::specta]
+pub async fn claude_logins(app: AppHandle) -> Result<Vec<ClaudeLogin>, String> {
+    let s = crate::settings::get_settings(&app);
+    let llm = sokki_engine::llm::LlmSettings {
+        cli_path: s.meetings.cli_path.clone(),
+        claude_config_dirs: s.meetings.cli_claude_config_dirs.clone(),
+        ..Default::default()
+    };
+    tauri::async_runtime::spawn_blocking(move || {
+        sokki_engine::llm::claude_accounts(&llm)
+            .into_iter()
+            .map(|a| ClaudeLogin {
+                dir: a.dir,
+                source: serde_json::to_value(a.source)
+                    .ok()
+                    .and_then(|v| v.as_str().map(str::to_string))
+                    .unwrap_or_default(),
+                logged_in: a.logged_in,
+                email: a.email,
+                plan: a.plan,
+                limited_until: a.limited_until,
+                writing: a.writing,
+            })
+            .collect()
+    })
+    .await
+    .map_err(|e| e.to_string())
+}
+
 /// Opens Terminal with the CLI's own sign-in (`claude auth login`,
 /// `codex login`): the person signs in through the vendor's flow; Sokki
 /// never sees the login. The one window this opens is the click's result.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), String> {
@@ -876,24 +943,40 @@ pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), Stri
         meeting_core::cli_llm::CliKind::Codex => "login",
         meeting_core::cli_llm::CliKind::OpenCode => "auth login",
     };
+    // Windows: the CLI in a console window of its own.
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NEW_CONSOLE: u32 = 0x0000_0010;
+        log::info!("Opening a console for the {} sign-in", kind.label());
+        std::process::Command::new(&path)
+            .args(login.split(' '))
+            .creation_flags(CREATE_NEW_CONSOLE)
+            .spawn()
+            .map_err(|e| e.to_string())?;
+        return Ok(());
+    }
     // Quoted for the shell inside Terminal, then for AppleScript.
-    let cmd = format!(
-        "'{}' {login}",
-        path.to_string_lossy().replace('\'', "'\\''")
-    );
-    let script = format!(
-        "tell application \"Terminal\"\n activate\n do script \"{}\"\nend tell",
-        cmd.replace('\\', "\\\\").replace('"', "\\\"")
-    );
-    log::info!("Opening Terminal for the {} sign-in", kind.label());
-    std::process::Command::new("/usr/bin/osascript")
-        .args(["-e", &script])
-        .status()
-        .map_err(|e| e.to_string())?;
-    Ok(())
+    #[cfg(target_os = "macos")]
+    {
+        let cmd = format!(
+            "'{}' {login}",
+            path.to_string_lossy().replace('\'', "'\\''")
+        );
+        let script = format!(
+            "tell application \"Terminal\"\n activate\n do script \"{}\"\nend tell",
+            cmd.replace('\\', "\\\\").replace('"', "\\\"")
+        );
+        log::info!("Opening Terminal for the {} sign-in", kind.label());
+        std::process::Command::new("/usr/bin/osascript")
+            .args(["-e", &script])
+            .status()
+            .map_err(|e| e.to_string())?;
+        Ok(())
+    }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn open_cli_login(provider: String) -> Result<(), String> {
@@ -920,7 +1003,7 @@ pub struct LlmCliSetup {
 /// step as `llm-cli-setup`; returns the CLI as found afterwards. With
 /// `use_model` ("sonnet", "" for the CLI's default), the notes use it once
 /// it is signed in.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn set_up_llm_cli(
@@ -1001,7 +1084,7 @@ pub async fn set_up_llm_cli(
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn set_up_llm_cli(
@@ -1015,7 +1098,7 @@ pub async fn set_up_llm_cli(
 /// Forgets the CLI's used-up usage limit, so the next job asks it again
 /// instead of waiting for the reset ("Try now" in Settings › Models).
 /// The limit's notice goes too; a limit that still holds raises it anew.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn retry_cli_now(app: AppHandle) -> Result<bool, String> {
@@ -1034,7 +1117,7 @@ pub async fn retry_cli_now(app: AppHandle) -> Result<bool, String> {
     Ok(cleared)
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn retry_cli_now() -> Result<bool, String> {
@@ -1042,7 +1125,7 @@ pub async fn retry_cli_now() -> Result<bool, String> {
 }
 
 /// Starts Ollama when it is installed but not running.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn start_ollama(app: AppHandle) -> Result<(), String> {
@@ -1057,7 +1140,7 @@ pub async fn start_ollama(app: AppHandle) -> Result<(), String> {
 /// Progress arrives as "meeting-llm-pull" events ({status, completed,
 /// total}). While a download runs, waits for it instead of starting another
 /// (`meeting::pull`).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn pull_meeting_llm(app: AppHandle) -> Result<(), String> {
@@ -1086,7 +1169,7 @@ pub async fn pull_meeting_llm(app: AppHandle) -> Result<(), String> {
 /// install, the speech model was on disk after 99 s beside Gemma and after
 /// 89–93 s alone (docs/research/first-impression-2026-12.md). So the notes
 /// model starts once no speech model downloads, after at most 15 min.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn wait_for_speech_downloads(app: &AppHandle) {
     use crate::managers::model::ModelManager;
     let downloading = || {
@@ -1140,31 +1223,15 @@ pub struct SummarySetup {
     pub download: Option<LlmDownload>,
 }
 
-/// The Mac's memory in bytes (`hw.memsize`), 0 when it can't be read.
-#[cfg(target_os = "macos")]
+/// The computer's memory in bytes, 0 when it can't be read.
+#[cfg(meetings)]
 fn memory_bytes() -> u64 {
-    let mut bytes: u64 = 0;
-    let mut len = std::mem::size_of::<u64>();
-    // SAFETY: hw.memsize is a u64; `len` holds its size.
-    let r = unsafe {
-        libc::sysctlbyname(
-            c"hw.memsize".as_ptr(),
-            &mut bytes as *mut u64 as *mut libc::c_void,
-            &mut len,
-            std::ptr::null_mut(),
-            0,
-        )
-    };
-    if r == 0 {
-        bytes
-    } else {
-        0
-    }
+    crate::machine_profile::memory_bytes()
 }
 
 /// Memory, the built-in summary model's state, and its download, for
 /// setup's summary screen. Cheap: no model is loaded.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn summary_model_setup(app: AppHandle) -> Result<SummarySetup, String> {
@@ -1197,7 +1264,7 @@ pub async fn summary_model_setup(app: AppHandle) -> Result<SummarySetup, String>
 
 /// Starts the sample meeting (`meeting::sample`): a two-minute call of
 /// invented people, played and recorded in real time, then processed.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn start_sample_meeting(app: AppHandle) -> Result<String, String> {
@@ -1205,7 +1272,7 @@ pub fn start_sample_meeting(app: AppHandle) -> Result<String, String> {
 }
 
 /// Stops the sample meeting and deletes it. Does nothing to a real meeting.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn stop_sample_meeting(app: AppHandle) -> Result<(), String> {
@@ -1225,7 +1292,7 @@ pub struct LiveLine {
 
 /// What meeting `id`'s live transcript has heard so far, in order. Empty
 /// unless `id` is the meeting recording now.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_live_transcript(app: AppHandle, id: String) -> Vec<LiveLine> {
@@ -1242,7 +1309,7 @@ pub fn meeting_live_transcript(app: AppHandle, id: String) -> Vec<LiveLine> {
 
 /// Where a word stands in this meeting and in the others, for the
 /// correction card.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_word_places(
@@ -1257,7 +1324,7 @@ pub async fn meeting_word_places(
 
 /// Writes a misheard word right in this meeting (and the ones asked for),
 /// and teaches it to the Wörterbuch.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn fix_meeting_word(
@@ -1270,7 +1337,7 @@ pub async fn fix_meeting_word(
 }
 
 /// Takes a word correction back.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn undo_fix_meeting_word(app: AppHandle, undo: u32) -> Result<(), String> {
@@ -1281,7 +1348,7 @@ pub async fn undo_fix_meeting_word(app: AppHandle, undo: u32) -> Result<(), Stri
 
 /// Renames a speaker of a processed meeting in its note. With `remember`,
 /// the voice is saved under the new name so later meetings recognise it.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn rename_meeting_speaker(
@@ -1356,7 +1423,7 @@ pub fn rename_meeting_speaker(
 }
 
 /// Names of remembered voices.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn list_voice_profiles(app: AppHandle) -> Result<Vec<String>, String> {
@@ -1365,7 +1432,7 @@ pub fn list_voice_profiles(app: AppHandle) -> Result<Vec<String>, String> {
         .unwrap_or_default())
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn delete_voice_profile(app: AppHandle, name: String) -> Result<(), String> {
@@ -1376,7 +1443,7 @@ pub fn delete_voice_profile(app: AppHandle, name: String) -> Result<(), String> 
 }
 
 /// Every voice across meetings, for the Sprecher page.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn list_voices(app: AppHandle) -> Result<meeting::voices::VoicesPage, String> {
@@ -1386,7 +1453,7 @@ pub async fn list_voices(app: AppHandle) -> Result<meeting::voices::VoicesPage, 
 }
 
 /// Names Sokki proposes for the unnamed speakers of a meeting.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_speaker_proposals(
@@ -1400,7 +1467,7 @@ pub async fn meeting_speaker_proposals(
 
 /// Whom Sokki may ask, once all speakers of a meeting are named, whether
 /// it may keep their voice.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_voice_offer(app: AppHandle, id: String) -> Result<Vec<String>, String> {
@@ -1410,7 +1477,7 @@ pub async fn meeting_voice_offer(app: AppHandle, id: String) -> Result<Vec<Strin
 }
 
 /// The voice question of a meeting was answered ("Merken" or "Nicht jetzt").
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn voice_offer_done(app: AppHandle, id: String) -> Result<(), String> {
@@ -1423,7 +1490,7 @@ pub async fn voice_offer_done(app: AppHandle, id: String) -> Result<(), String> 
 /// Gives speakers of one or more meetings a name. With `consent`, the
 /// person agreed and Sokki keeps their voice. Returns how many meetings
 /// changed.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn name_voice(
@@ -1444,7 +1511,7 @@ pub async fn name_voice(
 /// Before a speaker is given to someone Sokki knows: keeps the meeting for
 /// "Rückgängig", checks the voice against everyone else Sokki knows, and
 /// adds it to the person only when it can't be mistaken for anyone else.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn learn_voice_sample(
@@ -1463,7 +1530,7 @@ pub async fn learn_voice_sample(
 
 /// Undoes the last naming of `speaker` as `name` in meeting `id`: the note
 /// and the speakers as they were, and the voice sample it added.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn undo_naming(
@@ -1481,7 +1548,7 @@ pub async fn undo_naming(
 /// Speaker `speaker` of meeting `id` is no person (the call's echo, noise):
 /// their lines leave the transcript. Returns how many went; `undo_naming`
 /// puts them back.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Result<u32, String> {
@@ -1494,7 +1561,7 @@ pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Resul
 /// Someone who was in meeting `id` but said nothing is added to it by hand,
 /// with their addresses when given: in the note's participants and the
 /// notes mail, not a speaker (`meeting/present.rs`).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn add_meeting_person(
@@ -1511,7 +1578,7 @@ pub async fn add_meeting_person(
 }
 
 /// Takes someone added by hand out of meeting `id` again.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn remove_meeting_person(app: AppHandle, id: String, name: String) -> Result<(), String> {
@@ -1524,7 +1591,7 @@ pub async fn remove_meeting_person(app: AppHandle, id: String, name: String) -> 
 
 /// Meeting `id`'s invitees who are neither a speaker nor added yet, to
 /// suggest when adding someone.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_invited(app: AppHandle, id: String) -> Vec<meeting::present::Invited> {
@@ -1532,7 +1599,7 @@ pub fn meeting_invited(app: AppHandle, id: String) -> Vec<meeting::present::Invi
 }
 
 /// A person's email addresses (empty when Sokki knows none).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn person_emails(app: AppHandle, name: String) -> Vec<String> {
@@ -1540,7 +1607,7 @@ pub fn person_emails(app: AppHandle, name: String) -> Vec<String> {
 }
 
 /// Sets a person's email addresses.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_emails(app: AppHandle, name: String, emails: Vec<String>) -> Result<(), String> {
@@ -1548,7 +1615,7 @@ pub fn set_person_emails(app: AppHandle, name: String, emails: Vec<String>) -> R
 }
 
 /// Whether `name` is opted out of receiving meeting summaries by mail.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn person_mail_opt_out(app: AppHandle, name: String) -> bool {
@@ -1556,7 +1623,7 @@ pub fn person_mail_opt_out(app: AppHandle, name: String) -> bool {
 }
 
 /// Sets whether `name` is opted out of receiving meeting summaries by mail.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_mail_opt_out(app: AppHandle, name: String, no_mail: bool) -> Result<(), String> {
@@ -1564,7 +1631,7 @@ pub fn set_person_mail_opt_out(app: AppHandle, name: String, no_mail: bool) -> R
 }
 
 /// A person's tags (automatic, their own, their domain's).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn person_tags(
@@ -1575,7 +1642,7 @@ pub fn person_tags(
 }
 
 /// Every tag in use, most used first.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn known_tags(app: AppHandle) -> Vec<crate::meeting::voice_types::KnownTag> {
@@ -1583,7 +1650,7 @@ pub fn known_tags(app: AppHandle) -> Vec<crate::meeting::voice_types::KnownTag> 
 }
 
 /// Sets the tags the user gave a person; asks about their domain for a new one.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_tags(
@@ -1595,7 +1662,7 @@ pub fn set_person_tags(
 }
 
 /// The answer to "`tag` for everyone @`domain`?".
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn answer_domain_tag(
@@ -1608,7 +1675,7 @@ pub fn answer_domain_tag(
 }
 
 /// Takes a tag off a whole domain.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn remove_domain_tag(app: AppHandle, domain: String, tag: String) -> Result<(), String> {
@@ -1616,7 +1683,7 @@ pub fn remove_domain_tag(app: AppHandle, domain: String, tag: String) -> Result<
 }
 
 /// A few seconds of a speaker, as a WAV data URL.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn speaker_clip(
@@ -1635,7 +1702,7 @@ pub async fn speaker_clip(
 
 /// The meeting from `start_s` to `end_s`, all tracks mixed, as a WAV data
 /// URL ("listen" on a summary point's quote).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_clip(
@@ -1652,50 +1719,200 @@ pub async fn meeting_clip(
 
 // ------------------------------------------------------------ other OSes
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 const UNAVAILABLE: &str = "Meeting notes are only available on macOS.";
 
-#[cfg(not(target_os = "macos"))]
+// Mail, Gmail, Google Calendar, auto-start and people are macOS-only for
+// now: these answer "unavailable" (or nothing) so the frontend's calls
+// still resolve.
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_preview() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_send() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_send_to() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_hold() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn mail_setup() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn gmail_connect() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn gmail_disconnect() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn google_calendar_connect() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn google_calendar_disconnect() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn mail_objection_add() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn mail_objection_remove() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn add_meeting_person() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn remove_meeting_person() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn mail_objections() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn auto_meeting_recent() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_invited() -> Vec<String> {
+    Vec::new()
+}
+
+#[cfg(not(meetings))]
+#[derive(serde::Serialize, specta::Type)]
+pub struct GmailStatus {
+    pub available: bool,
+    pub connected: Option<String>,
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn gmail_status() -> GmailStatus {
+    GmailStatus {
+        available: false,
+        connected: None,
+    }
+}
+
+#[cfg(not(meetings))]
+#[derive(serde::Serialize, specta::Type)]
+pub struct GoogleCalendarStatus {
+    pub available: bool,
+    pub accounts: Vec<String>,
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn google_calendar_status() -> GoogleCalendarStatus {
+    GoogleCalendarStatus {
+        available: false,
+        accounts: Vec::new(),
+    }
+}
+
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn start_meeting_recording() -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn stop_meeting_recording() -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn open_meeting_from_pill() {}
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn is_meeting_recording() -> bool {
     false
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn switch_meeting_microphone(_name: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn list_meetings() -> Result<Vec<String>, String> {
     Ok(Vec::new())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 pub struct PairedPhone {
     pub id: String,
@@ -1703,7 +1920,7 @@ pub struct PairedPhone {
     pub paired_at: String,
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 pub struct PhoneLinkInfo {
     pub enabled: bool,
@@ -1714,126 +1931,126 @@ pub struct PhoneLinkInfo {
     pub phones: Vec<PairedPhone>,
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn get_phone_link_info() -> Result<PhoneLinkInfo, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn renew_phone_link_code() -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn remove_paired_phone(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn get_meeting_note(_id: String) -> Result<MeetingNoteParts, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn get_meeting_notes(_id: String) -> String {
     String::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_notes(_id: String, _text: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn new_note() -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn start_meeting_from_note(_id: String) -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn save_meeting_page(_id: String, _path: String, _date: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn open_meeting_note(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn reprocess_meeting(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn rewrite_meeting_summary(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn restore_meeting_summary(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn summarize_meeting(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn summarize_meeting_with(_id: String, _provider: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_title(_id: String, _title: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn delete_meeting(_id: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result<(), String> {
@@ -1843,14 +2060,14 @@ pub fn set_meeting_settings(app: AppHandle, settings: MeetingSettings) -> Result
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[derive(Debug, Clone, serde::Serialize, specta::Type)]
 pub struct LlmStatus {
     pub state: String,
     pub detail: String,
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_llm_status(probe: bool) -> Result<LlmStatus, String> {
@@ -1858,42 +2075,42 @@ pub async fn meeting_llm_status(probe: bool) -> Result<LlmStatus, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn start_ollama() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn pull_meeting_llm() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn summary_model_setup() -> Result<SummarySetup, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn start_sample_meeting() -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn stop_sample_meeting() -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_live_transcript(id: String) -> Vec<LiveLine> {
@@ -1901,28 +2118,28 @@ pub fn meeting_live_transcript(id: String) -> Vec<LiveLine> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_word_places(_id: String, _word: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn fix_meeting_word() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn undo_fix_meeting_word(_undo: u32) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn rename_meeting_speaker(
@@ -1934,28 +2151,28 @@ pub fn rename_meeting_speaker(
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn list_voice_profiles() -> Result<Vec<String>, String> {
     Ok(Vec::new())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn delete_voice_profile(_name: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn list_voices() -> Result<crate::meeting::voice_types::VoicesPage, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_speaker_proposals(
@@ -1964,21 +2181,21 @@ pub async fn meeting_speaker_proposals(
     Ok(Vec::new())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_voice_offer(_id: String) -> Result<Vec<String>, String> {
     Ok(Vec::new())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn voice_offer_done(_id: String) -> Result<(), String> {
     Ok(())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn name_voice(
@@ -1990,7 +2207,7 @@ pub async fn name_voice(
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn learn_voice_sample(
@@ -2001,56 +2218,56 @@ pub async fn learn_voice_sample(
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn undo_naming(_id: String, _speaker: String, _name: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn not_a_speaker(_id: String, _speaker: String) -> Result<u32, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn person_emails(_name: String) -> Vec<String> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_emails(_name: String, _emails: Vec<String>) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn person_mail_opt_out(_name: String) -> bool {
     false
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn person_tags(_name: String) -> Vec<crate::meeting::voice_types::PersonTagInfo> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn known_tags() -> Vec<crate::meeting::voice_types::KnownTag> {
     Vec::new()
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_tags(
@@ -2060,35 +2277,35 @@ pub fn set_person_tags(
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn answer_domain_tag(_domain: String, _tag: String, _yes: bool) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn remove_domain_tag(_domain: String, _tag: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn set_person_mail_opt_out(_name: String, _no_mail: bool) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn meeting_clip(_id: String, _start_s: f64, _end_s: f64) -> Result<String, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn speaker_clip(
@@ -2099,7 +2316,7 @@ pub async fn speaker_clip(
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(all(test, target_os = "macos"))]
+#[cfg(all(test, meetings))]
 mod tests {
     use super::obsidian_url;
 
@@ -2194,33 +2411,33 @@ pub struct SlackStatus {
     pub team: Option<String>,
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 const NO_SLACK: SlackStatus = SlackStatus {
     available: false,
     connected: false,
     team: None,
 };
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn slack_status() -> SlackStatus {
     NO_SLACK
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn slack_connect() -> Result<SlackStatus, String> {
     Err(UNAVAILABLE.to_string())
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub fn slack_cancel_connect() {}
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
 pub async fn slack_disconnect() -> Result<SlackStatus, String> {
@@ -2228,7 +2445,7 @@ pub async fn slack_disconnect() -> Result<SlackStatus, String> {
 }
 
 /// Whether Slack is connected, for Settings › Meetings.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn slack_status(app: AppHandle) -> meeting::slack::SlackStatus {
@@ -2237,7 +2454,7 @@ pub fn slack_status(app: AppHandle) -> meeting::slack::SlackStatus {
 
 /// Signs in with Slack in the browser; returns once the person allowed it
 /// (or after five minutes, or when cancelled).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn slack_connect(app: AppHandle) -> Result<meeting::slack::SlackStatus, String> {
@@ -2247,7 +2464,7 @@ pub async fn slack_connect(app: AppHandle) -> Result<meeting::slack::SlackStatus
 }
 
 /// Stops a running Slack sign-in.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn slack_cancel_connect(app: AppHandle) {
@@ -2255,7 +2472,7 @@ pub fn slack_cancel_connect(app: AppHandle) {
 }
 
 /// Forgets the Slack sign-in (and revokes it at Slack).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub async fn slack_disconnect(app: AppHandle) -> Result<meeting::slack::SlackStatus, String> {

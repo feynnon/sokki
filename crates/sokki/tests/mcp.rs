@@ -157,9 +157,23 @@ fn every_answer_carries_its_transcript_passage() {
             "list_tasks",
             "list_decisions",
             "list_dictations",
-            "list_people"
+            "list_people",
+            "about_sokki"
         ]
     );
+
+    // Questions about Sokki itself: this computer's settings, no index.
+    let r = c.request(
+        "tools/call",
+        json!({ "name": "about_sokki", "arguments": { "topic": "privacy" } }),
+    );
+    assert_eq!(r["result"]["isError"], false, "{r}");
+    let about: Value =
+        serde_json::from_str(r["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let md = about["markdown"].as_str().unwrap();
+    assert!(md.contains("# Part 1: this computer now"), "{about}");
+    assert!(md.contains("# Part 2: Sokki's privacy page"), "{about}");
+    assert!(about["this_computer"]["flows"].is_array(), "{about}");
 
     // A word in transcripts, summaries and tasks: only passages come back.
     let s = c.call("search", json!({ "query": "Vertrag", "limit": 30 }));
@@ -365,7 +379,7 @@ fn the_server_starts_without_any_data() {
     let mut c = Client::start(&root);
     assert_eq!(
         list(&c.request("tools/list", json!({}))["result"]["tools"]).len(),
-        7
+        8
     );
     c.close();
     let _ = std::fs::remove_dir_all(&root);

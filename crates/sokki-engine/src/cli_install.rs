@@ -33,12 +33,26 @@ const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 /// How long the person has to sign in in the browser.
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
-/// The vendor's install command for `kind`.
+/// The vendor's install command for `kind`, for `sh -c` (on Windows for
+/// PowerShell's `-Command`).
 fn install_command(kind: CliKind) -> Option<String> {
     if let Ok(script) = std::env::var("SOKKI_CLI_INSTALL_SCRIPT") {
         if !script.trim().is_empty() {
-            return Some(format!("/bin/sh '{}' {}", script.trim(), kind.binary()));
+            return Some(if cfg!(windows) {
+                format!("& '{}' {}", script.trim(), kind.binary())
+            } else {
+                format!("/bin/sh '{}' {}", script.trim(), kind.binary())
+            });
         }
+    }
+    // Windows: Claude Code's PowerShell installer (`claude.exe` in
+    // `%USERPROFILE%\.local\bin`, https://code.claude.com/docs/en/setup).
+    // Codex's docs give no Windows command Sokki could run.
+    if cfg!(windows) {
+        return match kind {
+            CliKind::Claude => Some("irm https://claude.ai/install.ps1 | iex".into()),
+            CliKind::Codex | CliKind::OpenCode => None,
+        };
     }
     match kind {
         CliKind::Codex => Some("curl -fsSL https://chatgpt.com/codex/install.sh | sh".into()),
@@ -54,22 +68,35 @@ pub fn install(kind: CliKind, progress: &dyn Fn(&str)) -> Result<PathBuf> {
     let cmd = install_command(kind)
         .with_context(|| format!("{} can't be installed by Sokki", kind.label()))?;
     log::info!("Installing {}: {cmd}", kind.label());
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let mut child = Command::new("/bin/sh")
-        .args(["-c", &cmd])
+    let home = meeting_core::cli_llm::home_dir();
+    let mut shell = if cfg!(windows) {
+        let mut c = Command::new("powershell.exe");
+        c.args([
+            "-NoProfile",
+            "-NonInteractive",
+            "-ExecutionPolicy",
+            "Bypass",
+            "-Command",
+            &cmd,
+        ]);
+        c
+    } else {
+        let mut c = Command::new("/bin/sh");
+        c.args(["-c", &cmd]);
+        c
+    };
+    shell
         .env("CODEX_NON_INTERACTIVE", "1")
         .env(
             "PATH",
-            meeting_core::cli_llm::child_path(&home.join(".local/bin").join(kind.binary())),
+            meeting_core::cli_llm::child_path(&home.join(".local").join("bin").join(kind.binary())),
         )
         .current_dir(&home)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .context("could not start the installer")?;
+        .stderr(Stdio::piped());
+    meeting_core::cli_llm::no_window(&mut shell);
+    let mut child = shell.spawn().context("could not start the installer")?;
     let out = lines_of(&mut child);
     let started = Instant::now();
     let mut tail: Vec<String> = Vec::new();
@@ -133,16 +160,17 @@ pub fn sign_in(kind: CliKind, path: &std::path::Path, url: &dyn Fn(&str)) -> Res
         path.display(),
         args.join(" ")
     );
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
-    let mut child = Command::new(path)
+    let home = meeting_core::cli_llm::home_dir();
+    let mut login = Command::new(path);
+    login
         .args(args)
         .env("PATH", meeting_core::cli_llm::child_path(path))
         .current_dir(&home)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    meeting_core::cli_llm::no_window(&mut login);
+    let mut child = login
         .spawn()
         .with_context(|| format!("could not start {}", path.display()))?;
     let out = lines_of(&mut child);
@@ -245,6 +273,20 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)]
+    fn vendor_installers_on_windows() {
+        if std::env::var_os("SOKKI_CLI_INSTALL_SCRIPT").is_some() {
+            return;
+        }
+        assert_eq!(
+            install_command(CliKind::Claude).unwrap(),
+            "irm https://claude.ai/install.ps1 | iex"
+        );
+        assert!(install_command(CliKind::Codex).is_none());
+    }
+
+    #[test]
+    #[cfg(not(windows))]
     fn vendor_installers() {
         if std::env::var_os("SOKKI_CLI_INSTALL_SCRIPT").is_some() {
             return;

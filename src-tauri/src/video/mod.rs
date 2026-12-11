@@ -32,7 +32,17 @@
 //!
 //! Test mode (`SOKKI_TEST_SCREEN` = a video file): no capture and no
 //! permission prompt; at Stop that file is copied in as if recorded.
+//!
+//! Windows (`windows.rs`): the same calls through GDI and Media Foundation,
+//! into `~\Videos\Sokki`. Windows asks no permission, so the Mac's
+//! Screen Recording dialog and launch check never come up there.
 
+#![cfg_attr(not(target_os = "macos"), allow(dead_code))]
+
+#[cfg(target_os = "macos")]
+mod bridge;
+#[cfg(windows)]
+#[path = "windows.rs"]
 mod bridge;
 
 use std::path::{Path, PathBuf};
@@ -191,10 +201,15 @@ pub fn test_capture() -> bool {
         && !(crate::test_mic::active() && bridge::sources()["screen"] == "allowed")
 }
 
-/// `~/Movies/Sokki`, or `SOKKI_VIDEOS_DIR` (the test app's).
+/// `~/Movies/Sokki` (Windows: the Videos folder's `Sokki`), or
+/// `SOKKI_VIDEOS_DIR` (the test app's).
 pub fn videos_dir() -> PathBuf {
     if let Some(dir) = std::env::var_os("SOKKI_VIDEOS_DIR").filter(|d| !d.is_empty()) {
         return PathBuf::from(dir);
+    }
+    #[cfg(windows)]
+    if let Some(dir) = bridge::videos_folder() {
+        return dir.join("Sokki");
     }
     std::env::var_os("HOME")
         .map(PathBuf::from)
@@ -1342,11 +1357,22 @@ pub fn list() -> Vec<VideoMeta> {
 /// Moves a meeting's screen video folders to the Trash, when it has any
 /// (called when the meeting is deleted).
 pub fn delete_for_meeting(meeting_id: &str) {
-    let Some(trash) = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".Trash")) else {
-        return;
-    };
+    // Windows: the Recycle Bin, where Explorer can put it back.
+    #[cfg(windows)]
     for meta in list().into_iter().filter(|m| m.meeting_id == meeting_id) {
-        trash_folder(&trash, &meta);
+        if let Err(e) = crate::meeting::store::move_to_trash(Path::new(&meta.folder)) {
+            log::warn!("Screen video {}: not moved to the Recycle Bin: {e}", meta.folder);
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        let Some(trash) = std::env::var_os("HOME").map(|h| PathBuf::from(h).join(".Trash"))
+        else {
+            return;
+        };
+        for meta in list().into_iter().filter(|m| m.meeting_id == meeting_id) {
+            trash_folder(&trash, &meta);
+        }
     }
 }
 

@@ -21,6 +21,8 @@
 //!   with the text after `#`, which never reaches a server.
 //! - [`apple_mail`] (macOS): sends through the person's Apple Mail with
 //!   AppleScript, and reads "stop" replies.
+//! - [`outlook`] (Windows): reads classic Outlook's calendar and sends
+//!   through it, with its object model (COM).
 //! - [`gmail`]: sends through the person's Gmail (`gmail.send` only).
 //!
 //! The only network code is [`gmail`]: Google's sign-in and one send call,
@@ -38,6 +40,55 @@ pub mod reminder;
 
 #[cfg(target_os = "macos")]
 pub mod apple_mail;
+#[cfg(any(target_os = "macos", windows))]
+mod files;
+#[cfg(windows)]
+pub mod outlook;
+
+/// The computer's own mail app: Apple Mail on the Mac, classic Outlook on
+/// Windows, none elsewhere (every call answers [`SendError::Unsupported`]).
+#[cfg(not(windows))]
+pub use apple_mail::AppleMail as MailApp;
+#[cfg(windows)]
+pub use outlook::Outlook as MailApp;
+
+/// No Apple Mail off macOS: every call answers [`SendError::Unsupported`],
+/// so Gmail is the only sender there.
+#[cfg(not(target_os = "macos"))]
+pub mod apple_mail {
+    use crate::{Mail, MailSender, SendError};
+    use std::time::Duration;
+
+    #[derive(Debug, Default, Clone, Copy)]
+    pub struct AppleMail;
+
+    /// One of Mail's sending addresses (never one off macOS).
+    #[derive(Debug, Clone, PartialEq, Eq)]
+    pub struct Account {
+        pub email: String,
+        pub full_name: String,
+    }
+
+    impl AppleMail {
+        pub fn accounts(&self) -> Result<Vec<Account>, SendError> {
+            Err(SendError::Unsupported)
+        }
+
+        pub fn stop_replies(&self, _since: Duration) -> Result<Vec<String>, SendError> {
+            Err(SendError::Unsupported)
+        }
+    }
+
+    impl MailSender for AppleMail {
+        fn own_addresses(&self) -> Result<Vec<String>, SendError> {
+            Err(SendError::Unsupported)
+        }
+
+        fn send(&self, _mail: &Mail) -> Result<(), SendError> {
+            Err(SendError::Unsupported)
+        }
+    }
+}
 
 use serde::{Deserialize, Serialize};
 use std::fmt;
@@ -60,9 +111,9 @@ pub struct Mail {
     /// Plain text.
     pub body: String,
     /// The same mail as HTML ([`html::notes_html`]), sent next to the text
-    /// as `multipart/alternative`. Gmail only: Apple Mail's scripting can't
-    /// set HTML (its `html content` "does nothing at all"), so Apple Mail
-    /// sends the text.
+    /// as `multipart/alternative`. Gmail and Outlook (its `HTMLBody`) send
+    /// it; Apple Mail's scripting can't set HTML (its `html content` "does
+    /// nothing at all"), so Apple Mail sends the text.
     #[serde(default)]
     pub html: Option<String>,
     /// Text files sent along, such as the meeting's transcript.

@@ -119,7 +119,7 @@ fn apply_side_effects(app: &AppHandle, before: &AppSettings, after: &AppSettings
         // didn't follow an edited file before 2 Dec 2026).
         let _ = app.emit("theme-changed", after.theme.clone());
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     if before.meetings != after.meetings {
         crate::meeting::detect::sync_with_settings(app);
         crate::meeting::phone_link::sync_with_settings(app);

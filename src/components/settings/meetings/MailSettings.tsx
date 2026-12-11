@@ -15,6 +15,7 @@ import { ToggleSwitch } from "../../ui/ToggleSwitch";
 import { Input } from "../../ui/Input";
 import { Button } from "../../ui/Button";
 import { ErrorBoundary } from "../../ErrorBoundary";
+import { useOsType } from "@/hooks/useOsType";
 
 /**
  * Gmail as the sender. One button; Google's required notice shows only
@@ -125,6 +126,7 @@ const MailSettingsBox: React.FC<{
   save: (patch: Partial<MeetingSettings>) => Promise<void>;
 }> = ({ meetingSettings, save }) => {
   const { t } = useTranslation();
+  const windows = useOsType() === "windows";
   const on = meetingSettings.mail_notes_auto;
   const [setup, setSetup] = useState<MailSetup | null>(null);
   const [objections, setObjections] = useState<string[]>([]);
@@ -179,7 +181,9 @@ const MailSettingsBox: React.FC<{
   const problem = !setup
     ? null
     : setup.calendar !== "allowed"
-      ? t("meetings.mail.noCalendar")
+      ? windows
+        ? t("meetings.mail.noCalendarWindows")
+        : t("meetings.mail.noCalendar")
       : setup.error;
 
   return (

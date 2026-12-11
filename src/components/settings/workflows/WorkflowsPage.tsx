@@ -37,6 +37,7 @@ import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
 import { HookDetails, TasksDetails } from "./WorkflowDetails";
 import { ChatNoticeChoice } from "../meetings/ChatNotice";
+import { useOsType } from "@/hooks/useOsType";
 
 /** Workflows (card workflows-page, design E2, Robin 2026-12-02): on the
  * left everything Sokki does by itself, grouped by when, as a flow with a
@@ -207,6 +208,10 @@ const Gear: React.FC<{
 );
 
 export const WorkflowsPage: React.FC = () => {
+  // The call-chat notice writes into the call app through macOS
+  // Accessibility; Windows has no such row (yet).
+  const osType = useOsType();
+  const mac = osType === "macos";
   const { t, i18n } = useTranslation();
   const { settings, refreshSettings } = useSettings();
   const ms = settings?.meetings as MeetingSettings | undefined;
@@ -447,21 +452,25 @@ export const WorkflowsPage: React.FC = () => {
             <span className="flex-1 h-px bg-line" />
           </div>
 
-          <GroupHead>{t("workflows.atStart")}</GroupHead>
-          <Step
-            testId="chat_notice"
-            dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
-            last={startHooks.length === 0}
-            icon={<MessageSquare size={15} />}
-            title={t("workflows.chatNotice")}
-            sub={t("workflows.chatNoticeSub")}
-            right={
-              <ChatNoticeChoice
-                mode={ms.chat_notice ?? "never"}
-                onChange={(chat_notice) => void save({ chat_notice })}
-              />
-            }
-          />
+          {(mac || startHooks.length > 0) && (
+            <GroupHead>{t("workflows.atStart")}</GroupHead>
+          )}
+          {mac && (
+            <Step
+              testId="chat_notice"
+              dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
+              last={startHooks.length === 0}
+              icon={<MessageSquare size={15} />}
+              title={t("workflows.chatNotice")}
+              sub={t("workflows.chatNoticeSub")}
+              right={
+                <ChatNoticeChoice
+                  mode={ms.chat_notice ?? "never"}
+                  onChange={(chat_notice) => void save({ chat_notice })}
+                />
+              }
+            />
+          )}
           {startHooks.map((h, i) => hookRow(h, i === startHooks.length - 1))}
 
           <GroupHead>{t("workflows.afterMeeting")}</GroupHead>
@@ -482,7 +491,11 @@ export const WorkflowsPage: React.FC = () => {
             icon={<Mail size={15} />}
             title={t("workflows.mail")}
             sub={t("workflows.mailSub", {
-              via: view.gmail ? "Gmail" : "Apple Mail",
+              via: view.gmail
+                ? "Gmail"
+                : osType === "windows"
+                  ? "Outlook"
+                  : "Apple Mail",
             })}
             right={
               <Switch

@@ -50,7 +50,7 @@ pub fn start(app: &AppHandle) {
 
 /// A meeting outranks every hook.
 fn gate(app: &AppHandle) -> Gate {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         use tauri::Manager;
         let recording = app
@@ -63,7 +63,7 @@ fn gate(app: &AppHandle) -> Gate {
             return Gate::Processing;
         }
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     let _ = app;
     Gate::Free
 }
@@ -91,7 +91,16 @@ fn env(app: &AppHandle) -> Vec<(String, String)> {
     out.push((
         "SOKKI_BIN".to_string(),
         crate::commands::workflows::sokki_bin(app)
-            .map(|p| p.to_string_lossy().into_owned())
+            .map(|p| {
+                let p = p.to_string_lossy().into_owned();
+                // Windows: hooks run in Git Bash, where `\` escapes;
+                // `C:/…/sokki.exe` works there and in cmd alike.
+                if cfg!(windows) {
+                    p.replace('\\', "/")
+                } else {
+                    p
+                }
+            })
             .unwrap_or_else(|| "sokki".to_string()),
     ));
     out.push((
@@ -160,10 +169,27 @@ pub fn dictation_done(history_id: i64, text: &str, language: Option<&str>) {
     ));
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub use meetings::*;
 
-#[cfg(target_os = "macos")]
+/// Meeting hooks need the people and tags (`meeting/people_tags.rs`), which
+/// exist where meetings do (macOS, Windows); elsewhere meetings fire none.
+#[cfg(not(meetings))]
+pub use meetings_none::*;
+
+#[cfg(not(meetings))]
+mod meetings_none {
+    use crate::meeting::store::MeetingRecord;
+    use std::path::Path;
+    use tauri::AppHandle;
+
+    pub fn meeting_event_for(_kind: &str, _r: &MeetingRecord) {}
+    pub fn meeting_event(_app: &AppHandle, _kind: &str, _id: &str) {}
+    pub fn own_notes_saved(_r: &MeetingRecord, _notes_path: &Path) {}
+    pub fn note_ready(_app: &AppHandle, _id: &str) {}
+}
+
+#[cfg(meetings)]
 mod meetings {
     use super::*;
     use crate::meeting::store::{MeetingRecord, MeetingStore, SummaryMissing};

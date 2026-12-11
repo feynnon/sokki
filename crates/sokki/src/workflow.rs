@@ -35,9 +35,9 @@ fn data_dir() -> PathBuf {
     if let Some(d) = std::env::var_os("SOKKI_APP_DATA").filter(|d| !d.is_empty()) {
         return PathBuf::from(d);
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(app_host)]
     return crate::mac::data_dir();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(app_host))]
     crate::paths::data_dir()
 }
 
@@ -91,9 +91,9 @@ fn run_tasks(args: &[&str]) -> Result<()> {
     let data = data_dir();
     // The person's prompt and flags (Workflows › gear, `sokki prompt set
     // tasks`); Linux has no such settings yet and runs Sokki's.
-    #[cfg(target_os = "macos")]
+    #[cfg(app_host)]
     let (template, flags) = crate::mac::tasks_setup(kind);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(app_host))]
     let (template, flags) = (
         tasks::default_prompt(&std::env::var("LANG").unwrap_or_default()).to_string(),
         String::new(),

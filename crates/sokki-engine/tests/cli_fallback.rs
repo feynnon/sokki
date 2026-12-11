@@ -37,6 +37,8 @@ fn a_signed_out_cli_falls_back_to_the_built_in_model() {
     let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
     std::fs::copy(script, bin_dir.join("claude")).unwrap();
     std::fs::write(bin_dir.join("fake-cli-mode"), "logged_out").unwrap();
+    // Only the fake: not this Mac's other Claude logins (T3 Code's).
+    std::env::set_var("SOKKI_CLI_DIRS", &bin_dir);
     let s = LlmSettings {
         provider: "claude_cli".into(),
         cli_path: bin_dir.join("claude").to_string_lossy().into(),
@@ -57,7 +59,8 @@ fn a_signed_out_cli_falls_back_to_the_built_in_model() {
         succeeded: |_| panic!("the CLI is signed out"),
     });
     let r = llm::run_job(&s, "Ich", false, |m| {
-        meeting_core::summary::LlmSummarizer::new(m.config()).provisional_title("[00:01] Anna: Hallo.")
+        meeting_core::summary::LlmSummarizer::new(m.config())
+            .provisional_title("[00:01] Anna: Hallo.")
     });
     assert_eq!(FELL_BACK.load(Ordering::SeqCst), 1);
     // The fake built-in model has no server here, so the fallback fails too;

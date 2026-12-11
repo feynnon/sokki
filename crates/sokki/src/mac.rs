@@ -1,7 +1,11 @@
-//! The `sokki` command on the Mac: the app owns the models and the data;
-//! this binary reads its files and talks to it over the local socket.
-//! It replaces the old `scripts/sokki` (bash), with the same `transcribe`,
-//! `ask` and `config`.
+//! The `sokki` command on the Mac and on Windows: the app owns the models
+//! and the data; this binary reads its files and talks to it over the local
+//! socket. It replaces the old `scripts/sokki` (bash), with the same
+//! `transcribe`, `ask` and `config`.
+//!
+//! Windows: the app's data is in `%APPDATA%\org.sokki.app`, the app is
+//! `<install>\sokki.exe` and this binary `<install>\resources\bin\sokki.exe`
+//! (the installer puts both in `%LOCALAPPDATA%\Sokki`).
 
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
@@ -10,12 +14,57 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
+#[cfg(target_os = "macos")]
 const INSTALLED_PLIST: &str = "/Applications/Sokki.app/Contents/Info.plist";
 
+#[cfg(target_os = "macos")]
 fn home() -> PathBuf {
     std::env::var_os("HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."))
+}
+
+#[cfg(windows)]
+fn home() -> PathBuf {
+    meeting_core::cli_llm::home_dir()
+}
+
+/// Windows: the installed app's version, from the entry its installer
+/// writes for "Installed apps" (per user, else for everyone).
+#[cfg(windows)]
+fn installed_version() -> Option<String> {
+    const KEY: &str = r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Sokki";
+    ["HKCU", "HKLM"].iter().find_map(|root| {
+        let out = Command::new("reg")
+            .args(["query", &format!("{root}\\{KEY}"), "/v", "DisplayVersion"])
+            .stderr(Stdio::null())
+            .output()
+            .ok()?;
+        String::from_utf8_lossy(&out.stdout)
+            .lines()
+            .find(|l| l.trim_start().starts_with("DisplayVersion"))
+            .and_then(|l| l.split_whitespace().nth(2))
+            .map(str::to_string)
+    })
+}
+
+/// Windows: Tauri's log folder, `%LOCALAPPDATA%\<id>\logs`.
+#[cfg(windows)]
+fn logs_dir() -> PathBuf {
+    env_path("LOCALAPPDATA")
+        .unwrap_or_else(|| home().join("AppData").join("Local"))
+        .join(sokki_api::MAC_APP_ID)
+        .join("logs")
+}
+
+#[cfg(target_os = "macos")]
+fn installed_version() -> Option<String> {
+    plist("CFBundleShortVersionString")
+}
+
+#[cfg(target_os = "macos")]
+fn logs_dir() -> PathBuf {
+    home().join("Library/Logs").join(app_id())
 }
 
 fn env_path(var: &str) -> Option<PathBuf> {
@@ -24,6 +73,7 @@ fn env_path(var: &str) -> Option<PathBuf> {
         .map(PathBuf::from)
 }
 
+#[cfg(target_os = "macos")]
 fn plist(key: &str) -> Option<String> {
     let out = Command::new("defaults")
         .args(["read", INSTALLED_PLIST, key])
@@ -38,8 +88,26 @@ fn plist(key: &str) -> Option<String> {
 
 /// The installed app's bundle id, so this works before and after an update
 /// that renamed it.
+#[cfg(target_os = "macos")]
 fn app_id() -> String {
     plist("CFBundleIdentifier").unwrap_or_else(|| sokki_api::MAC_APP_ID.to_string())
+}
+
+/// Windows: the folder Tauri keeps the app's data in, `%APPDATA%\<id>`.
+#[cfg(windows)]
+fn app_folder() -> PathBuf {
+    env_path("APPDATA")
+        .unwrap_or_else(|| {
+            meeting_core::cli_llm::home_dir()
+                .join("AppData")
+                .join("Roaming")
+        })
+        .join(sokki_api::MAC_APP_ID)
+}
+
+#[cfg(target_os = "macos")]
+fn app_folder() -> PathBuf {
+    home().join("Library/Application Support").join(app_id())
 }
 
 /// `~/Library/Application Support/org.sokki.app`: `SOKKI_DATA_DIR` for
@@ -48,18 +116,55 @@ fn app_id() -> String {
 pub fn data_dir() -> PathBuf {
     env_path("SOKKI_DATA_DIR")
         .or_else(|| env_path("SOKKI_APP_DATA"))
-        .unwrap_or_else(|| home().join("Library/Application Support").join(app_id()))
+        .unwrap_or_else(app_folder)
 }
 
 pub fn settings_file() -> PathBuf {
     env_path("SOKKI_SETTINGS").unwrap_or_else(|| data_dir().join("settings_store.json"))
 }
 
+#[cfg(target_os = "macos")]
 fn app_bin() -> PathBuf {
     env_path("SOKKI_APP_BIN").unwrap_or_else(|| {
         let exe = plist("CFBundleExecutable").unwrap_or_else(|| "sokki".into());
         PathBuf::from("/Applications/Sokki.app/Contents/MacOS").join(exe)
     })
+}
+
+/// Windows: the app next to this binary's `resources\bin`, else where the
+/// installer puts it.
+#[cfg(windows)]
+fn app_bin() -> PathBuf {
+    env_path("SOKKI_APP_BIN").unwrap_or_else(|| {
+        let beside = std::env::current_exe().ok().and_then(|me| {
+            let install = me.parent()?.parent()?.parent()?.to_path_buf();
+            Some(install.join("sokki.exe")).filter(|p| p.is_file())
+        });
+        beside.unwrap_or_else(|| {
+            env_path("LOCALAPPDATA")
+                .unwrap_or_default()
+                .join("Sokki")
+                .join("sokki.exe")
+        })
+    })
+}
+
+/// The built-in model's server inside the app.
+fn llama_server() -> Result<PathBuf> {
+    let bin = app_bin();
+    #[cfg(target_os = "macos")]
+    let p = bin
+        .parent()
+        .and_then(Path::parent)
+        .map(|contents| contents.join("Resources/resources/llm/llama-server"));
+    #[cfg(windows)]
+    let p = bin.parent().map(|install| {
+        install
+            .join("resources")
+            .join("llm")
+            .join("llama-server.exe")
+    });
+    p.context("no Sokki app found")
 }
 
 fn settings() -> Value {
@@ -68,6 +173,28 @@ fn settings() -> Value {
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .map(|v| v["settings"].clone())
         .unwrap_or(Value::Null)
+}
+
+/// What `sokki docs` says about this Mac: settings, consents, connections.
+pub fn machine() -> crate::docs::Machine {
+    let data_dir = data_dir();
+    let choices = std::fs::read_to_string(data_dir.join("voice-data/config.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or(Value::Null);
+    let home = home();
+    crate::docs::Machine {
+        settings: settings(),
+        settings_file: settings_file(),
+        slack_connected: data_dir.join("slack_auth.json").exists(),
+        choices,
+        mcp: crate::mcp::programs(),
+        hooks: crate::hooks::summary(),
+        app_version: installed_version(),
+        logs_dir: logs_dir(),
+        data_dir,
+        home,
+    }
 }
 
 fn meeting_setting(s: &Value, key: &str, default: &str) -> String {
@@ -194,9 +321,18 @@ pub fn transcribe(file: &str, json: bool) -> Result<()> {
     if !bin.is_file() {
         bail!("Sokki is not installed at {}", bin.display());
     }
-    let ffmpeg = which("ffmpeg").unwrap_or_else(|| PathBuf::from("/opt/homebrew/bin/ffmpeg"));
+    #[cfg(target_os = "macos")]
+    let (ffmpeg, get) = (
+        which("ffmpeg").unwrap_or_else(|| PathBuf::from("/opt/homebrew/bin/ffmpeg")),
+        "brew install ffmpeg",
+    );
+    #[cfg(windows)]
+    let (ffmpeg, get) = (
+        which("ffmpeg.exe").unwrap_or_default(),
+        "winget install Gyan.FFmpeg",
+    );
     if !ffmpeg.is_file() {
-        bail!("needs ffmpeg: brew install ffmpeg");
+        bail!("needs ffmpeg: {get}");
     }
     let tmp = std::env::temp_dir().join(format!("sokki-transcribe-{}", std::process::id()));
     std::fs::create_dir_all(&tmp)?;
@@ -348,13 +484,8 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
 /// drops, so no model is left holding memory after `ask`.
 fn open_builtin() -> Result<sokki_engine::llm::Llm> {
     use sokki_engine::llm;
-    let contents = app_bin()
-        .parent()
-        .and_then(Path::parent)
-        .map(Path::to_path_buf)
-        .context("no Sokki app found")?;
     llm::set_builtin_paths(llm::BuiltinPaths {
-        server: Some(contents.join("Resources/resources/llm/llama-server")),
+        server: Some(llama_server()?),
         models_dir: Some(data_dir().join("meeting-models")),
     });
     if !llm::model_present(&llm::BUILTIN_MODEL) {
@@ -862,9 +993,20 @@ fn missing(key: &str, all: &[(String, Value)]) -> String {
 
 /// Opens a meeting's note in the default Markdown app.
 pub fn open_path(path: &str) -> Result<()> {
-    Command::new("open")
-        .arg(path)
-        .stdin(Stdio::null())
+    #[cfg(windows)]
+    let mut open = {
+        // Explorer opens a file with the app Windows has for its type.
+        let mut c = Command::new("explorer.exe");
+        c.arg(Path::new(path));
+        c
+    };
+    #[cfg(target_os = "macos")]
+    let mut open = {
+        let mut c = Command::new("open");
+        c.arg(path);
+        c
+    };
+    open.stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status()

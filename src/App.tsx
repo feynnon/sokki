@@ -6,6 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { hasMeetings } from "@/lib/platform";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
 import { listen } from "@tauri-apps/api/event";
@@ -60,7 +61,7 @@ const RESTORABLE = new Set<string>(
   ),
 );
 function startSection(): SidebarSection {
-  return platform() === "macos" ? "meetings" : "search";
+  return hasMeetings(platform()) ? "meetings" : "search";
 }
 function restoredSection(): SidebarSection {
   try {
@@ -166,7 +167,7 @@ function App() {
 
   // The recording state and the meeting list, shared by every view.
   useEffect(() => {
-    if (onboardingStep !== "done" || platform() !== "macos") return;
+    if (onboardingStep !== "done" || !hasMeetings(platform())) return;
     return watchMeetings();
   }, [onboardingStep]);
 
@@ -501,7 +502,7 @@ function App() {
                 </div>
               </div>
             )}
-            {platform() === "macos" && <RecordBar />}
+            {hasMeetings(platform()) && <RecordBar />}
           </div>
         </div>
         <FileDropOverlay onDropped={showHistory} />

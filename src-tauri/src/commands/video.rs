@@ -1,13 +1,13 @@
-//! Tauri commands for "Meeting with screen" (`video/`). macOS only;
+//! Tauri commands for "Meeting with screen" (`video/`). macOS and Windows;
 //! elsewhere the same commands exist so the bindings match, and report that
 //! screen recording is unavailable.
 
 use tauri::AppHandle;
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub use crate::video::{VideoChanged, VideoMeta};
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 mod stubs {
     #[derive(Clone, Debug, serde::Serialize, serde::Deserialize, specta::Type)]
     pub struct VideoMeta {}
@@ -18,7 +18,7 @@ mod stubs {
         pub folder: String,
     }
 }
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 pub use stubs::*;
 
 /// What the pill says about the screen: macOS's picker is open, or what was
@@ -31,8 +31,8 @@ pub struct ScreenChoice {
     pub name: Option<String>,
 }
 
-#[cfg(not(target_os = "macos"))]
-const UNAVAILABLE: &str = "Screen recording needs macOS.";
+#[cfg(not(meetings))]
+const UNAVAILABLE: &str = "Screen recording needs macOS or Windows.";
 
 /// Starts a meeting with its screen. Returns the meeting id. Without Screen
 /// Recording allowed it asks macOS first and starts the meeting by itself
@@ -42,7 +42,7 @@ const UNAVAILABLE: &str = "Screen recording needs macOS.";
 #[tauri::command]
 #[specta::specta]
 pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         log::info!("Meeting with screen via the Sokki window");
         // Allowed: the meeting records at once; the screen joins it in the
@@ -51,7 +51,7 @@ pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String>
             .await
             .map_err(|e| e.to_string())?;
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         Err(UNAVAILABLE.into())
@@ -62,31 +62,39 @@ pub async fn start_meeting_with_screen(app: AppHandle) -> Result<String, String>
 #[tauri::command]
 #[specta::specta]
 pub fn video_list() -> Result<Vec<VideoMeta>, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     return Ok(crate::video::list());
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     Err(UNAVAILABLE.into())
 }
 
-/// Shows a file or folder in Finder.
+/// Shows a file or folder in Finder (Windows: Explorer, the file selected).
 #[tauri::command]
 #[specta::specta]
 pub fn video_reveal(path: String) -> Result<(), String> {
-    std::process::Command::new("open")
+    #[cfg(windows)]
+    let child = {
+        use std::os::windows::process::CommandExt;
+        // Explorer's own quoting: the whole switch is one argument.
+        std::process::Command::new("explorer.exe")
+            .raw_arg(format!("/select,\"{}\"", path.replace('/', "\\")))
+            .spawn()
+    };
+    #[cfg(not(windows))]
+    let child = std::process::Command::new("open")
         .arg("-R")
         .arg(&path)
-        .spawn()
-        .map(|_| ())
-        .map_err(|e| e.to_string())
+        .spawn();
+    child.map(|_| ()).map_err(|e| e.to_string())
 }
 
 /// Whether this Mac lets Sokki record the screen. Never asks.
 #[tauri::command]
 #[specta::specta]
 pub fn screen_permission() -> bool {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     return crate::video::screen_allowed();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     false
 }
 
@@ -96,9 +104,9 @@ pub fn screen_permission() -> bool {
 #[tauri::command]
 #[specta::specta]
 pub fn screen_permission_asking() -> Option<bool> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     return crate::video::asking_now();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     None
 }
 
@@ -106,9 +114,9 @@ pub fn screen_permission_asking() -> Option<bool> {
 #[tauri::command]
 #[specta::specta]
 pub fn screen_permission_answer(app: AppHandle, answer: String) {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::video::answer_permission(&app, &answer);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     let _ = (app, answer);
 }
 
@@ -117,7 +125,7 @@ pub fn screen_permission_answer(app: AppHandle, answer: String) {
 #[tauri::command]
 #[specta::specta]
 pub fn screen_permission_offered() {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::video::mark_offered();
 }
 
@@ -136,11 +144,11 @@ pub fn screen_permission_reveal() {
 #[tauri::command]
 #[specta::specta]
 pub async fn request_screen_permission() -> Result<bool, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     return tokio::task::spawn_blocking(crate::video::request_screen)
         .await
         .map_err(|e| e.to_string());
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     Err(UNAVAILABLE.into())
 }
 
@@ -152,7 +160,7 @@ pub async fn request_screen_permission() -> Result<bool, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn toggle_meeting_screen(app: AppHandle) -> Result<bool, String> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         let begun = std::time::Instant::now();
         let r = crate::video::toggle(&app);
@@ -162,7 +170,7 @@ pub fn toggle_meeting_screen(app: AppHandle) -> Result<bool, String> {
         );
         return r;
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         Err(UNAVAILABLE.into())
@@ -174,7 +182,7 @@ pub fn toggle_meeting_screen(app: AppHandle) -> Result<bool, String> {
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_screen_on(app: AppHandle) -> Option<bool> {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         use std::sync::Arc;
         use tauri::Manager;
@@ -184,7 +192,7 @@ pub fn meeting_screen_on(app: AppHandle) -> Option<bool> {
                 .is_some_and(|id| crate::video::recording_for(&app, &id)),
         );
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         None
@@ -196,13 +204,13 @@ pub fn meeting_screen_on(app: AppHandle) -> Option<bool> {
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_screen_choice(app: AppHandle) -> ScreenChoice {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         use std::sync::Arc;
         use tauri::Manager;
         return app.state::<Arc<crate::video::VideoManager>>().choice();
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         ScreenChoice::default()

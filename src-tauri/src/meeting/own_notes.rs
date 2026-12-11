@@ -156,7 +156,7 @@ pub fn save(store: &MeetingStore, record: &MeetingRecord, text: &str) -> Result<
     std::fs::write(&tmp, md).with_context(|| format!("writing {}", tmp.display()))?;
     std::fs::rename(&tmp, &file).with_context(|| format!("saving {}", file.display()))?;
     // Hooks hear of it once the typing rests (HOOKS.md).
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::hooks::own_notes_saved(record, &file);
     Ok(())
 }

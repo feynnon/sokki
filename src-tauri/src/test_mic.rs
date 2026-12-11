@@ -6,7 +6,9 @@
 //! sharing on (`voice_data::test_forget`). `SOKKI_TEST_LLM=1` also starts
 //! the built-in language model once and logs its answer. Run it only in
 //! the separate test app (`scripts/test-dictation.sh`), never in Robin's
-//! Sokki.
+//! Sokki. `SOKKI_TEST_REAL_PASTE=1` pastes the text after all, into
+//! whatever app is in front (Notepad on the Windows runner,
+//! `scripts/windows/e2e.ps1`), never where a person works.
 //!
 //! A meeting instead of a dictation (`scripts/test-meeting.sh`): with
 //! `SOKKI_TEST_MEETING=1` the app records one meeting, the call side played
@@ -27,6 +29,19 @@
 //! (`meeting::system_tap`, `FakeTap`). `SOKKI_TEST_PILL_CLICK_AT_S=<s>`
 //! clicks the recording pill then, in each test meeting
 //! ([`click_pill_later`]).
+//!
+//! `SOKKI_TEST_CALL_ANSWER=record|not_now` answers the "record this call?"
+//! row of real call detection a second after it shows
+//! (`scripts/windows/e2e-meetings.ps1`, where a made-up registry entry plays
+//! the call app). `SOKKI_TEST_TOAST=<text>` shows one notification with that
+//! text at the start and logs whether Windows took it;
+//! `SOKKI_TEST_SECRETS=1` stores, reads and deletes a made-up secret in the
+//! system's password store (Keychain, Credential Manager) and logs whether
+//! that worked. `SOKKI_TEST_SPELL=word,word` asks the system's spell
+//! checker about each word in English and logs the answer.
+//! `SOKKI_TEST_AUTOCORRECT=1` (Windows only) turns autocorrect on with the
+//! keyboard hook it counts keys with (`crate::autocorrect::test_on`): the
+//! runner types typos into Notepad and browsers (`scripts/windows/e2e.ps1`).
 //!
 //! `SOKKI_TEST_REWRITE=1` (`REWRITE=1 scripts/test-meeting.sh`) writes the
 //! summary again after the meeting and takes the old one back.
@@ -77,6 +92,11 @@ fn path() -> Option<PathBuf> {
 pub fn active() -> bool {
     static ACTIVE: OnceLock<bool> = OnceLock::new();
     *ACTIVE.get_or_init(|| path().is_some())
+}
+
+/// `SOKKI_TEST_REAL_PASTE=1`: the test dictation is pasted, not only logged.
+pub fn real_paste() -> bool {
+    active() && std::env::var_os("SOKKI_TEST_REAL_PASTE").is_some_and(|v| !v.is_empty())
 }
 
 /// The main window shows off-screen, never focused, for tests that drive
@@ -187,7 +207,7 @@ fn screen_toggles() -> Vec<f64> {
 /// [`screen_toggles`], the way the pill does
 /// (`commands::video::toggle_meeting_screen`), and logs what it answered
 /// and how fast.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn toggle_screen_later(app: &tauri::AppHandle, id: &str) {
     let times = screen_toggles();
     if times.is_empty() {
@@ -217,6 +237,46 @@ pub fn system_audio() -> Option<Vec<f32>> {
     }
     let path = PathBuf::from(std::env::var_os("SOKKI_TEST_SYSTEM").filter(|p| !p.is_empty())?);
     Some(load(&path))
+}
+
+/// How the test answers call detection's "record this call?" row
+/// (`SOKKI_TEST_CALL_ANSWER`).
+pub fn call_answer() -> Option<String> {
+    if !active() {
+        return None;
+    }
+    std::env::var("SOKKI_TEST_CALL_ANSWER")
+        .ok()
+        .filter(|s| !s.is_empty())
+}
+
+/// `SOKKI_TEST_TOAST` and `SOKKI_TEST_SECRETS`: the system services the
+/// meeting features lean on, tried once in the running app.
+#[cfg(meetings)]
+fn try_system_services() {
+    if let Ok(text) = std::env::var("SOKKI_TEST_TOAST") {
+        crate::meeting::detect::notify(crate::brand::app_name(), &text);
+        info!("Test mode: notification sent ({text})");
+    }
+    if std::env::var_os("SOKKI_TEST_SECRETS").is_some() {
+        const SERVICE: &str = "org.sokki.test-secret";
+        let stored = crate::secrets::set(SERVICE, "probe", b"made-up value");
+        let read = crate::secrets::get(SERVICE, "probe");
+        crate::secrets::delete(SERVICE, "probe");
+        let gone = crate::secrets::get(SERVICE, "probe").is_none();
+        let works = stored.is_ok() && read.as_deref() == Some(&b"made-up value"[..]) && gone;
+        info!(
+            "Test mode: password store {} (stored {stored:?}, read back {}, deleted {gone})",
+            if works { "works" } else { "failed" },
+            read.is_some()
+        );
+    }
+    if let Ok(words) = std::env::var("SOKKI_TEST_SPELL") {
+        for word in words.split(',').filter(|w| !w.is_empty()) {
+            let known = crate::meeting::fix_word::spell_known(word, &["en".to_string()]);
+            info!("Test mode: spell checker knows {word:?}: {known}");
+        }
+    }
 }
 
 /// The call app a test meeting pretends to record (`SOKKI_TEST_CALL`).
@@ -412,7 +472,14 @@ pub fn drive(app: &tauri::AppHandle) {
     if std::env::var_os("SOKKI_TEST_LLM").is_some() {
         std::thread::spawn(test_builtin_llm);
     }
+    #[cfg(meetings)]
+    std::thread::spawn(try_system_services);
     let app = app.clone();
+    if real_paste() {
+        if let Err(e) = crate::commands::initialize_enigo(app.clone()) {
+            warn!("Test mode: no input simulation for the real paste: {e}");
+        }
+    }
     if std::env::var_os("SOKKI_TEST_FORGET").is_some() {
         std::thread::spawn(move || crate::voice_data::test_forget(&app));
         return;
@@ -507,6 +574,11 @@ fn drive_first_run(app: &tauri::AppHandle, hold: f64) {
         if SETUP_STEP.lock().is_ok_and(|s| s.as_str() == "done") {
             break;
         }
+    }
+    // Meetings record only on macOS and Windows.
+    if !cfg!(meetings) {
+        info!("Test mode: setup done, no first meeting on this OS");
+        return;
     }
     std::thread::sleep(Duration::from_secs(5));
     info!(
@@ -805,7 +877,7 @@ fn start_timed(app: &tauri::AppHandle, which: &str) -> Option<String> {
     {
         // The window's button without Screen Recording: asks, then starts
         // by itself once it is allowed (`video::start_or_ask`).
-        match crate::video::start_or_ask(app, Some("Test".into())) {
+        match video_start_or_ask(app) {
             Err(e) if e == "screen_permission_pending" => {
                 info!("Test mode: the meeting with screen waits for Screen Recording");
                 use tauri::Manager;
@@ -828,7 +900,7 @@ fn start_timed(app: &tauri::AppHandle, which: &str) -> Option<String> {
             other => other,
         }
     } else if which == "first" && with_screen() {
-        crate::video::start(app, Some("Test".into()))
+        video_start(app)
     } else {
         crate::meeting::start_meeting(app, Some("Test".into()))
     };
@@ -932,7 +1004,7 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
     };
     type_own_notes(app, &id);
     click_pill_later(app, "first", &id);
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     toggle_screen_later(app, &id);
     std::thread::sleep(Duration::from_secs_f64(hold));
     log_title(app, &id, "before the stop");
@@ -965,16 +1037,17 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
             Some(MeetingStatus::Done) => {
                 log_title(app, &id, "when done");
                 log_own_notes(&store, &id);
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 test_voices(app, &id);
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 test_fix_word(app, &id);
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 test_rewrite_summary(app, &id);
                 info!(
                     "Test mode: meeting processed {:.1}s after the stop",
                     stopped.elapsed().as_secs_f64()
                 );
+                #[cfg(meetings)]
                 if with_screen() || !screen_toggles().is_empty() {
                     log_video(&id, stopped);
                 }
@@ -997,8 +1070,27 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
     }
 }
 
+/// "Meeting with screen" in the test (`crate::video`, macOS and Windows).
+#[cfg(meetings)]
+fn video_start_or_ask(app: &tauri::AppHandle) -> Result<String, String> {
+    crate::video::start_or_ask(app, Some("Test".into()))
+}
+#[cfg(meetings)]
+fn video_start(app: &tauri::AppHandle) -> Result<String, String> {
+    crate::video::start(app, Some("Test".into()))
+}
+#[cfg(not(meetings))]
+fn video_start_or_ask(_app: &tauri::AppHandle) -> Result<String, String> {
+    Err("screen recording needs macOS or Windows".to_string())
+}
+#[cfg(not(meetings))]
+fn video_start(_app: &tauri::AppHandle) -> Result<String, String> {
+    Err("screen recording needs macOS or Windows".to_string())
+}
+
 /// Waits for the test meeting's screen video and logs where it is, for
 /// `scripts/test-meeting.sh` to check its resolution, frame rate and size.
+#[cfg(meetings)]
 fn log_video(id: &str, stopped: Instant) {
     while stopped.elapsed() < Duration::from_secs(300) {
         let found: Vec<_> = crate::video::list()
@@ -1047,7 +1139,7 @@ fn log_video(id: &str, stopped: Instant) {
 /// `SOKKI_TEST_REWRITE=1`: marks the summary as the old one, has it written
 /// again, then takes the old one back. Logs whether the mark went and came
 /// back, never the note's text.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn test_rewrite_summary(app: &tauri::AppHandle, id: &str) {
     use crate::meeting::store::{MeetingStore, SummaryRedo};
     use tauri::Manager;
@@ -1113,7 +1205,7 @@ fn test_rewrite_summary(app: &tauri::AppHandle, id: &str) {
 /// (everywhere in this meeting and the earlier test meetings, into the
 /// Wörterbuch), takes it back, and does it again so the next test meeting
 /// starts with the word learned. The words are made up; test mode only.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn test_fix_word(app: &tauri::AppHandle, id: &str) {
     use crate::meeting::{fix_word, store::MeetingStore};
     use tauri::Manager;
@@ -1214,7 +1306,7 @@ fn test_fix_word(app: &tauri::AppHandle, id: &str) {
 /// (`SOKKI_TEST_CONSENT=1`: with the person's consent) and logs the speakers
 /// again; `SOKKI_TEST_MAIL_DRY=1` then presses "Send to everyone" without
 /// sending.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn test_voices(app: &tauri::AppHandle, id: &str) {
     use crate::meeting::{store::MeetingStore, voices};
     use tauri::Manager;

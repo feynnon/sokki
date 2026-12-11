@@ -27,11 +27,11 @@ pub struct Options {
     pub kept_file: Option<std::path::PathBuf>,
     /// Key presses so far (`sokki_keys::key_downs`).
     pub keys: fn() -> u64,
-    /// Whether Sokki has Accessibility right now.
+    /// Whether Sokki has Accessibility right now (always on Windows).
     pub trusted: fn() -> bool,
     /// The user's switch (read about once a second).
     pub enabled: Box<dyn Fn() -> bool + Send>,
-    /// The app in front: (pid, bundle id), from NSWorkspace.
+    /// The app in front: (pid, bundle id), from NSWorkspace; (pid, file name) on Windows.
     pub front: fn() -> Option<(i32, String)>,
     /// Called with every fix, skip and undo, for the log and counts.
     pub report: Report,
@@ -168,7 +168,7 @@ fn run(h: Handle, o: Options) {
         if checked.elapsed() < TICK {
             // just checked the switch: also get the app in front ready (once per app)
             let excluded = h.excluded.lock().map(|x| x.clone()).unwrap_or_default();
-            crate::mac::prepare((o.front)(), &excluded);
+            crate::platform::prepare((o.front)(), &excluded);
         }
         let now = (o.keys)();
         let catching_up = ac.stale() && key_at.elapsed() < CATCH_UP;
@@ -181,7 +181,7 @@ fn run(h: Handle, o: Options) {
         }
         let excluded = h.excluded.lock().map(|x| x.clone()).unwrap_or_default();
         let started = Instant::now();
-        let Some(field) = crate::mac::focused((o.front)(), &excluded) else {
+        let Some(field) = crate::platform::focused((o.front)(), &excluded) else {
             ac.reset();
             continue;
         };

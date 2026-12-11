@@ -1113,6 +1113,7 @@ impl ShortcutAction for TranscribeAction {
                                             None => Ok(utils::PasteOutcome::Pasted),
                                             Some(final_text)
                                                 if crate::test_mic::active()
+                                                    && !crate::test_mic::real_paste()
                                                     && crate::paste_tx::test_reader_delay()
                                                         .is_none() =>
                                             {
@@ -1123,6 +1124,12 @@ impl ShortcutAction for TranscribeAction {
                                                 Ok(utils::PasteOutcome::Pasted)
                                             }
                                             Some(final_text) => {
+                                                if crate::test_mic::real_paste() {
+                                                    log::info!(
+                                                        "Test mode, pasting ({:?} after the stop): {final_text}",
+                                                        stop_time.elapsed()
+                                                    );
+                                                }
                                                 utils::paste(final_text, ah_clone.clone())
                                             }
                                         };
@@ -1326,14 +1333,14 @@ impl ShortcutAction for TestAction {
     }
 }
 
-/// True while a meeting recording is running (macOS only).
+/// True while a meeting recording is running (macOS, Windows).
 pub(crate) fn meeting_recording(app: &AppHandle) -> bool {
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         app.state::<std::sync::Arc<crate::meeting::MeetingManager>>()
             .is_recording()
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     {
         let _ = app;
         false
@@ -1349,14 +1356,14 @@ impl ShortcutAction for MeetingAction {
         // A question top right ("Call in Zoom", a calendar reminder, "Call
         // ended") takes the key as its answer (docs/design/meeting-events.md,
         // D4); its button shows the key.
-        #[cfg(target_os = "macos")]
+        #[cfg(meetings)]
         if !crate::meeting::prompt::answer_by_key() && !crate::meeting::reminder::answer_by_key(app)
         {
             crate::meeting::toggle_meeting(app, "the meeting shortcut");
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(meetings))]
         log::info!(
-            "Meeting recording is only available on macOS ({})",
+            "Meeting recording is only available on macOS and Windows ({})",
             app.package_info().name
         );
     }

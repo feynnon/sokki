@@ -101,17 +101,95 @@ fn write_note(path: &PathBuf, md: &str) -> std::io::Result<()> {
 }
 
 fn common_word(app: &AppHandle, word: &str) -> bool {
+    // Several words ("Off Dar") are common only if each one is.
+    let langs = settings::get_settings(app).spoken_languages;
+    word.split_whitespace().all(|w| spell_known(w, &langs))
+}
+
+/// Whether the system's spell checker knows `word` in any of `languages`
+/// ("de", "en", …; empty: the user's own languages): NSSpellChecker on the
+/// Mac, Windows' spell checker (the one its text boxes use) on Windows.
+pub(crate) fn spell_known(word: &str, languages: &[String]) -> bool {
     #[cfg(target_os = "macos")]
     {
-        // Several words ("Off Dar") are common only if each one is.
-        let langs = settings::get_settings(app).spoken_languages;
-        word.split_whitespace()
-            .all(|w| sokki_journal::mac::spell_known(w, &langs))
+        sokki_journal::mac::spell_known(word, languages)
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
     {
-        let _ = (app, word);
+        win_spell::known(word, languages)
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = (word, languages);
         false
+    }
+}
+
+/// Windows' spell checker (`ISpellCheckerFactory`, Windows 8+). It knows
+/// the languages Windows has a dictionary for; a language it lacks counts
+/// as not knowing the word.
+#[cfg(target_os = "windows")]
+mod win_spell {
+    use windows::core::HSTRING;
+    use windows::Win32::Foundation::S_OK;
+    use windows::Win32::Globalization::{
+        ISpellCheckerFactory, ISpellingError, SpellCheckerFactory,
+    };
+    use windows::Win32::System::Com::{
+        CoCreateInstance, CoInitializeEx, CLSCTX_INPROC_SERVER, COINIT_MULTITHREADED,
+    };
+
+    /// The tags to try for a language: as given ("de", "de-AT"), then with
+    /// its usual region ("de-DE"; "en-US" and "en-GB" for English).
+    fn tags(lang: &str) -> Vec<String> {
+        let mut out = vec![lang.to_string()];
+        if !lang.contains('-') {
+            if lang == "en" {
+                out.extend(["en-US".to_string(), "en-GB".to_string()]);
+            } else {
+                out.push(format!("{lang}-{}", lang.to_uppercase()));
+            }
+        }
+        out
+    }
+
+    pub fn known(word: &str, languages: &[String]) -> bool {
+        let languages: Vec<String> = if languages.is_empty() {
+            crate::system_languages::system_languages().to_vec()
+        } else {
+            languages.to_vec()
+        };
+        // SAFETY: COM is set up for this thread first; a thread already set
+        // up another way answers RPC_E_CHANGED_MODE and COM works there too.
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            let Ok(factory) = CoCreateInstance::<_, ISpellCheckerFactory>(
+                &SpellCheckerFactory,
+                None,
+                CLSCTX_INPROC_SERVER,
+            ) else {
+                return false;
+            };
+            let text = HSTRING::from(word);
+            for tag in languages.iter().flat_map(|l| tags(l)) {
+                let tag = HSTRING::from(tag.as_str());
+                if !factory.IsSupported(&tag).is_ok_and(|b| b.as_bool()) {
+                    continue;
+                }
+                let Ok(checker) = factory.CreateSpellChecker(&tag) else {
+                    continue;
+                };
+                let Ok(errors) = checker.Check(&text) else {
+                    continue;
+                };
+                let mut first: Option<ISpellingError> = None;
+                if errors.Next(&mut first) == S_OK && first.is_some() {
+                    continue;
+                }
+                return true;
+            }
+            false
+        }
     }
 }
 

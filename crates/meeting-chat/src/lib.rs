@@ -209,6 +209,22 @@ pub fn dump(target: Target, max: usize) -> Result<String, PostError> {
 #[cfg(target_os = "macos")]
 pub use mac::SpeakerWatch;
 
+/// Off macOS the call app's speaker can't be read yet:
+/// [`SpeakerWatch::new`] answers [`PostError::Unsupported`].
+#[cfg(not(target_os = "macos"))]
+pub struct SpeakerWatch;
+
+#[cfg(not(target_os = "macos"))]
+impl SpeakerWatch {
+    pub fn new(_target: Target) -> Result<Self, PostError> {
+        Err(PostError::Unsupported)
+    }
+
+    pub fn poll(&mut self) -> Vec<String> {
+        Vec::new()
+    }
+}
+
 /// Names Meet and Zoom show for the person using the computer.
 pub const SELF_NAMES: &[&str] = &["Ich", "You", "Du", "Me", "Sie", "Vous", "Tú", "Tu", "Io"];
 

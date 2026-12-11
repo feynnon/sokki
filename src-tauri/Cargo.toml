@@ -132,6 +132,10 @@ transcribe-cpp = { version = "0.6.0", default-features = false, features = [
 ] }
 sokki-keys = { path = "../crates/sokki-keys" }
 sokki-journal = { path = "../crates/sokki-journal" }
+# Fixes typos as you type (autocorrect.rs). Its pure-text parts (tail edits,
+# kept words) are used on every OS; the Accessibility parts are macOS-only
+# inside the crate.
+sokki-autocorrect = { path = "../crates/sokki-autocorrect" }
 ferrous-opencc = "0.2.3"
 clap = { version = "4", features = ["derive"] }
 specta = "=2.0.0-rc.22"
@@ -159,21 +163,33 @@ webview2-com = "0.38"
 windows = { version = "0.61.3", features = [
   "System_UserProfile",
   "Win32_Media_Audio_Endpoints",
+  "Win32_Media_MediaFoundation",
   "Win32_Security",
+  "Win32_Security_Credentials",
   "Win32_System_Com_StructuredStorage",
+  "Win32_System_Console",
   "Win32_System_DataExchange",
   "Win32_System_LibraryLoader",
   "Win32_System_Ole",
   "Win32_System_Memory",
+  "Win32_System_Power",
+  "Win32_System_ProcessStatus",
   "Win32_System_SystemInformation",
   "Win32_Storage_FileSystem",
   "Win32_System_Threading",
   "Win32_System_Variant",
   "Win32_Foundation",
+  "Win32_Globalization",
   "Win32_Graphics_Gdi",
+  "Win32_UI_Shell",
   "Win32_UI_WindowsAndMessaging",
+  "Data_Xml_Dom",
+  "UI_Notifications",
 ] }
 winreg = "0.55"
+# The local API's socket (`local_api.rs`): AF_UNIX, in Windows since 10
+# 1803, which std only offers on Unix. Already in the tree through zbus.
+uds_windows = "1.1"
 
 # Whisper backend per Windows arch. x86_64 ships the Vulkan GPU backend and
 # keeps the dynamic-backends posture (loadable per-ISA CPU modules + Vulkan),
@@ -222,8 +238,6 @@ objc2 = "0.6"
 objc2-foundation = "0.3"
 objc2-app-kit = "0.3"
 objc2-service-management = "0.3.2"
-# Fixes typos as you type (autocorrect.rs).
-sokki-autocorrect = { path = "../crates/sokki-autocorrect" }
 # Notifications with Sokki's own name and icon (osascript shows Script Editor).
 objc2-user-notifications = { version = "0.3", default-features = false, features = ["std", "block2", "UNUserNotificationCenter", "UNNotificationContent", "UNNotificationRequest", "UNNotificationTrigger", "UNNotification", "UNNotificationResponse", "UNNotificationSettings"] }
 block2 = "0.6"

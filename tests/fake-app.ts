@@ -1585,6 +1585,10 @@ export async function open(page: Page, s: Scenario) {
         }),
         mail_objections: () => [],
         mail_setup: () => ({ calendar: "allowed", accounts: [], error: null }),
+        // Windows: classic Outlook is there, not connected yet
+        // (meeting/calendar.rs); the Mac's calendar stays unasked.
+        meeting_calendar_access: () =>
+          s.os === "windows" ? (w.__outlook ?? "not_determined") : null,
         // Workflows (commands/workflows.rs): the default on with Claude
         // Code, three own hooks, two prepared things waiting. Invented.
         workflows_view: () => {

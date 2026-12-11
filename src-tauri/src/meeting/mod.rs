@@ -1,4 +1,4 @@
-//! Meeting notes (macOS): record, then turn the recording into a Markdown note.
+//! Meeting notes (macOS, Windows): record, then turn the recording into a Markdown note.
 //!
 //! Recording (from Mandy, MIT): the microphone and, unless in microphone-only
 //! mode, the system audio are written to separate FLAC files in the meeting's
@@ -12,60 +12,62 @@
 //!
 //! Dictation has its own recorder and state; this module shares none of them.
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod auto;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod before_hooks;
 pub mod calendar;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod call_speakers;
 pub mod chat_notice;
 pub mod detect;
 pub mod diarize_worker;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod fix_word;
 pub mod flac;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod gcal_account;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod gmail_account;
 pub mod indicator;
+#[cfg(meetings)]
+pub mod join_front;
 pub mod keep_awake;
 pub mod live;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod mail;
 pub mod memguard;
 pub mod mic;
 #[cfg(target_os = "macos")]
 pub(crate) mod notify_macos;
+#[cfg(target_os = "windows")]
+pub(crate) mod notify_windows;
 pub mod own_notes;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod people_tags;
 pub mod phone_link;
 pub mod phone_live;
 pub mod preload;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod present;
 pub mod priority;
 pub mod process;
 pub mod prompt;
 pub mod pull;
 pub mod rate;
-#[cfg(target_os = "macos")]
-pub mod join_front;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod reminder;
 pub mod sample;
 pub mod silence;
 pub mod slack;
 pub mod store;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod summary_names;
 pub mod summary_redo;
 pub mod system_tap;
 pub mod title;
 pub mod voice_types;
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 pub mod voices;
 
 use anyhow::{bail, Context, Result};
@@ -80,6 +82,22 @@ use tauri_specta::Event;
 pub use crate::commands::meeting::MeetingChanged;
 
 use crate::notices::{self, Notice, NoticeCode, NoticeSource};
+
+/// Opens a link in the default browser: `open` on macOS, the shell
+/// (`ShellExecuteW`) on Windows.
+pub fn open_link(url: &str) -> std::io::Result<()> {
+    #[cfg(target_os = "macos")]
+    {
+        std::process::Command::new("open")
+            .arg(url)
+            .spawn()
+            .map(|_| ())
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        tauri_plugin_opener::open_url(url, None::<&str>).map_err(std::io::Error::other)
+    }
+}
 
 /// Live input levels (RMS, f32 bits) of the running meeting, for the
 /// recording indicator. Written by the capture threads, read by its ticker.
@@ -497,13 +515,10 @@ pub fn discard_meeting(app: &AppHandle) -> std::result::Result<String, String> {
     if !process::busy() {
         sokki_engine::llm::drop_preloaded();
     }
-    #[cfg(target_os = "macos")]
     {
         crate::video::on_meeting_stopped(app, &meeting_id, duration);
         crate::video::delete_for_meeting(&meeting_id);
     }
-    #[cfg(not(target_os = "macos"))]
-    let _ = duration;
     // Its `meeting.started` hooks get their end: it left the list.
     if let Some(r) = store.get(&meeting_id) {
         crate::hooks::meeting_event_for(sokki_engine::hooks::event::MEETING_DELETED, &r);
@@ -538,7 +553,6 @@ pub fn stop_meeting(app: &AppHandle) -> std::result::Result<String, String> {
         let _ = std::fs::write(store.audio_dir(&meeting_id).join(TIMING_FILE), text);
     }
     // A screen video recorded with this meeting: finish it, start its render.
-    #[cfg(target_os = "macos")]
     crate::video::on_meeting_stopped(app, &meeting_id, duration);
     let mut tracks = Vec::new();
     if recording.mic.frames > 0 {
@@ -624,7 +638,6 @@ pub fn stop_meeting(app: &AppHandle) -> std::result::Result<String, String> {
 /// At quit: closes a running recording so its FLAC files are complete and
 /// marks it for processing at the next launch (`resume_interrupted`).
 pub fn finalize_on_exit(app: &AppHandle) {
-    #[cfg(target_os = "macos")]
     crate::video::finalize_on_exit(app);
     let meetings = app.state::<Arc<MeetingManager>>();
     if !meetings.is_recording() {

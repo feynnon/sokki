@@ -125,3 +125,39 @@ aimed at one test app, heredoc text):
 
 Tests: 41 cases in `~/.claude/hooks/mac-guard-test.sh`. A scheduled task on
 2026-12-11 evaluates the real week's log and asks Robin which rules block.
+
+## Mac guard week (2026-12-04 to 2026-12-11)
+
+Task: sort every logged hit of the observation week into real and false
+alarm, fix the false alarms, and let Robin decide per rule whether it blocks.
+Source: `~/.claude/hooks/mac-guard.log` (17 lines; the log keeps only the
+first 300 characters, so the full commands were taken from the session
+transcripts in `~/.claude/projects/`).
+
+| Rule | Hits | Real | False alarm | Fixed |
+|---|---|---|---|---|
+| heavy build outside build-slot | 10 | 4 | 6 | 6 |
+| kill by shared name | 4 | 0 | 4 | 4 |
+| window to the front | 2 | 2 | 0 | – |
+| delete caches or Robin's data | 1 | 0 | 1 | 1 |
+| Sokki app binary from a shell | 0 | 0 | 0 | – |
+| **All** | **17** | **6** | **11** | **11** |
+
+- Real: 4 × `cargo clippy` / `cargo test` of the whole app in `src-tauri`
+  outside the queue; 2 × `open -a` of a video and a PDF that Robin was meant
+  to look at (wanted, but would have needed `SOKKI_GUARD_OK=front`).
+- False alarms and fixes: `cargo clippy/test -p <small crate>` run from
+  `src-tauri` (now only the app package, no `-p` or `--workspace` counts as
+  heavy); `pkill -f "$A/…"` where `A` was a test app set earlier in the same
+  command (variables set in the command are now expanded); `pkill -f "bun
+  $S/serve.ts"` in a session's scratchpad (`/tmp` paths count as own); an old
+  Playwright revision no checkout pins any more (`ms-playwright/<name>-<rev>`
+  passes unless a `browsers.json` pins `<rev>`).
+- After the fixes, replaying the 17 commands leaves exactly the 6 real hits.
+  Tests: 54 cases in `~/.claude/hooks/mac-guard-test.sh`, all green.
+- Cost of blocking this week: 6 commands would have had to take the allowed
+  path (4 builds through `build-slot submit`, 2 windows with
+  `SOKKI_GUARD_OK=front`).
+- Compared with the replay of the week before (165 would-be hits over all
+  sessions), the week logged 17: the rules in the briefs already changed
+  most habits while the guard only observed.

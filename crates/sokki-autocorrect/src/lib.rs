@@ -33,8 +33,17 @@ mod text;
 
 #[cfg(target_os = "macos")]
 pub mod mac;
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 pub mod runner;
+#[cfg(windows)]
+pub mod windows;
+
+/// The focused field, the app in front and what to wake: Accessibility on the Mac, UI
+/// Automation on Windows.
+#[cfg(target_os = "macos")]
+pub use mac as platform;
+#[cfg(windows)]
+pub use windows as platform;
 
 use std::collections::HashSet;
 use std::path::PathBuf;
@@ -90,8 +99,9 @@ pub struct Held {
     pub since_last_key_ms: u64,
 }
 
-/// Apps where Sokki never fixes: macOS already does (Apple's own apps), a typo fix would
-/// break a command or code, or what is typed is a secret.
+/// Apps where Sokki never fixes: the system or the app already does (Apple's own apps,
+/// Microsoft Office), a typo fix would break a command or code, or what is typed is a secret.
+/// Bundle ids on the Mac, file names on Windows (compared without case).
 pub const NEVER: &[&str] = &[
     // terminals
     "com.googlecode.iterm2",
@@ -112,6 +122,40 @@ pub const NEVER: &[&str] = &[
     // Sokki
     "org.sokki.app",
     "org.sokki.test",
+    // Windows, by file name: terminals, code editors, password managers, Sokki, and
+    // Microsoft Office, which has an autocorrect of its own (as Apple's apps do on the Mac)
+    "WindowsTerminal.exe",
+    "OpenConsole.exe",
+    "conhost.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "mintty.exe",
+    "Code.exe",
+    "Code - Insiders.exe",
+    "Cursor.exe",
+    "Zed.exe",
+    "sublime_text.exe",
+    "devenv.exe",
+    "idea64.exe",
+    "pycharm64.exe",
+    "webstorm64.exe",
+    "clion64.exe",
+    "rider64.exe",
+    "goland64.exe",
+    "phpstorm64.exe",
+    "rustrover64.exe",
+    "datagrip64.exe",
+    "1Password.exe",
+    "Bitwarden.exe",
+    "KeePass.exe",
+    "KeePassXC.exe",
+    "sokki.exe",
+    "WINWORD.EXE",
+    "OUTLOOK.EXE",
+    "POWERPNT.EXE",
+    "EXCEL.EXE",
+    "ONENOTE.EXE",
 ];
 
 /// Whether Sokki may fix words in this app.
@@ -119,7 +163,7 @@ pub fn allowed(app: &str, excluded: &[String]) -> bool {
     !app.is_empty()
         && !app.starts_with("com.apple.")
         && !app.starts_with("com.jetbrains.")
-        && !NEVER.contains(&app)
+        && !NEVER.iter().any(|n| n.eq_ignore_ascii_case(app))
         && !excluded.iter().any(|x| x.eq_ignore_ascii_case(app))
 }
 

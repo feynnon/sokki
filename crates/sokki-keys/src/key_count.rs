@@ -9,9 +9,15 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 static KEY_DOWNS: AtomicU64 = AtomicU64::new(0);
 
+/// Marks key presses Sokki sends itself on Windows (`dwExtraInfo`): a pasted dictation
+/// (enigo's own marker, `enigo::EVENT_MARKER`) and a typed typo fix
+/// (`sokki-autocorrect`). The hook doesn't count them, as the Mac's doesn't count keys this
+/// process posted.
+pub const OWN_INPUT: usize = 100;
+
 /// Called by the platform hook for each key press (not for modifiers).
 #[inline]
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(target_os = "linux", allow(dead_code))]
 pub(crate) fn note_key_down() {
     KEY_DOWNS.fetch_add(1, Ordering::Relaxed);
 }

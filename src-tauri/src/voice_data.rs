@@ -1447,7 +1447,7 @@ fn problems(app: &AppHandle, since: i64) -> Vec<String> {
         // The log's times are UTC.
         .map(|t| t.format("[%Y-%m-%d][%H:%M:%S]").to_string())
         .unwrap_or_default();
-    problems_in(&text, &since, &std::env::var("HOME").unwrap_or_default())
+    problems_in(&text, &since, &crate::utils::home_string())
 }
 
 /// The problem lines of `text` from `since` on: the same line repeated
@@ -1554,7 +1554,7 @@ fn activity(app: &AppHandle, dir: &Path, since: i64) -> serde_json::Value {
     })
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn meetings_since(app: &AppHandle, since: i64) -> serde_json::Value {
     use crate::meeting::store::{MeetingStatus, MeetingStore};
     use tauri::Manager;
@@ -1593,10 +1593,10 @@ fn meetings_since(app: &AppHandle, since: i64) -> serde_json::Value {
 }
 
 /// At most this many meetings per daily report (newest kept).
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 const MAX_REPORTED_MEETINGS: usize = 150;
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 fn meetings_since(_app: &AppHandle, _since: i64) -> serde_json::Value {
     serde_json::json!([])
 }
@@ -1694,7 +1694,7 @@ fn post_raw(path: &str, body: serde_json::Value) -> Result<()> {
 
 /// Blanks quoted words and the home folder of a line that goes out.
 pub fn scrub_line(line: &str) -> String {
-    scrub(line, &std::env::var("HOME").unwrap_or_default())
+    scrub(line, &crate::utils::home_string())
 }
 
 // ----- Messages from Sokki -----
@@ -2021,9 +2021,9 @@ fn check_notice(app: &AppHandle) {
         }
     };
     log::info!("Your data: new message from Sokki");
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::meeting::detect::notify(&title, &body);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     let _ = (title, body);
 }
 

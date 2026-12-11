@@ -175,7 +175,7 @@ fn ask(app: &AppHandle, meeting_id: &str, target: Target) -> bool {
     match answer.as_deref() {
         Some("post") => still_recording(app, meeting_id),
         Some("settings") => {
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             super::reminder::open_chat_settings(app);
             false
         }

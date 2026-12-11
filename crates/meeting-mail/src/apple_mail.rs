@@ -17,9 +17,10 @@
 //! by path. Mail reads the file while it sends, so the script then waits for
 //! the outbox to empty before the folder is removed.
 
-use crate::{parse_mailbox, Attachment, Mail, MailSender, SendError};
+use crate::files::AttachmentFiles;
+use crate::{parse_mailbox, Mail, MailSender, SendError};
 use std::io::Read;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
 
@@ -270,65 +271,6 @@ fn send_args(mail: &Mail, quit_after: &str, paths: &[PathBuf]) -> Vec<String> {
     args
 }
 
-/// The attachments as files in a fresh folder of the temp directory, each
-/// under its own name (what Mail shows). The folder goes when this does.
-struct AttachmentFiles {
-    dir: Option<PathBuf>,
-    paths: Vec<PathBuf>,
-}
-
-impl AttachmentFiles {
-    fn write(attachments: &[Attachment]) -> std::io::Result<Self> {
-        if attachments.is_empty() {
-            return Ok(Self {
-                dir: None,
-                paths: Vec::new(),
-            });
-        }
-        let nanos = std::time::SystemTime::now()
-            .duration_since(std::time::UNIX_EPOCH)
-            .map(|d| d.as_nanos())
-            .unwrap_or(0);
-        let dir = std::env::temp_dir().join(format!("sokki-mail-{}-{nanos}", std::process::id()));
-        std::fs::create_dir_all(&dir)?;
-        let mut files = Self {
-            dir: Some(dir.clone()),
-            paths: Vec::new(),
-        };
-        for (i, a) in attachments.iter().enumerate() {
-            // Only the name's last part, and never a line break: the paths
-            // go to the script one per line.
-            let name: String = Path::new(&a.file_name)
-                .file_name()
-                .map(|n| n.to_string_lossy().into_owned())
-                .unwrap_or_default()
-                .chars()
-                .filter(|c| !c.is_control())
-                .collect();
-            let name = if name.trim().is_empty() {
-                format!("attachment-{}.txt", i + 1)
-            } else {
-                name
-            };
-            // Two attachments with one name each get their own folder.
-            let sub = dir.join(i.to_string());
-            std::fs::create_dir_all(&sub)?;
-            let path = sub.join(name);
-            std::fs::write(&path, a.content.as_bytes())?;
-            files.paths.push(path);
-        }
-        Ok(files)
-    }
-}
-
-impl Drop for AttachmentFiles {
-    fn drop(&mut self) {
-        if let Some(dir) = &self.dir {
-            let _ = std::fs::remove_dir_all(dir);
-        }
-    }
-}
-
 fn mail_running() -> bool {
     Command::new("pgrep")
         .args(["-x", "Mail"])
@@ -399,6 +341,7 @@ fn classify(stderr: &str) -> SendError {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::Attachment;
 
     #[test]
     fn reply_lines_are_parsed() {

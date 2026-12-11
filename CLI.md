@@ -7,7 +7,7 @@ Settings: [CONFIG.md](CONFIG.md).
 
 ## `sokki`
 
-The same binary on both platforms. On the Mac it is the app's command line:
+The same binary on every platform. On the Mac and on Windows it is the app's command line:
 it talks to the running app over the local socket (`crates/sokki-api`), asks
 the installed app for transcriptions, and reads the search index
 (`crates/sokki-index`) directly. On Linux it is also the background service
@@ -22,10 +22,17 @@ app's, else a build in `target/`), so a link to it keeps working:
 ln -s "$PWD/scripts/sokki" ~/.local/bin/sokki
 ```
 
+On Windows the app ships `sokki.exe` in its `resources\bin` folder
+(`%LOCALAPPDATA%\Sokki\resources\bin`) and adds that folder to the user's
+`PATH` at start, so a new terminal, Git Bash or Claude Code session has
+`sokki`. `sokki transcribe` needs `ffmpeg` there too (`winget install
+Gyan.FFmpeg`).
+
 | Command | What it does |
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
 | `sokki ask [--think] [PROMPT]` | Asks the local language model Sokki uses for summaries: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), or the Ollama model set in Sokki. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
+| `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`. See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
@@ -385,6 +392,7 @@ sokki mcp disconnect codex            # or all
 | `list_decisions` | `query`, `person`, `tag`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
 | `list_dictations` | `query`, `since`, `until`, `app`, `limit`, `cursor`, `max_tokens` |
 | `list_people` | `tag`, `limit`, `cursor`, `max_tokens` |
+| `about_sokki` | `topic` (`privacy`, `files`, `models`, `settings`, `cli`, `hooks`): as `sokki docs TOPIC --json`; reads settings, not the index |
 
 Every answer from a meeting or dictation quotes the passage with its cite
 (`m:<id>@mm:ss`, `n:<id>`, `d:<id>`). A hit in a summary, task or decision
@@ -392,6 +400,35 @@ comes back as the transcript turn behind it. Answers are about 4,000 tokens
 (`max_tokens` up to 12,000) and page with `next_cursor`. Each call is a line in
 `agent-access.log`. Research and tests:
 [docs/research/mcp-server-2026-12.md](docs/research/mcp-server-2026-12.md).
+
+### Sokki's documentation: `sokki docs`
+
+For an agent asked about Sokki itself, such as a data-protection
+questionnaire: what leaves this computer, what is stored where and for how
+long, whether audio leaves, how to delete it.
+
+```bash
+sokki docs                    # the topics
+sokki docs privacy            # this computer's setup now, then the privacy page
+sokki docs privacy --json     # the same, with this_computer.flows / .kept as data
+sokki docs privacy --general  # only the privacy page, nothing about this computer
+sokki docs files              # every folder and file Sokki keeps, with sizes
+sokki docs models             # speech and language model set, models downloaded
+sokki docs settings|cli|hooks # CONFIG.md, this file, HOOKS.md
+```
+
+- `privacy` starts with Part 1, read from this computer's settings: every
+  data flow (meeting notes, coach, dictation cleanup, notes mail, Slack,
+  calendar, phone link, connected AI programs, hooks, updates, the "Your
+  data" consents …), on or off, where it goes, and the setting that changes
+  it; then what is kept where for how long with the `sokki config` command
+  that changes it. Part 2 is the privacy page as built into this version.
+- One source: the general text is compiled in from `website/privacy/`,
+  CONFIG.md, CLI.md and HOOKS.md (`crates/sokki/src/docs.rs`), so it can't
+  drift from them. Its tests fail when a setting it reads leaves CONFIG.md or
+  a privacy-page section it points to is renamed.
+- It reads settings, never meetings, and writes nothing. The MCP server
+  answers the same as the tool `about_sokki`. On Linux only the general text.
 
 ### Settings: `sokki config`
 
@@ -405,7 +442,15 @@ sokki config meetings.auto_start_show_after_s 90   # listen in 90 s before showi
 sokki config meetings.user_name "Alex"             # text with a space: quote it
 sokki config meetings.detection_enabled false
 sokki config notes_space_dir "~/Notizen"           # the notes space's folder (Notizen ⇧⌘N)
+sokki config meetings.cli_claude_config_dirs '["~/.claude-work"]'  # a second Claude subscription
 ```
+
+Several Claude subscriptions: Sokki asks the default login (`~/.claude`)
+first, then every other Claude Code config folder it finds (T3 Code's Claude
+instances, `CLAUDE_CONFIG_DIR`, `meetings.cli_claude_config_dirs`). One at
+its usage limit hands the job to the next; the built-in model writes only
+when all are at their limit. Each folder keeps its own sign-in (`CLAUDE_CONFIG_DIR=~/.claude-work claude
+auth login`). Why and how: `docs/research/claude-two-subscriptions-2026-12.md`.
 
 - `VALUE` is JSON: `true`, `60`, `"text"`, `["a","b"]`. A bare word counts
   as text.
@@ -478,6 +523,14 @@ On macOS, start Sokki only with `open -a Sokki` (`open -a Sokki --args
 permissions. The `sokki` command never starts the app; `sokki transcribe`
 runs its binary only headless (`--transcribe-file`, which exits at once
 when done and opens no window).
+
+On Windows, `sokki.exe` is a window program, so the console it was typed
+into doesn't wait for it: `--transcribe-file`, `--list-devices`,
+`--list-models`, `--print-default-settings`, `--help` and `--version` write
+into that console anyway (`main.rs` `attach_parent_console`), after the
+prompt has come back. To wait for the result, e.g. in a script:
+`Start-Process sokki.exe -ArgumentList '--list-models' -Wait -NoNewWindow`,
+or pipe it (`sokki.exe --list-models | more`).
 
 ## Linux (`crates/sokki`)
 

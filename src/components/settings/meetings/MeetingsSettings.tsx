@@ -48,6 +48,7 @@ import { notify } from "@/stores/noticeStore";
 import { useFormatLocale } from "./useFormatLocale";
 import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
+import { useOsType } from "@/hooks/useOsType";
 import { SpeakerChips } from "./SpeakerChips";
 import { MailWaitingLine } from "./MailWaiting";
 import { LiveTranscript, SampleCard, SampleTag } from "./SampleMeeting";
@@ -480,6 +481,9 @@ const MeetingSettingsView: React.FC<{
   onBack: () => void;
 }> = ({ meetingSettings, save, onBack }) => {
   const { t } = useTranslation();
+  // The call chat and the names from the call need the Mac's Accessibility;
+  // Windows has neither yet. Screen videos are on both.
+  const onMac = useOsType() === "macos";
   const notesDir = meetingSettings.notes_dir || "~/Documents/Sokki";
   const chooseFolder = async () => {
     const dir = await openDialog({ directory: true, multiple: false });
@@ -542,14 +546,21 @@ const MeetingSettingsView: React.FC<{
             days={meetingSettings.keep_video_days ?? 90}
             onChange={(keep_video_days) => void save({ keep_video_days })}
           />
-          <ChatNoticeSetting meetingSettings={meetingSettings} save={save} />
-          <ToggleSwitch
-            checked={meetingSettings.call_names_enabled}
-            onChange={(v) => void save({ call_names_enabled: v })}
-            label={t("meetings.settings.callNames")}
-            description={t("meetings.settings.callNamesDescription")}
-            grouped
-          />
+          {onMac && (
+            <>
+              <ChatNoticeSetting
+                meetingSettings={meetingSettings}
+                save={save}
+              />
+              <ToggleSwitch
+                checked={meetingSettings.call_names_enabled}
+                onChange={(v) => void save({ call_names_enabled: v })}
+                label={t("meetings.settings.callNames")}
+                description={t("meetings.settings.callNamesDescription")}
+                grouped
+              />
+            </>
+          )}
           <ToggleSwitch
             checked={meetingSettings.silence_hint_enabled}
             onChange={(v) => void save({ silence_hint_enabled: v })}

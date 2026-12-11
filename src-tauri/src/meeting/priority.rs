@@ -89,7 +89,25 @@ fn set_thread_class(class: Class) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Windows: the thread's background mode (lower CPU, disk and memory
+/// priority), as macOS's background class.
+#[cfg(target_os = "windows")]
+fn set_thread_class(class: Class) {
+    use windows::Win32::System::Threading::{
+        GetCurrentThread, SetThreadPriority, THREAD_MODE_BACKGROUND_BEGIN,
+        THREAD_MODE_BACKGROUND_END,
+    };
+    let mode = match class {
+        Class::Normal => THREAD_MODE_BACKGROUND_END,
+        Class::Background => THREAD_MODE_BACKGROUND_BEGIN,
+    };
+    // SAFETY: changes only the calling thread's own scheduling.
+    if let Err(e) = unsafe { SetThreadPriority(GetCurrentThread(), mode) } {
+        log::debug!("Processing priority not changed ({e})");
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn set_thread_class(_class: Class) {}
 
 /// Puts a worker process (the diarizer) in the background band while a
@@ -113,7 +131,31 @@ fn set_process_class(pid: u32, class: Class) -> bool {
     r == 0
 }
 
-#[cfg(not(target_os = "macos"))]
+/// Windows: the child's priority class, idle while a meeting records.
+/// (Background mode can only be set by a process on itself.)
+#[cfg(target_os = "windows")]
+fn set_process_class(pid: u32, class: Class) -> bool {
+    use windows::Win32::Foundation::CloseHandle;
+    use windows::Win32::System::Threading::{
+        OpenProcess, SetPriorityClass, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
+        PROCESS_SET_INFORMATION,
+    };
+    let priority = match class {
+        Class::Normal => NORMAL_PRIORITY_CLASS,
+        Class::Background => IDLE_PRIORITY_CLASS,
+    };
+    // SAFETY: plain Win32 calls on our own child; the handle is closed.
+    unsafe {
+        let Ok(process) = OpenProcess(PROCESS_SET_INFORMATION, false, pid) else {
+            return false;
+        };
+        let set = SetPriorityClass(process, priority).is_ok();
+        let _ = CloseHandle(process);
+        set
+    }
+}
+
+#[cfg(not(any(target_os = "macos", target_os = "windows")))]
 fn set_process_class(_pid: u32, _class: Class) -> bool {
     true
 }
@@ -126,6 +168,40 @@ mod tests {
     fn processing_goes_to_the_background_while_recording() {
         assert_eq!(class_for(true), Class::Background);
         assert_eq!(class_for(false), Class::Normal);
+    }
+
+    /// Windows: a child goes to the idle class while recording and back.
+    #[cfg(target_os = "windows")]
+    #[test]
+    fn a_child_switches_with_the_recording_on_windows() {
+        use windows::Win32::Foundation::CloseHandle;
+        use windows::Win32::System::Threading::{
+            GetPriorityClass, OpenProcess, IDLE_PRIORITY_CLASS, NORMAL_PRIORITY_CLASS,
+            PROCESS_QUERY_LIMITED_INFORMATION,
+        };
+        let mut child = std::process::Command::new("ping")
+            .args(["-n", "6", "127.0.0.1"])
+            .stdout(std::process::Stdio::null())
+            .spawn()
+            .unwrap();
+        let pid = child.id();
+        let class = || unsafe {
+            let p = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).unwrap();
+            let c = GetPriorityClass(p);
+            let _ = CloseHandle(p);
+            c
+        };
+        let mut state = Class::Normal;
+        set_recording(true);
+        follow_recording_child(pid, &mut state);
+        assert_eq!(state, Class::Background);
+        assert_eq!(class(), IDLE_PRIORITY_CLASS.0);
+        set_recording(false);
+        follow_recording_child(pid, &mut state);
+        assert_eq!(state, Class::Normal);
+        assert_eq!(class(), NORMAL_PRIORITY_CLASS.0);
+        let _ = child.kill();
+        let _ = child.wait();
     }
 
     #[cfg(target_os = "macos")]

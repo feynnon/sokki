@@ -6,6 +6,7 @@
 //! Detection itself is the `meeting-detect` crate (approach from Lark, MIT).
 
 use meeting_detect::{MeetingEvent, Watcher, WatcherConfig};
+#[cfg(not(target_os = "windows"))]
 use std::process::Command;
 use std::sync::{Arc, Mutex};
 use tauri::{AppHandle, Manager};
@@ -113,12 +114,12 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                 .lock()
                 .unwrap_or_else(|e| e.into_inner()) = Some(meeting.id.to_string());
             // The person is in a call: the reminder rows go.
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             super::reminder::call_started(app);
             if let Some(recording) = app.state::<Arc<MeetingManager>>().active_id() {
                 // Started by the reminder's "join" for this call: the call's
                 // end asks as for a recording from the call prompt.
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 if super::reminder::take_joined(&recording) {
                     *app.state::<Arc<DetectState>>()
                         .started
@@ -138,6 +139,15 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
             let handle = app.clone();
             let (id, name) = (meeting.id.to_string(), meeting.label().to_string());
             std::thread::spawn(move || {
+                // Test mode: answered a second after it shows, as a person
+                // would (`SOKKI_TEST_CALL_ANSWER`).
+                if let Some(a) = crate::test_mic::call_answer() {
+                    std::thread::spawn(move || {
+                        std::thread::sleep(std::time::Duration::from_secs(1));
+                        log::info!("Test mode: call row answered {a:?}");
+                        super::prompt::answer(a);
+                    });
+                }
                 // The screen can be recorded too (macOS only).
                 let answer = super::prompt::ask(
                     &handle,
@@ -152,7 +162,7 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                         log::info!("Meeting start via call detection ({name})");
                         Some(super::start_meeting(&handle, Some(name)))
                     }
-                    #[cfg(target_os = "macos")]
+                    #[cfg(meetings)]
                     Some("record_screen") => {
                         log::info!("Meeting start with screen via call detection ({name})");
                         // The meeting records even if the screen can't
@@ -160,7 +170,7 @@ fn on_event(app: &AppHandle, event: MeetingEvent) {
                         Some(crate::video::start(&handle, Some(name.clone())))
                     }
                     // The row's gear: no recording, Settings at the switch.
-                    #[cfg(target_os = "macos")]
+                    #[cfg(meetings)]
                     Some("settings") => {
                         super::reminder::open_call_settings(&handle);
                         None
@@ -362,16 +372,20 @@ fn ask_to_stop(app: &AppHandle, name: &str, call: &'static str, what: &str) {
     });
 }
 
-/// A macOS notification banner, as Sokki (Script Editor via osascript only
-/// when the app can't use the notification centre).
+/// A notification banner, as Sokki: macOS's notification centre (Script
+/// Editor via osascript only when the app can't use it), a toast on Windows.
 pub fn notify(title: &str, body: &str) {
     #[cfg(target_os = "macos")]
     if super::notify_macos::notify(title, body, notify_osascript) {
         return;
     }
+    #[cfg(target_os = "windows")]
+    super::notify_windows::notify(title, body);
+    #[cfg(not(target_os = "windows"))]
     notify_osascript(title, body);
 }
 
+#[cfg(not(target_os = "windows"))]
 fn notify_osascript(title: &str, body: &str) {
     let script = format!(
         "display notification {} with title {}",
@@ -381,6 +395,7 @@ fn notify_osascript(title: &str, body: &str) {
     let _ = Command::new("osascript").args(["-e", &script]).spawn();
 }
 
+#[cfg_attr(target_os = "windows", allow(dead_code))]
 fn applescript_string(s: &str) -> String {
     format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\""))
 }

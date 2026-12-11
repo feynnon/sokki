@@ -1,7 +1,9 @@
-//! The local API on the Mac: the same socket API as the Linux service
-//! (`crates/sokki-api`, the specification), at `<app data>/sokki.sock`, so
-//! the one `sokki` command line works on both. One JSON object per line;
-//! `{"cmd":"subscribe"}` streams events.
+//! The local API on the Mac and on Windows: the same socket API as the
+//! Linux service (`crates/sokki-api`, the specification), at
+//! `<app data>/sokki.sock`, so the one `sokki` command line works on all
+//! three. One JSON object per line; `{"cmd":"subscribe"}` streams events.
+//! Windows has AF_UNIX sockets since 10 1803 (`uds_windows`); the socket
+//! file sits in the user's own `%APPDATA%`, whose rights keep others out.
 //!
 //! Every request goes to the function the menu bar, the shortcut or the
 //! command-line flags already use; nothing here decides anything new.
@@ -12,12 +14,15 @@ use sokki_api::{
     SpeakerInfo, State,
 };
 use std::io::{BufRead, BufReader, Write};
+#[cfg(unix)]
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::path::PathBuf;
 use std::sync::mpsc::{channel, Sender};
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 use tauri::{AppHandle, Manager};
+#[cfg(windows)]
+use uds_windows::{UnixListener, UnixStream};
 
 use crate::meeting::store::{MeetingRecord, MeetingStatus, MeetingStore};
 use crate::meeting::MeetingManager;
@@ -67,6 +72,7 @@ pub fn start(app: &AppHandle) {
             return;
         }
     };
+    #[cfg(unix)]
     {
         use std::os::unix::fs::PermissionsExt;
         let _ = std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600));

@@ -3,7 +3,7 @@ name = "sokki-autocorrect"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-only"
-description = "Sokki fixes typos as you type on the Mac, in the apps where macOS doesn't"
+description = "Sokki fixes typos as you type on the Mac and on Windows, in the apps that don't"
 publish = false
 
 [dependencies]
@@ -13,6 +13,18 @@ unicode-segmentation = "1.12"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 sokki-keys = { path = "../sokki-keys" }
+
+# UI Automation for the focused field, SendInput for the fix (src/windows.rs)
+[target.'cfg(windows)'.dependencies]
+sokki-keys = { path = "../sokki-keys" }
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_Input_KeyboardAndMouse",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 sokki-journal = { path = "../sokki-journal" }

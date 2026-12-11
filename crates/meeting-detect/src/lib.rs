@@ -49,6 +49,10 @@
 //! - **macOS 14+:** Core Audio, polled every two seconds.
 //! - **Linux:** PipeWire through `pw-dump` (needs `pw-dump` on `PATH`),
 //!   event-driven; browser calls are named on Hyprland only.
+//! - **Windows 10+:** the microphone's consent store in the registry
+//!   (`CapabilityAccessManager\ConsentStore\microphone`): an app whose
+//!   `LastUsedTimeStop` is 0 holds the mic now. Polled every two seconds.
+//!   The parser ([`windows`]) is pure and tested everywhere.
 //! - **Elsewhere:** [`audio_input_clients`] returns an empty list, so the
 //!   watcher compiles and runs but never reports a meeting.
 //!
@@ -62,6 +66,7 @@ mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 pub mod pipewire;
+pub mod windows;
 mod watcher;
 
 pub use apps::{classify, classify_all, known_apps, AppKind, MatchedBy, MeetingApp};
@@ -141,7 +146,7 @@ pub(crate) fn display_name(pid: u32, bundle_id: Option<&str>, exe_path: Option<&
             return app[..app.len() - 4].to_string();
         }
         if let Some(file) = path.rsplit('/').next().filter(|f| !f.is_empty()) {
-            return file.to_string();
+            return apps::strip_exe(file).to_string();
         }
     }
     if let Some(bid) = bundle_id {
@@ -155,6 +160,8 @@ pub(crate) fn display_name(pid: u32, bundle_id: Option<&str>, exe_path: Option<&
 pub enum Error {
     /// This macOS has no Core Audio process objects (needs macOS 14 Sonoma).
     Unsupported,
+    /// Windows' registry could not be read.
+    Registry(String),
     /// A Core Audio call returned a non-zero `OSStatus`.
     CoreAudio { call: &'static str, status: i32 },
     /// `pw-dump` could not be run or its output not read.
@@ -181,6 +188,7 @@ impl fmt::Display for Error {
                 }
             }
             Error::PipeWire(reason) => write!(f, "pw-dump failed: {reason}"),
+            Error::Registry(reason) => write!(f, "microphone consent store: {reason}"),
         }
     }
 }
@@ -206,8 +214,15 @@ pub fn audio_input_clients() -> Result<Vec<AudioClient>> {
     linux::audio_input_clients()
 }
 
+/// Every program using a microphone now, from Windows' microphone consent
+/// store (the list behind the taskbar's microphone icon).
+#[cfg(target_os = "windows")]
+pub fn audio_input_clients() -> Result<Vec<AudioClient>> {
+    windows::audio_input_clients()
+}
+
 /// Stub for other platforms: nothing is ever detected.
-#[cfg(not(any(target_os = "macos", target_os = "linux")))]
+#[cfg(not(any(target_os = "macos", target_os = "linux", target_os = "windows")))]
 pub fn audio_input_clients() -> Result<Vec<AudioClient>> {
     Ok(Vec::new())
 }

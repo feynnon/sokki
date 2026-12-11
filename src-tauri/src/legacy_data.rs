@@ -2,7 +2,7 @@
 //! days. On the first start under the new id the old folder moves over, and a
 //! link stays at the old place so older builds and scripts still find it.
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
 /// (current bundle id, the id it replaced)
@@ -22,7 +22,7 @@ pub fn migrate(identifier: &str) {
     }
     #[cfg(target_os = "macos")]
     if let Some(home) = std::env::var_os("HOME") {
-        let base = PathBuf::from(home).join("Library/Application Support");
+        let base = std::path::PathBuf::from(home).join("Library/Application Support");
         if let Some(message) = migrate_in(&base, identifier) {
             let _ = OUTCOME.set(message);
         }

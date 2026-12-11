@@ -94,9 +94,9 @@ fn state_dir() -> PathBuf {
 /// The app's data folder: on the Mac the CLI's own (`SOKKI_DATA_DIR` for a
 /// test app, else the installed app's), on Linux `~/.local/share/sokki`.
 fn app_data() -> PathBuf {
-    #[cfg(target_os = "macos")]
+    #[cfg(app_host)]
     return crate::mac::data_dir();
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(app_host))]
     crate::paths::data_dir()
 }
 
@@ -169,6 +169,24 @@ fn scope_text(scope: &[Scope]) -> String {
     }
 }
 
+/// The person's hooks: (name, switched on, what it may see). For `sokki docs`.
+pub fn summary() -> Vec<(String, bool, String)> {
+    tools::list(&paths())
+        .map(|(_, infos)| {
+            infos
+                .iter()
+                .map(|i| {
+                    (
+                        i.hook.name.clone(),
+                        i.hook.enabled,
+                        scope_text(&i.hook.scope),
+                    )
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 fn list(paths: &Paths, json: bool) -> Result<()> {
     let (_, infos) = tools::list(paths)?;
     if json {
@@ -225,7 +243,7 @@ fn list(paths: &Paths, json: bool) -> Result<()> {
 
 /// Recording or processing: hooks wait, also one started by hand.
 fn gate() -> Gate {
-    if cfg!(target_os = "macos") {
+    if cfg!(app_host) {
         mac_gate()
     } else {
         daemon_gate()
@@ -236,7 +254,7 @@ fn gate() -> Gate {
 // on either; each runs only on its own.
 
 /// The Mac app's meeting list says whether one records or processes.
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(app_host), allow(dead_code))]
 fn mac_gate() -> Gate {
     let index = std::env::var_os("SOKKI_MEETINGS_INDEX")
         .map(PathBuf::from)
@@ -262,7 +280,7 @@ fn mac_gate() -> Gate {
 }
 
 /// The Linux service's state, from its socket; free when it isn't running.
-#[cfg_attr(target_os = "macos", allow(dead_code))]
+#[cfg_attr(app_host, allow(dead_code))]
 fn daemon_gate() -> Gate {
     match crate::client::request(&crate::api::Request::Status) {
         Ok(reply) => {
@@ -281,13 +299,13 @@ fn daemon_gate() -> Gate {
 
 /// A real meeting by id, from the app's meeting list.
 fn meeting(id: &str, kind: &str) -> Result<HookEvent> {
-    #[cfg(target_os = "macos")]
+    #[cfg(app_host)]
     return mac_meeting(id, kind);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(app_host))]
     return daemon_meeting(id, kind);
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(app_host), allow(dead_code))]
 fn mac_meeting(id: &str, kind: &str) -> Result<HookEvent> {
     let index = app_data().join("meetings/index.json");
     let text =
@@ -318,7 +336,7 @@ fn mac_meeting(id: &str, kind: &str) -> Result<HookEvent> {
 }
 
 // The Linux service's meeting store is compiled only there.
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(app_host))]
 fn daemon_meeting(id: &str, kind: &str) -> Result<HookEvent> {
     let r = crate::store::Store::new(crate::paths::meetings_dir()).get(id)?;
     Ok(HookEvent::meeting(

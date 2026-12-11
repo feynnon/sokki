@@ -17,7 +17,9 @@
 //!
 //! Limits: closing the lid (without an external display) still sleeps the
 //! Mac; no power assertion prevents that (only the admin-level
-//! `pmset disablesleep`). Off macOS this app holds nothing; the Linux host
+//! `pmset disablesleep`). Windows: a power request (`PowerSetRequest`,
+//! display and system required, listed by `powercfg /requests`), released
+//! the same way. Elsewhere this app holds nothing; the Linux host
 //! (`crates/sokki/src/keep_awake.rs`) and Android (`MainActivity.kt`) have
 //! their own.
 
@@ -31,6 +33,8 @@ pub fn reason() -> String {
 pub struct KeepAwake {
     #[cfg(target_os = "macos")]
     id: Option<u32>,
+    #[cfg(target_os = "windows")]
+    request: Option<win::Request>,
 }
 
 impl KeepAwake {
@@ -48,19 +52,34 @@ impl KeepAwake {
             };
             Self { id }
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "windows")]
+        {
+            let request = match win::Request::create(&reason()) {
+                Ok(r) => Some(r),
+                Err(e) => {
+                    log::warn!("Keeping the computer awake failed: {e}");
+                    None
+                }
+            };
+            Self { request }
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             Self {}
         }
     }
 
-    /// Whether the assertion is held (always false off macOS).
+    /// Whether the assertion is held (always false off macOS and Windows).
     pub fn is_held(&self) -> bool {
         #[cfg(target_os = "macos")]
         {
             self.id.is_some()
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(target_os = "windows")]
+        {
+            self.request.is_some()
+        }
+        #[cfg(not(any(target_os = "macos", target_os = "windows")))]
         {
             false
         }
@@ -72,6 +91,64 @@ impl Drop for KeepAwake {
         #[cfg(target_os = "macos")]
         if let Some(id) = self.id.take() {
             macos::release(id);
+        }
+    }
+}
+
+/// A Windows power request: display and system stay on while it lives.
+#[cfg(target_os = "windows")]
+mod win {
+    use windows::core::PWSTR;
+    use windows::Win32::Foundation::{CloseHandle, HANDLE};
+    use windows::Win32::System::Power::{
+        PowerClearRequest, PowerCreateRequest, PowerRequestDisplayRequired,
+        PowerRequestSystemRequired, PowerSetRequest,
+    };
+    use windows::Win32::System::Threading::{
+        POWER_REQUEST_CONTEXT_SIMPLE_STRING, REASON_CONTEXT, REASON_CONTEXT_0,
+    };
+
+    #[derive(Debug)]
+    pub struct Request(HANDLE);
+
+    // SAFETY: a power request handle is a kernel handle; any thread may
+    // clear and close it.
+    unsafe impl Send for Request {}
+    unsafe impl Sync for Request {}
+
+    impl Request {
+        pub fn create(reason: &str) -> windows::core::Result<Self> {
+            let mut text: Vec<u16> = reason.encode_utf16().chain(Some(0)).collect();
+            let context = REASON_CONTEXT {
+                Version: 0, // POWER_REQUEST_CONTEXT_VERSION
+                Flags: POWER_REQUEST_CONTEXT_SIMPLE_STRING,
+                Reason: REASON_CONTEXT_0 {
+                    SimpleReasonString: PWSTR(text.as_mut_ptr()),
+                },
+            };
+            // SAFETY: `context` and its string live until the call returns
+            // (Windows copies the reason).
+            let handle = unsafe { PowerCreateRequest(&context) }?;
+            let request = Self(handle);
+            // SAFETY: a valid power request handle.
+            unsafe {
+                PowerSetRequest(request.0, PowerRequestDisplayRequired)?;
+                PowerSetRequest(request.0, PowerRequestSystemRequired)?;
+            }
+            log::info!("Keeping the computer awake while recording (power request)");
+            Ok(request)
+        }
+    }
+
+    impl Drop for Request {
+        fn drop(&mut self) {
+            // SAFETY: the handle from PowerCreateRequest, closed once.
+            unsafe {
+                let _ = PowerClearRequest(self.0, PowerRequestDisplayRequired);
+                let _ = PowerClearRequest(self.0, PowerRequestSystemRequired);
+                let _ = CloseHandle(self.0);
+            }
+            log::info!("The computer may sleep again (power request released)");
         }
     }
 }
@@ -186,7 +263,15 @@ mod tests {
     }
 
     #[test]
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(target_os = "windows")]
+    fn power_request_is_held_until_dropped() {
+        let guard = KeepAwake::acquire();
+        assert!(guard.is_held());
+        drop(guard);
+    }
+
+    #[test]
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     fn no_op_off_macos() {
         assert!(!KeepAwake::acquire().is_held());
     }

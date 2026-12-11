@@ -121,7 +121,11 @@ impl MicCapture {
         // A meeting that started by itself (`super::auto`): what was heard
         // before the start comes first, and the track's start time moves
         // back by as much, so it still lines up with the system track.
-        if let Some(preroll) = super::auto::take_preroll().filter(|p| !p.is_empty()) {
+        #[cfg(meetings)]
+        let preroll = super::auto::take_preroll();
+        #[cfg(not(meetings))]
+        let preroll: Option<Vec<f32>> = None;
+        if let Some(preroll) = preroll.filter(|p| !p.is_empty()) {
             if sample_rate == 16_000 {
                 writer.write_interleaved(&preroll, 1)?;
                 let now = std::time::SystemTime::now()

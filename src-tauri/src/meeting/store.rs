@@ -380,8 +380,41 @@ pub fn move_to_trash(path: &Path) -> Result<()> {
     Ok(())
 }
 
+/// Moves a file or folder to the Recycle Bin, where Explorer can put it
+/// back (`SHFileOperationW` with undo, no dialog).
+#[cfg(all(target_os = "windows", not(test)))]
+pub fn move_to_trash(path: &Path) -> Result<()> {
+    use windows::core::PCWSTR;
+    use windows::Win32::UI::Shell::{
+        SHFileOperationW, FOF_ALLOWUNDO, FOF_NOCONFIRMATION, FOF_NOERRORUI, FOF_SILENT, FO_DELETE,
+        SHFILEOPSTRUCTW,
+    };
+    // A list of paths, each NUL-terminated, the list ending in one more NUL.
+    let from: Vec<u16> = path
+        .as_os_str()
+        .to_string_lossy()
+        .encode_utf16()
+        .chain([0, 0])
+        .collect();
+    let mut op = SHFILEOPSTRUCTW {
+        wFunc: FO_DELETE,
+        pFrom: PCWSTR(from.as_ptr()),
+        fFlags: (FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_NOERRORUI | FOF_SILENT).0 as u16,
+        ..Default::default()
+    };
+    // SAFETY: `from` outlives the call; no window, no progress callback.
+    let code = unsafe { SHFileOperationW(&mut op) };
+    if code != 0 || op.fAnyOperationsAborted.as_bool() {
+        anyhow::bail!(
+            "moving {} to the Recycle Bin: error {code:#x}",
+            path.display()
+        );
+    }
+    Ok(())
+}
+
 /// Moves a file or folder to the Trash, where Finder can put it back.
-#[cfg(all(not(target_os = "macos"), not(test)))]
+#[cfg(all(not(any(target_os = "macos", target_os = "windows")), not(test)))]
 pub fn move_to_trash(path: &Path) -> Result<()> {
     anyhow::bail!("no Trash for {} on this system", path.display())
 }

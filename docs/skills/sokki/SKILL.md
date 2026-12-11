@@ -1,6 +1,6 @@
 ---
 name: sokki
-description: Search the user's meetings, meeting tasks and decisions, own notes and dictations that Sokki recorded on this computer; transcribe an audio or video file; or ask a local language model, all with the `sokki` command. Use when a task needs what was said or decided in a meeting, the user's dictations, speech-to-text from a file, or a language-model answer that must not leave the machine.
+description: Search the user's meetings, meeting tasks and decisions, own notes and dictations that Sokki recorded on this computer; transcribe an audio or video file; or ask a local language model, all with the `sokki` command. Use when a task needs what was said or decided in a meeting, the user's dictations, speech-to-text from a file, or a language-model answer that must not leave the machine. Also for questions about Sokki itself — privacy and data protection (what leaves the computer, what is stored where and for how long, how to delete it, whether audio leaves), settings, files, models — which `sokki docs` answers for this computer's setup.
 ---
 
 # Sokki: meetings, dictations, transcription and a local model
@@ -65,6 +65,19 @@ SELECT name, email, spoke FROM meeting_invitees WHERE meeting_id = '<id>';
 
 `sokki tasks --due-by 7d` lists open tasks due within a week. Speaker names in older meetings are filled
 in by Sokki itself (known voices, the guest list); "Speaker 2" left means nobody knows that voice yet.
+
+## Questions about Sokki itself: `sokki docs`
+
+```bash
+sokki docs privacy        # what leaves this computer and when, what is kept where, how long, how to delete
+sokki docs privacy --json # the same as data: this_computer.flows (on, goes_to, setting), .kept (path, how_long)
+sokki docs files          # every folder Sokki keeps, with sizes
+sokki docs settings       # every setting (change one with `sokki config KEY VALUE`)
+```
+
+For a privacy or data-protection question (a questionnaire, "does audio leave my Mac?"), answer from
+`sokki docs privacy`, not from memory: Part 1 is this computer's settings now and wins over Part 2, the
+general privacy page. Name the setting that changes an answer. It reads settings only, never meetings.
 
 ## Write back (hooks)
 

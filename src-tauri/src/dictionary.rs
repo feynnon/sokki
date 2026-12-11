@@ -315,7 +315,7 @@ fn check_typed(app: &AppHandle, word: &str, context: &str, in_app: &str, from: &
         return;
     }
     // "" asks for the user's own languages (no spoken languages set)
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     let lang = |l: &str| -> Vec<String> {
         if l.is_empty() {
             Vec::new()
@@ -325,7 +325,10 @@ fn check_typed(app: &AppHandle, word: &str, context: &str, in_app: &str, from: &
     };
     #[cfg(target_os = "macos")]
     let known = |w: &str, l: &str| sokki_journal::mac::spell_known(w, &lang(l));
-    #[cfg(not(target_os = "macos"))]
+    // Windows' own spell checker, as when fixing a word in a meeting note
+    #[cfg(windows)]
+    let known = |w: &str, l: &str| crate::meeting::fix_word::spell_known(w, &lang(l));
+    #[cfg(not(any(target_os = "macos", windows)))]
     let known = |_: &str, _: &str| false;
     #[cfg(target_os = "macos")]
     let guesses = |w: &str, l: &str| sokki_journal::mac::spell_guesses(w, &lang(l));
@@ -1076,14 +1079,18 @@ fn spell_known(w: &str, l: &str) -> bool {
     {
         sokki_journal::mac::spell_known(w, &spell_langs(l))
     }
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(windows)]
+    {
+        crate::meeting::fix_word::spell_known(w, &spell_langs(l))
+    }
+    #[cfg(not(any(target_os = "macos", windows)))]
     {
         let _ = (w, l);
         false
     }
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(any(target_os = "macos", windows))]
 fn spell_langs(l: &str) -> Vec<String> {
     if l.is_empty() {
         Vec::new()

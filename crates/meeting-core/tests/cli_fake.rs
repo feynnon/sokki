@@ -168,7 +168,7 @@ fn a_used_up_subscription_is_a_limit_with_its_reset() {
         let at = e.resets_at.expect("a reset time");
         let want = now() + hours * 3600;
         assert!((at - want).abs() <= 90, "{kind:?}: {at} vs {want}");
-        assert_eq!(limited_until(&fake.bin(kind)), Some(at));
+        assert_eq!(limited_until(kind, &fake.bin(kind)), Some(at));
     }
 }
 
@@ -200,7 +200,7 @@ fn a_full_subscription_is_asked_once_not_by_every_job() {
         sum.provisional_title("[00:01] Anna: Hallo.").unwrap(),
         "Fake meeting about the test"
     );
-    assert_eq!(limited_until(&bin), None);
+    assert_eq!(limited_until(CliKind::Claude, &bin), None);
 }
 
 #[test]

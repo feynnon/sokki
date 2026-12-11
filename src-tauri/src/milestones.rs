@@ -63,7 +63,7 @@ fn load(app: &AppHandle) -> State {
     if !state.started {
         // From before this counter: finished meetings count, dictation
         // lengths were never kept.
-        #[cfg(target_os = "macos")]
+        #[cfg(meetings)]
         {
             use tauri::Manager;
             let Some(store) =
@@ -210,17 +210,19 @@ pub(crate) fn recording(app: &AppHandle) -> bool {
     {
         return true;
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
+    if app
+        .try_state::<Arc<crate::meeting::MeetingManager>>()
+        .is_some_and(|m| m.is_recording())
     {
-        if app
-            .try_state::<Arc<crate::meeting::MeetingManager>>()
-            .is_some_and(|m| m.is_recording())
-            || app
-                .try_state::<Arc<crate::video::VideoManager>>()
-                .is_some_and(|v| v.is_recording())
-        {
-            return true;
-        }
+        return true;
+    }
+    #[cfg(meetings)]
+    if app
+        .try_state::<Arc<crate::video::VideoManager>>()
+        .is_some_and(|v| v.is_recording())
+    {
+        return true;
     }
     false
 }

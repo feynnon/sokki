@@ -1799,6 +1799,19 @@ async findLlmClis() : Promise<Result<FoundLlmCli[], string>> {
 }
 },
 /**
+ * Claude Code's logins on this Mac: `~/.claude`, T3 Code's Claude
+ * instances and `meetings.cli_claude_config_dirs`. About a second, off the
+ * main thread; spends no tokens.
+ */
+async claudeLogins() : Promise<Result<ClaudeLogin[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("claude_logins") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Opens Terminal with the CLI's own sign-in (`claude auth login`,
  * `codex login`): the person signs in through the vendor's flow; Sokki
  * never sees the login. The one window this opens is the click's result.
@@ -3553,6 +3566,32 @@ export type ChineseScript =
  * Traditional, in Hong Kong's standard forms.
  */
 "traditional_hk"
+/**
+ * One Claude Code login on this Mac (a subscription), for Settings ›
+ * Models: whether it is signed in, under which address and plan, whether
+ * it is at its usage limit, and whether it writes next.
+ */
+export type ClaudeLogin = { 
+/**
+ * Its config folder; null: the default (`~/.claude`).
+ */
+dir: string | null; 
+/**
+ * "default", "t3", "env" or "settings".
+ */
+source: string; logged_in: boolean | null; email: string | null; 
+/**
+ * "max", "pro", …
+ */
+plan: string | null; 
+/**
+ * At its usage limit until then (Unix seconds).
+ */
+limited_until: number | null; 
+/**
+ * The next request runs under it.
+ */
+writing: boolean }
 export type ClipboardHandling = "dont_modify" | "copy_to_clipboard"
 export type CustomSounds = { start: boolean; stop: boolean }
 export type GpuDeviceOption = { id: string; name: string; total_vram_mb: number }
@@ -4282,6 +4321,13 @@ cli_model: string;
  * nvm's folders and more). Empty: found.
  */
 cli_path: string; 
+/**
+ * More Claude Code logins (a second subscription): config folders, as
+ * in `CLAUDE_CONFIG_DIR`. Sokki finds `~/.claude` and T3 Code's Claude
+ * instances by itself; when one login is at its usage limit, the next
+ * one writes. Example: `["~/.claude-work"]`.
+ */
+cli_claude_config_dirs: string[]; 
 /**
  * Keep the recorded audio for this many days after the note is written.
  * 0 deletes it as soon as processing succeeds, and the audio of older

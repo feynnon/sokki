@@ -310,6 +310,11 @@ mod imp {
             use std::os::fd::{FromRawFd, IntoRawFd};
             unsafe { File::from_raw_fd(stdin.into_raw_fd()) }
         };
+        #[cfg(windows)]
+        let stdin = {
+            use std::os::windows::io::{FromRawHandle, IntoRawHandle};
+            unsafe { File::from_raw_handle(stdin.into_raw_handle()) }
+        };
         Ok((Proc { child }, stdin))
     }
 }

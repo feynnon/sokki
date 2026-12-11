@@ -45,6 +45,8 @@ fn a_full_subscription_falls_back_until_it_resets() {
             .filter(|l| l.contains(" -p "))
             .count()
     };
+    // Only the fake: not this Mac's other Claude logins (T3 Code's).
+    std::env::set_var("SOKKI_CLI_DIRS", &bin_dir);
     let s = LlmSettings {
         provider: "claude_cli".into(),
         cli_path: bin_dir.join("claude").to_string_lossy().into(),

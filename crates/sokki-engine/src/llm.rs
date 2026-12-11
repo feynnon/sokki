@@ -39,6 +39,10 @@ pub struct LlmSettings {
     pub cli_model: String,
     /// The CLI binary, when it isn't where [`find_cli`] looks. Empty: found.
     pub cli_path: String,
+    /// More Claude Code logins: config folders (`CLAUDE_CONFIG_DIR`) of
+    /// other subscriptions, besides those Sokki finds ([`claude_dirs`]).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub claude_config_dirs: Vec<String>,
 }
 
 impl Default for LlmSettings {
@@ -51,17 +55,18 @@ impl Default for LlmSettings {
             keys: HashMap::new(),
             cli_model: String::new(),
             cli_path: String::new(),
+            claude_config_dirs: Vec::new(),
         }
     }
 }
 
-/// The built-in model on Macs; Ollama elsewhere. Intel Macs ship no
+/// The built-in model on Macs and Windows; Ollama elsewhere. Intel Macs ship no
 /// llama-server (Gemma is too slow on their CPUs, and Metal on their AMD
 /// GPUs is broken in llama.cpp; docs/research/intel-mac-2026-12.md), so
 /// there summaries start off and run only through a coding CLI the person
 /// picks (Robin, 4.12.2026: "nur über die Claude Code subs oder Codex");
 /// "builtin" is just the value that sends nothing anywhere until then.
-pub const DEFAULT_PROVIDER: &str = if cfg!(target_os = "macos") {
+pub const DEFAULT_PROVIDER: &str = if cfg!(any(target_os = "macos", windows)) {
     BUILTIN
 } else {
     "local"
@@ -341,8 +346,8 @@ pub fn start_server(m: &BuiltinModel, background: bool) -> Result<Server> {
     start_server_in(m, band)
 }
 
-/// How llama-server runs next to other work (macOS; elsewhere always
-/// [`Band::Normal`]).
+/// How llama-server runs next to other work (macOS; on Windows the
+/// background band runs below normal priority, the rest as normal).
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Band {
     Normal,
@@ -539,21 +544,21 @@ pub fn forget_found(kind: CliKind) {
 
 fn search_cli(kind: CliKind) -> Option<PathBuf> {
     // Tests: only these folders, so the CLIs on this Mac stay out of it.
+    let names = kind.file_names();
+    let in_dirs = |dirs: Vec<PathBuf>| {
+        dirs.into_iter()
+            .flat_map(|d| names.iter().map(move |n| d.join(n)))
+            .find(|p| is_executable(p))
+    };
     if let Some(dirs) = std::env::var_os("SOKKI_CLI_DIRS").filter(|d| !d.is_empty()) {
-        return std::env::split_paths(&dirs)
-            .map(|d| d.join(kind.binary()))
-            .find(|p| is_executable(p));
+        return in_dirs(std::env::split_paths(&dirs).collect());
     }
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = meeting_core::cli_llm::home_dir();
     let mut dirs: Vec<PathBuf> = std::env::var_os("PATH")
         .map(|p| std::env::split_paths(&p).collect())
         .unwrap_or_default();
     dirs.extend(meeting_core::cli_llm::extra_dirs(&home));
-    dirs.into_iter()
-        .map(|d| d.join(kind.binary()))
-        .find(|p| is_executable(p))
+    in_dirs(dirs)
         .or_else(|| login_shell_finds(kind.binary()))
         .or_else(|| app_bundled_cli(kind, &home))
 }
@@ -561,6 +566,10 @@ fn search_cli(kind: CliKind) -> Option<PathBuf> {
 /// What the person's login shell finds for `name`, asked with a 5-second
 /// limit (a slow shell profile must not hang Sokki).
 fn login_shell_finds(name: &str) -> Option<PathBuf> {
+    // Windows has no login shell; PATH and the usual folders were it.
+    if cfg!(windows) {
+        return None;
+    }
     let shell = std::env::var("SHELL")
         .ok()
         .filter(|s| !s.is_empty())
@@ -698,6 +707,192 @@ pub fn found_clis() -> Vec<FoundCli> {
         .collect()
 }
 
+// ------------------------------------------------------- Claude Code logins
+
+/// Config folders known to be signed out ([`claude_accounts`]): left out
+/// of the logins asked, so a job doesn't start Claude Code for nothing.
+static SIGNED_OUT: std::sync::LazyLock<std::sync::Mutex<Vec<PathBuf>>> =
+    std::sync::LazyLock::new(Default::default);
+
+fn home() -> PathBuf {
+    std::env::var_os("HOME")
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+fn expand(path: &str, home: &std::path::Path) -> Option<PathBuf> {
+    let p = path.trim();
+    if p.is_empty() {
+        return None;
+    }
+    let p = match p.strip_prefix("~/") {
+        Some(rest) => home.join(rest),
+        None if p == "~" => home.to_path_buf(),
+        None => PathBuf::from(p),
+    };
+    Some(p.components().collect())
+}
+
+/// Where a Claude Code login came from, for the settings page.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ClaudeDirSource {
+    /// `~/.claude`, the default.
+    Default,
+    /// A Claude provider instance of T3 Code (its `homePath`).
+    T3,
+    /// `CLAUDE_CONFIG_DIR` in Sokki's environment.
+    Env,
+    /// `meetings.cli_claude_config_dirs`.
+    Settings,
+}
+
+/// Claude Code's logins besides the default one, in the order they are
+/// asked, each with where it came from:
+/// 1. T3 Code's Claude provider instances with a `homePath` (T3 runs them
+///    with `CLAUDE_CONFIG_DIR=<homePath>`),
+/// 2. `CLAUDE_CONFIG_DIR`, when Sokki was started with one,
+/// 3. the folders in `s.claude_config_dirs`.
+///
+/// Only folders that exist, each once, never `~/.claude` itself (that is
+/// the default login). Reads files only; whether a folder is signed in is
+/// asked in [`claude_accounts`].
+/// Tests: `SOKKI_T3_SETTINGS` names T3's settings file; with
+/// `SOKKI_CLI_DIRS` set and it unset, T3 and the environment are left out.
+pub fn claude_dirs(s: &LlmSettings) -> Vec<(PathBuf, ClaudeDirSource)> {
+    let home = home();
+    let isolated = std::env::var_os("SOKKI_CLI_DIRS").is_some_and(|d| !d.is_empty());
+    let mut found: Vec<(PathBuf, ClaudeDirSource)> = Vec::new();
+    let t3 = std::env::var_os("SOKKI_T3_SETTINGS")
+        .map(PathBuf::from)
+        .or_else(|| (!isolated).then(|| home.join(".t3/userdata/settings.json")));
+    if let Some(v) = t3
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+    {
+        if let Some(instances) = v["providerInstances"].as_object() {
+            for inst in instances.values() {
+                if inst["driver"] != "claudeAgent" || inst["enabled"] == false {
+                    continue;
+                }
+                if let Some(p) = inst["config"]["homePath"]
+                    .as_str()
+                    .and_then(|p| expand(p, &home))
+                {
+                    found.push((p, ClaudeDirSource::T3));
+                }
+            }
+        }
+    }
+    if !isolated {
+        if let Some(p) = std::env::var("CLAUDE_CONFIG_DIR")
+            .ok()
+            .and_then(|p| expand(&p, &home))
+        {
+            found.push((p, ClaudeDirSource::Env));
+        }
+    }
+    for d in &s.claude_config_dirs {
+        if let Some(p) = expand(d, &home) {
+            found.push((p, ClaudeDirSource::Settings));
+        }
+    }
+    let default = home.join(".claude");
+    let mut seen = std::collections::HashSet::new();
+    found.retain(|(p, _)| *p != default && p.is_dir() && seen.insert(p.clone()));
+    found
+}
+
+/// Hands Claude Code's other logins ([`claude_dirs`], minus those found
+/// signed out) to the CLI backend. Reads a file or two; every job does it,
+/// so a changed setting or a new T3 instance counts at once.
+pub fn sync_claude_dirs(s: &LlmSettings) {
+    let out = SIGNED_OUT.lock().unwrap_or_else(|e| e.into_inner()).clone();
+    meeting_core::cli_llm::set_claude_dirs(
+        claude_dirs(s)
+            .into_iter()
+            .map(|(p, _)| p)
+            .filter(|p| !out.contains(p))
+            .collect(),
+    );
+}
+
+/// One Claude Code login, for the settings page.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ClaudeAccount {
+    /// Its config folder; `None`: the default (`~/.claude`).
+    pub dir: Option<String>,
+    pub source: ClaudeDirSource,
+    /// Signed in; `None`: couldn't ask.
+    pub logged_in: Option<bool>,
+    pub email: Option<String>,
+    /// "max", "pro", …
+    pub plan: Option<String>,
+    /// At its usage limit until then (Unix seconds).
+    pub limited_until: Option<i64>,
+    /// The next request runs under it.
+    pub writing: bool,
+}
+
+/// Claude Code's logins on this Mac, each with its state: the default one
+/// first, then [`claude_dirs`]. Asks each (about a second per login, no
+/// tokens); call it off the main thread. Remembers the signed-out ones, so
+/// jobs leave them out until they are signed in again.
+pub fn claude_accounts(s: &LlmSettings) -> Vec<ClaudeAccount> {
+    use meeting_core::cli_llm;
+    let Some(path) = find_cli(CliKind::Claude, &s.cli_path) else {
+        return Vec::new();
+    };
+    let mut all: Vec<(Option<PathBuf>, ClaudeDirSource)> = vec![(None, ClaudeDirSource::Default)];
+    all.extend(claude_dirs(s).into_iter().map(|(p, src)| (Some(p), src)));
+    let states: Vec<Option<cli_llm::AuthStatus>> = std::thread::scope(|sc| {
+        let handles: Vec<_> = all
+            .iter()
+            .map(|(dir, _)| {
+                let path = &path;
+                sc.spawn(move || cli_llm::auth_status(CliKind::Claude, path, dir.as_deref()))
+            })
+            .collect();
+        handles
+            .into_iter()
+            .map(|h| h.join().ok().flatten())
+            .collect()
+    });
+    {
+        let mut out = SIGNED_OUT.lock().unwrap_or_else(|e| e.into_inner());
+        out.clear();
+        for ((dir, _), st) in all.iter().zip(&states) {
+            if let (Some(d), Some(st)) = (dir, st) {
+                if !st.logged_in {
+                    out.push(d.clone());
+                }
+            }
+        }
+    }
+    sync_claude_dirs(s);
+    // The next request runs under the first login signed in and not at its
+    // limit (a signed-out one hands it on, `cli_llm::run`).
+    let mut writing_found = false;
+    all.into_iter()
+        .zip(states)
+        .map(|((dir, source), st)| {
+            let st_in = st.as_ref().map(|a| a.logged_in);
+            let limited = cli_llm::account_limited_until(&path, dir.as_deref());
+            let writing = !writing_found && st_in != Some(false) && limited.is_none();
+            writing_found |= writing;
+            ClaudeAccount {
+                writing,
+                dir: dir.map(|d| d.to_string_lossy().into_owned()),
+                source,
+                logged_in: st_in,
+                email: st.as_ref().and_then(|a| a.email.clone()),
+                plan: st.and_then(|a| a.plan),
+                limited_until: limited,
+            }
+        })
+        .collect()
+}
+
 /// The built-in model's settings, when `s` uses a CLI and the built-in
 /// model is there to take over if the CLI fails.
 pub fn builtin_fallback(s: &LlmSettings) -> Option<LlmSettings> {
@@ -714,7 +909,8 @@ pub fn builtin_fallback(s: &LlmSettings) -> Option<LlmSettings> {
 /// used-up usage limit; `None` when it may be asked (or isn't a CLI).
 pub fn cli_limited_until(s: &LlmSettings) -> Option<i64> {
     let kind = cli_kind(&s.provider)?;
-    meeting_core::cli_llm::limited_until(&find_cli(kind, &s.cli_path)?)
+    sync_claude_dirs(s);
+    meeting_core::cli_llm::limited_until(kind, &find_cli(kind, &s.cli_path)?)
 }
 
 /// Forgets the CLI's usage limit, so the next job asks it again (the
@@ -931,10 +1127,22 @@ fn check_with(s: &LlmSettings, user_name: &str, probe: bool, patience: Duration)
         let Some(path) = find_cli(kind, &s.cli_path) else {
             return status("no_cli", kind.binary());
         };
-        if let Some(until) = meeting_core::cli_llm::limited_until(&path) {
+        sync_claude_dirs(s);
+        if let Some(until) = meeting_core::cli_llm::limited_until(kind, &path) {
             return status("limited", until.to_string());
         }
-        return match meeting_core::cli_llm::logged_in(kind, &path) {
+        // Signed out only when no login is signed in.
+        let signed_in = meeting_core::cli_llm::accounts(kind)
+            .iter()
+            .map(|a| meeting_core::cli_llm::auth_status(kind, &path, a.as_deref()))
+            .map(|a| a.map(|a| a.logged_in))
+            .reduce(|a, b| match (a, b) {
+                (Some(true), _) | (_, Some(true)) => Some(true),
+                (Some(false), Some(false)) => Some(false),
+                _ => None,
+            })
+            .flatten();
+        return match signed_in {
             Some(false) => status("logged_out", label),
             _ if !probe => status("ready", label),
             _ => {
@@ -1317,6 +1525,7 @@ pub fn run_job<T>(
     let Some(kind) = cli_kind(&s.provider) else {
         return Ok((job(&open_with(s, user_name, background)?)?, false));
     };
+    sync_claude_dirs(s);
     let started = std::time::Instant::now();
     let result = open_with(s, user_name, background).and_then(|m| job(&m));
     let e = match result {
@@ -1386,7 +1595,9 @@ const SERVER_START_TIMEOUT: Duration = Duration::from_secs(180);
 
 /// Starts the server and stops it with the parent: when Sokki's end of
 /// stdin closes (Sokki exits, crashes, or drops [`Server`]), the shell
-/// stops llama-server, so no model is left holding memory.
+/// stops llama-server, so no model is left holding memory. (Windows: a job
+/// object does it, [`end_with_sokki`].)
+#[cfg(unix)]
 const WATCHDOG: &str = r#"exec 3<&0
 "$@" </dev/null 3<&- &
 pid=$!
@@ -1472,21 +1683,40 @@ impl Server {
             .port();
         let key = random_key();
         let t0 = std::time::Instant::now();
-        let mut cmd = Command::new("/bin/sh");
-        cmd.arg("-c").arg(WATCHDOG).arg("sokki-llm");
-        if cfg!(target_os = "macos") {
-            match band {
-                Band::Normal => {}
-                Band::Background => {
-                    cmd.args(["/usr/sbin/taskpolicy", "-b"]);
-                }
-                Band::ThrottledReads => {
-                    cmd.args(["/usr/sbin/taskpolicy", "-d", "throttle"]);
+        #[cfg(unix)]
+        let mut cmd = {
+            let mut cmd = Command::new("/bin/sh");
+            cmd.arg("-c").arg(WATCHDOG).arg("sokki-llm");
+            if cfg!(target_os = "macos") {
+                match band {
+                    Band::Normal => {}
+                    Band::Background => {
+                        cmd.args(["/usr/sbin/taskpolicy", "-b"]);
+                    }
+                    Band::ThrottledReads => {
+                        cmd.args(["/usr/sbin/taskpolicy", "-d", "throttle"]);
+                    }
                 }
             }
-        }
-        cmd.arg(bin)
-            .args(&args)
+            cmd.arg(bin);
+            cmd
+        };
+        // Windows: the server itself, without a console window, below
+        // normal priority in the background band.
+        #[cfg(windows)]
+        let mut cmd = {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            const BELOW_NORMAL_PRIORITY_CLASS: u32 = 0x0000_4000;
+            let mut cmd = Command::new(bin);
+            let priority = match band {
+                Band::Background => BELOW_NORMAL_PRIORITY_CLASS,
+                Band::Normal | Band::ThrottledReads => 0,
+            };
+            cmd.creation_flags(CREATE_NO_WINDOW | priority);
+            cmd
+        };
+        cmd.args(&args)
             .args(["--host", "127.0.0.1", "--port", &port.to_string()])
             .args(["--api-key", &key]);
         cmd.stdin(Stdio::piped())
@@ -1497,6 +1727,8 @@ impl Server {
         let mut child = cmd
             .spawn()
             .with_context(|| format!("starting {}", bin.display()))?;
+        #[cfg(windows)]
+        end_with_sokki(&child);
         let stdin = child.stdin.take();
         let tail = std::sync::Arc::new(std::sync::Mutex::new(std::collections::VecDeque::new()));
         if let Some(err) = child.stderr.take() {
@@ -1549,6 +1781,62 @@ impl Server {
     }
 }
 
+/// Windows: puts `child` into a job that ends every process in it when
+/// Sokki ends (the job's last handle closes with Sokki's process, crash
+/// included), so no model is left holding memory.
+#[cfg(windows)]
+pub fn end_with_sokki(child: &std::process::Child) {
+    use std::os::windows::io::AsRawHandle;
+    use windows::core::PCWSTR;
+    use windows::Win32::Foundation::HANDLE;
+    use windows::Win32::System::JobObjects::{
+        AssignProcessToJobObject, CreateJobObjectW, JobObjectExtendedLimitInformation,
+        SetInformationJobObject, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
+    };
+    static JOB: std::sync::OnceLock<Option<usize>> = std::sync::OnceLock::new();
+    let job = JOB.get_or_init(|| {
+        // SAFETY: plain Win32 calls; the job handle lives as long as Sokki.
+        unsafe {
+            let job = CreateJobObjectW(None, PCWSTR::null()).ok()?;
+            let mut info = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+            info.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            SetInformationJobObject(
+                job,
+                JobObjectExtendedLimitInformation,
+                &info as *const _ as *const std::ffi::c_void,
+                std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            )
+            .ok()?;
+            Some(job.0 as usize)
+        }
+    });
+    let Some(job) = job else {
+        log::warn!("No job object: a process Sokki started may outlive it");
+        return;
+    };
+    // SAFETY: the job handle above and the child's own process handle.
+    let assigned = unsafe {
+        AssignProcessToJobObject(
+            HANDLE(*job as *mut std::ffi::c_void),
+            HANDLE(child.as_raw_handle()),
+        )
+    };
+    if let Err(e) = assigned {
+        log::warn!("A process Sokki started may outlive it: {e}");
+    }
+}
+
+#[cfg(windows)]
+impl Drop for Server {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
+        log::info!("Built-in language model stopped");
+    }
+}
+
+#[cfg(unix)]
 impl Drop for Server {
     fn drop(&mut self) {
         // Closing stdin makes the watchdog stop llama-server.
@@ -2062,6 +2350,8 @@ mod tests {
         assert!(!fell_back);
         assert_eq!(SUCCEEDED.load(std::sync::atomic::Ordering::SeqCst), 1);
     }
+    /// The Mac's app folders and Unix permissions.
+    #[cfg(unix)]
     #[test]
     fn the_claude_apps_own_cli_is_found_newest_version_first() {
         use std::os::unix::fs::PermissionsExt;

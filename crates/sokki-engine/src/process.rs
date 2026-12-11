@@ -892,11 +892,15 @@ fn minutes(seconds: f64) -> String {
 
 /// Expands a leading `~/` in a configured path.
 pub fn expand_home(path: &str) -> PathBuf {
-    match path.strip_prefix("~/") {
-        Some(rest) => std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .unwrap_or_default()
-            .join(rest),
+    // Windows has no HOME: `meeting_core`'s home falls back to USERPROFILE.
+    match path.strip_prefix("~/").or_else(|| {
+        if cfg!(windows) {
+            path.strip_prefix("~\\")
+        } else {
+            None
+        }
+    }) {
+        Some(rest) => meeting_core::cli_llm::home_dir().join(rest),
         None => Path::new(path).to_path_buf(),
     }
 }

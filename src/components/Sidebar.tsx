@@ -1,3 +1,4 @@
+import { hasMeetings } from "@/lib/platform";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -107,18 +108,20 @@ export const SECTIONS_CONFIG = {
     labelKey: "sidebar.meetings",
     icon: Mic,
     component: MeetingsSettings,
-    // Meeting recording uses macOS system audio capture.
-    enabled: () => platform() === "macos",
+    // Meetings record the system audio: macOS and Windows (lib/platform.ts).
+    enabled: () => hasMeetings(platform()),
   },
-  // Patterns from the meetings (crate::coach); meetings are macOS only.
+  // Patterns from the meetings (crate::coach).
   coach: {
     labelKey: "coach.title",
     icon: Lightbulb,
     component: CoachPage,
-    enabled: () => platform() === "macos",
+    enabled: () => hasMeetings(platform()),
   },
   // What Sokki does by itself after a meeting, a dictation or on a
-  // schedule (card workflows-page, design E2, Robin 2026-12-02).
+  // schedule (card workflows-page, design E2, Robin 2026-12-02). Windows
+  // since 10 Dec: hooks run in Git Bash (sokki-engine hooks/exec.rs) and
+  // the `sokki` command reaches the app over an AF_UNIX socket.
   workflows: {
     labelKey: "workflows.title",
     icon: Zap,
@@ -180,7 +183,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
   return (
     <nav
       aria-label="Sections"
-      className="flex flex-col w-48 shrink-0 h-full px-3 pb-3"
+      // 24 px wider where shortcuts are spelt out: "Notizen Ctrl+Shift+N"
+      // cut "Notizen" to "N…" at w-48 (W3, 10 Dec 2026).
+      className={`flex flex-col ${mac ? "w-48" : "w-[216px]"} shrink-0 h-full px-3 pb-3`}
       style={{ background: "var(--vb-sidebar)" }}
     >
       <SokkiLogo className="px-2 pt-5 pb-6" />
@@ -212,7 +217,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span className="truncate">{t(section.labelKey)}</span>
                     {section.id === "search" && (
                       <span className="ms-auto">
-                        <Kbd>{mac ? "⌘K" : "Ctrl K"}</Kbd>
+                        <Kbd>{mac ? "⌘K" : "Ctrl+K"}</Kbd>
                       </span>
                     )}
                     {section.id === "meetings" && recording && (

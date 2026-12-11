@@ -344,6 +344,31 @@ fn leaves_apple_apps_terminals_and_editors_alone() {
 }
 
 #[test]
+fn leaves_windows_terminals_editors_and_office_alone() {
+    // Windows names apps by file name, in any case
+    for app in [
+        "WindowsTerminal.exe",
+        "powershell.exe",
+        "Code.exe",
+        "winword.exe",
+        "OUTLOOK.EXE",
+        "KeePassXC.exe",
+        "sokki.exe",
+    ] {
+        assert!(!sokki_autocorrect::allowed(app, &[]), "{app}");
+    }
+    for app in [
+        "notepad.exe",
+        "Notepad.exe",
+        "msedge.exe",
+        "chrome.exe",
+        "slack.exe",
+    ] {
+        assert!(sokki_autocorrect::allowed(app, &[]), "{app}");
+    }
+}
+
+#[test]
 fn a_fix_that_never_arrives_leaves_the_word_and_no_selection() {
     let mut ac = Autocorrect::new(typos(), None);
     let mut f = Fake::new("com.google.Chrome");

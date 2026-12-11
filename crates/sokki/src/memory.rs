@@ -89,6 +89,46 @@ fn list_opts(a: &Args, n: usize) -> Result<ListOpts> {
     })
 }
 
+/// The program that ran us (`claude`, `node`, `zsh` …), for the audit log.
+#[cfg(windows)]
+fn caller() -> String {
+    use windows_sys::Win32::Foundation::{CloseHandle, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, PROCESSENTRY32W,
+        TH32CS_SNAPPROCESS,
+    };
+    let me = std::process::id();
+    let mut names = std::collections::HashMap::new();
+    let mut parent = None;
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return String::new();
+        }
+        let mut e: PROCESSENTRY32W = std::mem::zeroed();
+        e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut ok = Process32FirstW(snap, &mut e) != 0;
+        while ok {
+            let len = e.szExeFile.iter().position(|&c| c == 0).unwrap_or(0);
+            let name = String::from_utf16_lossy(&e.szExeFile[..len]);
+            if e.th32ProcessID == me {
+                parent = Some(e.th32ParentProcessID);
+            }
+            names.insert(e.th32ProcessID, name);
+            ok = Process32NextW(snap, &mut e) != 0;
+        }
+        CloseHandle(snap);
+    }
+    let Some(ppid) = parent else {
+        return String::new();
+    };
+    names
+        .get(&ppid)
+        .map(|n| n.trim_end_matches(".exe").to_string())
+        .unwrap_or_else(|| ppid.to_string())
+}
+
+#[cfg(unix)]
 fn caller() -> String {
     let ppid = unsafe { libc::getppid() };
     std::process::Command::new("ps")

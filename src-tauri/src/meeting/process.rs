@@ -168,6 +168,7 @@ pub fn llm_settings(
         keys: keys.clone(),
         cli_model: m.cli_model.clone(),
         cli_path: m.cli_path.clone(),
+        claude_config_dirs: m.cli_claude_config_dirs.clone(),
     }
 }
 
@@ -324,7 +325,6 @@ fn process(
             let _ = std::fs::remove_file(dir.join(f));
         }
     }
-    #[cfg(target_os = "macos")]
     crate::video::apply_retention(app);
 
     store
@@ -347,11 +347,11 @@ fn process(
         })
         .inspect(super::title::write_typed_into_note)?;
     // The video of a meeting with screen loses its sound with the meeting's.
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     if delete_audio {
         crate::video::mute_for_meeting(app, id);
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     if let Some(r) = store.get(id) {
         super::present::write_into_note(store, &r);
     }
@@ -365,7 +365,7 @@ fn process(
         usage_done(app, id, &settings, out.summary_missing.is_none());
     }
     // Names from the guest list before the note goes out by mail.
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     if !record.sample {
         let recognised: Vec<String> = out
             .speaker_info
@@ -379,10 +379,10 @@ fn process(
     // searches finds it.
     crate::local_index::sync_meeting(app, id);
     emit_changed(app, id);
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     super::mail::after_note(app, id);
     super::slack::note_ready(app, id);
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::hooks::note_ready(app, id);
     if !record.sample {
         crate::coach::after_note(app, id);
@@ -431,7 +431,7 @@ pub(super) fn no_speech(
     emit_changed(app, id);
     // An earlier note of this meeting leaves the index.
     crate::local_index::refresh(app);
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     crate::hooks::meeting_event_for(sokki_engine::hooks::event::MEETING_DELETED, record);
     Ok(())
 }
@@ -601,10 +601,10 @@ fn summarize(
                 "Meeting {id}: summary added to {}",
                 done.note_path.display()
             );
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             super::mail::after_note(app, id);
             super::slack::note_ready(app, id);
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             crate::hooks::note_ready(app, id);
             // The coach may have waited for the language model too.
             crate::coach::after_note(app, id);
@@ -613,7 +613,7 @@ fn summarize(
             log::warn!("Meeting {id}: adding the summary failed: {e:#}");
             // The note waited for the summary; it is as complete as it
             // gets for now. (Later retries of a failed one fire nothing.)
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             if record.summary_missing == Some(SummaryMissing::Waiting) {
                 crate::hooks::note_ready(app, id);
             }
@@ -995,7 +995,7 @@ pub fn apply_retention(app: &AppHandle) {
                 let _ = std::fs::remove_file(dir.join(f));
             }
             let _ = store.update(&r.id, |r| r.audio_deleted = true);
-            #[cfg(target_os = "macos")]
+            #[cfg(meetings)]
             crate::video::mute_for_meeting(app, &r.id);
         }
     }
@@ -1085,11 +1085,13 @@ impl Transcriber for EngineTranscriber {
 /// with the app) and its model file (downloaded next to the speaker models)
 /// are.
 pub fn set_builtin_llm_paths(app: &AppHandle) {
-    let server = app
-        .path()
-        .resource_dir()
-        .ok()
-        .map(|d| d.join("resources").join("llm").join("llama-server"));
+    let server = app.path().resource_dir().ok().map(|d| {
+        d.join("resources").join("llm").join(if cfg!(windows) {
+            "llama-server.exe"
+        } else {
+            "llama-server"
+        })
+    });
     // Any summary or title with a local model first frees the cleanup
     // model's memory.
     sokki_engine::llm::set_before_local_job(crate::dictation_cleanup::stop_model);
@@ -1101,6 +1103,23 @@ pub fn set_builtin_llm_paths(app: &AppHandle) {
         succeeded: cli_succeeded,
     });
     sokki_engine::llm::find_clis_in_background();
+    // Claude Code's other logins (a second subscription): known before the
+    // first job, the signed-out ones left out.
+    let llm = engine_settings(&crate::settings::get_settings(app)).llm;
+    std::thread::spawn(move || {
+        for a in sokki_engine::llm::claude_accounts(&llm) {
+            log::info!(
+                "Claude Code login {} ({:?}): {}",
+                a.dir.as_deref().unwrap_or("~/.claude"),
+                a.source,
+                match a.logged_in {
+                    Some(true) => "signed in",
+                    Some(false) => "signed out",
+                    None => "login state unknown",
+                }
+            );
+        }
+    });
     sokki_engine::llm::set_builtin_paths(sokki_engine::llm::BuiltinPaths {
         server,
         models_dir: Some(models_dir(app)),

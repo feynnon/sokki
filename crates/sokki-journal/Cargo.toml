@@ -3,7 +3,7 @@ name = "sokki-journal"
 version = "0.1.0"
 edition = "2021"
 license = "MIT"
-description = "\"Keep what I write\": the text the user sends or leaves in any app, with the app and the time, kept on this Mac only"
+description = "\"Keep what I write\": the text the user sends or leaves in any app, with the app and the time, kept on this computer only"
 
 [dependencies]
 log = "0.4"
@@ -17,6 +17,17 @@ natural = "0.5"
 meeting-chat = { path = "../meeting-chat" }
 objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
+
+# UI Automation for the focused field (src/windows.rs)
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation",
+  "Win32_System_Com",
+  "Win32_System_Ole",
+  "Win32_System_Threading",
+  "Win32_UI_Accessibility",
+  "Win32_UI_WindowsAndMessaging",
+] }
 
 [dev-dependencies]
 tempfile = "3"

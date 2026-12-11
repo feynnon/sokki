@@ -23,6 +23,8 @@ interface PurposeProps {
   onContinue: (uses: Uses) => void;
   /** Meetings also asks for Gmail (optional), when this build has it. */
   gmail?: boolean;
+  /** Windows: no Accessibility or System Audio permission to ask for. */
+  windows?: boolean;
 }
 
 type Need = { label: string; icon: typeof Mic; found?: boolean };
@@ -36,6 +38,7 @@ export const Purpose: React.FC<PurposeProps> = ({
   onBack,
   onContinue,
   gmail = false,
+  windows = false,
 }) => {
   const { t } = useTranslation();
   const { uses, set } = useOnboardingStore();
@@ -54,19 +57,26 @@ export const Purpose: React.FC<PurposeProps> = ({
     icon: Keyboard,
   };
   const cards: { key: keyof Uses; icon: typeof Mic; needs: Need[] }[] = [
-    { key: "dictation", icon: AudioLines, needs: [mic, acc] },
+    { key: "dictation", icon: AudioLines, needs: windows ? [mic] : [mic, acc] },
     {
       key: "meetings",
       icon: Users,
       needs: [
         mic,
-        { label: t("onboarding.permissions.systemSound.name"), icon: Volume2 },
+        ...(windows
+          ? []
+          : [
+              {
+                label: t("onboarding.permissions.systemSound.name"),
+                icon: Volume2,
+              },
+            ]),
         ...(gmail
           ? [{ label: t("onboarding.permissions.gmail.name"), icon: Mail }]
           : []),
       ],
     },
-    { key: "autocorrect", icon: SpellCheck, needs: [acc] },
+    { key: "autocorrect", icon: SpellCheck, needs: windows ? [] : [acc] },
     {
       key: "workflows",
       icon: Bot,
@@ -160,17 +170,20 @@ export const Purpose: React.FC<PurposeProps> = ({
                 <span className="truncate text-[12px] leading-[1.35] text-ink-3">
                   {t(`onboarding.purpose.${key}Line`)}
                 </span>
-                <span className="mt-2 flex w-full flex-col gap-[5px] border-t border-line pt-2 text-[11.5px] text-ink-3">
-                  {needs.map(({ label, icon: NeedIcon, found: ok }) => (
-                    <span
-                      key={label}
-                      className={`flex items-center gap-2 ${ok ? "text-accent-ink" : ""}`}
-                    >
-                      <NeedIcon size={13} aria-hidden="true" />
-                      {label}
-                    </span>
-                  ))}
-                </span>
+                {/* Autocorrect on Windows needs nothing: no empty block. */}
+                {needs.length > 0 && (
+                  <span className="mt-2 flex w-full flex-col gap-[5px] border-t border-line pt-2 text-[11.5px] text-ink-3">
+                    {needs.map(({ label, icon: NeedIcon, found: ok }) => (
+                      <span
+                        key={label}
+                        className={`flex items-center gap-2 ${ok ? "text-accent-ink" : ""}`}
+                      >
+                        <NeedIcon size={13} aria-hidden="true" />
+                        {label}
+                      </span>
+                    ))}
+                  </span>
+                )}
               </button>
             );
           })}

@@ -160,8 +160,9 @@ pub fn test_mode() -> bool {
 pub fn initialize_enigo(app: AppHandle) -> Result<(), String> {
     use crate::input::EnigoState;
 
-    // Test mode pastes nothing, so it needs no Accessibility permission.
-    if crate::test_mic::active() {
+    // Test mode pastes nothing, so it needs no Accessibility permission
+    // (unless it pastes for real, SOKKI_TEST_REAL_PASTE).
+    if crate::test_mic::active() && !crate::test_mic::real_paste() {
         log::info!("Test mode: no input simulation");
         return Ok(());
     }

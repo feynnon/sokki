@@ -26,8 +26,14 @@ so the examples print what they would do and touch nothing.
 ## hooks.toml
 
 `~/.config/sokki/hooks.toml` on the Mac and on Linux (`$SOKKI_HOOKS_DIR`
-or `$XDG_CONFIG_HOME/sokki` if set). Put the scripts next to it; the
-folder can live in git.
+or `$XDG_CONFIG_HOME/sokki` if set), `%USERPROFILE%\.config\sokki` on
+Windows. Put the scripts next to it; the folder can live in git.
+
+On Windows `run` goes to Git for Windows' `sh.exe` (Git Bash; Claude Code
+needs Git for Windows too), so the same shell scripts work; without Git,
+to `cmd.exe /C`. A running hook is paused while a meeting records there
+too: Windows has no SIGSTOP, so Sokki suspends every thread of the hook's
+process tree and resumes them after the meeting.
 
 ```toml
 [[hook]]

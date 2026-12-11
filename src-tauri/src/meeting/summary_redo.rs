@@ -82,7 +82,7 @@ fn run(app: &AppHandle, store: &MeetingStore, id: &str) -> Result<()> {
     let rewrite = rewrite?;
 
     // Into the note as it is now: a name or a word fixed meanwhile stays.
-    let _naming = super::voices::naming_lock();
+    let _naming = naming_lock();
     let record = store.get(id).context("Meeting not found")?;
     let path = record.note_path.context("No note")?;
     let path = Path::new(&path);
@@ -121,7 +121,7 @@ pub fn restore(app: &AppHandle, id: &str) -> Result<(), String> {
 }
 
 fn restore_in(store: &MeetingStore, id: &str) -> Result<()> {
-    let _naming = super::voices::naming_lock();
+    let _naming = naming_lock();
     let record = store.get(id).context("Meeting not found")?;
     let path = record.note_path.context("No note")?;
     let path = Path::new(&path);
@@ -151,3 +151,12 @@ fn replace_file(path: &Path, text: &str) -> Result<()> {
     std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
     std::fs::rename(&tmp, path).with_context(|| format!("replacing {}", path.display()))
 }
+
+/// Holds off a speaker naming while the note is rewritten (`voices.rs`,
+/// macOS-only); elsewhere nothing names speakers.
+#[cfg(meetings)]
+fn naming_lock() -> std::sync::MutexGuard<'static, ()> {
+    super::voices::naming_lock()
+}
+#[cfg(not(meetings))]
+fn naming_lock() {}

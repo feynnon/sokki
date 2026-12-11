@@ -29,8 +29,12 @@ pub fn apply_autostart(app: &AppHandle, enabled: bool) {
     let manager = app.autolaunch();
     let result = if enabled {
         manager.enable()
-    } else {
+    } else if manager.is_enabled().unwrap_or(true) {
         manager.disable()
+    } else {
+        // Nothing to take out: Windows answers "file not found" to removing
+        // a Run entry that isn't there, which every launch logged.
+        Ok(())
     };
     if let Err(e) = result {
         log::warn!(

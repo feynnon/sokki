@@ -246,9 +246,9 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
             last_log: info.last.as_ref().and_then(|r| r.log_path.clone()),
         });
     }
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     let gmail = crate::meeting::gmail_account::connected(app);
-    #[cfg(not(target_os = "macos"))]
+    #[cfg(not(meetings))]
     let gmail = None;
     let slack = crate::meeting::slack::status(app);
     let lang = crate::settings::get_settings(app).app_language;
@@ -378,9 +378,9 @@ pub async fn workflows_item(
                 if item.kind != tasks::Kind::Mail {
                     return Err("not a mail".into());
                 }
-                #[cfg(target_os = "macos")]
+                #[cfg(meetings)]
                 crate::meeting::mail::send_prepared(&app, &item.to, &item.subject, &item.body)?;
-                #[cfg(not(target_os = "macos"))]
+                #[cfg(not(meetings))]
                 return Err("Sending mail works on the Mac only".into());
                 #[allow(unreachable_code)]
                 {
@@ -444,14 +444,25 @@ pub struct ChatReply {
 
 /// `sokki` inside the app, for hooks (`$SOKKI_BIN`) and the agents' PATH.
 pub fn sokki_bin(app: &AppHandle) -> Option<PathBuf> {
-    let p = app
-        .path()
-        .resource_dir()
-        .ok()?
+    let p = plain_path(app.path().resource_dir().ok()?)
         .join("resources")
         .join("bin")
-        .join("sokki");
+        .join(if cfg!(windows) { "sokki.exe" } else { "sokki" });
     p.is_file().then_some(p)
+}
+
+/// Windows: Tauri's folders come as `\\?\C:\…`; cmd.exe, Git Bash and many
+/// programs don't take that form in PATH or $SOKKI_BIN (the runner's PATH
+/// got `\\?\C:\…\resources\bin`, 2026-12-10). The plain `C:\…` instead.
+fn plain_path(p: PathBuf) -> PathBuf {
+    let s = p.to_string_lossy().into_owned();
+    if let Some(rest) = s.strip_prefix(r"\\?\UNC\") {
+        return PathBuf::from(format!(r"\\{rest}"));
+    }
+    if let Some(rest) = s.strip_prefix(r"\\?\") {
+        return PathBuf::from(rest);
+    }
+    p
 }
 
 /// One turn of "Neuer Workflow": the agent writes or changes one hook
@@ -537,9 +548,7 @@ const SKILL: &str = include_str!("../../../docs/skills/sokki/SKILL.md");
 #[specta::specta]
 pub async fn workflows_install_skill() -> Result<Vec<String>, String> {
     blocking(|| {
-        let home = std::env::var_os("HOME")
-            .map(PathBuf::from)
-            .ok_or("no home folder")?;
+        let home = crate::utils::home_dir().ok_or("no home folder")?;
         let mut out = Vec::new();
         for base in [".claude", ".codex"] {
             if !home.join(base).is_dir() {
@@ -552,10 +561,27 @@ pub async fn workflows_install_skill() -> Result<Vec<String>, String> {
             out.push(f.to_string_lossy().into_owned());
         }
         if out.is_empty() {
-            return Err("Neither Claude Code nor Codex is set up on this Mac".into());
+            return Err(format!(
+                "Neither Claude Code nor Codex is set up on this {}",
+                if cfg!(windows) { "PC" } else { "Mac" }
+            ));
         }
         log::info!("Workflows: skill installed in {} place(s)", out.len());
         Ok(out)
     })
     .await
+}
+
+#[cfg(test)]
+mod plain_path_tests {
+    use super::plain_path;
+    use std::path::PathBuf;
+
+    #[test]
+    fn drops_the_long_path_prefix() {
+        let p = |s: &str| plain_path(PathBuf::from(s));
+        assert_eq!(p(r"\\?\C:\Users\a\Sokki"), PathBuf::from(r"C:\Users\a\Sokki"));
+        assert_eq!(p(r"\\?\UNC\server\share\Sokki"), PathBuf::from(r"\\server\share\Sokki"));
+        assert_eq!(p("/Applications/Sokki.app"), PathBuf::from("/Applications/Sokki.app"));
+    }
 }

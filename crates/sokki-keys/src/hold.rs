@@ -6,6 +6,13 @@
 //! with ⌘ or ⌃) instead of passing it on, and [`release_keys`] sends them to the app, in the
 //! order they were typed. The hook counts a key as typed when it comes in, held or not.
 //!
+//! Windows does the same in its low-level keyboard hook, Shift included (a key sent on later
+//! takes the Shift state of that moment, so Shift has to wait with it). Ctrl, Alt, AltGr or
+//! the Windows key end the hold. Held keys go on with `SendInput`, marked as Sokki's own, to
+//! the app in front: the fix is typed only while the field's app is in front. Without the
+//! hold, a key typed while Notepad was slow to take a fix landed on the selected word and
+//! was lost (GitHub runner, 2026-12-10: "nihct gesehen" became "nihct esehen").
+//!
 //! A hold ends by itself after [`MAX_HOLD`]: then the next key sends the held ones on first,
 //! so a stuck caller can never keep the keyboard. A ⌘ or ⌃ shortcut ends it the same way.
 //! SPDX-License-Identifier: GPL-3.0-only
@@ -32,6 +39,16 @@ struct Ev(objc2_core_foundation::CFRetained<objc2_core_graphics::CGEvent>);
 #[cfg(target_os = "macos")]
 unsafe impl Send for Ev {}
 
+/// A key press or release the Windows hook held, as `SendInput` sends it again.
+#[cfg(windows)]
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct WinKey {
+    pub vk: u16,
+    pub scan: u16,
+    /// `KEYEVENTF_*` bits: extended, key up, Unicode (a `VK_PACKET` character)
+    pub flags: u32,
+}
+
 struct State {
     /// the hook is running and can hold keys
     running: bool,
@@ -39,6 +56,8 @@ struct State {
     hold: Option<(Instant, i32)>,
     #[cfg(target_os = "macos")]
     queue: Vec<Ev>,
+    #[cfg(windows)]
+    queue: Vec<WinKey>,
     last_passed: Option<Instant>,
 }
 
@@ -47,6 +66,8 @@ static STATE: Mutex<State> = Mutex::new(State {
     hold: None,
     #[cfg(target_os = "macos")]
     queue: Vec::new(),
+    #[cfg(windows)]
+    queue: Vec::new(),
     last_passed: None,
 });
 
@@ -54,7 +75,7 @@ fn state() -> std::sync::MutexGuard<'static, State> {
     STATE.lock().unwrap_or_else(|e| e.into_inner())
 }
 
-#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+#[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
 pub(crate) fn set_running(running: bool) {
     let mut s = state();
     s.running = running;
@@ -64,10 +85,10 @@ pub(crate) fn set_running(running: bool) {
 }
 
 /// Starts holding the user's keys for the app `pid`. `None` when the hook can't hold keys
-/// (not running, or not macOS).
+/// (not running, or Linux). On Windows the keys go on to the app in front.
 pub fn hold_keys(pid: i32) -> Option<Held> {
     let mut s = state();
-    if !s.running || !cfg!(target_os = "macos") {
+    if !s.running || !cfg!(any(target_os = "macos", windows)) {
         return None;
     }
     s.hold = Some((Instant::now(), pid));
@@ -81,9 +102,9 @@ pub fn hold_keys(pid: i32) -> Option<Held> {
 /// sent are held too and sent after them.
 pub fn release_keys() {
     let mut sent = 0;
-    let mut since = None;
+    let mut since: Option<std::time::Instant> = None;
     loop {
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         let (batch, pid) = {
             let mut s = state();
             let Some((t, pid)) = s.hold else { break };
@@ -94,9 +115,9 @@ pub fn release_keys() {
             }
             (std::mem::take(&mut s.queue), pid)
         };
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", windows)))]
         break;
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             sent += batch.len();
             post(batch, pid);
@@ -231,6 +252,84 @@ pub(crate) fn on_key_event(
     false
 }
 
+#[cfg(windows)]
+fn post(batch: Vec<WinKey>, _pid: i32) {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{
+        SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS, VIRTUAL_KEY,
+    };
+    let inputs: Vec<INPUT> = batch
+        .iter()
+        .map(|k| INPUT {
+            r#type: INPUT_KEYBOARD,
+            Anonymous: INPUT_0 {
+                ki: KEYBDINPUT {
+                    wVk: VIRTUAL_KEY(k.vk),
+                    wScan: k.scan,
+                    dwFlags: KEYBD_EVENT_FLAGS(k.flags),
+                    time: 0,
+                    // passes the hook untouched and isn't counted twice
+                    dwExtraInfo: crate::key_count::OWN_INPUT,
+                },
+            },
+        })
+        .collect();
+    if inputs.is_empty() {
+        return;
+    }
+    // SAFETY: the inputs are local and fully initialised.
+    let sent = unsafe { SendInput(&inputs, std::mem::size_of::<INPUT>() as i32) };
+    if sent as usize != inputs.len() {
+        log::warn!("keys held: only {sent} of {} key events sent on", inputs.len());
+    }
+}
+
+/// What the Windows hook does with a key the user typed (not one Sokki sent).
+#[cfg(windows)]
+#[derive(Debug, PartialEq)]
+pub(crate) enum WinHold {
+    /// No hold: the key goes to the app.
+    Pass,
+    /// Held: the key waits for [`release_keys`].
+    Held,
+    /// The hold ended with this key (too long, or Ctrl, Alt or the Windows key): everything
+    /// held and then this key go on now, in this order; the key itself must not pass.
+    SendOn(Vec<WinKey>),
+}
+
+/// The Windows hook, for a key press or release the user typed. `holdable`: no modifier
+/// but Shift is down or in this key.
+#[cfg(windows)]
+pub(crate) fn on_win_key(key: WinKey, key_down: bool, holdable: bool) -> WinHold {
+    let mut s = state();
+    let Some((since, _)) = s.hold else {
+        if key_down {
+            s.last_passed = Some(Instant::now());
+        }
+        return WinHold::Pass;
+    };
+    s.queue.push(key);
+    if since.elapsed() < MAX_HOLD && holdable {
+        return WinHold::Held;
+    }
+    let batch = std::mem::take(&mut s.queue);
+    s.hold = None;
+    if key_down {
+        s.last_passed = Some(Instant::now());
+    }
+    drop(s);
+    log::warn!(
+        "keys held {} ms: sent on before the hold ended",
+        since.elapsed().as_millis()
+    );
+    WinHold::SendOn(batch)
+}
+
+/// Sends what [`on_win_key`] gave back on (from the hook, outside its own state).
+#[cfg(windows)]
+pub(crate) fn send_on(batch: Vec<WinKey>) {
+    post(batch, 0);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -263,10 +362,30 @@ mod tests {
         );
     }
 
+    /// Part of [`no_hold_without_the_hook`]: both change the one hold state.
+    #[cfg(windows)]
+    fn windows_holds_keys_in_order_and_ends_on_a_shortcut() {
+        let k = |vk: u16| WinKey { vk, scan: 0, flags: 0 };
+        set_running(true);
+        assert_eq!(on_win_key(k(1), true, true), WinHold::Pass, "no hold yet");
+        assert!(hold_keys(7).is_some());
+        assert_eq!(on_win_key(k(2), true, true), WinHold::Held);
+        assert_eq!(on_win_key(k(3), true, true), WinHold::Held);
+        // Ctrl: what is held goes on first, then the Ctrl key
+        assert_eq!(
+            on_win_key(k(4), true, false),
+            WinHold::SendOn(vec![k(2), k(3), k(4)])
+        );
+        assert_eq!(on_win_key(k(5), true, true), WinHold::Pass, "the hold ended");
+        set_running(false);
+    }
+
     #[test]
     fn no_hold_without_the_hook() {
         set_running(false);
         assert!(hold_keys(1).is_none());
         release_keys();
+        #[cfg(windows)]
+        windows_holds_keys_in_order_and_ends_on_a_shortcut();
     }
 }

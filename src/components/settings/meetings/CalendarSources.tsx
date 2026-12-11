@@ -6,18 +6,27 @@ import { commands, type GoogleCalendarStatus } from "@/bindings";
 import { SettingsGroup } from "../../ui/SettingsGroup";
 import { Button } from "../../ui/Button";
 import { useFormatLocale } from "./useFormatLocale";
+import { useOsType } from "@/hooks/useOsType";
+
+/** Windows' calendar app: a product name, not text. */
+const OUTLOOK = "Outlook";
 
 /**
  * Settings › Meetings › Calendar (canvas "Kalender A", Robin's pick
  * 2026-11-30): where events come from, for the reminder, the guests and the
  * agenda. Google Calendar read directly (`meeting/gcal_account.rs`) and the
- * Mac's calendar (EventKit), each a row with its state and one button.
- * The Google row shows only where Google is offered (its review, or a test
- * user's Mac).
+ * computer's calendar (the Mac's EventKit, Windows' classic Outlook), each a
+ * row with its state and one button. The Google row shows only where Google
+ * is offered (its review, or a test user's computer). Linux has no computer
+ * calendar: Google only, and no group at all without it.
  */
 export const CalendarSources: React.FC = () => {
   const { t } = useTranslation();
   const google = useGoogleCalendar();
+  const os = useOsType();
+  const onMac = os === "macos";
+  const onWindows = os === "windows";
+  const local = onMac || onWindows;
   const [mac, setMac] = useState<string | null>(null);
   const checkMac = (ask: boolean) =>
     commands
@@ -25,52 +34,62 @@ export const CalendarSources: React.FC = () => {
       .then((r) => setMac(r.status === "ok" ? r.data : null))
       .catch(() => setMac(null));
   useEffect(() => {
-    void checkMac(false);
-  }, []);
+    if (local) void checkMac(false);
+  }, [local]);
 
+  if (!local && !google.status?.available) return null;
+  const text = onWindows
+    ? mac === "allowed"
+      ? t("meetings.settings.calendarOutlookOn")
+      : mac === "restricted"
+        ? t("meetings.settings.calendarOutlookMissing")
+        : t("meetings.settings.calendarOutlookOff")
+    : mac === "allowed"
+      ? t("meetings.settings.calendarMacOn")
+      : mac === "denied"
+        ? t("meetings.settings.remindersDenied")
+        : t("meetings.settings.calendarMacOff");
   return (
     <SettingsGroup title={t("meetings.settings.calendarTitle")}>
       {google.status?.available && <GoogleRows google={google} />}
-      <div className="flex items-center gap-8 px-4 py-3">
-        <div className="min-w-0 flex-1">
-          <h3 className="text-[14px] font-medium leading-5">
-            {t("meetings.settings.calendarMac")}
-          </h3>
-          <p className="mt-0.5 text-[12.5px] leading-[18px] text-ink-3">
-            {mac === "allowed"
-              ? t("meetings.settings.calendarMacOn")
-              : mac === "denied"
-                ? t("meetings.settings.remindersDenied")
-                : t("meetings.settings.calendarMacOff")}
-          </p>
+      {local && (
+        <div className="flex items-center gap-8 px-4 py-3">
+          <div className="min-w-0 flex-1">
+            <h3 className="text-[14px] font-medium leading-5">
+              {onWindows ? OUTLOOK : t("meetings.settings.calendarMac")}
+            </h3>
+            <p className="mt-0.5 text-[12.5px] leading-[18px] text-ink-3">
+              {text}
+            </p>
+          </div>
+          {mac === "allowed" ? (
+            <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-moss">
+              <CircleCheck width={15} height={15} aria-hidden="true" />
+              {t("meetings.settings.calendarConnected")}
+            </span>
+          ) : mac === "not_determined" ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() => void checkMac(true)}
+            >
+              {t("meetings.settings.remindersAllow")}
+            </Button>
+          ) : onMac ? (
+            <Button
+              size="sm"
+              variant="secondary"
+              onClick={() =>
+                void openUrl(
+                  "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
+                )
+              }
+            >
+              {t("meetings.settings.remindersOpenSettings")}
+            </Button>
+          ) : null}
         </div>
-        {mac === "allowed" ? (
-          <span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] font-semibold text-moss">
-            <CircleCheck width={15} height={15} aria-hidden="true" />
-            {t("meetings.settings.calendarConnected")}
-          </span>
-        ) : mac === "not_determined" ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() => void checkMac(true)}
-          >
-            {t("meetings.settings.remindersAllow")}
-          </Button>
-        ) : (
-          <Button
-            size="sm"
-            variant="secondary"
-            onClick={() =>
-              void openUrl(
-                "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars",
-              )
-            }
-          >
-            {t("meetings.settings.remindersOpenSettings")}
-          </Button>
-        )}
-      </div>
+      )}
     </SettingsGroup>
   );
 };

@@ -57,7 +57,7 @@ A meeting, on any platform:
 | `crates/meeting-mail` | Notes to everyone in a meeting: calendar events and which one a recording belongs to, recipients, the objection list, the mail text, and sending through Apple Mail (AppleScript) or Gmail (`gmail.send`). The calendar itself is read by the host (macOS: EventKit, `src-tauri/swift/calendar.swift`). |
 | `crates/meeting-chat` | The chat notice (macOS): find a meeting's chat field through Accessibility, post one line, watch for "stop". |
 | `crates/sokki-engine` | `process::run`: one recorded meeting in, one note out, with the platform's transcriber and diarizer passed in. `lifecycle`: the meeting state machine. `llm`: language-model settings, status, the built-in models (llama.cpp's `llama-server`, started for one summary and stopped after it), Ollama and model download. `cleanup`: cleaning up a dictation while it is spoken. `hooks`: the person's own commands on events, with their queue ([HOOKS.md](HOOKS.md)). |
-| `crates/sokki` | The `sokki` command line, on macOS and Linux (CLI.md). On Linux also the host, in the same binary: `sokki daemon` (systemd user service) and `sokki process` (the model worker). On the Mac it is a client of the app: the socket API, the app's headless transcription, the index. `sokki mcp` is the local MCP server over the index (read only, stdio) and writes the settings of the programs that use it (`src/mcp/`). |
+| `crates/sokki` | The `sokki` command line, on macOS, Windows and Linux (CLI.md). On Linux also the host, in the same binary: `sokki daemon` (systemd user service) and `sokki process` (the model worker). On the Mac and Windows (`cfg(app_host)`) it is a client of the app: the socket API, the app's headless transcription, the index. `sokki mcp` is the local MCP server over the index (read only, stdio) and writes the settings of the programs that use it (`src/mcp/`). |
 | `crates/sokki-api` | The local API both hosts serve: requests, replies, events, the socket's path. The specification. |
 | `crates/sokki-index` | `index.sqlite`: keyword search (FTS5 unicode61 + trigram) over meetings, own notes and dictations, derived from the files and rebuildable; tasks and decisions with evidence checked against the transcript; write-back for hooks. No models, no platform code. |
 | `crates/sokki-vault` | The notes space's folder ("Notizen ⇧⌘N"): a plain folder of Markdown files, also an Obsidian vault, read and written in place; an in-memory index for ⌘K and `[[links]]`; a polling watcher for edits made outside Sokki. No platform code. |
@@ -102,18 +102,19 @@ These hold everywhere; a change that breaks one is a bug.
 
 ## Platforms
 
-| | macOS | Linux (Omarchy) | Android |
-|---|---|---|---|
-| Host | `src-tauri` | `crates/sokki` | `mobile/src-tauri` |
-| UI | Tauri window, recording pill | Omarchy shell plugin, notifications, CLI | Tauri mobile, keyboard |
-| Mic | cpal | `pw-record` | Android audio |
-| Call audio | Core Audio process tap (from Mandy) | `pw-record` on the default output's monitor (only the call app's stream: possible, off) | — |
-| Call detection | Core Audio mic clients (from Lark) | `pw-dump --monitor` (events) + Hyprland windows for browser calls | later |
-| Prompt | macOS dialog | Omarchy shell panel, else a notification with actions | — |
-| Typing | Accessibility | `wtype`, else clipboard | keyboard |
-| Speech models | transcribe.cpp, Metal | transcribe.cpp, Vulkan + CPU | transcribe.cpp, CPU |
-| Settings | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage |
-| Data | `~/Library/Application Support/org.sokki.app` | `~/.local/share/sokki` | app storage |
+| | macOS | Windows | Linux (Omarchy) | Android |
+|---|---|---|---|---|
+| Host | `src-tauri` | `src-tauri` (`cfg(meetings)` as on the Mac) | `crates/sokki` | `mobile/src-tauri` |
+| UI | Tauri window, recording pill | Tauri window, recording pill, tray icon | Omarchy shell plugin, notifications, CLI | Tauri mobile, keyboard |
+| Mic | cpal | cpal (WASAPI) | `pw-record` | Android audio |
+| Call audio | Core Audio process tap (from Mandy) | WASAPI loopback of the default output (`sokki_recorder::loopback`) | `pw-record` on the default output's monitor (only the call app's stream: possible, off) | — |
+| Call detection | Core Audio mic clients (from Lark) | the microphone's consent store in the registry (`meeting-detect`) | `pw-dump --monitor` (events) + Hyprland windows for browser calls | later |
+| Prompt | macOS dialog | the same window as on the Mac | Omarchy shell panel, else a notification with actions | — |
+| Typing | Accessibility | enigo (SendInput), clipboard | `wtype`, else clipboard | keyboard |
+| Speech models | transcribe.cpp, Metal | transcribe.cpp, Vulkan + CPU | transcribe.cpp, Vulkan + CPU | transcribe.cpp, CPU |
+| Built-in language model | `llama-server`, Metal | `llama-server.exe`, CPU (llama.cpp's own build) | a local server (Ollama) | — |
+| Settings | `settings_store.json` | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage |
+| Data | `~/Library/Application Support/org.sokki.app` | `%APPDATA%\org.sokki.app` | `~/.local/share/sokki` | app storage |
 
 ## The local API (macOS and Linux)
 

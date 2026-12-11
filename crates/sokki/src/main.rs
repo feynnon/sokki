@@ -1,11 +1,13 @@
 //! `sokki`: dictation and meeting notes, from the command line. On Linux
 //! one binary is the background service, its command line and the
-//! processing worker. On the Mac it is the command line of the app: it
-//! talks to the running app over the local socket (`sokki-api`), asks the
-//! app for transcriptions, and reads the index (`sokki-index`) directly.
+//! processing worker. On the Mac and on Windows (`cfg(app_host)`, build.rs)
+//! it is the command line of the app: it talks to the running app over the
+//! local socket (`sokki-api`), asks the app for transcriptions, and reads
+//! the index (`sokki-index`) directly.
 
 mod args;
 mod client;
+mod docs;
 mod hooks;
 mod mcp;
 mod memory;
@@ -14,7 +16,8 @@ mod paths;
 mod store;
 mod workflow;
 
-#[cfg(target_os = "macos")]
+// The app's side (macOS and Windows): its files, settings and binaries.
+#[cfg(app_host)]
 mod mac;
 
 #[cfg(target_os = "linux")]
@@ -48,7 +51,7 @@ const PLATFORM_HELP: &str = "\
   sokki daemon                               Run the service (systemd does this)
 ";
 
-#[cfg(target_os = "macos")]
+#[cfg(app_host)]
 const PLATFORM_HELP: &str = "\
   sokki transcribe FILE [--json]             Any audio or video file to text (waits while a meeting runs)
   sokki ask [--think] [PROMPT]               Ask the local language model (stdin is appended)
@@ -102,10 +105,15 @@ const MEMORY: [&str; 13] = [
 ];
 
 fn print_help() {
-    print!("{HELP}{PLATFORM_HELP}\n{}\n{}", memory::HELP, mcp::HELP);
+    print!(
+        "{HELP}{PLATFORM_HELP}\n{}\n{}\n{}",
+        docs::HELP,
+        memory::HELP,
+        mcp::HELP
+    );
 }
 
-#[cfg(target_os = "macos")]
+#[cfg(app_host)]
 fn memory_env() -> Result<memory::Env> {
     mac::memory_env()
 }
@@ -177,9 +185,9 @@ fn run(words: &[&str]) -> Result<()> {
         ["hooks", ..] => {
             hooks::main(&words[words.iter().position(|w| *w == "hooks").unwrap_or(0) + 1..])
         }
-        ["workflow", ..] => workflow::main(
-            &words[words.iter().position(|w| *w == "workflow").unwrap_or(0) + 1..],
-        ),
+        ["workflow", ..] => {
+            workflow::main(&words[words.iter().position(|w| *w == "workflow").unwrap_or(0) + 1..])
+        }
         ["events"] => client::events(),
         ["meeting", "record" | "start"] => simple(Request::MeetingRecord),
         ["meeting", "stop"] => simple(Request::MeetingStop),
@@ -245,9 +253,9 @@ fn run(words: &[&str]) -> Result<()> {
         ["ask", rest @ ..] => local::ask(rest, flag(words, "--think")),
         #[cfg(target_os = "linux")]
         ["doctor"] => doctor(),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["transcribe", file] => mac::transcribe(file, json),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["ask", ..] => {
             // The prompt keeps words that start with "--" except --think.
             let prompt: Vec<&str> = words[1..]
@@ -257,9 +265,9 @@ fn run(words: &[&str]) -> Result<()> {
                 .collect();
             mac::ask(&prompt, flag(words, "--think"))
         }
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["config", ..] => mac::config(&words[1..]),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["coach", "prompt"] => mac::own_prompt(
             if flag(words, "--week") {
                 &mac::COACH_WEEK_PROMPT
@@ -271,7 +279,7 @@ fn run(words: &[&str]) -> Result<()> {
             json,
             flag(words, "--full"),
         ),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["summary", "prompt"] => mac::own_prompt(
             &mac::SUMMARY_PROMPT,
             flag(words, "--set"),
@@ -279,9 +287,9 @@ fn run(words: &[&str]) -> Result<()> {
             json,
             flag(words, "--full"),
         ),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["prompt", "list"] | ["prompt"] => mac::prompt_list(json),
-        #[cfg(target_os = "macos")]
+        #[cfg(app_host)]
         ["prompt", verb @ ("get" | "set" | "reset"), name] => mac::own_prompt(
             mac::find_prompt(name)?,
             *verb == "set",
@@ -290,6 +298,7 @@ fn run(words: &[&str]) -> Result<()> {
             flag(words, "--full"),
         ),
 
+        ["docs", ..] => docs::run(&words[1..]),
         ["help"] | [] => {
             print_help();
             Ok(())
@@ -411,7 +420,7 @@ fn open(id: &str) -> Result<()> {
     let path = note
         .and_then(|n| n.path.clone())
         .context("no note for that meeting (yet)")?;
-    #[cfg(target_os = "macos")]
+    #[cfg(app_host)]
     return mac::open_path(&path);
     #[cfg(target_os = "linux")]
     open_linux(&path)

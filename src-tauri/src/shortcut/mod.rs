@@ -34,8 +34,9 @@ use crate::tray;
 /// Initialize shortcuts using the configured implementation. Returns false
 /// when they have to wait for Accessibility (the keyboard hook needs it).
 pub fn init_shortcuts(app: &AppHandle) -> bool {
-    // Test mode is driven from outside; no keyboard hook, no shortcuts.
-    if crate::test_mic::active() {
+    // Test mode is driven from outside; no keyboard hook, no shortcuts. Except the Windows
+    // runner's autocorrect test, whose hook counts the keys it types.
+    if crate::test_mic::active() && !crate::autocorrect::test_on() {
         log::info!("Test mode: no keyboard shortcuts");
         return true;
     }

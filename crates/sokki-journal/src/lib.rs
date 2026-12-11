@@ -2,8 +2,9 @@
 //! or leaves in any app, with the app and the time, kept on this Mac only,
 //! in the same format as the phone keyboard's journal. Off by default.
 //!
-//! How it reads (macOS): a thread of its own reads the focused text field
-//! through Accessibility (see [`mac`] for what it never reads). It reads
+//! How it reads: a thread of its own reads the focused text field through
+//! Accessibility on the Mac (see `mac` for what it never reads), through UI
+//! Automation on Windows (`windows`). It reads
 //! right after a key went down and again shortly after, and once a second
 //! otherwise. Sokki's keyboard hook only counts key presses for it
 //! (`sokki_keys::key_downs`), so the hook never waits on this thread, and
@@ -18,6 +19,14 @@ pub mod learn;
 #[cfg(target_os = "macos")]
 pub mod mac;
 pub mod store;
+#[cfg(windows)]
+pub mod windows;
+
+/// The focused field: Accessibility on the Mac, UI Automation on Windows.
+#[cfg(target_os = "macos")]
+use mac as platform;
+#[cfg(windows)]
+use windows as platform;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -46,6 +55,20 @@ pub const ALWAYS_EXCLUDED: &[&str] = &[
     "net.kovidgoyal.kitty",
     "org.alacritty",
     "com.github.wez.wezterm",
+    // Windows, by file name
+    "1Password.exe",
+    "Bitwarden.exe",
+    "KeePass.exe",
+    "KeePassXC.exe",
+    "LastPass.exe",
+    "Dashlane.exe",
+    "WindowsTerminal.exe",
+    "OpenConsole.exe",
+    "conhost.exe",
+    "cmd.exe",
+    "powershell.exe",
+    "pwsh.exe",
+    "mintty.exe",
 ];
 
 /// ms since 1970.
@@ -102,7 +125,7 @@ impl Journal {
                 dictated: Mutex::new(Vec::new()),
             }),
         };
-        #[cfg(target_os = "macos")]
+        #[cfg(any(target_os = "macos", windows))]
         {
             let j = journal.clone();
             let spawned = std::thread::Builder::new()
@@ -112,7 +135,7 @@ impl Journal {
                 log::error!("journal: could not start its thread: {e}");
             }
         }
-        #[cfg(not(target_os = "macos"))]
+        #[cfg(not(any(target_os = "macos", windows)))]
         let _ = options;
         journal
     }
@@ -161,11 +184,11 @@ impl Journal {
         store::delete_all(&self.dir)
     }
 
-    #[cfg(target_os = "macos")]
+    #[cfg(any(target_os = "macos", windows))]
     fn run(self, options: Options) {
         use std::time::Instant;
-        let mut reader = mac::Reader::new(options.own_pid, options.test_pid);
-        let mut tracker: entry::Tracker<mac::FieldKey> = entry::Tracker::new();
+        let mut reader = platform::Reader::new(options.own_pid, options.test_pid);
+        let mut tracker: entry::Tracker<platform::FieldKey> = entry::Tracker::new();
         let mut keys = (options.key_downs)();
         // Key presses since the last read, for telling typed text from pasted.
         let mut keys_at_read = keys;
@@ -231,9 +254,9 @@ impl Journal {
                 }
             }
             let read = match read {
-                mac::Read::Field(o) => Some(o),
-                mac::Read::NoField => None,
-                mac::Read::NoAnswer => continue,
+                platform::Read::Field(o) => Some(o),
+                platform::Read::NoField => None,
+                platform::Read::NoAnswer => continue,
             };
             let pressed_since = keys.saturating_sub(keys_at_read);
             keys_at_read = keys;
@@ -243,7 +266,7 @@ impl Journal {
         }
     }
 
-    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+    #[cfg_attr(not(any(target_os = "macos", windows)), allow(dead_code))]
     fn write(&self, e: &Entry) {
         match store::append(&self.dir, e) {
             Ok(()) => log::debug!(

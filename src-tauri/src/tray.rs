@@ -564,6 +564,13 @@ fn apply_on_main(app: &AppHandle) {
         match icon {
             Some(image) => match tray.set_icon_with_as_template(Some(image), true) {
                 Ok(()) => icon_ok = true,
+                // A hidden icon can't change on Windows; it's retried once shown.
+                Err(err) if hidden() => {
+                    debug!(
+                        "Tray icon '{}' not updated while hidden: {err}",
+                        desired.icon_path
+                    )
+                }
                 Err(err) => error!("Failed to update tray icon '{}': {err}", desired.icon_path),
             },
             None => error!("Tray icon '{}' is not loaded", desired.icon_path),
@@ -582,7 +589,11 @@ fn apply_on_main(app: &AppHandle) {
                     // Gating `menu_ok` on it would re-run the full menu
                     // rebuild on every sync for the cheapest mutation.
                     if let Err(err) = tray.set_tooltip(Some(tooltip)) {
-                        error!("Failed to set tray tooltip: {err}");
+                        if hidden() {
+                            debug!("Tray tooltip not set while hidden: {err}");
+                        } else {
+                            error!("Failed to set tray tooltip: {err}");
+                        }
                     }
                 }
                 Err(err) => error!("Failed to set tray menu: {err}"),
@@ -780,7 +791,7 @@ fn build_menu(app: &AppHandle, inputs: &MenuInputs) -> tauri::Result<(Menu<tauri
     menu.remove(&check_updates_i)?;
 
     // Meeting recording (this fork): just above "copy last transcript".
-    #[cfg(target_os = "macos")]
+    #[cfg(meetings)]
     {
         let recording = app
             .try_state::<std::sync::Arc<crate::meeting::MeetingManager>>()
@@ -821,12 +832,25 @@ fn last_transcript_text(entry: &HistoryEntry) -> &str {
         .unwrap_or(&entry.transcription_text)
 }
 
+/// Whether the tray icon is hidden (setting or --no-tray). Windows removes
+/// a hidden icon, so changing it fails until it's shown again.
+static HIDDEN: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn hidden() -> bool {
+    HIDDEN.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 pub fn set_tray_visibility(app: &AppHandle, visible: bool) {
+    HIDDEN.store(!visible, std::sync::atomic::Ordering::Relaxed);
     let tray = app.state::<TrayIcon>();
     if let Err(e) = tray.set_visible(visible) {
         error!("Failed to set tray visibility: {}", e);
     } else {
         info!("Tray visibility set to: {}", visible);
+        if visible {
+            // What changed while it was hidden.
+            update_tray_menu(app);
+        }
     }
 }
 

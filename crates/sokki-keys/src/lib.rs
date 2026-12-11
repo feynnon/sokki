@@ -144,7 +144,7 @@ mod types;
 
 pub use error::{Error, Result};
 pub use hold::{catch_key, hold_keys, release_keys, stop_catching};
-pub use key_count::key_downs;
+pub use key_count::{key_downs, OWN_INPUT};
 pub use listener::{BlockingHotkeys, KeyboardListener};
 pub use manager::HotkeyManager;
 pub use types::{Hotkey, HotkeyEvent, HotkeyId, HotkeyState, Key, KeyEvent, Modifiers};

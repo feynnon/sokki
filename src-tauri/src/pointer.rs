@@ -114,6 +114,16 @@ impl Tracker {
     }
 }
 
+#[cfg(not(target_os = "macos"))]
+impl Tracker {
+    /// Windows shows CSS `cursor: pointer` itself: the window under the
+    /// mouse sets the cursor whether it is active or not.
+    pub fn update(&mut self, _pill: &str, over: bool) {
+        self.over = over;
+        self.ticks = 0;
+    }
+}
+
 /// The cursor macOS shows right now: "the pointing hand", "the arrow" or
 /// "another cursor". `currentSystemCursor` is deprecated for screen
 /// capture, but it is the one call that reads the cursor macOS shows.
@@ -147,6 +157,20 @@ pub fn mouse_in_page(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
     Some(page_point(
         (f.origin.x, f.origin.y, f.size.width, f.size.height),
         (m.x, m.y),
+    ))
+}
+
+/// The mouse in the page of `window`, in CSS pixels from its top left.
+/// Windows hands a window that isn't active its mouse moves too, but the
+/// floating windows' timers and hover answers run here, as on the Mac.
+#[cfg(target_os = "windows")]
+pub fn mouse_in_page(window: &tauri::WebviewWindow) -> Option<(f64, f64)> {
+    let cursor = window.cursor_position().ok()?;
+    let at = window.inner_position().ok()?;
+    let scale = window.scale_factor().ok()?;
+    Some((
+        (cursor.x - at.x as f64) / scale,
+        (cursor.y - at.y as f64) / scale,
     ))
 }
 

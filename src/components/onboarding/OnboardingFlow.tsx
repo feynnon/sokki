@@ -1,3 +1,4 @@
+import { hasMeetings } from "@/lib/platform";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { commands, type ChineseScript } from "@/bindings";
@@ -79,6 +80,27 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     (p) => p.installed && p.state !== "taken" && p.state !== "unreadable",
   );
   const osType = useOsType();
+  // Windows: the calendar step only when there is a calendar to connect
+  // (classic Outlook, or Google Calendar offered), decided before the
+  // first screen so the step count holds.
+  const [winCalendar, setWinCalendar] = useState<boolean | null>(null);
+  useEffect(() => {
+    if (osType !== "windows") return;
+    void Promise.all([
+      commands
+        .meetingCalendarAccess(false)
+        .then(
+          (r) =>
+            r.status === "ok" &&
+            (r.data === "allowed" || r.data === "not_determined"),
+        )
+        .catch(() => false),
+      commands
+        .googleCalendarStatus()
+        .then((g) => !!g?.available)
+        .catch(() => false),
+    ]).then(([outlook, google]) => setWinCalendar(outlook || google));
+  }, [osType]);
   const models = useOnboardingModels(store.languages);
   const currentModel = useModelStore((s) => s.currentModel);
   // "Sokki besser machen?" on the first screen: once, never in a preview,
@@ -159,6 +181,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   }, [preview]);
 
   if (!permissions.checked || !gmail.loaded) return null;
+  if (osType === "windows" && winCalendar === null) return null;
   // Resuming on the AI programs waits for the look at them.
   if (store.step === "ai" && !ai.view) return null;
 
@@ -168,20 +191,33 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
   // come from the system (changeable under Models). "Your data" is only in
   // Settings, and Screen Recording is asked by the first "Meeting with
   // screen" (Robin, 30.11.: "This is a long onboarding").
-  const uses: Uses = store.uses;
+  // Windows has meetings, workflows and autocorrect too; Linux has
+  // dictation only (Omarchy records meetings through crates/sokki), so no
+  // "what for" screen there.
+  const mac = hasMeetings(osType);
+  const uses: Uses = mac
+    ? store.uses
+    : {
+        dictation: true,
+        meetings: false,
+        autocorrect: false,
+        workflows: false,
+      };
   const steps = STEP_ORDER.filter(
     (s) =>
       (s !== "permissions" ||
         permissions.neededFor(uses) ||
         (uses.meetings && osType === "macos" && !!offerGmail.current) ||
         store.welcomeBack) &&
-      (s === "purpose" ||
+      ((s === "purpose" && mac) ||
         s === "permissions" ||
         s === "model" ||
         // "Sokki besser machen?": once, never in a preview (optin.rs).
         (s === "share" && askOptin) ||
-        // The reminder before a meeting reads the calendar (macOS only).
-        (s === "calendar" && uses.meetings && osType === "macos") ||
+        // The reminder before a meeting reads the calendar.
+        (s === "calendar" &&
+          uses.meetings &&
+          (osType === "macos" || (osType === "windows" && !!winCalendar))) ||
         // "Ask your AI about your meetings"; Settings has it for everyone.
         (s === "ai" &&
           uses.meetings &&
@@ -223,14 +259,13 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
       await updateSetting("autostart_enabled", store.atLogin);
       await commands.completeOnboarding();
     }
-    onComplete(store.uses);
+    onComplete(uses);
     // After Settings replaces the flow, so Welcome doesn't flash.
     if (!preview) clearOnboardingProgress();
   };
 
-  // Meetings record only on macOS; there the step also picks who writes
-  // the notes.
-  const notesToo = uses.meetings && osType === "macos";
+  // With meetings the step also picks who writes the notes.
+  const notesToo = uses.meetings && hasMeetings(osType);
   const chooseModel = (id: string) => {
     startModel(id);
     onward();
@@ -307,6 +342,7 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
         <Purpose
           progress={progress}
           gmail={osType === "macos" && !!offerGmail.current}
+          windows={osType === "windows"}
           onBack={progress.index > 0 ? back : undefined}
           onContinue={(picked) => {
             // Without Meetings, calls don't offer to record.

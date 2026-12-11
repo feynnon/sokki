@@ -71,6 +71,11 @@ fn cleanup_cli(settings: &crate::settings::AppSettings) -> Option<CliCleanup> {
         warn!("Dictation cleanup: Claude Code is on, but Sokki doesn't find it; the built-in model cleans");
         return None;
     };
+    // Its other logins too, so a used-up subscription hands over.
+    llm::sync_claude_dirs(&llm::LlmSettings {
+        claude_config_dirs: settings.meetings.cli_claude_config_dirs.clone(),
+        ..Default::default()
+    });
     let model = match settings.dictation_cleanup_cli_model.trim() {
         "" => DEFAULT_CLI_MODEL.to_string(),
         m => m.to_string(),

@@ -37,7 +37,10 @@ passage, say so.
 - person_id \"me\" is the user. A speaker like \"Speaker 2\" (name_confirmed false) is a voice nobody \
 has named; don't guess who it is.
 - Search matches words and parts of German compounds, not meaning and not across languages: search \
-in the meeting's language, with few words, and try others if nothing comes back.";
+in the meeting's language, with few words, and try others if nothing comes back.
+- Questions about Sokki itself (privacy, what leaves this computer, what is kept where and how long, \
+how to delete, settings, commands): about_sokki, topic privacy first. It reads this computer's \
+settings, not the meetings.";
 
 const DEFAULT_TOKENS: usize = 4_000;
 const MOST_TOKENS: usize = 12_000;
@@ -64,6 +67,9 @@ impl Tools for SokkiTools<'_> {
     }
 
     fn call(&self, name: &str, arguments: &Value, client: &str) -> Option<Called> {
+        if name == "about_sokki" {
+            return Some(about_sokki(arguments));
+        }
         let (run, known): (Run, &[&str]) = match name {
             "search" => (
                 search,
@@ -177,6 +183,19 @@ impl SokkiTools<'_> {
         }
         Ok(out)
     }
+}
+
+/// Sokki's own documentation (`sokki docs`): reads settings, not the index,
+/// so it neither opens the index nor goes into the access log.
+fn about_sokki(arguments: &Value) -> Called {
+    if let Some(k) = arguments
+        .as_object()
+        .and_then(|o| o.keys().find(|k| *k != "topic"))
+    {
+        return Err(format!("about_sokki doesn't take {k:?}; it takes topic"));
+    }
+    let topic = arguments["topic"].as_str().unwrap_or("privacy");
+    crate::docs::for_agent(topic)
 }
 
 fn say(e: anyhow::Error) -> String {
@@ -1082,6 +1101,13 @@ pub fn definitions() -> Value {
             filters(json!({}), &["tag"]),
             &[],
         ),
+        tool(
+            "about_sokki",
+            "About Sokki: privacy, data, settings",
+            "Sokki's own documentation, for questions about Sokki rather than about the meetings: what leaves this computer and when, what is kept where and for how long, how to delete it (privacy); paths and sizes (files); models; every setting (settings); every command (cli); hooks. privacy and files start with this computer's settings now.",
+            json!({ "topic": { "type": "string", "enum": crate::docs::topic_names(), "description": "default privacy" } }),
+            &[],
+        ),
     ])
 }
 
@@ -1106,10 +1132,26 @@ mod tests {
                 .keys()
                 .map(|k| (k.clone(), Value::Null))
                 .collect();
+            if name == "about_sokki" {
+                continue;
+            }
             let r = tools.call(name, &Value::Object(args), "test").expect(name);
             assert_eq!(r.unwrap_err(), "not used", "{name}");
         }
-        assert_eq!(list.as_array().unwrap().len(), 7);
+        assert_eq!(list.as_array().unwrap().len(), 8);
+        // about_sokki reads no index: it answers without one.
+        let r = tools
+            .call("about_sokki", &json!({ "topic": "settings" }), "test")
+            .unwrap()
+            .unwrap();
+        assert!(r["markdown"]
+            .as_str()
+            .unwrap()
+            .contains("meetings.keep_audio_days"));
+        assert!(tools
+            .call("about_sokki", &json!({ "topic": "nope" }), "test")
+            .unwrap()
+            .is_err());
         assert!(tools.call("delete_meeting", &json!({}), "test").is_none());
     }
 

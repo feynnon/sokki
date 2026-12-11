@@ -40,6 +40,10 @@
 
 mod backend;
 mod capture;
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+mod linear;
+#[cfg(target_os = "windows")]
+pub mod loopback;
 mod device;
 mod error;
 mod sink;

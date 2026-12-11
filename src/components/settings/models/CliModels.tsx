@@ -5,6 +5,7 @@ import { openUrl } from "@tauri-apps/plugin-opener";
 import { AlertTriangle, CheckCircle2, Cloud, Cpu, Lock } from "lucide-react";
 import {
   commands,
+  type ClaudeLogin,
   type FoundLlmCli,
   type LlmCliSetup,
   type LlmStatus,
@@ -318,6 +319,99 @@ export const AccountSetUp: React.FC<{
   );
 };
 
+/** Claude Code's logins on this Mac (`claude_logins`): one per
+ * subscription. `null` while looking; looked for only for Claude. */
+export function useClaudeLogins(enabled: boolean) {
+  const [logins, setLogins] = useState<ClaudeLogin[] | null>(null);
+  const refresh = useCallback(async () => {
+    if (!enabled) return;
+    const r = await commands.claudeLogins();
+    setLogins(r.status === "ok" ? (r.data ?? []) : []);
+  }, [enabled]);
+  useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  return { logins, refresh };
+}
+
+/** The name a login goes by: its address, else its folder. */
+export const loginName = (l: ClaudeLogin) =>
+  l.email ?? l.dir?.replace(/^\/Users\/[^/]+/, "~") ?? "~/.claude";
+
+const planName = (plan: string | null) =>
+  plan ? plan.charAt(0).toUpperCase() + plan.slice(1) : null;
+
+/** Every Claude subscription on this Mac, the one that writes first
+ * (design A, docs/design/cli-subscriptions.md): when one hits its limit,
+ * the next one writes; Gemma only once all of them are at their limit. */
+export const ClaudeLogins: React.FC<{ logins: ClaudeLogin[] }> = ({
+  logins,
+}) => {
+  const { t, i18n } = useTranslation();
+  const anyWrites = logins.some((l) => l.writing);
+  return (
+    <div data-claude-logins>
+      <div className="mb-[5px] text-label text-ink-3">
+        {t("meetings.lm.cli.accountsTitle")}
+      </div>
+      <ul className="m-0 flex list-none flex-col gap-[4px] p-0">
+        {logins.map((l) => {
+          const state = l.writing
+            ? "writing"
+            : l.logged_in === false
+              ? "signed_out"
+              : l.limited_until != null
+                ? "limited"
+                : "standby";
+          const plan = planName(l.plan);
+          return (
+            <li
+              key={l.dir ?? ""}
+              data-claude-login={state}
+              className="flex items-center gap-[8px]"
+            >
+              <span
+                aria-hidden="true"
+                className={`size-[7px] shrink-0 rounded-full ${
+                  state === "writing"
+                    ? "bg-moss"
+                    : state === "limited"
+                      ? "bg-warning"
+                      : "bg-ink-3/50"
+                }`}
+              />
+              <span
+                className={`min-w-0 truncate ${state === "writing" ? "text-text" : "text-ink-2"}`}
+              >
+                {loginName(l)}
+                {plan && <span className="text-ink-3"> · {plan}</span>}
+              </span>
+              <span
+                className={`ms-auto shrink-0 ${state === "limited" ? "text-warning" : "text-ink-3"}`}
+              >
+                {state === "writing"
+                  ? t("meetings.lm.cli.accountWrites")
+                  : state === "limited"
+                    ? t("meetings.lm.cli.accountLimited", {
+                        time: formatResetTime(
+                          l.limited_until ?? 0,
+                          i18n.language,
+                        ),
+                      })
+                    : state === "signed_out"
+                      ? t("meetings.lm.cli.signedOut")
+                      : anyWrites
+                        ? t("meetings.lm.cli.accountStandby")
+                        : ""}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+};
+
 /** Under the selected CLI: its model, what it writes, and its state, with
  * the sign-in one click away when it is signed out. */
 export const CliSelected: React.FC<{
@@ -333,10 +427,16 @@ export const CliSelected: React.FC<{
   const none = useNoBuiltinModel() === true;
   const tail = none ? "None" : "";
   const [status, setStatus] = useState<LlmStatus | null>(null);
+  // Several Claude subscriptions: which one writes, which takes over.
+  const { logins, refresh: refreshLogins } = useClaudeLogins(
+    provider === "claude_cli",
+  );
+  const several = (logins?.length ?? 0) > 1;
   const refresh = useCallback(async () => {
+    void refreshLogins();
     const r = await commands.meetingLlmStatus(false);
     if (r.status === "ok") setStatus(r.data);
-  }, []);
+  }, [refreshLogins]);
   useEffect(() => {
     void refresh();
   }, [provider, model, refresh]);
@@ -407,13 +507,17 @@ export const CliSelected: React.FC<{
                     name: info.name,
                   })
                 : state === "limited"
-                  ? t(`meetings.lm.cli.limitedLine${tail}`, {
-                      name: info.name,
-                      time: formatResetTime(
-                        Number(status?.detail),
-                        i18n.language,
-                      ),
-                    })
+                  ? t(
+                      `meetings.lm.cli.limitedLine${several ? "All" : ""}${tail}`,
+                      {
+                        name: info.name,
+                        count: logins?.length ?? 1,
+                        time: formatResetTime(
+                          Number(status?.detail),
+                          i18n.language,
+                        ),
+                      },
+                    )
                   : t(`meetings.lm.cli.missing${tail}`, { name: info.name })}
             </span>
             <span className="flex items-center gap-[8px]">
@@ -448,6 +552,7 @@ export const CliSelected: React.FC<{
       {state === "error" && (
         <span className="select-text text-error">{status?.detail}</span>
       )}
+      {several && logins && <ClaudeLogins logins={logins} />}
     </div>
   );
 };

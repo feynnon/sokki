@@ -48,9 +48,7 @@ pub struct NotesSpace {
 }
 
 fn home() -> PathBuf {
-    std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/"))
+    crate::utils::home_dir().unwrap_or_else(|| PathBuf::from("/"))
 }
 
 /// The Obsidian vault opened last, from Obsidian's own list of vaults
@@ -59,7 +57,14 @@ fn home() -> PathBuf {
 fn obsidian_vault() -> Option<PathBuf> {
     #[cfg(target_os = "macos")]
     let file = home().join("Library/Application Support/obsidian/obsidian.json");
-    #[cfg(not(target_os = "macos"))]
+    // Obsidian keeps it in %APPDATA%\obsidian on Windows.
+    #[cfg(windows)]
+    let file = std::env::var_os("APPDATA")
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home().join("AppData").join("Roaming"))
+        .join("obsidian")
+        .join("obsidian.json");
+    #[cfg(not(any(target_os = "macos", windows)))]
     let file = home().join(".config/obsidian/obsidian.json");
     let json: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(file).ok()?).ok()?;
@@ -112,7 +117,7 @@ fn configured_root(app: &AppHandle) -> PathBuf {
 }
 
 fn expand(dir: &str) -> PathBuf {
-    match dir.strip_prefix("~/") {
+    match dir.strip_prefix("~/").or_else(|| dir.strip_prefix("~\\")) {
         Some(rest) => home().join(rest),
         None if dir == "~" => home(),
         None => PathBuf::from(dir),
@@ -178,7 +183,7 @@ fn info_of(root: &Path) -> Result<NotesSpace, String> {
 /// Standalone notes from before the notes space ("+ Notiz", sidebar
 /// "Nur Notizen") move into it: each with text becomes `<title>.md` in the
 /// folder's root, once. The record and its `notes.md` stay where they were.
-#[cfg(target_os = "macos")]
+#[cfg(meetings)]
 fn import_old_notes(app: &AppHandle, root: &Path) {
     use crate::meeting::store::MeetingStore;
     use std::sync::Arc;
@@ -227,7 +232,7 @@ fn import_old_notes(app: &AppHandle, root: &Path) {
     }
 }
 
-#[cfg(not(target_os = "macos"))]
+#[cfg(not(meetings))]
 fn import_old_notes(_app: &AppHandle, _root: &Path) {}
 
 /// Opens the space at its folder and lists it.

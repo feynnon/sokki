@@ -1,3 +1,4 @@
+import { hasMeetings } from "@/lib/platform";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search, SlidersHorizontal } from "lucide-react";
@@ -10,6 +11,7 @@ import {
 } from "@/bindings";
 import { Dropdown } from "@/components/ui/Dropdown";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
+import { useOsType } from "@/hooks/useOsType";
 import { openMeetingAt } from "@/stores/meetingStore";
 import { openDictation } from "../history/HistorySettings";
 import { Page, PageHeader, Segmented } from "../sokki/parts";
@@ -62,6 +64,9 @@ export function openPassage(p: Passage) {
 export const SearchPage: React.FC = () => {
   const { t } = useTranslation();
   const keys = useKeyNames();
+  // Meetings are macOS-only for now (Sidebar's `meetings`); elsewhere there
+  // is no Verlauf across meetings and no meeting filter (W9).
+  const meetings = hasMeetings(useOsType());
   const [query, setQuery] = useState(() => {
     const q = pendingQuery ?? "";
     pendingQuery = null;
@@ -195,17 +200,19 @@ export const SearchPage: React.FC = () => {
     <div ref={root} data-search-page className="w-full">
       <Page>
         <PageHeader title={t("search.title")}>
-          <div className="shrink-0 pt-1">
-            <Segmented<Tab>
-              label={t("search.view")}
-              value={tab}
-              onChange={setTab}
-              options={[
-                { value: "passages", label: t("search.passages") },
-                { value: "thread", label: t("search.thread") },
-              ]}
-            />
-          </div>
+          {meetings && (
+            <div className="shrink-0 pt-1">
+              <Segmented<Tab>
+                label={t("search.view")}
+                value={tab}
+                onChange={setTab}
+                options={[
+                  { value: "passages", label: t("search.passages") },
+                  { value: "thread", label: t("search.thread") },
+                ]}
+              />
+            </div>
+          )}
         </PageHeader>
         <div className="flex flex-col gap-3 -mt-3">
           <label className="flex items-center gap-2.5 h-11 px-3.5 rounded-[10px] bg-wash border border-line focus-within:border-logo-primary transition-colors">
@@ -246,7 +253,14 @@ export const SearchPage: React.FC = () => {
                   onChange={setKind}
                   options={[
                     { value: "all", label: t("search.kinds.all") },
-                    { value: "meeting", label: t("search.kinds.meeting") },
+                    ...(meetings
+                      ? [
+                          {
+                            value: "meeting" as Kind,
+                            label: t("search.kinds.meeting"),
+                          },
+                        ]
+                      : []),
                     { value: "notes", label: t("search.kinds.notes") },
                     { value: "dictation", label: t("search.kinds.dictation") },
                   ]}
@@ -272,7 +286,7 @@ export const SearchPage: React.FC = () => {
           )}
         </div>
         {q.length < 2 ? (
-          <Intro />
+          <Intro meetings={meetings} />
         ) : failed ? (
           <p className="text-[13px] text-ink-2">{t("search.failed")}</p>
         ) : tab === "passages" ? (
@@ -298,12 +312,12 @@ export const SearchPage: React.FC = () => {
 };
 
 /** Before anything is typed: what this searches and what it can't. */
-const Intro: React.FC = () => {
+const Intro: React.FC<{ meetings: boolean }> = ({ meetings }) => {
   const { t } = useTranslation();
   return (
     <div className="flex flex-col gap-1.5 text-[13px] text-ink-2 max-w-[60ch]">
       <p>{t("search.introWords")}</p>
-      <p>{t("search.introThread")}</p>
+      {meetings && <p>{t("search.introThread")}</p>}
     </div>
   );
 };

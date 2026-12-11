@@ -86,7 +86,7 @@ fn schema() -> Value {
 }
 
 fn system(language: &str, agent: &str) -> String {
-    format!(
+    let mac = format!(
         "You set up workflows for Sokki, a meeting recorder and dictation app on this Mac. \
 A workflow is a hook: a [[hook]] in hooks.toml in the current folder, with its script or prompt file next to it. The guide follows below.\n\n\
 Rules:\n\
@@ -100,7 +100,30 @@ Rules:\n\
 - reply: two or three short sentences in {language}, what you built and how you tested it. workflow: the card, in {language}; when/then are one short sentence each; data_to lists who gets data besides the Mac (empty: nobody). When you asked a question, every workflow field is empty.\n\
 - Answer with the JSON object only.\n\n\
 --- HOOKS.md ---\n{HOOKS_GUIDE}"
-    )
+    );
+    if cfg!(windows) {
+        windows_words(&mac)
+    } else {
+        mac
+    }
+}
+
+/// The same rules for a Windows PC: hooks run in Git Bash (`exec::shell`),
+/// and there is no `security` command for keys. Only the rules change; the
+/// guide after them stays as written.
+fn windows_words(mac: &str) -> String {
+    let (rules, guide) = mac.split_at(mac.find("--- HOOKS.md ---").unwrap_or(mac.len()));
+    let rules = rules
+        .replace(
+            "on this Mac.",
+            "on this Windows PC. Hooks run in Git Bash (sh), so scripts are POSIX shell scripts.",
+        )
+        .replace(
+            " or the macOS keychain (`security find-generic-password`)",
+            "",
+        )
+        .replace("the Mac", "the PC");
+    rules + guide
 }
 
 fn conversation(msgs: &[Msg]) -> String {
@@ -185,6 +208,18 @@ pub fn check(hooks_dir: &Path, mut card: Card) -> Result<Option<Card>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Windows' rules name the PC and Git Bash, never the Mac or its
+    /// keychain; the guide after them is untouched.
+    #[test]
+    fn windows_rules_name_the_pc() {
+        let mac = super::system("German", "Claude Code");
+        let win = super::windows_words(&mac);
+        let rules = &win[..win.find("--- HOOKS.md ---").unwrap()];
+        assert!(rules.contains("Windows PC") && rules.contains("Git Bash"));
+        assert!(!rules.contains("Mac") && !rules.contains("security find"));
+        assert!(win.ends_with(&mac[mac.find("--- HOOKS.md ---").unwrap()..]));
+    }
 
     fn card(name: &str) -> Card {
         Card {

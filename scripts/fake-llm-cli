@@ -4,7 +4,9 @@
 # crates/sokki-engine) and for trying the CLI provider in a test app.
 #
 # Link or copy it as `claude` or `codex`; the name picks the output format.
-# Mode: $FAKE_CLI_MODE, else the file `fake-cli-mode` next to it, else "ok".
+# Mode: $FAKE_CLI_MODE, else the file `fake-cli-mode` in $CLAUDE_CONFIG_DIR (a
+# second Claude Code login), else the one next to it, else "ok". So two
+# config folders can be two subscriptions, one at its limit.
 #   ok          a made-up summary (JSON when a schema is asked for, else a title)
 #   logged_out  what the CLI says when nobody is signed in
 #   limit       what it says when the usage limit is reached: claude its
@@ -26,11 +28,14 @@
 # window's first words>" for every numbered window, from every CLI.
 # opencode: its system prompt is in the config Sokki writes to
 # $XDG_CONFIG_HOME/opencode/opencode.json; that config goes to the log too.
-# Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it.
+# Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it,
+# with " @login=$CLAUDE_CONFIG_DIR" at the end when that is set.
+# `auth status` gives the address in $CLAUDE_CONFIG_DIR/fake-email, else
+# you@example.com.
 name=$(basename "$0")
 dir=$(cd "$(dirname "$0")" && pwd)
-mode=${FAKE_CLI_MODE:-$(cat "$dir/fake-cli-mode" 2>/dev/null || echo ok)}
-echo "$name $*" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
+mode=${FAKE_CLI_MODE:-$(cat "${CLAUDE_CONFIG_DIR:-/nonexistent}/fake-cli-mode" 2>/dev/null || cat "$dir/fake-cli-mode" 2>/dev/null || echo ok)}
+echo "$name $*${CLAUDE_CONFIG_DIR:+ @login=$CLAUDE_CONFIG_DIR}" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
 config=""
 if [ "$name" = opencode ] && [ -n "${XDG_CONFIG_HOME:-}" ]; then
   config=$(cat "$XDG_CONFIG_HOME/opencode/opencode.json" 2>/dev/null)
@@ -41,7 +46,8 @@ fi
 case "$*" in
   "auth status"*)
     if [ "$mode" = logged_out ]; then echo '{"loggedIn": false, "authMethod": "none"}'; exit 1; fi
-    echo '{"loggedIn": true, "authMethod": "claude.ai", "subscriptionType": "max"}'; exit 0 ;;
+    email=$(cat "${CLAUDE_CONFIG_DIR:-/nonexistent}/fake-email" 2>/dev/null || echo you@example.com)
+    echo "{\"loggedIn\": true, \"authMethod\": \"claude.ai\", \"email\": \"$email\", \"subscriptionType\": \"max\"}"; exit 0 ;;
   "login status"*)
     if [ "$mode" = logged_out ]; then echo "Not logged in"; exit 1; fi
     echo "Logged in using ChatGPT"; exit 0 ;;
@@ -60,8 +66,16 @@ case "$*" in
 esac
 
 prompt=$(cat)   # the prompt
+# On Windows Sokki hands claude its system prompt as a file
+# (--system-prompt-file); it counts as part of the arguments here.
+args="$*"
+prev=""
+for a in "$@"; do
+  [ "$prev" = --system-prompt-file ] && args="$args $(cat "$a" 2>/dev/null)"
+  prev=$a
+done
 schema=no
-case "$*" in *--json-schema*|*--output-schema*) schema=yes ;; esac
+case "$args" in *--json-schema*|*--output-schema*) schema=yes ;; esac
 summary='{"title":"Fake meeting about the test","tldr":"The team tested the fake CLI and keeps it.","summary":[{"text":"The team tested the fake CLI.","cites":[1]}],"decisions":[{"text":"Keep the fake CLI for tests.","cites":[1]}],"action_items":[{"owner":null,"text":"Write more tests.","cites":[1]}]}'
 
 case "$mode" in
@@ -77,7 +91,7 @@ ws = re.findall(r"^\[(\d+)\]\n(.*)$", sys.stdin.read(), re.M)
 print(json.dumps({"windows": [{"n": int(n), "context": "Testkontext %s: %s" % (n, " ".join(t.split()[:4]))} for n, t in ws]}, ensure_ascii=False))
 '
 }
-case "$* $config $prompt" in
+case "$args $config $prompt" in
   *"You index meeting transcripts for search"*) context=yes ;;
   *) context=no ;;
 esac
@@ -164,7 +178,7 @@ print(json.dumps({"type": "result", "subtype": "success", "is_error": False, "re
       exit 0
     fi ;;
 esac
-case "$*" in
+case "$args" in
   *"You clean up a dictated transcript"*)
     # The dictation cleanup (sokki_engine::cleanup, Claude Code started
     # ahead with --input-format stream-json): the transcript part of the

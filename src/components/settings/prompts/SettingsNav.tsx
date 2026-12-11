@@ -1,3 +1,4 @@
+import { hasMeetings } from "@/lib/platform";
 import React from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -110,8 +111,9 @@ export const SettingsNav: React.FC<{
   onPage: (page: SettingsPageName) => void;
 }> = ({ section, page, onSection, onPage }) => {
   const { t } = useTranslation();
-  // Meetings, Personen, the coach and the prompts are macOS only.
-  const mac = useOsType() === "macos";
+  // Meetings, Personen, the coach and the prompts come with meetings
+  // (macOS and Windows).
+  const mac = hasMeetings(useOsType());
   return (
     <nav
       className="flex w-[200px] shrink-0 flex-col gap-px overflow-y-auto border-e border-line px-2 py-4"

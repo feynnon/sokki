@@ -42,6 +42,20 @@ impl CliKind {
         }
     }
 
+    /// The file names it can have on disk: `claude` on macOS and Linux;
+    /// on Windows the native `claude.exe` first, then an npm shim
+    /// (`claude.cmd`).
+    pub fn file_names(self) -> Vec<String> {
+        if cfg!(windows) {
+            ["exe", "cmd", "bat"]
+                .iter()
+                .map(|ext| format!("{}.{ext}", self.binary()))
+                .collect()
+        } else {
+            vec![self.binary().to_string()]
+        }
+    }
+
     /// The name people know it by, for logs.
     pub fn label(self) -> &'static str {
         match self {
@@ -293,8 +307,46 @@ const CLAUDE_SESSION_VARS: &[&str] = &[
     "CLAUDE_EFFORT",
 ];
 
+/// The person's home folder: `HOME`, on Windows `USERPROFILE`.
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .filter(|h| !h.is_empty())
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_default()
+}
+
+/// Windows: where the vendors' installers and the usual package managers
+/// put CLIs (and `node`) for this user.
+#[cfg(windows)]
+pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
+    let env_dir = |v: &str| std::env::var_os(v).map(PathBuf::from);
+    let mut dirs = vec![
+        // Claude Code's native installer.
+        home.join(".local").join("bin"),
+        home.join(".bun").join("bin"),
+        home.join("scoop").join("shims"),
+        home.join(".cargo").join("bin"),
+    ];
+    if let Some(appdata) = env_dir("APPDATA") {
+        // `npm i -g`: claude.cmd, codex.cmd.
+        dirs.push(appdata.join("npm"));
+    }
+    if let Some(local) = env_dir("LOCALAPPDATA") {
+        dirs.push(local.join("Microsoft").join("WinGet").join("Links"));
+        dirs.push(local.join("Volta").join("bin"));
+        dirs.push(local.join("pnpm"));
+        dirs.push(local.join("Programs").join("nodejs"));
+    }
+    if let Some(pf) = env_dir("ProgramFiles") {
+        dirs.push(pf.join("nodejs"));
+    }
+    dirs
+}
+
 /// Folders a Mac app started from Finder doesn't have on its PATH, but
 /// where CLIs (and `node`, which `codex` needs) are usually installed.
+#[cfg(not(windows))]
 pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
     let mut dirs = vec![
         home.join(".local/bin"),
@@ -321,9 +373,7 @@ pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
 /// PATH for the child: the CLI's own folder first (so a `node` installed
 /// next to it is found), then the usual install folders, then Sokki's PATH.
 pub fn child_path(binary: &Path) -> String {
-    let home = std::env::var_os("HOME")
-        .map(PathBuf::from)
-        .unwrap_or_default();
+    let home = home_dir();
     let mut dirs: Vec<PathBuf> = Vec::new();
     if let Some(d) = binary.parent() {
         dirs.push(d.to_path_buf());
@@ -340,15 +390,22 @@ pub fn child_path(binary: &Path) -> String {
         .filter(|d| d.is_dir())
         .map(|d| d.to_string_lossy().into_owned())
         .collect();
-    if let Ok(p) = std::env::var("PATH") {
-        parts.extend(p.split(':').map(str::to_string));
+    if let Some(p) = std::env::var_os("PATH") {
+        parts.extend(std::env::split_paths(&p).map(|d| d.to_string_lossy().into_owned()));
     }
+    #[cfg(not(windows))]
     for d in ["/usr/bin", "/bin", "/usr/sbin", "/sbin"] {
         parts.push(d.to_string());
     }
     let mut seen = std::collections::HashSet::new();
     parts.retain(|p| !p.is_empty() && seen.insert(p.clone()));
-    parts.join(":")
+    join_path(&parts)
+}
+
+/// Folders joined as PATH wants them: `:` on macOS and Linux, `;` on
+/// Windows.
+pub fn join_path(parts: &[String]) -> String {
+    parts.join(if cfg!(windows) { ";" } else { ":" })
 }
 
 /// A fresh empty folder for one call, removed when dropped.
@@ -372,8 +429,9 @@ impl Drop for Scratch {
     }
 }
 
-/// The command line for one request. `scratch` is the empty working folder.
-fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
+/// The command line for one request. `scratch` is the empty working folder;
+/// `account` the Claude Code login it runs under ([`accounts`]).
+fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<Command> {
     let mut cmd = if req.background && cfg!(target_os = "macos") {
         let mut c = Command::new("/usr/sbin/taskpolicy");
         c.arg("-b").arg(req.binary);
@@ -405,9 +463,16 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
                 r#"{"disableAllHooks":true}"#,
                 "--no-session-persistence",
                 "--disable-slash-commands",
-                "--system-prompt",
-                req.system,
             ]);
+            // Windows: from a file. A command line there holds 32K
+            // characters, and only 8K through an npm `claude.cmd`.
+            if cfg!(windows) {
+                let f = scratch.join("system-prompt.txt");
+                std::fs::write(&f, req.system)?;
+                cmd.arg("--system-prompt-file").arg(f);
+            } else {
+                cmd.args(["--system-prompt", req.system]);
+            }
             if !req.model.trim().is_empty() {
                 cmd.args(["--model", req.model.trim()]);
             }
@@ -505,9 +570,12 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
     }
+    if req.kind == CliKind::Claude {
+        set_account(&mut cmd, account);
+    }
     let mut path = child_path(req.binary);
     if let Some(first) = req.agent.as_ref().and_then(|a| a.path_first) {
-        path = format!("{}:{path}", first.display());
+        path = join_path(&[first.display().to_string(), path]);
     }
     cmd.env("PATH", path)
         .current_dir(req.agent.as_ref().map_or(scratch, |a| a.dir))
@@ -520,7 +588,21 @@ fn command(req: &CliRequest, scratch: &Path) -> Result<Command> {
         // Its own process group, so a timeout stops its children too.
         cmd.process_group(0);
     }
+    no_window(&mut cmd);
     Ok(cmd)
+}
+
+/// Windows: the CLI runs without a console window of its own (Sokki is a
+/// window app; each call would flash one).
+pub fn no_window(cmd: &mut Command) {
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    #[cfg(not(windows))]
+    let _ = cmd;
 }
 
 /// OpenCode's agent prompt: Sokki's, and the schema in words (`opencode
@@ -538,7 +620,7 @@ fn opencode_system(req: &CliRequest) -> String {
 /// The model the person picked in their own OpenCode config, used when
 /// Sokki names none (its own config replaces theirs).
 fn opencode_default_model() -> Option<String> {
-    let home = PathBuf::from(std::env::var_os("HOME")?);
+    let home = Some(home_dir()).filter(|h| !h.as_os_str().is_empty())?;
     let base = std::env::var_os("XDG_CONFIG_HOME")
         .map(PathBuf::from)
         .unwrap_or_else(|| home.join(".config"));
@@ -639,26 +721,52 @@ pub const LIMIT_WAIT: Duration = Duration::from_secs(30 * 60);
 /// out is a misread.
 const LIMIT_MAX: i64 = 8 * 24 * 3600;
 
-/// Limits seen, by CLI binary: until when each rests (Unix seconds). In
-/// memory: after a restart the first job asks again and finds out.
-static LIMITS: std::sync::Mutex<Vec<(PathBuf, i64)>> = std::sync::Mutex::new(Vec::new());
+/// Limits seen, by CLI binary and login: until when each rests (Unix
+/// seconds). In memory: after a restart the first job asks again and
+/// finds out.
+type Limits = Vec<(PathBuf, Option<PathBuf>, i64)>;
+static LIMITS: std::sync::Mutex<Limits> = std::sync::Mutex::new(Vec::new());
 
 fn now_secs() -> i64 {
     chrono::Utc::now().timestamp()
 }
 
-/// Until when (Unix seconds) the CLI at `binary` rests after a usage limit,
-/// or `None` when it may be asked. Every caller of [`run`] goes through
-/// this, so a full subscription is asked once, not by every job.
-pub fn limited_until(binary: &Path) -> Option<i64> {
+fn limits() -> std::sync::MutexGuard<'static, Limits> {
     let now = now_secs();
     let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
-    l.retain(|(_, until)| *until > now);
-    l.iter().find(|(b, _)| b == binary).map(|(_, until)| *until)
+    l.retain(|(_, _, until)| *until > now);
+    l
 }
 
-/// Notes a usage limit; returns until when the CLI rests.
-pub fn note_limit(binary: &Path, resets_at: Option<i64>) -> i64 {
+/// Until when (Unix seconds) the CLI at `binary` rests after usage limits,
+/// or `None` when it may be asked: when every login of it ([`accounts`])
+/// is at its limit, the earliest time one of them resets. Every caller of
+/// [`run`] goes through this, so a full subscription is asked once, not
+/// by every job.
+pub fn limited_until(kind: CliKind, binary: &Path) -> Option<i64> {
+    let l = limits();
+    let mut earliest: Option<i64> = None;
+    for account in accounts(kind) {
+        let until = l
+            .iter()
+            .find(|(b, a, _)| b == binary && *a == account)
+            .map(|(_, _, until)| *until)?;
+        earliest = Some(earliest.map_or(until, |e| e.min(until)));
+    }
+    earliest
+}
+
+/// Until when one login of the CLI rests after its usage limit, or `None`
+/// when it may be asked. `account`: its config folder, `None` the default.
+pub fn account_limited_until(binary: &Path, account: Option<&Path>) -> Option<i64> {
+    limits()
+        .iter()
+        .find(|(b, a, _)| b == binary && a.as_deref() == account)
+        .map(|(_, _, until)| *until)
+}
+
+/// Notes a usage limit of one login; returns until when it rests.
+pub fn note_limit(binary: &Path, account: Option<&Path>, resets_at: Option<i64>) -> i64 {
     let now = now_secs();
     let until = match resets_at {
         Some(t) if t > now && t - now <= LIMIT_MAX => t,
@@ -666,19 +774,94 @@ pub fn note_limit(binary: &Path, resets_at: Option<i64>) -> i64 {
         Some(t) if t <= now => now + 60,
         _ => now + LIMIT_WAIT.as_secs() as i64,
     };
-    let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
-    l.retain(|(b, _)| b != binary);
-    l.push((binary.to_path_buf(), until));
+    let mut l = limits();
+    l.retain(|(b, a, _)| !(b == binary && a.as_deref() == account));
+    l.push((binary.to_path_buf(), account.map(Path::to_path_buf), until));
     until
 }
 
-/// Forgets a limit: the CLI answered, or the person asked to try now.
-/// Returns whether one was noted.
+/// Forgets the limits of every login of the CLI: the person asked to try
+/// now. Returns whether one was noted.
 pub fn clear_limit(binary: &Path) -> bool {
-    let mut l = LIMITS.lock().unwrap_or_else(|e| e.into_inner());
+    let mut l = limits();
     let before = l.len();
-    l.retain(|(b, _)| b != binary);
+    l.retain(|(b, _, _)| b != binary);
     l.len() != before
+}
+
+/// Forgets one login's limit: it answered.
+fn clear_account_limit(binary: &Path, account: Option<&Path>) {
+    limits().retain(|(b, a, _)| !(b == binary && a.as_deref() == account));
+}
+
+// ------------------------------------------------------- Claude Code logins
+
+/// Claude Code's logins besides the default one: their config folders
+/// (`CLAUDE_CONFIG_DIR`), in the order they are asked. Set by the host
+/// ([`set_claude_dirs`]), which finds them (`sokki_engine::llm`).
+static CLAUDE_DIRS: std::sync::Mutex<Vec<PathBuf>> = std::sync::Mutex::new(Vec::new());
+
+/// Sets Claude Code's other logins: config folders a second subscription
+/// lives in (T3 Code's provider instances, `meetings.cli_claude_config_dirs`).
+pub fn set_claude_dirs(dirs: Vec<PathBuf>) {
+    let mut d = CLAUDE_DIRS.lock().unwrap_or_else(|e| e.into_inner());
+    if *d != dirs {
+        log::info!(
+            "Claude Code: {} login(s) besides the default one",
+            dirs.len()
+        );
+        *d = dirs;
+    }
+}
+
+/// The logins a request to `kind` may run under, in the order they are
+/// asked: `None` is the default one (`~/.claude`, no `CLAUDE_CONFIG_DIR`),
+/// then Claude Code's other config folders ([`set_claude_dirs`]). One
+/// login for every other CLI.
+///
+/// Claude Code keeps each folder's sign-in apart: on macOS in the Keychain
+/// item "Claude Code-credentials-<first 8 hex of sha256(folder)>" (no
+/// suffix without `CLAUDE_CONFIG_DIR`). So the default login must run
+/// without the variable, never with `~/.claude` in it
+/// (`docs/research/claude-two-subscriptions-2026-12.md`).
+pub fn accounts(kind: CliKind) -> Vec<Option<PathBuf>> {
+    let mut v = vec![None];
+    if kind == CliKind::Claude {
+        v.extend(
+            CLAUDE_DIRS
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .iter()
+                .cloned()
+                .map(Some),
+        );
+    }
+    v
+}
+
+/// The login the next request to the CLI runs under: the first one not at
+/// its limit. `None` when every one is.
+pub fn writing_account(kind: CliKind, binary: &Path) -> Option<Option<PathBuf>> {
+    accounts(kind)
+        .into_iter()
+        .find(|a| account_limited_until(binary, a.as_deref()).is_none())
+}
+
+/// Runs Claude Code under one login: its config folder in
+/// `CLAUDE_CONFIG_DIR`, or the default one without the variable.
+fn set_account(cmd: &mut Command, account: Option<&Path>) {
+    match account {
+        Some(dir) => {
+            cmd.env("CLAUDE_CONFIG_DIR", dir);
+        }
+        None => {
+            cmd.env_remove("CLAUDE_CONFIG_DIR");
+        }
+    }
+}
+
+fn account_name(account: Option<&Path>) -> String {
+    account.map_or_else(|| "default login".into(), |d| d.display().to_string())
 }
 
 /// Claude Code's `rate_limit_event` lines (`--output-format stream-json`):
@@ -830,11 +1013,12 @@ pub fn reset_from_text(text: &str, now: chrono::DateTime<chrono::Local>) -> Opti
     Some(at.timestamp())
 }
 
-/// Runs one request and returns the answer. While a usage limit seen
-/// earlier holds ([`limited_until`]), it doesn't ask the CLI and returns
-/// that limit at once (`held`).
+/// Runs one request and returns the answer. With several Claude Code
+/// logins ([`accounts`]) it asks them in turn: one at its usage limit or
+/// signed out hands the request to the next. While every login's limit
+/// holds ([`limited_until`]), it doesn't ask the CLI and returns that
+/// limit at once (`held`).
 pub fn run(req: &CliRequest) -> Result<CliAnswer> {
-    let started = Instant::now();
     if !req.binary.is_file() {
         return Err(err(
             req.kind,
@@ -842,17 +1026,79 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
             req.binary.display().to_string(),
         ));
     }
-    if let Some(until) = limited_until(req.binary) {
-        return Err(anyhow!(CliError {
+    let accounts = accounts(req.kind);
+    let several = accounts.len() > 1;
+    // A limit this call ran into (not one held from before).
+    let mut hit: Option<CliError> = None;
+    // A login that was signed out, when another one is left to ask.
+    let mut signed_out: Option<anyhow::Error> = None;
+    for account in &accounts {
+        let account = account.as_deref();
+        if account_limited_until(req.binary, account).is_some() {
+            continue;
+        }
+        let e = match run_as(req, account) {
+            Ok(a) => {
+                if hit.is_some() || signed_out.is_some() {
+                    log::info!(
+                        "{}: answered under {} after another login could not",
+                        req.kind.label(),
+                        account_name(account)
+                    );
+                }
+                return Ok(a);
+            }
+            Err(e) => e,
+        };
+        let Some(ce) = e.downcast_ref::<CliError>().cloned() else {
+            return Err(e);
+        };
+        match ce.failure {
+            CliFailure::Limit if several => {
+                log::warn!(
+                    "{}: {} is at its usage limit; the next login takes over",
+                    req.kind.label(),
+                    account_name(account)
+                );
+                hit = Some(ce);
+            }
+            CliFailure::LoggedOut if several => {
+                log::warn!(
+                    "{}: {} is signed out; the next login takes over",
+                    req.kind.label(),
+                    account_name(account)
+                );
+                signed_out.get_or_insert(e);
+            }
+            _ => return Err(e),
+        }
+    }
+    let Some(until) = limited_until(req.kind, req.binary) else {
+        // No login at its limit is left: the first one signed out says why.
+        return Err(signed_out
+            .unwrap_or_else(|| err(req.kind, CliFailure::Failed, "no login could be asked")));
+    };
+    Err(anyhow!(match hit {
+        // Hit in this call: the host hears about it, with the earliest reset.
+        Some(mut e) => {
+            e.resets_at = Some(until);
+            e
+        }
+        None => CliError {
             kind: req.kind,
             failure: CliFailure::Limit,
             detail: "not asked while its usage limit holds".into(),
             resets_at: Some(until),
             held: true,
-        }));
-    }
+        },
+    }))
+}
+
+/// [`run`] under one login, without looking at limits.
+fn run_as(req: &CliRequest, account: Option<&Path>) -> Result<CliAnswer> {
+    let started = Instant::now();
     let scratch = Scratch::new()?;
-    let mut child = command(req, &scratch.0)?
+    let mut child = command(req, &scratch.0, account)?
         .spawn()
         .map_err(|e| err(req.kind, CliFailure::Missing, e.to_string()))?;
     let input = stdin_text(req);
@@ -903,6 +1149,7 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
     answer(
         req.kind,
         req.binary,
+        account,
         req.model,
         &out,
         &errtext,
@@ -917,6 +1164,7 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
 fn answer(
     kind: CliKind,
     binary: &Path,
+    account: Option<&Path>,
     model: &str,
     out: &str,
     errtext: &str,
@@ -931,7 +1179,7 @@ fn answer(
     };
     match parsed {
         Ok((text, answered_by)) => {
-            clear_limit(binary);
+            clear_account_limit(binary, account);
             Ok(CliAnswer {
                 text,
                 model: if answered_by.is_empty() {
@@ -969,10 +1217,11 @@ fn answer(
                 let named = event
                     .flatten()
                     .or_else(|| reset_from_text(&all, chrono::Local::now()));
-                e.resets_at = Some(note_limit(binary, named));
+                e.resets_at = Some(note_limit(binary, account, named));
                 log::warn!(
-                    "{} usage limit: resting until {} ({})",
+                    "{} usage limit ({}): resting until {} ({})",
                     kind.label(),
+                    account_name(account),
                     e.resets_at.unwrap_or_default(),
                     if named.is_some() {
                         "the reset it named"
@@ -998,6 +1247,10 @@ pub struct Waiting {
     kind: CliKind,
     binary: PathBuf,
     model: String,
+    /// The login it runs under ([`accounts`]).
+    account: Option<PathBuf>,
+    /// For asking another login when this one is at its limit.
+    system: String,
     child: Option<std::process::Child>,
     started: Instant,
     _scratch: Scratch,
@@ -1022,17 +1275,17 @@ impl Waiting {
                 req.binary.display().to_string(),
             ));
         }
-        if let Some(until) = limited_until(req.binary) {
+        let Some(account) = writing_account(req.kind, req.binary) else {
             return Err(anyhow!(CliError {
                 kind: req.kind,
                 failure: CliFailure::Limit,
                 detail: "not asked while its usage limit holds".into(),
-                resets_at: Some(until),
+                resets_at: limited_until(req.kind, req.binary),
                 held: true,
             }));
-        }
+        };
         let scratch = Scratch::new()?;
-        let mut cmd = command(req, &scratch.0)?;
+        let mut cmd = command(req, &scratch.0, account.as_deref())?;
         cmd.args(["--input-format", "stream-json"]);
         let child = cmd
             .spawn()
@@ -1041,6 +1294,8 @@ impl Waiting {
             kind: req.kind,
             binary: req.binary.to_path_buf(),
             model: req.model.trim().to_string(),
+            account,
+            system: req.system.to_string(),
             child: Some(child),
             started: Instant::now(),
             _scratch: scratch,
@@ -1053,8 +1308,49 @@ impl Waiting {
     }
 
     /// Sends `prompt` and waits up to `timeout` for the answer. A usage limit
-    /// is noted as with [`run`].
+    /// is noted as with [`run`], and the request goes to the next login
+    /// that isn't at its limit, if there is one.
     pub fn ask(mut self, prompt: &str, timeout: Duration) -> Result<CliAnswer> {
+        // Skipped when another request found this login's limit since it
+        // started.
+        let mut hit_here = false;
+        if account_limited_until(&self.binary, self.account.as_deref()).is_none() {
+            match self.ask_here(prompt, timeout) {
+                Ok(a) => return Ok(a),
+                Err(e)
+                    if e.downcast_ref::<CliError>()
+                        .is_none_or(|c| c.failure != CliFailure::Limit) =>
+                {
+                    return Err(e)
+                }
+                Err(_) => hit_here = true,
+            }
+        }
+        let req = CliRequest {
+            kind: self.kind,
+            binary: &self.binary,
+            model: &self.model,
+            system: &self.system,
+            prompt,
+            schema: None,
+            timeout,
+            background: false,
+            agent: None,
+        };
+        run(&req).map_err(|e| {
+            // This login's limit was hit now: not one the host heard of.
+            match e.downcast_ref::<CliError>() {
+                Some(c) if c.held && hit_here => {
+                    let mut c = c.clone();
+                    c.held = false;
+                    anyhow!(c)
+                }
+                _ => e,
+            }
+        })
+    }
+
+    fn ask_here(&mut self, prompt: &str, timeout: Duration) -> Result<CliAnswer> {
         let asked = Instant::now();
         let mut child = self.child.take().context_missing(self.kind)?;
         let line = serde_json::json!({
@@ -1109,6 +1405,7 @@ impl Waiting {
         answer(
             self.kind,
             &self.binary,
+            self.account.as_deref(),
             &self.model,
             &out,
             &errtext,
@@ -1154,6 +1451,17 @@ fn stop(child: &mut std::process::Child) {
             .args(["-KILL", &format!("-{pgid}")])
             .stderr(Stdio::null())
             .status();
+    }
+    // Windows: the whole tree (a `.cmd` shim starts `node`, which starts
+    // the CLI's helpers).
+    #[cfg(windows)]
+    {
+        let mut kill = Command::new("taskkill");
+        kill.args(["/T", "/F", "/PID", &child.id().to_string()])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        no_window(&mut kill);
+        let _ = kill.status();
     }
     let _ = child.kill();
     let _ = child.wait();
@@ -1279,10 +1587,26 @@ fn first_line(s: &str) -> String {
         .to_string()
 }
 
+/// One login's state, as the CLI reports it without spending tokens.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct AuthStatus {
+    pub logged_in: bool,
+    /// The account's address (Claude Code only).
+    pub email: Option<String>,
+    /// "max", "pro", … (Claude Code only).
+    pub plan: Option<String>,
+}
+
 /// Whether the CLI is signed in, asked without spending tokens:
 /// `claude auth status` (JSON, `loggedIn`) or `codex login status` (exit
-/// code). `None` when the CLI couldn't be asked.
+/// code). `None` when the CLI couldn't be asked. The default login.
 pub fn logged_in(kind: CliKind, binary: &Path) -> Option<bool> {
+    auth_status(kind, binary, None).map(|a| a.logged_in)
+}
+
+/// [`logged_in`] for one login ([`accounts`]), with its address and plan.
+/// Reads only what the CLI prints, never its credentials.
+pub fn auth_status(kind: CliKind, binary: &Path, account: Option<&Path>) -> Option<AuthStatus> {
     let mut cmd = Command::new(binary);
     match kind {
         CliKind::Claude => cmd.args(["auth", "status", "--json"]),
@@ -1293,12 +1617,16 @@ pub fn logged_in(kind: CliKind, binary: &Path) -> Option<bool> {
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
     }
+    if kind == CliKind::Claude {
+        set_account(&mut cmd, account);
+    }
     let scratch = Scratch::new().ok()?;
     cmd.env("PATH", child_path(binary))
         .current_dir(&scratch.0)
         .stdin(Stdio::null())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    no_window(&mut cmd);
     let mut child = cmd.spawn().ok()?;
     let started = Instant::now();
     let status = loop {
@@ -1319,11 +1647,27 @@ pub fn logged_in(kind: CliKind, binary: &Path) -> Option<bool> {
         let _ = o.read_to_string(&mut out);
     }
     match kind {
-        CliKind::Claude => serde_json::from_str::<Value>(out.trim())
-            .ok()
-            .and_then(|v| v["loggedIn"].as_bool())
-            .or(Some(status.success())),
-        CliKind::Codex => Some(status.success()),
+        CliKind::Claude => {
+            let v = serde_json::from_str::<Value>(out.trim()).ok();
+            let text = |k: &str| {
+                v.as_ref()
+                    .and_then(|v| v[k].as_str())
+                    .filter(|s| !s.is_empty())
+                    .map(str::to_string)
+            };
+            Some(AuthStatus {
+                logged_in: v
+                    .as_ref()
+                    .and_then(|v| v["loggedIn"].as_bool())
+                    .unwrap_or(status.success()),
+                email: text("email"),
+                plan: text("subscriptionType"),
+            })
+        }
+        CliKind::Codex => Some(AuthStatus {
+            logged_in: status.success(),
+            ..Default::default()
+        }),
         CliKind::OpenCode => None,
     }
 }
@@ -1363,7 +1707,10 @@ mod tests {
             background: false,
             agent: Some(a),
         };
-        assert!(command(&req, dir).is_err(), "OpenCode has no agent mode");
+        assert!(
+            command(&req, dir, None).is_err(),
+            "OpenCode has no agent mode"
+        );
     }
 
     #[test]
@@ -1414,7 +1761,7 @@ mod tests {
     }
 
     fn argv(req: &CliRequest) -> Vec<String> {
-        let c = command(req, Path::new("/tmp")).unwrap();
+        let c = command(req, Path::new("/tmp"), None).unwrap();
         c.get_args()
             .map(|a| a.to_string_lossy().into_owned())
             .collect()
@@ -1609,29 +1956,54 @@ mod tests {
 
     #[test]
     fn a_limit_is_held_until_it_resets_and_cleared_by_an_answer() {
-        let bin = Path::new("/test/register/claude");
-        assert_eq!(limited_until(bin), None);
+        // Codex: one login, so its limit is the CLI's.
+        let bin = Path::new("/test/register/codex");
+        let k = CliKind::Codex;
+        assert_eq!(limited_until(k, bin), None);
         let now = now_secs();
         // The reset the CLI named.
-        assert_eq!(note_limit(bin, Some(now + 3600)), now + 3600);
-        assert_eq!(limited_until(bin), Some(now + 3600));
+        assert_eq!(note_limit(bin, None, Some(now + 3600)), now + 3600);
+        assert_eq!(limited_until(k, bin), Some(now + 3600));
         // Another binary isn't held.
-        assert_eq!(limited_until(Path::new("/test/register/codex")), None);
+        assert_eq!(limited_until(k, Path::new("/test/register/other")), None);
         assert!(clear_limit(bin));
-        assert_eq!(limited_until(bin), None);
+        assert_eq!(limited_until(k, bin), None);
         // No reset named: a rest of LIMIT_WAIT.
         let wait = LIMIT_WAIT.as_secs() as i64;
-        assert!((note_limit(bin, None) - now - wait).abs() <= 2);
+        assert!((note_limit(bin, None, None) - now - wait).abs() <= 2);
         // A reset in the past or absurdly far out is not believed.
-        assert!(note_limit(bin, Some(now - 10)) <= now_secs() + 60);
-        assert!((note_limit(bin, Some(now + 30 * 86_400)) - now - wait).abs() <= 2);
+        assert!(note_limit(bin, None, Some(now - 10)) <= now_secs() + 60);
+        assert!((note_limit(bin, None, Some(now + 30 * 86_400)) - now - wait).abs() <= 2);
         // A rest that has run out holds nothing.
-        for (b, u) in LIMITS.lock().unwrap().iter_mut() {
+        for (b, _, u) in LIMITS.lock().unwrap().iter_mut() {
             if b == bin {
                 *u = now - 1;
             }
         }
-        assert_eq!(limited_until(bin), None);
+        assert_eq!(limited_until(k, bin), None);
+    }
+
+    #[test]
+    fn each_login_rests_on_its_own_and_the_cli_only_when_all_do() {
+        let bin = Path::new("/test/register/claude-two");
+        let second = PathBuf::from("/test/register/.claude-second");
+        set_claude_dirs(vec![second.clone()]);
+        let k = CliKind::Claude;
+        let now = now_secs();
+        assert_eq!(writing_account(k, bin), Some(None));
+        note_limit(bin, None, Some(now + 3600));
+        // The default login rests; the second one writes.
+        assert_eq!(limited_until(k, bin), None);
+        assert_eq!(writing_account(k, bin), Some(Some(second.clone())));
+        note_limit(bin, Some(&second), Some(now + 600));
+        // Both rest: the CLI rests until the first of them resets.
+        assert_eq!(writing_account(k, bin), None);
+        assert_eq!(limited_until(k, bin), Some(now + 600));
+        clear_account_limit(bin, Some(&second));
+        assert_eq!(writing_account(k, bin), Some(Some(second)));
+        assert!(clear_limit(bin));
+        assert_eq!(writing_account(k, bin), Some(None));
+        set_claude_dirs(Vec::new());
     }
 
     #[test]
@@ -1694,6 +2066,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(not(windows))]
     fn the_childs_path_finds_node_next_to_the_cli() {
         let p = child_path(Path::new("/opt/homebrew/bin/codex"));
         assert!(p.split(':').any(|d| d == "/usr/bin"));

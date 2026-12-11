@@ -4,15 +4,22 @@
 //!
 //! - A meeting outranks a hook: while one records or is processed the
 //!   hook's processes are paused (SIGSTOP) and continue after it; paused
-//!   time does not count towards the timeout.
+//!   time does not count towards the timeout. Windows has no SIGSTOP: there
+//!   every thread of the hook's process tree is suspended and resumed
+//!   (`SuspendThread`, as Sysinternals' PsSuspend does).
 //! - At the timeout the hook's whole process group gets SIGTERM, then
-//!   SIGKILL after a grace period.
+//!   SIGKILL after a grace period (Windows: `taskkill /T /F`, its tree).
 //! - On macOS it runs apart from Sokki, without Sokki's privacy grants
 //!   ([`super::spawn`]).
+//! - On Windows the shell is Git for Windows' `sh.exe` (Claude Code needs
+//!   Git for Windows too), so the same `hooks.toml` and scripts work;
+//!   without Git, `cmd.exe /C`.
 
 use std::ffi::OsString;
 use std::io::Write;
 use std::path::Path;
+#[cfg(windows)]
+use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
 use super::config::Hook;
@@ -75,9 +82,195 @@ pub fn human(d: Duration) -> String {
     }
 }
 
+/// The shell a hook's `run` goes to, and its "run this" flag.
+#[cfg(not(windows))]
+pub fn shell() -> (String, &'static str) {
+    ("/bin/sh".into(), "-c")
+}
+
+/// Windows: Git for Windows' `sh.exe`, else `cmd.exe /C`.
+#[cfg(windows)]
+pub fn shell() -> (String, &'static str) {
+    match git_sh() {
+        Some(sh) => (sh.to_string_lossy().into_owned(), "-c"),
+        None => ("cmd.exe".into(), "/C"),
+    }
+}
+
+/// Git for Windows' `sh.exe`: where Claude Code is told Git Bash is
+/// (`CLAUDE_CODE_GIT_BASH_PATH`), the installer's folders, or next to a
+/// `git.exe` on `PATH` (`<Git>\cmd\git.exe` → `<Git>\bin\sh.exe`).
+#[cfg(windows)]
+pub fn git_sh() -> Option<PathBuf> {
+    let env_dir = |v: &str| {
+        std::env::var_os(v)
+            .filter(|x| !x.is_empty())
+            .map(PathBuf::from)
+    };
+    let mut candidates = Vec::new();
+    if let Some(dir) = env_dir("CLAUDE_CODE_GIT_BASH_PATH")
+        .as_deref()
+        .and_then(Path::parent)
+    {
+        candidates.push(dir.join("sh.exe"));
+    }
+    for var in ["ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"] {
+        if let Some(pf) = env_dir(var) {
+            candidates.push(pf.join("Git").join("bin").join("sh.exe"));
+        }
+    }
+    if let Some(local) = env_dir("LOCALAPPDATA") {
+        candidates.push(
+            local
+                .join("Programs")
+                .join("Git")
+                .join("bin")
+                .join("sh.exe"),
+        );
+    }
+    if let Some(path) = std::env::var_os("PATH") {
+        for dir in std::env::split_paths(&path) {
+            if dir.join("git.exe").is_file() {
+                if let Some(root) = dir.parent() {
+                    candidates.push(root.join("bin").join("sh.exe"));
+                }
+            }
+        }
+    }
+    candidates.into_iter().find(|p| p.is_file())
+}
+
+/// Windows: the hook's whole tree, as a process group is on Unix.
+#[cfg(windows)]
+fn kill_tree(pid: u32) {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    let _ = std::process::Command::new("taskkill")
+        .args(["/PID", &pid.to_string(), "/T", "/F"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .creation_flags(CREATE_NO_WINDOW)
+        .status();
+}
+
+/// Windows: pauses (or continues) the hook's process `root` and every
+/// process it started, thread by thread. A child counts only if it started
+/// after its parent, so a process id Windows reused for something else is
+/// never paused. Returns how many threads it changed.
+#[cfg(windows)]
+fn pause_tree(root: u32, pause: bool) -> usize {
+    use windows::Win32::Foundation::{CloseHandle, FILETIME, HANDLE};
+    use windows::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, Process32FirstW, Process32NextW, Thread32First, Thread32Next,
+        PROCESSENTRY32W, TH32CS_SNAPPROCESS, TH32CS_SNAPTHREAD, THREADENTRY32,
+    };
+    use windows::Win32::System::Threading::{
+        GetProcessTimes, OpenProcess, OpenThread, ResumeThread, SuspendThread,
+        PROCESS_QUERY_LIMITED_INFORMATION, THREAD_SUSPEND_RESUME,
+    };
+    fn started(pid: u32) -> Option<u64> {
+        // SAFETY: the handle is closed below; the out values are local.
+        unsafe {
+            let h: HANDLE = OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, false, pid).ok()?;
+            let (mut c, mut e, mut k, mut u) = (
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+                FILETIME::default(),
+            );
+            let ok = GetProcessTimes(h, &mut c, &mut e, &mut k, &mut u);
+            let _ = CloseHandle(h);
+            ok.ok()?;
+            Some(((c.dwHighDateTime as u64) << 32) | c.dwLowDateTime as u64)
+        }
+    }
+    // SAFETY: snapshots are closed below; the entries are local and sized.
+    unsafe {
+        let mut tree = vec![(root, started(root).unwrap_or(0))];
+        if let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) {
+            let mut pairs = Vec::new();
+            let mut e: PROCESSENTRY32W = std::mem::zeroed();
+            e.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+            let mut more = Process32FirstW(snap, &mut e).is_ok();
+            while more {
+                pairs.push((e.th32ProcessID, e.th32ParentProcessID));
+                more = Process32NextW(snap, &mut e).is_ok();
+            }
+            let _ = CloseHandle(snap);
+            let mut i = 0;
+            while i < tree.len() {
+                let (parent, parent_started) = tree[i];
+                for &(pid, ppid) in &pairs {
+                    if ppid != parent || pid == parent || tree.iter().any(|t| t.0 == pid) {
+                        continue;
+                    }
+                    if let Some(at) = started(pid).filter(|&at| at >= parent_started) {
+                        tree.push((pid, at));
+                    }
+                }
+                i += 1;
+            }
+        }
+        let Ok(snap) = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) else {
+            return 0;
+        };
+        let mut n = 0;
+        let mut t = THREADENTRY32 {
+            dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
+            ..Default::default()
+        };
+        let mut more = Thread32First(snap, &mut t).is_ok();
+        while more {
+            if tree.iter().any(|p| p.0 == t.th32OwnerProcessID) {
+                if let Ok(h) = OpenThread(THREAD_SUSPEND_RESUME, false, t.th32ThreadID) {
+                    let r = if pause {
+                        SuspendThread(h)
+                    } else {
+                        ResumeThread(h)
+                    };
+                    if r != u32::MAX {
+                        n += 1;
+                    }
+                    let _ = CloseHandle(h);
+                }
+            }
+            more = Thread32Next(snap, &mut t).is_ok();
+        }
+        let _ = CloseHandle(snap);
+        n
+    }
+}
+
+/// Windows: `PATH` plus where the vendors' installers put CLIs, and the
+/// folder of the app's own `sokki` (`SOKKI_BIN` from the host): the app may
+/// have put it on the person's PATH only after it started.
+#[cfg(windows)]
+fn path_env(extra_env: &[(String, String)]) -> OsString {
+    let home = meeting_core::cli_llm::home_dir();
+    let mut parts: Vec<PathBuf> = std::env::var_os("PATH")
+        .map(|p| std::env::split_paths(&p).collect())
+        .unwrap_or_default();
+    let sokki_dir = extra_env
+        .iter()
+        .find(|(k, _)| k == "SOKKI_BIN")
+        .and_then(|(_, v)| Path::new(v).parent().map(Path::to_path_buf))
+        .filter(|d| d.is_dir());
+    for extra in meeting_core::cli_llm::extra_dirs(&home)
+        .into_iter()
+        .chain(sokki_dir)
+    {
+        if !parts.contains(&extra) {
+            parts.push(extra);
+        }
+    }
+    std::env::join_paths(parts).unwrap_or_default()
+}
+
 /// Folders added to `PATH`: an app started from the Finder gets only the
 /// system folders, and hooks call `git`, `claude`, `sokki` and friends.
-fn path_env() -> String {
+#[cfg(not(windows))]
+fn path_env(_extra_env: &[(String, String)]) -> String {
     let mut parts: Vec<String> = std::env::var("PATH")
         .unwrap_or_else(|_| "/usr/bin:/bin:/usr/sbin:/sbin".into())
         .split(':')
@@ -132,7 +325,7 @@ pub fn run(
         hook.run
     );
     let mut env: Vec<(OsString, OsString)> = vec![
-        ("PATH".into(), path_env().into()),
+        ("PATH".into(), path_env(extra_env).into()),
         ("SOKKI_EVENT".into(), event.event.clone().into()),
         ("SOKKI_ID".into(), event.id.clone().into()),
         ("SOKKI_HOOK".into(), hook.name.clone().into()),
@@ -144,9 +337,10 @@ pub fn run(
     for (k, v) in extra_env {
         env.push((k.into(), v.into()));
     }
+    let (program, flag) = shell();
     let spawned = super::spawn::spawn(&super::spawn::Spec {
-        program: "/bin/sh",
-        args: &["-c", &hook.run],
+        program: &program,
+        args: &[flag, &hook.run],
         env: &env,
         cwd: dir,
         stdout: &log,
@@ -205,6 +399,8 @@ pub fn run(
                 signal_group(pgid, libc::SIGTERM);
                 signal_group(pgid, libc::SIGCONT);
             }
+            #[cfg(windows)]
+            kill_tree(pgid);
             #[cfg(not(unix))]
             child.kill();
             paused = false;
@@ -214,6 +410,8 @@ pub fn run(
             if busy != paused {
                 #[cfg(unix)]
                 signal_group(pgid, if busy { libc::SIGSTOP } else { libc::SIGCONT });
+                #[cfg(windows)]
+                pause_tree(pgid, busy);
                 let _ = writeln!(
                     log,
                     "\n# sokki: {} at {}",

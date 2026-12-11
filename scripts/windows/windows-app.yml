@@ -1,0 +1,215 @@
+# Sokki on Windows: build, install, transcribe a made-up recording, start the
+# app and photograph its window, then meetings end to end
+# (scripts/windows/e2e-meetings.ps1). Runs on a tree snapshot of the windows-port
+# branch (no history). Unsigned, no updater artifacts: the installer's update
+# signature is made on the Mac (scripts/windows/build-release.sh). A snapshot
+# with windows-release.txt (a version) builds that version with the release
+# profile, as scripts/release.sh does on the Mac.
+name: Windows app
+on:
+  push:
+    branches: [windows-port]
+  workflow_dispatch:
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 180
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - name: Enable long paths
+        shell: pwsh
+        run: |
+          New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+          git config --system core.longpaths true
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+          shared-key: windows-app
+          cache-on-failure: true
+      - uses: humbletim/install-vulkan-sdk@v1.2
+        with:
+          version: 1.4.309.0
+          cache: true
+      - name: SPIRV-Headers for ggml-vulkan (vcpkg)
+        shell: pwsh
+        run: |
+          C:\vcpkg\vcpkg.exe install spirv-headers:x64-windows
+          echo "CMAKE_PREFIX_PATH=C:\vcpkg\installed\x64-windows" >> $env:GITHUB_ENV
+      - name: VAD model
+        shell: bash
+        run: |
+          mkdir -p src-tauri/resources/models
+          curl -sSL -o src-tauri/resources/models/silero-vad-v6.2-F32.gguf https://huggingface.co/handy-computer/silero-vad-v6.2-gguf/resolve/main/silero-vad-v6.2-F32.gguf
+      - name: Built-in language model server (llama.cpp b12572, CPU)
+        shell: bash
+        run: |
+          # The same llama.cpp release as on the Mac (scripts/build-llama-server.sh),
+          # its own Windows CPU build, checked against its SHA-256. Only the
+          # server and the libraries it loads go into the installer.
+          mkdir -p .llama src-tauri/resources/llm
+          curl -sSL -o .llama/llama.zip https://github.com/ggml-org/llama.cpp/releases/download/b12572/llama-b12572-bin-win-cpu-x64.zip
+          echo "a5f3305d21854eabab5bf1311536a90b3c735a76d1dc403a40cffb780b631408  .llama/llama.zip" | sha256sum -c -
+          unzip -q -o .llama/llama.zip -d .llama/x
+          (cd .llama/x && cp llama-server.exe llama-server-impl.dll llama.dll llama-common.dll mtmd.dll libomp.dll ggml*.dll ../../src-tauri/resources/llm/)
+          ls -la src-tauri/resources/llm
+      - name: The sokki command (crates/sokki, release), into the app
+        shell: bash
+        run: |
+          # The app ships it as resources\bin\sokki.exe, as the Mac app ships
+          # resources/bin/sokki (scripts/build-sokki-cli.sh).
+          CARGO_TARGET_DIR=target/cli cargo build --release --manifest-path crates/sokki/Cargo.toml
+          mkdir -p src-tauri/resources/bin
+          cp target/cli/release/sokki.exe src-tauri/resources/bin/sokki.exe
+          ls -la src-tauri/resources/bin
+      - name: Frontend deps
+        run: bun install
+      - name: Build app + NSIS installer (unsigned)
+        shell: bash
+        run: |
+          mkdir -p out
+          set -o pipefail
+          # Sokki's brand config, like the Mac release; never upstream's
+          # Azure signing (signCommand) and no updater key on GitHub.
+          profile=fastrelease
+          version=$(jq -r .version src-tauri/brands/sokki/tauri.conf.json)
+          if [ -f windows-release.txt ]; then
+            profile=release
+            version=$(tr -d '[:space:]' < windows-release.txt)
+          fi
+          echo "PROFILE=$profile" >> "$GITHUB_ENV"
+          # sherpa-onnx-sys downloads its static libraries into
+          # target/sherpa-onnx-prebuilt; a fresh profile (release) found no
+          # sherpa-onnx-c-api.lib there after a cache restore (10 Dec 2026), so
+          # it always downloads them anew.
+          rm -rf src-tauri/target/sherpa-onnx-prebuilt
+          echo "Building Sokki $version ($profile)"
+          bun run tauri build --bundles nsis --config src-tauri/brands/sokki/tauri.conf.json --config "{\"version\":\"$version\",\"bundle\":{\"createUpdaterArtifacts\":false,\"windows\":{\"signCommand\":null}}}" -- --profile $profile 2>&1 | tee out/build.log | grep -E "^(error|warning: unused)|-->|Finished|Built application|nsis" | head -300
+      - name: Error summary
+        if: failure()
+        shell: bash
+        run: |
+          sed 's/\x1b\[[0-9;]*m//g' out/build.log | grep -nE "^error" -A8 | head -400
+          echo "--- sherpa-onnx prebuilt folder"
+          find src-tauri/target/sherpa-onnx-prebuilt -maxdepth 3 2>/dev/null | head -60
+          for f in src-tauri/target/*/build/sherpa-onnx-sys-*/output src-tauri/target/*/build/sherpa-onnx-sys-*/stderr; do
+            [ -f "$f" ] && { echo "--- $f"; head -40 "$f"; }
+          done
+      - name: Speech model (Parakeet Ultra) into the Hugging Face cache
+        shell: pwsh
+        run: |
+          python -m pip install --quiet "huggingface_hub[cli]"
+          python -c "from huggingface_hub import hf_hub_download; print(hf_hub_download('handy-computer/parakeet-ultra-gguf','parakeet-ultra-Q8_0.gguf'))"
+      - name: Made-up recording (Windows speech synthesis, 16 kHz mono)
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Speech
+          $s = New-Object System.Speech.Synthesis.SpeechSynthesizer
+          $fmt = New-Object System.Speech.AudioFormat.SpeechAudioFormatInfo(16000, [System.Speech.AudioFormat.AudioBitsPerSample]::Sixteen, [System.Speech.AudioFormat.AudioChannel]::Mono)
+          $s.SetOutputToWaveFile("$PWD\out\test.wav", $fmt)
+          $s.Speak("Good morning everyone. Today we talk about the new printers for the office. The delivery comes in two weeks, and then we install the drivers on every computer.")
+          $s.Dispose()
+          Get-Item out\test.wav
+      - name: Install silently with the NSIS installer
+        shell: pwsh
+        run: |
+          $inst = Get-ChildItem "src-tauri\target\$env:PROFILE\bundle\nsis\*.exe" | Select-Object -First 1
+          $inst.Name
+          Start-Process -FilePath $inst.FullName -ArgumentList "/S" -Wait
+          $exe = "$env:LOCALAPPDATA\Sokki\sokki.exe"
+          if (-not (Test-Path $exe)) { throw "not installed: $exe" }
+          echo "SOKKI_EXE=$exe" >> $env:GITHUB_ENV
+      - name: Transcribe the recording (headless, installed app)
+        shell: pwsh
+        run: |
+          # sokki.exe is a GUI-subsystem app: PowerShell's `&` doesn't wait for
+          # it, Start-Process -Wait does and hands it the redirected files.
+          $p = Start-Process -FilePath $env:SOKKI_EXE -ArgumentList "--list-devices" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out\devices.txt -RedirectStandardError out\devices.log
+          "list-devices exit: $($p.ExitCode)"
+          Get-Content out\devices.txt
+          $t = Measure-Command {
+            $p = Start-Process -FilePath $env:SOKKI_EXE -ArgumentList "--transcribe-file","out\test.wav","--model","handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf","--repeat","2" -Wait -PassThru -NoNewWindow -RedirectStandardOutput out\transcript.txt -RedirectStandardError out\transcribe.log
+          }
+          "transcribe exit: $($p.ExitCode), seconds: $($t.TotalSeconds)"
+          Get-Content out\transcript.txt
+          Select-String -Path out\transcribe.log -Pattern "Transcription completed|error|ERROR" | Select-Object -First 20
+          $text = [string](Get-Content out\transcript.txt -Raw)
+          if (-not ($text -match "printer" -and $text -match "office")) { Get-Content out\transcribe.log -Tail 60; throw "transcript is missing the expected words" }
+      - name: Transcribe the made-up German and English dictations (headless)
+        shell: pwsh
+        run: |
+          foreach ($f in "de", "en") {
+            $p = Start-Process -FilePath $env:SOKKI_EXE -ArgumentList "--transcribe-file","probe-audio\$f.wav","--model","handy-computer/parakeet-ultra-gguf/parakeet-ultra-Q8_0.gguf","--repeat","2" -Wait -PassThru -NoNewWindow -RedirectStandardOutput "out\transcript-$f.txt" -RedirectStandardError "out\transcribe-$f.log"
+            "$f exit: $($p.ExitCode)"
+            Get-Content "out\transcript-$f.txt"
+          }
+      - name: A virtual sound card, so the PC can play sound (VB-CABLE)
+        uses: LABSN/sound-ci-helpers@v1
+      - name: End to end (setup, first dictation, pages, dictation into Notepad)
+        if: always() && env.SOKKI_EXE != ''
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\e2e.ps1 -Exe $env:SOKKI_EXE -Out out -Audio probe-audio
+      - name: The built-in model's files, where Sokki downloads them
+        if: always() && env.SOKKI_EXE != ''
+        shell: bash
+        run: |
+          # The URLs Sokki itself uses (crates/sokki-engine/src/llm.rs).
+          dest="$(cygpath -u "$APPDATA")/org.sokki.app/meeting-models/llm"
+          mkdir -p "$dest"
+          for u in $(grep -oE 'https://huggingface.co/unsloth/gemma-4-E4B-it-GGUF/resolve/[0-9a-f]+/[^"]+\.gguf' crates/sokki-engine/src/llm.rs); do
+            curl -sSL -o "$dest/$(basename "$u")" "$u"
+          done
+          ls -la "$dest"
+      - name: Media Foundation for the screen test (Windows Server lacks it, client Windows has it)
+        if: always() && env.SOKKI_EXE != ''
+        continue-on-error: true
+        shell: powershell
+        run: |
+          # mfplat.dll is there without the feature; msmpeg2venc.dll (H.264) is not.
+          $f = Get-WindowsFeature Server-Media-Foundation -ErrorAction SilentlyContinue
+          if ($f -and $f.InstallState -ne 'Installed') {
+            Install-WindowsFeature Server-Media-Foundation | Format-List | Out-String | Write-Host
+          }
+          foreach ($d in "mfplat.dll","mfreadwrite.dll","mfh264enc.dll","msmpeg2venc.dll","mfaacenc.dll") { Write-Host "$d $(Test-Path "$env:WINDIR\System32\$d")" }
+      - name: Meetings end to end (test meeting, Claude Code, built-in model, call detection, loopback, Outlook, screen)
+        if: always() && env.SOKKI_EXE != ''
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\e2e-meetings.ps1 -Exe $env:SOKKI_EXE -Out out -Audio probe-audio -Hf "$env:RUNNER_TEMP\hf-de" -Llm "$env:APPDATA\org.sokki.app\meeting-models\llm"
+      - name: What the runner has for screen recording (Media Foundation, desktop duplication)
+        if: always()
+        continue-on-error: true
+        shell: powershell
+        run: |
+          Get-WindowsFeature Server-Media-Foundation -ErrorAction SilentlyContinue | Format-Table -AutoSize | Out-String | Write-Host
+          foreach ($d in "mfplat.dll","mfreadwrite.dll","msmpeg2venc.dll","mfh264enc.dll","msmpeg2adec.dll","mfaacenc.dll","msauddecmft.dll","Windows.Graphics.Capture.dll","dxgi.dll","d3d11.dll") {
+            Write-Host "$d $(Test-Path "$env:WINDIR\System32\$d")"
+          }
+          Get-CimInstance Win32_VideoController | Select-Object Name, DriverVersion, CurrentHorizontalResolution, CurrentVerticalResolution | Format-List | Out-String | Write-Host
+      - name: Windows unit tests (call detection, CLI install, sokki command, workflows, hook pause, autocorrect, key hold, Outlook)
+        if: always()
+        continue-on-error: true
+        shell: bash
+        run: |
+          # Each crate on its own: one that fails doesn't hide the others.
+          # sokki-autocorrect's examples are Mac-only, so --lib --tests.
+          bad=""
+          (cd crates/meeting-detect && cargo test 2>&1 | grep -E "^test .*FAILED|test result|error|panicked" | head -60) || bad="$bad meeting-detect"
+          (cd crates/sokki-engine && cargo test --lib -- cli_install workflows::chat hooks::exec::tests::pauses 2>&1 | grep -E "^test |test result|error|panicked" | head -60) || bad="$bad sokki-engine"
+          (cd crates/sokki && CARGO_TARGET_DIR=../../target/cli cargo test 2>&1 | grep -E "^test .*FAILED|test result|error|panicked" | head -60) || bad="$bad sokki"
+          (cd crates/sokki-autocorrect && CARGO_TARGET_DIR=../../target/ac cargo test --lib --tests 2>&1 | grep -E "^test .*FAILED|test result|error|panicked" | head -60) || bad="$bad sokki-autocorrect"
+          (cd crates/sokki-keys && CARGO_TARGET_DIR=../../target/keys cargo test --lib hold 2>&1 | grep -E "^test |test result|error|panicked" | head -20) || bad="$bad sokki-keys"
+          (cd crates/meeting-mail && CARGO_TARGET_DIR=../../target/mm cargo test 2>&1 | grep -E "^test .*FAILED|^test outlook|test result|error|panicked" | head -60) || bad="$bad meeting-mail"
+          if [ -n "$bad" ]; then echo "::error::unit tests failed:$bad"; exit 1; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-app-results
+          path: out/
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: installer
+          path: src-tauri/target/${{ env.PROFILE }}/bundle/nsis/*.exe

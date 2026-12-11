@@ -1,6 +1,20 @@
 fn main() {
+    // `cfg(meetings)`: the platforms with meeting notes (macOS, Windows).
+    // One name for the gate, so a third platform is one line here.
+    println!("cargo::rustc-check-cfg=cfg(meetings)");
+    if matches!(
+        std::env::var("CARGO_CFG_TARGET_OS").as_deref(),
+        Ok("macos") | Ok("windows")
+    ) {
+        println!("cargo:rustc-cfg=meetings");
+    }
+
+    // The host cfg says where the build runs; the env var says what it
+    // builds for (a cross check of the Windows app runs on a Mac).
     #[cfg(all(target_os = "macos", target_arch = "aarch64"))]
-    build_apple_intelligence_bridge();
+    if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
+        build_apple_intelligence_bridge();
+    }
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("macos") {
         build_system_audio_bridge();

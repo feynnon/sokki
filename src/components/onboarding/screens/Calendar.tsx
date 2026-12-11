@@ -11,6 +11,7 @@ import { useGoogleCalendar } from "../../settings/meetings/CalendarSources";
 import { DesktopBar } from "../DesktopBar";
 import { OnboardingShell, ScreenHeader, ScreenMain } from "../OnboardingShell";
 import { useOnboardingStore } from "../onboardingStore";
+import { useOsType } from "@/hooks/useOsType";
 
 interface CalendarProps {
   progress?: { index: number; count: number };
@@ -27,8 +28,9 @@ const at = (h: number, m: number) => new Date(2026, 0, 1, h, m);
  * Setup's calendar step (canvas "Einrichtung 4", Robin's pick 2026-11-30):
  * first the reminder a person gets three minutes before each meeting, drawn on a
  * small screen, then the one button that makes it work: Google Calendar
- * read directly (`meeting/gcal_account.rs`), or the Mac's calendar. Only
- * with Meetings on macOS. "Later" skips; both are in Settings › Meetings too.
+ * read directly (`meeting/gcal_account.rs`), or the computer's calendar (the
+ * Mac's; on Windows classic Outlook, when it is there). Only with Meetings,
+ * on macOS and Windows. "Later" skips; both are in Settings › Meetings too.
  */
 export const Calendar: React.FC<CalendarProps> = ({
   progress,
@@ -38,6 +40,8 @@ export const Calendar: React.FC<CalendarProps> = ({
   const { t, i18n } = useTranslation();
   const { preview } = useOnboardingStore();
   const google = useGoogleCalendar();
+  const os = useOsType();
+  const windows = os === "windows";
   const [mac, setMac] = useState<string | null>(null);
   const checkMac = (ask: boolean) =>
     commands
@@ -51,6 +55,12 @@ export const Calendar: React.FC<CalendarProps> = ({
   const offered = !!google.status?.available;
   const account = google.status?.accounts.find((a) => !a.sign_in_again);
   const macOn = mac === "allowed";
+  // Windows without classic Outlook: Google only.
+  const localOffered = !(
+    windows &&
+    mac !== "allowed" &&
+    mac !== "not_determined"
+  );
   const connected = !!account || macOn;
   const clock = (d: Date) =>
     d.toLocaleTimeString(i18n.language, { hour: "2-digit", minute: "2-digit" });
@@ -60,6 +70,10 @@ export const Calendar: React.FC<CalendarProps> = ({
   };
   const connectMac = () => {
     if (preview) return;
+    if (windows) {
+      if (mac === "not_determined") void checkMac(true);
+      return;
+    }
     // Asked before: only System Settings can turn it on now.
     if (mac && mac !== "not_determined")
       void openUrl(
@@ -111,8 +125,14 @@ export const Calendar: React.FC<CalendarProps> = ({
           aria-hidden="true"
           className="relative h-[118px] w-[460px] overflow-hidden rounded-[9px] [background:var(--demo-wallpaper)] shadow-[0_0_0_0.5px_var(--color-line)]"
         >
-          <DesktopBar os="macos" size="demo" state="idle" />
-          <div className="absolute end-[10px] top-[32px] flex h-[50px] w-[292px] items-center gap-[9px] rounded-[12px] border border-white/15 bg-[rgba(58,59,64,0.96)] ps-[11px] pe-[9px] text-start text-[#f5f5f7] shadow-[0_10px_26px_rgba(0,0,0,0.32)]">
+          <DesktopBar
+            os={windows ? "windows" : "macos"}
+            size="demo"
+            state="idle"
+          />
+          <div
+            className={`absolute end-[10px] ${windows ? "top-[14px]" : "top-[32px]"} flex h-[50px] w-[292px] items-center gap-[9px] rounded-[12px] border border-white/15 bg-[rgba(58,59,64,0.96)] ps-[11px] pe-[9px] text-start text-[#f5f5f7] shadow-[0_10px_26px_rgba(0,0,0,0.32)]`}
+          >
             <SokkiAppIcon size={24} />
             <span className="flex min-w-0 flex-1 flex-col leading-[1.25]">
               <b className="text-[13px] font-[650] tabular-nums">
@@ -144,7 +164,13 @@ export const Calendar: React.FC<CalendarProps> = ({
                   })
                 : t("onboarding.calendar.connected", { email: account.email }),
             )}
-          {macOn && !account && done(t("onboarding.calendar.macConnected"))}
+          {macOn &&
+            !account &&
+            done(
+              windows
+                ? t("onboarding.calendar.outlookConnected")
+                : t("onboarding.calendar.macConnected"),
+            )}
           {!account &&
             offered &&
             (google.busy ? (
@@ -162,23 +188,29 @@ export const Calendar: React.FC<CalendarProps> = ({
                   >
                     {t("onboarding.calendar.connectGoogle")}
                   </Button>
-                  {!macOn && (
+                  {!macOn && localOffered && (
                     <Button
                       variant={failed ? "primary" : "secondary"}
                       size="lg"
                       onClick={connectMac}
                     >
                       {failed
-                        ? t("onboarding.calendar.macInstead")
-                        : t("onboarding.calendar.mac")}
+                        ? windows
+                          ? t("onboarding.calendar.outlookInstead")
+                          : t("onboarding.calendar.macInstead")
+                        : windows
+                          ? t("onboarding.calendar.outlook")
+                          : t("onboarding.calendar.mac")}
                     </Button>
                   )}
                 </div>
               )
             ))}
-          {!offered && !macOn && (
+          {!offered && !macOn && localOffered && (
             <Button variant="primary" size="lg" onClick={connectMac}>
-              {t("onboarding.calendar.connectMac")}
+              {windows
+                ? t("onboarding.calendar.connectOutlook")
+                : t("onboarding.calendar.connectMac")}
             </Button>
           )}
           {failed && !account && (

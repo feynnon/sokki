@@ -12,7 +12,7 @@ use windows::Win32::System::RemoteDesktop::{
 };
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     GetAsyncKeyState, SendInput, INPUT, INPUT_0, INPUT_KEYBOARD, KEYBDINPUT, KEYBD_EVENT_FLAGS,
-    KEYEVENTF_KEYUP, VIRTUAL_KEY, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RCONTROL, VK_RMENU,
+    KEYEVENTF_EXTENDEDKEY, KEYEVENTF_KEYUP, KEYEVENTF_UNICODE, VIRTUAL_KEY, VK_LCONTROL, VK_LMENU, VK_LSHIFT, VK_LWIN, VK_RCONTROL, VK_RMENU,
     VK_RSHIFT, VK_RWIN,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
@@ -455,6 +455,9 @@ pub(crate) fn spawn(blocking_hotkeys: Option<BlockingHotkeys>) -> Result<Windows
             }
         };
 
+        // Both hooks run: autocorrect may hold keys (`crate::hold`).
+        crate::hold::set_running(true);
+
         // Watch for session changes (Win+L lock/unlock, RDP connect) and
         // suspend/resume: the secure desktop swallows key-up events, so
         // modifier state must be reconciled when the session comes back, and
@@ -510,6 +513,7 @@ pub(crate) fn spawn(blocking_hotkeys: Option<BlockingHotkeys>) -> Result<Windows
                 destroy_watcher_window(hwnd);
             }
         }
+        crate::hold::set_running(false);
         unsafe {
             let _ = UnhookWindowsHookEx(kb_hook);
             let _ = UnhookWindowsHookEx(mouse_hook);
@@ -537,6 +541,11 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: 
     // If code < 0, we must pass to next hook without processing
     if code < 0 {
         return CallNextHookEx(None, code, wparam, lparam);
+    }
+
+    // Autocorrect holds the user's keys while it swaps a word (`crate::hold`).
+    if let Some(result) = hold_key(lparam, wparam) {
+        return result;
     }
 
     let mut should_block = false;
@@ -632,6 +641,12 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: 
                 // so reconciling there would fight the toggle logic above.)
                 reconcile_modifiers(ctx);
 
+                // Autocorrect: a count only, never the key. Not Sokki's own keys (a pasted
+                // dictation, a typed typo fix), which carry its marker.
+                if is_key_down && kb_struct.dwExtraInfo != crate::key_count::OWN_INPUT {
+                    crate::key_count::note_key_down();
+                }
+
                 if let Some(key) = map_key(vk_code, scan_code, is_extended) {
                     // Regular key event
                     should_block = should_block_hotkey(
@@ -671,6 +686,68 @@ unsafe extern "system" fn keyboard_hook_proc(code: i32, wparam: WPARAM, lparam: 
     } else {
         // Pass to next hook in chain
         CallNextHookEx(None, code, wparam, lparam)
+    }
+}
+
+/// While autocorrect holds the keys: keeps this key (`LRESULT(1)`), or ends the hold and
+/// sends what was held and this key on. `None`: no hold, or Sokki's own key; the hook goes on
+/// as usual. A held key is counted as typed now; sent on, it carries Sokki's marker, passes
+/// this hook as usual and isn't counted again.
+unsafe fn hold_key(lparam: LPARAM, wparam: WPARAM) -> Option<LRESULT> {
+    use crate::hold::{on_win_key, send_on, WinHold, WinKey};
+    let kb = &*(lparam.0 as *const KBDLLHOOKSTRUCT);
+    if kb.dwExtraInfo == crate::key_count::OWN_INPUT || kb.dwExtraInfo == MENU_MASK_EXTRA_INFO {
+        return None;
+    }
+    let vk = kb.vkCode as u16;
+    let key_down = matches!(wparam.0 as u32, WM_KEYDOWN | WM_SYSKEYDOWN);
+    let modifier = vk_to_modifier(vk);
+    let others_down = HOOK_CONTEXT.with(|c| {
+        c.borrow().as_ref().is_some_and(|ctx| {
+            ctx.current_modifiers
+                .intersects(Modifiers::CTRL | Modifiers::OPT | Modifiers::CMD)
+        })
+    });
+    let holdable = !others_down
+        && !is_altgr_phantom_ctrl(vk, kb.scanCode)
+        && modifier.is_none_or(|m| Modifiers::SHIFT.contains(m));
+    const VK_PACKET: u16 = 0xE7;
+    let mut flags = 0u32;
+    if kb.flags.0 & LLKHF_EXTENDED.0 != 0 {
+        flags |= KEYEVENTF_EXTENDEDKEY.0;
+    }
+    if !key_down {
+        flags |= KEYEVENTF_KEYUP.0;
+    }
+    let key = if vk == VK_PACKET {
+        WinKey {
+            vk: 0,
+            scan: kb.scanCode as u16,
+            flags: flags | KEYEVENTF_UNICODE.0,
+        }
+    } else {
+        WinKey {
+            vk,
+            scan: kb.scanCode as u16,
+            flags,
+        }
+    };
+    let count = || {
+        if key_down && modifier.is_none() {
+            crate::key_count::note_key_down();
+        }
+    };
+    match on_win_key(key, key_down, holdable) {
+        WinHold::Pass => None,
+        WinHold::Held => {
+            count();
+            Some(LRESULT(1))
+        }
+        WinHold::SendOn(batch) => {
+            count();
+            send_on(batch);
+            Some(LRESULT(1))
+        }
     }
 }
 

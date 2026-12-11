@@ -1,7 +1,8 @@
-//! System-audio half of a meeting recording (macOS 14.2+ only).
+//! System-audio half of a meeting recording (macOS 14.2+, Windows 10+).
 //!
 //! The Swift side (`swift/system_audio_tap.swift`) creates a Core Audio process
-//! tap on the default output. Its IO callback runs on a real-time thread, so
+//! tap on the default output; on Windows, `win` below captures the default
+//! output with WASAPI loopback behind the same C-style API. Its IO callback runs on a real-time thread, so
 //! the callback here only downmixes to mono and pushes into a lock-free ring
 //! buffer. A separate writer thread drains the buffer into a WAV file.
 //!
@@ -28,10 +29,13 @@ use std::time::{Duration, Instant};
 const RING_CAPACITY: usize = 48_000 * 10;
 
 mod ffi {
-    use std::os::raw::{c_char, c_void};
+    #[cfg(not(target_os = "windows"))]
+    use std::os::raw::c_char;
+    use std::os::raw::c_void;
 
     pub type TapCallback = extern "C" fn(*mut c_void, *const f32, usize, u32, f64);
 
+    #[cfg(target_os = "macos")]
     extern "C" {
         pub fn sokki_tap_supported() -> bool;
         pub fn sokki_tap_start(
@@ -44,6 +48,188 @@ mod ffi {
         pub fn sokki_tap_other_apps_playing(buffer: *mut c_char, capacity: usize) -> i32;
         pub fn sokki_tap_default_output(buffer: *mut c_char, capacity: usize) -> u32;
         pub fn sokki_tap_free_error(error: *mut c_char);
+    }
+
+    // Windows: WASAPI loopback of the default output (sokki_recorder::loopback).
+    #[cfg(target_os = "windows")]
+    pub use super::win::{
+        sokki_tap_default_output, sokki_tap_free_error, sokki_tap_other_apps_playing,
+        sokki_tap_rebuild, sokki_tap_start, sokki_tap_stop, sokki_tap_supported,
+    };
+
+    // Linux (the Tauri host has no meetings; crates/sokki records there).
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_supported() -> bool {
+        false
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_start(
+        _callback: TapCallback,
+        _user: *mut c_void,
+        _out_error: *mut *mut c_char,
+    ) -> *mut c_void {
+        std::ptr::null_mut()
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_stop(_handle: *mut c_void) {}
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_rebuild(_handle: *mut c_void, _out_error: *mut *mut c_char) -> bool {
+        false
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_other_apps_playing(_buffer: *mut c_char, _capacity: usize) -> i32 {
+        0
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_default_output(_buffer: *mut c_char, _capacity: usize) -> u32 {
+        0
+    }
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    pub unsafe fn sokki_tap_free_error(_error: *mut c_char) {}
+}
+
+/// The tap's C API on Windows, over `sokki_recorder::loopback`, so the rest
+/// of this file (writer, watchdog, gaps) is the same on both systems. The
+/// capture delivers mono at one rate: the first capture's, kept across
+/// rebuilds (a rebuilt one on another device is resampled to it).
+#[cfg(target_os = "windows")]
+mod win {
+    use super::ffi::TapCallback;
+    use sokki_recorder::loopback::{self, Loopback};
+    use std::ffi::{c_char, c_void, CString};
+    use std::sync::{Arc, Mutex};
+
+    #[derive(Clone, Copy)]
+    struct UserPtr(*mut c_void);
+    // SAFETY: the pointer goes only to `on_samples`, which the capture calls
+    // from one audio thread at a time; a rebuild drops the old capture
+    // (joining its thread) before it starts the next.
+    unsafe impl Send for UserPtr {}
+    unsafe impl Sync for UserPtr {}
+
+    struct Handle {
+        callback: TapCallback,
+        user: UserPtr,
+        rate: Mutex<Option<u32>>,
+        capture: Mutex<Option<Loopback>>,
+    }
+
+    impl Handle {
+        fn open(&self) -> Result<(), String> {
+            let mut capture = self.capture.lock().unwrap_or_else(|e| e.into_inner());
+            // The old capture ends (its thread joined) before the new one starts.
+            drop(capture.take());
+            let mut rate = self.rate.lock().unwrap_or_else(|e| e.into_inner());
+            let (callback, user) = (self.callback, self.user);
+            let started = Loopback::start(
+                *rate,
+                Arc::new(move |samples: &[f32], rate: u32| {
+                    let user = user;
+                    callback(user.0, samples.as_ptr(), samples.len(), 1, f64::from(rate));
+                }),
+            )?;
+            rate.get_or_insert(started.rate());
+            *capture = Some(started);
+            Ok(())
+        }
+    }
+
+    fn set_error(out: *mut *mut c_char, message: String) {
+        if !out.is_null() {
+            let text = CString::new(message.replace('\0', " ")).unwrap_or_default();
+            // SAFETY: the caller passes a valid out pointer (or null, checked).
+            unsafe { *out = text.into_raw() };
+        }
+    }
+
+    fn write_text(buffer: *mut c_char, capacity: usize, text: &str) {
+        if buffer.is_null() || capacity == 0 {
+            return;
+        }
+        let mut end = text.len().min(capacity - 1);
+        while !text.is_char_boundary(end) {
+            end -= 1;
+        }
+        // SAFETY: the caller's buffer holds `capacity` bytes; we write at most
+        // `capacity - 1` and the NUL.
+        unsafe {
+            std::ptr::copy_nonoverlapping(text.as_ptr().cast::<c_char>(), buffer, end);
+            *buffer.add(end) = 0;
+        }
+    }
+
+    pub unsafe fn sokki_tap_supported() -> bool {
+        true
+    }
+
+    pub unsafe fn sokki_tap_start(
+        callback: TapCallback,
+        user: *mut c_void,
+        out_error: *mut *mut c_char,
+    ) -> *mut c_void {
+        let handle = Box::new(Handle {
+            callback,
+            user: UserPtr(user),
+            rate: Mutex::new(None),
+            capture: Mutex::new(None),
+        });
+        match handle.open() {
+            Ok(()) => Box::into_raw(handle).cast::<c_void>(),
+            Err(e) => {
+                set_error(out_error, e);
+                std::ptr::null_mut()
+            }
+        }
+    }
+
+    pub unsafe fn sokki_tap_stop(handle: *mut c_void) {
+        if !handle.is_null() {
+            // SAFETY: a handle from `sokki_tap_start`, stopped exactly once
+            // (`RealTap::stop`); dropping it ends the capture first.
+            drop(unsafe { Box::from_raw(handle.cast::<Handle>()) });
+        }
+    }
+
+    pub unsafe fn sokki_tap_rebuild(handle: *mut c_void, out_error: *mut *mut c_char) -> bool {
+        if handle.is_null() {
+            return false;
+        }
+        // SAFETY: a live handle (RealTap holds its lock while rebuilding).
+        let handle = unsafe { &*handle.cast::<Handle>() };
+        match handle.open() {
+            Ok(()) => true,
+            Err(e) => {
+                set_error(out_error, e);
+                false
+            }
+        }
+    }
+
+    pub unsafe fn sokki_tap_other_apps_playing(buffer: *mut c_char, capacity: usize) -> i32 {
+        match loopback::others_playing() {
+            Some(names) => {
+                write_text(buffer, capacity, &names.join(", "));
+                names.len() as i32
+            }
+            None => -1,
+        }
+    }
+
+    pub unsafe fn sokki_tap_default_output(buffer: *mut c_char, capacity: usize) -> u32 {
+        match loopback::default_output() {
+            Some((id, name)) => {
+                write_text(buffer, capacity, &name);
+                id
+            }
+            None => 0,
+        }
+    }
+
+    pub unsafe fn sokki_tap_free_error(error: *mut c_char) {
+        if !error.is_null() {
+            // SAFETY: made by `CString::into_raw` in `set_error`.
+            drop(unsafe { CString::from_raw(error) });
+        }
     }
 }
 
@@ -586,6 +772,16 @@ fn watchdog(control: Arc<dyn Control>, rebuilds: Arc<AtomicU64>, stop: Arc<Atomi
         };
         let n = rebuilds.fetch_add(1, Ordering::AcqRel) + 1;
         log::warn!("System audio: rebuilding the tap (rebuild {n}): {reason}");
+        #[cfg(windows)]
+        if matches!(reason, Reason::Zeros { .. }) {
+            if let Some((level, muted)) = sokki_recorder::loopback::output_volume() {
+                log::info!(
+                    "System audio: the output's volume is {:.0} %{}",
+                    level * 100.0,
+                    if muted { ", muted" } else { "" }
+                );
+            }
+        }
         let began = Instant::now();
         let result = control.rebuild();
         match &result {

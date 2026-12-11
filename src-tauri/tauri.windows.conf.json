@@ -2,7 +2,13 @@
   "bundle": {
     "resources": {
       "resources": "resources",
-      "transcribe-libs": "."
+      "transcribe-libs": ".",
+      "../mobile/keyboard/src/main/assets/sokki/words.bin": "_up_/mobile/keyboard/src/main/assets/sokki/words.bin",
+      "../mobile/keyboard/src/main/assets/sokki/bigrams.bin": "_up_/mobile/keyboard/src/main/assets/sokki/bigrams.bin",
+      "../crates/sokki-typos/data/lexicon-de.txt": "_up_/crates/sokki-typos/data/lexicon-de.txt",
+      "../crates/sokki-typos/data/lexicon-en.txt": "_up_/crates/sokki-typos/data/lexicon-en.txt",
+      "../crates/sokki-typos/data/english-only.txt": "_up_/crates/sokki-typos/data/english-only.txt",
+      "../crates/sokki-typos/data/extra-de.txt": "_up_/crates/sokki-typos/data/extra-de.txt"
     }
   }
 }

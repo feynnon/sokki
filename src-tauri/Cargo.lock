@@ -4260,6 +4260,7 @@ dependencies = [
  "libc",
  "log",
  "serde_json",
+ "windows 0.62.2",
 ]
 
 [[package]]
@@ -4275,6 +4276,7 @@ dependencies = [
  "serde_json",
  "sha2 0.10.9",
  "ureq 3.2.0",
+ "windows 0.61.3",
 ]
 
 [[package]]
@@ -7482,6 +7484,7 @@ dependencies = [
  "tempfile",
  "tokio",
  "transcribe-cpp",
+ "uds_windows",
  "ureq 3.2.0",
  "webkit2gtk-sys",
  "webview2-com",
@@ -7498,6 +7501,7 @@ dependencies = [
  "sokki-keys",
  "sokki-typos",
  "unicode-segmentation",
+ "windows 0.61.3",
 ]
 
 [[package]]
@@ -7552,6 +7556,7 @@ dependencies = [
  "toml 0.9.12+spec-1.1.0",
  "toml_edit 0.23.10+spec-1.0.0",
  "ureq 3.2.0",
+ "windows 0.61.3",
 ]
 
 [[package]]
@@ -7581,6 +7586,7 @@ dependencies = [
  "serde",
  "serde_json",
  "strsim",
+ "windows 0.61.3",
 ]
 
 [[package]]

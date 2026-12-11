@@ -1,8 +1,8 @@
-<!-- Demo video (45 s): built in video/, plays on sokki.org (docs/demo-video.md).
+<!-- Demo video (40 s): built in video/, plays on sokki.org (docs/demo-video.md).
      GitHub plays only uploads that sit in saved GitHub content, so the README
      links the poster to the site. -->
 <p align="center">
-  <a href="https://sokki.org/#demo"><img src="docs/assets/demo-poster.jpg" alt="Sokki demo video, 45 seconds: dictation, meeting notes, autocorrect and vocabulary, your data" width="100%"></a>
+  <a href="https://sokki.org/#demo"><img src="docs/assets/demo-poster.jpg" alt="Sokki demo video, 40 seconds: dictation, meeting notes, autocorrect and vocabulary, your data" width="100%"></a>
 </p>
 
 <h3 align="center">Everything you say and type, on your Mac.<br>Local, free, open source.</h3>
@@ -127,6 +127,7 @@ Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is de
 | What | When | To |
 |---|---|---|
 | Model downloads | Once per model you pick | Hugging Face, Handy's mirror (`blob.handy.computer`) |
+| Sokki's own code | Only when you or a connected AI program asks to read it (`sokki docs source`): this version's public code, nothing sent | GitHub |
 | Update check | At start; switch off under **Check for Updates** | GitHub |
 | Sokki's message | Every 6 hours and when you open Settings: downloads one message, sends nothing | Sokki's counter on Cloudflare |
 | Cloud model | Only if you pick one with your own key: the transcript or dictated text | That provider |

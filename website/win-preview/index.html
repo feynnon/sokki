@@ -240,11 +240,11 @@ Sokki</a>
 <svg width="72" height="72" viewBox="0 0 64 64" style="margin: 0 auto" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
 <h2 class="display" style="margin-top: 24px">Get Sokki.</h2>
 <div class="buttons" style="margin-top: 32px"><a class="btn primary" href="/download">Download for Mac</a><a class="btn" href="https://github.com/feynnon/sokki/releases/latest/download/Sokki-x64-setup.exe" data-win-first>Download for Windows</a></div>
-<div class="card cmd">
+<div class="card cmd" data-mac-only>
 <code id="install">curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash</code>
 <button type="button" class="btn small" data-copy="install">Copy command</button>
 </div>
-<p class="caption">Mac: macOS 14.2 or later, Apple silicon or Intel; on Intel, summaries come from your Claude Code or Codex. The command is for Terminal on a Mac.<br>Windows: 10 or 11, 64-bit, as a beta. Windows may say it protected your PC: click More info, then Run anyway.</p>
+<p class="caption"><span data-mac-first>Mac: macOS 14.2 or later, Apple silicon or Intel; on Intel, summaries come from your Claude Code or Codex.<br></span><span>Windows: 10 or 11, 64-bit, as a beta. Windows may say it protected your PC: click More info, then Run anyway.</span></p>
 </section>
 </main>
 
@@ -273,6 +273,12 @@ Sokki</a>
     demo.querySelectorAll("source").forEach((s) => (s.src = s.getAttribute("src").replace("/demo.", "/demo-win.")));
     demo.load();
   }
+  document.querySelectorAll("[data-mac-only]").forEach((el) => (el.style.display = "none"));
+  // The Mac's line after the Windows one.
+  document.querySelectorAll("[data-mac-first]").forEach((el) => {
+    el.innerHTML = el.innerHTML.replace("<br>", "");
+    el.parentNode.append(document.createElement("br"), el);
+  });
   document.querySelectorAll("[data-win-first]").forEach((el) => {
     el.parentNode.querySelectorAll(".primary").forEach((b) => b.classList.remove("primary"));
     el.classList.add("primary");

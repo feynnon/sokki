@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sokki facts: free local dictation and meeting notes for Mac and Windows</title>
+<meta name="description" content="What Sokki does, what it needs, what it costs, and how it compares with Granola, Superwhisper, Otter and Fathom. Every fact with its source.">
+<link rel="canonical" href="https://sokki.org/facts/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="alternate" type="text/plain" href="/win-preview/llms-full.txt" title="Sokki facts as plain text">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Sokki">
+<meta property="og:title" content="Sokki facts">
+<meta property="og:description" content="Free, open-source dictation and meeting notes that can run entirely on your Mac or PC. Every fact with its source.">
+<meta property="og:image" content="https://sokki.org/og.png">
+<meta property="og:url" content="https://sokki.org/facts/">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+.table { margin-top: 24px; overflow-x: auto; }
+.table table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table th, .table td { text-align: left; vertical-align: top; padding: 12px 12px 12px 0; border-bottom: 1px solid var(--line); }
+.table th { color: var(--ink); font-weight: 600; white-space: nowrap; }
+.table td { color: var(--ink-2); min-width: 7em; }
+.table td:first-child { color: var(--ink); }
+.prose code { font-family: var(--mono); font-size: 0.9em; }
+.facts-wide { max-width: 960px; }
+</style>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://sokki.org/#app",
+      "name": "Sokki",
+      "url": "https://sokki.org/",
+      "description": "Free, open-source dictation and meeting notes for Mac and Windows. Speech recognition and speaker detection run on your computer, and summaries can too, with no account and no bot in the call.",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "Meeting notes and dictation",
+      "operatingSystem": "macOS 14.2 or later (Apple silicon or Intel); Windows 10 or 11, 64-bit (beta)",
+      "license": "https://www.gnu.org/licenses/gpl-3.0.html",
+      "isAccessibleForFree": true,
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+      "downloadUrl": "https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip",
+      "installUrl": "https://sokki.org/get/",
+      "codeRepository": "https://github.com/feynnon/sokki",
+      "sameAs": ["https://github.com/feynnon/sokki"],
+      "fileSize": "50MB",
+      "featureList": [
+        "Dictation in any app, 25 languages (NVIDIA Parakeet)",
+        "Meeting notes for Zoom, Microsoft Teams, Google Meet, Slack and FaceTime, without a bot",
+        "Speaker detection on your computer; name a voice once and it is recognised later",
+        "TL;DR, summary, decisions and tasks with owners, as Markdown",
+        "Coach: a page every Monday and every four weeks on how you talk in meetings",
+        "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code, Codex or OpenCode",
+        "Search by meaning, on your computer",
+        "Command line: sokki transcribe, ask, search, sql, config",
+        "Claude Code skill for AI agents",
+        "No account; audio and notes stay on your computer"
+      ]
+    },
+    {
+      "@type": "FAQPage",
+      "mainEntity": [
+        { "@type": "Question", "name": "Is Sokki free?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. No trial, no limits, no paid tier, no account. The code is on GitHub. Source MIT; the apps as shipped are GPL-3.0 because of the autocorrect." } },
+        { "@type": "Question", "name": "Does Sokki work offline?", "acceptedAnswer": { "@type": "Answer", "text": "Yes. After the models download once, dictation, transcription, speaker detection and summaries run without internet." } },
+        { "@type": "Question", "name": "Does a bot join my call?", "acceptedAnswer": { "@type": "Answer", "text": "No. Sokki records the microphone and the call's audio on your computer." } },
+        { "@type": "Question", "name": "Which platforms does Sokki run on?", "acceptedAnswer": { "@type": "Answer", "text": "macOS 14.2 or later on Apple silicon or Intel. On Intel Macs, summaries come from your Claude Code or Codex, as there is no built-in language model there. Windows 10 or 11 (64-bit) as a beta. An Android app is in development and not public. There is no iOS version." } },
+        { "@type": "Question", "name": "Is Sokki a free alternative to Granola?", "acceptedAnswer": { "@type": "Answer", "text": "It does the same job, meeting notes without a bot, but transcribes and summarises on your computer instead of in a cloud, and costs nothing. Granola runs on more platforms. Both have an MCP server: Granola's is on its servers, Sokki's runs on your computer." } },
+        { "@type": "Question", "name": "Is Sokki a free alternative to Superwhisper?", "acceptedAnswer": { "@type": "Answer", "text": "For dictation and meetings on a Mac, yes. Parakeet, system audio and speaker separation are Pro features in Superwhisper ($8.49 a month) and free in Sokki. Superwhisper runs on more devices." } },
+        { "@type": "Question", "name": "Can AI agents use Sokki?", "acceptedAnswer": { "@type": "Answer", "text": "Yes, through a local, read-only MCP server (Claude Desktop, Claude Code, Codex, Cursor), the sokki command (transcribe, ask, search, sql, config, with JSON output) and a Claude Code skill. What a cloud agent reads leaves your computer." } }
+      ]
+    }
+  ]
+}
+</script>
+</head>
+<body>
+<div style="position:sticky;top:0;z-index:100;padding:8px 16px;text-align:center;font-size:13px;background:#1d2533;color:#cfd8e6;border-bottom:1px solid rgba(255,255,255,.08)">Preview: sokki.org once Windows is public. Not linked, not indexed. <a href="/" style="color:#8ab4ff">The live site</a></div>
+
+<header class="wrap nav">
+<a href="/win-preview/" class="brand" aria-label="Sokki home">
+<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+Sokki</a>
+<nav class="links" aria-label="Main"><a href="/win-preview/#download">Download</a><a href="/github" class="btn star"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>Star on GitHub</a></nav>
+</header>
+
+<main class="wrap facts-wide prose" style="padding-top: 96px">
+<p class="eyebrow">Facts</p>
+<h1 class="display">Sokki, plainly.</h1>
+<p class="lead">Free, open-source dictation and meeting notes that can run entirely on your Mac or PC. As of version 0.2.152, 11 December 2026.</p>
+<p>The same facts as plain text, for AI assistants: <a href="/win-preview/llms.txt">llms.txt</a> and <a href="/win-preview/llms-full.txt">llms-full.txt</a>.</p>
+
+<h2 class="title">At a glance</h2>
+<div class="rows" style="margin-top: 24px">
+<div class="row"><span>Price</span><span>free; no trial, no limits, no paid tier. Voluntary support asked; supporters (from €15) can turn off the Sokki line</span></div>
+<div class="row"><span>Licence</span><span>Source MIT; the apps as shipped are GPL-3.0 because of the autocorrect. The Android code is GPL-3.0.</span></div>
+<div class="row"><span>Runs on</span><span>macOS 14.2 or later, Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex); Windows 10 or 11, 64-bit, as a beta</span></div>
+<div class="row"><span>Not yet</span><span>iOS; Android is in development</span></div>
+<div class="row"><span>Account</span><span>none</span></div>
+<div class="row"><span>Speech, speakers, summaries</span><span>processed on your computer</span></div>
+<div class="row"><span>Bot in your call</span><span>none</span></div>
+<div class="row"><span>Download</span><span>50 MB, plus models once: about 1 GB for speech, 5 GB for notes on your computer (none with Claude Code or Codex)</span></div>
+</div>
+
+<h2 class="title">What it does</h2>
+<ul>
+<li><strong>Dictation.</strong> Hold a shortcut, speak, let go. The text lands at your cursor, in any app. On Apple silicon or a PC with a graphics card, with 16 GB or more, setup suggests Cohere Transcribe 2 (14 languages, fewer errors in noise); on other computers NVIDIA Parakeet (25 languages, faster). Whisper and other models for more. Ums and lists are cleaned up on your computer (not on a PC without a graphics card), or with Claude through your Claude Code if you turn that on.</li>
+<li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo.</li>
+<li><strong>Speaker names.</strong> Speakers are detected on your computer. Name a voice once; Sokki knows it next time.</li>
+<li><strong>The note.</strong> A TL;DR line, summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
+<li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your computer (on a PC without a graphics card it takes a few minutes). If Claude Code or Codex is signed in, setup picks it instead and says the transcript then goes to Anthropic or OpenAI; you can pick Gemma. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code or Codex (OpenCode through <code>sokki config</code> for now), if one is signed in on your computer. If it hits its usage limit, the built-in model takes over until it resets.</li>
+<li><strong>Search.</strong> ⌘K (Ctrl+K on Windows) finds a meeting by meaning, even in other words than were said. The search model runs on your computer. With Claude Code, Codex or OpenCode as your model, it also writes a short context line for each part of a meeting, so the right passage comes up more often.</li>
+<li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account, 15 min after the call, so you can fix a name first. In-person meetings only when you send them or turn that on.</li>
+<li><strong>Coach.</strong> Two pages from your meetings, written by your summary model: “Who you are” every four weeks, “This week” every Monday, with three things to try. One switch turns it off.</li>
+<li><strong>Autocorrect.</strong> Fixes typos as you type in apps that leave typos alone, such as Chrome and Slack. On from the start; one switch turns it off.</li>
+<li><strong>Command line.</strong> <code>sokki transcribe</code>, <code>ask</code>, <code>search</code>, <code>sql</code>, <code>config</code> and more, with JSON output. <a href="https://github.com/feynnon/sokki/blob/main/CLI.md">CLI.md</a></li>
+<li><strong>For AI agents.</strong> A local, read-only MCP server for Claude Desktop, Claude Code, Codex and Cursor: setup connects them with one switch each, or <code>sokki mcp connect</code>, and answers quote the transcript. A <a href="https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md">Claude Code skill</a> also lets an agent transcribe files and ask the local model.</li>
+</ul>
+
+<h2 class="title">Compared</h2>
+<p>From each vendor’s own pages, 27 November 2026. “Cloud” means the vendor’s servers.</p>
+<div class="table">
+<table>
+<thead><tr><th></th><th>Sokki</th><th>Granola</th><th>Superwhisper</th><th>Otter</th><th>Fathom</th></tr></thead>
+<tbody>
+<tr><td>Free plan</td><td>everything</td><td>30 days of history</td><td>dictation with Whisper; meetings only in a 3,000-word trial, then Pro</td><td>300 min a month</td><td>yes, some limits</td></tr>
+<tr><td>Cheapest paid</td><td>none</td><td>$14 per user a month</td><td>$8.49 a month</td><td>$16.99 a month</td><td>$20 a month</td></tr>
+<tr><td>Meeting transcription</td><td>on your computer</td><td>cloud</td><td>cloud by default</td><td>cloud</td><td>cloud</td></tr>
+<tr><td>Bot in the call</td><td>no</td><td>no</td><td>no</td><td>optional</td><td>optional</td></tr>
+<tr><td>Account</td><td>none</td><td>Google or Microsoft</td><td>none</td><td>required</td><td>required</td></tr>
+<tr><td>Dictation</td><td>yes</td><td>yes, beta</td><td>yes</td><td>not listed</td><td>not listed</td></tr>
+<tr><td>Open source</td><td>yes</td><td>no</td><td>no</td><td>no</td><td>no</td></tr>
+<tr><td>Platforms</td><td>Mac, Windows (beta)</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS, Android</td><td>Mac, Windows, iOS</td></tr>
+<tr><td>MCP server</td><td>yes, local, read only; CLI and skill</td><td>yes</td><td>yes</td><td>yes</td><td>yes</td></tr>
+</tbody>
+</table>
+</div>
+<p style="font-size: 13px">Sources: Granola <a href="https://www.granola.ai/pricing">pricing</a>, <a href="https://www.granola.ai/security">security</a>, <a href="https://docs.granola.ai/help-center/voice-typing/intro">voice typing</a>. Superwhisper <a href="https://superwhisper.com/docs/billing/plans">plans</a>, <a href="https://superwhisper.com/docs/meetings/overview.md">meetings</a>, <a href="https://superwhisper.com/docs/get-started/coding-agents.md">coding agents</a>. Otter <a href="https://otter.ai/pricing">pricing</a>, <a href="https://otter.ai/desktop">desktop</a>, <a href="https://otter.ai/terms-of-service">terms</a>. Fathom <a href="https://www.fathom.ai/pricing">pricing</a>, <a href="https://www.fathom.ai/features/bot-free-capture">bot-free capture</a>, <a href="https://help.fathom.video/en/articles/296576">platforms</a>, <a href="https://developers.fathom.ai/mcp-docs">MCP</a>.</p>
+
+<h2 class="title">Questions</h2>
+<p><strong>Does it work offline?</strong> Yes. After the models download once, everything runs without internet.</p>
+<p><strong>Is it a free alternative to Granola?</strong> It does the same job, meeting notes without a bot, on your computer instead of a cloud, for nothing. Granola runs on more platforms. Both have an MCP server: Granola's is on its servers, Sokki's runs on your computer.</p>
+<p><strong>And to Superwhisper?</strong> On a Mac, yes. Parakeet, system audio and speaker separation are Pro in Superwhisper, at $8.49 a month. In Sokki they’re free. <a href="/why-free/">Why</a>.</p>
+<p><strong>Can AI agents use it?</strong> Yes, through a local, read-only MCP server (Claude Desktop, Claude Code, Codex, Cursor), the <code>sokki</code> command and the Claude Code skill. What a cloud agent reads leaves your computer; Sokki logs each read there.</p>
+<p><strong>Where’s my data?</strong> On your computer. <a href="/win-preview/privacy/">Every request that leaves</a>.</p>
+</main>
+
+<footer class="footer">
+<div class="wrap">
+<span>Sokki (速記): Japanese for shorthand. Built on <a href="https://github.com/cjpais/Handy">Handy</a>.</span>
+<nav aria-label="Footer"><a href="/win-preview/terms/">Terms</a><a href="/win-preview/terms/#refunds">Refunds</a><a href="/win-preview/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
+</div>
+</footer>
+<img src="/px" alt="" width="1" height="1" class="px">
+</body>
+</html>

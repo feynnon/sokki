@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sponsor Sokki</title>
+<meta name="description" content="Sokki is free, with no limits. Support it once with €15, €29 or €59: card, PayPal, Apple Pay or Google Pay.">
+<link rel="canonical" href="https://sokki.org/sponsor/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.sponsor { padding-top: 96px; }
+.sponsor .mark { display: block; margin: 0 auto 28px; }
+.tiers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 40px; text-align: left; }
+.tier { display: flex; flex-direction: column; gap: 12px; padding: 22px; }
+.tier.pick { border-color: var(--accent); }
+.tier .name { margin: 0; font-weight: 600; }
+.tier .price { margin: 0; font: 700 34px var(--display); letter-spacing: -0.03em; }
+.tier ul { margin: 0; padding-left: 18px; color: var(--ink-2); font-size: 14px; flex: 1; }
+.tier li { margin: 4px 0; }
+.tier .btn { justify-content: center; }
+.tier .tag { margin: 0; font-size: 12px; font-weight: 600; color: var(--accent); }
+.how { margin-top: 18px; }
+.done, .restore { margin-top: 32px; padding: 22px; text-align: left; }
+.done h2 { margin: 0 0 8px; font-size: 20px; }
+.done p, .restore p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.code { display: block; width: 100%; padding: 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 13px ui-monospace, Menlo, monospace; word-break: break-all; }
+.act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.restore input, .perks input { flex: 1 1 260px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 14px ui-monospace, Menlo, monospace; }
+.msg { min-height: 1.4em; }
+/* Live once Paddle's client token is in <body data-paddle-token><div style="position:sticky;top:0;z-index:100;padding:8px 16px;text-align:center;font-size:13px;background:#1d2533;color:#cfd8e6;border-bottom:1px solid rgba(255,255,255,.08)">Preview: sokki.org once Windows is public. Not linked, not indexed. <a href="/" style="color:#8ab4ff">The live site</a></div>
+. Until then the
+   tiers show with their prices, the buttons say when buying opens
+   (<body data-opens>, e.g. "on 8 December"; empty: "soon"), and the
+   "opens soon" text shows below. */
+.how, .restore-link { display: none; }
+.tier .btn:disabled { opacity: 0.6; cursor: default; }
+body[data-paddle-token^="live_"] .how, body[data-paddle-token^="test_"] .how,
+body[data-paddle-token^="live_"] .restore-link, body[data-paddle-token^="test_"] .restore-link { display: block; }
+body[data-paddle-token^="live_"] .soon, body[data-paddle-token^="test_"] .soon { display: none; }
+[hidden] { display: none !important; }
+@media (max-width: 760px) { .tiers { grid-template-columns: 1fr; } body[data-paddle-token] .tiers { grid-template-columns: 1fr; } }
+</style>
+</head>
+<!-- Supporter licences (Robin, 2026-12-02), sold by Paddle. Going live: put
+     Paddle's client-side token (live_… or test_… for the sandbox) and the three
+     price ids into the body's data attributes. After a paid checkout the page
+     asks the Worker (website-counter/src/supporter.js) for the supporter code. -->
+<body data-opens="" data-paddle-token="live_5ffce887379d393bd6ce8dc6735" data-paddle-prices='{"supporter":"pri_01m991y3m341nh3nqqedkm8x5r","community":"pri_01m991z68x1v38c381a5f9b4x2","patron":"pri_01m99209t5vdaz742jqgjbt7ah"}'>
+<header class="wrap nav">
+<a href="/win-preview/" class="brand" aria-label="Sokki home">
+<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+Sokki</a>
+<nav class="links" aria-label="Main"><a href="/win-preview/privacy/" class="hide-sm">Privacy</a><a href="/github" class="btn star"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Z"/></svg>Star on GitHub</a></nav>
+</header>
+
+<main class="wrap narrow center sponsor">
+<svg class="mark" width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+<h1 class="display">Support Sokki.</h1>
+<p class="lead">Sokki is free, with no limits, and stays that way. It runs on your computer, so there are no servers to pay for. I build it with AI, and the AI runs on tokens. If Sokki saves you time, support it once and keep it growing.</p>
+
+<div class="tiers">
+<div class="tier card">
+<p class="name">Supporter</p>
+<p class="price">€15</p>
+<ul><li>Switch off the Sokki line under your meeting summaries</li><li>Sokki never asks you for support again</li></ul>
+<button class="btn" data-tier="supporter">Choose €15</button>
+</div>
+<div class="tier card pick">
+<p class="tag">Most pick this</p>
+<p class="name">Community</p>
+<p class="price">€29</p>
+<ul><li>Everything in Supporter</li><li>Sokki's supporters' Slack</li><li>Higher weight on your bugs &amp; feature requests</li></ul>
+<button class="btn primary" data-tier="community">Choose €29</button>
+</div>
+<div class="tier card">
+<p class="name">Patron</p>
+<p class="price">€59</p>
+<ul><li>Everything in Community</li><li>Highest weight on your bugs &amp; feature requests</li><li>Answers within 2 business days</li><li>Your name in the credits</li></ul>
+<button class="btn" data-tier="patron">Choose €59</button>
+</div>
+</div>
+<p class="caption how">One-time support payment, no subscription. <a href="/win-preview/terms/">Terms</a></p>
+
+<div class="done card" hidden>
+<h2>Thank you!</h2>
+<p class="msg">Getting your supporter code…</p>
+<code class="code" hidden></code>
+<div class="act" hidden><button class="btn primary copy">Copy code</button></div>
+<p class="where" hidden>In Sokki: Notes › Sokki line › Enter code, then paste it. Keep it: the order ID in Paddle's receipt mail gets it back.</p>
+<div class="perks" hidden>
+<p class="slack-note">Your invite to Sokki's Slack goes to the mail address you used at checkout, within a day.</p>
+<div class="credit-row" hidden><p style="margin-top:12px">Your name as it should appear in Sokki's credits:</p>
+<div class="act"><input class="credit" placeholder="Name" maxlength="60" aria-label="Name for the credits"></div>
+<div class="act"><button class="btn send-perks">Send</button></div></div>
+<p class="perks-msg msg"></p>
+</div>
+</div>
+
+<p class="caption restore-link"><a href="#restore" class="open-restore">Lost your code?</a></p>
+<div class="restore card" id="restore" hidden>
+<p>Enter the order ID from Paddle's receipt mail (it starts with “txn_”).</p>
+<div class="act"><input class="txn" placeholder="txn_…" autocomplete="off" spellcheck="false" aria-label="Order ID"><button class="btn get">Get my code</button></div>
+</div>
+
+<div class="soon">
+<p>Supporting opens <span class="opens">soon</span>. Until then, the best help is free: star Sokki on GitHub and tell one person who takes notes in meetings.</p>
+<div class="buttons" style="margin-top: 24px">
+<a class="btn primary" href="/github?s=sponsor-page">Star Sokki on GitHub</a>
+</div>
+</div>
+<p class="caption">– Robin</p>
+</main>
+
+<footer class="footer">
+<div class="wrap">
+<span>Sokki (速記): Japanese for shorthand. Built on <a href="https://github.com/cjpais/Handy">Handy</a>.</span>
+<nav aria-label="Footer"><a href="/win-preview/terms/">Terms</a><a href="/win-preview/terms/#refunds">Refunds</a><a href="/win-preview/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
+</div>
+</footer>
+<script src="/sponsor/sponsor.js"></script>
+<img src="/px" alt="" width="1" height="1" class="px">
+</body>
+</html>

@@ -127,7 +127,6 @@ Audio, transcripts, notes and named voices stay on your Mac. Meeting audio is de
 | What | When | To |
 |---|---|---|
 | Model downloads | Once per model you pick | Hugging Face, Handy's mirror (`blob.handy.computer`) |
-| Sokki's own code | Only when you or a connected AI program asks to read it (`sokki docs source`): this version's public code, nothing sent | GitHub |
 | Update check | At start; switch off under **Check for Updates** | GitHub |
 | Sokki's message | Every 6 hours and when you open Settings: downloads one message, sends nothing | Sokki's counter on Cloudflare |
 | Cloud model | Only if you pick one with your own key: the transcript or dictated text | That provider |

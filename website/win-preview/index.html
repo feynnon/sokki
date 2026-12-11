@@ -259,7 +259,10 @@ Sokki</a>
 <script>
 // Windows or Mac: the download and the keys for this device. No tracking.
 (() => {
-  const win = /Windows/.test(navigator.userAgent);
+  // ?os=windows or ?os=mac shows the page as that computer sees it, for this tab.
+  const forced = new URLSearchParams(location.search).get("os") || sessionStorage.getItem("os");
+  if (forced) sessionStorage.setItem("os", forced);
+  const win = forced ? forced === "windows" : /Windows/.test(navigator.userAgent);
   if (!win) return;
   document.querySelectorAll("[data-win]").forEach((el) => (el.textContent = el.dataset.win));
   document.querySelectorAll("[data-win-href]").forEach((el) => (el.href = el.dataset.winHref));

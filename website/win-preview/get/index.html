@@ -92,7 +92,10 @@ const ua = navigator.userAgent;
 const ipad = /Macintosh/.test(ua) && navigator.maxTouchPoints > 1;
 // iPhones say "like Mac OS X" too: they are not Macs.
 const phone = /iPhone|iPad|iPod|Android/.test(ua);
-const device = phone || ipad ? "other" : /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "other";
+// ?os=windows, ?os=mac or ?os=other shows the page as that device sees it, for this tab.
+const forced = new URLSearchParams(location.search).get("os") || sessionStorage.getItem("os");
+if (forced) sessionStorage.setItem("os", forced);
+const device = ["mac", "windows", "other"].includes(forced) ? forced : phone || ipad ? "other" : /Macintosh|Mac OS X/.test(ua) ? "mac" : /Windows/.test(ua) ? "windows" : "other";
 // This device's download first, the other one below it.
 const order = { mac: ["mac", "windows"], windows: ["windows", "mac"], other: ["other", "mac", "windows"] }[device];
 const send = document.querySelector("[data-send]");

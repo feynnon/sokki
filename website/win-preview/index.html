@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sokki for Windows: preview</title>
+<meta name="description" content="Sokki for Windows, early preview for testers.">
+<!-- Hidden on purpose: not linked from any page, not in sitemap.xml, not
+     indexed. For the people Robin sends it to (11 Dec 2026). -->
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<style>
+.steps { margin: 32px 0 0; padding: 0; list-style: none; counter-reset: step; }
+.steps li { position: relative; padding: 0 0 20px 40px; counter-increment: step; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 26px; height: 26px; border-radius: 13px; background: var(--surface); border: 1px solid var(--line); font-size: 13px; line-height: 26px; text-align: center; color: var(--ink-2); }
+.steps b { color: var(--ink); font-weight: 600; }
+kbd { font: inherit; font-size: 13px; padding: 1px 6px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--ink); white-space: nowrap; }
+.rows { margin-top: 24px; }
+.row span:first-child { color: var(--ink); }
+.dl { margin-top: 40px; padding: 24px; }
+.dl .btn { margin-top: 0; }
+@media (max-width: 700px) { .row { flex-direction: column; gap: 4px; } .row span:last-child { text-align: left; } }
+</style>
+</head>
+<body>
+<header class="wrap nav">
+<a href="/" class="brand" aria-label="Sokki home">
+<svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
+Sokki</a>
+</header>
+
+<main class="wrap narrow prose" style="padding-top: 96px">
+<p class="eyebrow">Windows preview</p>
+<h1 class="display">Sokki, now on your PC.</h1>
+<p class="lead">Dictation and meeting notes, local and free, like on the Mac. Brand new on Windows, so you’re one of the first to try it.</p>
+
+<div class="card dl">
+<div class="buttons" style="margin-top: 0">
+<a class="btn primary" href="https://github.com/feynnon/sokki/releases/latest/download/Sokki-x64-setup.exe">Download for Windows</a>
+</div>
+<p class="caption">Windows 11 or 10, 64-bit (Intel or AMD). 16 GB of memory recommended. About 50 MB; setup then downloads the speech model. Sokki updates itself.</p>
+</div>
+
+<h2 class="title">Install</h2>
+<ol class="steps">
+<li><b>Run the installer.</b> Windows may say “Windows protected your PC”. Click <b>More info</b>, then <b>Run anyway</b>. Sokki doesn’t have Microsoft’s code-signing certificate yet; that’s all the warning means.</li>
+<li><b>Go through setup.</b> Pick what you want Sokki for. It picks the speech model that suits your PC and downloads it.</li>
+<li><b>Dictate.</b> Hold <kbd>Ctrl</kbd> <kbd>Space</kbd>, talk, let go. The text lands where your cursor is, in any app.</li>
+<li><b>Record a meeting.</b> Start a call in Teams, Zoom or Google Meet; Sokki notices, asks once, then takes notes. Or press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>M</kbd>. No bot joins.</li>
+</ol>
+
+<h2 class="title">What works</h2>
+<div class="rows" role="table" aria-label="What Sokki does on Windows">
+<div class="row" role="row"><span role="cell">Dictation</span><span role="cell">Any app, 25 languages, on your PC</span></div>
+<div class="row" role="row"><span role="cell">Meeting notes</span><span role="cell">Your mic and the call as two tracks, speakers, summary, tasks, full transcript</span></div>
+<div class="row" role="row"><span role="cell">Summaries</span><span role="cell">The built-in model on your PC, or your Claude Code or Codex</span></div>
+<div class="row" role="row"><span role="cell">Calendar and mail</span><span role="cell">Classic Outlook on your PC, or Google Calendar and Gmail</span></div>
+<div class="row" role="row"><span role="cell">Autocorrect</span><span role="cell">Fixes typos as you type, outside Office</span></div>
+<div class="row" role="row"><span role="cell">Meeting with screen</span><span role="cell">Records your main screen with the call</span></div>
+<div class="row" role="row"><span role="cell">Workflows, the sokki command</span><span role="cell">Like on the Mac; Claude Desktop and Claude Code can read your notes</span></div>
+</div>
+
+<h2 class="title">Not yet</h2>
+<p>Names from the Teams or Zoom window, the note in the call’s chat, and the new Outlook (classic Outlook works). Windows on ARM. On a PC without a graphics card, a summary from the built-in model takes a few minutes after the call; cleaning up dictations with it is too slow there, so it stays off.</p>
+
+<h2 class="title">Tell me what breaks.</h2>
+<p>Sokki was tested on Windows in the cloud, by script, every step. Your PC is the real test. Write to <a href="mailto:hello@sokki.org?subject=Sokki%20for%20Windows">hello@sokki.org</a> or open an <a href="https://github.com/feynnon/sokki/issues">issue on GitHub</a>: what you did, what happened, your Windows version and your PC.</p>
+
+<p class="sign" style="margin-top: 40px; color: var(--ink)">Robin</p>
+</main>
+
+<footer class="footer">
+<div class="wrap">
+<span>Sokki (速記): Japanese for shorthand. Built on <a href="https://github.com/cjpais/Handy">Handy</a>.</span>
+<nav aria-label="Footer"><a href="/terms/">Terms</a><a href="/privacy/">Privacy</a><a href="/changelog/">Changelog</a><a href="mailto:hello@sokki.org">hello@sokki.org</a><a href="/impressum/">Impressum</a></nav>
+</div>
+</footer>
+</body>
+</html>

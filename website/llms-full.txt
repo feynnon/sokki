@@ -3,7 +3,7 @@
 > Sokki: everything you say and type, on your Mac. A free, open-source Mac app for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the Mac, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel.
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.149 (10 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.150 (11 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -25,7 +25,7 @@ Facts as of release 0.2.149 (10 Dec 2026). Each fact names where it can be check
 ## Dictation
 
 - Hold a shortcut, speak, release: the text is typed at the cursor, in any app.
-- Speech model: setup suggests one for the user's languages, e.g. NVIDIA Parakeet (25 languages) for English or French, Cohere Transcribe 2 (14 languages, fewer errors in noise) for German. Whisper, Canary, Qwen-ASR and other models can be picked instead. Parakeet uses the Vocabulary list while it transcribes.
+- Speech model: setup suggests one for the computer and the user's languages: Cohere Transcribe 2 (14 languages, fewer errors in noise) on Apple silicon with 16 GB or more, for every language it speaks, including English and mixed languages; NVIDIA Parakeet (25 languages, faster) on smaller computers or for languages Cohere 2 lacks. The other one is offered next to it. Whisper, Canary, Qwen-ASR and other models can be picked instead. Parakeet uses the Vocabulary list while it transcribes.
 - Vocabulary: add names and product terms so they are spelled right. Sokki can also learn terms from what the user writes on the Mac; that text stays on the Mac. Learning words and typos while typing (on by default) needs Claude Code, Codex or a cloud model, which then gets the paragraph around each unknown word.
 - Optional cleanup of the dictated text with a local language model. Cleanup gets at most 3 seconds after the transcript; what isn't cleaned by then is typed as spoken.
 - Where Sokki can edit the text field, the dictation goes in about half a second after the stop (the parts cleaned while speaking, the rest as spoken); the cleaned end replaces it in place a moment later. Elsewhere Sokki pastes once, cleaned.
@@ -140,7 +140,7 @@ Sources:
 |---|---|---|
 | Echo removal | WebRTC echo cancellation | — |
 | Speakers | NVIDIA Sortformer, on the GPU | Remembered voices |
-| Speech recognition | Suggested per language: NVIDIA Parakeet (25 languages) or Cohere Transcribe 2 | Whisper, Canary, Qwen-ASR and more |
+| Speech recognition | Suggested per computer: Cohere Transcribe 2 (16 GB+ Apple silicon) or NVIDIA Parakeet (25 languages) | Whisper, Canary, Qwen-ASR and more |
 | Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code, Codex or OpenCode |
 | Search | EmbeddingGemma 300M (by meaning) and words, on the Mac | Context lines per meeting part from Claude Code, Codex or OpenCode, if one is the language model |
 
@@ -158,7 +158,7 @@ Sources:
 
 **Which call apps does it detect?** Zoom, Microsoft Teams, Google Meet, Slack and FaceTime. Any other call can be recorded with the meeting shortcut.
 
-**Which languages?** 25 with Parakeet; more with Whisper and other models. Setup suggests the model for your languages (for German Cohere Transcribe 2).
+**Which languages?** 25 with Parakeet; more with Whisper and other models. Setup suggests the model for your computer and languages (Cohere Transcribe 2 on Apple silicon with 16 GB or more).
 
 **Does it run on Windows, Linux, iPhone or Android?** The app is Mac only. Android is in development and not public. There is no Windows or iOS version.
 

@@ -134,11 +134,21 @@ Sokki</a>
 <h3>Calendar</h3>
 <p>With your permission, Sokki reads your Mac’s calendar through macOS to name meetings and know who attended. Or you connect Google Calendar: Sokki then asks Google to <strong>see the events in calendars you own</strong> (<code>calendar.events.owned.readonly</code>) and your email address, to show which account is connected. Sokki can’t create, change or delete events.</p>
 <ul>
-<li><strong>What Sokki reads:</strong> the events in your main Google calendar from six hours ago to tomorrow night, every five minutes: title, start and end, call link, location, description, organizer, and attendees with their names, addresses and answers.</li>
-<li><strong>What Sokki does with it:</strong> reminds you shortly before a call, with a button to join and record it; names the recording after the event; uses the attendees as the speakers’ names; and, if you send notes, takes their addresses as the recipients (see Gmail above). Nothing else.</li>
-<li><strong>Where it’s kept:</strong> Google’s token stays in your Mac’s Keychain. Events come straight from Google to your Mac and stay in memory; the event that matches a recording is saved with that meeting on your Mac. None of it reaches Sokki’s servers. Attendees’ addresses leave your Mac only in the notes Sokki sends for you.</li>
+<li><strong>What Sokki reads:</strong> the events in your main Google calendar, from no other calendar: title, start and end, call link, location, description, organizer, and attendees with their names, addresses and answers. Every five minutes from six hours ago to tomorrow night; for an older recording, the hours around it; with writing mode on, the next seven days, to work out when you’re free.</li>
+<li><strong>What Sokki does with it:</strong> reminds you shortly before a call, with a button to join and record it; names the recording after the event; uses the attendees as the speakers’ names and keeps their addresses on their card under Settings › People; if you send notes, takes their addresses as the recipients (see Gmail above); in writing mode, uses your free times (times only, no titles). A before-meeting hook you set up yourself gets the event’s title, time, link, location, attendees and description. Nothing else.</li>
+<li><strong>Who else gets it:</strong> nobody, unless you choose it. Attendees’ addresses leave your Mac only in the notes Sokki sends for you. If you pick a cloud model for notes, the attendees’ names are in the transcript that goes to it; with writing mode on Claude, your free times go to Anthropic; a hook of yours sends what you tell it to. None of it reaches Sokki’s servers.</li>
 <li><strong>Never:</strong> shared, sold, used for ads, or used to train AI models.</li>
 <li><strong>Disconnect:</strong> in Sokki’s settings, which also revokes the token at Google, or at <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>.</li>
+</ul>
+
+<h3>How your Google data is protected</h3>
+<p>For Gmail and Google Calendar alike:</p>
+<ul>
+<li><strong>On the way:</strong> Sokki talks to Google straight from your Mac, only over encrypted connections (HTTPS). No server of Sokki’s sits in between. You sign in on Google’s own page, secured with PKCE; Google’s answer goes only to your Mac (127.0.0.1).</li>
+<li><strong>On your Mac:</strong> Google’s long-lived token is kept in the macOS Keychain, encrypted by macOS; the short-lived access token stays in memory only. Calendar events are held in memory, replaced every five minutes and gone when Sokki quits. What Sokki writes to disk stays in its folder in your user account: the event that matches a recording, attendees’ names and addresses on their People cards, and the start and title of an upcoming event until shortly after it begins, so a reminder or hook runs only once.</li>
+<li><strong>Logs and reports:</strong> Sokki’s log notes how many events it read and Google’s error messages, never an event’s title, description or attendees. Error reports and usage counts carry no Google data.</li>
+<li><strong>Who can see it:</strong> only you, on your Mac. Nobody at Sokki can, because none of it reaches us.</li>
+<li><strong>Deleting it:</strong> Disconnect revokes the token at Google, deletes it from the Keychain and drops the events from memory at once. An event saved with a recording goes with that meeting when you delete it; addresses go when you remove the person under Settings › People. Questions: <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</li>
 </ul>
 <p>Google data falls under the Limited Use statement above.</p>
 
@@ -195,7 +205,7 @@ Sokki</a>
 
 <h2 class="title">Questions</h2>
 <p><a href="mailto:hello@sokki.org">hello@sokki.org</a>. Details in the <a href="/impressum/">Impressum</a>.</p>
-<p>Last updated: 5 December 2026.</p>
+<p>Last updated: 11 December 2026.</p>
 </main>
 
 <footer class="footer">

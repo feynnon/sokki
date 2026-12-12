@@ -56,7 +56,7 @@ others >/dev/null && skip "another night script still runs after 20 min: $(other
 grep -q '"kind": *"\(recording\|processing\)"' "$REAL/meetings/index.json" 2>/dev/null && skip "a meeting records or processes in Sokki"
 idle=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
 [ "$idle" -lt 600 ] && [ -z "${FORCE:-}" ] && skip "the Mac was used ${idle}s ago"
-ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes' && skip "the screen is locked"
+[ "$(swift "$(dirname "$0")/screen_locked.swift")" = 1 ] && skip "the screen is locked"
 [ -d "$TESTAPP" ] || fail "no test app; build it (see the top of this script)"
 if strings "$TESTAPP/Contents/MacOS/sokki" | grep -q /usr/bin/tccutil; then
   fail "the test app contains tccutil; rebuild it from current meetings"

@@ -143,7 +143,7 @@ impl InstantPaste {
         let settings = crate::settings::get_settings(&self.app);
         let trailing_space = settings.append_trailing_space;
         let front = front();
-        let pasted = if crate::test_mic::active() {
+        let pasted = if logged_only() {
             info!(
                 "Test mode, first paste ({:?} after the stop): {text}",
                 self.stop.elapsed()
@@ -241,7 +241,7 @@ impl InstantPaste {
         if self.mode == Mode::Blind {
             return self.edit_blind(pasted, wanted);
         }
-        if crate::test_mic::active() {
+        if logged_only() {
             info!(
                 "Test mode, edited ({:?} after the stop): {wanted}",
                 self.stop.elapsed()
@@ -292,7 +292,7 @@ impl InstantPaste {
         let Some((n, tail)) = blind_tail(&pasted.text, wanted) else {
             return TailEdit::Skipped("the change spans a line break");
         };
-        if crate::test_mic::active() {
+        if logged_only() {
             info!(
                 "Test mode, edited blind ({:?} after the stop): {n} chars back, then: {tail}",
                 self.stop.elapsed()
@@ -418,11 +418,16 @@ fn front() -> Option<(i32, String)> {
 /// the first time). Called when a dictation with the cleanup starts.
 pub fn wake() {
     #[cfg(target_os = "macos")]
-    if !crate::test_mic::active() && crate::accessibility::trusted() {
+    if !logged_only() && crate::accessibility::trusted() {
         let _ = std::thread::Builder::new()
             .name("instant-paste-wake".into())
             .spawn(|| sokki_autocorrect::mac::wake(front()));
     }
+}
+
+/// Test mode without a real paste: the pastes and edits are logged, not made.
+fn logged_only() -> bool {
+    crate::test_mic::active() && !crate::test_mic::real_paste()
 }
 
 /// How the draft's end can be edited here, or why the dictation is pasted once instead.
@@ -431,9 +436,15 @@ fn eligible(app: &AppHandle) -> Result<Mode, &'static str> {
         return match std::env::var("SOKKI_TEST_INSTANT_PASTE").as_deref() {
             Ok("1") => Ok(Mode::Readable),
             Ok("blind") => Ok(Mode::Blind),
+            _ if crate::test_mic::real_paste() => eligible_here(app),
             _ => Err("test mode"),
         };
     }
+    eligible_here(app)
+}
+
+/// [`eligible`] for the app in front, as outside test mode.
+fn eligible_here(app: &AppHandle) -> Result<Mode, &'static str> {
     let s = crate::settings::get_settings(app);
     if s.paste_method != crate::settings::PasteMethod::CtrlV {
         return Err("paste method");
@@ -451,6 +462,15 @@ fn eligible(app: &AppHandle) -> Result<Mode, &'static str> {
             return Err("no Accessibility access");
         }
         let front = front();
+        // Before the readable check: Terminal shows its scrollback to
+        // Accessibility as a readable text area, but its end can't be
+        // selected, so the cleaned end was added after the draft
+        // (12.12.2026 night test: both texts in Terminal.app and Claude Code).
+        if let Some((_, app)) = &front {
+            if terminal_or_code(app) {
+                return Err("a terminal or code editor");
+            }
+        }
         let readable = sokki_autocorrect::mac::pasted_into(front.clone()).is_some_and(|field| {
             field.value().is_some() && field.selection().is_some() && field.replaceable()
         });
@@ -462,6 +482,14 @@ fn eligible(app: &AppHandle) -> Result<Mode, &'static str> {
     }
     #[cfg(not(target_os = "macos"))]
     Err("not on this system")
+}
+
+/// A terminal, code editor or Sokki itself: the draft's end can't be edited
+/// in place there, so the dictation is pasted once, cleaned.
+fn terminal_or_code(app: &str) -> bool {
+    (!sokki_autocorrect::allowed(app, &[]) && !app.starts_with("com.apple."))
+        || app == "com.apple.Terminal"
+        || app.starts_with("org.sokki.")
 }
 
 /// Roles of a focused element that takes typed text, though it shows none to Accessibility
@@ -482,10 +510,7 @@ fn blind_ok(front: Option<&(i32, String)>) -> Result<(), &'static str> {
     let Some((pid, app)) = front else {
         return Err("no app in front");
     };
-    if !sokki_autocorrect::allowed(app, &[]) && !app.starts_with("com.apple.") {
-        return Err("a terminal or code editor");
-    }
-    if app == "com.apple.Terminal" || app.starts_with("org.sokki.") {
+    if terminal_or_code(app) {
         return Err("a terminal or code editor");
     }
     match sokki_autocorrect::mac::focused_role(*pid) {
@@ -498,6 +523,26 @@ fn blind_ok(front: Option<&(i32, String)>) -> Result<(), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn terminals_never_get_the_instant_paste() {
+        for app in [
+            "com.apple.Terminal",
+            "com.googlecode.iterm2",
+            "com.mitchellh.ghostty",
+            "com.microsoft.VSCode",
+            "org.sokki.app",
+        ] {
+            assert!(terminal_or_code(app), "{app}");
+        }
+        for app in [
+            "com.apple.TextEdit",
+            "com.apple.mail",
+            "com.tinyspeck.slackmacgap",
+        ] {
+            assert!(!terminal_or_code(app), "{app}");
+        }
+    }
 
     fn gate() -> Shared {
         (Mutex::new(State::Waiting), Condvar::new())

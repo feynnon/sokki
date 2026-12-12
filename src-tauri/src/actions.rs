@@ -1125,8 +1125,15 @@ impl ShortcutAction for TranscribeAction {
                                             }
                                             Some(final_text) => {
                                                 if crate::test_mic::real_paste() {
+                                                    // Wall clock of the stop, so a night test can
+                                                    // time stop → text in the target app.
+                                                    let stop_ms = std::time::SystemTime::now()
+                                                        .duration_since(std::time::UNIX_EPOCH)
+                                                        .unwrap_or_default()
+                                                        .saturating_sub(stop_time.elapsed())
+                                                        .as_millis();
                                                     log::info!(
-                                                        "Test mode, pasting ({:?} after the stop): {final_text}",
+                                                        "Test mode, pasting ({:?} after the stop, stop at {stop_ms} ms): {final_text}",
                                                         stop_time.elapsed()
                                                     );
                                                 }

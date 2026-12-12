@@ -94,9 +94,15 @@ pub fn active() -> bool {
     *ACTIVE.get_or_init(|| path().is_some())
 }
 
-/// `SOKKI_TEST_REAL_PASTE=1`: the test dictation is pasted, not only logged.
+/// `SOKKI_TEST_REAL_PASTE=1` (or `SOKKI_TEST_PASTE=1`,
+/// `scripts/night/test-terminal-dictation.sh`): the test dictation is pasted
+/// into the app in front, not only logged, and the instant paste decides for
+/// that app as it would outside test mode.
 pub fn real_paste() -> bool {
-    active() && std::env::var_os("SOKKI_TEST_REAL_PASTE").is_some_and(|v| !v.is_empty())
+    active()
+        && ["SOKKI_TEST_REAL_PASTE", "SOKKI_TEST_PASTE"]
+            .iter()
+            .any(|k| std::env::var_os(k).is_some_and(|v| !v.is_empty()))
 }
 
 /// The main window shows off-screen, never focused, for tests that drive

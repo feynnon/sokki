@@ -784,3 +784,13 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | WR3 | Reads only the app in front: Chrome pages (Gmail) only while visible; no drafts ahead of time, no "answer later" | – | stages 2–3 of the research note |
 | WR4 | Real reading of Slack/Mail/Chrome plus the paste is not tested end to end on a real screen yet; the test app reads a made-up screen file | – | Robin's first tries, or a night run |
 | WR5 | One rewrite took 6.1 s after the stop where the same case took 1.6 s before | made-up Mail selection, 2nd run | log the model's timings per draft; check whether the model reloaded |
+
+## Night tests with a window (2026-12-04)
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| N1 | Night tests that need the front window can't run: the Mac locks 5 min after the display sleeps (display sleep 10 min), so an idle Mac at night is a locked Mac | 4 Dec, 00:30–03:00: the terminal dictation test found the screen locked; no window opened, AppleEvents to Terminal and iTerm2 timed out | the test holds the display awake (`caffeinate -d`) once it sees an unlocked screen; it needs Robin to leave the Mac unlocked when he stops working |
+| N2 | The lock check of the night tests read a locked screen as unlocked: `ioreg -n Root` doesn't show `CGSSessionScreenIsLocked` on macOS 26 | 4 Dec: locked screen, check said unlocked | fixed: `scripts/night/screen_locked.swift` (CGSessionCopyCurrentDictionary) in all night tests |
+| N3 | An agent may not send AppleEvents to Terminal at night: macOS can't show the "control Terminal" prompt on a locked screen and recorded "denied" for T3 Code → Terminal | 4 Dec 02:32, TCC: T3 Code → com.apple.Terminal = denied | the terminal test opens `.command` files instead (no AppleEvents); other scripts that `tell application "Terminal"` need Robin's OK in Privacy & Security → Automation |
+| N4 | Dictating into Terminal.app (and Claude Code in it) put the raw text and the cleaned text into the line: the instant paste ran there, because Terminal's scrollback reads as a text field | 12 Dec night test: 197 + 168 chars in one line, nothing ran | fixed 12 Dec: terminals and code editors are checked before the readable check (`instant_paste::terminal_or_code`); retest in the next night run |
+| N5 | The terminal night test couldn't drive iTerm2: iTerm2 opened, but the test's `.command` file didn't run | 12 Dec, run 5 | find what iTerm2 shows on first open (a dialog?) on a backstage display; until then iTerm2 is unmeasured |

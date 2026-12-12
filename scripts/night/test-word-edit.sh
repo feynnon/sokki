@@ -29,7 +29,7 @@ fail() { echo "FAIL: $*"; exit 1; }
 grep -q '"kind": *"\(recording\|processing\)"' "$index" 2>/dev/null && skip "a meeting records or processes"
 idle=$(( $(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {v=$NF} END {print v+0}') / 1000000000 ))
 [ "$idle" -lt 600 ] && [ -z "${FORCE:-}" ] && skip "the Mac was used ${idle}s ago"
-ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes' && skip "the screen is locked"
+[ "$(swift "$(dirname "$0")/screen_locked.swift")" = 1 ] && skip "the screen is locked"
 pgrep -f "/Applications/Sokki.app/Contents/MacOS/" >/dev/null || skip "Sokki is not running"
 [ "$(jq -r '.settings.autocorrect_enabled and .settings.autocorrect_add_words' "$settings")" = true ] \
   || skip "autocorrect or the dictionary pill is off in Sokki"

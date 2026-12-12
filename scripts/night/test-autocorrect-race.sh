@@ -23,7 +23,7 @@ if [ "$idle" -lt 600 ] && [ -z "${FORCE:-}" ]; then
 fi
 
 # A locked screen takes no typed keys (29 Nov 2026: every run stopped at "not in front")
-if ioreg -n Root -d1 | grep -q '"CGSSessionScreenIsLocked"=Yes'; then
+if [ "$(swift "$(dirname "$0")/screen_locked.swift")" = 1 ]; then
   echo "FAIL: the screen is locked; the test needs an unlocked, unused Mac"; exit 1
 fi
 

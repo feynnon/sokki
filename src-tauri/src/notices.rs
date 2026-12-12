@@ -243,6 +243,9 @@ pub fn raise(app: &AppHandle, notice: Notice) {
 /// [`raise`] for a failure that isn't the session on the overlay, such as a
 /// late paste from an earlier one.
 pub fn raise_without_overlay(app: &AppHandle, notice: Notice) {
+    // Code and source only: the detail may hold a raw error. Night tests
+    // read this to tell a notice from a silent failure.
+    log::info!("Notice raised: {:?} ({:?})", notice.code, notice.source);
     {
         let store = app.state::<NoticeStore>();
         let mut active = store.lock();

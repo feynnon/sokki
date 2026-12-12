@@ -102,7 +102,8 @@ HEADER = """# Configuration
 All settings of Sokki live in **one JSON file**:
 
 ```
-~/Library/Application Support/org.sokki.app/settings_store.json
+~/Library/Application Support/org.sokki.app/settings_store.json    (Mac)
+%APPDATA%\org.sokki.app\settings_store.json                        (Windows)
 ```
 
 Shape: `{"settings": { …keys below… }}`. Edit it with any tool — the app
@@ -132,7 +133,8 @@ shows one. All commands: [CLI.md](CLI.md).
 - Write the whole file atomically (temp file + `mv`) so the app never reads
   a half-written file.
 - Check the log after a change: `~/Library/Logs/org.sokki.app/sokki.log`
-  shows "Applied settings edited outside the app".
+  (Windows: `%LOCALAPPDATA%\org.sokki.app\logs\sokki.log`) shows
+  "Applied settings edited outside the app".
 - Keys and values must match the tables below; enum values are listed
   exactly as stored.
 - "Your data" choices, remembered voices and phone pairing are separate
@@ -163,7 +165,7 @@ These sit in the same folder but are not part of `settings_store.json`.
 |---|---|---|
 | `voice-data/config.json` | "Your data": `improve` (Help improve Sokki), `buyers` (Ask me when there's a buyer) and `support` (Share all my recordings), each `true`/`false`. Read each time it is used, so an edit applies on the next use. | These three are the user's consent to share data: change them only when the user asks for exactly that. Leave every other field (`install_id`, counters, dates) alone. |
 | `voice-profiles.json` | People: `profiles[].name`, their `emails` (calendar invitees get named by address), and only with the person's consent (`consent_at`) their voice `embeddings`, dropped a year after `last_heard`. Read when a meeting is processed and by the Sprecher page. | Adding or fixing `emails` by hand is fine. Removing a profile forgets that person. Embeddings come only from the app. |
-| `phone_link.json` | This Mac's key, the pairing code and paired phones. | Don't edit; pair and remove phones in the app. |
+| `phone_link.json` | This computer's key, the pairing code and paired phones. | Don't edit; pair and remove phones in the app. |
 | `history.db` | Dictation history (SQLite). | Read only. |
 | `meetings/` | `index.json` (every meeting) and each meeting's audio. | Read only; delete meetings in the app. |
 """

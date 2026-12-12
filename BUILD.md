@@ -99,7 +99,7 @@ bun tauri dev
 bun run tauri build
 ```
 
-This compiles a release binary and generates platform-specific bundles (deb, rpm, AppImage on Linux; dmg on macOS; msi on Windows).
+This compiles a release binary and generates platform-specific bundles (deb, rpm, AppImage on Linux; dmg on macOS; the NSIS installer `-setup.exe` on Windows, with `bun run tauri build --bundles nsis`). How Windows releases are built: [docs/windows.md](docs/windows.md).
 
 ## Linux Install (from source)
 

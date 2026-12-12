@@ -14,7 +14,7 @@ APP="/Applications/Sokki.app"
 say() { printf '\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 
-[[ "$(uname -s)" == "Darwin" ]] || fail "Sokki runs on macOS only."
+[[ "$(uname -s)" == "Darwin" ]] || fail "This installer is for macOS. Windows: https://sokki.org/download/windows"
 # Apple silicon or Intel: each has its own zip. An Intel Mac writes notes and
 # cleans dictations only through your Claude Code or Codex (no built-in model).
 # Under Rosetta `uname -m` says x86_64 on Apple silicon too; ask the hardware.

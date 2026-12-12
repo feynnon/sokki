@@ -8,8 +8,8 @@ works like git hooks and Claude Code hooks: JSON on stdin, a few
 environment variables, an exit code.
 
 A hook is free code. Whatever is in hooks.toml runs, in any language the
-Mac has, with no approval step. You, or an agent such as Claude Code, add
-one by writing hooks.toml and its script. Everything stays on the Mac
+computer has, with no approval step. You, or an agent such as Claude Code, add
+one by writing hooks.toml and its script. Everything stays on the computer
 unless your own hook sends it somewhere.
 
 ## Try it
@@ -174,7 +174,7 @@ The environment:
 No hook starts while a meeting records or is turned into a note. A hook
 already running when one starts is paused (SIGSTOP) and continues
 afterwards (SIGCONT); the pause doesn't count towards its timeout. The
-recording stays alone on the Mac, as it does with `sokki ask` and
+recording stays alone on the computer, as it does with `sokki ask` and
 `sokki transcribe`.
 
 ### Starts run at once
@@ -210,7 +210,7 @@ anything installed. Some patterns:
 # (the note goes to Anthropic):
 run = "claude -p \"$(cat brief.md)\""
 
-# A local model, nothing leaves the Mac:
+# A local model, nothing leaves the computer:
 run = "jq -r .content.summary | sokki ask \"Three follow-up questions\""
 
 # A script in any language the Mac has:
@@ -242,7 +242,7 @@ process group.
 
 ## Safety
 
-- **Data leaves the Mac only through your hook.** A hook that pipes the
+- **Data leaves the computer only through your hook.** A hook that pipes the
   note to a cloud agent (`claude -p`, an API, a webhook, `git push`) sends
   your meeting there. Run local models with `sokki ask`.
 - **Whoever can write hooks.toml can run code as you**, as with your shell's
@@ -270,7 +270,8 @@ process group.
 
 The state lives in Sokki's data folder: on the Mac
 `~/Library/Application Support/org.sokki.app/hooks/` (`hooks.sqlite`,
-`logs/`), on Linux `~/.local/share/sokki/hooks/`. `SOKKI_HOOKS_STATE`
+`logs/`), on Windows `%APPDATA%\org.sokki.app\hooks\`, on Linux
+`~/.local/share/sokki/hooks/`. `SOKKI_HOOKS_STATE`
 points somewhere else for tests, and `SOKKI_DATA_DIR` another Mac app's data
 folder (`~/Library/Application Support/org.sokki.test`), as for every `sokki`
 command (CLI.md).

@@ -27,7 +27,7 @@ type Claim = { key: string; want: string; file: string; says: RegExp };
 const FACTS = "website/facts/index.html";
 const LLMS = "website/llms-full.txt";
 const claims: Claim[] = [
-  { key: "autocorrect_enabled", want: "true", file: LLMS, says: /Autocorrect while typing \(macOS, on by default\)/ },
+  { key: "autocorrect_enabled", want: "true", file: LLMS, says: /Autocorrect while typing \((macOS|Mac and Windows), on by default\)/ },
   { key: "autocorrect_enabled", want: "true", file: FACTS, says: /Autocorrect\.[\s\S]{0,300}On from the start/ },
   { key: "autocorrect_add_words", want: "true", file: LLMS, says: /Learning words and typos while typing \(on by default\)/ },
   { key: "dictation_cleanup_enabled", want: "true", file: FACTS, says: /cleaned up on your (Mac|computer)/ },

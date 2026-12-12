@@ -110,5 +110,6 @@ sokki ask --think "PROMPT"       # with the model's reasoning turned on
 - Transcripts of files have no speaker labels.
 
 If `sokki` is missing, or says "unknown command" for `search` or `sql`: on the Mac, Sokki's `install.sh` links it
-into `~/.local/bin` (it needs a current Sokki in /Applications); on Linux it is the `sokki` service binary.
+into `~/.local/bin` (it needs a current Sokki in /Applications); on Windows the app puts `sokki.exe` on the PATH (open a
+new terminal after installing or updating Sokki); on Linux it is the `sokki` service binary.
 All commands: `sokki help`.

@@ -1,8 +1,8 @@
 # Architecture
 
-Sokki is dictation plus meeting notes, local first, on three platforms:
-macOS (a Tauri app), Linux with Omarchy (a background service with a shell
-plugin) and Android (a Tauri mobile app with a keyboard). This file is the
+Sokki is dictation plus meeting notes, local first, on four platforms:
+macOS and Windows (one Tauri app), Linux with Omarchy (a background service
+with a shell plugin) and Android (a Tauri mobile app with a keyboard). This file is the
 map: where things live, how they connect, and the rules the code keeps.
 The user-facing overview is the [README](README.md); the meeting pipeline in
 detail is [MEETINGS.md](MEETINGS.md).
@@ -63,7 +63,7 @@ A meeting, on any platform:
 | `crates/sokki-vault` | The notes space's folder ("Notizen ⇧⌘N"): a plain folder of Markdown files, also an Obsidian vault, read and written in place; an in-memory index for ⌘K and `[[links]]`; a polling watcher for edits made outside Sokki. No platform code. |
 | `crates/sokki-link` | Phone ↔ computer link over iroh: pairing, sending a recording, getting the note back. |
 | `crates/meeting-e2e` | Headless harness: real speech recognition on synthetic fixtures (`testdata/audio`), with word error rate and speaker metrics. |
-| `src-tauri` | The macOS app (the desktop app inherited from upstream). `src/meeting/` is the macOS host: recording, prompts, the indicator, and the adapter around `sokki_engine::process`. `src/local_api.rs` serves the socket API; `src/local_index.rs` keeps the index current. |
+| `src-tauri` | The macOS and Windows app (the desktop app inherited from upstream). `src/meeting/` is the host on both (`cfg(meetings)`): recording, prompts, the indicator, and the adapter around `sokki_engine::process`. `src/local_api.rs` serves the socket API; `src/local_index.rs` keeps the index current. |
 | `src` | The Tauri window (React). |
 | `mobile` | Android: Tauri mobile app plus a HeliBoard keyboard (GPL-3.0; everything in `crates/` stays MIT). |
 | `packaging/omarchy` | Omarchy integration: the shell plugin (QML), the systemd unit, `omarchy-*` scripts, the PKGBUILD and the one-line installer. |
@@ -116,19 +116,20 @@ These hold everywhere; a change that breaks one is a bug.
 | Settings | `settings_store.json` | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage |
 | Data | `~/Library/Application Support/org.sokki.app` | `%APPDATA%\org.sokki.app` | `~/.local/share/sokki` | app storage |
 
-## The local API (macOS and Linux)
+## The local API (macOS, Windows and Linux)
 
-One API on both platforms, so one `sokki` command line and every script or
-hook works on both. On Linux `sokki daemon` listens on
+One API on every platform, so one `sokki` command line and every script or
+hook works on all of them. On Linux `sokki daemon` listens on
 `$XDG_RUNTIME_DIR/sokki/sokki.sock`; on the Mac the app listens on
-`~/Library/Application Support/org.sokki.app/sokki.sock` (`local_api.rs`,
-only for this user). One JSON object per line in each direction. A client
+`~/Library/Application Support/org.sokki.app/sokki.sock` and on Windows on
+`%APPDATA%\org.sokki.app\sokki.sock` (`local_api.rs`, an AF_UNIX socket on
+Windows too, only for this user). One JSON object per line in each direction. A client
 sends a request and reads one reply; `{"cmd":"subscribe"}` instead keeps the
 connection open and streams events (the whole state, never a diff). The CLI
 is a thin client of this API, and so is the Omarchy shell plugin (it runs
 `sokki events`). Requests and events are defined in
-`crates/sokki-api/src/lib.rs`; that file is the specification. On the Mac
-every request calls what the menu bar or the app's flags already call.
+`crates/sokki-api/src/lib.rs`; that file is the specification. On the Mac and
+Windows every request calls what the menu bar or the app's flags already call.
 Subscribers also get each hook event (`sokki_engine::hooks::HookEvent`,
 without content).
 
@@ -239,7 +240,7 @@ Short records of choices that are not obvious from the code.
   day after it shipped: every `sokki` read returns everything, and
   `index.sqlite` has stable views for plain SQL. Writes still go through
   the CLI, because the index is rebuilt from the notes. Whatever a cloud
-  agent reads leaves the Mac.
+  agent reads leaves the computer.
 - **The Mac gets the Linux CLI, not its own.** The bash `scripts/sokki`
   had three commands and no events; the Rust binary gives both platforms
   the same commands. The app bundles it (`resources/bin/sokki`, built by

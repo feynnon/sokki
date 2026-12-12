@@ -643,16 +643,17 @@ pub struct AppSettings {
     /// Fix typos as you type, in the apps where macOS doesn't (Chrome, Slack,
     /// Claude …), with the phone keyboard's model (`autocorrect`). Backspace
     /// right after a fix undoes it. Never in Apple's apps, terminals, code
-    /// editors, password managers or password fields. macOS only. On by
+    /// editors, password managers or password fields. macOS and Windows
+    /// (on Windows in every app but Office's, which fix typos on their own). On by
     /// default since schema 13 (Robin, 2.12.2026: "Wir sind weit genug um
     /// autocorrect und auch das Feature zum Wörter lernen per default bei
     /// allen Nutzern an zu haben"); off by default before.
     /// Each fix, undo and skipped fix is listed in `autocorrect_fixes.jsonl`
-    /// in the app data folder (typed word and fix only, stays on this Mac).
+    /// in the app data folder (typed word and fix only, stays on this computer).
     #[serde(default = "default_true")]
     pub autocorrect_enabled: bool,
     /// Learns words and typos while typing (word_judge.rs). A word typed key
-    /// by key that the Mac's spell checker doesn't know and autocorrect
+    /// by key that the system's spell checker doesn't know and autocorrect
     /// leaves waits with its paragraph; when the user pauses, the language
     /// model set for meetings (`meetings.llm_provider`; Claude Code, Codex or
     /// a cloud model only: the built-in Gemma changed too many real words)
@@ -660,9 +661,9 @@ pub struct AppSettings {
     /// typo becomes a typo fix (`typo_fixes`), a new word goes into the
     /// Wörterbuch, unsure does nothing. Nothing shows while typing (until
     /// 0.2.81 a pill asked); the Wörterbuch page lists what was learned, with
-    /// Undo. Words the paired phone's keyboard left go the same way. Wörterbuch
-    /// words are also taught to the Mac's spell checker, so no app underlines
-    /// them. macOS only. On by default since schema 13, with autocorrect
+    /// Undo. Words the paired phone's keyboard left go the same way. On the Mac,
+    /// Wörterbuch words are also taught to its spell checker, so no app
+    /// underlines them. macOS and Windows. On by default since schema 13, with autocorrect
     /// (Robin, 2.12.2026: new words also help dictation, which knows the
     /// Wörterbuch). Without Claude Code, Codex or a cloud model nothing is
     /// judged, so it only learns for people who have one.
@@ -672,19 +673,20 @@ pub struct AppSettings {
     /// short form is written out ("eig" -> "eigentlich"), wherever
     /// autocorrect works. Backspace right after brings the short form back
     /// once. Set on the Wörterbuch page or from the dictionary pill. macOS
-    /// only (Robin, 29.11.2026).
+    /// and Windows (never in Office apps on Windows) (Robin, 29.11.2026).
     #[serde(default)]
     pub abbreviations: Vec<Abbreviation>,
     /// How Sokki writes English words: American or British spelling, the other
     /// one rewritten while typing ("organise" -> "organize"), or both left as
     /// typed. None until the user picks, on the dictionary pill after typing a
-    /// word both ways, or on the Wörterbuch page (Robin, 30.11.2026). macOS only.
+    /// word both ways, or on the Wörterbuch page (Robin, 30.11.2026). macOS and
+    /// Windows (never in Office apps on Windows).
     #[serde(default)]
     pub english_spelling: Option<EnglishSpelling>,
     /// Typos the user told Sokki to fix from now on ("definately" ->
     /// "definitely"), from the dictionary pill or the Wörterbuch page. Fixed
     /// like an abbreviation while typing; Backspace right after keeps the typed
-    /// word once. macOS only.
+    /// word once. macOS and Windows (never in Office apps on Windows).
     #[serde(default)]
     pub typo_fixes: Vec<TypoFix>,
     #[serde(default)]
@@ -777,7 +779,7 @@ pub struct MeetingSettings {
     /// (`sokki_engine::profile::DEFAULT_PROMPT`: short version, job guessed,
     /// Big Five, PrinciplesYou, types for fun, Gottman, listening and
     /// conflict style, language style matching, hours, vocabulary). The app
-    /// adds the meetings and the numbers counted on the Mac after it.
+    /// adds the meetings and the numbers counted on this computer after it.
     #[serde(default)]
     pub coach_profile_prompt: String,
     /// Who last changed `coach_profile_prompt`, for the line under it in
@@ -857,7 +859,7 @@ pub struct MeetingSettings {
     /// (`sokki_engine::supporter`). Empty: none.
     pub supporter_code: String,
     /// Which language model summarises: "builtin" (Gemma 4
-    /// E4B run by llama.cpp inside Sokki, on Macs with Apple silicon),
+    /// E4B run by llama.cpp inside Sokki, on Apple silicon Macs and Windows PCs),
     /// "local" (the server at `llm_base_url`, normally Ollama; nothing
     /// leaves the computer either way), or a cloud provider: "anthropic",
     /// "openai" or "openrouter". A cloud
@@ -978,7 +980,7 @@ pub struct MeetingSettings {
     /// recording (`meeting/silence.rs`).
     pub silence_hint_enabled: bool,
     /// Start a meeting by itself when the user's own voice talks near the
-    /// Mac and no call app runs; stop it after two minutes without speech.
+    /// computer and no call app runs; stop it after two minutes without speech.
     /// On by default (Robin, 2026-11-26), but it only listens once the
     /// user's own voice is known (a voice profile named `user_name`). A
     /// one-line card has an Auto-Start switch that turns this off

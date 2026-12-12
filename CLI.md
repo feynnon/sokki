@@ -1,7 +1,7 @@
 # Sokki from the command line
 
 Two command lines: `sokki` (one Rust binary, `crates/sokki`, for people,
-scripts, hooks and agents, on macOS and Linux) and the app's own flags
+scripts, hooks and agents, on macOS, Windows and Linux) and the app's own flags
 (mostly for scripts and window managers). Everything runs on this computer.
 Settings: [CONFIG.md](CONFIG.md).
 
@@ -33,27 +33,27 @@ Gyan.FFmpeg`).
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
 | `sokki ask [--think] [PROMPT]` | Asks the local language model Sokki uses for summaries: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), or the Ollama model set in Sokki. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
 | `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`, `source` (the code of this version, and which file does each thing). See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
-| `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
+| `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS and Windows; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
-| `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |
+| `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS and Windows; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |
 | `sokki meeting delete ID` | Delete a meeting, as the app's Delete does: record and audio go, the note stays in the notes folder. Refused while it records or processes. IDs from `sokki notes --json`. |
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
-| `sokki meeting add-person ID NAME [EMAIL …]` | Someone who was in the meeting but said nothing (macOS): they go into the note's participants (search, tags, workflows) and get the notes mail like a named speaker. Words with an `@` are their addresses, kept on the person. `sokki meeting remove-person ID NAME` takes them out again. The transcript and summary stay. |
+| `sokki meeting add-person ID NAME [EMAIL …]` | Someone who was in the meeting but said nothing (macOS and Windows): they go into the note's participants (search, tags, workflows) and get the notes mail like a named speaker. Words with an `@` are their addresses, kept on the person. `sokki meeting remove-person ID NAME` takes them out again. The transcript and summary stay. |
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |
 | `sokki search`, `get`, `meetings`, `tasks`, `decisions`, `people`, `tag`, `untag`, `index` | Search what Sokki recorded and manage people tags (below). Work while Sokki is closed. |
 | `sokki note append`, `sokki item add` | Write back, for hooks (below). |
 | `sokki mcp [status\|connect\|disconnect]` | Claude Desktop, Claude Code, Codex and Cursor read Sokki over MCP (below). |
 | `sokki hooks list\|allow\|revoke\|run\|test\|log` | Your own commands, run by Sokki on events: [HOOKS.md](HOOKS.md). |
 | `sokki workflow new\|waiting\|tasks` | Workflows: describe one and your agent writes it; what waits for approval (below). |
-| `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS). |
-| `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS. |
-| `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`summary`, `coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS. |
+| `sokki coach profile [--week] [--again] [--html] [--json]` | The coach's page "Who you are" (`--week`: "This week"), below: the newest, or a new one when none is there, it's due, or `--again`. Needs Sokki running (macOS and Windows). |
+| `sokki coach prompt [--week] [--set \| --reset] [--json]` | That page's prompt: shows it (yours, or Sokki's), replaces it with stdin (`--set < prompt.md`, Sokki notes who), or goes back to Sokki's (below). macOS and Windows. |
+| `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`summary`, `coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS and Windows. |
 | `sokki help` | The list. |
 
 `transcribe` and `ask` wait while Sokki records or processes a meeting, so
-the meeting keeps the Mac (a transcription during a call once cost a
+the meeting keeps the computer (a transcription during a call once cost a
 meeting its call audio).
 
 ### Searching what Sokki recorded
@@ -61,7 +61,7 @@ meeting its call audio).
 Everything Sokki indexed: meetings, summaries, decisions, tasks, own
 notes, transcripts and dictations (the typing journal is never indexed).
 No setting gates it (Robin, 27 Nov 2026: "as direct data access as
-possible"). Whatever a cloud agent reads leaves this Mac. Every read through
+possible"). Whatever a cloud agent reads leaves this computer. Every read through
 `sokki` is logged locally in `agent-access.log` in the data folder (time,
 calling program, command, ids returned; no text).
 
@@ -138,7 +138,7 @@ version may add some.
 | View or table | One row per | Columns |
 |---|---|---|
 | `meetings` | meeting | `id`, `cite`, `title`, `started_at`, `started_ms`, `duration_s`, `app`, `note_path`, `has_audio`, `online`, `calendar_title`, `series_id` (the same for every meeting of a repeating event), `agenda` (the event's notes) |
-| `turns` | speaker turn | `segment_id`, `meeting_id`, `cite` (`m:<id>@mm:ss`), `start_ms`, `end_ms`, `at_ms` (unix ms), `speaker`, `speaker_id`, `person_id` (`me`, the name as a slug, or NULL for "Speaker 2"), `name_confirmed`, `channel` (`mic` = this Mac's person, `system` = the call), `text`, `meeting_title`, `meeting_started_at`, `app` |
+| `turns` | speaker turn | `segment_id`, `meeting_id`, `cite` (`m:<id>@mm:ss`), `start_ms`, `end_ms`, `at_ms` (unix ms), `speaker`, `speaker_id`, `person_id` (`me`, the name as a slug, or NULL for "Speaker 2"), `name_confirmed`, `channel` (`mic` = the person at this computer, `system` = the call), `text`, `meeting_title`, `meeting_started_at`, `app` |
 | `tasks` | task | `item_id`, `meeting_id`, `meeting_title`, `meeting_started_at`, `text`, `owner`, `owner_person_id`, `status` (`open`, `done`), `evidence_ms`, `evidence_quote`, `quote_verified`, `evidence_origin`, `due_date` (YYYY-MM-DD), `due_text` (the task's words it came from: "bis Freitag", "tomorrow") |
 | `decisions` | decision | as `tasks`, without owner and status |
 | `hook_items` | item a hook added | `item_id`, `meeting_id`, `kind`, `text`, `owner`, `evidence_ms`, `evidence_quote`, `quote_verified`, `added_by` |
@@ -303,7 +303,7 @@ Who is `SOKKI_BY` if set, "Claude" inside a Claude Code session (it sets
 `CLAUDECODE`), else "Terminal"; Einstellungen › Coach shows it under the
 prompt ("zuletzt geändert von Claude, 3. Dez., 09:14"). The next page
 uses the new prompt; `sokki coach profile [--week] --again` writes one now. Setting
-Sokki's own text unchanged counts as Sokki's. macOS only.
+Sokki's own text unchanged counts as Sokki's. macOS and Windows.
 `sokki prompt get|set|reset coach` does the same (`sokki prompt list` shows
 every prompt).
 
@@ -324,7 +324,7 @@ sokki prompt set summary < prompt.md    # replace it (also: sokki summary prompt
 sokki prompt reset summary              # back to Sokki's
 ```
 
-macOS only.
+macOS and Windows.
 
 ### Every prompt: `sokki prompt`
 
@@ -346,7 +346,7 @@ sokki prompt reset NAME                # back to Sokki's
 Stored as `meetings.<key>`, `<key>_by`, `<key>_at_ms` (CONFIG.md). Who is
 `SOKKI_BY` if set, "Claude" inside a Claude Code session, else "Terminal";
 the app writes "app". Setting Sokki's own text unchanged counts as a reset.
-`sokki coach prompt` and `sokki summary prompt` stay as aliases. macOS only.
+`sokki coach prompt` and `sokki summary prompt` stay as aliases. macOS and Windows.
 
 ### AI programs: `sokki mcp`
 
@@ -362,7 +362,7 @@ sokki mcp disconnect codex            # or all
 
 - The program starts `sokki mcp` itself and talks to it over stdin and stdout:
   no port, no network, nothing runs while no program uses it, and it works
-  while Sokki is closed. macOS and Linux.
+  while Sokki is closed. macOS, Windows and Linux.
 - It only reads. What a program reads (transcripts, notes, dictations, names,
   addresses) goes to its AI provider with the conversation. Sokki itself sends
   nothing. Private meetings and the sample stay out, as in `sokki search`.
@@ -378,7 +378,7 @@ sokki mcp disconnect codex            # or all
 
 | Program | Settings file |
 |---|---|
-| Claude Desktop | `claude_desktop_config.json` in `~/Library/Application Support/Claude/` (Linux `~/.config/Claude/`) |
+| Claude Desktop | `claude_desktop_config.json` in `~/Library/Application Support/Claude/` (Windows `%APPDATA%\Claude\`, and for the Store app also `%LOCALAPPDATA%\Packages\Claude_*\LocalCache\Roaming\Claude\`; Linux `~/.config/Claude/`) |
 | Claude Code | `~/.claude.json`, or `$CLAUDE_CONFIG_DIR/.claude.json`; and `.claude.json` in `~/.claude` and every `~/.claude-*` where there is one (further accounts) |
 | Codex (CLI, IDE extension, ChatGPT desktop) | `~/.codex/config.toml`, or `$CODEX_HOME` |
 | Cursor | `~/.cursor/mcp.json` |
@@ -431,7 +431,7 @@ sokki docs source --download  # this version's whole code into a cache folder (n
   (tag `v<version>` on GitHub), so an agent can check the answer in the
   code. `--download` fetches that tag's tarball from GitHub and unpacks it
   with the system's `tar` into the cache folder (`~/Library/Caches/org.sokki.app/source/`,
-  Linux `~/.cache/sokki/source/`) and prints the folder, so neither git nor
+  Windows `%LOCALAPPDATA%\sokki\source\`, Linux `~/.cache/sokki/source/`) and prints the folder, so neither git nor
   a browser is needed; the agent reads and searches it with its own tools.
   MCP clients can't read this computer's files, so `about_sokki` reads and
   searches it for them (`file`, 300 lines at a time and `lines` for more,
@@ -472,7 +472,8 @@ auth login`). Why and how: `docs/research/claude-two-subscriptions-2026-12.md`.
 - Only settings that exist, and only with their type: a typo or `maybe` for
   a switch is refused and changes nothing. Typos get suggestions.
 - API keys, tokens and passwords are never printed (`"(hidden)"`).
-- It edits `~/Library/Application Support/org.sokki.app/settings_store.json`;
+- It edits `~/Library/Application Support/org.sokki.app/settings_store.json`
+  (Windows: `%APPDATA%\org.sokki.app\settings_store.json`);
   the running app picks the change up by itself
   (`src-tauri/src/config_watch.rs`). With Sokki closed, it applies at the
   next start.
@@ -481,7 +482,7 @@ auth login`). Why and how: `docs/research/claude-two-subscriptions-2026-12.md`.
 
 | Variable | Default | For |
 |---|---|---|
-| `SOKKI_DATA_DIR` | `$SOKKI_APP_DATA` (set by the hooks runner for each hook), else `~/Library/Application Support/<the installed app's bundle id>` | everything on the Mac, `sokki hooks` included (tests: a made-up folder or a test app's) |
+| `SOKKI_DATA_DIR` | `$SOKKI_APP_DATA` (set by the hooks runner for each hook), else `~/Library/Application Support/<the installed app's bundle id>` (Windows: `%APPDATA%\org.sokki.app`) | everything on the Mac and on Windows, `sokki hooks` included (tests: a made-up folder or a test app's) |
 | `SOKKI_SETTINGS` | `settings_store.json` in the data folder | `config`, the model `ask` uses |
 | `SOKKI_SOCKET` | `<data folder>/sokki.sock` (Linux: `$XDG_RUNTIME_DIR/sokki/sokki.sock`) | the local API |
 | `SOKKI_INDEX` | `index.sqlite` in the data folder | the search index |

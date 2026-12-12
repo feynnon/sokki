@@ -3,7 +3,7 @@
 Sokki is a fork of [Handy](https://github.com/cjpais/Handy) (MIT) that adds
 meeting notes to its dictation: record a meeting, and get a Markdown note
 with speakers, a summary, decisions and action items. Everything runs on
-the Mac, unless you choose a cloud language model (see 7). This file covers
+the computer (a Mac or a Windows PC), unless you choose a cloud language model (see 7). This file covers
 the meeting pipeline, code layout and tests; the [README](README.md) is the
 user-facing overview. Your own commands after a meeting, a dictation or on a
 schedule: [HOOKS.md](HOOKS.md).
@@ -476,7 +476,7 @@ Goal (Robin): every speaker named in transcripts and summaries.
   (invitees are named after the known person with that address), and a
   voice only with consent. Names from the guest list alone keep no voice.
 - **Privacy**: voice groups are computed when asked and never stored; a
-  voice is kept only with consent; nothing of this leaves the Mac or goes
+  voice is kept only with consent; nothing of this leaves the computer or goes
   into "Help improve Sokki". Legal research and sources: side-session notes
   `speaker-names.md`.
 - **From the call app** (`meeting/call_speakers.rs`, `meeting_chat::SpeakerWatch`):
@@ -952,10 +952,10 @@ behind an eval.
   all its rows in one transaction, with `secure_delete` on (SQLite and
   FTS5's own), and the write-ahead log is checkpointed. The sample meeting
   and the typing journal are never indexed.
-- **Who may read it:** anyone on this Mac, with `sokki` or plain SQL
+- **Who may read it:** anyone on this computer, with `sokki` or plain SQL
   (`sokki sql`, `sqlite3 -readonly "$(sokki db path)"`; stable views in
   CLI.md "SQL"). No setting gates it (Robin, 27.11.2026). Whatever a cloud
-  agent reads leaves the Mac.
+  agent reads leaves the computer.
 - **Hooks write back** through `sokki note append` (a section in the note)
   and `sokki item add` (a checked quote, kept in `items.jsonl`). CLI.md.
 - **Search page in the app** (sidebar "Suchen", ⌘K; design C, 30.11.2026):

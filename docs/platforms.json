@@ -1,0 +1,10 @@
+{
+  "_note": "Which platforms Sokki officially supports. scripts/check-platforms.ts (merge gate, and with --github after every release) fails until README, CLI.md, the website, llms.txt and the GitHub description name every platform listed under public. Move a platform from unreleased to public in the same commit that announces it; Linux moves when Robin says \"Linux veröffentlichen\".",
+  "public": {
+    "mac": { "names": ["Mac", "macOS"], "since": "0.2.0" },
+    "windows": { "names": ["Windows", "PC"], "since": "0.2.153" }
+  },
+  "unreleased": {
+    "linux": { "names": ["Linux", "Omarchy"], "preview": "https://sokki.org/linux-preview/" }
+  }
+}

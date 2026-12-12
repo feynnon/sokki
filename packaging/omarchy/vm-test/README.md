@@ -70,9 +70,53 @@ Learned the hard way (11 Dec 2026):
   and `Environment=SOKKI_OMARCHY_PLUGIN=%h/vm-share/pkg/plugin`, the plugin
   copied to `vm-share/pkg/plugin`.
 
-Not covered here: the pacman package (the VM user has no passwordless sudo),
-x86 (the VM is aarch64; `packaging/docker` builds and tests x86_64 under
-emulation), and Google Meet, Zoom or Teams behind a login.
+Learned the hard way (12 Dec 2026, a fresh VM on Omarchy 4.6.1):
+
+- A second, fresh VM next to the old one: `OMARCHY_QEMU_GPU_STATE_ROOT=<dir>`
+  (its own disk) and `OMARCHY_QEMU_GPU_FACTORY_CACHE=<old>/shell-factory`
+  (no new download), plus `OMARCHY_QEMU_GPU_DISK_GIB=40`: `omarchy update`
+  refuses to start with less than 10 GiB free, and the default disk has less.
+- The first boot asks for keyboard, user name, password (twice), full name,
+  email, host name and time zone in a text form, then a confirmation. The
+  QEMU window shows nothing to an agent, so type it blind with
+  `qmp.py type` / `qmp.py keys ret` and check over SSH afterwards.
+- The factory image is a 4.0 development build. `omarchy-channel-set stable`
+  then `omarchy update` brings it to the current release (4.6.1 here).
+- Anything with `sudo` (the update, `pacman -U`): run it in a floating
+  terminal (`setsid -f omarchy-launch-floating-terminal-with-presentation
+  '<cmd>; echo $? > /tmp/done'`), and when a `sudo` without a child process
+  waits, type the password with `qmp.py type` + `qmp.py keys ret`. Keep the
+  password in a file on the Mac with mode 600, never in the repo.
+- On 4.6.1 (Hyprland 0.57.2) the VM shows no picture at all: `grim` returns
+  transparent frames, `wf-recorder` a flat dark frame, the QEMU window
+  stays black, also after a power cycle and on a headless output
+  (`hyprctl output create headless`). Hyprland's renderer gets GLES 3.0
+  from the VM's virgl GPU, not 3.2. Input still works. Test through what the
+  shell writes instead: `dbus-monitor --session
+  "interface=org.freedesktop.Notifications,member=Notify"` shows what a
+  notification sends, and `~/.local/state/omarchy/notifications/live.json`
+  and `history.json` show how the shell took it (`closed_reason`
+  `silenced` = held back by Do Not Disturb, `omarchy-shell notifications
+  setDnd true|false`).
+- Hyprland 0.57 takes Lua in `hyprctl dispatch`:
+  `hyprctl dispatch "hl.dsp.exec_cmd(\"foot\")"`,
+  `hyprctl dispatch "hl.dsp.dpms({ action = \"on\" })"`.
+- A changed plugin needs `omarchy-restart-shell` on 4.6.1 too (KNOWN_ISSUES
+  OM12): after installing a new package, restart `sokki` (its start copies
+  the plugin), then the shell, or the shell keeps the old plugin code. The
+  service itself switches to a new binary only at an idle 5-minute tick, so
+  a call right after `pacman -U` still runs the old version.
+- Trace the plugin without the screen: a line
+  `Component.onCompleted: Quickshell.execDetached(["sh", "-c", "date >> /tmp/plugin-loaded"])`
+  in the copy under `~/.config/omarchy/plugins/sokki.meetings/` shows when
+  the shell (re)builds it, and which code it used.
+- The daemon's update offer without waiting 10 minutes:
+  `systemctl --user set-environment SOKKI_UPDATE_FIRST_SECS=3 SOKKI_CLOCK_SECS=5`,
+  restart `sokki`, then `unset-environment` the two again. It offers each
+  version once.
+
+Not covered here: x86 (the VM is aarch64; `packaging/docker` builds and
+tests x86_64 under emulation), and Google Meet, Zoom or Teams behind a login.
 
 The demo video: `./demo` records a whole run in the VM (call, question,
 recording, note, naming a speaker, opening the note, dictation) with

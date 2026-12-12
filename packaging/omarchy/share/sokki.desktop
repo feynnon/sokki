@@ -1,0 +1,14 @@
+[Desktop Entry]
+Type=Application
+Name=Sokki
+GenericName=Meeting Notes
+GenericName[de]=Meeting-Notizen
+Comment=Meeting notes and dictation, on this computer
+Comment[de]=Meeting-Notizen und Diktat, auf diesem Rechner
+# The meetings panel in the bar, as Super + Ctrl + M opens it.
+Exec=omarchy-shell sokki.meetings open
+Icon=sokki
+Terminal=false
+Categories=Office;AudioVideo;Audio;
+Keywords=meeting;notes;dictation;transcribe;speech;
+StartupNotify=false

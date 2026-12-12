@@ -42,7 +42,9 @@ Panel {
 
   readonly property bool vertical: bar ? bar.vertical : false
   readonly property color foreground: Commons.Color.popups.text
-  readonly property color dim: Qt.darker(foreground, 1.55)
+  // The theme's muted text (Omarchy 4.6), which also reads on light themes;
+  // older shells have none, so a darker foreground stands in.
+  readonly property color dim: Commons.Color.muted !== undefined ? Commons.Color.muted : Qt.darker(foreground, 1.55)
   readonly property color urgent: bar ? bar.urgent : Commons.Color.urgent
   readonly property string fontFamily: bar && bar.fontFamily ? bar.fontFamily : Style.font.family
 

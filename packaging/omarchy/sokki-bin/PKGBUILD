@@ -10,7 +10,7 @@ pkgdesc='Local meeting notes and dictation: asks before recording a call, writes
 arch=('x86_64' 'aarch64')
 url='https://github.com/feynnon/sokki'
 license=('MIT')
-depends=('gcc-libs' 'glibc' 'jq' 'pipewire' 'vulkan-icd-loader' 'wl-clipboard' 'wtype')
+depends=('gcc-libs' 'glibc' 'hicolor-icon-theme' 'jq' 'pipewire' 'vulkan-icd-loader' 'wl-clipboard' 'wtype')
 optdepends=(
   'ollama-vulkan: summaries with a local language model (ollama-cuda on NVIDIA)'
   'quickshell: the Omarchy bar plugin (part of every Omarchy install)'
@@ -34,8 +34,13 @@ package() {
     omarchy/bin/sokki-omarchy-setup \
     omarchy/bin/omarchy-dictation-sokki \
     omarchy/bin/omarchy-install-dictation-sokki \
-    omarchy/bin/omarchy-remove-dictation-sokki
+    omarchy/bin/omarchy-remove-dictation-sokki \
+    omarchy/bin/omarchy-remove-ai-sokki
   install -Dm644 omarchy/systemd/sokki.service "$pkgdir/usr/lib/systemd/user/sokki.service"
+  # The launcher entry (opens the meetings panel) and the app icon, which
+  # Sokki's notifications show too.
+  install -Dm644 omarchy/share/sokki.desktop "$pkgdir/usr/share/applications/sokki.desktop"
+  install -Dm644 omarchy/share/sokki.svg "$pkgdir/usr/share/icons/hicolor/scalable/apps/sokki.svg"
 
   # The shell plugin; sokki-omarchy-setup copies it into each user's
   # ~/.config/omarchy/plugins.

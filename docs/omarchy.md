@@ -1,6 +1,6 @@
 # Sokki on Omarchy (Linux)
 
-Status (11 Dec 2026): branch `claude-r/omarchy-ready`. The gap list and
+Status (12 Dec 2026): branch `claude-r/omarchy-ready`. The gap list and
 what was done about it: `docs/research/omarchy-ready-2026-12.md`. Packaging
 details: `packaging/omarchy/README.md`; the host: `crates/sokki`
 (ARCHITECTURE.md).
@@ -13,8 +13,11 @@ details: `packaging/omarchy/README.md`; the host: `crates/sokki`
 | Meetings | asks when a call app takes the microphone (bar panel, or a notification), records the mic and everything the computer plays, writes the note to `~/Documents/Sokki` with speakers, summary, decisions and tasks; nothing said: no note |
 | Dictation | Omarchy's Alt + Space (toggle) and holding Right Alt, when Sokki is the dictation engine; types with `wtype` |
 | Bar | the shell plugin `sokki.meetings`: record prompt, a red dot with the time, progress, recent notes, naming speakers |
-| Settings | `~/.config/sokki/sokki.toml` (the Omarchy menu's Sokki > Settings opens it and reloads) |
-| Updates | the service checks GitHub once a day and offers a new release in a notification; "Update" runs `sokki update` in a terminal; the service restarts onto the new binary once idle. With `sokki-bin` in the AUR, `omarchy update` updates it like any AUR package |
+| Omarchy menu | Trigger > Capture: Record Meeting, Stop, Meeting Notes; Setup > Defaults > Dictation > Sokki; Setup > Config > Sokki (opens `sokki.toml`, then reloads); Install / Remove > AI > Desktop > Sokki, like Omarchy's own desktop apps |
+| Launcher | "Sokki" with its icon: opens the meetings panel |
+| Notifications | sent as "Sokki" with its icon, so Do Not Disturb holds them back and the history keeps them (unnamed, Omarchy files a card as its own confirmation, which breaks through and is dropped when silenced) |
+| Settings | `~/.config/sokki/sokki.toml` (Setup > Config > Sokki opens it and reloads) |
+| Updates | `omarchy update` updates Sokki as well (Omarchy's post-update hook runs `sokki update --with-omarchy`). The service also checks GitHub once a day and offers a new release in a notification; "Update" runs `sokki update` in Omarchy's floating terminal. The service restarts onto the new binary once idle. From a package repository (Omarchy's, once Sokki is in it) pacman alone updates it; from the AUR, `omarchy update`'s AUR step |
 | Not on Omarchy | autocorrect, dictation cleanup (Müsli), the calendar (H15), the coach's pages (CO2), own notes and dictation history (H2, H3), mail and Slack sending, a settings window |
 
 ## Release
@@ -35,7 +38,10 @@ release that has them.
    (`packaging/docker/update-test.sh`).
 2. **Omarchy VM (each milestone):** `packaging/omarchy/vm-test` (README):
    the shell plugin, a call in Chromium, dictation, the note, the update
-   notification. aarch64 only; start it only for a test and stop it after.
+   notification, `omarchy update`. aarch64 only; start it only for a test
+   and stop it after. On Omarchy 4.6 the VM shows no picture (KNOWN_ISSUES
+   OM7): check through D-Bus and the shell's state files (the README says
+   how).
 
 ## For testers
 
@@ -53,7 +59,8 @@ What to send someone who tries it:
 >    note lands in `~/Documents/Sokki` and a notification opens it.
 > 3. Dictate: Alt + Space, talk, Alt + Space; or hold Right Alt.
 > 4. `Super + Ctrl + M` shows recent notes; `sokki doctor` checks the setup.
-> 5. Updates come by themselves (a notification with "Update").
+> 5. Updates come with `omarchy update`, or from the notification that
+>    says a new version is out.
 >
 > What breaks, and what you'd want: hello@sokki.org, with the output of
 > `sokki doctor` and `journalctl --user -u sokki -n 200`.

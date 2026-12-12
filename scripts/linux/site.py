@@ -55,7 +55,7 @@ OMARCHY_CARD = f"""<div class="card cmd" data-linux-only style="display: none">
 """
 
 OMARCHY_LINE = ("<span data-linux-first><br>Omarchy (Linux): Omarchy 4 on x86_64 or ARM, as a beta: "
-                "meeting notes and dictation; <a href=\"/get/#omarchy\">the install command</a>. Sokki updates itself.</span>")
+                "meeting notes and dictation; <a href=\"/get/#omarchy\">the install command</a>. omarchy update keeps it current.</span>")
 
 # (old, new) per file; each old must occur exactly once.
 EDITS = {
@@ -84,12 +84,12 @@ EDITS = {
         ('<section class="card choice" data-for="other" hidden>',
          f"""<section class="card choice" data-for="linux" id="omarchy" hidden>
 <h2 class="headline">Sokki for Omarchy <span class="caption">beta</span></h2>
-<p>Paste this into a terminal. It installs Sokki, puts it in the bar and downloads the speech models.</p>
+<p>Paste this into a terminal. It installs Sokki, puts it in the bar and the Omarchy menu, and downloads the speech models.</p>
 <div class="card cmd" style="margin: 0">
 <code id="omarchy-cmd">{CMD}</code>
 <button type="button" class="btn small" data-copy-text="omarchy-cmd">Copy</button>
 </div>
-<p class="caption" style="margin: 0">Omarchy 4 on x86_64 or ARM (Arch Linux with Hyprland). Sokki asks when a call starts; Super + Ctrl + M shows your meetings, Alt + Space or holding Right Alt dictates. Summaries come from a local model through Ollama, which the installer sets up. Sokki updates itself. Not on Omarchy yet: autocorrect, dictation cleanup, the calendar. Tell me what breaks: <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</p>
+<p class="caption" style="margin: 0">Omarchy 4 on x86_64 or ARM (Arch Linux with Hyprland). Sokki asks when a call starts; Super + Ctrl + M shows your meetings, Alt + Space or holding Right Alt dictates. Summaries come from a local model through Ollama, which the installer sets up. omarchy update keeps it current. Not on Omarchy yet: autocorrect, dictation cleanup, the calendar. Tell me what breaks: <a href="mailto:hello@sokki.org">hello@sokki.org</a>.</p>
 </section>
 
 <section class="card choice" data-for="other" hidden>"""),

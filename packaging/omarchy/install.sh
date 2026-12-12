@@ -47,7 +47,19 @@ build_from_release() {
   say "Downloading Sokki ${tag#v}…"
   curl -fsSL "https://github.com/$REPO/releases/download/$tag/PKGBUILD" -o "$tmp/PKGBUILD"
   curl -fsSL "https://github.com/$REPO/releases/download/$tag/$PACKAGE.install" -o "$tmp/$PACKAGE.install"
-  (cd "$tmp" && makepkg -si --needed --noconfirm)
+  # Build only, then pacman -U, which brings the dependencies too: makepkg
+  # -si runs `sudo -k pacman` for each, so it asks for the password once for
+  # the dependencies and again for the package. -d (skip the dependency
+  # check) only when one is missing, since it prints a warning.
+  local deps nodeps=()
+  deps=$(cd "$tmp" && makepkg --printsrcinfo | sed -n "s/^[[:space:]]*depends\(_$(uname -m)\)\{0,1\} = //p")
+  # shellcheck disable=SC2086 # one dependency per word
+  pacman -T $deps >/dev/null || nodeps=(-d)
+  (cd "$tmp" && makepkg "${nodeps[@]}" --noconfirm) || fail "makepkg could not build Sokki ${tag#v}"
+  local packages=()
+  mapfile -t packages < <(cd "$tmp" && makepkg --packagelist | while read -r p; do [[ -f $p ]] && echo "$p"; done)
+  (( ${#packages[@]} )) || fail "makepkg built no package"
+  sudo pacman -U --needed --noconfirm "${packages[@]}"
 }
 
 # packaging/docker/update-test.sh loads the functions above and runs them.

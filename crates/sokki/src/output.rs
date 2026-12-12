@@ -63,6 +63,7 @@ pub fn notify(title: &str, body: &str, actions: &[(&str, &[&str])]) {
     let mut cmd;
     if have("omarchy-notification-send") {
         cmd = Command::new("omarchy-notification-send");
+        cmd.args(omarchy_sender_args());
         cmd.args(["-g", "󰍬", title, body]);
         for (label, words) in actions {
             cmd.args(["--action", label, &sokki]).args(*words);
@@ -96,6 +97,34 @@ pub fn notify(title: &str, body: &str, actions: &[(&str, &[&str])]) {
     });
 }
 
+/// Sokki's name and icon for Omarchy's notifier. Without a name the card is
+/// filed as `omarchy-action`, Omarchy's own confirmations: it breaks through
+/// Do Not Disturb and, if silenced, is dropped instead of kept in the history
+/// (docs/notifications.md, Omarchy 4.6.1). Unknown flags are a hard error
+/// there, so only what this Omarchy's sender lists.
+fn omarchy_sender_args() -> Vec<&'static str> {
+    let script = std::env::var_os("PATH")
+        .and_then(|p| {
+            std::env::split_paths(&p)
+                .map(|d| d.join("omarchy-notification-send"))
+                .find(|f| f.is_file())
+        })
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .unwrap_or_default();
+    sender_args_for(&script)
+}
+
+fn sender_args_for(script: &str) -> Vec<&'static str> {
+    let mut args = Vec::new();
+    if script.contains("--app-name") {
+        args.extend(["--app-name", "Sokki"]);
+    }
+    if script.contains("--icon") {
+        args.extend(["-i", "sokki"]);
+    }
+    args
+}
+
 /// Takes a notification away by its title (the question once it was
 /// answered another way: a key, the bar, the CLI). Omarchy only; elsewhere
 /// it times out.
@@ -112,4 +141,22 @@ pub fn dismiss(title: &str) {
             .stderr(Stdio::null())
             .status();
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::sender_args_for;
+
+    #[test]
+    fn names_itself_only_where_the_sender_knows_the_flags() {
+        // Omarchy 4.6: both flags.
+        assert_eq!(
+            sender_args_for("  --app-name) app_name=$val ;;\n  -i | --icon) app_icon=$val ;;"),
+            ["--app-name", "Sokki", "-i", "sokki"]
+        );
+        // Omarchy 4.0: the name only.
+        assert_eq!(sender_args_for("  --app-name)\n"), ["--app-name", "Sokki"]);
+        // An older sender errors on unknown flags: none.
+        assert!(sender_args_for("usage: omarchy-notification-send <headline>").is_empty());
+    }
 }

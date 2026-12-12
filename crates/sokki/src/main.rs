@@ -266,6 +266,8 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "linux")]
         ["doctor"] => doctor(),
         #[cfg(target_os = "linux")]
+        ["update"] if flag(words, "--with-omarchy") => update::with_omarchy(),
+        #[cfg(target_os = "linux")]
         ["update"] => update::run(flag(words, "--force")),
         #[cfg(app_host)]
         ["transcribe", file] => mac::transcribe(file, json),
@@ -596,7 +598,7 @@ fn doctor() -> Result<()> {
         llm.state == "ready",
         &format!("language model ({})", llm.detail),
         match llm.state.as_str() {
-            "no_ollama" => "install Ollama (Omarchy menu: Install > AI > Ollama) for summaries",
+            "no_ollama" => "install Ollama (Omarchy menu: Install > AI > CLI > Ollama) for summaries",
             "not_running" => "Ollama is installed but not running; Sokki starts it for the next note (or: ollama serve)",
             "model_missing" => "ollama pull qwen3.5:9b",
             "no_key" => "add your API key under [llm.keys] in sokki.toml",

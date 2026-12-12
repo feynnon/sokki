@@ -558,8 +558,15 @@ command line: `sokki help` lists `meeting`, `dictation`, `status`, `notes`,
 `~/.config/sokki/sokki.toml`; edit the file, then `sokki reload`.
 
 `sokki update [--force]` installs the newest release: from the AUR when
-`sokki-bin` is there, else the release's PKGBUILD with `makepkg -si` (it asks
-for the password; outside a terminal it opens Omarchy's floating terminal).
+`sokki-bin` is there, else the release's PKGBUILD, built with `makepkg` and
+installed with `sudo pacman -U` (it asks for the password once; outside a
+terminal it opens Omarchy's floating terminal). Then it brings the bar plugin,
+menu rows and hook along (`sokki-omarchy-setup --after-update`), restarting
+the Omarchy shell if the plugin changed.
+A `sokki-bin` from a package repository is left to pacman. `sokki update
+--with-omarchy` is what Omarchy's post-update hook runs (set up by
+`sokki-omarchy-setup`), so `omarchy update` brings Sokki along on the
+password the update already asked for; it never fails the Omarchy update.
 The service looks for a new release once a day and offers it in a
 notification (`[updates] check = false` turns that off), and after an
 update it restarts onto the new binary by itself once nothing is recorded,

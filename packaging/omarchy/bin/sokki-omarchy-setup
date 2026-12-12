@@ -1,13 +1,16 @@
 #!/bin/bash
 
 # Sets Sokki up for the current user on Omarchy 4: the shell plugin in the
-# bar, the user service, two keys and three menu rows. Safe to run again; it
-# only changes what is missing or out of date.
+# bar, the user service, two keys, its menu rows and the omarchy update hook.
+# Safe to run again; it only changes what is missing or out of date.
 #
 #   sokki-omarchy-setup              set up (or update) Sokki
 #   sokki-omarchy-setup --dictation  also make Sokki the dictation engine
-#   sokki-omarchy-setup --refresh    only update the plugin copy (the service
-#                                    runs this at every start)
+#   sokki-omarchy-setup --refresh    only bring the plugin, menu rows and hook
+#                                    up to date (the service runs this at start)
+#   sokki-omarchy-setup --after-update
+#                                    the same, and restart the Omarchy shell if
+#                                    the plugin changed (sokki update runs this)
 #   sokki-omarchy-setup --remove     undo all of it; notes and settings stay
 
 set -euo pipefail
@@ -29,7 +32,7 @@ warn() { printf 'sokki-omarchy-setup: %s\n' "$*" >&2; }
 fail() { warn "$*"; exit 1; }
 
 usage() {
-  sed -n '3,12s/^# \{0,1\}//p' "$0"
+  sed -n '3,14s/^# \{0,1\}//p' "$0"
 }
 
 shell_running() {
@@ -182,9 +185,12 @@ remove_block() {
 
 # -------------------------------------------------------------------- menu
 
-# Rows in the Omarchy menu (Trigger > Capture, and Setup > Defaults >
-# Dictation). They go right after the opening brace and each ends in a
-# comma, which the menu's JSONC parser accepts before anything that follows.
+# Rows in the Omarchy menu: Trigger > Capture, Setup > Defaults >
+# Dictation, Setup > Config, and Install / Remove > AI > Desktop the way
+# Omarchy lists its own desktop apps (installed shows dimmed with a check).
+# They go right after the opening brace and each ends in a comma, which the
+# menu's JSONC parser accepts before anything that follows. No // comment
+# inside a row: one breaks the parser and drops every user row (menu.md).
 menu_block() {
   local mic=$'\U000f036c' stop=$'\U000f04db' notes=$'\U000f09ed'
   cat <<EOF
@@ -193,13 +199,28 @@ menu_block() {
   "trigger.capture.meeting-stop": {"icon":"$stop","label":"Stop Meeting Recording","when":"[[ \$(omarchy-shell sokki.meetings status 2>/dev/null) == recording ]]","action":"sokki meeting stop"},
   "trigger.capture.meeting-notes": {"icon":"$notes","label":"Meeting Notes","when":"omarchy-cmd-present sokki","action":"omarchy-shell sokki.meetings open"},
   "setup.default.dictation.sokki": {"icon":"$mic","label":"Sokki","checked":"[[ \"\$(omarchy-default-dictation)\" == \"sokki\" ]]","action":"omarchy-default-dictation sokki"},
+  "setup.config.sokki": {"icon":"$mic","label":"Sokki","when":"omarchy-cmd-present sokki","action":"omarchy-launch-editor \"\$HOME/.config/sokki/sokki.toml\" && sokki reload"},
+  "install.ai.desktop.sokki": {"icon":"$mic","label":"Sokki","disabled":"omarchy-cmd-present sokki","action":"omarchy-launch-floating-terminal-with-presentation 'curl -fsSL https://sokki.org/omarchy | bash'"},
+  "remove.ai.desktop.sokki": {"icon":"$mic","label":"Sokki","when":"omarchy-cmd-present sokki","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-sokki"},
   // $end_marker
 EOF
 }
 
+# The block as it is in the menu file now, to tell whether it is current.
+menu_block_in_file() {
+  awk -v begin="// $begin_marker" -v end="// $end_marker" '
+    { line = $0; sub(/^[[:space:]]+/, "", line) }
+    index(line, begin) == 1 { on = 1 }
+    on { print }
+    on && index(line, end) == 1 { exit }
+  ' "$menu"
+}
+
 install_menu() {
   if [[ -f $menu ]] && grep -q "^[[:space:]]*// $begin_marker" "$menu"; then
-    return 0
+    # An older Sokki's rows: replaced by this version's.
+    [[ $(menu_block_in_file) == "$(menu_block)" ]] && return 0
+    remove_block "$menu" "//"
   fi
   mkdir -p "${menu%/*}"
   if [[ ! -s $menu ]]; then
@@ -219,7 +240,33 @@ install_menu() {
     warn "could not find where to add the menu rows in $menu; skipped them"
     return 0
   fi
-  say "Added Record Meeting and Meeting Notes to Trigger > Capture in the Omarchy menu"
+  say "Added Sokki to the Omarchy menu (Trigger > Capture, Setup, Install and Remove)"
+}
+
+# ------------------------------------------------------------------ update
+
+# Omarchy's post-update hook: `omarchy update` brings Sokki to its newest
+# release too, after the system packages and with the update's sudo.
+update_hook="$HOME/.config/omarchy/hooks/post-update.d/sokki"
+
+update_hook_body() {
+  cat <<'HOOK'
+#!/bin/bash
+# sokki: added by sokki-omarchy-setup; sokki-omarchy-setup --remove takes it out.
+# omarchy update brings Sokki to its newest release as well.
+command -v sokki >/dev/null || exit 0
+exec sokki update --with-omarchy
+HOOK
+}
+
+install_update_hook() {
+  if [[ -f $update_hook && $(<"$update_hook") == "$(update_hook_body)" ]]; then
+    return 0
+  fi
+  mkdir -p "${update_hook%/*}"
+  update_hook_body >"$update_hook"
+  chmod 755 "$update_hook"
+  say "omarchy update now updates Sokki too ($update_hook)"
 }
 
 # --------------------------------------------------------------- dictation
@@ -250,6 +297,7 @@ while (( $# > 0 )); do
   case "$1" in
     --dictation) dictation=1 ;;
     --refresh) mode="refresh" ;;
+    --after-update) mode="after-update" ;;
     --remove) mode="remove" ;;
     -h | --help) usage; exit 0 ;;
     *) usage >&2; exit 1 ;;
@@ -258,10 +306,23 @@ while (( $# > 0 )); do
 done
 
 case "$mode" in
-  refresh)
+  refresh | after-update)
     # Only for someone who set Sokki up; never fails the service start.
     if [[ -d $plugin_dir ]]; then
-      refresh_plugin || true
+      # The shell rebuilds a changed plugin from the code it compiled at its
+      # start, also on reloadPlugins (Omarchy 4.0 to 4.6.1, KNOWN_ISSUES OM12):
+      # only a restart runs the new one. Right after an update, which the
+      # user just asked for and omarchy update restarts the shell in too;
+      # never at the service's own start, which comes at any moment.
+      if refresh_plugin && [[ $mode == after-update ]] && shell_running; then
+        say "Restarting the Omarchy shell so the bar runs the new Sokki"
+        omarchy-restart-shell >/dev/null 2>&1 || true
+      fi
+      # A new version's menu rows and update hook, for someone who has them.
+      if [[ -f $menu ]] && grep -q "^[[:space:]]*// $begin_marker" "$menu"; then
+        install_menu || true
+      fi
+      install_update_hook || true
     fi
     ;;
   remove)
@@ -271,9 +332,10 @@ case "$mode" in
     remove_service
     remove_block "$bindings" "--"
     remove_block "$menu" "//"
+    rm -f "$update_hook"
     omarchy-restart-hyprctl
-    say "Removed Sokki from the bar, the keys, the menu and autostart."
-    say "Your notes (~/.local/share/sokki) and settings (~/.config/sokki) are still there."
+    say "Removed Sokki from the bar, the keys, the menu, omarchy update and autostart."
+    say "Your notes (~/Documents/Sokki), recordings (~/.local/share/sokki) and settings (~/.config/sokki) are still there."
     ;;
   setup)
     check_omarchy
@@ -281,6 +343,7 @@ case "$mode" in
     install_plugin
     install_bindings
     install_menu
+    install_update_hook
     if (( dictation )); then
       use_for_dictation
     fi

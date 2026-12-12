@@ -5,8 +5,9 @@
 //! - from the AUR (`yay`), when `sokki-bin` is there: then `omarchy update`
 //!   also updates it, like every other AUR package;
 //! - otherwise from the newest GitHub release that already has the Linux
-//!   files: its PKGBUILD, built and installed with `makepkg -si`, the same
-//!   way install.sh does it.
+//!   files: its PKGBUILD, built with `makepkg` and installed with
+//!   `sudo pacman -U`, the same way install.sh does it (one password, and
+//!   none inside `omarchy update`, which already has it).
 //!
 //! The check is one request to GitHub's release list a day, and only the
 //! release list (nothing about this machine but the address). Off with
@@ -101,9 +102,24 @@ pub fn latest() -> Result<Option<String>> {
     Ok(pick(&list, arch()))
 }
 
-/// The newest release, if it is newer than this binary.
+/// The newest release, if it is newer than this binary. None for a package
+/// from a pacman repository (Omarchy's own): `omarchy update` brings it.
 pub fn available() -> Result<Option<String>> {
+    if from_repo() {
+        return Ok(None);
+    }
     Ok(latest()?.filter(|v| newer(v, current())))
+}
+
+/// `sokki-bin` is in one of pacman's repositories (Omarchy's package
+/// repository once it carries Sokki), so pacman updates it, never Sokki.
+fn from_repo() -> bool {
+    Command::new("pacman")
+        .args(["-Si", PACKAGE])
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .status()
+        .is_ok_and(|s| s.success())
 }
 
 /// `sokki-bin` is in the AUR.
@@ -122,6 +138,29 @@ fn interactive() -> bool {
     unsafe { libc::isatty(0) == 1 && libc::isatty(1) == 1 }
 }
 
+/// `sokki update --with-omarchy`, from Omarchy's post-update hook
+/// (`omarchy update` runs it after the system packages, sudo still
+/// authorized): Sokki updates along with everything else. Never fails the
+/// Omarchy update; an AUR install is left to the update's own AUR step.
+pub fn with_omarchy() -> Result<()> {
+    println!("\x1b[32m\nSokki\x1b[0m");
+    let result = (|| -> Result<()> {
+        if from_repo() {
+            println!("Sokki came with the system packages above.");
+            return Ok(());
+        }
+        if in_aur() && have("yay") {
+            println!("Sokki comes from the AUR; Omarchy updates it with the other AUR packages.");
+            return Ok(());
+        }
+        install(false)
+    })();
+    if let Err(e) = result {
+        println!("Sokki could not update: {e:#}. Try again later with: sokki update");
+    }
+    Ok(())
+}
+
 /// `sokki update`: installs the newest release. It asks for the password
 /// (pacman), so outside a terminal (the notification's button) it opens one,
 /// Omarchy's floating terminal.
@@ -133,8 +172,17 @@ pub fn run(force: bool) -> Result<()> {
         cmd.spawn().context("opening a terminal for the update")?;
         return Ok(());
     }
+    install(force)
+}
+
+/// Installs the newest release here, in this terminal.
+fn install(force: bool) -> Result<()> {
     if Command::new("pacman").arg("-Qq").arg("sokki-git").output().is_ok_and(|o| o.status.success()) {
         bail!("sokki-git is installed: update it from its source (cd sokki-git && makepkg -si)");
+    }
+    if from_repo() {
+        println!("Sokki comes from a package repository: omarchy update (or pacman -Syu) updates it.");
+        return Ok(());
     }
     let latest = latest()?.context("no release with Linux files found")?;
     println!("Installed: Sokki {}", current());
@@ -156,6 +204,12 @@ pub fn run(force: bool) -> Result<()> {
         build_release(&latest)?;
     }
     println!("Sokki {latest} is installed. The service switches to it as soon as it is idle.");
+    // The new bar plugin, menu rows and hook now: the shell runs a changed
+    // plugin's new code only after a restart (KNOWN_ISSUES OM12), which the
+    // setup does here, right after the update the user asked for.
+    if have("sokki-omarchy-setup") {
+        let _ = Command::new("sokki-omarchy-setup").arg("--after-update").status();
+    }
     Ok(())
 }
 
@@ -175,19 +229,63 @@ fn build_release(version: &str) -> Result<()> {
             let text = resp.body_mut().read_to_string()?;
             std::fs::write(dir.join(file), text)?;
         }
+        // Build only; pacman -U below installs it. makepkg's own install
+        // runs `sudo -k pacman`, which ignores the password sudo already
+        // has: inside `omarchy update` it asked a second time. A missing
+        // dependency needs `-d` (pacman -U brings it), which prints a
+        // warning, so only then.
+        let srcinfo = Command::new("makepkg").arg("--printsrcinfo").current_dir(&dir).output()?;
+        let depends = srcinfo_depends(&String::from_utf8_lossy(&srcinfo.stdout), std::env::consts::ARCH);
+        let missing = !Command::new("pacman").arg("-T").args(&depends).output()?.status.success();
         let ok = Command::new("makepkg")
-            .args(["-si", "--needed", "--noconfirm"])
+            .args(if missing { &["-d", "--noconfirm"][..] } else { &["--noconfirm"][..] })
             .current_dir(&dir)
             .status()
             .context("makepkg is missing (base-devel)")?
             .success();
         if !ok {
-            bail!("makepkg could not build or install Sokki {version}");
+            bail!("makepkg could not build Sokki {version}");
+        }
+        let list = Command::new("makepkg").arg("--packagelist").current_dir(&dir).output()?;
+        let packages = built_packages(&String::from_utf8_lossy(&list.stdout));
+        if packages.is_empty() {
+            bail!("makepkg built no package for Sokki {version}");
+        }
+        let ok = Command::new("sudo")
+            .args(["pacman", "-U", "--noconfirm"])
+            .args(&packages)
+            .status()?
+            .success();
+        if !ok {
+            bail!("pacman could not install Sokki {version}");
         }
         Ok(())
     })();
     let _ = std::fs::remove_dir_all(&dir);
     result
+}
+
+/// The dependencies in `makepkg --printsrcinfo`'s output, the ones for
+/// this machine's architecture included.
+fn srcinfo_depends(srcinfo: &str, arch: &str) -> Vec<String> {
+    let arch_key = format!("depends_{arch}");
+    srcinfo
+        .lines()
+        .filter_map(|l| l.trim().split_once(" = "))
+        .filter(|(k, _)| *k == "depends" || *k == arch_key)
+        .map(|(_, v)| v.to_string())
+        .collect()
+}
+
+/// The package files `makepkg --packagelist` names that were built (it
+/// also names packages a PKGBUILD could make, such as a debug package).
+fn built_packages(packagelist: &str) -> Vec<String> {
+    packagelist
+        .lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && Path::new(l).is_file())
+        .map(String::from)
+        .collect()
 }
 
 fn tempdir() -> Result<PathBuf> {
@@ -255,5 +353,28 @@ mod tests {
         assert_eq!(pick(&list, "aarch64").as_deref(), Some("0.2.152"));
         assert_eq!(pick(&list, "riscv64"), None);
         assert_eq!(pick(&json!({ "message": "rate limited" }), "x86_64"), None);
+    }
+
+    #[test]
+    fn reads_the_dependencies_for_this_architecture() {
+        let srcinfo = "pkgbase = sokki-bin\n\tpkgver = 0.2.155\n\tdepends = glibc\n\tdepends = wtype\n\
+                       \tdepends_aarch64 = only-arm\n\tdepends_x86_64 = only-x86\n\
+                       \toptdepends = ollama-vulkan: summaries\n\tmakedepends = nothing\n";
+        assert_eq!(srcinfo_depends(srcinfo, "aarch64"), ["glibc", "wtype", "only-arm"]);
+        assert_eq!(srcinfo_depends(srcinfo, "x86_64"), ["glibc", "wtype", "only-x86"]);
+        assert!(srcinfo_depends("", "x86_64").is_empty());
+    }
+
+    #[test]
+    fn installs_only_the_packages_makepkg_built() {
+        let dir = std::env::temp_dir().join(format!("sokki-pkglist-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let built = dir.join("sokki-bin-0.2.155-1-x86_64.pkg.tar.zst");
+        std::fs::write(&built, b"").unwrap();
+        let not_built = dir.join("sokki-bin-debug-0.2.155-1-x86_64.pkg.tar.zst");
+        let list = format!("{}\n{}\n\n", built.display(), not_built.display());
+        assert_eq!(built_packages(&list), vec![built.display().to_string()]);
+        assert!(built_packages("").is_empty());
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

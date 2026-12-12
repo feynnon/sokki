@@ -51,7 +51,8 @@ dir="$build/sokki-0.0.1-linux-$ARCH"
 mkdir -p "$dir/omarchy"
 install -m755 "$NEW" "$dir/sokki"
 cp "$SRC/LICENSE" "$dir/"
-cp -R "$SRC/packaging/omarchy/bin" "$SRC/packaging/omarchy/plugin" "$SRC/packaging/omarchy/systemd" "$dir/omarchy/"
+cp -R "$SRC/packaging/omarchy/bin" "$SRC/packaging/omarchy/plugin" "$SRC/packaging/omarchy/systemd" "$SRC/packaging/omarchy/share" "$dir/omarchy/"
+cp "$SRC/website/favicon.svg" "$dir/omarchy/share/sokki.svg"
 tar -C "$build" -czf "$build/sokki-0.0.1-linux-$ARCH.tar.gz" "sokki-0.0.1-linux-$ARCH"
 sed -e 's/^pkgver=.*/pkgver=0.0.1/' \
     -e "s|^source_$ARCH=.*|source_$ARCH=(\"sokki-0.0.1-linux-$ARCH.tar.gz\")|" \
@@ -62,6 +63,12 @@ chown -R tester "$build"
 as bash -c "cd '$build' && makepkg -fi --noconfirm" 2>&1 | tail -2
 v=$(as sokki version)
 [[ $v == "sokki 0.0.1" ]] && ok "$v installed" || bad "sokki version says '$v'"
+for f in /usr/share/applications/sokki.desktop /usr/share/icons/hicolor/scalable/apps/sokki.svg /usr/bin/omarchy-remove-ai-sokki; do
+  [[ -f $f ]] && ok "packaged: $f" || bad "not packaged: $f"
+done
+if pacman -S --noconfirm --needed desktop-file-utils >/dev/null 2>&1; then
+  out=$(desktop-file-validate /usr/share/applications/sokki.desktop 2>&1) && ok "desktop entry valid" || bad "desktop entry: $out"
+fi
 
 step "3. The service offers the newer release"
 as bash -c "mkdir -p ~/.config/sokki && printf '[meetings]\ndetect_calls = false\nsummary = false\n' > ~/.config/sokki/sokki.toml"
@@ -84,6 +91,10 @@ as /usr/bin/sokki update 2>&1 | tail -3
 installed=$(pacman -Q sokki-bin | awk '{print $2}')
 [[ $installed == "$latest-"* ]] && ok "sokki-bin $installed again" || bad "after update: $installed"
 
+step "4b. omarchy update's hook: Sokki is current, nothing to do"
+out=$(as /usr/bin/sokki update --with-omarchy 2>&1)
+grep -q "Sokki is up to date" <<<"$out" && ok "$(tail -1 <<<"$out")" || bad "hook said: $out"
+
 step "5. The running service restarts onto the new binary"
 code=0
 for _ in $(seq 30); do kill -0 "$DAEMON" 2>/dev/null || break; sleep 1; done
@@ -94,6 +105,25 @@ else
   [[ $code == 75 ]] && ok "exited $code: $(grep -m1 'restarting' /tmp/daemon.log | sed 's/^.*\] //')" ||
     { bad "exit code $code"; tail -20 /tmp/daemon.log; }
 fi
+
+step "6. omarchy update's hook asks for no second password"
+# Like omarchy update: sudo with a password, given once at the start, then
+# the hook in the same terminal with nobody at the keyboard. makepkg -si
+# (sudo -k) asked again here and the update failed (VM, 12 Dec 2026).
+pacman -U --noconfirm "$build"/sokki-bin-0.0.1-*.pkg.tar.* >/dev/null 2>&1
+echo 'tester ALL=(ALL) ALL' >/etc/sudoers.d/tester
+echo 'tester:made-up-test-password' | chpasswd
+out=$(as script -qefc "printf '%s\n' made-up-test-password | sudo -S -p '' true && /usr/bin/sokki update --with-omarchy </dev/null" /dev/null 2>&1)
+installed=$(pacman -Q sokki-bin | awk '{print $2}')
+if [[ $installed == "$latest-"* ]] && ! grep -q "could not update" <<<"$out"; then
+  ok "0.0.1 -> $installed with the password given once"
+else
+  bad "after the hook: $installed"; tail -5 <<<"$out"
+fi
+# All dependencies are there, so no `makepkg -d` and no warning in the update.
+grep -q "Skipping dependency checks" <<<"$out" && bad "makepkg warned: Skipping dependency checks" ||
+  ok "no makepkg warning in the update's output"
+echo 'tester ALL=(ALL) NOPASSWD: ALL' >/etc/sudoers.d/tester
 
 printf '\n%s\n' "$( ((fails)) && echo "$fails FAILED" || echo "all passed")"
 exit $((fails > 0))

@@ -58,7 +58,9 @@ jobs:
           install -m755 crates/sokki/target/release/sokki "$dir/sokki"
           strip "$dir/sokki"
           cp LICENSE "$dir/"
-          cp -R packaging/omarchy/bin packaging/omarchy/plugin packaging/omarchy/systemd "$dir/omarchy/"
+          cp -R packaging/omarchy/bin packaging/omarchy/plugin packaging/omarchy/systemd packaging/omarchy/share "$dir/omarchy/"
+          # The app icon is the website's (docs/design/logo.md: one logo).
+          cp website/favicon.svg "$dir/omarchy/share/sokki.svg"
           tar -czf "$dir.tar.gz" "$dir"
           sha256sum "$dir.tar.gz" | cut -d' ' -f1 > "$dir.tar.gz.sha256"
       - uses: actions/upload-artifact@v4

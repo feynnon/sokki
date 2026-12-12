@@ -1,0 +1,13 @@
+#!/bin/bash
+
+# omarchy:summary=Remove Sokki: its bar plugin, keys, menu rows, service and package. Notes and settings stay.
+# omarchy:requires-sudo=true
+
+set -euo pipefail
+
+if command -v sokki-omarchy-setup >/dev/null; then
+  sokki-omarchy-setup --remove
+fi
+if omarchy-pkg-present sokki-bin; then
+  omarchy-pkg-drop sokki-bin
+fi

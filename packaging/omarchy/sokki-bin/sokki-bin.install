@@ -10,6 +10,10 @@ post_upgrade() {
 }
 
 post_remove() {
+  # Only for someone who still has Sokki's bar plugin: removed with pacman
+  # alone, not with omarchy-remove-ai-sokki (the Omarchy menu's Remove row),
+  # which takes it all out first.
+  ls -d /home/*/.config/omarchy/plugins/sokki.meetings >/dev/null 2>&1 || return 0
   echo 'Sokki leaves its bar plugin, keys and menu rows switched off but in place.'
   echo 'To clear them: rm -r ~/.config/omarchy/plugins/sokki.meetings, and delete the'
   echo '"sokki: begin" blocks in ~/.config/hypr/bindings.lua and in the file'

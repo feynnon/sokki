@@ -145,8 +145,16 @@ Item {
     if (shell && panelOpen) shell.hide(pluginId)
   }
 
+  // As Sokki, with its icon, where the sender knows those flags (4.0 has
+  // --app-name, 4.5 also --icon; unknown flags are an error). Unnamed, a card
+  // counts as Omarchy's own: it breaks through Do Not Disturb and is dropped
+  // instead of kept in the history when silenced.
   function notify(args) {
-    run(["omarchy-notification-send"].concat(args))
+    run(["sh", "-c",
+      's=$(command -v omarchy-notification-send) || exit 1; ' +
+      'if ! grep -q -- --app-name "$s"; then exec "$s" "$@"; ' +
+      'elif grep -q -- --icon "$s"; then exec "$s" --app-name Sokki -i sokki "$@"; ' +
+      'else exec "$s" --app-name Sokki "$@"; fi', "sokki-notify"].concat(args))
   }
 
   // ------------------------------------------------------------ events

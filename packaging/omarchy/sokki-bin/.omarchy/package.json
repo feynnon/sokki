@@ -1,12 +1,11 @@
 {
   "source": "local",
+  "auto_merge": true,
   "min_release_age": "24h",
   "upstream": {
-    "github": "feynnon/sokki",
-    "digests": true,
-    "assets": {
-      "x86_64": "sokki-{pkgver}-linux-x86_64.tar.gz",
-      "aarch64": "sokki-{pkgver}-linux-aarch64.tar.gz"
+    "watch": {
+      "github": "feynnon/sokki",
+      "pattern": "v(?P<version>[0-9]+(?:\\.[0-9]+)*)"
     }
   }
 }

@@ -450,7 +450,7 @@ impl Daemon {
                     crate::update::mark_offered(&v);
                     crate::output::notify(
                         &format!("Sokki {v} is ready"),
-                        "Install it now; it asks for your password.",
+                        "Install it now (it asks for your password), or it comes with your next omarchy update.",
                         &[("Update", &["update"])],
                     );
                 }

@@ -1364,6 +1364,7 @@
         "section": "Mit deinem Abo · auf diesem Mac gefunden",
         "claudeLine": "Dein Claude-Abo. Schickt das Transkript an Anthropic.",
         "codexLine": "Dein ChatGPT-Abo. Schickt das Transkript an OpenAI.",
+        "copilotLine": "Dein GitHub-Copilot-Abo. Schickt das Transkript an GitHub.",
         "signedIn": "Angemeldet",
         "signedOut": "Abgemeldet",
         "consentTitle": "Deine Transkripte gehen dann an {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Korrigieren",
       "title": "„{{word}}“ richtig schreiben",
       "field": "Richtige Schreibweise",
-      "here": "In diesem Meeting",
-      "hereSub": "Stellen: {{count}} ({{where}})",
-      "onlyThis": "Nur die markierte Stelle",
-      "others": "In anderen Meetings: {{count}}",
-      "othersOne": "Stellen: {{count}}, in „{{title}}“",
-      "othersSub": "Stellen: {{count}}",
-      "dictionary": "Ins Wörterbuch",
-      "dictionarySub": "Künftige Meetings und Diktate schreiben „{{word}}“, wenn sie „{{heard}}“ hören.",
-      "partTitle": "Titel",
-      "partSummary": "Zusammenfassung",
-      "partTranscript": "Transkript",
-      "cancel": "Abbrechen",
-      "apply": "Ändern",
       "done": "Korrigiert zu „{{word}}“ · Stellen: {{count}}",
       "doneMany": "Korrigiert zu „{{word}}“ · Stellen: {{count}} in {{meetings}} Meetings",
-      "inDictionary": "im Wörterbuch",
       "undo": "Rückgängig",
-      "failed": "Das Wort ließ sich nicht korrigieren"
+      "failed": "Das Wort ließ sich nicht korrigieren",
+      "hint": "Klicken zum Korrigieren",
+      "heardToo": "Auch so gehört:",
+      "hereCount": "Stellen hier: {{count}}",
+      "dictationCount": "Stellen in diesem Diktat: {{count}}",
+      "olderCount": "in älteren Meetings: {{count}}",
+      "fromNow": "ab jetzt immer so",
+      "common": "Ein gängiges Wort: Enter ändert nur diese Stelle.",
+      "onlyHere": "Nur hier",
+      "everywhere": "Überall",
+      "seeRule": "Regel ansehen",
+      "textStayed": "Regel entfernt. Das Diktat hat sich seither geändert, sein Text bleibt."
     },
     "summaryWait": {
       "memory": "Die Zusammenfassung wartet auf freien Speicher: {{needed}} nötig, {{free}} frei.",
@@ -1637,6 +1635,16 @@
       "downloading": "Die Zusammenfassung folgt, sobald das Notizen-Modell geladen ist.",
       "tryNow": "Jetzt versuchen",
       "withCli": "Mit {{name}} schreiben"
+    },
+    "processing": {
+      "transcriptWaiting": "Das Transkript steht hier, sobald es fertig ist.",
+      "transcriptLive": "Live-Text, vorläufig. Die Sprecher folgen, sobald das Transkript fertig ist.",
+      "transcriptSpeakers": "Die Sprecher kannst du benennen, sobald die Notizen fertig sind.",
+      "mailLater": "Notizen gehen nach der Zusammenfassung an {{names}}",
+      "mailHeld": "Notizen gehen an niemanden",
+      "mailAsk": "Notizen danach an {{names}} senden?",
+      "send": "Senden",
+      "sendAfterAll": "Doch senden"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "Du hakst sie selbst ab · Standard",
       "prepareSub": "Läuft nach jedem Meeting im Hintergrund, du prüfst hier vor dem Senden · {{cmd}}",
       "notInstalled": "Auf diesem Mac nicht installiert",
-      "footnote": "Nur deine eigenen Aufgaben. „Erledigen lassen“ an einer einzelnen Aufgabe geht immer. Derselbe Schalter wie Workflows › Aufgaben abarbeiten lassen."
-    }
+      "footnote": "Nur deine eigenen Aufgaben. „Erledigen lassen“ an einer einzelnen Aufgabe geht immer."
+    },
+    "inSidebar": "In der Seitenleiste",
+    "turnedOff": "Aufgaben ausgeblendet.",
+    "saveFailed": "Änderung nicht gespeichert.",
+    "cleanSlate": "Neu anfangen",
+    "cleanSlateTitle": "Blendet alle offenen Aufgaben der bisherigen Meetings aus. In die Notizen wird nichts geschrieben.",
+    "hidden_one": "{{count}} Aufgabe von vor dem {{date}} ist ausgeblendet",
+    "hidden_other": "{{count}} Aufgaben von vor dem {{date}} sind ausgeblendet",
+    "showAgain": "Wieder zeigen",
+    "settingLabel": "Aufgaben-Seite",
+    "settingDescription": "Alle Aufgaben aus allen Meetings, in der Seitenleiste.",
+    "turnBackOn": "Wieder einblenden"
   }
 }

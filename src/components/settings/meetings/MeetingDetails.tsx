@@ -1,5 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { NOTE_CHANGED } from "./FixWord";
+import { FIX_OPENED, NOTE_CHANGED } from "./FixWord";
 import { useTranslation } from "react-i18next";
 import {
   AlignLeft,
@@ -87,7 +87,9 @@ let playingClip: HTMLAudioElement | null = null;
 /** How long the pointer rests on a point before its quote shows. */
 const QUOTE_DELAY_MS = 350;
 
-/** A cited point: its time mark, the quote on hover, a click jumps. */
+/** A cited point: its time mark, the quote on hover. A click on the time
+ * mark jumps to the transcript; a click on a word corrects it (FixWord,
+ * Robin 16.12.2026: "click fixes, the time mark jumps"). */
 const CitedItem: React.FC<{
   cite: SummaryCite;
   ctx: SummaryCites;
@@ -106,10 +108,26 @@ const CitedItem: React.FC<{
     },
     [],
   );
+  // The field for a word opened: the quote makes room.
+  useEffect(() => {
+    const close = () => {
+      window.clearTimeout(timer.current);
+      setOpen(false);
+    };
+    window.addEventListener(FIX_OPENED, close);
+    return () => window.removeEventListener(FIX_OPENED, close);
+  }, []);
   const all = ctx.transcript.split("\n");
   const quoted = cite.lines
-    .map((i) => parseTranscriptLine(all[i] ?? ""))
-    .filter((q): q is NonNullable<typeof q> => !!q);
+    .map((i) => ({ i, q: parseTranscriptLine(all[i] ?? "") }))
+    .filter(
+      (
+        x,
+      ): x is {
+        i: number;
+        q: NonNullable<ReturnType<typeof parseTranscriptLine>>;
+      } => !!x.q,
+    );
   const at = formatStamp(cite.start_s[0] ?? 0);
   const show = () => {
     window.clearTimeout(timer.current);
@@ -163,32 +181,35 @@ const CitedItem: React.FC<{
   return (
     <li
       data-cited
-      className="relative flex gap-2 rounded-lg -mx-2 px-2 hover:bg-wash cursor-pointer"
+      className="relative flex gap-2 rounded-lg -mx-2 px-2 hover:bg-wash"
       onMouseEnter={show}
       onMouseLeave={hide}
-      onClick={(e) => {
-        // Selecting text to copy it is not a click on the point.
-        if (window.getSelection()?.toString()) return;
-        if ((e.target as HTMLElement).closest("[data-quote]")) return;
-        jump();
-      }}
     >
       {marker}
       <span>
         {children}
-        <button
-          type="button"
-          data-cite-mark
-          title={t("meetings.details.citeAt", { time: at })}
-          aria-label={t("meetings.details.citeAt", { time: at })}
-          onClick={(e) => {
-            e.stopPropagation();
-            jump();
-          }}
-          className="ms-1.5 inline-flex h-[19px] items-center rounded-md bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)] px-1.5 align-[1px] font-mono text-[11.5px] leading-none text-ink-3 hover:text-accent-ink cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-        >
-          {at}
-        </button>
+        <span className="group/stamp relative ms-1.5 inline-flex align-[1px]">
+          <button
+            type="button"
+            data-cite-mark
+            title={t("meetings.details.citeAt", { time: at })}
+            aria-label={t("meetings.details.citeAt", { time: at })}
+            onClick={(e) => {
+              e.stopPropagation();
+              jump();
+            }}
+            className="inline-flex h-[19px] items-center rounded-md bg-[color-mix(in_srgb,var(--color-text)_7%,transparent)] px-1.5 font-mono text-[11.5px] leading-none text-ink-3 hover:text-accent-ink hover:bg-logo-primary/15 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+          >
+            {at}
+          </button>
+          <span
+            aria-hidden="true"
+            data-cite-tip
+            className="pointer-events-none absolute bottom-full start-1/2 z-40 mb-1.5 hidden -translate-x-1/2 whitespace-nowrap rounded-[7px] border border-line bg-background px-2 py-1 text-[12px] font-medium text-text shadow-[0_4px_12px_rgba(0,0,0,0.25)] group-hover/stamp:block"
+          >
+            {t("meetings.details.citeShow")}
+          </span>
+        </span>
       </span>
       {open && quoted.length > 0 && (
         <div
@@ -198,12 +219,17 @@ const CitedItem: React.FC<{
           onMouseLeave={hide}
           className="absolute start-6 top-full z-30 mt-1 w-[min(440px,90%)] cursor-default rounded-xl border border-line bg-background p-3.5 shadow-lg flex flex-col gap-2.5"
         >
-          {quoted.map((q, i) => (
+          {quoted.map(({ i, q }) => (
             <div key={i} className="flex flex-col gap-0.5">
               <span className="font-mono text-[11.5px] text-ink-3">
                 {q.stamp} · {q.speaker}
               </span>
-              <span className="text-[14px] leading-[21px] text-text select-text">
+              <span
+                data-fix-part="transcript"
+                data-fix-line={i}
+                data-fix-lead={(all[i] ?? "").length - q.text.length}
+                className="text-[14px] leading-[21px] text-text select-text"
+              >
                 {t("meetings.details.citeQuoted", { text: q.text })}
               </span>
             </div>
@@ -433,7 +459,12 @@ export function useMeetingNote(record: MeetingRecord | null) {
     window.addEventListener(NOTE_CHANGED, on);
     return () => window.removeEventListener(NOTE_CHANGED, on);
   }, [record?.id]);
-  const ready = !!record && record.status.kind === "done" && !!record.note_path;
+  // Also while it's processed again (the summary after the language model
+  // waited, a reprocess): the note there is shown meanwhile.
+  const ready =
+    !!record &&
+    !!record.note_path &&
+    (record.status.kind === "done" || record.status.kind === "processing");
   const key = record
     ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${record.summary_model}|${record.summary_redo}|${rev}`
     : "";

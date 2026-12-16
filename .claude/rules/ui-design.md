@@ -16,6 +16,8 @@ UI work follows `docs/design/` (index: `docs/design/README.md`): how shortcuts s
 
 Every new screen design comes as four versions side by side; name your pick and why in one line and mark it "Empfehlung". Each version shows the whole Sokki window as it looks today (windows outside the app on a full Mac screen), with the real SokkiMark (`src/components/icons/SokkiLogo.tsx`), never `src-tauri/icons`.
 
+**Every version starts from the real app** (Robin, 2026-12-16: "IMMER die richtige App hernehmen als Ausgang, und darauf basierend aufbauen / feature zeigen. Nicht solche komischen Zwischendinger, das macht es super schwer einzuschätzen was davon jetzt wirklich das Design sein soll!"). Take the screen as the app draws it today (the fake app in Playwright, `tests/fake-app.ts`: its DOM with the app's CSS captured into the board, or the real components behind a test-only flag) and change only what the version is about. Never redraw the window by hand: on 15.12. a hand-drawn board B had a framed notes field, speaker names in the live column, a toolbar and a send switch the app doesn't have, and Robin couldn't tell the design from the drift. Each board's note says what differs from today's app.
+
 ## Design canvas: only what is current
 
 The canvas "Sokki app" (https://claude.ai/artifact/CgS3dPVoeBLAUoJ2Lt1FFF) shows Sokki as it is, so every session can see what is current. Robin (2026-11-29): "alte Ideen raus, nur was gerade noch implementiert ist bleibt drin … immer aufräumen am Ende."

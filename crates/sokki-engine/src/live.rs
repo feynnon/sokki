@@ -1533,6 +1533,8 @@ mod tests {
                     namer: None,
                     progress: &progress,
                     hold_summary: None,
+                    transcript_ready: None,
+                    own_notes_now: None,
                 },
                 &settings,
             )

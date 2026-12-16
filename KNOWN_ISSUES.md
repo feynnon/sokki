@@ -29,6 +29,7 @@ Status: open unless marked.
 | V8 | "Typed" is judged by key count vs. text growth (at most one character per key press between reads) | macOS autocorrect replacing a typed word, or a word finished from a suggestion, counts as not typed; so does text typed in a burst faster than the reads (40–80 ms) only if it outruns the key count | conservative on purpose: such words are never learned. The phone keyboard can mark the source of each character exactly |
 | V9 | A word corrected in a meeting comes out right later only for the forms seen so far | 30 Nov, made-up names, other speakers: 72 % right after one correction; a different first letter ("Plenwald" for "Brennwald", "Colipri" for "Kolibri") is out of reach | each further correction adds a heard form; later a word spotter (V6). `docs/research/fix-word-in-meeting-2026-11.md` |
 | V10 | The swap overwrote real words: Soundex's boost let distant words match, and ordinary or inflected Vocabulary entries were targets | 413 wrong swaps in 50 real meetings, some already in shipped notes | fixed 2 Dec 2026: word-list guard, no ordinary targets, length ratio (7 wrong swaps left). Old notes keep their wrong words; the archive repair (Approach 3a) can fix them. `docs/research/vocabulary-auto-fix-2026-12.md` §9 |
+| V11 | Undo of a word fix in a meeting writes the whole note from before the fix back | fix a word, then fix another or edit your own notes, then Undo the first: the later change is gone too (since 30 Nov; dictations check their text since 16 Dec) | write back only when the note still is what the fix wrote, else undo by replacing the new word back |
 | V7 | Measurements are small | 14 TTS sentences, 30 terms, 36 real dictations | re-measure on real dictations once the journal has pairs |
 
 ## Summary (built-in model: Gemma 4 E4B since 25.11.2026; S1–S8 seen with Qwen 3.5 9B)
@@ -130,6 +131,7 @@ Test set: 15 of Robin's dictations with his own ideal corrections (texts private
 
 | # | Problem | Fix idea |
 |---|---|---|
+| X30 | Aufgaben, "Neu anfangen" (2026-12-16): the cut is by the meeting's start, so a meeting whose note first arrives later with an older start (an imported recording, a meeting re-processed later) has its open tasks hidden at once. Meetings still recording or processing at the click are kept. The footer counts them and "Wieder zeigen" brings all back | keep a first-indexed time per task in the index and cut by that (second review, 16.12.) |
 | X28 | Models page, German: the column heads "Genauigkeit", "Geschwindigkeit" and "Größe" run into each other at the window's default width (seen in the canvas shot S-Modelle, 10.12.2026) | give the heads their columns' widths, or shorter words |
 | X1 | The real recording flow in the app (mic + system tap → processing with the dictation engine → note) has not run yet | first real meeting |
 | X2 | Diarization models download during the first meeting's processing, no progress shown; offline → no speakers (warning) | download on first start with progress |
@@ -806,7 +808,7 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
   on screen. It now comes back as it was. The first update to that version
   still opens it once.
 
-## Language model through the person's CLI (`claude_cli`, `codex_cli`, 2026-11-30)
+## Language model through the person's CLI (`claude_cli`, `codex_cli`, 2026-11-30; `copilot_cli`, 2026-12-16)
 
 | # | Problem | Example | Fix idea |
 |---|---|---|---|
@@ -821,6 +823,9 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | L9 | The scores in the app (`notePaths.tsx` `NOTE_SCORES`) are fixed numbers from one measurement; a new model version (Codex's default moves) can make them wrong | GPT-6 Luna is Codex's default on 3 Dec 2026 | re-measure on each model change; the label names the model Codex used when measured |
 | L10 | "Dein Abo" on GPT-5.6 Terra and GPT-6 Luna means "signed in to ChatGPT": `codex login status` doesn't say which plan, so a Free account sees "Dein Abo" on Terra, which needs Plus | Codex signed in with ChatGPT Free | read the plan once Codex reports it; until then a Terra job on Free fails and Gemma writes |
 | L12 | **Built 2026-12-11:** several Claude subscriptions on one Mac. Sokki asks `~/.claude` first, then T3 Code's Claude instances, `CLAUDE_CONFIG_DIR` and `meetings.cli_claude_config_dirs`; a login at its limit hands the job on, Gemma only when all are. Open: the order is fixed (default first, no way to change it); a login that signs out between two looks at Models › Sprachmodell (and app starts) costs one extra `claude` start per job; Codex's second accounts (`CODEX_HOME`) aren't looked for | 11 Dec 2026: Sokki, started from an agent session on the second subscription, inherited `CLAUDE_CONFIG_DIR` and wrote only with that full one, while `~/.claude` had 73 % of its week left | order setting (design C) and Codex accounts once someone needs them; start Sokki with a clean environment (`env -u CLAUDE_CONFIG_DIR open -a Sokki`), other variables leak the same way (`docs/research/claude-two-subscriptions-2026-12.md`) |
+| L13 | GitHub Copilot: a real summary on Copilot Free ran once through Sokki's engine (made-up meeting, 23.6 s, 16.12.2026); no score on the R16 set yet, and one postponement listed as a decision. Tested: flags, sign-in check, signed out, no plan, limit (fake CLI), and the real `copilot` 1.0.128 against a stand-in model (3.7 s, 0 tools). Unverified: that a keychain login is found through the copied `loggedInUsers` in Sokki's scratch `COPILOT_HOME`; an Intel Mac (Copilot ships a darwin-x64 build, not tried) | Robin's account on Copilot Free, signed in through `gh` (16.12.2026) | score Copilot Auto on the R16 set; a keychain login (`copilot login`) on a Mac without `gh`; `real_copilot_*` tests in `cli_fake.rs` (`docs/research/copilot-provider-2026-12.md`) |
+| L14 | GitHub Copilot: no workflows or tasks ("Aufgaben abarbeiten lassen"), no model list (only "Copilot Auto"; `meetings.cli_model` takes an id), no score in the app ("wird gemessen"). A `cli_model` left from Claude Code ("sonnet") after switching `llm_provider` by hand (`sokki config`) goes to Copilot as `--model sonnet`; the app sets both together. Texts that say "Claude Code or Codex" where Copilot also works (Intel setup, "summary waits for memory") don't name it yet | Copilot's model ids aren't documented; Free has only Auto | agent mode once someone asks; measure on the R16 set with a real plan |
+| L15 | GitHub Copilot: "signed in" is read from Copilot's server mode: a login whose quota answer lists no allowance counts as "no plan" (seen on a GitHub login without Copilot). Unverified for plans paid by an organisation. "Access denied by policy settings" shows as signed out, also when an organisation turned the CLI off, where signing in again can't help. Einrichten always runs `copilot login` (so another account can be picked); signed in without a plan afterwards, it links to github.com/settings/copilot. Another program named `copilot` (AWS Copilot CLI) earlier on the `PATH` would be taken for it | 16.12.2026, second review | check with a Business seat; its own message for an organisation's block; Copilot's monthly allowance used up: the CLI rests 30 min at a time (`LIMIT_WAIT`), not until the month's reset, so each job tries it once more (read `resetDate` from `account.getQuota`); read `copilot --version` before trusting a found binary, if anyone has the AWS one |
 | L11 | An edited summary prompt applies to meetings read in one pass; long meetings that Gemma reads in parts keep Sokki's prompts for the parts and the merge | a 70-minute meeting with Gemma | give the merge step the person's prompt too once someone edits theirs and misses it |
 
 ## Word judge (2026-11-30, `word_judge.rs`, `docs/research/llm-word-judge-2026-11.md`)
@@ -862,6 +867,16 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | NS7 | Not tested on Robin's real vault yet (on purpose): only made-up folders in tests. Large vaults (thousands of notes) and iCloud Drive folders not measured | – | after the release: open it once, check `Notes space: N notes indexed in X ms` in the log |
 | NS8 | Changing `notes_space_dir` from outside (`sokki config`) takes effect the next time the space opens, not while it is open | – | reopen on the settings watcher's change |
 
+
+## Meeting page while processing (2026-12-15, MEETINGS.md "While the meeting is processed")
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| PP1 | Notes typed while the summary is written reach "Meine Notizen" (read again right before the note is written, second review 16.12.) but not the summary and get no additions; lines typed in the last instant before the note is written stay in `notes.md` and the Notizen tab only. "Neu" at the summary (`summary_redo.rs`) doesn't read them either | a line typed while the summary is written | re-read `notes.md` in `rewrite_summary`, or rebuild the section when the notes change after done |
+| PP5 | A summary that keeps failing is tried every 10 s for 30 tries (~5 min plus the tries), then every 10 min, and only for meetings of the last day; older ones only by hand. Until it gives up it still keeps the model on this Mac (CPU, battery) or the subscription busy every 10 min | a note the model can't summarize | stop on failures that can't pass (rejected key, note too long) once a real case shows them |
+| PP2 | The early transcript is kept in memory only: after a quit while processing, the right column says "as soon as it's done" until the note is there | quit during diarize | write it next to the audio if a real case needs it |
+| PP3 | "Senden" while processing plans the mail only once the summary is done; a meeting whose summary waits (`summary_missing`, a CLI limit) sends nothing until the summary comes | the subscription hits its limit | none needed: the mail needs the summary |
+| PP4 | The Slack thread post honours "Nicht senden" but not "Senden": with Slack posting off, "Senden" sends the mail only | – | a "Senden" that also posts, once Robin wants it |
 
 ## Writing mode (beta, 2026-12-06, `writing.rs`, `docs/research/scribe-mode-2026-12.md`)
 

@@ -1364,6 +1364,7 @@
         "section": "עם המינוי שלך · נמצא ב-Mac הזה",
         "claudeLine": "מינוי Claude שלך. שולח את התמליל ל-Anthropic.",
         "codexLine": "מינוי ChatGPT שלך. שולח את התמליל ל-OpenAI.",
+        "copilotLine": "התוכנית שלך ב-GitHub Copilot. שולח את התמלול ל-GitHub.",
         "signedIn": "מחובר",
         "signedOut": "מנותק",
         "consentTitle": "התמלילים שלך יעברו אז ל-{{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "תיקון",
       "title": "לכתוב נכון „{{word}}”",
       "field": "איות נכון",
-      "here": "בפגישה זו",
-      "hereSub": "מקומות: {{count}} ({{where}})",
-      "onlyThis": "רק המקום שנבחר",
-      "others": "בפגישות אחרות: {{count}}",
-      "othersOne": "מקומות: {{count}}, ב„{{title}}”",
-      "othersSub": "מקומות: {{count}}",
-      "dictionary": "הוספה לאוצר המילים",
-      "dictionarySub": "פגישות והכתבות עתידיות יכתבו „{{word}}” כשישמעו „{{heard}}”.",
-      "partTitle": "כותרת",
-      "partSummary": "סיכום",
-      "partTranscript": "תמליל",
-      "cancel": "ביטול",
-      "apply": "שינוי",
       "done": "תוקן ל„{{word}}” · מקומות: {{count}}",
       "doneMany": "תוקן ל„{{word}}” · מקומות: {{count}}, פגישות: {{meetings}}",
-      "inDictionary": "באוצר המילים",
       "undo": "ביטול פעולה",
-      "failed": "לא ניתן היה לתקן את המילה"
+      "failed": "לא ניתן היה לתקן את המילה",
+      "hint": "לחצו כדי לתקן",
+      "heardToo": "נשמע גם כך:",
+      "hereCount": "מקומות כאן: {{count}}",
+      "dictationCount": "מקומות בהכתבה זו: {{count}}",
+      "olderCount": "בפגישות קודמות: {{count}}",
+      "fromNow": "מעכשיו תמיד כך",
+      "common": "מילה נפוצה: Enter משנה רק את המקום הזה.",
+      "onlyHere": "רק כאן",
+      "everywhere": "בכל מקום",
+      "seeRule": "הצגת הכלל",
+      "textStayed": "הכלל הוסר. ההכתבה השתנתה מאז, ולכן הטקסט שלה נשאר."
     },
     "summaryWait": {
       "memory": "הסיכום ממתין לזיכרון פנוי: נדרשים {{needed}}, פנויים {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "הסיכום יגיע כשמודל ההערות יסיים לרדת.",
       "tryNow": "לנסות עכשיו",
       "withCli": "לכתוב עם {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "התמלול יופיע כאן ברגע שיהיה מוכן.",
+      "transcriptLive": "טקסט חי, זמני. הדוברים יגיעו כשהתמלול יהיה מוכן.",
+      "transcriptSpeakers": "אפשר לתת שמות לדוברים כשההערות מוכנות.",
+      "mailLater": "ההערות יישלחו אל {{names}} כשיהיו מוכנות",
+      "mailHeld": "ההערות לא יישלחו לאף אחד",
+      "mailAsk": "לשלוח את ההערות אל {{names}} כשיהיו מוכנות?",
+      "send": "שלח",
+      "sendAfterAll": "שלח בכל זאת"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

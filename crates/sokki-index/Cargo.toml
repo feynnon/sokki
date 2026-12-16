@@ -37,3 +37,8 @@ chrono = { version = "0.4", default-features = false, features = ["clock", "std"
 [[test]]
 name = "coach"
 required-features = ["fixtures"]
+
+# A tick says whether the box changed (made-up data).
+[[test]]
+name = "task_done"
+required-features = ["fixtures"]

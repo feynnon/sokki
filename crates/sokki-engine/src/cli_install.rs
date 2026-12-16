@@ -1,4 +1,4 @@
-//! Installs Claude Code or Codex for the person and signs them in, so a
+//! Installs Claude Code, Codex or GitHub Copilot CLI for the person and signs them in, so a
 //! better summary model is one click away (card notes-paths-styles,
 //! `docs/research/notes-paths-2026-12.md`).
 //!
@@ -6,9 +6,13 @@
 //!   run it: `curl -fsSL https://chatgpt.com/codex/install.sh | sh` (checks
 //!   the SHA-256, puts `codex` in `~/.local/bin`) and `curl -fsSL
 //!   https://claude.ai/install.sh | bash` (checks the checksum, `claude` in
-//!   `~/.local/bin`). No terminal: the installers skip their questions
+//!   `~/.local/bin`), and `curl -fsSL https://gh.io/copilot-install | bash`
+//!   (GitHub's script, `copilot` in `~/.local/bin`;
+//!   https://docs.github.com/en/copilot/how-tos/set-up/install-copilot-cli).
+//!   No terminal: the installers skip their questions
 //!   without one (`CODEX_NON_INTERACTIVE=1`, no `/dev/tty`).
-//! - **Sign in:** the CLI's own login (`codex login`, `claude auth login`).
+//! - **Sign in:** the CLI's own login (`codex login`, `claude auth login`,
+//!   `copilot login`).
 //!   It opens the browser itself and ends when the person has signed in.
 //!   Sokki never sees or keeps the credentials: Anthropic's terms allow "an
 //!   end user signing in to the unmodified Claude Code binary with their own
@@ -47,16 +51,18 @@ fn install_command(kind: CliKind) -> Option<String> {
     }
     // Windows: Claude Code's PowerShell installer (`claude.exe` in
     // `%USERPROFILE%\.local\bin`, https://code.claude.com/docs/en/setup).
-    // Codex's docs give no Windows command Sokki could run.
+    // Codex's docs give no Windows command Sokki could run; Copilot's is
+    // WinGet, which asks to accept its agreements: the person installs it.
     if cfg!(windows) {
         return match kind {
             CliKind::Claude => Some("irm https://claude.ai/install.ps1 | iex".into()),
-            CliKind::Codex | CliKind::OpenCode => None,
+            CliKind::Codex | CliKind::OpenCode | CliKind::Copilot => None,
         };
     }
     match kind {
         CliKind::Codex => Some("curl -fsSL https://chatgpt.com/codex/install.sh | sh".into()),
         CliKind::Claude => Some("curl -fsSL https://claude.ai/install.sh | bash".into()),
+        CliKind::Copilot => Some("curl -fsSL https://gh.io/copilot-install | bash".into()),
         CliKind::OpenCode => None,
     }
 }
@@ -65,8 +71,14 @@ fn install_command(kind: CliKind) -> Option<String> {
 /// now. Blocks for up to 15 minutes; call it off the main thread. Each
 /// output line goes to `progress` (for the log and the app's status line).
 pub fn install(kind: CliKind, progress: &dyn Fn(&str)) -> Result<PathBuf> {
-    let cmd = install_command(kind)
-        .with_context(|| format!("{} can't be installed by Sokki", kind.label()))?;
+    let cmd = install_command(kind).with_context(|| match kind {
+        // WinGet would ask to accept its source agreement first.
+        CliKind::Copilot => format!(
+            "{} can't be installed by Sokki here: run `winget install GitHub.Copilot`, then set it up again",
+            kind.label()
+        ),
+        _ => format!("{} can't be installed by Sokki", kind.label()),
+    })?;
     log::info!("Installing {}: {cmd}", kind.label());
     let home = meeting_core::cli_llm::home_dir();
     let mut shell = if cfg!(windows) {
@@ -153,6 +165,9 @@ pub fn sign_in(kind: CliKind, path: &std::path::Path, url: &dyn Fn(&str)) -> Res
         CliKind::Codex => &["login"],
         CliKind::Claude => &["auth", "login", "--claudeai"],
         CliKind::OpenCode => bail!("OpenCode signs in in its own settings"),
+        // Also when signed in to an account without a plan: the person may
+        // sign in with another one; the check after the login says "no plan".
+        CliKind::Copilot => &["login"],
     };
     log::info!(
         "Signing in to {}: {} {}",
@@ -214,8 +229,13 @@ pub fn sign_in(kind: CliKind, path: &std::path::Path, url: &dyn Fn(&str)) -> Res
             tail.join(" | ")
         );
     }
-    match meeting_core::cli_llm::logged_in(kind, path) {
-        Some(false) => bail!("{} says it is still signed out", kind.label()),
+    match meeting_core::cli_llm::auth_status(kind, path, None) {
+        // Signed in now, but to a GitHub account without Copilot.
+        Some(a) if !a.logged_in && matches!(kind, CliKind::Copilot) && a.account.is_some() => bail!(
+            "{} has no GitHub Copilot plan yet: turn on Copilot Free (or a paid plan) at https://github.com/settings/copilot",
+            a.account.unwrap_or_default()
+        ),
+        Some(a) if !a.logged_in => bail!("{} says it is still signed out", kind.label()),
         _ => Ok(()),
     }
 }
@@ -300,5 +320,9 @@ mod tests {
             "curl -fsSL https://claude.ai/install.sh | bash"
         );
         assert!(install_command(CliKind::OpenCode).is_none());
+        assert_eq!(
+            install_command(CliKind::Copilot).unwrap(),
+            "curl -fsSL https://gh.io/copilot-install | bash"
+        );
     }
 }

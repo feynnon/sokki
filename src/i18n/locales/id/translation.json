@@ -1364,6 +1364,7 @@
         "section": "Dengan langgananmu · ditemukan di Mac ini",
         "claudeLine": "Langganan Claude-mu. Mengirim transkrip ke Anthropic.",
         "codexLine": "Langganan ChatGPT-mu. Mengirim transkrip ke OpenAI.",
+        "copilotLine": "Paket GitHub Copilot Anda. Mengirim transkrip ke GitHub.",
         "signedIn": "Sudah masuk",
         "signedOut": "Sudah keluar",
         "consentTitle": "Transkripmu lalu dikirim ke {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Koreksi",
       "title": "Tulis “{{word}}” dengan benar",
       "field": "Ejaan yang benar",
-      "here": "Di rapat ini",
-      "hereSub": "Tempat: {{count}} ({{where}})",
-      "onlyThis": "Hanya tempat yang dipilih",
-      "others": "Di rapat lain: {{count}}",
-      "othersOne": "Tempat: {{count}}, di “{{title}}”",
-      "othersSub": "Tempat: {{count}}",
-      "dictionary": "Tambahkan ke kosakata",
-      "dictionarySub": "Rapat dan dikte berikutnya akan menulis “{{word}}” saat mendengar “{{heard}}”.",
-      "partTitle": "judul",
-      "partSummary": "ringkasan",
-      "partTranscript": "transkrip",
-      "cancel": "Batal",
-      "apply": "Ubah",
       "done": "Dikoreksi menjadi “{{word}}” · tempat: {{count}}",
       "doneMany": "Dikoreksi menjadi “{{word}}” · tempat: {{count}} di {{meetings}} rapat",
-      "inDictionary": "di kosakata",
       "undo": "Urungkan",
-      "failed": "Kata tidak dapat dikoreksi"
+      "failed": "Kata tidak dapat dikoreksi",
+      "hint": "Klik untuk memperbaiki",
+      "heardToo": "Juga terdengar sebagai:",
+      "hereCount": "Tempat di sini: {{count}}",
+      "dictationCount": "Tempat di dikte ini: {{count}}",
+      "olderCount": "di rapat sebelumnya: {{count}}",
+      "fromNow": "mulai sekarang selalu begini",
+      "common": "Kata umum: Enter hanya mengubah tempat ini.",
+      "onlyHere": "Hanya di sini",
+      "everywhere": "Di mana saja",
+      "seeRule": "Lihat aturan",
+      "textStayed": "Aturan dihapus. Dikte sudah berubah sejak itu, jadi teksnya tetap."
     },
     "summaryWait": {
       "memory": "Ringkasan menunggu memori kosong: perlu {{needed}}, kosong {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Ringkasan menyusul setelah model catatan selesai diunduh.",
       "tryNow": "Coba sekarang",
       "withCli": "Tulis dengan {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Transkrip muncul di sini begitu selesai.",
+      "transcriptLive": "Teks langsung, sementara. Pembicara menyusul setelah transkrip selesai.",
+      "transcriptSpeakers": "Kamu bisa menamai pembicara setelah catatan selesai.",
+      "mailLater": "Catatan dikirim ke {{names}} setelah selesai",
+      "mailHeld": "Catatan tidak dikirim ke siapa pun",
+      "mailAsk": "Kirim catatan ke {{names}} setelah selesai?",
+      "send": "Kirim",
+      "sendAfterAll": "Tetap kirim"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

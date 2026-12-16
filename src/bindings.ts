@@ -1699,7 +1699,7 @@ async summarizeMeeting(id: string) : Promise<Result<null, string>> {
 },
 /**
  * Writes a waiting summary now with the person's signed-in CLI
- * ("claude_cli" or "codex_cli"), once, leaving the chosen model as it is:
+ * ("claude_cli", "codex_cli" or "copilot_cli"), once, leaving the chosen model as it is:
  * the meeting card's way out while the model on this Mac waits.
  */
 async summarizeMeetingWith(id: string, provider: string) : Promise<Result<null, string>> {
@@ -2208,6 +2208,26 @@ async meetingLiveTranscript(id: string) : Promise<LiveLine[]> {
     return await TAURI_INVOKE("meeting_live_transcript", { id });
 },
 /**
+ * The transcript of a meeting still being processed: the live text right
+ * after the stop, the real one once transcription is done
+ * (`meeting/early.rs`). None when there is none (yet).
+ */
+async meetingEarlyTranscript(id: string) : Promise<EarlyTranscript | null> {
+    return await TAURI_INVOKE("meeting_early_transcript", { id });
+},
+/**
+ * "Doch senden" / "Senden": the notes go out once they're done, also while
+ * the meeting is still being processed.
+ */
+async meetingMailSendLater(id: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_mail_send_later", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Where a word stands in this meeting and in the others, for the
  * correction card.
  */
@@ -2232,9 +2252,33 @@ async fixMeetingWord(fix: FixWord) : Promise<Result<FixedWord, string>> {
 }
 },
 /**
- * Takes a word correction back.
+ * Where a word stands in one dictation, for the correction card.
  */
-async undoFixMeetingWord(undo: number) : Promise<Result<null, string>> {
+async dictationWordPlaces(id: number, word: string) : Promise<Result<WordPlaces, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("dictation_word_places", { id, word }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Writes a misheard word right in a dictation and teaches it to the
+ * Wörterbuch. Undo with [`undo_fix_meeting_word`].
+ */
+async fixDictationWord(fix: FixDictationWord) : Promise<Result<FixedWord, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("fix_dictation_word", { fix }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Takes a word correction back. `true`: a dictation changed since the fix
+ * kept its text, only the rule was taken back.
+ */
+async undoFixMeetingWord(undo: number) : Promise<Result<boolean, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("undo_fix_meeting_word", { undo }) };
 } catch (e) {
@@ -2899,6 +2943,15 @@ async taskHandOff(meetingId: string, text: string, agent: string) : Promise<Resu
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
 }
+},
+/**
+ * Counts a use of the Aufgaben page for "Help improve Sokki"
+ * (`crate::usage`): "opened", "clean_slate", "turned_off", "new_nothing",
+ * "new_claude", "new_codex". Other names are ignored. Ticking and handing
+ * over are counted where they happen.
+ */
+async tasksCount(what: string) : Promise<void> {
+    await TAURI_INVOKE("tasks_count", { what });
 },
 async deleteVoiceProfile(name: string) : Promise<Result<null, string>> {
     try {
@@ -3804,7 +3857,24 @@ only: WordPlace | null;
  */
 also: string[]; 
 /**
- * Put `to` in the Wörterbuch, heard as `from`.
+ * Put `to` in the Wörterbuch, heard as `from` (and as each variant).
+ */
+dictionary: boolean; 
+/**
+ * Other heard forms of the same word, written right too, in the same
+ * meetings. Ignored with `only`.
+ */
+variants?: string[] }
+/**
+ * A dictation whose word is fixed: its id, the word, the right spelling.
+ */
+export type FixDictationWord = { id: number; from: string; to: string; 
+/**
+ * Only this occurrence in the text the dictation shows; `None`: all.
+ */
+only: number | null; variants?: string[]; 
+/**
+ * Put `to` in the Wörterbuch, heard as `from` (and each variant).
  */
 dictionary: boolean }
 export type FixedWord = { 
@@ -4240,9 +4310,23 @@ summary_updating?: boolean;
  */
 mail_at?: string | null; 
 /**
- * The person said "Nicht senden": the automatic mail doesn't go.
+ * The person said "Nicht senden": the automatic mail doesn't go. Can
+ * be said while the meeting is still being processed (Robin,
+ * 2026-12-15); then the Slack post is held too ([`Self::post_held`]).
  */
 mail_held?: boolean; 
+/**
+ * The person said "Senden" for this meeting, so the notes go out when
+ * they're done even with automatic sending switched off.
+ */
+mail_wanted?: boolean; 
+/**
+ * "Nicht senden" said before the notes were complete (processed, or
+ * the summary still missing): no post into the Slack huddle's thread
+ * either. Its own flag, so an older
+ * `mail_held` (the mail only) keeps its post.
+ */
+post_held?: boolean; 
 /**
  * People who were in the meeting but said nothing, added by hand
  * (Robin, 4 Dec 2026: someone joined the call unplanned and never
@@ -4345,6 +4429,20 @@ tasks_flags_claude?: string;
  * The same for Codex: its `--sandbox` and `-c` flags. Empty: Sokki's.
  */
 tasks_flags_codex?: string; 
+/**
+ * The Aufgaben page in the sidebar: every task from every meeting.
+ * Off: the entry is gone; notes still list their tasks, and
+ * `sokki tasks` still finds them. Its switch is on the page itself and
+ * in Einstellungen › Meetings (Robin, 14.12.2026: "Most users won't
+ * want it, but they should turn it off themselves").
+ */
+tasks_page: boolean; 
+/**
+ * "Neu anfangen" on the Aufgaben page, Unix seconds: open tasks of
+ * meetings that started before it leave "Offen" (they stay under
+ * "Alle"). Nothing is written into the notes. 0: every open task shows.
+ */
+tasks_since: number; 
 /**
  * The prompt of the coach's page "Diese Woche" (every Monday, from
  * the last seven days). Empty: Sokki's own prompt
@@ -4737,6 +4835,20 @@ builtin: string;
  */
 download: LlmDownload | null }
 /**
+ * What a processing meeting's page shows as its transcript.
+ */
+export type EarlyTranscript = { 
+/**
+ * Lines as the finished note's transcript reads in the app
+ * ("[00:03] Speaker 2: Hi."); the live kind has no speaker
+ * ("[00:03] Hi.").
+ */
+text: string; 
+/**
+ * The real transcript (speakers found); `false`: the live text.
+ */
+final: boolean }
+/**
  * A line the live transcript has heard.
  */
 export type LiveLine = { 
@@ -4745,7 +4857,8 @@ export type LiveLine = {
  */
 start_s: number; text: string }
 /**
- * A coding CLI found on this Mac ("claude_cli" or "codex_cli"), for the
+ * A coding CLI found on this Mac ("claude_cli", "codex_cli" or
+ * "copilot_cli"), for the
  * hint that Sokki can use it and for Settings › Models.
  */
 /**
@@ -4933,7 +5046,16 @@ export type Near = { speaker: string | null; start_ms: number | null; text: stri
  * A piece of a passage's text: `hit` marks a matched word, so a wrong hit
  * ("rat" in "Beratung") is plain to see.
  */
-export type OtherMeeting = { id: string; title: string; started_at: string; count: number }
+export type OtherMeeting = { id: string; title: string; started_at: string; 
+/**
+ * Places of the word itself.
+ */
+count: number; 
+/**
+ * Places of each heard form, in the order of [`WordPlaces::variants`]:
+ * the card adds only the ticked ones.
+ */
+variants: number[] }
 export type Part = { text: string; hit: boolean }
 export type Passage = { 
 /**
@@ -5595,7 +5717,22 @@ others: OtherMeeting[];
  * The Mac's spell checker knows the word ("Kosten"): a common word,
  * so the card changes only the clicked place unless asked.
  */
-common_word: boolean }
+common_word: boolean; 
+/**
+ * Other forms the recognition wrote for the same word in this meeting
+ * ("Lumera", "Lu Mora" next to "Lumara"), most frequent first.
+ */
+variants: Variant[] }
+export type Variant = { word: string; 
+/**
+ * One letter, spaces or accents off: ticked on the card. Otherwise
+ * shown for the person to tick.
+ */
+sure: boolean; 
+/**
+ * Places in this meeting (title, summary, transcript).
+ */
+count: number }
 /** tauri-specta globals **/
 
 import {

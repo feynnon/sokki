@@ -18,13 +18,17 @@ export const NOTE_SCORES: Record<string, number> = {
   "local|qwen3.5:9b": 1.7,
 };
 
-/** The models a Claude or ChatGPT subscription brings, through Claude Code
- * or Codex, best first. Sokki installs the CLI and opens its sign-in
+/** The models a Claude, ChatGPT or GitHub Copilot plan brings, through
+ * Claude Code, Codex or Copilot CLI, best first (one still being measured
+ * last). Sokki installs the CLI and opens its sign-in
  * (`set_up_llm_cli`). Codex's default model is GPT-6 Luna (ChatGPT Free
  * too); GPT-5.6 Terra is the strongest Codex allows with a ChatGPT account
  * (GPT-6.1 Terra only with an API key; R16 session, 3 Dec 2026). Opus left
  * out: no better than Sonnet here (Robin, 3 Dec 2026). Prices: claude.com
- * /pricing, learn.chatgpt.com/docs/pricing (3 Dec 2026). */
+ * /pricing, learn.chatgpt.com/docs/pricing (3 Dec 2026). Copilot: "Auto"
+ * is Copilot's own pick and the only model Copilot Free has; every plan
+ * includes Copilot CLI (docs.github.com/en/copilot/get-started/plans,
+ * 16 Dec 2026). Asked for by a Handy user who gets Copilot for free. */
 export const ACCOUNT_MODELS: {
   value: string;
   provider: string;
@@ -53,6 +57,16 @@ export const ACCOUNT_MODELS: {
     name: "GPT-6 Luna",
     via: "Codex",
     plan: "ChatGPT Free",
+    priceKey: "notesPaths.priceFree",
+    free: true,
+  },
+  {
+    value: "copilot_cli|",
+    provider: "copilot_cli",
+    model: "",
+    name: "Copilot Auto",
+    via: "Copilot CLI",
+    plan: "Copilot Free",
     priceKey: "notesPaths.priceFree",
     free: true,
   },

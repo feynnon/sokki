@@ -1364,6 +1364,7 @@
         "section": "باشتراكك · موجود على هذا الـMac",
         "claudeLine": "اشتراكك في Claude. يرسل النص إلى Anthropic.",
         "codexLine": "اشتراكك في ChatGPT. يرسل النص إلى OpenAI.",
+        "copilotLine": "خطتك في GitHub Copilot. يرسل النص إلى GitHub.",
         "signedIn": "مسجّل الدخول",
         "signedOut": "مسجّل الخروج",
         "consentTitle": "ستذهب نصوصك حينها إلى {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "تصحيح",
       "title": "اكتب «{{word}}» بشكل صحيح",
       "field": "الإملاء الصحيح",
-      "here": "في هذا الاجتماع",
-      "hereSub": "المواضع: {{count}} ({{where}})",
-      "onlyThis": "الموضع المحدد فقط",
-      "others": "في اجتماعات أخرى: {{count}}",
-      "othersOne": "المواضع: {{count}}، في «{{title}}»",
-      "othersSub": "المواضع: {{count}}",
-      "dictionary": "إضافة إلى المفردات",
-      "dictionarySub": "ستكتب الاجتماعات والإملاءات القادمة «{{word}}» عند سماع «{{heard}}».",
-      "partTitle": "العنوان",
-      "partSummary": "الملخص",
-      "partTranscript": "النص",
-      "cancel": "إلغاء",
-      "apply": "تغيير",
       "done": "صُحّح إلى «{{word}}» · المواضع: {{count}}",
       "doneMany": "صُحّح إلى «{{word}}» · المواضع: {{count}}، الاجتماعات: {{meetings}}",
-      "inDictionary": "في المفردات",
       "undo": "تراجع",
-      "failed": "تعذّر تصحيح الكلمة"
+      "failed": "تعذّر تصحيح الكلمة",
+      "hint": "انقر للتصحيح",
+      "heardToo": "سُمعت أيضًا هكذا:",
+      "hereCount": "المواضع هنا: {{count}}",
+      "dictationCount": "المواضع في هذا الإملاء: {{count}}",
+      "olderCount": "في اجتماعات أقدم: {{count}}",
+      "fromNow": "من الآن فصاعدًا دائمًا هكذا",
+      "common": "كلمة شائعة: Enter يغيّر هذا الموضع فقط.",
+      "onlyHere": "هنا فقط",
+      "everywhere": "في كل مكان",
+      "seeRule": "عرض القاعدة",
+      "textStayed": "أُزيلت القاعدة. تغيّر الإملاء منذ ذلك الحين، لذا يبقى نصه كما هو."
     },
     "summaryWait": {
       "memory": "الملخص ينتظر ذاكرة متاحة: المطلوب {{needed}}، المتاح {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "يأتي الملخص بعد تنزيل نموذج الملاحظات.",
       "tryNow": "جرّب الآن",
       "withCli": "اكتب باستخدام {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "سيظهر النص المفرغ هنا فور جاهزيته.",
+      "transcriptLive": "نص مباشر، مؤقت. يأتي المتحدثون عند اكتمال النص المفرغ.",
+      "transcriptSpeakers": "يمكنك تسمية المتحدثين عندما تجهز الملاحظات.",
+      "mailLater": "تذهب الملاحظات إلى {{names}} عندما تجهز",
+      "mailHeld": "لن تذهب الملاحظات إلى أحد",
+      "mailAsk": "إرسال الملاحظات إلى {{names}} عندما تجهز؟",
+      "send": "إرسال",
+      "sendAfterAll": "إرسال على أي حال"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

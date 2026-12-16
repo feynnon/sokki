@@ -1364,6 +1364,7 @@
         "section": "Met je abonnement · gevonden op deze Mac",
         "claudeLine": "Je Claude-abonnement. Stuurt het transcript naar Anthropic.",
         "codexLine": "Je ChatGPT-abonnement. Stuurt het transcript naar OpenAI.",
+        "copilotLine": "Je GitHub Copilot-abonnement. Stuurt het transcript naar GitHub.",
         "signedIn": "Ingelogd",
         "signedOut": "Afgemeld",
         "consentTitle": "Je transcripten gaan dan naar {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Corrigeren",
       "title": "“{{word}}” goed schrijven",
       "field": "Juiste spelling",
-      "here": "In deze vergadering",
-      "hereSub": "Plekken: {{count}} ({{where}})",
-      "onlyThis": "Alleen de geselecteerde plek",
-      "others": "In andere vergaderingen: {{count}}",
-      "othersOne": "Plekken: {{count}}, in “{{title}}”",
-      "othersSub": "Plekken: {{count}}",
-      "dictionary": "Aan woordenlijst toevoegen",
-      "dictionarySub": "Volgende vergaderingen en dictaten schrijven “{{word}}” als ze “{{heard}}” horen.",
-      "partTitle": "titel",
-      "partSummary": "samenvatting",
-      "partTranscript": "transcript",
-      "cancel": "Annuleren",
-      "apply": "Wijzigen",
       "done": "Gecorrigeerd naar “{{word}}” · plekken: {{count}}",
       "doneMany": "Gecorrigeerd naar “{{word}}” · plekken: {{count}} in {{meetings}} vergaderingen",
-      "inDictionary": "in de woordenlijst",
       "undo": "Ongedaan maken",
-      "failed": "Het woord kon niet worden gecorrigeerd"
+      "failed": "Het woord kon niet worden gecorrigeerd",
+      "hint": "Klik om te verbeteren",
+      "heardToo": "Ook zo gehoord:",
+      "hereCount": "Plekken hier: {{count}}",
+      "dictationCount": "Plekken in dit dictaat: {{count}}",
+      "olderCount": "in eerdere meetings: {{count}}",
+      "fromNow": "vanaf nu altijd zo",
+      "common": "Een gewoon woord: Enter verandert alleen deze plek.",
+      "onlyHere": "Alleen hier",
+      "everywhere": "Overal",
+      "seeRule": "Regel bekijken",
+      "textStayed": "Regel verwijderd. Het dictaat is sindsdien veranderd, de tekst blijft."
     },
     "summaryWait": {
       "memory": "De samenvatting wacht op vrij geheugen: {{needed}} nodig, {{free}} vrij.",
@@ -1637,6 +1635,16 @@
       "downloading": "De samenvatting volgt zodra het notitiemodel is gedownload.",
       "tryNow": "Nu proberen",
       "withCli": "Schrijven met {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Het transcript staat hier zodra het klaar is.",
+      "transcriptLive": "Live tekst, voorlopig. Sprekers volgen zodra het transcript klaar is.",
+      "transcriptSpeakers": "Je kunt de sprekers een naam geven zodra de notities klaar zijn.",
+      "mailLater": "Notities gaan naar {{names}} zodra ze klaar zijn",
+      "mailHeld": "Notities gaan naar niemand",
+      "mailAsk": "Notities naar {{names}} sturen zodra ze klaar zijn?",
+      "send": "Versturen",
+      "sendAfterAll": "Toch versturen"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

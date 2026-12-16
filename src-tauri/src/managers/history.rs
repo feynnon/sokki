@@ -743,6 +743,42 @@ impl HistoryManager {
         Ok(())
     }
 
+    /// Sets a dictation's texts after a word fix (or its Undo), nothing else.
+    /// Only while the entry still holds `expected` (raw, cleaned): a text
+    /// written since (a retry, post-processing) is never overwritten.
+    pub fn set_texts(
+        &self,
+        id: i64,
+        expected: (&str, Option<&str>),
+        transcription_text: String,
+        post_processed_text: Option<String>,
+    ) -> Result<HistoryEntry> {
+        let conn = self.get_connection()?;
+        let updated = update_texts_if(
+            &conn,
+            id,
+            expected,
+            &transcription_text,
+            post_processed_text.as_deref(),
+        )?;
+        if updated == 0 {
+            return Err(anyhow!("History entry {} is gone or changed since", id));
+        }
+        let entry = conn.query_row(
+            &format!("SELECT {ENTRY_COLUMNS} FROM transcription_history WHERE id = ?1"),
+            params![id],
+            Self::map_history_entry,
+        )?;
+        if let Err(e) = (HistoryUpdatePayload::Updated {
+            entry: entry.clone(),
+        })
+        .emit(&self.app_handle)
+        {
+            error!("Failed to emit history-updated event: {}", e);
+        }
+        Ok(entry)
+    }
+
     pub fn get_audio_file_path(&self, file_name: &str) -> PathBuf {
         self.recordings_dir.join(file_name)
     }
@@ -802,10 +838,60 @@ impl HistoryManager {
     }
 }
 
+/// The UPDATE behind [`HistoryManager::set_texts`]: rows changed (0 when
+/// the entry is gone or no longer holds `expected`).
+fn update_texts_if(
+    conn: &Connection,
+    id: i64,
+    expected: (&str, Option<&str>),
+    text: &str,
+    cleaned: Option<&str>,
+) -> rusqlite::Result<usize> {
+    conn.execute(
+        "UPDATE transcription_history
+         SET transcription_text = ?1, post_processed_text = ?2
+         WHERE id = ?3 AND transcription_text = ?4 AND post_processed_text IS ?5",
+        params![text, cleaned, id, expected.0, expected.1],
+    )
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use rusqlite::{params, Connection};
+
+    #[test]
+    fn texts_change_only_while_they_are_as_read() {
+        let conn = setup_conn();
+        insert_entry(&conn, 1, "lumera kam", None);
+        insert_entry(&conn, 2, "lumera kam", Some("Lumera kam."));
+        // As read: written. No cleaned text matches NULL.
+        assert_eq!(
+            update_texts_if(&conn, 1, ("lumera kam", None), "lumara kam", None).unwrap(),
+            1
+        );
+        // Changed since (a retry wrote new text): left alone.
+        assert_eq!(
+            update_texts_if(&conn, 2, ("lumera kam", Some("Alt.")), "x", Some("y")).unwrap(),
+            0
+        );
+        assert_eq!(
+            update_texts_if(
+                &conn,
+                2,
+                ("lumera kam", Some("Lumera kam.")),
+                "lumara kam",
+                Some("Lumara kam.")
+            )
+            .unwrap(),
+            1
+        );
+        // Gone: nothing.
+        assert_eq!(
+            update_texts_if(&conn, 9, ("a", None), "b", None).unwrap(),
+            0
+        );
+    }
 
     fn setup_conn() -> Connection {
         let conn = Connection::open_in_memory().expect("open in-memory db");

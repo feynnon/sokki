@@ -71,11 +71,14 @@ export const ModelsStep: React.FC<ModelsProps> = ({
   // A signed-in subscription writes the notes unless the person picks
   // otherwise (Robin, 3.12.2026: "if a subscription is active, use that for
   // summaries by default"); else Gemma, or nothing on a Mac too small for it.
-  // An Intel Mac keeps the choice theirs: nothing leaves it unasked.
+  // An Intel Mac keeps the choice theirs: nothing leaves it unasked. Only a
+  // measured model is picked for them (Copilot Auto has no score yet).
   const subscription = noGemma
     ? undefined
-    : ACCOUNT_MODELS.find((o) =>
-        found?.some((c) => c.provider === o.provider && c.logged_in),
+    : ACCOUNT_MODELS.find(
+        (o) =>
+          NOTE_SCORES[o.value] !== undefined &&
+          found?.some((c) => c.provider === o.provider && c.logged_in),
       );
   const pickedNotes: NotesPick =
     notes ?? subscription?.value ?? (small || noGemma ? "later" : "gemma");

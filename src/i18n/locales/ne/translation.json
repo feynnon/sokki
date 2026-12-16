@@ -1364,6 +1364,7 @@
         "section": "तपाईंको सदस्यतासँग · यो Mac मा भेटियो",
         "claudeLine": "तपाईंको Claude सदस्यता। ट्रान्सक्रिप्ट Anthropic लाई पठाउँछ।",
         "codexLine": "तपाईंको ChatGPT सदस्यता। ट्रान्सक्रिप्ट OpenAI लाई पठाउँछ।",
+        "copilotLine": "तपाईंको GitHub Copilot योजना। ट्रान्सक्रिप्ट GitHub लाई पठाउँछ।",
         "signedIn": "साइन इन",
         "signedOut": "साइन आउट",
         "consentTitle": "त्यसपछि तपाईंका ट्रान्सक्रिप्ट {{vendor}} मा जान्छन्",
@@ -1612,24 +1613,21 @@
       "fix": "सच्याउनुहोस्",
       "title": "“{{word}}” सही लेख्नुहोस्",
       "field": "सही हिज्जे",
-      "here": "यो बैठकमा",
-      "hereSub": "ठाउँ: {{count}} ({{where}})",
-      "onlyThis": "छानिएको ठाउँ मात्र",
-      "others": "अन्य बैठकमा: {{count}}",
-      "othersOne": "ठाउँ: {{count}}, “{{title}}” मा",
-      "othersSub": "ठाउँ: {{count}}",
-      "dictionary": "शब्दावलीमा थप्नुहोस्",
-      "dictionarySub": "आउने बैठक र डिक्टेसनले “{{heard}}” सुन्दा “{{word}}” लेख्नेछन्।",
-      "partTitle": "शीर्षक",
-      "partSummary": "सारांश",
-      "partTranscript": "ट्रान्सक्रिप्ट",
-      "cancel": "रद्द गर्नुहोस्",
-      "apply": "परिवर्तन गर्नुहोस्",
       "done": "“{{word}}” मा सच्याइयो · ठाउँ: {{count}}",
       "doneMany": "“{{word}}” मा सच्याइयो · ठाउँ: {{count}}, बैठक: {{meetings}}",
-      "inDictionary": "शब्दावलीमा",
       "undo": "पूर्ववत गर्नुहोस्",
-      "failed": "शब्द सच्याउन सकिएन"
+      "failed": "शब्द सच्याउन सकिएन",
+      "hint": "सच्याउन क्लिक गर्नुहोस्",
+      "heardToo": "यसरी पनि सुनियो:",
+      "hereCount": "यहाँ ठाउँ: {{count}}",
+      "dictationCount": "यो डिक्टेसनमा ठाउँ: {{count}}",
+      "olderCount": "पुराना बैठकमा: {{count}}",
+      "fromNow": "अबदेखि सधैं यसरी",
+      "common": "सामान्य शब्द: Enter ले यो ठाउँ मात्र बदल्छ।",
+      "onlyHere": "यहाँ मात्र",
+      "everywhere": "जताततै",
+      "seeRule": "नियम हेर्नुहोस्",
+      "textStayed": "नियम हटाइयो। त्यसपछि डिक्टेसन बदलिएकाले यसको पाठ जस्ताको तस्तै रहन्छ।"
     },
     "summaryWait": {
       "memory": "सारांश खाली मेमोरी पर्खिरहेको छ: {{needed}} चाहिन्छ, {{free}} खाली।",
@@ -1637,6 +1635,16 @@
       "downloading": "नोट मोडेल डाउनलोड भएपछि सारांश आउँछ।",
       "tryNow": "अहिले प्रयास गर्नुहोस्",
       "withCli": "{{name}} बाट लेख्नुहोस्"
+    },
+    "processing": {
+      "transcriptWaiting": "ट्रान्सक्रिप्ट तयार हुनासाथ यहाँ देखिन्छ।",
+      "transcriptLive": "प्रत्यक्ष पाठ, अस्थायी। ट्रान्सक्रिप्ट सकिएपछि वक्ताहरू आउँछन्।",
+      "transcriptSpeakers": "नोटहरू तयार भएपछि वक्ताहरूलाई नाम दिन सकिन्छ।",
+      "mailLater": "नोटहरू तयार भएपछि {{names}} लाई जान्छन्",
+      "mailHeld": "नोटहरू कसैलाई जाँदैनन्",
+      "mailAsk": "नोटहरू तयार भएपछि {{names}} लाई पठाउने?",
+      "send": "पठाउनुहोस्",
+      "sendAfterAll": "जे भए पनि पठाउनुहोस्"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

@@ -1364,6 +1364,7 @@
         "section": "Aboneliğinle · bu Mac'te bulundu",
         "claudeLine": "Claude aboneliğin. Dökümü Anthropic'e gönderir.",
         "codexLine": "ChatGPT aboneliğin. Dökümü OpenAI'ye gönderir.",
+        "copilotLine": "GitHub Copilot planınız. Dökümü GitHub'a gönderir.",
         "signedIn": "Oturum açık",
         "signedOut": "Oturum kapalı",
         "consentTitle": "Dökümlerin o zaman {{vendor}}'a gider",
@@ -1612,24 +1613,21 @@
       "fix": "Düzelt",
       "title": "“{{word}}” doğru yazılsın",
       "field": "Doğru yazım",
-      "here": "Bu toplantıda",
-      "hereSub": "Yer: {{count}} ({{where}})",
-      "onlyThis": "Yalnızca seçili yer",
-      "others": "Diğer toplantılarda: {{count}}",
-      "othersOne": "Yer: {{count}}, “{{title}}” içinde",
-      "othersSub": "Yer: {{count}}",
-      "dictionary": "Sözlüğe ekle",
-      "dictionarySub": "Gelecek toplantılar ve dikteler “{{heard}}” duyunca “{{word}}” yazar.",
-      "partTitle": "başlık",
-      "partSummary": "özet",
-      "partTranscript": "döküm",
-      "cancel": "İptal",
-      "apply": "Değiştir",
       "done": "“{{word}}” olarak düzeltildi · yer: {{count}}",
       "doneMany": "“{{word}}” olarak düzeltildi · yer: {{count}}, toplantı: {{meetings}}",
-      "inDictionary": "sözlükte",
       "undo": "Geri al",
-      "failed": "Kelime düzeltilemedi"
+      "failed": "Kelime düzeltilemedi",
+      "hint": "Düzeltmek için tıklayın",
+      "heardToo": "Şöyle de duyuldu:",
+      "hereCount": "Buradaki yerler: {{count}}",
+      "dictationCount": "Bu dikteteki yerler: {{count}}",
+      "olderCount": "eski toplantılarda: {{count}}",
+      "fromNow": "bundan sonra hep böyle",
+      "common": "Yaygın bir kelime: Enter yalnızca bu yeri değiştirir.",
+      "onlyHere": "Yalnızca burada",
+      "everywhere": "Her yerde",
+      "seeRule": "Kuralı gör",
+      "textStayed": "Kural kaldırıldı. Dikte o zamandan beri değişti, metni olduğu gibi kalıyor."
     },
     "summaryWait": {
       "memory": "Özet boş bellek bekliyor: {{needed}} gerekli, {{free}} boş.",
@@ -1637,6 +1635,16 @@
       "downloading": "Özet, not modeli indirilince gelir.",
       "tryNow": "Şimdi dene",
       "withCli": "{{name}} ile yaz"
+    },
+    "processing": {
+      "transcriptWaiting": "Transkript hazır olur olmaz burada görünür.",
+      "transcriptLive": "Canlı metin, geçici. Konuşmacılar transkript bitince gelir.",
+      "transcriptSpeakers": "Notlar hazır olunca konuşmacılara ad verebilirsin.",
+      "mailLater": "Notlar hazır olunca {{names}} kişilerine gider",
+      "mailHeld": "Notlar kimseye gitmez",
+      "mailAsk": "Notlar hazır olunca {{names}} kişilerine gönderilsin mi?",
+      "send": "Gönder",
+      "sendAfterAll": "Yine de gönder"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

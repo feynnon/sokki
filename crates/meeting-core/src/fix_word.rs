@@ -70,6 +70,12 @@ pub fn replace(text: &str, from: &str, to: &str) -> (String, usize) {
     replace_where(text, from, to, |_| true)
 }
 
+/// `text` with only the `index`-th whole-word `from` (counted as [`count`]
+/// counts) replaced by `to`, and how many (0 or 1).
+pub fn replace_nth(text: &str, from: &str, to: &str, index: usize) -> (String, usize) {
+    replace_where(text, from, to, |i| i == index)
+}
+
 fn replace_where(
     text: &str,
     from: &str,

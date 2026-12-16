@@ -20,6 +20,11 @@ const CODEX = {
   path: "/opt/homebrew/bin/codex",
   logged_in: true,
 };
+const COPILOT = {
+  provider: "copilot_cli",
+  path: "/opt/homebrew/bin/copilot",
+  logged_in: true,
+};
 
 async function languageTab(page: Page, s: Scenario) {
   await open(page, { lang: "de", theme: "dark", section: "models", ...s });
@@ -43,12 +48,14 @@ test("every account model with its score; nothing changes before the consent", a
   await expect(rows).toHaveText([
     "Claude Sonnet 5.5",
     "GPT-6 Luna",
+    "Copilot Auto",
     "Gemma 4 E4B",
     "Qwen 3.5 9B",
   ]);
   await expect(page.locator("[data-note-score]")).toHaveText([
     "4,9/5",
     "3,7/5",
+    "wird gemessen",
     "2,4/5",
     "1,7/5",
   ]);
@@ -87,6 +94,35 @@ test("every account model with its score; nothing changes before the consent", a
 
   await page.locator("[data-note-models-more]").click();
   await expect(page.getByText("Gemma 4 E4B via Ollama")).toBeVisible();
+});
+
+test("GitHub Copilot: one more row; its consent names GitHub and picks Copilot's own model", async ({
+  page,
+}) => {
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
+    extra: { find_llm_clis: [CLAUDE, COPILOT] },
+  });
+  const row = page.locator('[data-note-model="copilot_cli|"]');
+  await expect(row.locator("[data-mark]")).toHaveText([
+    "Kostenlos",
+    "Dein Abo",
+  ]);
+  await expect(row).toContainText("Copilot CLI");
+  await expect(row).toContainText("Copilot Free0 $, nur Konto");
+  await page.getByText("Copilot Auto", { exact: true }).click();
+  await expect(
+    page.getByText("Deine Transkripte gehen dann an GitHub"),
+  ).toBeVisible();
+  expect(await calls(page, "set_meeting_settings")).toHaveLength(0);
+  await page.screenshot({ path: `${SHOTS}/copilot-zustimmung.png` });
+  await page.getByRole("button", { name: /Copilot Auto nutzen/ }).click();
+  const saved = await calls(page, "set_meeting_settings");
+  expect(saved.at(-1)[1].settings).toMatchObject({
+    llm_provider: "copilot_cli",
+    cli_model: "",
+    summary_enabled: true,
+  });
 });
 
 test("Esc closes the consent without switching", async ({ page }) => {

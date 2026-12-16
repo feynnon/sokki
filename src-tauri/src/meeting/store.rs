@@ -33,8 +33,9 @@ pub enum MeetingStatus {
 pub enum SummaryMissing {
     /// The language model wasn't ready; the summary is added once it is.
     Waiting,
-    /// The language model answered but the summary failed; the card offers
-    /// to try again.
+    /// The language model answered but the summary failed; Sokki tries
+    /// again every 10 s (`process::retry_summaries`), and the card offers
+    /// to try now.
     Failed,
 }
 
@@ -120,9 +121,21 @@ pub struct MeetingRecord {
     /// `meeting/mail.rs`). None when nothing waits.
     #[serde(default)]
     pub mail_at: Option<String>,
-    /// The person said "Nicht senden": the automatic mail doesn't go.
+    /// The person said "Nicht senden": the automatic mail doesn't go. Can
+    /// be said while the meeting is still being processed (Robin,
+    /// 2026-12-15); then the Slack post is held too ([`Self::post_held`]).
     #[serde(default)]
     pub mail_held: bool,
+    /// The person said "Senden" for this meeting, so the notes go out when
+    /// they're done even with automatic sending switched off.
+    #[serde(default)]
+    pub mail_wanted: bool,
+    /// "Nicht senden" said before the notes were complete (processed, or
+    /// the summary still missing): no post into the Slack huddle's thread
+    /// either. Its own flag, so an older
+    /// `mail_held` (the mail only) keeps its post.
+    #[serde(default)]
+    pub post_held: bool,
     /// People who were in the meeting but said nothing, added by hand
     /// (Robin, 4 Dec 2026: someone joined the call unplanned and never
     /// spoke). In the note's participants and the mail, not a speaker.
@@ -594,6 +607,8 @@ mod tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            mail_wanted: false,
+            post_held: false,
             present: Vec::new(),
             summary_redo: None,
         }

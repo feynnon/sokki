@@ -611,6 +611,12 @@ pub fn note_ready(app: &AppHandle, meeting_id: &str) {
         log::info!("Slack: meeting {meeting_id}: posting waits for the summary");
         return;
     }
+    // "Nicht senden" while the meeting was processed (meeting/mail.rs
+    // `hold`) holds the post too.
+    if record.post_held {
+        log::info!("Slack: meeting {meeting_id}: not posted, the person said not to send");
+        return;
+    }
     let (app, id) = (app.clone(), meeting_id.to_string());
     std::thread::spawn(move || {
         let language = crate::settings::get_settings(&app).app_language;

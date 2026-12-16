@@ -28,6 +28,8 @@ pub fn model(kind: CliKind) -> &'static str {
         // "Fast and affordable model for easier tasks" (Codex's model list).
         CliKind::Codex => "gpt-6-luna",
         CliKind::OpenCode => "google/gemini-4-neon",
+        // Copilot's own pick ("Auto"), the only model Copilot Free offers.
+        CliKind::Copilot => "",
     }
 }
 

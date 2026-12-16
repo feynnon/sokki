@@ -1,5 +1,5 @@
 #!/bin/sh
-# A stand-in for `claude`, `codex` and `opencode` that answers like them without a model
+# A stand-in for `claude`, `codex`, `opencode` and `copilot` that answers like them without a model
 # or tokens, for Sokki's tests (crates/meeting-core/tests/cli_fake.rs,
 # crates/sokki-engine) and for trying the CLI provider in a test app.
 #
@@ -16,6 +16,9 @@
 #   limit_vague the limit without a reset time ("try again later")
 #   hang        never answers (tests the timeout)
 #   garbage     output that is not the CLI's format
+#   no_plan     copilot only: signed in to GitHub, but no Copilot plan
+#               ("Access denied by policy settings")
+#   plan_no_quota  copilot only: a plan named, no allowance listed (signed in)
 # The coach's prompt (sokki_engine::coach, "Kommunikationscoach") gets marks
 # instead (claude only): a real quote, the first words of turns [1] and [2],
 # and one made-up quote on turn [0] that the app must drop.
@@ -40,6 +43,43 @@ config=""
 if [ "$name" = opencode ] && [ -n "${XDG_CONFIG_HOME:-}" ]; then
   config=$(cat "$XDG_CONFIG_HOME/opencode/opencode.json" 2>/dev/null)
   echo "opencode config $config" >> "${FAKE_CLI_LOG:-$dir/calls.log}" 2>/dev/null
+fi
+
+# copilot's login check: its server mode (`--headless --stdio`, JSON-RPC
+# with Content-Length headers) answers auth.getStatus and account.getQuota.
+if [ "$name" = copilot ]; then
+  case "$*" in
+    *--headless*)
+      FAKE_MODE="$mode" exec python3 -I -c '
+import json, os, sys
+mode = os.environ["FAKE_MODE"]
+inp, out = sys.stdin.buffer, sys.stdout.buffer
+while True:
+    n = None
+    while True:
+        line = inp.readline()
+        if not line:
+            sys.exit(0)
+        line = line.strip()
+        if not line:
+            break
+        k, _, v = line.decode().partition(":")
+        if k.lower() == "content-length":
+            n = int(v)
+    msg = json.loads(inp.read(n))
+    if msg.get("method") == "auth.getStatus":
+        res = {"isAuthenticated": False, "statusMessage": "Token expired", "login": "fake-user"} if mode == "logged_out" else {"isAuthenticated": True, "authType": "user", "host": "https://github.com", "login": "fake-user"}
+        if mode == "plan_no_quota":
+            res["copilotPlan"] = "business"
+    elif msg.get("method") == "account.getQuota":
+        res = {"quotaSnapshots": {} if mode in ("no_plan", "plan_no_quota") else {"chat": {"isUnlimitedEntitlement": False, "entitlementRequests": 50, "usedRequests": 1}}}
+    else:
+        res = {}
+    body = json.dumps({"jsonrpc": "2.0", "id": msg.get("id"), "result": res}).encode()
+    out.write(b"Content-Length: %d\r\n\r\n" % len(body) + body)
+    out.flush()
+' ;;
+  esac
 fi
 
 # Login checks spend no tokens and answer at once.
@@ -106,6 +146,30 @@ if [ "$name" = opencode ]; then
   if [ "$context" = yes ]; then text=$(context_json); else text="$summary"; fi
   printf '%s' "$text" | python3 -I -c 'import json,sys; print(json.dumps({"type":"text","part":{"type":"text","text":"```json\n" + sys.stdin.read() + "\n```"}}))'
   echo '{"type":"step_finish","part":{"type":"step-finish","reason":"stop"}}'
+  exit 0
+fi
+
+if [ "$name" = copilot ]; then
+  # `--output-format json`: events, one per line; a model answer is an
+  # `assistant.message`, a failure a `session.error`, last a `result`.
+  case "$mode" in
+    logged_out)
+      echo "Error: No authentication information found." >&2
+      echo '{"type":"result","exitCode":1}'; exit 1 ;;
+    no_plan)
+      echo "Error: Access denied by policy settings (Request ID: FAKE)" >&2
+      echo '{"type":"result","exitCode":1}'; exit 1 ;;
+    limit|limit_vague)
+      echo '{"type":"session.error","data":{"errorType":"rate_limit","errorCode":"user_weekly_rate_limited","message":"You have hit your weekly rate limit. Please try again later."}}'
+      echo '{"type":"result","exitCode":1}'; exit 1 ;;
+  esac
+  echo '{"type":"session.start","data":{"selectedModel":"auto"}}'
+  if [ "$context" = yes ]; then text=$(context_json)
+  else
+    case "$prompt" in *"JSON schema"*) text="$summary" ;; *) text="Fake meeting about the test" ;; esac
+  fi
+  printf '%s' "$text" | python3 -I -c 'import json,sys; print(json.dumps({"type":"assistant.message","data":{"content":sys.stdin.read(),"model":"fake-copilot-1","toolRequests":[]}}))'
+  echo '{"type":"result","exitCode":0}'
   exit 0
 fi
 

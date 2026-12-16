@@ -1364,6 +1364,7 @@
         "section": "내 구독으로 · 이 Mac에서 찾음",
         "claudeLine": "내 Claude 구독. 대화록을 Anthropic에 보냅니다.",
         "codexLine": "내 ChatGPT 구독. 대화록을 OpenAI에 보냅니다.",
+        "copilotLine": "GitHub Copilot 플랜. 녹취록을 GitHub로 보냅니다.",
         "signedIn": "로그인됨",
         "signedOut": "로그아웃됨",
         "consentTitle": "대화록이 {{vendor}}로 전송됩니다",
@@ -1612,24 +1613,21 @@
       "fix": "수정",
       "title": "“{{word}}” 바르게 쓰기",
       "field": "올바른 표기",
-      "here": "이 회의에서",
-      "hereSub": "위치: {{count}} ({{where}})",
-      "onlyThis": "선택한 위치만",
-      "others": "다른 회의: {{count}}",
-      "othersOne": "위치: {{count}}, “{{title}}”",
-      "othersSub": "위치: {{count}}",
-      "dictionary": "어휘에 추가",
-      "dictionarySub": "앞으로 회의와 받아쓰기에서 “{{heard}}”를 들으면 “{{word}}”로 씁니다.",
-      "partTitle": "제목",
-      "partSummary": "요약",
-      "partTranscript": "녹취록",
-      "cancel": "취소",
-      "apply": "변경",
       "done": "“{{word}}”(으)로 수정 · 위치: {{count}}",
       "doneMany": "“{{word}}”(으)로 수정 · 위치: {{count}}, 회의: {{meetings}}",
-      "inDictionary": "어휘에 추가됨",
       "undo": "실행 취소",
-      "failed": "단어를 수정하지 못했습니다"
+      "failed": "단어를 수정하지 못했습니다",
+      "hint": "클릭하여 수정",
+      "heardToo": "이렇게도 들림:",
+      "hereCount": "여기 위치: {{count}}",
+      "dictationCount": "이 받아쓰기의 위치: {{count}}",
+      "olderCount": "이전 회의에서: {{count}}",
+      "fromNow": "앞으로 항상 이렇게",
+      "common": "일반 단어: Enter는 이 위치만 바꿉니다.",
+      "onlyHere": "여기만",
+      "everywhere": "모든 곳",
+      "seeRule": "규칙 보기",
+      "textStayed": "규칙을 삭제했습니다. 그 후 받아쓰기가 바뀌어 텍스트는 그대로 둡니다."
     },
     "summaryWait": {
       "memory": "요약이 여유 메모리를 기다리고 있어요: 필요 {{needed}}, 여유 {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "메모 모델 다운로드가 끝나면 요약이 만들어져요.",
       "tryNow": "지금 시도",
       "withCli": "{{name}}(으)로 작성"
+    },
+    "processing": {
+      "transcriptWaiting": "전사가 완료되면 여기에 표시됩니다.",
+      "transcriptLive": "실시간 텍스트, 임시. 전사가 끝나면 화자가 표시됩니다.",
+      "transcriptSpeakers": "메모가 완성되면 화자 이름을 정할 수 있습니다.",
+      "mailLater": "메모가 완성되면 {{names}}에게 전송됩니다",
+      "mailHeld": "메모가 아무에게도 전송되지 않습니다",
+      "mailAsk": "메모가 완성되면 {{names}}에게 보낼까요?",
+      "send": "보내기",
+      "sendAfterAll": "그래도 보내기"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

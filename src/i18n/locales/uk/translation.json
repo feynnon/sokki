@@ -1364,6 +1364,7 @@
         "section": "З твоєю підпискою · знайдено на цьому Mac",
         "claudeLine": "Твоя підписка Claude. Надсилає розшифровку в Anthropic.",
         "codexLine": "Твоя підписка ChatGPT. Надсилає розшифровку в OpenAI.",
+        "copilotLine": "Ваш план GitHub Copilot. Надсилає розшифровку до GitHub.",
         "signedIn": "Вхід виконано",
         "signedOut": "Вихід виконано",
         "consentTitle": "Тоді розшифровки йдуть до {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Виправити",
       "title": "Правильно писати «{{word}}»",
       "field": "Правильне написання",
-      "here": "У цій зустрічі",
-      "hereSub": "Місць: {{count}} ({{where}})",
-      "onlyThis": "Лише виділене місце",
-      "others": "В інших зустрічах: {{count}}",
-      "othersOne": "Місць: {{count}}, у «{{title}}»",
-      "othersSub": "Місць: {{count}}",
-      "dictionary": "Додати до словника",
-      "dictionarySub": "Майбутні зустрічі й диктування писатимуть «{{word}}», почувши «{{heard}}».",
-      "partTitle": "назва",
-      "partSummary": "підсумок",
-      "partTranscript": "транскрипція",
-      "cancel": "Скасувати",
-      "apply": "Змінити",
       "done": "Виправлено на «{{word}}» · місць: {{count}}",
       "doneMany": "Виправлено на «{{word}}» · місць: {{count}}, зустрічей: {{meetings}}",
-      "inDictionary": "у словнику",
       "undo": "Скасувати",
-      "failed": "Не вдалося виправити слово"
+      "failed": "Не вдалося виправити слово",
+      "hint": "Натисніть, щоб виправити",
+      "heardToo": "Також почуто як:",
+      "hereCount": "Місць тут: {{count}}",
+      "dictationCount": "Місць у цьому диктуванні: {{count}}",
+      "olderCount": "у старіших зустрічах: {{count}}",
+      "fromNow": "відтепер завжди так",
+      "common": "Звичайне слово: Enter змінює лише це місце.",
+      "onlyHere": "Лише тут",
+      "everywhere": "Скрізь",
+      "seeRule": "Переглянути правило",
+      "textStayed": "Правило вилучено. Диктування відтоді змінилося, його текст залишається."
     },
     "summaryWait": {
       "memory": "Підсумок чекає на вільну пам'ять: потрібно {{needed}}, вільно {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Підсумок з'явиться, щойно завантажиться модель для нотаток.",
       "tryNow": "Спробувати зараз",
       "withCli": "Написати через {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Розшифровка з'явиться тут, щойно буде готова.",
+      "transcriptLive": "Живий текст, попередній. Мовці з'являться, коли розшифровка буде готова.",
+      "transcriptSpeakers": "Мовців можна назвати, коли нотатки будуть готові.",
+      "mailLater": "Нотатки підуть {{names}}, коли будуть готові",
+      "mailHeld": "Нотатки не підуть нікому",
+      "mailAsk": "Надіслати нотатки {{names}}, коли будуть готові?",
+      "send": "Надіслати",
+      "sendAfterAll": "Все ж надіслати"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

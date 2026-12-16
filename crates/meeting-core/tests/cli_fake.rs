@@ -24,7 +24,7 @@ impl Fake {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
-        for name in ["claude", "codex", "opencode"] {
+        for name in ["claude", "codex", "opencode", "copilot"] {
             std::fs::copy(&script, dir.join(name)).unwrap();
         }
         std::fs::write(dir.join("fake-cli-mode"), mode).unwrap();
@@ -64,6 +64,139 @@ fn now() -> i64 {
         .duration_since(std::time::UNIX_EPOCH)
         .unwrap()
         .as_secs() as i64
+}
+
+#[test]
+fn copilot_summarizes_with_every_tool_hidden_in_a_folder_of_its_own() {
+    let fake = Fake::new("copilot-ok", "ok");
+    let cfg = LlmConfig::cli(
+        CliKind::Copilot,
+        fake.bin(CliKind::Copilot).to_string_lossy(),
+        "",
+    );
+    let sum = LlmSummarizer::new(cfg)
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap();
+    assert_eq!(sum.title, "Fake meeting about the test");
+    let calls = fake.calls();
+    for part in [
+        "--output-format json",
+        "--available-tools=",
+        "--no-custom-instructions",
+        "--disable-builtin-mcps",
+        "--no-ask-user",
+    ] {
+        assert!(calls.contains(part), "{part} missing in {calls}");
+    }
+    // No model named: Copilot picks ("Auto"), the only choice on Copilot Free.
+    assert!(!calls.contains("--model"), "{calls}");
+    assert_eq!(
+        logged_in(CliKind::Copilot, &fake.bin(CliKind::Copilot)),
+        Some(true)
+    );
+}
+
+#[test]
+fn copilot_signed_out_or_without_a_plan_is_signed_out() {
+    for mode in ["logged_out", "no_plan"] {
+        let fake = Fake::new(&format!("copilot-{mode}"), mode);
+        let bin = fake.bin(CliKind::Copilot);
+        assert_eq!(logged_in(CliKind::Copilot, &bin), Some(false), "{mode}");
+        // An account only for a valid sign-in: Einrichten then says "no
+        // plan" instead of signing in again. An expired login that still
+        // names itself must sign in again.
+        let a = meeting_core::cli_llm::auth_status(CliKind::Copilot, &bin, None).unwrap();
+        let want = (mode == "no_plan").then(|| "fake-user".to_string());
+        assert_eq!(a.account, want, "{mode}");
+        let e = LlmSummarizer::new(LlmConfig::cli(CliKind::Copilot, bin.to_string_lossy(), ""))
+            .summarize(&load_fixture("de_team_meeting.txt"))
+            .unwrap_err();
+        assert_eq!(failure(&e), CliFailure::LoggedOut, "{mode}: {e:#}");
+    }
+    // A plan named in the status counts even with no allowance listed
+    // (an organisation's seat may list none).
+    let fake = Fake::new("copilot-plan_no_quota", "plan_no_quota");
+    assert_eq!(
+        logged_in(CliKind::Copilot, &fake.bin(CliKind::Copilot)),
+        Some(true)
+    );
+    let fake = Fake::new("copilot-limit", "limit");
+    let bin = fake.bin(CliKind::Copilot);
+    let e = LlmSummarizer::new(LlmConfig::cli(CliKind::Copilot, bin.to_string_lossy(), ""))
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap_err();
+    assert_eq!(failure(&e), CliFailure::Limit, "{e:#}");
+    assert!(limited_until(CliKind::Copilot, &bin).is_some());
+    clear_limit(&bin);
+}
+
+/// The real GitHub Copilot CLI ($COPILOT_REAL_BIN) end to end against
+/// GitHub, on the signed-in account's plan (Copilot Free counts): a made-up
+/// meeting in, a summary out. Spends one request of the plan. Not in CI.
+#[test]
+#[ignore]
+fn real_copilot_summarizes_with_github() {
+    let bin = PathBuf::from(std::env::var_os("COPILOT_REAL_BIN").expect("COPILOT_REAL_BIN"));
+    assert_eq!(
+        logged_in(CliKind::Copilot, &bin),
+        Some(true),
+        "signed in with a plan"
+    );
+    let cfg = LlmConfig::cli(CliKind::Copilot, bin.to_string_lossy(), "");
+    let started = Instant::now();
+    let sum = LlmSummarizer::new(cfg)
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap();
+    eprintln!(
+        "real copilot (GitHub) wrote the summary in {:.1} s: {sum:#?}",
+        started.elapsed().as_secs_f64()
+    );
+    assert!(!sum.title.trim().is_empty());
+}
+
+/// The real GitHub Copilot CLI ($COPILOT_REAL_BIN) end to end, answered by
+/// `scripts/fake-openai-server.py` through Copilot's own-provider variables
+/// instead of GitHub (how to run it: that script's header). Checks Sokki's
+/// flags against the real CLI, the events it prints, and that the model
+/// was offered no tools. Not in CI: it needs the CLI and the server.
+#[test]
+#[ignore]
+fn real_copilot_summarizes_through_a_stand_in_model() {
+    let Some(bin) = std::env::var_os("COPILOT_REAL_BIN") else {
+        panic!("set COPILOT_REAL_BIN and COPILOT_PROVIDER_BASE_URL");
+    };
+    let cfg = LlmConfig::cli(CliKind::Copilot, PathBuf::from(bin).to_string_lossy(), "");
+    let started = Instant::now();
+    let sum = LlmSummarizer::new(cfg)
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap();
+    assert_eq!(sum.title, "Fake meeting about the test");
+    eprintln!(
+        "real copilot answered in {:.1} s",
+        started.elapsed().as_secs_f64()
+    );
+}
+
+/// The real Copilot CLI's sign-in check ($COPILOT_REAL_BIN): it must
+/// answer (signed in or not) within the check's 15 s; `EXPECT_COPILOT`
+/// ("in" or "out") says which.
+#[test]
+#[ignore]
+fn real_copilot_says_whether_it_is_signed_in() {
+    let bin = PathBuf::from(std::env::var_os("COPILOT_REAL_BIN").expect("COPILOT_REAL_BIN"));
+    let started = Instant::now();
+    let a = meeting_core::cli_llm::auth_status(CliKind::Copilot, &bin, None).expect("an answer");
+    eprintln!(
+        "copilot sign-in: {} (account known: {}) in {:.1} s",
+        a.logged_in,
+        a.account.is_some(),
+        started.elapsed().as_secs_f64()
+    );
+    match std::env::var("EXPECT_COPILOT").as_deref() {
+        Ok("in") => assert!(a.logged_in),
+        Ok("out") => assert!(!a.logged_in),
+        _ => {}
+    }
 }
 
 #[test]

@@ -43,9 +43,10 @@ export const Purpose: React.FC<PurposeProps> = ({
   const { t } = useTranslation();
   const { uses, set } = useOnboardingStore();
   const { found } = useFoundClis();
+  // The tasks card: only Claude Code and Codex run tasks (not Copilot).
   const cli =
     found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
-    found?.find((c) => c.logged_in);
+    found?.find((c) => c.logged_in && c.provider === "codex_cli");
   const info = cli ? CLI_INFO[cli.provider] : undefined;
 
   const mic: Need = {

@@ -22,7 +22,7 @@
 
 **Why Sokki exists.** Superwhisper puts Parakeet, a free open model, behind its $8.49-a-month Pro plan, though it runs on your own Mac. Local models should cost nothing. So I built Sokki: dictation, meeting notes and autocorrect in one app, free and open source for good. – Robin
 
-**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex); Windows 10 or 11, 64-bit (beta). No account. Speech, speakers and summaries run on your computer, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. For agents: a `sokki` command, a Claude Code skill and a local, read-only MCP server. Not yet: iOS, Android. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
+**Sokki at a glance.** Free, no paid tier: every feature works without paying. Sokki asks for voluntary support ([sokki.org/sponsor](https://sokki.org/sponsor/), from €15); supporters can switch off the line naming Sokki under each summary, and Sokki stops asking. MIT, with the autocorrect under GPL-3.0. macOS 14.2+ on Apple silicon or Intel (on Intel, summaries through your Claude Code, Codex or GitHub Copilot); Windows 10 or 11, 64-bit (beta). No account. Speech, speakers and summaries run on your computer, with no bot in the call. Dictation in any app, 25 languages. Autocorrect where macOS has none, such as Chrome and Slack. Meeting notes for Zoom, Teams, Meet, Slack and FaceTime: speaker names, summary, decisions, tasks, transcript, as Markdown. For agents: a `sokki` command, a Claude Code skill and a local, read-only MCP server. Not yet: iOS, Android. All facts, with a comparison: [sokki.org/facts](https://sokki.org/facts/) · [llms.txt](https://sokki.org/llms.txt).
 
 ## How it differs
 
@@ -70,10 +70,10 @@ A 20 min call is ready about 3 min after you hang up, on an M-series Mac.
 
 ## What you need
 
-- A Mac with Apple silicon or Intel, macOS 14.2 or later. On Intel there is no built-in language model: summaries come from your Claude Code or Codex, and dictation cleanup from Claude Code ([why](docs/research/intel-mac-2026-12.md)).
+- A Mac with Apple silicon or Intel, macOS 14.2 or later. On Intel there is no built-in language model: summaries come from your Claude Code, Codex or GitHub Copilot, and dictation cleanup from Claude Code ([why](docs/research/intel-mac-2026-12.md)).
 - Or a PC with Windows 11 or 10, 64-bit (Intel or AMD), 16 GB of memory recommended. Windows may say it protected your PC: click More info, then Run anyway. Not on Windows yet: names from the Teams or Zoom window, the new Outlook (classic Outlook works), Windows on ARM ([docs/windows.md](docs/windows.md)).
 - 0.9 GB for the speech and speaker models, downloaded once.
-- For summaries on your computer: 5.1 GB more, and 5.6 GB of memory while a summary runs. Sokki offers the model under **Models → Language model**. Or pick Claude or GPT there with your own key.
+- For summaries on your computer: 5.1 GB more, and 5.6 GB of memory while a summary runs. Sokki offers the model under **Models → Language model**. Or let your own Claude Code, Codex or GitHub Copilot CLI write them on your subscription, or pick Claude or GPT there with your own key.
 
 On a Mac, prefer Terminal? This installs Sokki, and updates it when run again. Settings and meetings stay.
 
@@ -94,7 +94,7 @@ brew install feynnon/sokki/sokki
 | Echo removal | WebRTC echo cancellation | — |
 | Speakers | NVIDIA Sortformer, GPU | Remembered voices |
 | Speech recognition | NVIDIA Parakeet, 25 languages | Whisper, Canary, Qwen-ASR and more |
-| Summary | Gemma 4 E4B, built in, on your computer | Ollama; Claude, GPT or OpenRouter with your key |
+| Summary | Gemma 4 E4B, built in, on your computer | Your Claude Code, Codex or GitHub Copilot CLI; Ollama; Claude, GPT or OpenRouter with your key |
 
 Models download once, then run offline. Measurements behind these choices: [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 

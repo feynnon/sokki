@@ -1364,6 +1364,7 @@
         "section": "あなたのサブスクリプション · この Mac で見つかりました",
         "claudeLine": "あなたの Claude サブスクリプション。文字起こしを Anthropic に送ります。",
         "codexLine": "あなたの ChatGPT サブスクリプション。文字起こしを OpenAI に送ります。",
+        "copilotLine": "あなたの GitHub Copilot プラン。文字起こしを GitHub に送ります。",
         "signedIn": "サインイン済み",
         "signedOut": "サインアウト",
         "consentTitle": "文字起こしは {{vendor}} に送られます",
@@ -1612,24 +1613,21 @@
       "fix": "修正",
       "title": "「{{word}}」を正しく書く",
       "field": "正しい表記",
-      "here": "この会議",
-      "hereSub": "{{count}} か所（{{where}}）",
-      "onlyThis": "選んだ箇所だけ",
-      "others": "他の会議：{{count}} 件",
-      "othersOne": "{{count}} か所、「{{title}}」",
-      "othersSub": "{{count}} か所",
-      "dictionary": "語彙に追加",
-      "dictionarySub": "今後の会議と音声入力は「{{heard}}」を聞いたら「{{word}}」と書きます。",
-      "partTitle": "タイトル",
-      "partSummary": "要約",
-      "partTranscript": "文字起こし",
-      "cancel": "キャンセル",
-      "apply": "変更",
       "done": "「{{word}}」に修正 · {{count}} か所",
       "doneMany": "「{{word}}」に修正 · {{meetings}} 件の会議で {{count}} か所",
-      "inDictionary": "語彙に追加済み",
       "undo": "元に戻す",
-      "failed": "単語を修正できませんでした"
+      "failed": "単語を修正できませんでした",
+      "hint": "クリックして修正",
+      "heardToo": "ほかの聞き取り:",
+      "hereCount": "ここでの箇所: {{count}}",
+      "dictationCount": "この音声入力での箇所: {{count}}",
+      "olderCount": "以前の会議で: {{count}}",
+      "fromNow": "今後はいつもこう書く",
+      "common": "一般的な単語: Enter はこの箇所だけを変更します。",
+      "onlyHere": "ここだけ",
+      "everywhere": "すべて",
+      "seeRule": "ルールを見る",
+      "textStayed": "ルールを削除しました。その後ディクテーションが変わったため、テキストはそのままです。"
     },
     "summaryWait": {
       "memory": "要約は空きメモリを待っています（必要 {{needed}}、空き {{free}}）。",
@@ -1637,6 +1635,16 @@
       "downloading": "メモ用モデルのダウンロードが終わると要約が作成されます。",
       "tryNow": "今すぐ試す",
       "withCli": "{{name}} で作成"
+    },
+    "processing": {
+      "transcriptWaiting": "文字起こしは完了次第ここに表示されます。",
+      "transcriptLive": "ライブテキスト（暫定）。話者は文字起こしの完了後に表示されます。",
+      "transcriptSpeakers": "メモが完成したら話者に名前を付けられます。",
+      "mailLater": "メモは完成後に{{names}}へ送信されます",
+      "mailHeld": "メモは誰にも送信されません",
+      "mailAsk": "メモの完成後に{{names}}へ送信しますか？",
+      "send": "送信",
+      "sendAfterAll": "やはり送信"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

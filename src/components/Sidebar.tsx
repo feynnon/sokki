@@ -120,7 +120,9 @@ export const SECTIONS_CONFIG = {
     labelKey: "tasks.title",
     icon: ListChecks,
     component: TasksPage,
-    enabled: () => hasMeetings(platform()),
+    // Its own switch: on the page and in Einstellungen › Meetings.
+    enabled: (settings) =>
+      hasMeetings(platform()) && settings?.meetings?.tasks_page !== false,
   },
   // Patterns from the meetings (crate::coach).
   coach: {

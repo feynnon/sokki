@@ -96,6 +96,8 @@ pub fn new_note(store: &MeetingStore) -> Result<MeetingRecord> {
         summary_updating: false,
         mail_at: None,
         mail_held: false,
+        mail_wanted: false,
+        post_held: false,
         present: Vec::new(),
         summary_redo: None,
         keep_audio: false,

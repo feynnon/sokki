@@ -4,8 +4,10 @@ import { open } from "./fake-app";
 /**
  * Where a summary point was said (Robin, 2026-11-27, "Belege" 2 + 3 + 1):
  * a time mark at every cited point, its quote on hover with "Listen" (only
- * while the recording exists) and "Show in transcript", and a click on the
- * point jumps to the highlighted lines. Fake app, invented people.
+ * while the recording exists) and "Show in transcript". A click on the time
+ * mark jumps to the highlighted lines; since 16.12.2026 a click on the
+ * point's words corrects a word instead (tests/fix-word.spec.ts). Fake app,
+ * invented people.
  */
 
 const SHOTS = process.env.SHOT_DIR ?? "test-results/summary-cites";
@@ -106,9 +108,9 @@ test("without the recording there is no Listen", async ({ page }) => {
   ).toBeVisible();
 });
 
-test("a click on the point jumps to its lines", async ({ page }) => {
+test("a click on the time mark jumps to its lines", async ({ page }) => {
   const point = await summaryOf(page);
-  await point.click();
+  await point.locator("[data-cite-mark]").click();
   await expect(page.getByRole("tab", { name: "Transkript" })).toHaveAttribute(
     "aria-selected",
     "true",
@@ -122,7 +124,7 @@ test("a click on the point jumps to its lines", async ({ page }) => {
   await page.screenshot({ path: `${SHOTS}/jump-de.png` });
 });
 
-test("the time mark and Show in transcript jump too", async ({ page }) => {
+test("another time mark and Show in transcript jump too", async ({ page }) => {
   await summaryOf(page);
   await page.locator("[data-cite-mark]", { hasText: "19:05" }).click();
   await expect(page.locator("[data-focused]")).toContainText(

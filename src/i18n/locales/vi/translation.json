@@ -1364,6 +1364,7 @@
         "section": "Với gói của bạn · tìm thấy trên máy Mac này",
         "claudeLine": "Gói Claude của bạn. Gửi bản ghi đến Anthropic.",
         "codexLine": "Gói ChatGPT của bạn. Gửi bản ghi đến OpenAI.",
+        "copilotLine": "Gói GitHub Copilot của bạn. Gửi bản ghi đến GitHub.",
         "signedIn": "Đã đăng nhập",
         "signedOut": "Đã đăng xuất",
         "consentTitle": "Bản ghi của bạn khi đó sẽ đến {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Sửa",
       "title": "Viết đúng “{{word}}”",
       "field": "Cách viết đúng",
-      "here": "Trong cuộc họp này",
-      "hereSub": "Vị trí: {{count}} ({{where}})",
-      "onlyThis": "Chỉ vị trí đã chọn",
-      "others": "Trong cuộc họp khác: {{count}}",
-      "othersOne": "Vị trí: {{count}}, trong “{{title}}”",
-      "othersSub": "Vị trí: {{count}}",
-      "dictionary": "Thêm vào từ vựng",
-      "dictionarySub": "Các cuộc họp và đọc chính tả sau sẽ viết “{{word}}” khi nghe “{{heard}}”.",
-      "partTitle": "tiêu đề",
-      "partSummary": "tóm tắt",
-      "partTranscript": "bản ghi",
-      "cancel": "Hủy",
-      "apply": "Đổi",
       "done": "Đã sửa thành “{{word}}” · vị trí: {{count}}",
       "doneMany": "Đã sửa thành “{{word}}” · vị trí: {{count}} trong {{meetings}} cuộc họp",
-      "inDictionary": "trong từ vựng",
       "undo": "Hoàn tác",
-      "failed": "Không sửa được từ"
+      "failed": "Không sửa được từ",
+      "hint": "Nhấp để sửa",
+      "heardToo": "Cũng được nghe là:",
+      "hereCount": "Chỗ ở đây: {{count}}",
+      "dictationCount": "Chỗ trong bản đọc này: {{count}}",
+      "olderCount": "trong các cuộc họp cũ hơn: {{count}}",
+      "fromNow": "từ nay luôn như vậy",
+      "common": "Từ thông dụng: Enter chỉ đổi chỗ này.",
+      "onlyHere": "Chỉ ở đây",
+      "everywhere": "Mọi nơi",
+      "seeRule": "Xem quy tắc",
+      "textStayed": "Đã xóa quy tắc. Bản đọc chính tả đã thay đổi từ đó nên văn bản được giữ nguyên."
     },
     "summaryWait": {
       "memory": "Tóm tắt đang chờ bộ nhớ trống: cần {{needed}}, còn trống {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Tóm tắt sẽ có khi mô hình ghi chú tải xong.",
       "tryNow": "Thử ngay",
       "withCli": "Viết bằng {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Bản ghi sẽ hiện ở đây ngay khi xong.",
+      "transcriptLive": "Văn bản trực tiếp, tạm thời. Người nói sẽ có khi bản ghi xong.",
+      "transcriptSpeakers": "Bạn có thể đặt tên người nói khi ghi chú xong.",
+      "mailLater": "Ghi chú gửi tới {{names}} khi xong",
+      "mailHeld": "Ghi chú không gửi cho ai",
+      "mailAsk": "Gửi ghi chú tới {{names}} khi xong?",
+      "send": "Gửi",
+      "sendAfterAll": "Vẫn gửi"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

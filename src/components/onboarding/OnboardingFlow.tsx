@@ -279,13 +279,14 @@ export const OnboardingFlow: React.FC<OnboardingFlowProps> = ({
     }
     // "Aufgaben abarbeiten lassen" with the CLI found: Claude Code first.
     // Without one it stays off; the Workflows page says what it needs.
+    // Only Claude Code and Codex run tasks (GitHub Copilot writes notes only).
     const view = await commands.workflowsView();
     if (view.status !== "ok" || !view.data) return;
     const found = await commands.findLlmClis();
     const clis = (found.status === "ok" ? found.data : null) ?? [];
     const cli =
       clis.find((c) => c.logged_in && c.provider === "claude_cli") ??
-      clis.find((c) => c.logged_in);
+      clis.find((c) => c.logged_in && c.provider === "codex_cli");
     const agent = cli?.provider === "codex_cli" ? "codex" : "claude";
     if (picked.workflows && cli && !view.data.tasks.on)
       await commands.workflowsSetTasks(true, agent);

@@ -1364,6 +1364,7 @@
         "section": "Amb la teva subscripció · trobat en aquest Mac",
         "claudeLine": "La teva subscripció de Claude. Envia la transcripció a Anthropic.",
         "codexLine": "La teva subscripció de ChatGPT. Envia la transcripció a OpenAI.",
+        "copilotLine": "El teu pla de GitHub Copilot. Envia la transcripció a GitHub.",
         "signedIn": "Sessió iniciada",
         "signedOut": "Sessió tancada",
         "consentTitle": "Les teves transcripcions aniran a {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Corregeix",
       "title": "Escriu bé «{{word}}»",
       "field": "Ortografia correcta",
-      "here": "En aquesta reunió",
-      "hereSub": "Aparicions: {{count}} ({{where}})",
-      "onlyThis": "Només el lloc seleccionat",
-      "others": "En altres reunions: {{count}}",
-      "othersOne": "Aparicions: {{count}}, a «{{title}}»",
-      "othersSub": "Aparicions: {{count}}",
-      "dictionary": "Afegeix al vocabulari",
-      "dictionarySub": "Les properes reunions i dictats escriuran «{{word}}» quan sentin «{{heard}}».",
-      "partTitle": "títol",
-      "partSummary": "resum",
-      "partTranscript": "transcripció",
-      "cancel": "Cancel·la",
-      "apply": "Canvia",
       "done": "Corregit a «{{word}}» · aparicions: {{count}}",
       "doneMany": "Corregit a «{{word}}» · aparicions: {{count}} en {{meetings}} reunions",
-      "inDictionary": "al vocabulari",
       "undo": "Desfés",
-      "failed": "No s’ha pogut corregir la paraula"
+      "failed": "No s’ha pogut corregir la paraula",
+      "hint": "Fes clic per corregir",
+      "heardToo": "També s'ha sentit com:",
+      "hereCount": "Llocs aquí: {{count}}",
+      "dictationCount": "Llocs en aquest dictat: {{count}}",
+      "olderCount": "en reunions anteriors: {{count}}",
+      "fromNow": "a partir d'ara sempre així",
+      "common": "Una paraula comuna: Retorn canvia només aquest lloc.",
+      "onlyHere": "Només aquí",
+      "everywhere": "Arreu",
+      "seeRule": "Veure la regla",
+      "textStayed": "S'ha tret la regla. El dictat ha canviat des d'aleshores i el text es manté."
     },
     "summaryWait": {
       "memory": "El resum espera memòria lliure: calen {{needed}}, lliures {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "El resum arribarà quan s'hagi baixat el model de notes.",
       "tryNow": "Prova-ho ara",
       "withCli": "Escriu amb {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "La transcripció apareix aquí tan aviat com estigui llesta.",
+      "transcriptLive": "Text en directe, provisional. Els parlants arriben quan la transcripció estigui llesta.",
+      "transcriptSpeakers": "Podràs posar nom als parlants quan les notes estiguin llestes.",
+      "mailLater": "Les notes van a {{names}} quan estiguin llestes",
+      "mailHeld": "Les notes no van a ningú",
+      "mailAsk": "Enviar les notes a {{names}} quan estiguin llestes?",
+      "send": "Envia",
+      "sendAfterAll": "Envia igualment"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

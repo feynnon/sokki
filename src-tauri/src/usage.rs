@@ -68,6 +68,24 @@ pub enum Count {
     /// plain count of all checks on sokki.org, the average per reporting Mac
     /// estimates how many apps run each day (docs/launch-cockpit.md).
     UpdateCheck,
+    /// The Aufgaben page opened (`commands::tasks`), at most once a day.
+    /// The counts below are actions; people per week come from how many
+    /// installs report any (Robin, 14.12.2026: "how many people use it").
+    TasksOpened,
+    /// A task ticked off there (every tick: actions, not people).
+    TaskTicked,
+    /// "Neu anfangen": older open tasks out of "Offen".
+    TasksCleanSlate,
+    /// One task handed to Claude Code.
+    TaskHandedOffClaude,
+    /// One task handed to Codex.
+    TaskHandedOffCodex,
+    /// The page taken out of the sidebar.
+    TasksTurnedOff,
+    /// "Neue Aufgaben" set to nothing / prepare with Claude Code / Codex.
+    TasksNewNothing,
+    TasksNewClaude,
+    TasksNewCodex,
 }
 
 impl Count {
@@ -90,6 +108,15 @@ impl Count {
             Count::AutoMeetingStoppedByUser => "auto_meeting_stopped_by_user",
             Count::AutoMeetingTurnedOff => "auto_meeting_turned_off",
             Count::UpdateCheck => "update_check",
+            Count::TasksOpened => "tasks_opened",
+            Count::TaskTicked => "task_ticked",
+            Count::TasksCleanSlate => "tasks_clean_slate",
+            Count::TaskHandedOffClaude => "task_handed_off_claude",
+            Count::TaskHandedOffCodex => "task_handed_off_codex",
+            Count::TasksTurnedOff => "tasks_turned_off",
+            Count::TasksNewNothing => "tasks_new_nothing",
+            Count::TasksNewClaude => "tasks_new_claude",
+            Count::TasksNewCodex => "tasks_new_codex",
         }
     }
 }
@@ -588,6 +615,8 @@ fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
         "phone_link": m.phone_link_enabled,
         "keep_audio_days": m.keep_audio_days,
         "keep_video_days": m.keep_video_days,
+        "tasks_page": m.tasks_page,
+        "tasks_clean_slate": m.tasks_since > 0,
     })
 }
 

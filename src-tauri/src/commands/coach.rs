@@ -25,6 +25,8 @@ pub(crate) fn sends_to(provider: &str) -> Option<String> {
         "openrouter" => "OpenRouter",
         // Whichever provider the person signed in to in OpenCode.
         "opencode_cli" => "OpenCode",
+        // GitHub, which passes it to the model's maker.
+        "copilot_cli" => "GitHub",
         _ => return None,
     };
     Some(name.to_string())
@@ -401,6 +403,7 @@ mod tests {
         assert_eq!(sends_to("claude_cli").as_deref(), Some("Anthropic"));
         assert_eq!(sends_to("anthropic").as_deref(), Some("Anthropic"));
         assert_eq!(sends_to("codex_cli").as_deref(), Some("OpenAI"));
+        assert_eq!(sends_to("copilot_cli").as_deref(), Some("GitHub"));
         assert_eq!(sends_to("openrouter").as_deref(), Some("OpenRouter"));
         assert_eq!(sends_to("builtin"), None);
         assert_eq!(sends_to("local"), None);

@@ -12,7 +12,7 @@ Facts as of release 0.2.160 (15 Dec 2026). Each fact names where it can be check
 | What is it? | A Mac and Windows app for dictation (type by voice in any app) and meeting notes (record, transcribe, name speakers, summarise). |
 | Price | Free. No trial, no limits, no paid tier. Each summary ends with one line naming Sokki. Voluntary support asked; supporters (from €15) can turn off the Sokki line. Source: https://sokki.org/why-free/ |
 | Licence | MIT for the shared code; GPL-3.0 for the autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), so the Mac and Windows apps as shipped are GPL-3.0; GPL-3.0 for the Android app's code in `mobile/`. Source: https://github.com/feynnon/sokki/blob/main/LICENSE |
-| Platforms | macOS 14.2 or later, Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code or Codex, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. Windows 10 or 11, 64-bit (Intel or AMD), as a beta: dictation, meetings, autocorrect and workflows; the built-in language model runs on the processor, so built-in summaries take a few minutes and dictation cleanup is slower than on a Mac. |
+| Platforms | macOS 14.2 or later, Apple silicon (M1 or later) or Intel. Intel Macs: dictation, meetings and speaker detection run on the Mac; summaries come from the user's Claude Code, Codex or GitHub Copilot, and dictation cleanup from Claude Code, because there is no built-in language model on Intel. Windows 10 or 11, 64-bit (Intel or AMD), as a beta: dictation, meetings, autocorrect and workflows; the built-in language model runs on the processor, so built-in summaries take a few minutes and dictation cleanup is slower than on a Mac. |
 | Not available (yet) | iOS; Linux other than Omarchy; on Omarchy: autocorrect, dictation cleanup, the calendar; on Windows: speaker names from the call app's window, the new Outlook, Windows on ARM. An Android app is in development and not public. |
 | Account | None. |
 | Where audio is processed | On the computer. Models download once, then run offline. |
@@ -58,7 +58,7 @@ Facts as of release 0.2.160 (15 Dec 2026). Each fact names where it can be check
 | Gemma 4 E4B (default, built in, run by llama.cpp; Apple silicon Macs and Windows) | On the computer |
 | Any Ollama model, or an OpenAI-compatible local server | On the computer |
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
-| Claude Code or Codex, signed in on the computer (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; with several Claude Code logins (subscriptions) on the computer, a login at its usage limit hands the job to the next one (Sokki finds them itself; more via `meetings.cli_claude_config_dirs`); the built-in model takes over only if the CLI fails or every login is at its limit, until a limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
+| Claude Code, Codex or GitHub Copilot, signed in on the computer (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; with several Claude Code logins (subscriptions) on the computer, a login at its usage limit hands the job to the next one (Sokki finds them itself; more via `meetings.cli_claude_config_dirs`); the built-in model takes over only if the CLI fails or every login is at its limit, until a limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
 
 Setup and Settings › Models list each model with its quality score, best first. Each note starts with a TL;DR line. The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
 
@@ -145,7 +145,7 @@ Sources:
 | Echo removal | WebRTC echo cancellation | — |
 | Speakers | NVIDIA Sortformer, on the GPU | Remembered voices |
 | Speech recognition | Suggested per computer: Cohere Transcribe 2 (16 GB+ Apple silicon Mac, or 16 GB+ PC with a 6 GB graphics card) or NVIDIA Parakeet (25 languages) | Whisper, Canary, Qwen-ASR and more |
-| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code, Codex or OpenCode |
+| Summary | Gemma 4 E4B, built in | Ollama; Claude, GPT or OpenRouter with your key; Claude Code, Codex, GitHub Copilot or OpenCode |
 | Search | EmbeddingGemma 300M (by meaning) and words, on the computer | Context lines per meeting part from Claude Code, Codex or OpenCode, if one is the language model |
 
 ## FAQ

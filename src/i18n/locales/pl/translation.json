@@ -1364,6 +1364,7 @@
         "section": "Z Twoją subskrypcją · znalezione na tym Macu",
         "claudeLine": "Twoja subskrypcja Claude. Wysyła transkrypcję do Anthropic.",
         "codexLine": "Twoja subskrypcja ChatGPT. Wysyła transkrypcję do OpenAI.",
+        "copilotLine": "Twój plan GitHub Copilot. Wysyła transkrypcję do GitHub.",
         "signedIn": "Zalogowano",
         "signedOut": "Wylogowano",
         "consentTitle": "Twoje transkrypcje trafią wtedy do {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Popraw",
       "title": "Zapisz „{{word}}” poprawnie",
       "field": "Poprawna pisownia",
-      "here": "W tym spotkaniu",
-      "hereSub": "Miejsca: {{count}} ({{where}})",
-      "onlyThis": "Tylko zaznaczone miejsce",
-      "others": "W innych spotkaniach: {{count}}",
-      "othersOne": "Miejsca: {{count}}, w „{{title}}”",
-      "othersSub": "Miejsca: {{count}}",
-      "dictionary": "Dodaj do słownika",
-      "dictionarySub": "Kolejne spotkania i dyktowania zapiszą „{{word}}”, gdy usłyszą „{{heard}}”.",
-      "partTitle": "tytuł",
-      "partSummary": "podsumowanie",
-      "partTranscript": "transkrypcja",
-      "cancel": "Anuluj",
-      "apply": "Zmień",
       "done": "Poprawiono na „{{word}}” · miejsca: {{count}}",
       "doneMany": "Poprawiono na „{{word}}” · miejsca: {{count}} w spotkaniach: {{meetings}}",
-      "inDictionary": "w słowniku",
       "undo": "Cofnij",
-      "failed": "Nie udało się poprawić słowa"
+      "failed": "Nie udało się poprawić słowa",
+      "hint": "Kliknij, aby poprawić",
+      "heardToo": "Słyszane też jako:",
+      "hereCount": "Miejsca tutaj: {{count}}",
+      "dictationCount": "Miejsca w tym dyktowaniu: {{count}}",
+      "olderCount": "w starszych spotkaniach: {{count}}",
+      "fromNow": "od teraz zawsze tak",
+      "common": "Popularne słowo: Enter zmienia tylko to miejsce.",
+      "onlyHere": "Tylko tutaj",
+      "everywhere": "Wszędzie",
+      "seeRule": "Zobacz regułę",
+      "textStayed": "Reguła usunięta. Dyktowanie zmieniło się od tego czasu, więc tekst zostaje."
     },
     "summaryWait": {
       "memory": "Podsumowanie czeka na wolną pamięć: potrzeba {{needed}}, wolne {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Podsumowanie pojawi się po pobraniu modelu notatek.",
       "tryNow": "Spróbuj teraz",
       "withCli": "Napisz przez {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Transkrypcja pojawi się tutaj, gdy będzie gotowa.",
+      "transcriptLive": "Tekst na żywo, wstępny. Mówcy pojawią się, gdy transkrypcja będzie gotowa.",
+      "transcriptSpeakers": "Mówców nazwiesz, gdy notatki będą gotowe.",
+      "mailLater": "Notatki trafią do {{names}}, gdy będą gotowe",
+      "mailHeld": "Notatki nie trafią do nikogo",
+      "mailAsk": "Wysłać notatki do {{names}}, gdy będą gotowe?",
+      "send": "Wyślij",
+      "sendAfterAll": "Wyślij jednak"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

@@ -45,12 +45,22 @@ export const CLI_INFO: Record<
     lineKey: "meetings.lm.cli.codexLine",
     models: [{ value: "", labelKey: "meetings.lm.cli.default" }],
   },
+  // GitHub passes the text on to the model's maker; the consent names
+  // GitHub, whose terms cover that (docs/research/copilot-provider-2026-12.md).
+  copilot_cli: {
+    name: "Copilot CLI",
+    account: "GitHub",
+    vendor: "GitHub",
+    lineKey: "meetings.lm.cli.copilotLine",
+    models: [{ value: "", labelKey: "meetings.lm.cli.default" }],
+  },
 };
 
 /** Sokki's default model per CLI (`default_cli_model`). */
 export const CLI_DEFAULT_MODEL: Record<string, string> = {
   claude_cli: "sonnet",
   codex_cli: "",
+  copilot_cli: "",
 };
 
 export const isCli = (provider: string) => provider in CLI_INFO;
@@ -80,7 +90,7 @@ export type CliSetupState =
   | { step: "done"; cli: FoundLlmCli }
   | { step: "failed"; error: string };
 
-/** Sets up Claude Code or Codex in one click (`set_up_llm_cli`): installs
+/** Sets up Claude Code, Codex or Copilot CLI in one click (`set_up_llm_cli`): installs
  * it with the vendor's installer if needed, then its own sign-in. The
  * state changes at once on the click; each step follows the backend's
  * `llm-cli-setup` event. */

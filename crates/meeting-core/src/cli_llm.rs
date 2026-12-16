@@ -1,7 +1,9 @@
 //! A coding CLI the person already has (Claude Code's `claude`, OpenAI's
-//! `codex`, `opencode`) as the language model: one headless call per request, run as a
+//! `codex`, `opencode`, GitHub's `copilot`) as the language model: one headless call per request, run as a
 //! child process under the person's own login. Sokki never reads their
-//! credentials; the CLI signs in as it always does.
+//! credentials; the CLI signs in as it always does. One exception: a
+//! Copilot login kept in plain text (no keyring) is handed to that call's
+//! child in its environment, never stored ([`copilot_home`]).
 //!
 //! Every call runs the CLI with everything but the model turned off: no
 //! tools, no MCP servers, no hooks, no settings or project files, no saved
@@ -30,6 +32,10 @@ pub enum CliKind {
     /// OpenCode (`opencode run`), signed in to whatever providers the
     /// person set up there (Google, OpenAI, OpenCode Zen, …).
     OpenCode,
+    /// GitHub Copilot CLI (`copilot`, the prompt on stdin, never `-p`),
+    /// signed in to the person's GitHub
+    /// account with a Copilot plan (Copilot Free included).
+    Copilot,
 }
 
 impl CliKind {
@@ -39,6 +45,7 @@ impl CliKind {
             CliKind::Claude => "claude",
             CliKind::Codex => "codex",
             CliKind::OpenCode => "opencode",
+            CliKind::Copilot => "copilot",
         }
     }
 
@@ -62,6 +69,7 @@ impl CliKind {
             CliKind::Claude => "Claude Code",
             CliKind::Codex => "Codex",
             CliKind::OpenCode => "OpenCode",
+            CliKind::Copilot => "GitHub Copilot",
         }
     }
 }
@@ -524,6 +532,39 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
             }
             cmd.arg("-");
         }
+        CliKind::Copilot if req.agent.is_some() => {
+            return Err(err(
+                req.kind,
+                CliFailure::Failed,
+                "GitHub Copilot can't run workflows yet; use Claude Code or Codex",
+            ));
+        }
+        CliKind::Copilot => {
+            // Prompt mode with the whole request on stdin (no `-p`: nothing
+            // of it on the command line). Every tool hidden from the model,
+            // no MCP servers, no AGENTS.md or other instructions, no
+            // questions. Its config folder is a fresh one in the scratch
+            // folder ([`copilot_home`]): none of the person's settings,
+            // hooks, plugins or MCP servers, and the session it saves goes
+            // with the scratch folder. Checked with Copilot CLI 1.0.128
+            // (`docs/research/copilot-provider-2026-12.md`).
+            copilot_home(&mut cmd, scratch)?;
+            cmd.env("NO_COLOR", "1").args([
+                "--output-format",
+                "json",
+                "--no-color",
+                "--available-tools=",
+                "--no-custom-instructions",
+                "--disable-builtin-mcps",
+                "--no-ask-user",
+                "--no-auto-update",
+                "--log-level",
+                "none",
+            ]);
+            if !req.model.trim().is_empty() {
+                cmd.args(["--model", req.model.trim()]);
+            }
+        }
         CliKind::OpenCode if req.agent.is_some() => {
             return Err(err(
                 req.kind,
@@ -608,13 +649,92 @@ pub fn no_window(cmd: &mut Command) {
 /// OpenCode's agent prompt: Sokki's, and the schema in words (`opencode
 /// run` has no schema option).
 fn opencode_system(req: &CliRequest) -> String {
-    match req.schema {
+    with_schema(req.system, req.schema)
+}
+
+/// The instructions with the answer's JSON schema in words, for a CLI
+/// without a schema option (OpenCode, Copilot).
+fn with_schema(system: &str, schema: Option<&Value>) -> String {
+    match schema {
         Some(schema) => format!(
-            "{}\n\nAnswer with one JSON object only, no other text and no code fence, that follows this JSON schema:\n{schema}",
-            req.system
+            "{system}\n\nAnswer with one JSON object only, no other text and no code fence, that follows this JSON schema:\n{schema}"
         ),
-        None => req.system.to_string(),
+        None => system.to_string(),
     }
+}
+
+/// Copilot's config folder for one call, inside the call's scratch folder,
+/// set on `cmd` with the sign-in. The folder holds only who is signed in
+/// (`loggedInUsers`, `lastLoggedInUser`, from the person's own
+/// `config.json`), so Copilot finds the login in the system's credential
+/// store (kept under "copilot-cli" and the account's host and name, whatever
+/// the folder). No settings, hooks, MCP servers or trusted folders.
+///
+/// A login Copilot kept in that file in plain text instead (no keyring,
+/// e.g. Linux) can't be found from another folder ("Not authenticated",
+/// seen 16 Dec 2026), so its token goes to the child in
+/// `COPILOT_GITHUB_TOKEN`, never into a file: a crash leaves nothing behind.
+/// Not when the person set a token variable themselves; Copilot reads those
+/// first anyway.
+fn copilot_home(cmd: &mut Command, scratch: &Path) -> Result<()> {
+    let dir = scratch.join("copilot-home");
+    std::fs::create_dir_all(&dir)?;
+    let own = std::env::var_os("COPILOT_HOME")
+        .filter(|h| !h.is_empty())
+        .map(PathBuf::from)
+        .unwrap_or_else(|| home_dir().join(".copilot"));
+    let login = std::fs::read_to_string(own.join("config.json"))
+        .ok()
+        .and_then(|t| copilot_login(&t));
+    if let Some((who, token)) = login {
+        std::fs::write(dir.join("config.json"), who.to_string())?;
+        let own_token = ["COPILOT_GITHUB_TOKEN", "GH_TOKEN", "GITHUB_TOKEN"]
+            .iter()
+            .any(|v| std::env::var_os(v).is_some_and(|t| !t.is_empty()));
+        if let Some(t) = token.filter(|_| !own_token) {
+            cmd.env("COPILOT_GITHUB_TOKEN", t);
+        }
+    }
+    cmd.env("COPILOT_HOME", dir);
+    Ok(())
+}
+
+/// The sign-in from Copilot's `config.json` (JSON with `//` comment lines),
+/// in either spelling Copilot has used: who is signed in (nothing else),
+/// and the token of the last login when Copilot kept it in the file
+/// (`authTokens`, keyed "host:login", each `{"token": …}` or the token).
+fn copilot_login(config: &str) -> Option<(Value, Option<String>)> {
+    let text: String = config
+        .lines()
+        .filter(|l| !l.trim_start().starts_with("//"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let v: Value = serde_json::from_str(&text).ok()?;
+    let mut who = serde_json::Map::new();
+    let mut tokens = None;
+    let mut last = None;
+    for (k, val) in v.as_object()? {
+        match k.replace('_', "").to_lowercase().as_str() {
+            "loggedinusers" => {
+                who.insert(k.clone(), val.clone());
+            }
+            "lastloggedinuser" => {
+                who.insert(k.clone(), val.clone());
+                last = Some(val);
+            }
+            "authtokens" | "copilottokens" => tokens = Some(val),
+            _ => {}
+        }
+    }
+    if who.is_empty() {
+        return None;
+    }
+    let token = last.zip(tokens).and_then(|(last, tokens)| {
+        let key = format!("{}:{}", last["host"].as_str()?, last["login"].as_str()?);
+        let t = &tokens[key.as_str()];
+        t["token"].as_str().or(t.as_str()).map(str::to_string)
+    });
+    Some((Value::Object(who), token))
 }
 
 /// The model the person picked in their own OpenCode config, used when
@@ -653,6 +773,13 @@ fn stdin_text(req: &CliRequest) -> String {
             "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
             req.system, req.prompt
         ),
+        // No system prompt and no schema option in `copilot`: Sokki's
+        // instructions come first, the schema in words ([`with_schema`]).
+        CliKind::Copilot => format!(
+            "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
+            with_schema(req.system, req.schema),
+            req.prompt
+        ),
     }
 }
 
@@ -689,6 +816,10 @@ pub fn classify(text: &str) -> CliFailure {
         || t.contains("authentication_error")
         || t.contains("please log in")
         || t.contains("codex login")
+        || t.contains("no authentication information found")
+        || t.contains("access denied by policy settings")
+        || t.contains("copilot subscription does not include")
+        || t.starts_with("authentication:")
     {
         return CliFailure::LoggedOut;
     }
@@ -1176,6 +1307,7 @@ fn answer(
         CliKind::Claude => parse_claude(out, structured),
         CliKind::Codex => parse_codex(out),
         CliKind::OpenCode => parse_opencode(out, structured),
+        CliKind::Copilot => parse_copilot(out, structured),
     };
     match parsed {
         Ok((text, answered_by)) => {
@@ -1199,7 +1331,7 @@ fn answer(
             let all = format!("{detail}\n{errtext}");
             let event = match kind {
                 CliKind::Claude => claude_limit(out),
-                CliKind::Codex | CliKind::OpenCode => None,
+                CliKind::Codex | CliKind::OpenCode | CliKind::Copilot => None,
             };
             let failure = if event.is_some() {
                 CliFailure::Limit
@@ -1580,6 +1712,53 @@ fn parse_opencode(out: &str, structured: bool) -> std::result::Result<(String, S
     Ok((a.to_string(), String::new()))
 }
 
+/// Copilot's `--output-format json`: one event per line. The answer is the
+/// main agent's last `assistant.message` (sub-agents carry an `agentId`);
+/// an error is a `session.error` (`errorType` "authentication", "quota",
+/// "rate_limit", …). Without either, the reason is on stderr.
+fn parse_copilot(out: &str, structured: bool) -> std::result::Result<(String, String), String> {
+    let mut answer: Option<(String, String)> = None;
+    let mut failure: Option<String> = None;
+    for line in out.lines() {
+        let Ok(v) = serde_json::from_str::<Value>(line.trim()) else {
+            continue;
+        };
+        let d = &v["data"];
+        match v["type"].as_str().unwrap_or_default() {
+            "assistant.message" if v.get("agentId").is_none() => {
+                let text = d["content"].as_str().unwrap_or_default();
+                if !text.trim().is_empty() {
+                    let model = d["model"].as_str().unwrap_or_default().to_string();
+                    answer = Some((text.to_string(), model));
+                }
+            }
+            "session.error" => {
+                let msg = d["message"].as_str().unwrap_or("error");
+                failure = Some(match d["errorType"].as_str() {
+                    // "rate_limit: …", "quota: …": `classify` reads the kind.
+                    Some(t) => format!("{}: {msg}", t.replace('_', " ")),
+                    None => msg.to_string(),
+                });
+            }
+            _ => {}
+        }
+    }
+    // An answer wins over an error Copilot got past (it retries a
+    // passing rate limit by itself): the summary is there.
+    let Some((text, model)) = answer else {
+        // Signed out: nothing on stdout but the closing `result` line.
+        return Err(failure.unwrap_or_default());
+    };
+    let mut a = text.trim();
+    if structured {
+        if let Some(inner) = a.strip_prefix("```") {
+            let inner = inner.trim_start_matches("json");
+            a = inner.trim().trim_end_matches("```").trim();
+        }
+    }
+    Ok((a.to_string(), model))
+}
+
 fn first_line(s: &str) -> String {
     s.lines()
         .find(|l| !l.trim().is_empty())
@@ -1595,6 +1774,9 @@ pub struct AuthStatus {
     pub email: Option<String>,
     /// "max", "pro", … (Claude Code only).
     pub plan: Option<String>,
+    /// GitHub Copilot: the GitHub account it is signed in to, also when
+    /// that account has no Copilot plan (`logged_in` false).
+    pub account: Option<String>,
 }
 
 /// Whether the CLI is signed in, asked without spending tokens:
@@ -1613,6 +1795,7 @@ pub fn auth_status(kind: CliKind, binary: &Path, account: Option<&Path>) -> Opti
         CliKind::Codex => cmd.args(["login", "status"]),
         // Many providers, each signed in its own way: no one answer.
         CliKind::OpenCode => return None,
+        CliKind::Copilot => return copilot_auth(binary),
     };
     for v in CLAUDE_SESSION_VARS {
         cmd.env_remove(v);
@@ -1662,14 +1845,135 @@ pub fn auth_status(kind: CliKind, binary: &Path, account: Option<&Path>) -> Opti
                     .unwrap_or(status.success()),
                 email: text("email"),
                 plan: text("subscriptionType"),
+                account: None,
             })
         }
         CliKind::Codex => Some(AuthStatus {
             logged_in: status.success(),
             ..Default::default()
         }),
-        CliKind::OpenCode => None,
+        CliKind::OpenCode | CliKind::Copilot => None,
     }
+}
+
+/// GitHub Copilot has no status command; its server mode (`copilot
+/// --headless --stdio`, JSON-RPC as the Copilot SDK speaks it) answers
+/// `auth.getStatus` (signed in, and as whom) and `account.getQuota` (the
+/// plan's allowances: none when the account has no Copilot plan) without
+/// a model call. About 1–2 s. Signed in counts only with a plan: a `gh`
+/// sign-in alone makes Copilot "authenticated", but every request is then
+/// refused ("Access denied by policy settings", seen 16 Dec 2026).
+fn copilot_auth(binary: &Path) -> Option<AuthStatus> {
+    let scratch = Scratch::new().ok()?;
+    let mut cmd = Command::new(binary);
+    copilot_home(&mut cmd, &scratch.0).ok()?;
+    cmd.args([
+        "--headless",
+        "--stdio",
+        "--no-auto-update",
+        "--log-level",
+        "none",
+    ])
+    .env("PATH", child_path(binary))
+    .current_dir(&scratch.0)
+    .stdin(Stdio::piped())
+    .stdout(Stdio::piped())
+    .stderr(Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        // Its own process group, so `stop` ends its helpers too.
+        cmd.process_group(0);
+    }
+    no_window(&mut cmd);
+    let mut child = cmd.spawn().ok()?;
+    let mut stdin = child.stdin.take()?;
+    let stdout = child.stdout.take()?;
+    let (tx, rx) = std::sync::mpsc::channel::<Value>();
+    std::thread::spawn(move || {
+        let mut r = std::io::BufReader::new(stdout);
+        while let Some(msg) = read_rpc(&mut r) {
+            if tx.send(msg).is_err() {
+                break;
+            }
+        }
+    });
+    let deadline = Instant::now() + Duration::from_secs(15);
+    let mut ask = |id: u64, method: &str| -> Option<Value> {
+        let body = serde_json::json!({"jsonrpc": "2.0", "id": id, "method": method, "params": {}})
+            .to_string();
+        write!(stdin, "Content-Length: {}\r\n\r\n{body}", body.len()).ok()?;
+        stdin.flush().ok()?;
+        loop {
+            let left = deadline.checked_duration_since(Instant::now())?;
+            let msg = rx.recv_timeout(left).ok()?;
+            // A reply, not a request or notification from the server.
+            let reply = msg.get("method").is_none()
+                && (msg.get("result").is_some() || msg.get("error").is_some());
+            if reply && msg["id"].as_u64() == Some(id) {
+                return Some(msg);
+            }
+        }
+    };
+    let status = ask(1, "auth.getStatus");
+    let quota = status
+        .as_ref()
+        .filter(|s| s["result"]["isAuthenticated"] == true)
+        .and_then(|_| ask(2, "account.getQuota"));
+    drop(ask);
+    stop(&mut child);
+    let result = status?.get("result")?.clone();
+    let signed_in = result["isAuthenticated"].as_bool()?;
+    // The account only for a valid sign-in: an expired one may still name
+    // its login, and "signed in, no plan" would then stop a new sign-in.
+    let account = result["login"]
+        .as_str()
+        .filter(|l| signed_in && !l.is_empty())
+        .map(str::to_string);
+    // No plan only when both say so: no plan named in the status
+    // (`copilotPlan`, or the user's `copilot_plan`) and a quota answer with
+    // no allowance at all (an unlimited plan still lists its kinds, as
+    // `isUnlimitedEntitlement`; Copilot 1.0.128's RPC schema). No answer
+    // about the quota: trust the sign-in.
+    let plan_named = [
+        &result["copilotPlan"],
+        &result["copilotUser"]["copilot_plan"],
+    ]
+    .iter()
+    .any(|p| p.as_str().is_some_and(|p| !p.is_empty()));
+    let allowance = quota
+        .and_then(|q| q.get("result").cloned())
+        .and_then(|r| r["quotaSnapshots"].as_object().map(|o| !o.is_empty()))
+        .unwrap_or(true);
+    let has_plan = plan_named || allowance;
+    Some(AuthStatus {
+        logged_in: signed_in && has_plan,
+        account,
+        ..Default::default()
+    })
+}
+
+/// One JSON-RPC message (`Content-Length` header, blank line, body).
+fn read_rpc(r: &mut impl std::io::BufRead) -> Option<Value> {
+    let mut len = None;
+    loop {
+        let mut line = String::new();
+        if r.read_line(&mut line).ok()? == 0 {
+            return None;
+        }
+        let line = line.trim();
+        if line.is_empty() {
+            break;
+        }
+        if let Some((k, v)) = line.split_once(':') {
+            if k.trim().eq_ignore_ascii_case("content-length") {
+                len = v.trim().parse::<usize>().ok();
+            }
+        }
+    }
+    let mut body = vec![0u8; len?];
+    r.read_exact(&mut body).ok()?;
+    serde_json::from_slice(&body).ok()
 }
 
 #[cfg(test)]
@@ -2063,6 +2367,142 @@ mod tests {
             parse_codex(bad).unwrap_err(),
             "unexpected status 401 Unauthorized"
         );
+    }
+
+    #[test]
+    fn copilot_events_give_the_main_agents_answer_or_the_error() {
+        // Lines as Copilot CLI 1.0.128 prints them (`--output-format json`).
+        let ok = concat!(
+            r#"{"type":"session.start","data":{"selectedModel":"auto"}}"#,
+            "\n",
+            r#"{"type":"assistant.message","agentId":"sub-1","data":{"content":"from a sub-agent","model":"x"}}"#,
+            "\n",
+            r#"{"type":"assistant.message","data":{"content":"```json\n{\"title\":\"T\"}\n```","model":"gpt-6-luna","toolRequests":[]}}"#,
+            "\n",
+            r#"{"type":"result","exitCode":0}"#,
+        );
+        assert_eq!(
+            parse_copilot(ok, true).unwrap(),
+            (r#"{"title":"T"}"#.to_string(), "gpt-6-luna".to_string())
+        );
+        let limit = r#"{"type":"session.error","data":{"errorType":"rate_limit","message":"You have exceeded your rate limit."}}"#;
+        assert_eq!(
+            classify(&parse_copilot(limit, false).unwrap_err()),
+            CliFailure::Limit
+        );
+        // An error Copilot got past doesn't throw the answer away.
+        let retried = format!("{limit}\n{ok}");
+        assert_eq!(parse_copilot(&retried, true).unwrap().1, "gpt-6-luna");
+        let quota =
+            r#"{"type":"session.error","data":{"errorType":"quota","message":"Plan: 100% used"}}"#;
+        assert_eq!(
+            classify(&parse_copilot(quota, false).unwrap_err()),
+            CliFailure::Limit
+        );
+        let auth = r#"{"type":"session.error","data":{"errorType":"authentication","errorCode":"no_account","message":"No account"}}"#;
+        assert_eq!(
+            classify(&parse_copilot(auth, false).unwrap_err()),
+            CliFailure::LoggedOut
+        );
+        // Signed out: only the closing line on stdout, the reason on stderr.
+        assert_eq!(
+            parse_copilot(r#"{"type":"result","exitCode":1}"#, false).unwrap_err(),
+            ""
+        );
+        assert_eq!(
+            classify("Error: No authentication information found."),
+            CliFailure::LoggedOut
+        );
+        // A GitHub account without a Copilot plan (seen 16 Dec 2026).
+        assert_eq!(
+            classify("Error: Access denied by policy settings (Request ID: X)"),
+            CliFailure::LoggedOut
+        );
+    }
+
+    #[test]
+    fn copilots_folder_gets_the_sign_in_and_nothing_else() {
+        let config = r#"// User settings belong in settings.json.
+// This file is managed automatically.
+{
+  "firstLaunchAt": "2026-12-16T18:58:09.505Z",
+  "authTokens": {"https://github.com:someone": {"token": "gho_secret"}},
+  "loggedInUsers": [{"host": "https://github.com", "login": "someone"}],
+  "lastLoggedInUser": {"host": "https://github.com", "login": "someone"},
+  "trustedFolders": ["/x"]
+}"#;
+        let (who, token) = copilot_login(config).unwrap();
+        assert_eq!(who["lastLoggedInUser"]["login"], "someone");
+        assert_eq!(who["loggedInUsers"][0]["login"], "someone");
+        let text = who.to_string();
+        assert!(!text.contains("gho_") && !text.contains("trustedFolders"));
+        // A login kept in plain text comes along for the child's
+        // environment, never for the folder ("Not authenticated" without
+        // it, 16 Dec 2026). As Copilot 1.0.128 writes it: `{"token": …}`.
+        assert_eq!(token.as_deref(), Some("gho_secret"));
+        // The older spelling, a bare token.
+        let old = r#"{"last_logged_in_user": {"host": "h", "login": "l"}, "copilot_tokens": {"h:l": "t"}, "trusted_folders": []}"#;
+        let (who, token) = copilot_login(old).unwrap();
+        assert_eq!(who["last_logged_in_user"]["login"], "l");
+        assert!(who.get("copilot_tokens").is_none() && who.get("trusted_folders").is_none());
+        assert_eq!(token.as_deref(), Some("t"));
+        // Keychain login: no token in the file.
+        let keychain = r#"{"lastLoggedInUser": {"host": "h", "login": "l"}}"#;
+        assert_eq!(copilot_login(keychain).unwrap().1, None);
+        assert!(copilot_login(r#"{"firstLaunchAt": "x"}"#).is_none());
+    }
+
+    #[test]
+    fn copilot_runs_without_tools_and_has_no_agent_mode() {
+        let scratch = Scratch::new().unwrap();
+        let schema = serde_json::json!({"type": "object"});
+        let req = CliRequest {
+            kind: CliKind::Copilot,
+            binary: Path::new("/usr/local/bin/copilot"),
+            model: "",
+            system: "Sys",
+            prompt: "Transcript",
+            schema: Some(&schema),
+            timeout: Duration::from_secs(5),
+            background: false,
+            agent: None,
+        };
+        let cmd = command(&req, &scratch.0, None).unwrap();
+        let args: Vec<String> = cmd
+            .get_args()
+            .map(|a| a.to_string_lossy().into_owned())
+            .collect();
+        for want in [
+            "--available-tools=",
+            "--no-custom-instructions",
+            "--disable-builtin-mcps",
+            "--no-ask-user",
+            "json",
+        ] {
+            assert!(args.iter().any(|a| a == want), "{want} in {args:?}");
+        }
+        // Nothing of the request on the command line; all of it on stdin.
+        assert!(!args.iter().any(|a| a.contains("Transcript") || a == "-p"));
+        let home = cmd
+            .get_envs()
+            .find(|(k, _)| *k == "COPILOT_HOME")
+            .and_then(|(_, v)| v)
+            .unwrap();
+        assert!(Path::new(home).starts_with(&scratch.0));
+        let input = stdin_text(&req);
+        assert!(input.starts_with("Sys") && input.ends_with("Transcript"));
+        assert!(input.contains("JSON schema"));
+        let dir = PathBuf::from("/tmp");
+        let agent = CliRequest {
+            agent: Some(Agent {
+                dir: &dir,
+                commands: &[],
+                path_first: None,
+                flags: None,
+            }),
+            ..req
+        };
+        assert!(command(&agent, &scratch.0, None).is_err());
     }
 
     #[test]

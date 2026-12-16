@@ -207,6 +207,26 @@ test.describe("What for", () => {
     ).toBeVisible();
     expect(await args(page, "workflows_set_tasks")).toEqual([]);
   });
+
+  test("GitHub Copilot alone writes notes but runs no tasks: Workflows stay off", async ({
+    page,
+  }) => {
+    const copilot = {
+      provider: "copilot_cli",
+      path: "/opt/homebrew/bin/copilot",
+      logged_in: true,
+    };
+    await at(page, "purpose", { clis: [copilot] });
+    await expect(
+      page.getByText("Nutzt dein Claude- oder ChatGPT-Abo"),
+    ).toBeVisible();
+    await card(page, /^Workflows/).click();
+    await page.getByRole("button", { name: "Weiter" }).click();
+    await expect(
+      page.getByRole("heading", { name: /Berechtigung/ }),
+    ).toBeVisible();
+    expect(await args(page, "workflows_set_tasks")).toEqual([]);
+  });
 });
 
 test.describe("Permissions follow the uses", () => {
@@ -279,6 +299,30 @@ test.describe("Permissions follow the uses", () => {
 });
 
 test.describe("Models: speech and meeting notes on one screen", () => {
+  test("signed in to GitHub Copilot only: Gemma stays picked, Copilot Auto is one click away", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      clis: [
+        {
+          provider: "copilot_cli",
+          path: "/opt/homebrew/bin/copilot",
+          logged_in: true,
+        },
+      ],
+    });
+    await expect(
+      page.getByRole("radio", { name: /Copilot Auto.*Dein Abo/ }),
+    ).toHaveAttribute("aria-checked", "false");
+    await expect(
+      page.getByRole("radio", { name: /Gemma 4 E4B/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await page.getByRole("radio", { name: /Copilot Auto/ }).click();
+    await expect(
+      page.getByText("Das Transkript geht an GitHub."),
+    ).toBeVisible();
+  });
+
   test("signed in to Claude Code: Sonnet is picked, Luna and Gemma below with their score", async ({
     page,
   }) => {
@@ -289,6 +333,7 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await expect(page.locator("[data-note-model] b")).toHaveText([
       "Claude Sonnet 5.5",
       "GPT-6 Luna",
+      "Copilot Auto",
       "Gemma 4 E4B",
     ]);
     await expect(

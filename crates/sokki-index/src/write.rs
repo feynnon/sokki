@@ -227,53 +227,77 @@ pub fn item_add(
 }
 
 /// Ticks or unticks one task in a meeting's note (the Aufgaben page, Robin
-/// 2026-12-10): the first `- [ ]`/`- [x]` line whose text is `text`. The
-/// note is the truth, so the meeting page and every agent see the tick.
+/// 2026-12-10): a `- [ ]`/`- [x]` line whose text is `text`, or exactly the
+/// line `line` (0-based) when given. The note is the truth, so the meeting
+/// page and every agent see the tick. Returns the line it changed, `None`
+/// when the box already was `done`, so a caller that undoes its tick
+/// unticks exactly that line and never one it didn't set.
 pub fn task_set_done(
     ix: &Index,
     p: &Paths,
     meeting_id: &str,
     text: &str,
     done: bool,
-) -> Result<()> {
+    line: Option<usize>,
+) -> Result<Option<usize>> {
     let path = note_of(p, meeting_id)?;
     let md = std::fs::read_to_string(&path)?;
-    let Some(out) = with_task_done(&md, text, done) else {
+    let Some((out, changed)) = with_task_done(&md, text, done, line) else {
         bail!("no task {text:?} in the note of {meeting_id}");
     };
-    if out != md {
+    if changed.is_some() {
         let tmp = path.with_extension("md.sokki-tmp");
         std::fs::write(&tmp, &out)?;
         std::fs::rename(&tmp, &path)?;
     }
     sync::sync_meeting(ix, p, meeting_id)?;
-    Ok(())
+    Ok(changed)
 }
 
-/// The note with the task `text` ticked (`done`) or unticked; `None` when
-/// the note has no such task. Only the box changes, the rest of the line
-/// (owner, time, due date) stays as it was.
-pub fn with_task_done(md: &str, text: &str, done: bool) -> Option<String> {
+/// The note with the task `text` ticked (`done`) or unticked, and the line
+/// that changed (`None`: already so); `None` when the note has no such
+/// task (at `line`, when given). Only the box changes, the rest of the line
+/// (owner, time, due date) stays as it was. With two tasks of the same
+/// text, the first whose box differs changes.
+pub fn with_task_done(
+    md: &str,
+    text: &str,
+    done: bool,
+    line: Option<usize>,
+) -> Option<(String, Option<usize>)> {
     let want = crate::items::normalize(text);
-    let mut found = false;
-    let mut out = String::with_capacity(md.len());
-    for line in md.split_inclusive('\n') {
-        if !found {
-            if let Some(t) = crate::parse::task(line.trim_end_matches(['\n', '\r'])) {
-                if crate::items::normalize(&t.text) == want {
-                    found = true;
-                    let indent = line.len() - line.trim_start().len();
-                    let rest = &line.trim_start()["- [ ] ".len()..];
-                    out.push_str(&line[..indent]);
-                    out.push_str(if done { "- [x] " } else { "- [ ] " });
-                    out.push_str(rest);
-                    continue;
-                }
-            }
+    let matches = |l: &str| {
+        crate::parse::task(l.trim_end_matches(['\n', '\r']))
+            .filter(|t| crate::items::normalize(&t.text) == want)
+    };
+    let lines: Vec<&str> = md.split_inclusive('\n').collect();
+    let differs = |i: usize| matches(lines[i]).is_some_and(|t| t.done != done);
+    let target = match line {
+        Some(i) => {
+            matches(lines.get(i)?)?;
+            differs(i).then_some(i)
         }
-        out.push_str(line);
+        None => {
+            lines.iter().position(|l| matches(l).is_some())?;
+            (0..lines.len()).find(|&i| differs(i))
+        }
+    };
+    let Some(target) = target else {
+        return Some((md.to_string(), None));
+    };
+    let mut out = String::with_capacity(md.len());
+    for (i, l) in lines.iter().enumerate() {
+        if i == target {
+            let indent = l.len() - l.trim_start().len();
+            let rest = &l.trim_start()["- [ ] ".len()..];
+            out.push_str(&l[..indent]);
+            out.push_str(if done { "- [x] " } else { "- [ ] " });
+            out.push_str(rest);
+        } else {
+            out.push_str(l);
+        }
     }
-    found.then_some(out)
+    Some((out, Some(target)))
 }
 
 #[cfg(test)]
@@ -284,16 +308,38 @@ mod tests {
 
     #[test]
     fn a_task_is_ticked_and_unticked_in_the_note() {
-        let ticked = with_task_done(TASKS, "Angebot prüfen", true).unwrap();
+        let (ticked, at) = with_task_done(TASKS, "Angebot prüfen", true, None).unwrap();
+        assert_eq!(at, Some(4));
         assert!(
             ticked.contains("- [x] **Jana Beispiel**: Angebot prüfen <!-- t=01:10 -->\n"),
             "{ticked}"
         );
-        let back = with_task_done(&ticked, "Angebot prüfen", false).unwrap();
+        let (back, _) = with_task_done(&ticked, "Angebot prüfen", false, at).unwrap();
         assert_eq!(back, TASKS);
-        let un = with_task_done(TASKS, "Termin eintragen", false).unwrap();
+        let (un, _) = with_task_done(TASKS, "Termin eintragen", false, None).unwrap();
         assert!(un.contains("- [ ] **Ich**: Termin eintragen\n"), "{un}");
-        assert!(with_task_done(TASKS, "Gibt es nicht", true).is_none());
+        assert!(with_task_done(TASKS, "Gibt es nicht", true, None).is_none());
+        // Already done: nothing changes.
+        assert_eq!(
+            with_task_done(TASKS, "Termin eintragen", true, None),
+            Some((TASKS.to_string(), None))
+        );
+    }
+
+    #[test]
+    fn two_tasks_of_one_text_the_tick_and_its_undo_hit_the_same_line() {
+        let twice = "- [x] **Ich**: Raum buchen\n- [ ] **Ich**: Raum buchen\n";
+        let (ticked, at) = with_task_done(twice, "Raum buchen", true, None).unwrap();
+        assert_eq!(at, Some(1));
+        assert_eq!(
+            ticked,
+            "- [x] **Ich**: Raum buchen\n- [x] **Ich**: Raum buchen\n"
+        );
+        let (back, _) = with_task_done(&ticked, "Raum buchen", false, at).unwrap();
+        assert_eq!(back, twice);
+        // The line moved or became another task: no such task there.
+        assert!(with_task_done("x\n", "Raum buchen", false, Some(0)).is_none());
+        assert!(with_task_done(twice, "Raum buchen", false, Some(9)).is_none());
     }
 
     const NOTE: &str = "---\ntype: meeting\n---\n\n# T\n\n## Zusammenfassung\n\nS.\n\n## Transkript\n\n**[00:00] Ich:** Hallo.\n\nVon KI zusammengefasst. Lokal, kostenlos, Open Source. Diktier-App und Meeting-Notetaker: sokki.org\n";

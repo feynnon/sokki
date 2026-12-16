@@ -1364,6 +1364,7 @@
         "section": "Med ditt abonnemang · hittat på den här Macen",
         "claudeLine": "Ditt Claude-abonnemang. Skickar transkriptet till Anthropic.",
         "codexLine": "Ditt ChatGPT-abonnemang. Skickar transkriptet till OpenAI.",
+        "copilotLine": "Din GitHub Copilot-plan. Skickar transkriptionen till GitHub.",
         "signedIn": "Inloggad",
         "signedOut": "Utloggad",
         "consentTitle": "Dina transkript går då till {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Rätta",
       "title": "Stava ”{{word}}” rätt",
       "field": "Rätt stavning",
-      "here": "I det här mötet",
-      "hereSub": "Ställen: {{count}} ({{where}})",
-      "onlyThis": "Bara det markerade stället",
-      "others": "I andra möten: {{count}}",
-      "othersOne": "Ställen: {{count}}, i ”{{title}}”",
-      "othersSub": "Ställen: {{count}}",
-      "dictionary": "Lägg till i ordlistan",
-      "dictionarySub": "Kommande möten och dikteringar skriver ”{{word}}” när de hör ”{{heard}}”.",
-      "partTitle": "titel",
-      "partSummary": "sammanfattning",
-      "partTranscript": "transkription",
-      "cancel": "Avbryt",
-      "apply": "Ändra",
       "done": "Rättat till ”{{word}}” · ställen: {{count}}",
       "doneMany": "Rättat till ”{{word}}” · ställen: {{count}} i {{meetings}} möten",
-      "inDictionary": "i ordlistan",
       "undo": "Ångra",
-      "failed": "Ordet kunde inte rättas"
+      "failed": "Ordet kunde inte rättas",
+      "hint": "Klicka för att rätta",
+      "heardToo": "Också hört som:",
+      "hereCount": "Ställen här: {{count}}",
+      "dictationCount": "Ställen i den här dikteringen: {{count}}",
+      "olderCount": "i äldre möten: {{count}}",
+      "fromNow": "från och med nu alltid så",
+      "common": "Ett vanligt ord: Retur ändrar bara det här stället.",
+      "onlyHere": "Bara här",
+      "everywhere": "Överallt",
+      "seeRule": "Visa regel",
+      "textStayed": "Regeln har tagits bort. Dikteringen har ändrats sedan dess, så texten står kvar."
     },
     "summaryWait": {
       "memory": "Sammanfattningen väntar på ledigt minne: {{needed}} behövs, {{free}} ledigt.",
@@ -1637,6 +1635,16 @@
       "downloading": "Sammanfattningen kommer när anteckningsmodellen har laddats ner.",
       "tryNow": "Försök nu",
       "withCli": "Skriv med {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Transkriptionen visas här så snart den är klar.",
+      "transcriptLive": "Livetext, preliminär. Talarna kommer när transkriptionen är klar.",
+      "transcriptSpeakers": "Du kan namnge talarna när anteckningarna är klara.",
+      "mailLater": "Anteckningarna går till {{names}} när de är klara",
+      "mailHeld": "Anteckningarna går till ingen",
+      "mailAsk": "Skicka anteckningarna till {{names}} när de är klara?",
+      "send": "Skicka",
+      "sendAfterAll": "Skicka ändå"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

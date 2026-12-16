@@ -159,6 +159,8 @@ fn run(id: &str) -> Result<()> {
             namer: Some(&namer),
             progress: &progress,
             hold_summary: None,
+            transcript_ready: None,
+            own_notes_now: None,
         },
         &cfg.engine(),
     )?;

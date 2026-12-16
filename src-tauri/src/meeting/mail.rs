@@ -616,10 +616,51 @@ pub fn hold(app: &AppHandle, id: &str) -> Result<(), String> {
         .update(id, |r| {
             r.mail_at = None;
             r.mail_held = true;
+            r.mail_wanted = false;
+            // Said before the notes are complete (still processed, or the
+            // summary still missing): the Slack thread post, which waits
+            // for them, is held too (slack.rs `note_ready`).
+            r.post_held |=
+                matches!(r.status, MeetingStatus::Processing { .. }) || r.summary_missing.is_some();
         })
         .map_err(|e| e.to_string())?;
     log::info!("Meeting {id}: the automatic mail is held");
     super::emit_changed(app, id);
+    Ok(())
+}
+
+/// "Doch senden", or "Senden" while the meeting is still being processed:
+/// the notes of meeting `id` go out once they're done, the usual
+/// [`AUTO_DELAY`] after, also with automatic sending switched off. A note
+/// that is done already is planned now.
+pub fn send_later(app: &AppHandle, id: &str) -> Result<(), String> {
+    let store = app.state::<Arc<MeetingStore>>().inner().clone();
+    // Automatic sending is only for meetings of the last day (`after_note`):
+    // an older one would show "goes to …" and never go.
+    let r = store.get(id).ok_or("Meeting not found")?;
+    let post_was_held = r.post_held;
+    if r.status == MeetingStatus::Done && !recent(&r) {
+        return Err(say(
+            app,
+            "Das Meeting ist älter als einen Tag. Senden geht nur noch mit „An alle senden“.",
+            "The meeting is more than a day old. Use “Send to everyone” to send it.",
+        ));
+    }
+    store
+        .update(id, |r| {
+            r.mail_held = false;
+            r.post_held = false;
+            r.mail_wanted = true;
+        })
+        .map_err(|e| e.to_string())?;
+    log::info!("Meeting {id}: the notes go out once they're done");
+    super::emit_changed(app, id);
+    after_note(app, id);
+    // The Slack post skipped while it was held goes now (it waits by
+    // itself while the note isn't done).
+    if post_was_held {
+        super::slack::note_ready(app, id);
+    }
     Ok(())
 }
 
@@ -1056,11 +1097,11 @@ fn not_planned(app: &AppHandle, n: usize) -> Fail {
 /// a recent meeting. [`start`] sends it when it's due.
 pub fn after_note(app: &AppHandle, id: &str) {
     let settings = crate::settings::get_settings(app);
-    if !settings.meetings.mail_notes_auto {
-        return;
-    }
     let store = app.state::<Arc<MeetingStore>>().inner().clone();
     let Some(r) = store.get(id) else { return };
+    if !settings.meetings.mail_notes_auto && !r.mail_wanted {
+        return;
+    }
     if r.sample
         || r.mailed.is_some()
         || r.mail_held
@@ -1144,7 +1185,7 @@ fn send_due(app: &AppHandle) {
             log::info!("Meeting {id}: notes not mailed: the meeting is older than a day now");
             continue;
         }
-        if !crate::settings::get_settings(app).meetings.mail_notes_auto {
+        if !crate::settings::get_settings(app).meetings.mail_notes_auto && !r.mail_wanted {
             log::info!("Meeting {id}: notes not mailed: automatic sending was turned off");
             continue;
         }

@@ -40,13 +40,17 @@ export const sendNow = async (id: string, onError?: (e: string) => void) => {
 /** The send failed and its notice with the fix button shows already. */
 export const SHOWN_AS_NOTICE = "shown_as_notice";
 
+/** "Nicht senden"; false when it failed (a notice says so). */
 export const holdMail = async (id: string, failed: string) => {
   const r = await commands.meetingMailHold(id).catch((e) => ({
     status: "error" as const,
     error: String(e),
   }));
-  if (r?.status === "error")
+  if (r?.status === "error") {
     notify({ title: failed, detail: r.error, level: "error" });
+    return false;
+  }
+  return true;
 };
 
 const link =

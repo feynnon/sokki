@@ -1364,6 +1364,7 @@
         "section": "Con tu suscripción · encontrado en este Mac",
         "claudeLine": "Tu suscripción de Claude. Envía la transcripción a Anthropic.",
         "codexLine": "Tu suscripción de ChatGPT. Envía la transcripción a OpenAI.",
+        "copilotLine": "Tu plan de GitHub Copilot. Envía la transcripción a GitHub.",
         "signedIn": "Sesión iniciada",
         "signedOut": "Sesión cerrada",
         "consentTitle": "Tus transcripciones irán a {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Corregir",
       "title": "Escribir bien «{{word}}»",
       "field": "Ortografía correcta",
-      "here": "En esta reunión",
-      "hereSub": "Apariciones: {{count}} ({{where}})",
-      "onlyThis": "Solo el lugar seleccionado",
-      "others": "En otras reuniones: {{count}}",
-      "othersOne": "Apariciones: {{count}}, en «{{title}}»",
-      "othersSub": "Apariciones: {{count}}",
-      "dictionary": "Añadir al vocabulario",
-      "dictionarySub": "Las próximas reuniones y dictados escribirán «{{word}}» al oír «{{heard}}».",
-      "partTitle": "título",
-      "partSummary": "resumen",
-      "partTranscript": "transcripción",
-      "cancel": "Cancelar",
-      "apply": "Cambiar",
       "done": "Corregido a «{{word}}» · apariciones: {{count}}",
       "doneMany": "Corregido a «{{word}}» · apariciones: {{count}} en {{meetings}} reuniones",
-      "inDictionary": "en el vocabulario",
       "undo": "Deshacer",
-      "failed": "No se pudo corregir la palabra"
+      "failed": "No se pudo corregir la palabra",
+      "hint": "Haz clic para corregir",
+      "heardToo": "También se oyó:",
+      "hereCount": "Lugares aquí: {{count}}",
+      "dictationCount": "Lugares en este dictado: {{count}}",
+      "olderCount": "en reuniones anteriores: {{count}}",
+      "fromNow": "a partir de ahora siempre así",
+      "common": "Una palabra común: Intro cambia solo este lugar.",
+      "onlyHere": "Solo aquí",
+      "everywhere": "En todas partes",
+      "seeRule": "Ver regla",
+      "textStayed": "Regla quitada. El dictado ha cambiado desde entonces y su texto se queda."
     },
     "summaryWait": {
       "memory": "El resumen espera memoria libre: {{needed}} necesarios, {{free}} libres.",
@@ -1637,6 +1635,16 @@
       "downloading": "El resumen llegará cuando se haya descargado el modelo de notas.",
       "tryNow": "Intentar ahora",
       "withCli": "Escribir con {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "La transcripción aparece aquí en cuanto esté lista.",
+      "transcriptLive": "Texto en directo, provisional. Los hablantes llegan cuando la transcripción esté lista.",
+      "transcriptSpeakers": "Podrás nombrar a los hablantes cuando las notas estén listas.",
+      "mailLater": "Las notas van a {{names}} cuando estén listas",
+      "mailHeld": "Las notas no van a nadie",
+      "mailAsk": "¿Enviar las notas a {{names}} cuando estén listas?",
+      "send": "Enviar",
+      "sendAfterAll": "Enviar igualmente"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

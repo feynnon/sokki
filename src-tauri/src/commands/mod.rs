@@ -6,10 +6,10 @@ pub mod meeting;
 pub mod milestone;
 pub mod models;
 pub mod search;
+pub mod tasks;
 pub mod transcription;
 pub mod video;
 pub mod voice;
-pub mod tasks;
 pub mod workflows;
 
 use crate::settings::{

@@ -89,6 +89,31 @@ pub async fn tasks_list(app: AppHandle) -> Result<Vec<TaskRow>, String> {
     blocking(move || rows(&app)).await
 }
 
+/// Ticks (`done`) or unticks a task in its meeting's note (exactly `line`,
+/// when given). Blocking. Returns the line it changed, `None` when the box
+/// already was so.
+fn set_done(
+    app: &AppHandle,
+    meeting_id: &str,
+    text: &str,
+    done: bool,
+    line: Option<usize>,
+) -> Result<Option<usize>, String> {
+    let p = crate::local_index::paths(app).ok_or("no app data folder")?;
+    let _g = crate::local_index::LOCK
+        .lock()
+        .unwrap_or_else(|e| e.into_inner());
+    let ix = sokki_index::Index::open(&p.index).map_err(|e| format!("{e:#}"))?;
+    let changed = sokki_index::write::task_set_done(&ix, &p, meeting_id, text, done, line)
+        .map_err(|e| format!("{e:#}"))?;
+    log::info!(
+        "Tasks: a task {}{}",
+        if changed.is_none() { "already " } else { "" },
+        if done { "ticked" } else { "unticked" }
+    );
+    Ok(changed)
+}
+
 /// Ticks (`done`) or unticks a task in its meeting's note.
 #[tauri::command]
 #[specta::specta]
@@ -99,14 +124,35 @@ pub async fn task_set_done(
     done: bool,
 ) -> Result<(), String> {
     blocking(move || {
-        let p = crate::local_index::paths(&app).ok_or("no app data folder")?;
-        let _g = crate::local_index::LOCK
-            .lock()
-            .unwrap_or_else(|e| e.into_inner());
-        let ix = sokki_index::Index::open(&p.index).map_err(|e| format!("{e:#}"))?;
-        sokki_index::write::task_set_done(&ix, &p, &meeting_id, &text, done)
-            .map_err(|e| format!("{e:#}"))?;
-        log::info!("Tasks: a task {}", if done { "ticked" } else { "unticked" });
+        // Counted only when the box changed: a repeated click is no new tick.
+        if set_done(&app, &meeting_id, &text, done, None)?.is_some() && done {
+            crate::usage::count(&app, crate::usage::Count::TaskTicked);
+        }
+        Ok(())
+    })
+    .await
+}
+
+/// Counts a use of the Aufgaben page for "Help improve Sokki"
+/// (`crate::usage`): "opened", "clean_slate", "turned_off", "new_nothing",
+/// "new_claude", "new_codex". Other names are ignored. Ticking and handing
+/// over are counted where they happen. Off the main thread: counting loads
+/// and saves the usage file.
+#[tauri::command]
+#[specta::specta]
+pub async fn tasks_count(app: AppHandle, what: String) -> Result<(), String> {
+    use crate::usage::Count;
+    let c = match what.as_str() {
+        "opened" => Count::TasksOpened,
+        "clean_slate" => Count::TasksCleanSlate,
+        "turned_off" => Count::TasksTurnedOff,
+        "new_nothing" => Count::TasksNewNothing,
+        "new_claude" => Count::TasksNewClaude,
+        "new_codex" => Count::TasksNewCodex,
+        _ => return Ok(()),
+    };
+    blocking(move || {
+        crate::usage::count(&app, c);
         Ok(())
     })
     .await
@@ -127,6 +173,14 @@ pub struct TaskHandOffDone {
 /// (`sokki workflow tasks`), and returns at once. What it prepares joins
 /// what already waits for the meeting; [`TaskHandOffDone`] says when it
 /// ended.
+///
+/// Handed over counts as done for the list: the task is ticked in its note
+/// first, and unticked again only if the run fails and the tick was Sokki's
+/// (a task already done stays done). The agent is told which task is its
+/// own through the event's task list (`done: false`), so the box in the
+/// note doesn't hide it. Sokki can't see when the
+/// person finishes it in their agent (no hook into Claude Code, Codex or
+/// T3), so its own part ends with the hand-over (Robin, 14.12.2026).
 #[tauri::command]
 #[specta::specta]
 pub async fn task_hand_off(
@@ -165,6 +219,19 @@ pub async fn task_hand_off(
     }]);
     let input = serde_json::to_string(&event).map_err(|e| e.to_string())?;
     let env = crate::hooks::env(&app);
+    // Ticked before the command returns, so the page's next poll already
+    // reads it done. Best effort: a note that can't be written (edited
+    // since indexing, being written) doesn't stop the hand-over. `ticked`
+    // holds the line only when this hand-over changed the box, so a failed
+    // run never unticks a task that was done before.
+    let ticked = {
+        let (app, meeting_id, text) = (app.clone(), meeting_id.clone(), text.clone());
+        blocking(move || set_done(&app, &meeting_id, &text, true, None)).await
+    };
+    if let Err(e) = &ticked {
+        log::warn!("Tasks: couldn't tick the handed-over task: {e}");
+    }
+    let ticked = ticked.ok().flatten();
     log::info!("Tasks: one task handed to {agent}");
     std::thread::spawn(move || {
         let result = (|| -> Result<(), String> {
@@ -188,8 +255,26 @@ pub async fn task_hand_off(
                 Err(tail.into_iter().rev().collect::<Vec<_>>().join("\n"))
             }
         })();
-        if let Err(e) = &result {
-            log::warn!("Tasks: hand-over failed: {e}");
+        match &result {
+            // Counted once the run went through, not per attempt.
+            Ok(()) => crate::usage::count(
+                &app,
+                if agent == "codex" {
+                    crate::usage::Count::TaskHandedOffCodex
+                } else {
+                    crate::usage::Count::TaskHandedOffClaude
+                },
+            ),
+            Err(e) => {
+                log::warn!("Tasks: hand-over failed: {e}");
+                // Not handed over after all: open again, if Sokki ticked
+                // it, exactly the line it ticked (a twin task stays).
+                if let Some(line) = ticked {
+                    if let Err(e) = set_done(&app, &meeting_id, &text, false, Some(line)) {
+                        log::warn!("Tasks: couldn't untick the task: {e}");
+                    }
+                }
+            }
         }
         let _ = app.emit(
             "task-hand-off-done",

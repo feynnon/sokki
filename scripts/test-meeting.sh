@@ -138,6 +138,13 @@
 #   KEEP_VOICES=all scripts/test-meeting.sh ...       # answer "keep these voices?" (or "Lena Vogt,Jonas Weber")
 #                                                     # name a speaker after processing, as a
 #                                                     # click would (speaker-names)
+#   MAIL_CHOICE=hold|send [MAIL_AUTO=0|1] [MAIL_CHOICE_AT=1] scripts/test-meeting.sh ...
+#                                                      # "Nicht senden" / "Senden" said 1 s after the
+#                                                      # stop, while the meeting is processed; a dry
+#                                                      # mail to a made-up calendar, due 5 s after the
+#                                                      # note; PASS when hold sent none and send one.
+#                                                      # Processing waits 3 s before the summary,
+#                                                      # so OWN_NOTES after the stop land in it
 #   MAIL_TO=me@example.com scripts/test-meeting.sh ... # notes to everyone (meeting/mail.rs): the
 #                                                      # summary on, a made-up calendar event
 #                                                      # around the call (CALENDAR=events.json for
@@ -212,6 +219,14 @@ if [[ -n "${SLACK_FAKE:-}" ]]; then
   SLACK_THREAD="${SLACK_THREAD:-C0FAKE/1764230000.000100}"
   SLACK_API="http://127.0.0.1:$FAKE_PORT/api/"
 fi
+# MAIL_CHOICE: a dry mail (written to a file, nothing leaves the Mac) to
+# a made-up calendar's attendees, due 5 s after the note.
+if [[ -n "${MAIL_CHOICE:-}" ]]; then
+  MAIL_DRY=1
+  NAME_SPEAKER="${NAME_SPEAKER:-Speaker 2=Anna Test <anna@example.com>}"
+  MAIL_OUT="$WORK/mails"
+  mkdir -p "$MAIL_OUT"
+fi
 # The test app's answer to the chat row; "window": none, the row waits.
 CHAT_ANSWER="${CHAT_ASK:-}"
 [[ "$CHAT_ANSWER" == window ]] && CHAT_ANSWER=""
@@ -219,7 +234,7 @@ mkdir -p "$DATA"
 # Robin's settings, minus everything that reaches outside the test app.
 jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${MAIL_TO:-}" --arg slack "${SLACK:-}" --arg dry "${MAIL_DRY:-}" --arg ask "${CHAT_ASK:-}" --arg chattext "${CHAT_TEXT:-}" \
   --arg llm "${LLM_PROVIDER:-}" --arg climodel "${CLI_MODEL:-}" --arg clipath "${CLI_PATH:-}" --arg claudedirs "${CLAUDE_DIRS:-}" \
-  --arg sprompt "${SUMMARY_PROMPT:-}" '.settings.onboarding_completed = true
+  --arg sprompt "${SUMMARY_PROMPT:-}" --arg mailauto "${MAIL_AUTO:-}" '.settings.onboarding_completed = true
   | .settings.start_hidden = true
   | .settings.autostart_enabled = false
   | .settings.update_checks_enabled = false
@@ -230,7 +245,7 @@ jq --arg notes "${NOTES_DIR:-$WORK/notes}" --arg chat "${CHAT:-}" --arg mail "${
   | .settings.meetings.summary_enabled = ($title != "" or $mail != "" or $dry != "" or $llm != "")
   | (if $llm != "" then .settings.meetings.llm_provider = $llm | .settings.meetings.cli_model = $climodel | .settings.meetings.cli_path = $clipath else . end)
   | (if $claudedirs != "" then .settings.meetings.cli_claude_config_dirs = ($claudedirs | split(":")) else . end)
-  | .settings.meetings.mail_notes_auto = ($mail != "")
+  | .settings.meetings.mail_notes_auto = (if $mailauto != "" then $mailauto == "1" else $mail != "" end)
   | .settings.meetings.chat_notice = (if $chat != "" then "always" elif $ask != "" then "ask" else "never" end)
   | .settings.meetings.chat_notice_text = $chattext
   | .settings.meetings.slack_post_huddles = ($slack != "")
@@ -244,7 +259,9 @@ if [[ -n "${SLACK:-}" ]]; then
   # older test builds working.
   SLACK_ID="$(sed -n 's/^Client ID: `\(.*\)`$/\1/p' "$(dirname "$0")/../crates/sokki-slack/SLACK_APP.md")"
 fi
-if [[ -n "${TITLE_AFTER:-}" || -n "${MAIL_TO:-}" || -n "${MAIL_DRY:-}" || -n "${LLM_PROVIDER:-}" ]]; then
+# NO_BUILTIN=1: no built-in model to take over from a failing CLI (the
+# caller moves the test app's own copy aside), so its summary really fails.
+if [[ -z "${NO_BUILTIN:-}" ]] && [[ -n "${TITLE_AFTER:-}" || -n "${MAIL_TO:-}" || -n "${MAIL_DRY:-}" || -n "${LLM_PROVIDER:-}" ]]; then
   # Sokki's downloaded language model (Gemma 4 E4B and its draft model),
   # linked, not copied.
   REAL_LLM="$HOME/Library/Application Support/$REAL_ID/meeting-models/llm"
@@ -277,7 +294,7 @@ if [[ -z "${OWN_TEST_CALL:-}" && -f "$REAL_INDEX" ]] && jq -e '[(if type == "arr
 fi
 
 # A made-up calendar event around the test call, unless one was given.
-if [[ -n "${MAIL_TO:-}" && -z "${CALENDAR:-}" ]]; then
+if [[ -n "${MAIL_TO:-}${MAIL_CHOICE:-}" && -z "${CALENDAR:-}" ]]; then
   CALENDAR="$WORK/events.json"
   NOW=$(date +%s)
   jq -n --argjson s "$((NOW - 60))" --argjson e "$((NOW + ${HOLD%.*} + 600))" '[{
@@ -331,7 +348,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \
   ${MAIL_TO:+--env SOKKI_TEST_MAIL_TO="$MAIL_TO"} ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$CALENDAR"} \
   ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
-  ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
+  ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${MAIL_CHOICE:+--env SOKKI_TEST_MAIL_CHOICE="$MAIL_CHOICE" --env SOKKI_TEST_MAIL_CHOICE_AT_S="${MAIL_CHOICE_AT:-1}" --env SOKKI_TEST_MAIL_DRY_OUT="$MAIL_OUT" --env SOKKI_TEST_MAIL_DELAY_S=5 --env SOKKI_TEST_BEFORE_SUMMARY_S=3} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \
   ${SCREEN_FAIL:+--env SOKKI_TEST_SCREEN_FAIL="$SCREEN_FAIL"} \
@@ -358,6 +375,9 @@ for _ in $(seq 1 "$LIMIT"); do
     # The notes mail goes out after processing; wait for it (2 min at most).
     [[ -z "${MAIL_TO:-}" ]] || grep -qE "notes mailed|notes not mailed|the meeting failed" "$EVENTS" \
       || (( $(date +%s) - ${MAILWAIT:=$(date +%s)} > 120 )) || continue
+    # MAIL_CHOICE: the mail is due 5 s after the note and goes at the next
+    # 10 s tick; 45 s leave room for a second send that must not come.
+    [[ -z "${MAIL_CHOICE:-}" ]] || (( $(date +%s) - ${CHOICEWAIT:=$(date +%s)} > 45 )) || continue
     # The screen video is finished after the note.
     [[ -z "${WITH_SCREEN:-}${SCREEN_TOGGLE:-}" ]] || grep -qE "Test mode: (screen video ready|the screen video|the meeting failed)" "$EVENTS" || continue
     # KEEP_AUDIO_DAYS=0: the video loses its sound with the meeting's (2 min at most).
@@ -394,6 +414,26 @@ if [[ -n "${HOOKS:-}" ]]; then
     [[ -f "$f" && "$f" -nt "$WORK" ]] || continue
     echo "--- $f"; cat "$f"
   done
+fi
+if [[ -n "${MAIL_CHOICE:-}" ]]; then
+  # "Nicht senden" said while processing: no mail; "Senden": exactly one,
+  # also with automatic sending off (MAIL_AUTO=0).
+  RESULT=PASS
+  grep -q "Test mode: mail choice $MAIL_CHOICE said .*Processing" "$WORK/log.txt" \
+    || { echo "MAIL_CHOICE: the choice wasn't said while the meeting was processed"; RESULT=FAIL; }
+  SENT=$(grep -c "Test mode: notes would go to" "$WORK/log.txt" || true)
+  FILES=$(find "$MAIL_OUT" -name '*.txt' | wc -l | tr -d ' ')
+  WANT=$([[ "$MAIL_CHOICE" == send ]] && echo 1 || echo 0)
+  echo "MAIL_CHOICE=$MAIL_CHOICE MAIL_AUTO=${MAIL_AUTO:-}: $SENT send(s), $FILES mail file(s), want $WANT"
+  [[ "$SENT" == "$WANT" && "$FILES" == "$WANT" ]] || RESULT=FAIL
+  [[ "$WANT" == 0 ]] || grep -q "^To: .*anna@example.com" "$MAIL_OUT"/*.txt || { echo "MAIL_CHOICE: the mail isn't to the made-up attendee"; RESULT=FAIL; }
+  # A line typed after the stop is in the note's "Meine Notizen".
+  if [[ -n "${OWN_NOTES:-}" ]]; then
+    grep -q "own notes section: .*${OWN_NOTES##*=}" "$WORK/log.txt" \
+      || { echo "MAIL_CHOICE: the line typed while processing isn't in the note"; RESULT=FAIL; }
+  fi
+  echo "MAIL_CHOICE: $RESULT"
+  [[ $RESULT == PASS ]] || FAKE_FAILED=1
 fi
 if [[ -n "${SCREEN_REOPEN:-}" ]]; then
   RESULT=PASS

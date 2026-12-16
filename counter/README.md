@@ -10,7 +10,10 @@ A tiny Cloudflare Worker behind Sokki's **Your data** page:
 - With **Help improve** on, an install sends one report a day
   (`POST /usage`): usage counts, problems from the log (quoted words and
   paths blanked), the Mac's model, chip, memory, disk, macOS version and
-  region; also setup steps, feature counts, settings switches,
+  region; also setup steps, feature counts (e.g. the Aufgaben page:
+  `tasks_opened`, `task_ticked`, `tasks_clean_slate`,
+  `task_handed_off_claude`/`_codex`, `tasks_turned_off`,
+  `tasks_new_nothing`/`_claude`/`_codex`), settings switches,
   crashes and speed (`usage` in the report, from the app's `usage.rs`).
   Never names, audio or anyone's words. One row per install and day.
   The counter passes each report on to **PostHog EU** (project 367071, the

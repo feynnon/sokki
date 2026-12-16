@@ -94,6 +94,22 @@ pub fn active() -> bool {
     *ACTIVE.get_or_init(|| path().is_some())
 }
 
+/// `SOKKI_TEST_BEFORE_SUMMARY_S=<s>`: processing waits this long before it
+/// reads the own notes for the summary, so a test can type a line while
+/// the meeting is processed (`scripts/test-meeting.sh`, `MAIL_CHOICE`).
+pub fn pause_before_summary() {
+    if !active() {
+        return;
+    }
+    if let Some(s) = std::env::var("SOKKI_TEST_BEFORE_SUMMARY_S")
+        .ok()
+        .and_then(|s| s.parse::<f64>().ok())
+    {
+        info!("Test mode: processing waits {s:.0}s before it reads the own notes");
+        std::thread::sleep(Duration::from_secs_f64(s));
+    }
+}
+
 /// `SOKKI_TEST_REAL_PASTE=1` (`scripts/night/test-terminal-dictation.sh`):
 /// the test dictation is pasted into the app in front, not only logged, and
 /// the instant paste decides for that app as it would outside test mode.
@@ -784,6 +800,45 @@ fn click_pill_later(app: &tauri::AppHandle, which: &'static str, id: &str) {
     });
 }
 
+/// `SOKKI_TEST_MAIL_CHOICE=hold|send`: says "Nicht senden" or "Senden"
+/// on the meeting's page this many seconds after the stop
+/// (`SOKKI_TEST_MAIL_CHOICE_AT_S`, default 1), while it is processed, the
+/// way the page's buttons do (`meeting_mail_hold`,
+/// `meeting_mail_send_later`).
+#[cfg(meetings)]
+fn mail_choice_later(app: &tauri::AppHandle, id: &str) {
+    use crate::meeting::store::MeetingStore;
+    use tauri::Manager;
+    let Ok(choice) = std::env::var("SOKKI_TEST_MAIL_CHOICE") else {
+        return;
+    };
+    let at = std::env::var("SOKKI_TEST_MAIL_CHOICE_AT_S")
+        .ok()
+        .and_then(|s| s.parse::<f64>().ok())
+        .unwrap_or(1.0);
+    let app = app.clone();
+    let id = id.to_string();
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_secs_f64(at));
+        let status = app
+            .state::<std::sync::Arc<MeetingStore>>()
+            .get(&id)
+            .map(|r| format!("{:?}", r.status))
+            .unwrap_or_else(|| "gone".into());
+        let result = match choice.as_str() {
+            "hold" => crate::meeting::mail::hold(&app, &id),
+            "send" => crate::meeting::mail::send_later(&app, &id),
+            other => Err(format!("unknown choice {other:?}")),
+        };
+        match result {
+            Ok(()) => info!(
+                "Test mode: mail choice {choice} said {at:.0}s after the stop, meeting {status}"
+            ),
+            Err(e) => warn!("Test mode: mail choice {choice} failed: {e}"),
+        }
+    });
+}
+
 /// Logs the finished note's "Meine Notizen" section (made-up test lines).
 fn log_own_notes(store: &crate::meeting::store::MeetingStore, id: &str) {
     if std::env::var_os("SOKKI_TEST_OWN_NOTES").is_none() {
@@ -1018,6 +1073,8 @@ fn drive_meeting(app: &tauri::AppHandle, hold: f64) {
         warn!("Test mode: the meeting didn't stop: {e}");
         return;
     }
+    #[cfg(meetings)]
+    mail_choice_later(app, &id);
     if let Some((length, gap)) = second_meeting() {
         std::thread::sleep(Duration::from_secs_f64(gap));
         let Some(second) = start_timed(app, "second") else {
@@ -1242,12 +1299,13 @@ fn test_fix_word(app: &tauri::AppHandle, id: &str) {
         }
     };
     info!(
-        "Test mode: fix word places: here {} {} {}, other meetings {}, common word {}",
+        "Test mode: fix word places: here {} {} {}, other meetings {}, common word {}, heard forms {}",
         places.title,
         places.summary,
         places.transcript,
         places.others.len(),
-        places.common_word
+        places.common_word,
+        places.variants.len()
     );
     let req = || fix_word::FixWord {
         id: id.to_string(),
@@ -1256,6 +1314,13 @@ fn test_fix_word(app: &tauri::AppHandle, id: &str) {
         only: None,
         also: places.others.iter().map(|o| o.id.clone()).collect(),
         dictionary: true,
+        // As the card: only the sure forms come ticked.
+        variants: places
+            .variants
+            .iter()
+            .filter(|v| v.sure)
+            .map(|v| v.word.clone())
+            .collect(),
     };
     let heard = || {
         crate::settings::get_settings(app)
@@ -1289,7 +1354,7 @@ fn test_fix_word(app: &tauri::AppHandle, id: &str) {
         }
     };
     match fix_word::undo(app, first) {
-        Ok(()) => info!(
+        Ok(_) => info!(
             "Test mode: undone; {from:?} {:?}, {to:?} {:?}; heard as {}, in Wörterbuch {}",
             counts(from),
             counts(to),
@@ -1424,8 +1489,11 @@ fn test_voices(app: &tauri::AppHandle, id: &str) {
         }
     }
     // "Send to everyone" after naming, as a click would; with
-    // SOKKI_TEST_MAIL_DRY the send only logs who would get the notes.
-    if std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some() {
+    // SOKKI_TEST_MAIL_DRY the send only logs who would get the notes. Not
+    // with SOKKI_TEST_MAIL_CHOICE: that test counts the planned mail only.
+    if std::env::var_os("SOKKI_TEST_MAIL_DRY").is_some()
+        && std::env::var_os("SOKKI_TEST_MAIL_CHOICE").is_none()
+    {
         match crate::meeting::mail::send(app, id, false) {
             Ok(m) => info!("Test mode: send button mailed {:?}", m.to),
             Err(e) => info!("Test mode: send button: {e}"),

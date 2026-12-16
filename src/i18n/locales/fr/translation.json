@@ -1364,6 +1364,7 @@
         "section": "Avec votre abonnement · trouvé sur ce Mac",
         "claudeLine": "Votre abonnement Claude. Envoie la transcription à Anthropic.",
         "codexLine": "Votre abonnement ChatGPT. Envoie la transcription à OpenAI.",
+        "copilotLine": "Votre abonnement GitHub Copilot. Envoie la transcription à GitHub.",
         "signedIn": "Connecté",
         "signedOut": "Déconnecté",
         "consentTitle": "Vos transcriptions iront alors à {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Corriger",
       "title": "Bien écrire « {{word}} »",
       "field": "Orthographe correcte",
-      "here": "Dans cette réunion",
-      "hereSub": "Occurrences : {{count}} ({{where}})",
-      "onlyThis": "Seulement l’endroit sélectionné",
-      "others": "Dans d’autres réunions : {{count}}",
-      "othersOne": "Occurrences : {{count}}, dans « {{title}} »",
-      "othersSub": "Occurrences : {{count}}",
-      "dictionary": "Ajouter au vocabulaire",
-      "dictionarySub": "Les prochaines réunions et dictées écriront « {{word}} » en entendant « {{heard}} ».",
-      "partTitle": "titre",
-      "partSummary": "résumé",
-      "partTranscript": "transcription",
-      "cancel": "Annuler",
-      "apply": "Modifier",
       "done": "Corrigé en « {{word}} » · occurrences : {{count}}",
       "doneMany": "Corrigé en « {{word}} » · occurrences : {{count}} dans {{meetings}} réunions",
-      "inDictionary": "dans le vocabulaire",
       "undo": "Annuler",
-      "failed": "Le mot n’a pas pu être corrigé"
+      "failed": "Le mot n’a pas pu être corrigé",
+      "hint": "Cliquer pour corriger",
+      "heardToo": "Aussi entendu :",
+      "hereCount": "Occurrences ici : {{count}}",
+      "dictationCount": "Occurrences dans cette dictée : {{count}}",
+      "olderCount": "dans des réunions plus anciennes : {{count}}",
+      "fromNow": "désormais toujours ainsi",
+      "common": "Un mot courant : Entrée ne change que cet endroit.",
+      "onlyHere": "Ici seulement",
+      "everywhere": "Partout",
+      "seeRule": "Voir la règle",
+      "textStayed": "Règle retirée. La dictée a changé depuis, son texte reste tel quel."
     },
     "summaryWait": {
       "memory": "Le résumé attend de la mémoire libre : {{needed}} nécessaires, {{free}} libres.",
@@ -1637,6 +1635,16 @@
       "downloading": "Le résumé suivra une fois le modèle de notes téléchargé.",
       "tryNow": "Essayer maintenant",
       "withCli": "Écrire avec {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "La transcription apparaît ici dès qu'elle est prête.",
+      "transcriptLive": "Texte en direct, provisoire. Les intervenants suivent une fois la transcription terminée.",
+      "transcriptSpeakers": "Vous pourrez nommer les intervenants une fois les notes prêtes.",
+      "mailLater": "Les notes partent vers {{names}} une fois prêtes",
+      "mailHeld": "Les notes ne partent vers personne",
+      "mailAsk": "Envoyer les notes à {{names}} une fois prêtes ?",
+      "send": "Envoyer",
+      "sendAfterAll": "Envoyer quand même"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

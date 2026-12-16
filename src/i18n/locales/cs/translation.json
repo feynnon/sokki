@@ -1364,6 +1364,7 @@
         "section": "S tvým předplatným · nalezeno na tomto Macu",
         "claudeLine": "Tvoje předplatné Claude. Posílá přepis společnosti Anthropic.",
         "codexLine": "Tvoje předplatné ChatGPT. Posílá přepis společnosti OpenAI.",
+        "copilotLine": "Váš plán GitHub Copilot. Odešle přepis do GitHubu.",
         "signedIn": "Přihlášeno",
         "signedOut": "Odhlášeno",
         "consentTitle": "Tvoje přepisy pak půjdou do {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Opravit",
       "title": "Napsat „{{word}}“ správně",
       "field": "Správný pravopis",
-      "here": "V této schůzce",
-      "hereSub": "Místa: {{count}} ({{where}})",
-      "onlyThis": "Jen vybrané místo",
-      "others": "V jiných schůzkách: {{count}}",
-      "othersOne": "Místa: {{count}}, v „{{title}}“",
-      "othersSub": "Místa: {{count}}",
-      "dictionary": "Přidat do slovníku",
-      "dictionarySub": "Další schůzky a diktáty napíšou „{{word}}“, když uslyší „{{heard}}“.",
-      "partTitle": "název",
-      "partSummary": "shrnutí",
-      "partTranscript": "přepis",
-      "cancel": "Zrušit",
-      "apply": "Změnit",
       "done": "Opraveno na „{{word}}“ · míst: {{count}}",
       "doneMany": "Opraveno na „{{word}}“ · míst: {{count}}, schůzek: {{meetings}}",
-      "inDictionary": "ve slovníku",
       "undo": "Zpět",
-      "failed": "Slovo se nepodařilo opravit"
+      "failed": "Slovo se nepodařilo opravit",
+      "hint": "Klikněte pro opravu",
+      "heardToo": "Slyšeno také jako:",
+      "hereCount": "Míst zde: {{count}}",
+      "dictationCount": "Míst v tomto diktátu: {{count}}",
+      "olderCount": "ve starších schůzkách: {{count}}",
+      "fromNow": "odteď vždy takto",
+      "common": "Běžné slovo: Enter změní jen toto místo.",
+      "onlyHere": "Jen zde",
+      "everywhere": "Všude",
+      "seeRule": "Zobrazit pravidlo",
+      "textStayed": "Pravidlo odebráno. Diktát se mezitím změnil, jeho text zůstává."
     },
     "summaryWait": {
       "memory": "Shrnutí čeká na volnou paměť: potřeba {{needed}}, volno {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Shrnutí přijde, až se stáhne model pro poznámky.",
       "tryNow": "Zkusit teď",
       "withCli": "Napsat přes {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Přepis se zde zobrazí, jakmile bude hotový.",
+      "transcriptLive": "Živý text, předběžný. Mluvčí přijdou, až bude přepis hotový.",
+      "transcriptSpeakers": "Mluvčí můžeš pojmenovat, až budou poznámky hotové.",
+      "mailLater": "Poznámky půjdou {{names}}, až budou hotové",
+      "mailHeld": "Poznámky nepůjdou nikomu",
+      "mailAsk": "Poslat poznámky {{names}}, až budou hotové?",
+      "send": "Odeslat",
+      "sendAfterAll": "Přesto odeslat"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

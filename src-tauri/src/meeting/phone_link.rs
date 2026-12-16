@@ -730,6 +730,8 @@ pub(super) fn phone_record(id: &str, started_at: &str, duration_s: f64) -> Meeti
         summary_updating: false,
         mail_at: None,
         mail_held: false,
+        mail_wanted: false,
+        post_held: false,
         present: Vec::new(),
         summary_redo: None,
     }

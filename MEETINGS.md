@@ -646,6 +646,50 @@ the last choice is remembered. The toolbar keeps "Transkript kopieren" and
 "Zusammenfassung kopieren" (design C: grey filled with icons; "An alle
 senden" blue like "Meeting starten").
 
+### While the meeting is processed (Robin 2026-12-15, design B 2026-12-16)
+
+Robin: "I should be able to drop my own notes, and see the transcript
+already. And only on the summary page should there be the summary still
+being processed. And I should already be able say whether I want to send
+out the summary or not." Of four versions he picked B (16.12.: "Man sieht
+das Transkript noch, kann noch Notizen weiter schreiben"): the page of a
+meeting that is processed keeps the two columns it had while recording
+(`Processing.tsx`, `tests/processing-page.spec.ts`):
+
+- **Left:** title, speakers, the send line, the step with its spinner and
+  "about 3 minutes", then the notes field as while recording. Processing
+  reads `notes.md` again right before the summary
+  (`Deps::own_notes_now`), so lines typed until then are in "Meine
+  Notizen" and the summary, and once more right before the note is
+  written: lines typed while the summary is written are in "Meine
+  Notizen" too, without Sokki's additions and not in the summary
+  (KNOWN_ISSUES.md).
+- **Right, "Transkript":** the live transcript's lines from the stop on,
+  then the finished transcript with speakers as soon as it exists, before
+  the summary (`meeting/early.rs`, `Deps::transcript_ready`,
+  `meeting_early_transcript`; one line says which). Kept in memory only.
+- **Senden / Nicht senden**: one line under the speakers names who gets
+  the notes ("Notizen gehen nach der Zusammenfassung an …"). "Nicht
+  senden" sets `mail_held` (also no Slack thread post), "Senden" /
+  "Doch senden" sets `mail_wanted` (`meeting_mail_send_later`): the mail
+  then goes the usual 15 minutes after the note, also with automatic
+  sending off. Test: `MAIL_CHOICE=hold|send MAIL_AUTO=0|1
+  scripts/test-meeting.sh …`.
+- **Done:** the page becomes the reader with its tabs, Kombiniert first
+  when notes were typed. A summary added later to a note that is there
+  (after the model waited, or after a failed try) keeps the reader.
+
+A summary that failed is tried again by itself 10 s after each try (Robin,
+2026-12-16: "Gerne automatisch immer wieder probieren alle 10s";
+`process::retry_summaries`), after 30 tries every 10 min, for meetings of
+the last day; older ones by hand (second review: a summary that can never
+work must not keep the model busy every 10 s). Before: three tries, after
+10 min, 30 min and 2 h. A summary waiting for the model is looked at every 10 s
+too. Both only while nothing records, no meeting is processed and, for a
+model on this Mac, memory is free. These tries run quietly: the meeting
+stays done (no "summarizing", no menu bar status) and only the first failure
+counts in the usage statistic.
+
 ### The notes space (Notizraum A and Eingang A, Robin 2026-12-02)
 
 Notes without a recording live in the notes space, not in the meeting
@@ -712,15 +756,17 @@ start the meeting from a note).
 
 - **Every model with its score.** Setup ("Deine Modelle") and Modelle ›
   Sprachmodell list Claude Sonnet 5.5, Claude Opus 5.5 (Claude Code, Claude
-  Pro and up), GPT-6 Luna (Codex, ChatGPT Free too) and Gemma 4 E4B (on the
-  Mac) with the score their notes got on the R16 set
+  Pro and up), GPT-6 Luna (Codex, ChatGPT Free too), Copilot Auto (GitHub
+  Copilot CLI, Copilot Free too; no score yet, "wird gemessen") and Gemma 4
+  E4B (on the Mac) with the score their notes got on the R16 set
   (`src/components/settings/models/notePaths.tsx`,
   `docs/research/notes-paths-2026-12.md`). A signed-in subscription is
   preselected (Robin, 3.12.2026), else Gemma; picking a cloud model says
   where the transcript goes. Settings also list Qwen 3.5 9B (Ollama, 1,7/5)
   so it's clear it writes worse notes.
-- **One click sets it up.** A missing Codex or Claude Code is installed with
-  the vendor's own installer and signed in through its own browser login
+- **One click sets it up.** A missing Codex, Claude Code or Copilot CLI is
+  installed with the vendor's own installer (Copilot not on Windows: WinGet
+  asks to accept its agreement) and signed in through its own browser login
   (`sokki_engine::cli_install`, command `set_up_llm_cli`); the notes switch
   to the model once signed in. Gemma downloads too, as the stand-in at the
   account's limit.
@@ -734,25 +780,77 @@ start the meeting from a note).
 - **Which model wrote it.** `MeetingRecord::summary_model`; under the notes
   "Gemma 4 E4B · Note 2,4", and "Neu mit Claude Sonnet 5.5 · 4,9" when a
   signed-in Claude writes better (switches and processes again).
+- **GitHub Copilot** (`copilot_cli`, 16.12.2026, a Handy user's ask): notes,
+  titles, context sentences and answers; no workflows or tasks. Each call
+  gets its own `COPILOT_HOME` with only the sign-in copied (no settings,
+  hooks or MCP servers); "signed in" means a login with a Copilot plan,
+  checked over `copilot --headless --stdio` without a model call
+  (`docs/research/copilot-provider-2026-12.md`).
 
-## Correcting a misheard word (card fix-word-in-meeting, 2026-11-30)
+## Correcting a misheard word (cards fix-word-in-meeting 30.11., fix-word-in-place 16.12.2026)
 
-Select a word in the summary or the transcript (or right-click it):
-"Korrigieren ⌘E" opens a card with the right spelling and three choices:
-this meeting (title, summary with tasks and decisions, transcript), other
-meetings with the word (on; with their count), and the Wörterbuch (the
-word, heard as the wrong form). The summary isn't written again, so its
-time marks stay. "Rückgängig ⌘Z" takes it all back. A word the Mac's spell
-checker knows ("Kosten") starts with "only this place" and no Wörterbuch.
+Click the word where you read it: in the summary, the transcript, the
+quoted passage a summary point shows on hover, or a dictation. A word under
+the mouse gets a dotted line ("Klicken zum Korrigieren" after 0.5 s). The
+click opens the field at the word with the other forms the recognition
+heard for it in this meeting ("Lumera", "Lu Mora" next to "Lumara").
+Only sure forms (a space or an accent apart, or one letter in a word of
+six or more) come ticked; a close real word or a short name ("Lumbar",
+"Calibri", "Jana" next to "Jona") is shown unticked for you to tick. On the
+right word already, Überall writes just its ticked forms right. **Überall** (Enter) writes it right in this meeting (title,
+summary with tasks and decisions, transcript) and in the older meetings
+that have it, and adds one "heard as" rule per form to the Wörterbuch, so
+later meetings and dictations write it right. **Nur hier** changes the one
+place and teaches nothing (in a dictation with a cleaned text, only the
+text shown: the raw transcript may put it elsewhere). A word the Mac's spell checker knows ("Kosten")
+offers no other forms and Enter means "Nur hier". The summary isn't written
+again, so its time marks stay. "Rückgängig ⌘Z" takes it all back; "Regel
+ansehen" opens the Wörterbuch. Selecting 1–3 words still shows
+"Korrigieren ⌘E", a right-click opens the field too, a double click still
+selects the word for copying.
+
+In the summary a click on a point no longer jumps to the transcript: the
+time mark does ("Im Transkript zeigen" on hover), and the quote's button.
 
 - Pure text logic: `crates/meeting-core/src/fix_word.rs` (whole words, own
   notes never change). Commands: `src-tauri/src/meeting/fix_word.rs`
-  (`meeting_word_places`, `fix_meeting_word`, `undo_fix_meeting_word`).
-  UI: `src/components/settings/meetings/FixWord.tsx`.
-- Later meetings and dictations: the "heard as" pair is fixed exactly and
-  the word swapped by sound after recognition (Parakeet takes no word list).
-  Measured: `docs/research/fix-word-in-meeting-2026-11.md`.
-- Tests: `cargo test -p meeting-core fix_word`, `tests/fix-word.spec.ts`.
+  (`meeting_word_places`, `fix_meeting_word`, `dictation_word_places`,
+  `fix_dictation_word`, `undo_fix_meeting_word`). Other heard forms:
+  `variants_in` and `likeness` (same first sound,
+  `sokki_journal::learn::sounds_alike`, lengths within 75 %, no ending on
+  the word; ≤ 1 edit after folding accents and spaces, in six letters or
+  more, is sure and ticked,
+  up to 34 % edits is shown unticked; never a known word, the person's own
+  words or the meeting's speakers; threshold in
+  `docs/research/fix-word-in-place-2026-12.md`). UI: `src/components/settings/meetings/FixWord.tsx`.
+- Later meetings and dictations: the "heard as" pairs are fixed exactly
+  after recognition (`apply_heard_as`), the word swapped by sound
+  (Parakeet takes no word list). Measured:
+  `docs/research/fix-word-in-meeting-2026-11.md`; design:
+  `docs/research/fix-word-in-place-2026-12.md`.
+- Tests: `cargo test -p meeting-core fix_word`, `cargo test --lib
+  meeting::fix_word`, `tests/fix-word.spec.ts`, `tests/summary-cites.spec.ts`.
+
+## Aufgaben (Robin 2026-12-10, round two 2026-12-14)
+
+Sidebar "Aufgaben", under Meetings: every task from every meeting's note,
+newest meeting first, filtered Offen / Alle / Erledigt. One quiet line per
+task (box, text, who, due); time and quote show on hover or focus, and the
+time opens the transcript there. Ticking writes the box into the note.
+"Neu anfangen" hides every open task of the meetings so far
+(`meetings.tasks_since`, nothing written into notes; "Wieder zeigen" undoes
+it). The cut is by the meeting's start, so an older recording imported
+afterwards starts hidden too (KNOWN_ISSUES X30). "Erledigen lassen" hands one task to Claude Code or Codex (the
+Workflows run, `sokki workflow tasks`); handed over counts as done, so the
+task is ticked, and unticked only if the run fails. What the agent prepared
+waits at its task. "Neue Aufgaben ⌄" is the same switch as Workflows ›
+"Aufgaben abarbeiten lassen". The switch on top ("In der Seitenleiste",
+`meetings.tasks_page`, also in Einstellungen › Meetings) takes the page out
+of the sidebar. Usage counts for "Help improve Sokki": `tasks_*` /
+`task_*` in `src-tauri/src/usage.rs`. Code:
+`src-tauri/src/commands/tasks.rs`, `src/components/settings/tasks/`. Tests:
+`tests/tasks.spec.ts`. Design and dropped versions:
+`docs/research/tasks-page-2026-12.md`.
 
 ## Workflows (design E2, Robin 2026-12-02)
 
@@ -762,7 +860,8 @@ per step. Built-in steps (notes by mail, the Slack huddle, the chat notice)
 switch the same meeting settings as Settings › Meetings; everything else is
 a hook ([HOOKS.md](HOOKS.md), "The Workflows page"): the person's own hooks,
 "Aufgaben abarbeiten lassen" (their Claude Code or Codex prepares their own
-tasks after each note, sends nothing; they approve under "N prüfen"; its
+tasks after each note, sends nothing; they approve it at the task on
+Aufgaben, which "N prüfen" leads to; its
 gear shows and edits the agent's command and prompt, design G, 3.12.)
 and "Neuer Workflow" (described in the panel on the right, written and
 tested by their agent, switched on by them). Code: `src-tauri/src/commands/workflows.rs`,

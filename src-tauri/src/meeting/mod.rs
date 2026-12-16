@@ -22,6 +22,7 @@ pub mod call_speakers;
 pub mod chat_notice;
 pub mod detect;
 pub mod diarize_worker;
+pub mod early;
 #[cfg(meetings)]
 pub mod fix_word;
 pub mod flac;
@@ -458,6 +459,8 @@ pub(crate) fn start_meeting_as(
         summary_updating: false,
         mail_at: None,
         mail_held: false,
+        mail_wanted: false,
+        post_held: false,
         present: Vec::new(),
         summary_redo: None,
     };
@@ -619,6 +622,13 @@ pub fn stop_meeting(app: &AppHandle) -> std::result::Result<String, String> {
             }
         }
     }
+    // The page shows what was heard until the real transcript stands; set
+    // before the event, so a page that reloads on it finds it.
+    if !tracks.is_empty() {
+        if let Some(live) = &recording.live {
+            early::set_live(&meeting_id, &live.heard().lines());
+        }
+    }
     emit_changed(app, &meeting_id);
     notices::clear(app, NoticeSource::Meeting);
     if !tracks.is_empty() {
@@ -766,6 +776,8 @@ mod resume_tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            mail_wanted: false,
+            post_held: false,
             present: Vec::new(),
             summary_redo: None,
         }

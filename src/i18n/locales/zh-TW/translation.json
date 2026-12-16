@@ -1364,6 +1364,7 @@
         "section": "使用你的訂閱 · 在這台 Mac 上找到",
         "claudeLine": "你的 Claude 訂閱。會把逐字稿傳送給 Anthropic。",
         "codexLine": "你的 ChatGPT 訂閱。會把逐字稿傳送給 OpenAI。",
+        "copilotLine": "你的 GitHub Copilot 方案。將逐字稿傳送到 GitHub。",
         "signedIn": "已登入",
         "signedOut": "已登出",
         "consentTitle": "你的逐字稿將傳送給 {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "更正",
       "title": "正確寫作「{{word}}」",
       "field": "正確拼寫",
-      "here": "在此會議中",
-      "hereSub": "位置：{{count}}（{{where}}）",
-      "onlyThis": "僅所選位置",
-      "others": "其他會議：{{count}}",
-      "othersOne": "位置：{{count}}，在「{{title}}」中",
-      "othersSub": "位置：{{count}}",
-      "dictionary": "加入詞彙表",
-      "dictionarySub": "之後的會議與聽寫聽到「{{heard}}」時會寫成「{{word}}」。",
-      "partTitle": "標題",
-      "partSummary": "摘要",
-      "partTranscript": "逐字稿",
-      "cancel": "取消",
-      "apply": "變更",
       "done": "已更正為「{{word}}」 · 位置：{{count}}",
       "doneMany": "已更正為「{{word}}」 · 位置：{{count}}，會議：{{meetings}}",
-      "inDictionary": "已加入詞彙表",
       "undo": "復原",
-      "failed": "無法更正該字詞"
+      "failed": "無法更正該字詞",
+      "hint": "點擊以更正",
+      "heardToo": "也被聽成:",
+      "hereCount": "此處位置: {{count}}",
+      "dictationCount": "此聽寫中的位置: {{count}}",
+      "olderCount": "較早的會議中: {{count}}",
+      "fromNow": "從現在起一直這樣",
+      "common": "常用詞: Enter 只更改此處。",
+      "onlyHere": "僅此處",
+      "everywhere": "所有位置",
+      "seeRule": "查看規則",
+      "textStayed": "已移除規則。此後該聽寫已變更，因此其文字保持不變。"
     },
     "summaryWait": {
       "memory": "摘要正在等待可用記憶體：需要 {{needed}}，可用 {{free}}。",
@@ -1637,6 +1635,16 @@
       "downloading": "筆記模型下載完成後即產生摘要。",
       "tryNow": "立即重試",
       "withCli": "用 {{name}} 產生"
+    },
+    "processing": {
+      "transcriptWaiting": "逐字稿完成後會顯示在這裡。",
+      "transcriptLive": "即時文字，暫定。逐字稿完成後會顯示發言者。",
+      "transcriptSpeakers": "筆記完成後即可為發言者命名。",
+      "mailLater": "筆記完成後寄給 {{names}}",
+      "mailHeld": "筆記不寄給任何人",
+      "mailAsk": "筆記完成後寄給 {{names}}？",
+      "send": "寄出",
+      "sendAfterAll": "仍然寄出"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

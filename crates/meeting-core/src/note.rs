@@ -580,6 +580,16 @@ pub fn rename_in_segment_lines(dir: &Path, from: &str, to: &str) -> Result<usize
     Ok(changed)
 }
 
+/// The transcript as the app shows a note's ([`split_note`]): one line per
+/// paragraph, "[mm:ss] Speaker: text". Empty without speech.
+pub fn plain_transcript(t: &Transcript) -> String {
+    turns(t)
+        .into_iter()
+        .map(|p| format!("[{}] {}: {}", format_mmss(p.start_s), p.speaker, p.text))
+        .collect::<Vec<_>>()
+        .join("\n")
+}
+
 /// `**[mm:ss] Speaker:** text`, consecutive segments of one speaker joined
 /// into one paragraph.
 fn render_transcript(t: &Transcript, l: &Labels) -> String {
@@ -1603,6 +1613,41 @@ mod rename_tests {
         assert_eq!(
             p.transcript,
             "[00:00] Robin: Hallo.\n[00:03] Speaker 2: Hi."
+        );
+    }
+
+    /// A processing meeting's page shows the transcript before the note is
+    /// written (`meeting/early.rs`); it reads exactly as the note's will.
+    #[test]
+    fn the_early_transcript_reads_as_the_note_will() {
+        let seg = |s: f64, who: &str, text: &str| crate::Segment {
+            start_s: s,
+            end_s: s + 1.0,
+            track: crate::TrackKind::System,
+            speaker: who.into(),
+            text: text.into(),
+        };
+        let t = crate::Transcript {
+            segments: vec![
+                seg(0.0, "Speaker 1", "Hallo."),
+                seg(1.0, "Speaker 1", "Wie geht's?"),
+                seg(3.0, "Speaker 2", "Gut."),
+            ],
+        };
+        let note = crate::MeetingNote {
+            meta: crate::MeetingMeta {
+                id: None,
+                started_at: "2026-12-15T10:00:00+01:00".into(),
+                duration_s: 4.0,
+                source_app: None,
+            },
+            transcript: t.clone(),
+            summary: None,
+        };
+        let md = crate::note::render_note(&note, &Default::default());
+        assert_eq!(
+            crate::note::plain_transcript(&t),
+            crate::note::split_note(&md).transcript
         );
     }
 

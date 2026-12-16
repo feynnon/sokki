@@ -429,12 +429,12 @@ fn take_preloaded() -> Option<Server> {
 pub const CLOUD_PROVIDERS: [&str; 3] = ["anthropic", "openai", "openrouter"];
 
 /// Provider ids of the coding CLIs Sokki can use as its language model: the
-/// person's own `claude` or `codex`, signed in to their subscription
-/// (`meeting_core::cli_llm`). The transcript goes to Anthropic or OpenAI.
-/// `opencode_cli` (the person's `opencode`, with whatever provider they
-/// signed in to there) has no row in the settings yet; set it with
-/// `sokki config`.
-pub const CLI_PROVIDERS: [&str; 3] = ["claude_cli", "codex_cli", "opencode_cli"];
+/// person's own `claude`, `codex` or `copilot`, signed in to their
+/// subscription (`meeting_core::cli_llm`). The transcript goes to
+/// Anthropic, OpenAI or GitHub. `opencode_cli` (the person's `opencode`,
+/// with whatever provider they signed in to there) has no row in the
+/// settings yet; set it with `sokki config`.
+pub const CLI_PROVIDERS: [&str; 4] = ["claude_cli", "codex_cli", "opencode_cli", "copilot_cli"];
 
 /// The CLI behind a provider id, if it is one.
 pub fn cli_kind(provider: &str) -> Option<CliKind> {
@@ -442,6 +442,7 @@ pub fn cli_kind(provider: &str) -> Option<CliKind> {
         "claude_cli" => Some(CliKind::Claude),
         "codex_cli" => Some(CliKind::Codex),
         "opencode_cli" => Some(CliKind::OpenCode),
+        "copilot_cli" => Some(CliKind::Copilot),
         _ => None,
     }
 }
@@ -452,6 +453,7 @@ pub fn cli_provider(kind: CliKind) -> &'static str {
         CliKind::Claude => "claude_cli",
         CliKind::Codex => "codex_cli",
         CliKind::OpenCode => "opencode_cli",
+        CliKind::Copilot => "copilot_cli",
     }
 }
 
@@ -498,6 +500,9 @@ pub fn default_cli_model(kind: CliKind) -> &'static str {
         CliKind::Codex => "",
         // Empty: the model in the person's own OpenCode config.
         CliKind::OpenCode => "",
+        // Empty: Copilot picks ("Auto"); Copilot Free offers no other
+        // choice (docs.github.com/en/copilot/get-started/plans, Dec 2026).
+        CliKind::Copilot => "",
     }
 }
 
@@ -642,7 +647,7 @@ fn app_bundled_cli(kind: CliKind, home: &std::path::Path) -> Option<PathBuf> {
         .into_iter()
         .map(PathBuf::from)
         .find(|p| is_executable(p)),
-        CliKind::OpenCode => None,
+        CliKind::OpenCode | CliKind::Copilot => None,
     }
 }
 
@@ -661,7 +666,7 @@ fn is_executable(p: &std::path::Path) -> bool {
 /// A CLI found on this computer, for the hint and the settings screen.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct FoundCli {
-    /// "claude_cli" or "codex_cli".
+    /// "claude_cli", "codex_cli" or "copilot_cli".
     pub provider: String,
     pub path: String,
     /// Signed in, asked without spending tokens; `None`: couldn't ask.
@@ -674,7 +679,7 @@ pub fn find_clis_in_background() {
     std::thread::spawn(|| {
         let found = found_clis();
         if found.is_empty() {
-            log::info!("No Claude Code or Codex CLI found");
+            log::info!("No Claude Code, Codex or GitHub Copilot CLI found");
         }
         for c in found {
             log::info!(
@@ -691,20 +696,27 @@ pub fn find_clis_in_background() {
     });
 }
 
-/// The CLIs installed here, each with its login state. Takes about a
-/// second per CLI (it asks the CLI); call it off the main thread.
+/// The CLIs installed here, each with its login state. Takes a second or
+/// two (it asks each CLI, all at once); call it off the main thread.
 pub fn found_clis() -> Vec<FoundCli> {
-    [CliKind::Claude, CliKind::Codex]
-        .into_iter()
-        .filter_map(|k| {
-            let path = find_cli(k, "")?;
-            Some(FoundCli {
-                provider: cli_provider(k).into(),
-                logged_in: meeting_core::cli_llm::logged_in(k, &path),
-                path: path.to_string_lossy().into_owned(),
+    std::thread::scope(|sc| {
+        let asks: Vec<_> = [CliKind::Claude, CliKind::Codex, CliKind::Copilot]
+            .into_iter()
+            .map(|k| {
+                sc.spawn(move || {
+                    let path = find_cli(k, "")?;
+                    Some(FoundCli {
+                        provider: cli_provider(k).into(),
+                        logged_in: meeting_core::cli_llm::logged_in(k, &path),
+                        path: path.to_string_lossy().into_owned(),
+                    })
+                })
             })
-        })
-        .collect()
+            .collect();
+        asks.into_iter()
+            .filter_map(|a| a.join().ok().flatten())
+            .collect()
+    })
 }
 
 // ------------------------------------------------------- Claude Code logins

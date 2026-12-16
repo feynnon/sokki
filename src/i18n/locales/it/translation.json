@@ -1364,6 +1364,7 @@
         "section": "Con il tuo abbonamento · trovato su questo Mac",
         "claudeLine": "Il tuo abbonamento Claude. Invia la trascrizione ad Anthropic.",
         "codexLine": "Il tuo abbonamento ChatGPT. Invia la trascrizione a OpenAI.",
+        "copilotLine": "Il tuo piano GitHub Copilot. Invia la trascrizione a GitHub.",
         "signedIn": "Connesso",
         "signedOut": "Disconnesso",
         "consentTitle": "Le trascrizioni andranno a {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Correggi",
       "title": "Scrivi bene «{{word}}»",
       "field": "Grafia corretta",
-      "here": "In questa riunione",
-      "hereSub": "Occorrenze: {{count}} ({{where}})",
-      "onlyThis": "Solo il punto selezionato",
-      "others": "In altre riunioni: {{count}}",
-      "othersOne": "Occorrenze: {{count}}, in «{{title}}»",
-      "othersSub": "Occorrenze: {{count}}",
-      "dictionary": "Aggiungi al vocabolario",
-      "dictionarySub": "Le prossime riunioni e dettature scriveranno «{{word}}» quando sentono «{{heard}}».",
-      "partTitle": "titolo",
-      "partSummary": "riepilogo",
-      "partTranscript": "trascrizione",
-      "cancel": "Annulla",
-      "apply": "Cambia",
       "done": "Corretto in «{{word}}» · occorrenze: {{count}}",
       "doneMany": "Corretto in «{{word}}» · occorrenze: {{count}} in {{meetings}} riunioni",
-      "inDictionary": "nel vocabolario",
       "undo": "Annulla",
-      "failed": "Impossibile correggere la parola"
+      "failed": "Impossibile correggere la parola",
+      "hint": "Clicca per correggere",
+      "heardToo": "Sentito anche come:",
+      "hereCount": "Punti qui: {{count}}",
+      "dictationCount": "Punti in questa dettatura: {{count}}",
+      "olderCount": "in riunioni precedenti: {{count}}",
+      "fromNow": "d'ora in poi sempre così",
+      "common": "Una parola comune: Invio cambia solo questo punto.",
+      "onlyHere": "Solo qui",
+      "everywhere": "Ovunque",
+      "seeRule": "Vedi regola",
+      "textStayed": "Regola rimossa. Il dettato è cambiato da allora, il testo resta com'è."
     },
     "summaryWait": {
       "memory": "Il riassunto aspetta memoria libera: servono {{needed}}, liberi {{free}}.",
@@ -1637,6 +1635,16 @@
       "downloading": "Il riassunto arriva quando il modello per le note è scaricato.",
       "tryNow": "Prova ora",
       "withCli": "Scrivi con {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "La trascrizione appare qui appena è pronta.",
+      "transcriptLive": "Testo dal vivo, provvisorio. I relatori arrivano quando la trascrizione è pronta.",
+      "transcriptSpeakers": "Potrai dare un nome ai relatori quando le note sono pronte.",
+      "mailLater": "Le note vanno a {{names}} quando sono pronte",
+      "mailHeld": "Le note non vanno a nessuno",
+      "mailAsk": "Inviare le note a {{names}} quando sono pronte?",
+      "send": "Invia",
+      "sendAfterAll": "Invia comunque"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

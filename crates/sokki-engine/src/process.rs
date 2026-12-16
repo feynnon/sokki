@@ -116,8 +116,8 @@ pub enum SummaryMissing {
     /// The language model was not ready (not running, not downloaded, no
     /// key). The host adds the summary once it is, with [`summarize_note`].
     Waiting,
-    /// The language model answered, but the summary failed. Retried only
-    /// when the person asks.
+    /// The language model answered, but the summary failed. The host tries
+    /// again (the app every 10 s, `retry_summaries`) or when the person asks.
     Failed,
 }
 
@@ -176,6 +176,15 @@ pub struct Deps<'a> {
     /// Asked before the summary: `true` saves the note without it, marked
     /// as waiting, for the host's retry (the Mac app: a meeting records).
     pub hold_summary: Option<&'a (dyn Fn() -> bool + Sync)>,
+    /// Called once the transcript stands, before the summary is written:
+    /// the host shows it while the summary is still being written.
+    pub transcript_ready: Option<&'a (dyn Fn(&meeting_core::Transcript) + Sync)>,
+    /// Asked right before the summary for the person's own notes as they
+    /// are now, so lines typed while the meeting was being processed go in
+    /// too. Its answer replaces [`Input::own_notes`], also `None` (the
+    /// notes file is the truth: lines deleted meanwhile are gone). Without
+    /// the hook, [`Input::own_notes`] stays.
+    pub own_notes_now: Option<&'a (dyn Fn() -> Option<OwnNotes> + Sync)>,
 }
 
 /// The result: the note and what a meeting list shows about it.
@@ -258,9 +267,9 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
         live,
         id,
         meeting_dir,
-        own_notes,
+        mut own_notes,
     } = input;
-    let own_lines = own_notes
+    let mut own_lines = own_notes
         .as_ref()
         .map(|o| meeting_core::own_notes::content_lines(&o.lines))
         .unwrap_or_default();
@@ -377,6 +386,10 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
         warnings.extend(notes.lock().unwrap_or_else(|p| p.into_inner()).drain(..));
     }
 
+    if let Some(ready) = deps.transcript_ready {
+        ready(&result.transcript);
+    }
+
     // Without a ready language model the transcript is saved as it is, and
     // the summary follows later (see `summarize_note`).
     if let Some(p) = preparing {
@@ -387,6 +400,15 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
     clock.step("waiting for the language model");
 
     let transcript = result.transcript.clone();
+
+    // Notes typed while the meeting was processed count too.
+    if let Some(now) = deps.own_notes_now {
+        own_notes = now();
+        own_lines = own_notes
+            .as_ref()
+            .map(|o| meeting_core::own_notes::content_lines(&o.lines))
+            .unwrap_or_default();
+    }
 
     // Summary.
     let mut summary_missing = None;
@@ -460,6 +482,21 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
     }
     let summary_model = note.summary.as_ref().map(|_| written_by(settings, built_in_did_it));
     let note_path = meeting_core::note::write_note(&settings.notes_dir, &note, &opts)?;
+    // Lines typed while the summary was written count too (the page keeps
+    // the editor open); each keeps the additions of its line read before.
+    // `None` is the truth here too: the notes were deleted meanwhile.
+    if let Some(now) = deps.own_notes_now {
+        let later = now();
+        let lines = later
+            .as_ref()
+            .map(|o| meeting_core::own_notes::content_lines(&o.lines))
+            .unwrap_or_default();
+        if lines != own_lines {
+            added = additions_for(&lines, &own_lines, &added);
+            own_lines = lines;
+            own_notes = later;
+        }
+    }
     if let Some(o) = own_notes.as_ref().filter(|_| !own_lines.is_empty()) {
         write_own_notes(&note_path, &o.id, &own_lines, &added)?;
     }
@@ -717,6 +754,24 @@ fn summary_config(settings: &Settings, model: &llm::Llm) -> LlmConfig {
     }
 }
 
+/// The additions for `lines` from those made for `before` (`added`), by
+/// the line's text, each old line used once and in order (repeated lines
+/// such as "-" pair one to one): a line typed or changed since has none.
+fn additions_for(lines: &[String], before: &[String], added: &[Vec<String>]) -> Vec<Vec<String>> {
+    let mut next = 0;
+    lines
+        .iter()
+        .map(|l| match before[next..].iter().position(|b| b == l) {
+            Some(i) => {
+                let at = next + i;
+                next = at + 1;
+                added.get(at).cloned().unwrap_or_default()
+            }
+            None => Vec::new(),
+        })
+        .collect()
+}
+
 /// The person's lines with Sokki's additions (none where `added` has none).
 fn blocks(lines: &[String], added: &[Vec<String>]) -> Vec<meeting_core::own_notes::NoteBlock> {
     lines
@@ -960,6 +1015,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )
@@ -1070,6 +1127,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )
@@ -1108,6 +1167,19 @@ mod tests {
     /// Own notes: the lines go into the note word for word, also while the
     /// summary waits; with the model, Sokki's additions go under them.
     #[test]
+    fn additions_follow_their_lines_once_each() {
+        let s = |v: &[&str]| v.iter().map(|x| x.to_string()).collect::<Vec<_>>();
+        let before = s(&["-", "Budget?", "-"]);
+        let added = vec![s(&["a"]), s(&["b"]), s(&["c"])];
+        // A new line in front, one changed: the rest keep theirs, in order.
+        let lines = s(&["Neu", "-", "Budget klären", "-"]);
+        assert_eq!(
+            additions_for(&lines, &before, &added),
+            vec![vec![], s(&["a"]), vec![], s(&["c"])]
+        );
+    }
+
+    #[test]
     fn own_notes_go_into_the_note() {
         let dir = std::env::temp_dir().join(format!("sokki-engine-own-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
@@ -1136,6 +1208,8 @@ mod tests {
             namer: None,
             progress: &progress,
             hold_summary: None,
+            transcript_ready: None,
+            own_notes_now: None,
         };
         // No model: the lines alone.
         let waiting = llm_settings("http://127.0.0.1:9/v1", &dir);
@@ -1171,6 +1245,99 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    /// Robin (2026-12-15): notes typed while the meeting is processed still
+    /// reach the summary, and the transcript shows before the summary is
+    /// written. Processing started with no notes; they came meanwhile.
+    #[test]
+    fn notes_typed_while_processing_reach_the_summary() {
+        let dir = std::env::temp_dir().join(format!("sokki-engine-late-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let typed = OwnNotes {
+            id: "2026-12-15_10-00-00".into(),
+            lines: vec![meeting_core::own_notes::NoteLine {
+                text: "Testplan?".into(),
+                t: None,
+            }],
+        };
+        let shown = Mutex::new(Vec::<(String, usize)>::new());
+        let progress = |s: Stage, _p: Option<f32>| {
+            shown
+                .lock()
+                .unwrap()
+                .push((s.as_str().to_string(), usize::MAX));
+        };
+        let ready = |t: &meeting_core::Transcript| {
+            shown
+                .lock()
+                .unwrap()
+                .push(("transcript".into(), t.segments.len()));
+        };
+        // A line typed while the summary is written comes with the second
+        // read, before the note is written.
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        let reads = AtomicUsize::new(0);
+        let now = || {
+            let mut notes = typed.clone();
+            if reads.fetch_add(1, Ordering::SeqCst) > 0 {
+                notes.lines.push(meeting_core::own_notes::NoteLine {
+                    text: "Budget klären".into(),
+                    t: None,
+                });
+            }
+            Some(notes)
+        };
+        let settings = llm_settings(&fake_llm(), &dir);
+        let mut input = mic_input(3.0);
+        input.own_notes = None;
+        let out = run(
+            input,
+            Deps {
+                transcriber: &Parrot,
+                diarizer: Box::new(WholeTrack),
+                diarizer_notes: None,
+                namer: None,
+                progress: &progress,
+                hold_summary: None,
+                transcript_ready: Some(&ready),
+                own_notes_now: Some(&now),
+            },
+            &settings,
+        )
+        .unwrap();
+        let md = std::fs::read_to_string(&out.note_path).unwrap();
+        assert_eq!(
+            meeting_core::note::split_note(&md).own_notes,
+            "- Testplan?\n  - Im Test geklärt\n- Budget klären",
+            "{md}"
+        );
+        let shown = shown.into_inner().unwrap();
+        let at = |what: &str| shown.iter().position(|(s, _)| s == what).unwrap();
+        assert!(at("transcript") < at("summarizing"), "{shown:?}");
+        assert!(shown[at("transcript")].1 > 0, "{shown:?}");
+        // Notes deleted while the summary is written are gone from the note.
+        let gone = AtomicUsize::new(0);
+        let now = || (gone.fetch_add(1, Ordering::SeqCst) == 0).then(|| typed.clone());
+        let progress = |_s: Stage, _p: Option<f32>| {};
+        let out = run(
+            mic_input(3.0),
+            Deps {
+                transcriber: &Parrot,
+                diarizer: Box::new(WholeTrack),
+                diarizer_notes: None,
+                namer: None,
+                progress: &progress,
+                hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: Some(&now),
+            },
+            &settings,
+        )
+        .unwrap();
+        let md = std::fs::read_to_string(&out.note_path).unwrap();
+        assert_eq!(meeting_core::note::split_note(&md).own_notes, "", "{md}");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
     /// Switching the line off takes a supporter code; without one (or with
     /// a made-up one) the note still ends with it.
     #[test]
@@ -1191,6 +1358,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )
@@ -1240,6 +1409,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: Some(&hold),
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )
@@ -1258,6 +1429,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: Some(&not_held),
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )
@@ -1305,6 +1478,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &Settings::default(),
         )
@@ -1384,6 +1559,8 @@ mod tests {
                 namer: None,
                 progress: &progress,
                 hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
             },
             &settings,
         )

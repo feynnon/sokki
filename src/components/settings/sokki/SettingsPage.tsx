@@ -35,6 +35,7 @@ import { AiProgramsGroup } from "./AiProgramsGroup";
 import { DeveloperGroup } from "./DeveloperGroup";
 import { Page, PageHeader, Segmented } from "./parts";
 import { CoachGroup } from "./CoachGroup";
+import { TasksPageToggle } from "../tasks/TasksPageToggle";
 import { openCoach } from "../coach/open";
 import { PromptPage } from "../prompts/PromptPage";
 import { SettingsNav, SETTINGS_PARTS } from "../prompts/SettingsNav";
@@ -473,6 +474,7 @@ export const SokkiSettingsPage: React.FC = () => {
               title={t("sokki.settings.startMeeting")}
               description={t("sokki.settings.startMeetingDescription")}
             />
+            <TasksPageToggle />
           </SettingsGroup>
         )}
       </div>

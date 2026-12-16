@@ -152,6 +152,11 @@
       "title": "Nach dem Meeting: Kombiniert",
       "shots": ["own-notes/combined-de.png"]
     },
+    "Verarbeitung.dc.html": {
+      "title": "Während Sokki verarbeitet",
+      "caption": "Zwei Spalten wie beim Aufnehmen (B, Robin 16.12.): links Senden-Zeile, Schritt und Notizen, rechts erst der Live-Text, dann das Transkript mit Sprechern; fertig: die bekannten Tabs",
+      "shots": ["processing-page/notes-de.png", "processing-page/transcript-de.png", "processing-page/held-de.png", "processing-page/done-de.png"]
+    },
     "Notizraum-Eingang.dc.html": {
       "title": "Notizen ⇧⌘N in der Seitenleiste",
       "caption": "Unter „Meetings“ die Zeile „Notizen ⇧⌘N“ (wie „Suchen ⌘K“): ein Klick, und Seitenleiste, Liste und Aufnahmeleiste gleiten weg (Eingang A, 2.12.)",
@@ -326,7 +331,7 @@
       "shots": ["live-tail/reading-de.png"]
     },
     "Belege-1-Springen.dc.html": {
-      "title": "Klick springt ins Transkript",
+      "title": "Zeitmarke springt ins Transkript",
       "shots": ["summary-cites/jump-de.png"]
     },
     "Belege-2-Zeitmarken.dc.html": {
@@ -357,7 +362,7 @@
     },
     "Setup-Models.dc.html": {
       "title": "3 Deine Modelle",
-      "intro": "Sprachmodell und Meeting-Notizen auf einem Bildschirm (nur mit Meetings). Gemma 4 E4B vorgewählt, Claude Sonnet 5.5 und GPT-6 Luna daneben, jedes mit seiner Note (7 echte Calls, blind bewertet). Wer eins wählt, liest, wohin das Transkript geht; fehlt Codex oder Claude Code, installiert Sokki es und öffnet die Anmeldung.",
+      "intro": "Sprachmodell und Meeting-Notizen auf einem Bildschirm (nur mit Meetings). Gemma 4 E4B vorgewählt, Claude Sonnet 5.5, GPT-6 Luna und Copilot Auto (GitHub Copilot CLI, „wird gemessen“) daneben, jedes mit seiner Note (7 echte Calls, blind bewertet). Ein angemeldetes Abo ist vorgewählt, wenn es eine Note hat; Copilot Auto noch nicht. Wer eins wählt, liest, wohin das Transkript geht; fehlt Codex, Claude Code oder Copilot CLI, installiert Sokki es und öffnet die Anmeldung.",
       "shots": [
         "setup/models-cli.png",
         "setup/models-cli-picked.png",
@@ -454,14 +459,15 @@
     },
     "KI-Abo-Einstellungen.dc.html": {
       "title": "Modelle › Sprachmodell: jedes Modell mit seiner Note",
-      "intro": "Claude Sonnet 5.5, Claude Opus 5.5, GPT-6 Luna und Gemma 4 E4B nach ihrer Note; Ollama und API-Schlüssel eingeklappt. Ein Klick öffnet die Zustimmung; ist die CLI nicht da, installiert Sokki sie und öffnet die Anmeldung im Browser. Abgemeldet oder Limit: Gemma springt ein.",
+      "intro": "Claude Sonnet 5.5, Claude Opus 5.5, GPT-6 Luna, Copilot Auto (GitHub Copilot CLI, noch ohne Note: „wird gemessen“) und Gemma 4 E4B nach ihrer Note; Ollama und API-Schlüssel eingeklappt. Ein Klick öffnet die Zustimmung (bei Copilot: „Deine Transkripte gehen dann an GitHub“); ist die CLI nicht da, installiert Sokki sie und öffnet die Anmeldung im Browser. Abgemeldet oder Limit: Gemma springt ein.",
       "shots": [
         "cli-llm/a-gefunden.png",
         "cli-llm/a-zustimmung.png",
         "cli-llm/a-gewaehlt.png",
         "cli-llm/a-abgemeldet.png",
         "cli-llm/a-limit.png",
-        "cli-llm/a-einrichten.png"
+        "cli-llm/a-einrichten.png",
+        "cli-llm/copilot-zustimmung.png"
       ]
     },
     "Claude-Abos.dc.html": {
@@ -493,13 +499,15 @@
     },
     "Wort-korrigieren.dc.html": {
       "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",
-      "title": "Wort im Meeting korrigieren",
-      "intro": "Falsch erkanntes Wort in Zusammenfassung oder Transkript markieren (oder Rechtsklick): „Korrigieren ⌘E“. Die Karte ändert es in diesem Meeting (Titel, Zusammenfassung, Transkript), auf Wunsch in anderen Meetings, und nimmt es mit der gehörten Form ins Wörterbuch. Danach „Rückgängig ⌘Z“.",
+      "title": "Wort korrigieren, wo man liest",
+      "intro": "Seit 16.12.: Wort unter der Maus gepunktet, Klick öffnet das Feld am Wort mit den anderen gehörten Formen: sichere angehakt, unsichere zum Anhaken. „Überall“ (Enter) ändert dieses und ältere Meetings und legt die Regel „Gehört als“ an, „Nur hier“ nur diese Stelle. Danach „Rückgängig ⌘Z“ und „Regel ansehen“. Ins Transkript springt in der Zusammenfassung die Zeitmarke. Gleich in Diktaten.",
       "scale": 0.75,
       "shots": [
-        "fix-word/bar-de.png",
+        "fix-word/hover-de.png",
         "fix-word/card-de.png",
-        "fix-word/done-de.png"
+        "fix-word/done-de.png",
+        "fix-word/mark-de.png",
+        "fix-word/dictation-de.png"
       ]
     },
     "Coach-Profil.dc.html": {
@@ -534,11 +542,12 @@
     },
     "Aufgaben.dc.html": {
       "title": "Aufgaben",
-      "intro": "Alle Aufgaben aus allen Meetings in der Seitenleiste unter Meetings (Entwurf 1 + Standard A, Robin 10.12.2026; Nutzerwunsch). Offen / Alle / Erledigt, je Meeting gruppiert, mit Person, Frist, Zeitstempel und Zitat. Abhaken schreibt den Haken in die Notiz. Oben „Neue Aufgaben: Nichts tun ⌄“ (ab Werk nichts; derselbe Schalter wie Workflows › Aufgaben abarbeiten lassen). „Erledigen lassen“ beim Überfahren gibt eine Aufgabe an Claude Code oder Codex; was vorbereitet ist, wartet direkt an der Aufgabe mit Senden und Verwerfen. Daten erfunden.",
+      "intro": "Alle Aufgaben aus allen Meetings in der Seitenleiste unter Meetings (Entwurf 1 + Standard A, Robin 10.12.2026; Runde zwei V1 „Ruhige Zeile + Neu anfangen“, 14.12.). Offen / Alle / Erledigt, je Meeting gruppiert, eine ruhige Zeile pro Aufgabe; Zeit und Zitat erst beim Zeigen, die Zeit springt ins Transkript. Abhaken schreibt den Haken in die Notiz. „Neu anfangen“ blendet alle offenen Aufgaben bisheriger Meetings aus, ohne Notizen zu ändern; „Wieder zeigen“ holt sie zurück. Oben rechts der Schalter „In der Seitenleiste“. „Neue Aufgaben ⌄“ ist derselbe Schalter wie Workflows › Aufgaben abarbeiten lassen. „Erledigen lassen“ gibt eine Aufgabe an Claude Code oder Codex und hakt sie ab; was vorbereitet ist, wartet an der Aufgabe. Daten erfunden.",
       "scale": 0.75,
       "shots": [
         "tasks/liste.png",
-        "tasks/standard.png",
+        "tasks/zeigen.png",
+        "tasks/neu-anfangen.png",
         "tasks/erledigen-lassen.png",
         "tasks/vorbereitet.png"
       ]

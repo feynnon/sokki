@@ -36,6 +36,7 @@ import { AudioPlayer, AudioPlayerGroup } from "../../ui/AudioPlayer";
 import { copyToClipboard } from "./clipboard";
 import { useFileReadsStore, type FileRead } from "./transcribeFiles";
 import { Page, PageHeader } from "../sokki/parts";
+import { FixWordLayer } from "../meetings/FixWord";
 
 const IconButton: React.FC<{
   onClick: () => void;
@@ -511,38 +512,46 @@ const HistoryEntryComponent: React.FC<HistoryEntryProps> = ({
       </div>
 
       <div className="flex flex-col items-start gap-1 pb-2">
-        <p
-          ref={textRef}
-          className={`text-[15px] leading-[24px] w-full ${
-            retrying
-              ? ""
-              : hasTranscription
-                ? "text-text select-text cursor-text whitespace-pre-wrap break-words"
-                : "text-ink-3"
-          }`}
-          style={
-            retrying
-              ? TRANSCRIBE_PULSE
-              : folded
-                ? {
-                    display: "-webkit-box",
-                    WebkitLineClamp: FOLDED_LINES,
-                    WebkitBoxOrient: "vertical",
-                    overflow: "hidden",
-                  }
-                : undefined
-          }
+        <FixWordLayer
+          dictationId={hasTranscription && !retrying ? entry.id : undefined}
+          className="w-full"
         >
-          {retrying && <TranscribePulseKeyframes />}
-          {retrying
-            ? progressText
-            : hasTranscription
-              ? text
-              : entry.source_name
-                ? // Cancelled, interrupted by a quit, or failed.
-                  t("settings.history.notTranscribed")
-                : t("settings.history.transcriptionFailed")}
-        </p>
+          <p
+            ref={textRef}
+            data-fix-part={
+              hasTranscription && !retrying ? "transcript" : undefined
+            }
+            className={`text-[15px] leading-[24px] w-full ${
+              retrying
+                ? ""
+                : hasTranscription
+                  ? "text-text select-text whitespace-pre-wrap break-words"
+                  : "text-ink-3"
+            }`}
+            style={
+              retrying
+                ? TRANSCRIBE_PULSE
+                : folded
+                  ? {
+                      display: "-webkit-box",
+                      WebkitLineClamp: FOLDED_LINES,
+                      WebkitBoxOrient: "vertical",
+                      overflow: "hidden",
+                    }
+                  : undefined
+            }
+          >
+            {retrying && <TranscribePulseKeyframes />}
+            {retrying
+              ? progressText
+              : hasTranscription
+                ? text
+                : entry.source_name
+                  ? // Cancelled, interrupted by a quit, or failed.
+                    t("settings.history.notTranscribed")
+                  : t("settings.history.transcriptionFailed")}
+          </p>
+        </FixWordLayer>
         {hasTranscription && !retrying && (expanded || overflows) && (
           <button
             type="button"

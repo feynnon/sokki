@@ -152,6 +152,17 @@ function App() {
     };
   }, []);
   const { settings, updateSetting } = useSettings();
+  // A window restored onto a section that is switched off since (the
+  // Aufgaben page, `meetings.tasks_page`) opens at the start instead. Only
+  // at launch: a page opened on purpose (Workflows' review) stays.
+  const checkedRestore = useRef(false);
+  useEffect(() => {
+    if (checkedRestore.current || !settings) return;
+    checkedRestore.current = true;
+    if (SECTIONS_CONFIG[currentSection]?.enabled(settings) === false) {
+      setCurrentSection(startSection());
+    }
+  }, [settings, currentSection]);
   const direction = getLanguageDirection(i18n.language);
   const refreshAudioDevices = useSettingsStore(
     (state) => state.refreshAudioDevices,

@@ -64,6 +64,7 @@ pub fn spawn(app: AppHandle, id: String, live: Option<super::live::Live>) {
                 process(&app, &store, &id, live)
             }));
             super::memguard::set_current(None);
+            super::early::clear(&id);
             // A model loaded during the meeting that no summary took.
             if sokki_engine::llm::drop_preloaded() {
                 log::info!("Meeting {id}: stopped the summary model loaded during the meeting");
@@ -275,6 +276,21 @@ fn process(
         }
         hold
     };
+    // The page shows the transcript while the summary is written, and the
+    // notes typed meanwhile still go into the summary (Robin, 2026-12-15).
+    let transcript_ready = |t: &meeting_core::Transcript| {
+        super::early::set_final(id, t);
+        emit_changed(app, id);
+    };
+    // The engine asks twice (before the summary, before writing the note);
+    // the test pause is for the first only.
+    let asked = std::sync::atomic::AtomicBool::new(false);
+    let own_notes_now = || {
+        if !asked.swap(true, std::sync::atomic::Ordering::SeqCst) {
+            crate::test_mic::pause_before_summary();
+        }
+        super::own_notes::for_processing(store, id)
+    };
     let out = match sokki_engine::run(
         sokki_engine::Input {
             tracks,
@@ -295,6 +311,8 @@ fn process(
             namer: Some(&namer),
             progress: &progress,
             hold_summary: Some(&hold_summary),
+            transcript_ready: Some(&transcript_ready),
+            own_notes_now: Some(&own_notes_now),
         },
         &engine,
     ) {
@@ -585,10 +603,19 @@ fn summarize(
         let _ = store.update(id, |r| set_summary_missing(r, SummaryMissing::Waiting));
         return;
     }
-    set_stage(app, store, id, "summarizing", None);
+    // A background try of a summary that failed before stays out of sight:
+    // shown as "summarizing", the finished meeting flipped between done and
+    // processing every 10 s (second review, 16.12.2026).
+    let again = !by_hand && record.summary_missing == Some(SummaryMissing::Failed);
+    if !again {
+        set_stage(app, store, id, "summarizing", None);
+    }
     let own = super::own_notes::for_processing(store, id);
     let result = sokki_engine::summarize_note(&note_path, &engine, own.as_ref());
-    count_summary(app, &all_settings.meetings, result.is_ok());
+    // One failure per meeting in the usage count, not one per background try.
+    if !(again && result.is_err()) {
+        count_summary(app, &all_settings.meetings, result.is_ok());
+    }
     clear_menu_bar_status(app);
     let updated = store.update(id, |r| {
         r.status = MeetingStatus::Done;
@@ -655,15 +682,30 @@ fn set_summary_missing(r: &mut super::store::MeetingRecord, m: SummaryMissing) {
 }
 
 /// How often the background retry looks for summaries to add.
-const SUMMARY_RETRY_EVERY: Duration = Duration::from_secs(60);
+const SUMMARY_RETRY_EVERY: Duration = Duration::from_secs(10);
 
-/// When a failed summary is tried again by itself, counted from when it
-/// failed (or from the app's start): three tries, then only by hand.
-const FAILED_RETRY_AFTER: [Duration; 3] = [
-    Duration::from_secs(10 * 60),
-    Duration::from_secs(30 * 60),
-    Duration::from_secs(2 * 3600),
-];
+/// A failed summary is tried again by itself this long after its last try
+/// ended (or after the app's start), until it is written (Robin,
+/// 2026-12-16: "Wenn was beim Zusammenfassen schief ging; Gerne automatisch
+/// immer wieder probieren alle 10s").
+const FAILED_RETRY_AFTER: Duration = Duration::from_secs(10);
+/// After this many tries a summary that keeps failing is tried only every
+/// [`FAILED_RETRY_SLOW`]: one that can never work (a note too long for the
+/// model, a rejected key) must not keep the model on this Mac (~6 GB) or a
+/// subscription busy every 10 s (second review, 16.12.2026).
+const FAILED_FAST_TRIES: usize = 30;
+const FAILED_RETRY_SLOW: Duration = Duration::from_secs(10 * 60);
+/// Only meetings that ended within this are tried again by themselves;
+/// older ones by hand ("Erneut versuchen").
+const FAILED_RETRY_WITHIN: Duration = Duration::from_secs(24 * 3600);
+
+/// Whether meeting `r` ended within [`FAILED_RETRY_WITHIN`].
+fn ended_lately(r: &super::store::MeetingRecord) -> bool {
+    chrono::DateTime::parse_from_rfc3339(&r.started_at).is_ok_and(|start| {
+        let end = start.timestamp() as f64 + r.duration_s.max(0.0);
+        (chrono::Utc::now().timestamp() as f64 - end) < FAILED_RETRY_WITHIN.as_secs_f64()
+    })
+}
 
 /// Automatic tries of failed summaries: per meeting, how many so far and
 /// since when it waits for the next.
@@ -677,9 +719,12 @@ impl FailedTries {
             SummaryMissing::Waiting => true,
             SummaryMissing::Failed => {
                 let (tries, since) = *self.0.entry(id.to_string()).or_insert((0, now));
-                FAILED_RETRY_AFTER
-                    .get(tries)
-                    .is_some_and(|wait| now.duration_since(since) >= *wait)
+                let wait = if tries < FAILED_FAST_TRIES {
+                    FAILED_RETRY_AFTER
+                } else {
+                    FAILED_RETRY_SLOW
+                };
+                now.duration_since(since) >= wait
             }
         }
     }
@@ -696,12 +741,13 @@ impl FailedTries {
     }
 }
 
-/// Background retry: once a minute, adds summaries that wait for the
-/// language model (as soon as it is ready) or that failed (after
-/// [`FAILED_RETRY_AFTER`]). Only while the Mac has memory to spare, nothing
-/// is recorded and no meeting is processed, so a summary never competes
-/// with a meeting. It never starts Ollama itself (that happens when a
-/// meeting needs it, or by hand).
+/// Background retry: every [`SUMMARY_RETRY_EVERY`], adds summaries that
+/// wait for the language model (as soon as it is ready) or that failed in
+/// a meeting of the last day ([`FAILED_RETRY_AFTER`] after the last try,
+/// [`FAILED_RETRY_SLOW`] after [`FAILED_FAST_TRIES`]). Only while the Mac
+/// has memory to spare, nothing is recorded and no meeting is processed,
+/// so a summary never competes with a meeting. It never starts Ollama
+/// itself (that happens when a meeting needs it, or by hand).
 pub fn retry_summaries(app: &AppHandle) {
     let app = app.clone();
     let _ = std::thread::Builder::new()
@@ -722,11 +768,23 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
         return;
     }
     let now = std::time::Instant::now();
+    // Meetings that got their summary, were deleted or aged out leave the
+    // count; one waiting for the model keeps it.
+    tries.0.retain(|id, _| {
+        records
+            .iter()
+            .any(|r| &r.id == id && r.summary_missing.is_some() && ended_lately(r))
+    });
+    let mut waiting = Vec::new();
     let due: Vec<String> = records
         .into_iter()
         .filter(|r| r.status == MeetingStatus::Done && r.note_path.is_some())
+        .filter(|r| r.summary_missing != Some(SummaryMissing::Failed) || ended_lately(r))
         .filter_map(|r| {
             let missing = r.summary_missing?;
+            if missing == SummaryMissing::Waiting {
+                waiting.push(r.id.clone());
+            }
             tries.due(&r.id, missing, now).then_some(r.id)
         })
         .collect();
@@ -744,12 +802,18 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
     // stopped, 3.12.2026).
     let local = runs_on_this_mac(&engine.llm.provider);
     let state = sokki_engine::llm::check(&engine.llm, &engine.user_name, false).state;
+    // Only summaries that wait are said to wait (card, notice); a failed one
+    // keeps saying it failed.
     if state != "ready" {
-        note_wait(app, &due, "model", &state, 0);
+        if !waiting.is_empty() {
+            note_wait(app, &waiting, "model", &state, 0);
+        }
         return;
     }
     if local && !super::memguard::memory_to_spare() {
-        note_wait(app, &due, "memory", "", needed_bytes(&engine.llm.provider));
+        if !waiting.is_empty() {
+            note_wait(app, &waiting, "memory", "", needed_bytes(&engine.llm.provider));
+        }
         return;
     }
     clear_wait(app);
@@ -763,12 +827,21 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
         if local && !super::memguard::memory_to_spare() {
             return;
         }
-        log::info!("Meeting {id}: adding the missing summary in the background");
+        match tries.0.get(&id) {
+            Some((n, _)) if *n > 0 => log::info!(
+                "Meeting {id}: adding the missing summary in the background (try {})",
+                n + 1
+            ),
+            _ => log::info!("Meeting {id}: adding the missing summary in the background"),
+        }
         summarize_safely(app, &store, &id, false, None);
-        let failed = store
-            .get(&id)
-            .is_some_and(|r| r.summary_missing == Some(SummaryMissing::Failed));
-        tries.tried(&id, failed, std::time::Instant::now());
+        // A try that found the model not ready (Waiting) keeps the count, so
+        // a flapping model can't restart the fast tries.
+        match store.get(&id).and_then(|r| r.summary_missing) {
+            Some(SummaryMissing::Failed) => tries.tried(&id, true, std::time::Instant::now()),
+            Some(SummaryMissing::Waiting) => {}
+            None => tries.tried(&id, false, std::time::Instant::now()),
+        }
     }
 }
 
@@ -1439,6 +1512,7 @@ mod tests {
         for cloud in [
             "claude_cli",
             "codex_cli",
+            "copilot_cli",
             "anthropic",
             "openai",
             "openrouter",
@@ -1476,6 +1550,8 @@ mod tests {
             summary_updating: false,
             mail_at: None,
             mail_held: false,
+            mail_wanted: false,
+            post_held: false,
             present: Vec::new(),
             summary_redo: None,
         }
@@ -1510,29 +1586,46 @@ mod tests {
     }
 
     #[test]
-    fn a_failed_summary_is_tried_again_three_times_then_only_by_hand() {
+    fn a_failed_summary_is_tried_every_10_s_then_every_10_min() {
         let mut t = FailedTries::default();
         let t0 = std::time::Instant::now();
-        let min = |m: u64| t0 + Duration::from_secs(m * 60);
+        let sec = |s: u64| t0 + Duration::from_secs(s);
         // Waiting for the model: whenever it's ready.
         assert!(t.due("w", SummaryMissing::Waiting, t0));
-        // Failed: after 10 min, then 30 min after that try, then 2 h.
+        // Failed: 10 s after it was seen, then 10 s after each try ...
         assert!(!t.due("f", SummaryMissing::Failed, t0));
-        assert!(!t.due("f", SummaryMissing::Failed, min(9)));
-        assert!(t.due("f", SummaryMissing::Failed, min(10)));
-        t.tried("f", true, min(10));
-        assert!(!t.due("f", SummaryMissing::Failed, min(39)));
-        assert!(t.due("f", SummaryMissing::Failed, min(40)));
-        t.tried("f", true, min(40));
-        assert!(t.due("f", SummaryMissing::Failed, min(160)));
-        t.tried("f", true, min(160));
-        assert!(!t.due("f", SummaryMissing::Failed, min(100_000)));
-        // Model not ready at a try: no try used up, counting starts again.
-        let mut t = FailedTries::default();
-        assert!(!t.due("g", SummaryMissing::Failed, t0));
-        t.tried("g", false, min(10));
-        assert!(!t.due("g", SummaryMissing::Failed, min(15)));
-        assert!(t.due("g", SummaryMissing::Failed, min(25)));
+        assert!(!t.due("f", SummaryMissing::Failed, sec(9)));
+        assert!(t.due("f", SummaryMissing::Failed, sec(10)));
+        let mut at = 10;
+        for _ in 0..FAILED_FAST_TRIES {
+            assert!(t.due("f", SummaryMissing::Failed, sec(at)));
+            at += 60; // a try takes a while
+            t.tried("f", true, sec(at));
+            at += 10;
+        }
+        // ... then every 10 min, without end.
+        let mut since = at - 10;
+        for _ in 0..5 {
+            assert!(!t.due("f", SummaryMissing::Failed, sec(since + 10)));
+            assert!(!t.due("f", SummaryMissing::Failed, sec(since + 599)));
+            assert!(t.due("f", SummaryMissing::Failed, sec(since + 600)));
+            since += 600 + 60;
+            t.tried("f", true, sec(since));
+        }
+        // Written: the count starts again should it ever fail again.
+        t.tried("f", false, sec(since + 70));
+        assert!(!t.0.contains_key("f"));
+    }
+
+    #[test]
+    fn only_failed_summaries_of_the_last_day_are_tried_by_themselves() {
+        let mut r = record(MeetingStatus::Done);
+        let ago = |h: i64| (chrono::Utc::now() - chrono::Duration::hours(h)).to_rfc3339();
+        r.duration_s = 1800.0;
+        r.started_at = ago(2);
+        assert!(ended_lately(&r));
+        r.started_at = ago(25);
+        assert!(!ended_lately(&r));
     }
 
     #[test]

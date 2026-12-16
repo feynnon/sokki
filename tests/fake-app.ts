@@ -377,6 +377,8 @@ function fixtures(s: Scenario) {
         coach_week_prompt: s.coachWeekPrompt?.text ?? "",
         coach_week_prompt_by: s.coachWeekPrompt?.by ?? "",
         coach_week_prompt_at_ms: s.coachWeekPrompt?.at_ms ?? 0,
+        tasks_page: true,
+        tasks_since: 0,
         diarization_enabled: true,
         glossary: s.glossary ?? ["Sokki", "Parakeet", "Obsidian", "Tauri"],
         detection_enabled: true,
@@ -1780,7 +1782,37 @@ export async function open(page: Page, s: Scenario) {
               quote: "Den Entwurf schick ich heute noch an die Agentur.",
               due_text: null,
             },
+            // An older meeting, for "Neu anfangen".
+            {
+              meeting_id: "m-karton",
+              meeting_title: "Lieferanten-Call Verpackung",
+              date: new Date(Date.now() - 9 * 86400e3).toISOString(),
+              text: "Preise für 2027 nachfragen",
+              owner: "Jonas Berg",
+              mine: false,
+              done: false,
+              at_ms: 1210000,
+              quote: "Die neuen Preise für nächstes Jahr frag ich intern nach.",
+              due_text: null,
+            },
+            {
+              meeting_id: "m-karton",
+              meeting_title: "Lieferanten-Call Verpackung",
+              date: new Date(Date.now() - 9 * 86400e3).toISOString(),
+              text: "Muster der neuen Kartons anfordern",
+              owner: "Ich",
+              mine: true,
+              done: false,
+              at_ms: 408000,
+              quote:
+                "Schick uns doch zwei Muster, dann testen wir die im Lager.",
+              due_text: null,
+            },
           ]),
+        tasks_count: (a) => {
+          (w.__tasksCounts ??= []).push(a.what);
+          return null;
+        },
         task_set_done: (a) => {
           answers.tasks_list({});
           (w.__taskTicks ??= []).push(`${a.done ? "x" : "-"}:${a.text}`);
@@ -1792,6 +1824,11 @@ export async function open(page: Page, s: Scenario) {
         task_hand_off: (a) => {
           answers.workflows_view({});
           (w.__handOffs ??= []).push(`${a.agent}:${a.text}`);
+          // Handed over is done (commands/tasks.rs ticks it in the note).
+          answers.tasks_list({});
+          for (const t of w.__tasks)
+            if (t.meeting_id === a.meetingId && t.text === a.text)
+              t.done = true;
           setTimeout(() => {
             w.__wf.waiting.push({
               meeting_id: a.meetingId,

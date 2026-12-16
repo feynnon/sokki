@@ -1364,6 +1364,7 @@
         "section": "Med dit abonnement · fundet på denne Mac",
         "claudeLine": "Dit Claude-abonnement. Sender transskriptionen til Anthropic.",
         "codexLine": "Dit ChatGPT-abonnement. Sender transskriptionen til OpenAI.",
+        "copilotLine": "Dit GitHub Copilot-abonnement. Sender transskriptionen til GitHub.",
         "signedIn": "Logget ind",
         "signedOut": "Logget ud",
         "consentTitle": "Dine transskriptioner går så til {{vendor}}",
@@ -1612,24 +1613,21 @@
       "fix": "Ret",
       "title": "Stav “{{word}}” rigtigt",
       "field": "Korrekt stavning",
-      "here": "I dette møde",
-      "hereSub": "Steder: {{count}} ({{where}})",
-      "onlyThis": "Kun det markerede sted",
-      "others": "I andre møder: {{count}}",
-      "othersOne": "Steder: {{count}}, i “{{title}}”",
-      "othersSub": "Steder: {{count}}",
-      "dictionary": "Føj til ordforrådet",
-      "dictionarySub": "Kommende møder og dikteringer skriver “{{word}}”, når de hører “{{heard}}”.",
-      "partTitle": "titel",
-      "partSummary": "resumé",
-      "partTranscript": "transskription",
-      "cancel": "Annuller",
-      "apply": "Ret",
       "done": "Rettet til “{{word}}” · steder: {{count}}",
       "doneMany": "Rettet til “{{word}}” · steder: {{count}} i {{meetings}} møder",
-      "inDictionary": "i ordforrådet",
       "undo": "Fortryd",
-      "failed": "Ordet kunne ikke rettes"
+      "failed": "Ordet kunne ikke rettes",
+      "hint": "Klik for at rette",
+      "heardToo": "Også hørt som:",
+      "hereCount": "Steder her: {{count}}",
+      "dictationCount": "Steder i denne diktering: {{count}}",
+      "olderCount": "i ældre møder: {{count}}",
+      "fromNow": "fra nu af altid sådan",
+      "common": "Et almindeligt ord: Enter ændrer kun dette sted.",
+      "onlyHere": "Kun her",
+      "everywhere": "Overalt",
+      "seeRule": "Se regel",
+      "textStayed": "Reglen er fjernet. Dikteringen er ændret siden, så teksten bliver."
     },
     "summaryWait": {
       "memory": "Resuméet venter på ledig hukommelse: {{needed}} nødvendigt, {{free}} ledigt.",
@@ -1637,6 +1635,16 @@
       "downloading": "Resuméet kommer, når notemodellen er downloadet.",
       "tryNow": "Prøv nu",
       "withCli": "Skriv med {{name}}"
+    },
+    "processing": {
+      "transcriptWaiting": "Transskriptionen vises her, så snart den er klar.",
+      "transcriptLive": "Live-tekst, foreløbig. Talerne følger, når transskriptionen er klar.",
+      "transcriptSpeakers": "Du kan navngive talerne, når noterne er klar.",
+      "mailLater": "Noterne går til {{names}}, når de er klar",
+      "mailHeld": "Noterne går ikke til nogen",
+      "mailAsk": "Send noterne til {{names}}, når de er klar?",
+      "send": "Send",
+      "sendAfterAll": "Send alligevel"
     }
   },
   "sokki": {
@@ -2486,7 +2494,18 @@
       "nothingSub": "You tick them off yourself · default",
       "prepareSub": "Runs in the background after each meeting, you check here before sending · {{cmd}}",
       "notInstalled": "Not installed on this Mac",
-      "footnote": "Only your own tasks. “Get it done” on a single task always works. Same switch as Workflows › Get my tasks done."
-    }
+      "footnote": "Only your own tasks. “Get it done” on a single task always works."
+    },
+    "inSidebar": "In the sidebar",
+    "turnedOff": "Tasks are hidden.",
+    "saveFailed": "Couldn't save the change.",
+    "cleanSlate": "Start fresh",
+    "cleanSlateTitle": "Hides every open task from the meetings so far. Nothing is written into your notes.",
+    "hidden_one": "{{count}} task from before {{date}} is hidden",
+    "hidden_other": "{{count}} tasks from before {{date}} are hidden",
+    "showAgain": "Show again",
+    "settingLabel": "Tasks page",
+    "settingDescription": "Every task from every meeting, in the sidebar.",
+    "turnBackOn": "Show again"
   }
 }

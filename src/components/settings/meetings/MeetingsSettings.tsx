@@ -51,6 +51,12 @@ import { MailSettings } from "./MailSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { SpeakerChips } from "./SpeakerChips";
 import { MailWaitingLine } from "./MailWaiting";
+import {
+  EarlyColumn,
+  MailChoiceLine,
+  SummaryPending,
+  isProcessing,
+} from "./Processing";
 import { LiveTranscript, SampleCard, SampleTag } from "./SampleMeeting";
 import {
   CombinedView,
@@ -368,8 +374,9 @@ const Warnings: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   const usesCli = isCli(settings?.meetings?.llm_provider ?? "");
   const cli =
     waiting && !usesCli
-      ? (found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
-        found?.find((c) => c.logged_in))
+      ? // Only measured models are offered (Copilot Auto has no score yet).
+        (found?.find((c) => c.logged_in && c.provider === "claude_cli") ??
+        found?.find((c) => c.logged_in && c.provider === "codex_cli"))
       : undefined;
   if (record.warnings.length === 0) return null;
   const last = record.warnings.length - 1;
@@ -835,9 +842,16 @@ const Reader: React.FC<{
   const { t, i18n } = useTranslation();
   const dates = useFormatLocale();
   const { parts, error: noteError } = useMeetingNote(record);
+  // Still being processed: two columns as while recording (design B, Robin
+  // 16.12.2026): your notes and the summary's state left, the transcript
+  // right. Once the note is done, the page is the reader with its tabs.
+  // A summary added later (after a failed try, or once the model was
+  // ready) keeps the finished page: there is a note already.
+  const processing =
+    isProcessing(record) && !record.sample && !record.note_path;
   const mailPreview = useMailPreview(
     record,
-    record.status.kind === "done" && !!record.mail_at,
+    (record.status.kind === "done" && !!record.mail_at) || processing,
   );
   const [error, setError] = useState<string | null>(null);
   useEffect(() => setError(null), [record.id]);
@@ -886,20 +900,28 @@ const Reader: React.FC<{
             {rec && record.sample && <LiveTranscript record={record} />}
             <SpeakerChips record={record} title={title} onDone={onChanged} />
             <MailWaitingLine record={record} preview={mailPreview} />
-            {!rec && <StatusLine record={record} />}
+            <MailChoiceLine record={record} preview={mailPreview} />
+            {processing && <SummaryPending record={record} />}
+            {!rec && !processing && <StatusLine record={record} />}
             <Warnings record={record} />
             {shown && <p className="text-xs text-error select-text">{shown}</p>}
-            {rec && !record.sample && (
+            {(rec || processing) && !record.sample && (
               <div className="mt-3">
-                <NotesEditor record={record} autoFocus />
+                <NotesEditor record={record} autoFocus={rec} />
               </div>
             )}
-            {parts && <NoteViews record={record} parts={parts} />}
+            {parts && !processing && (
+              <NoteViews record={record} parts={parts} />
+            )}
           </div>
         </div>
-        {rec && !record.sample && (
+        {(rec || processing) && !record.sample && (
           <div className="w-[300px] shrink-0 border-s border-line px-6 pt-1 pb-6 flex flex-col min-h-0">
-            <LiveColumn record={record} />
+            {rec ? (
+              <LiveColumn record={record} />
+            ) : (
+              <EarlyColumn record={record} />
+            )}
           </div>
         )}
       </div>
@@ -1045,7 +1067,7 @@ const NoteViews: React.FC<{
       />
       {view === "notes" && <NotesEditor record={record} minRows={4} />}
       {view === "combined" && <CombinedView markdown={combined} />}
-      <FixWordLayer meetingId={record.id}>
+      <FixWordLayer meetingId={record.id} transcript={parts.transcript}>
         {view === "summary" &&
           (parts.summary ? (
             <div data-fix-part="summary">

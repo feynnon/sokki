@@ -426,6 +426,25 @@ pub fn meeting_mail_hold(app: AppHandle, id: String) -> Result<(), String> {
     crate::meeting::mail::hold(&app, &id)
 }
 
+/// "Doch senden" / "Senden": the notes go out once they're done, also while
+/// the meeting is still being processed.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_send_later(app: AppHandle, id: String) -> Result<(), String> {
+    crate::meeting::mail::send_later(&app, &id)
+}
+
+/// The transcript of a meeting still being processed: the live text right
+/// after the stop, the real one once transcription is done
+/// (`meeting/early.rs`). None when there is none (yet).
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_early_transcript(id: String) -> Option<crate::meeting::early::EarlyTranscript> {
+    crate::meeting::early::get(&id)
+}
+
 /// Sends the meeting's notes to these addresses only: people named after
 /// the notes went out ("Nachsenden").
 #[cfg(meetings)]
@@ -666,13 +685,16 @@ pub fn restore_meeting_summary(app: AppHandle, id: String) -> Result<(), String>
 }
 
 /// Writes a waiting summary now with the person's signed-in CLI
-/// ("claude_cli" or "codex_cli"), once, leaving the chosen model as it is:
+/// ("claude_cli", "codex_cli" or "copilot_cli"), once, leaving the chosen model as it is:
 /// the meeting card's way out while the model on this Mac waits.
 #[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
 pub fn summarize_meeting_with(app: AppHandle, id: String, provider: String) -> Result<(), String> {
-    if !matches!(provider.as_str(), "claude_cli" | "codex_cli") {
+    if !matches!(
+        provider.as_str(),
+        "claude_cli" | "codex_cli" | "copilot_cli"
+    ) {
         return Err(format!("Not a CLI: {provider}"));
     }
     let store = app.state::<Arc<MeetingStore>>();
@@ -842,7 +864,8 @@ pub async fn meeting_llm_status(
     .map_err(|e| e.to_string())
 }
 
-/// A coding CLI found on this Mac ("claude_cli" or "codex_cli"), for the
+/// A coding CLI found on this Mac ("claude_cli", "codex_cli" or
+/// "copilot_cli"), for the
 /// hint that Sokki can use it and for Settings › Models.
 #[derive(serde::Serialize, specta::Type, Clone, Debug)]
 pub struct FoundLlmCli {
@@ -942,6 +965,7 @@ pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), Stri
         meeting_core::cli_llm::CliKind::Claude => "auth login",
         meeting_core::cli_llm::CliKind::Codex => "login",
         meeting_core::cli_llm::CliKind::OpenCode => "auth login",
+        meeting_core::cli_llm::CliKind::Copilot => "login",
     };
     // Windows: the CLI in a console window of its own.
     #[cfg(target_os = "windows")]
@@ -1336,11 +1360,42 @@ pub async fn fix_meeting_word(
         .map_err(|e| e.to_string())?
 }
 
-/// Takes a word correction back.
+/// Where a word stands in one dictation, for the correction card.
 #[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
-pub async fn undo_fix_meeting_word(app: AppHandle, undo: u32) -> Result<(), String> {
+pub async fn dictation_word_places(
+    app: AppHandle,
+    id: i64,
+    word: String,
+) -> Result<meeting::fix_word::WordPlaces, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        meeting::fix_word::dictation_places(&app, id, &word)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
+/// Writes a misheard word right in a dictation and teaches it to the
+/// Wörterbuch. Undo with [`undo_fix_meeting_word`].
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn fix_dictation_word(
+    app: AppHandle,
+    fix: meeting::fix_word::FixDictationWord,
+) -> Result<meeting::fix_word::FixedWord, String> {
+    tauri::async_runtime::spawn_blocking(move || meeting::fix_word::fix_dictation(&app, fix))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
+/// Takes a word correction back. `true`: a dictation changed since the fix
+/// kept its text, only the rule was taken back.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_fix_meeting_word(app: AppHandle, undo: u32) -> Result<bool, String> {
     tauri::async_runtime::spawn_blocking(move || meeting::fix_word::undo(&app, undo))
         .await
         .map_err(|e| e.to_string())?
@@ -1764,6 +1819,21 @@ pub fn meeting_mail_hold() -> Result<(), String> {
 #[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
+pub fn meeting_mail_send_later() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_early_transcript(id: String) -> Option<crate::meeting::early::EarlyTranscript> {
+    let _ = id;
+    None
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
 pub fn mail_setup() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
@@ -2142,7 +2212,21 @@ pub fn fix_meeting_word() -> Result<(), String> {
 #[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
-pub fn undo_fix_meeting_word(_undo: u32) -> Result<(), String> {
+pub fn undo_fix_meeting_word(_undo: u32) -> Result<bool, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn dictation_word_places(_id: i64, _word: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn fix_dictation_word() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

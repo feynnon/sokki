@@ -54,7 +54,7 @@
         "Speaker detection on your computer; name a voice once and it is recognised later",
         "TL;DR, summary, decisions and tasks with owners, as Markdown",
         "Coach: a page every Monday and every four weeks on how you talk in meetings",
-        "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code, Codex or OpenCode",
+        "Built-in local language model (Gemma 4 E4B), or Ollama, or a cloud model with your own key, or Claude Code, Codex, GitHub Copilot or OpenCode",
         "Search by meaning, on your computer",
         "Command line: sokki transcribe, ask, search, sql, config",
         "Claude Code skill for AI agents",
@@ -97,23 +97,23 @@ Sokki</a>
 <div class="rows" style="margin-top: 24px">
 <div class="row"><span>Price</span><span>free; no trial, no limits, no paid tier. Voluntary support asked; supporters (from €15) can turn off the Sokki line</span></div>
 <div class="row"><span>Licence</span><span>Source MIT; the apps as shipped are GPL-3.0 because of the autocorrect. The Android code is GPL-3.0.</span></div>
-<div class="row"><span>Runs on</span><span>macOS 14.2 or later, Apple silicon or Intel (on Intel, summaries through your Claude Code or Codex); Windows 10 or 11, 64-bit, as a beta</span></div>
+<div class="row"><span>Runs on</span><span>macOS 14.2 or later, Apple silicon or Intel (on Intel, summaries through your Claude Code, Codex or GitHub Copilot); Windows 10 or 11, 64-bit, as a beta</span></div>
 <div class="row"><span>Not yet</span><span>iOS; Android is in development</span></div>
 <div class="row"><span>Account</span><span>none</span></div>
 <div class="row"><span>Speech, speakers, summaries</span><span>processed on your computer</span></div>
 <div class="row"><span>Bot in your call</span><span>none</span></div>
-<div class="row"><span>Download</span><span>50 MB, plus models once: about 1 GB for speech, 5 GB for notes on your computer (none with Claude Code or Codex)</span></div>
+<div class="row"><span>Download</span><span>50 MB, plus models once: about 1 GB for speech, 5 GB for notes on your computer (none with Claude Code, Codex or GitHub Copilot)</span></div>
 </div>
 
 <h2 class="title">What it does</h2>
 <ul>
 <li><strong>Dictation.</strong> Hold a shortcut, speak, let go. The text lands at your cursor, in any app. On Apple silicon or a PC with a graphics card, with 16 GB or more, setup suggests Cohere Transcribe 2 (14 languages, fewer errors in noise); on other computers NVIDIA Parakeet (25 languages, faster). Whisper and other models for more. Ums and lists are cleaned up on your computer (not on a PC without a graphics card), or with Claude through your Claude Code if you turn that on.</li>
 <li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo. Your calendar (the Mac’s, Google Calendar, or Outlook on a PC) names the meeting, reminds you before it and offers the guests as speakers.</li>
-<li><strong>Speaker names.</strong> Speakers are detected on your computer. Name a voice once; Sokki knows it next time.</li>
+<li><strong>Speaker names.</strong> Speakers are detected on your computer. Name a voice once; Sokki knows it next time. A voice that isn’t on the guest list gets a name only when it clearly matches.</li>
 <li><strong>The note.</strong> A TL;DR line, summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
-<li><strong>Tasks.</strong> One page lists the tasks from every meeting. Tick one off and it’s ticked in the note too. “Get it done” has your Claude Code or Codex prepare it; nothing goes out until you’ve checked it.</li>
-<li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your computer (on a PC without a graphics card it takes a few minutes). If Claude Code or Codex is signed in, setup picks it instead and says the transcript then goes to Anthropic or OpenAI; you can pick Gemma. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code or Codex (OpenCode through <code>sokki config</code> for now), if one is signed in on your computer. If it hits its usage limit, the built-in model takes over until it resets.</li>
-<li><strong>Search.</strong> ⌘K (Ctrl+K on Windows) finds a meeting by meaning, even in other words than were said. The search model runs on your computer. With Claude Code, Codex or OpenCode as your model, it also writes a short context line for each part of a meeting, so the right passage comes up more often.</li>
+<li><strong>Tasks.</strong> One page lists the tasks from every meeting. Tick one off and it’s ticked in the note too. One switch on the page turns it off; “Start fresh” hides old tasks. “Get it done” has your Claude Code or Codex prepare it; nothing goes out until you’ve checked it.</li>
+<li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your computer (on a PC without a graphics card it takes a few minutes). If Claude Code or Codex is signed in, setup picks it instead and says the transcript then goes to Anthropic or OpenAI; you can pick Gemma. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code, Codex or GitHub Copilot (Copilot Free too; OpenCode through <code>sokki config</code> for now), if one is signed in on your computer. If it hits its usage limit, the built-in model takes over until it resets.</li>
+<li><strong>Search.</strong> ⌘K (Ctrl+K on Windows) finds a meeting by meaning, even in other words than were said. The search model runs on your computer. With Claude Code, Codex, GitHub Copilot or OpenCode as your model, it also writes a short context line for each part of a meeting, so the right passage comes up more often.</li>
 <li><strong>Notes by mail.</strong> After a call, Sokki mails the note, with the transcript as a file, to the people in it, from your own Gmail or Mail account, 15 min after the call, so you can fix a name first. In-person meetings only when you send them or turn that on.</li>
 <li><strong>Coach.</strong> Two pages from your meetings, written by your summary model: “Who you are” every four weeks, “This week” every Monday, with three things to try. One switch turns it off.</li>
 <li><strong>Autocorrect.</strong> Fixes typos as you type in apps that leave typos alone, such as Chrome and Slack. On from the start; one switch turns it off.</li>

@@ -539,7 +539,7 @@ fn source_json(ix: &Index, source: &str) -> Result<Option<Value>> {
 
 fn people_of(ix: &Index, source: &str) -> Result<Vec<Value>> {
     let mut stmt = ix.conn.prepare(
-        "SELECT speaker, speaker_id, person_id, name_confirmed, channel, talk_ms FROM source_people
+        "SELECT speaker, speaker_id, person_id, name_confirmed, channel, talk_ms, named_by FROM source_people
           WHERE source_id = ?1 ORDER BY talk_ms DESC",
     )?;
     let rows = stmt
@@ -551,6 +551,7 @@ fn people_of(ix: &Index, source: &str) -> Result<Vec<Value>> {
                 "name_confirmed": r.get::<_, bool>(3)?,
                 "channel": r.get::<_, Option<String>>(4)?,
                 "talk_s": r.get::<_, i64>(5)? / 1000,
+                "named_by": r.get::<_, Option<String>>(6)?,
             }))
         })?
         .collect::<std::result::Result<Vec<_>, _>>()?;
@@ -779,7 +780,7 @@ pub fn meetings(ix: &Index, o: &ListOpts) -> Result<Value> {
                         meeting_tags.push(t.clone());
                     }
                 }
-                json!({"name": p["speaker"], "person_id": p["person_id"], "name_confirmed": p["name_confirmed"], "tags": tags})
+                json!({"name": p["speaker"], "person_id": p["person_id"], "name_confirmed": p["name_confirmed"], "named_by": p["named_by"], "tags": tags})
             })
             .collect();
         m["people"] = json!(people);

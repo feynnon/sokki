@@ -792,7 +792,13 @@ impl Daemon {
         let record = self.store.get(id)?;
         let dir = self.store.dir(id);
         let note = record.note_path.as_deref().map(std::path::Path::new);
-        let embedding = sokki_engine::speakers::rename(&dir, note, from, to)?;
+        let embedding = sokki_engine::speakers::rename(
+            &dir,
+            note,
+            from,
+            to,
+            Some(sokki_engine::speakers::NamedBy::User),
+        )?;
         if remember {
             let embedding =
                 embedding.context("This speaker has no voice sample to remember.")?;

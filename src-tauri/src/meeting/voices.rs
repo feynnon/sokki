@@ -22,7 +22,7 @@ use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use meeting_core::note::transcript_from_note;
-use sokki_engine::speakers::{is_placeholder, SavedSpeaker};
+use sokki_engine::speakers::{is_placeholder, NamedBy, SavedSpeaker};
 use sokki_engine::voices::{self, Invitee, MeetingSpeakers, Person, Proposal};
 use tauri::{AppHandle, Manager};
 
@@ -296,7 +296,7 @@ fn rename_person(
     let mut changed = Vec::new();
     for (r, olds) in &plan {
         for old in olds {
-            rename_in(app, store, &r.id, old, to)?;
+            rename_in(app, store, &r.id, old, to, None)?;
         }
         changed.push(r.id.clone());
     }
@@ -388,6 +388,37 @@ pub fn join_name_variants(app: &AppHandle) {
     if !pairs.is_empty() {
         crate::local_index::refresh(app);
     }
+}
+
+/// Who meeting `r` invited, to weigh a voice match by (`None`: no guest
+/// list besides the user).
+pub fn guest_list(
+    app: &AppHandle,
+    store: &MeetingStore,
+    r: &MeetingRecord,
+) -> Option<voices::GuestList> {
+    voices::GuestList::new(&invitees(store, r)?, &people(app), &user_name(app))
+}
+
+/// The known person speaker embedding `e` names (`voices::match_voice`),
+/// with a log line of the similarities (no names) for meeting `id`.
+pub fn name_by_voice(
+    profiles: &diarize::VoiceProfiles,
+    e: &[f32],
+    guests: Option<&voices::GuestList>,
+    id: &str,
+    what: &str,
+) -> Option<String> {
+    let m = voices::match_voice(&profiles.scores(e), profiles.threshold(), guests, |n| {
+        profiles
+            .person(n)
+            .map(|p| p.emails.clone())
+            .unwrap_or_default()
+    });
+    if m.best.is_some() {
+        log::info!("Meeting {id}: {what}: {}", m.describe());
+    }
+    m.name
 }
 
 /// Known people, from the voice profiles.
@@ -683,19 +714,20 @@ pub fn page(app: &AppHandle) -> VoicesPage {
 
 // ------------------------------------------------------------ naming
 
-/// Renames `from` to `to` in one meeting: note, speakers.json, record.
-/// Returns the speaker's voice embedding.
+/// Renames `from` to `to` in one meeting: note, speakers.json, record;
+/// `by` says who gave the name (`None`: as before). Returns the speaker's voice embedding.
 fn rename_in(
     app: &AppHandle,
     store: &MeetingStore,
     id: &str,
     from: &str,
     to: &str,
+    by: Option<NamedBy>,
 ) -> Result<Option<Vec<f32>>> {
     let record = store.get(id).context("Meeting not found")?;
     let dir = store.audio_dir(id);
     let note = record.note_path.as_deref().map(Path::new);
-    let embedding = sokki_engine::speakers::rename(&dir, note, from, to)?;
+    let embedding = sokki_engine::speakers::rename(&dir, note, from, to, by)?;
     store.update(id, |r| {
         for s in &mut r.speakers {
             if *s == from {
@@ -708,6 +740,13 @@ fn rename_in(
     })?;
     super::emit_changed(app, id);
     Ok(embedding)
+}
+
+/// The user accepts speaker `name` of meeting `id` as named.
+fn confirm_in(store: &MeetingStore, id: &str, name: &str) {
+    if let Err(e) = sokki_engine::speakers::confirm(&store.audio_dir(id), name) {
+        log::warn!("Meeting {id}: keeping a speaker's name as the user's failed: {e:#}");
+    }
 }
 
 /// Names the one speaker left once everything else is placed (see
@@ -723,7 +762,16 @@ fn name_the_rest(app: &AppHandle, store: &MeetingStore, id: &str) -> Vec<String>
         };
         let mut left = p.left.expect("checked");
         left.name = person_name(app, &left.name);
-        if rename_in(app, store, id, &p.speaker, &left.name).is_err() {
+        if rename_in(
+            app,
+            store,
+            id,
+            &p.speaker,
+            &left.name,
+            Some(NamedBy::GuestList),
+        )
+        .is_err()
+        {
             break;
         }
         // Their address names them in the next meeting's guest list too.
@@ -839,6 +887,8 @@ pub fn name_voice(
                     ids.push(id);
                 }
             }
+            // Everywhere else the name keeps its reason; here the user gave it.
+            confirm_in(&store, &m.meeting_id, to);
             if let Some(e) = process::load_speakers(&store.audio_dir(&m.meeting_id))
                 .into_iter()
                 .find(|s| s.name == to)
@@ -855,14 +905,25 @@ pub fn name_voice(
             let merge = store
                 .get(&m.meeting_id)
                 .is_some_and(|r| r.speakers.iter().any(|s| s == to));
-            embeddings.extend(rename_in(app, &store, &m.meeting_id, &m.speaker, to)?);
+            embeddings.extend(rename_in(
+                app,
+                &store,
+                &m.meeting_id,
+                &m.speaker,
+                to,
+                Some(NamedBy::User),
+            )?);
             renamed.push((m.meeting_id.clone(), m.speaker.clone(), merge));
-        } else if let Some(e) = process::load_speakers(&store.audio_dir(&m.meeting_id))
-            .into_iter()
-            .find(|s| s.name == to)
-            .and_then(|s| s.embedding)
-        {
-            embeddings.push(e);
+        } else {
+            // The name Sokki gave, accepted: now the user's.
+            confirm_in(&store, &m.meeting_id, to);
+            if let Some(e) = process::load_speakers(&store.audio_dir(&m.meeting_id))
+                .into_iter()
+                .find(|s| s.name == to)
+                .and_then(|s| s.embedding)
+            {
+                embeddings.push(e);
+            }
         }
         if !ids.contains(&m.meeting_id) {
             ids.push(m.meeting_id.clone());
@@ -1295,7 +1356,7 @@ fn name_from_call(app: &AppHandle, store: &MeetingStore, r: &MeetingRecord) -> u
         // The call's "Lena Vogt" is the known "Lena Vogt", however
         // the call writes it.
         let name = person_name(app, &name);
-        if rename_in(app, store, &r.id, &speaker, &name).is_ok() {
+        if rename_in(app, store, &r.id, &speaker, &name, Some(NamedBy::CallApp)).is_ok() {
             n += 1;
         }
     }
@@ -1456,10 +1517,13 @@ fn recognise_voices(app: &AppHandle, store: &MeetingStore, id: &str) -> Vec<Stri
         return Vec::new();
     };
     let speakers = process::load_speakers(&store.audio_dir(id));
+    let guests = store.get(id).and_then(|r| guest_list(app, store, &r));
     let mut given = Vec::new();
-    for (speaker, name) in voices::recognise(&speakers, |e| profiles.identify(e).map(|(n, _)| n)) {
+    for (speaker, name) in voices::recognise(&speakers, |e| {
+        name_by_voice(&profiles, e, guests.as_ref(), id, "an unnamed speaker")
+    }) {
         let name = person_name(app, &name);
-        match rename_in(app, store, id, &speaker, &name) {
+        match rename_in(app, store, id, &speaker, &name, Some(NamedBy::Voice)) {
             Ok(_) => given.push(name),
             Err(e) => log::warn!("Meeting {id}: naming a speaker by voice failed: {e:#}"),
         }

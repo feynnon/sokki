@@ -240,9 +240,28 @@ fn process(
             }
         };
     let profiles = voice_profiles(app);
-    let namer = |_track: TrackKind, _cluster: &str, embedding: Option<&[f32]>| -> Option<String> {
+    // A known voice of someone the calendar didn't invite needs a closer
+    // match (`voices::NOT_INVITED`).
+    #[cfg(meetings)]
+    let guests = (!record.sample)
+        .then(|| super::voices::guest_list(app, store, &record))
+        .flatten();
+    let namer = |track: TrackKind, _cluster: &str, embedding: Option<&[f32]>| -> Option<String> {
         let e = embedding?;
-        profiles.as_ref()?.identify(e).map(|(name, _)| name)
+        let profiles = profiles.as_ref()?;
+        #[cfg(meetings)]
+        return super::voices::name_by_voice(
+            profiles,
+            e,
+            guests.as_ref(),
+            id,
+            &format!("a {} speaker", track_label(track)),
+        );
+        #[cfg(not(meetings))]
+        {
+            let _ = track;
+            profiles.identify(e).map(|(name, _)| name)
+        }
     };
     let progress = |stage: Stage, progress: Option<f32>| {
         set_stage(app, store, id, stage.as_str(), progress);
@@ -1353,6 +1372,14 @@ pub fn voice_profiles(app: &AppHandle) -> Option<diarize::VoiceProfiles> {
 
 pub use sokki_engine::llm::{default_cloud_model, PullProgress, CLOUD_PROVIDERS};
 pub use sokki_engine::speakers::{load as load_speakers, SavedSpeaker, SPEAKERS_FILE};
+
+#[cfg(meetings)]
+fn track_label(t: TrackKind) -> &'static str {
+    match t {
+        TrackKind::Mic => "microphone",
+        TrackKind::System => "call",
+    }
+}
 
 fn save_speakers(dir: &std::path::Path, speakers: &[meeting_core::pipeline::SpeakerInfo]) {
     sokki_engine::speakers::save(dir, speakers)

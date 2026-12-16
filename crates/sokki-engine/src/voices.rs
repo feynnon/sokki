@@ -261,6 +261,146 @@ pub fn recognise(
         .collect()
 }
 
+/// The least cosine similarity for naming a speaker after a known person
+/// the meeting's guest list doesn't have. On 16 Dec 2026 a stranger, the
+/// one guest of a 1:1 call, scored 0.604 to a known person who wasn't
+/// invited and got that name (KNOWN_ISSUES P25). Across Robin's meetings
+/// the voices he named himself scored 0.81 or more to their own person and
+/// at most 0.66 to anyone else (docs/research/speaker-voice-match-2026-12.md).
+pub const NOT_INVITED: f32 = 0.7;
+
+/// Who the meeting's calendar invited, to weigh a voice match by.
+#[derive(Debug, Clone, Default)]
+pub struct GuestList {
+    names: Vec<String>,
+    emails: Vec<String>,
+    user_name: String,
+}
+
+impl GuestList {
+    /// The guest list of `invitees` (known people by address through
+    /// `people`), or `None` when it names nobody but the user: then
+    /// nothing is known about who came.
+    pub fn new(invitees: &[Invitee], people: &[Person], user_name: &str) -> Option<Self> {
+        if invitees.iter().all(|i| i.is_me) {
+            return None;
+        }
+        // The user's own addresses count too: their profile may carry
+        // another spelling than the settings' name.
+        Some(Self {
+            names: invitees
+                .iter()
+                .filter_map(|i| invitee_name(i, people))
+                .map(|n| norm_name(&n))
+                .collect(),
+            emails: invitees
+                .iter()
+                .filter_map(|i| i.email.as_deref())
+                .map(|e| e.trim().to_lowercase())
+                .collect(),
+            user_name: norm_name(user_name),
+        })
+    }
+
+    /// Whether `name` (with their known addresses `emails`) is invited;
+    /// the user always is.
+    pub fn has(&self, name: &str, emails: &[String]) -> bool {
+        let n = norm_name(name);
+        n == self.user_name
+            || self.names.contains(&n)
+            || emails
+                .iter()
+                .any(|e| self.emails.contains(&e.trim().to_lowercase()))
+    }
+}
+
+fn norm_name(n: &str) -> String {
+    n.split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .to_lowercase()
+}
+
+/// How a speaker's voice compared with the known voices.
+#[derive(Debug, Clone, PartialEq)]
+pub struct VoiceMatch {
+    /// The name to give, if the match holds.
+    pub name: Option<String>,
+    /// The closest known person and the similarity.
+    pub best: Option<(String, f32)>,
+    /// The similarity of the next closest person.
+    pub next: Option<f32>,
+    /// Whether the closest person is on the guest list (`None`: no list).
+    pub invited: Option<bool>,
+    /// The similarity the match needed.
+    pub needed: f32,
+}
+
+impl VoiceMatch {
+    /// One log line without names: similarity, the runner-up, the guest
+    /// list, and what came of it.
+    pub fn describe(&self) -> String {
+        let Some((_, s)) = &self.best else {
+            return "no known voice to compare with".into();
+        };
+        format!(
+            "closest known voice {s:.3}, next {}, guest list: {}, needed {:.2}: {}",
+            self.next
+                .map(|n| format!("{n:.3}"))
+                .unwrap_or_else(|| "none".into()),
+            match self.invited {
+                Some(true) => "invited",
+                Some(false) => "not invited",
+                None => "none",
+            },
+            self.needed,
+            if self.name.is_some() {
+                "named"
+            } else {
+                "left unnamed"
+            }
+        )
+    }
+}
+
+/// The known person a speaker's voice names. `scores` is every known
+/// person's best similarity, highest first (`VoiceProfiles::scores`), and
+/// `emails_of` their addresses. The closest person names the speaker at
+/// `threshold` or more; when the meeting has a guest list without them,
+/// only at [`NOT_INVITED`] or more. A runner-up who is invited isn't named
+/// instead: a voice closer to someone else is no sign of the guest (the
+/// 16 Dec 2026 guest was 0.447 to the next person). It stays "Speaker N",
+/// with the guest list's proposals in the app.
+pub fn match_voice(
+    scores: &[(String, f32)],
+    threshold: f32,
+    guests: Option<&GuestList>,
+    emails_of: impl Fn(&str) -> Vec<String>,
+) -> VoiceMatch {
+    let best = scores.first().cloned();
+    let next = scores.get(1).map(|(_, s)| *s);
+    let invited = match (&best, guests) {
+        (Some((name, _)), Some(g)) => Some(g.has(name, &emails_of(name))),
+        _ => None,
+    };
+    let needed = if invited == Some(false) {
+        threshold.max(NOT_INVITED)
+    } else {
+        threshold
+    };
+    let name = best
+        .as_ref()
+        .filter(|(_, s)| *s >= needed)
+        .map(|(n, _)| n.clone());
+    VoiceMatch {
+        name,
+        best,
+        next,
+        invited,
+        needed,
+    }
+}
+
 /// A person Sokki knows: a name and the addresses they're invited with.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Person {
@@ -330,7 +470,10 @@ pub fn name_from_address(email: &str) -> String {
         .map(|w| {
             let mut c = w.chars();
             match c.next() {
-                Some(f) => f.to_uppercase().chain(c.flat_map(char::to_lowercase)).collect(),
+                Some(f) => f
+                    .to_uppercase()
+                    .chain(c.flat_map(char::to_lowercase))
+                    .collect(),
                 None => String::new(),
             }
         })
@@ -587,6 +730,7 @@ mod tests {
             track: None,
             speech_s: None,
             sample: None,
+            named_by: None,
         };
         let speakers = vec![
             sp("Ich", Some(vec![1.0, 0.0])),
@@ -610,7 +754,93 @@ mod tests {
             track: None,
             speech_s: None,
             sample: None,
+            named_by: None,
         }
+    }
+
+    fn guest(name: &str, email: &str, is_me: bool) -> Invitee {
+        Invitee {
+            name: Some(name.into()),
+            email: Some(email.into()),
+            is_me,
+        }
+    }
+
+    #[test]
+    fn a_close_voice_of_someone_not_invited_names_nobody() {
+        // 16 Dec 2026, made up: a 1:1 call with one guest; the guest's voice
+        // is 0.604 from a known person who isn't invited.
+        let guests = GuestList::new(
+            &[
+                guest("Alex Muster", "alex@example.com", true),
+                guest("Lukas Probe", "lukas@example.org", false),
+            ],
+            &[],
+            "Alex Muster",
+        )
+        .unwrap();
+        let scores = vec![
+            ("Mara Lind".to_string(), 0.604),
+            ("Alex Muster".into(), 0.447),
+        ];
+        let emails = |n: &str| match n {
+            "Mara Lind" => vec!["mara@example.net".to_string()],
+            _ => vec![],
+        };
+        let m = match_voice(&scores, 0.6, Some(&guests), emails);
+        assert_eq!(m.name, None, "{m:?}");
+        assert_eq!(m.invited, Some(false));
+        assert!(m.describe().contains("0.604") && !m.describe().contains("Mara"));
+        // A clear match still names them, invited or not.
+        let clear = vec![("Mara Lind".to_string(), 0.83)];
+        assert_eq!(
+            match_voice(&clear, 0.6, Some(&guests), emails)
+                .name
+                .as_deref(),
+            Some("Mara Lind")
+        );
+        // Invited (by address): the usual threshold.
+        let invited = GuestList::new(
+            &[guest("M. Lind", "MARA@example.net", false)],
+            &[],
+            "Alex Muster",
+        )
+        .unwrap();
+        assert_eq!(
+            match_voice(&scores, 0.6, Some(&invited), emails)
+                .name
+                .as_deref(),
+            Some("Mara Lind")
+        );
+        // No guest list: as before.
+        assert_eq!(
+            match_voice(&scores, 0.6, None, emails).name.as_deref(),
+            Some("Mara Lind")
+        );
+    }
+
+    #[test]
+    fn the_user_is_always_invited_and_a_list_of_only_the_user_is_none() {
+        let me = guest("Alex Muster", "alex@example.com", true);
+        assert!(GuestList::new(&[me.clone()], &[], "Alex Muster").is_none());
+        let g = GuestList::new(
+            &[me, guest("Lukas Probe", "lukas@example.org", false)],
+            &[],
+            "Alex Muster",
+        )
+        .unwrap();
+        let scores = vec![("Alex  muster".to_string(), 0.62)];
+        assert_eq!(
+            match_voice(&scores, 0.6, Some(&g), |_| vec![])
+                .name
+                .as_deref(),
+            Some("Alex  muster")
+        );
+        // Invited by name (a calendar guest without a known address).
+        assert!(g.has("lukas probe", &[]));
+        // The user's profile under a short name, known by their address.
+        assert!(g.has("Alex", &["ALEX@example.com".to_string()]));
+        assert!(!g.has("Mara Lind", &["mara@example.net".to_string()]));
     }
 
     #[test]
@@ -761,10 +991,26 @@ mod tests {
         // The user on the laptop mic, a headset and a phone: three voices
         // far apart, one person.
         let ms = vec![
-            meeting("m1", "2026-11-01T10:00:00Z", vec![sp("Mara Lind", &[1.0, 0.0, 0.0])]),
-            meeting("m2", "2026-11-02T10:00:00Z", vec![sp("Mara Lind", &[0.0, 1.0, 0.0])]),
-            meeting("m3", "2026-11-03T10:00:00Z", vec![sp("mara lind", &[0.0, 0.0, 1.0])]),
-            meeting("m4", "2026-11-04T10:00:00Z", vec![sp("Jonas Weber", &[1.0, 0.0, 0.0])]),
+            meeting(
+                "m1",
+                "2026-11-01T10:00:00Z",
+                vec![sp("Mara Lind", &[1.0, 0.0, 0.0])],
+            ),
+            meeting(
+                "m2",
+                "2026-11-02T10:00:00Z",
+                vec![sp("Mara Lind", &[0.0, 1.0, 0.0])],
+            ),
+            meeting(
+                "m3",
+                "2026-11-03T10:00:00Z",
+                vec![sp("mara lind", &[0.0, 0.0, 1.0])],
+            ),
+            meeting(
+                "m4",
+                "2026-11-04T10:00:00Z",
+                vec![sp("Jonas Weber", &[1.0, 0.0, 0.0])],
+            ),
         ];
         let g = group(&ms, "Mara Lind", 0.6);
         let users: Vec<_> = g.iter().filter(|x| x.is_user).collect();

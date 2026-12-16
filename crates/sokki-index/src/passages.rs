@@ -77,7 +77,9 @@ pub struct Passage {
     pub end_ms: Option<i64>,
     pub speaker: Option<String>,
     pub person_id: Option<String>,
-    /// `false` for a placeholder like "Speaker 2".
+    /// `true` only when the user gave or accepted the name, or it is the
+    /// user; `false` for a placeholder like "Speaker 2" and for a name
+    /// Sokki guessed (a known voice, the call app, the guest list).
     pub name_confirmed: Option<bool>,
     /// The recording was kept when the index last saw the meeting.
     pub has_audio: Option<bool>,

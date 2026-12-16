@@ -47,6 +47,9 @@ pub const EVENT_FILE: &str = "event.json";
 /// there is no `event.json`: some events are no longer in the calendar
 /// (8 of 11 lists on Robin's Mac, 29 Nov 2026) but their guests are known.
 pub const INVITEES_FILE: &str = "invitees.json";
+/// The meeting's speakers as the app saved them (`[{name, embedding,
+/// named_by, …}]`): who gave each name.
+pub const SPEAKERS_FILE: &str = "speakers.json";
 
 #[derive(Debug, Clone, Default, Serialize)]
 pub struct SyncReport {
@@ -167,6 +170,14 @@ fn meeting_fingerprint(p: &Paths, r: &Record, note: &Path) -> String {
         &stamp(&dir.join(crate::coach::COACH_FILE)),
         &stamp(&dir.join(EVENT_FILE)),
         &stamp(&dir.join(INVITEES_FILE)),
+        &stamp(&dir.join(SPEAKERS_FILE)),
+        // Old meetings' names are confirmed by the voices the user taught;
+        // only they are read again when a voice is taught or forgotten.
+        &if has_old_names(&dir) {
+            samples_key(p)
+        } else {
+            String::new()
+        },
         &r.started_at,
         &format!("{:.1}", r.duration_s),
         r.source_app.as_deref().unwrap_or(""),
@@ -174,6 +185,179 @@ fn meeting_fingerprint(p: &Paths, r: &Record, note: &Path) -> String {
         &format!("{}{}{:?}", r.audio_deleted, r.private, r.online),
         &p.user_name,
     ])
+}
+
+/// One speaker of `speakers.json`, as far as the index needs it.
+#[derive(serde::Deserialize)]
+struct SavedSpeaker {
+    name: String,
+    #[serde(default)]
+    embedding: Option<Vec<f32>>,
+    #[serde(default)]
+    named_by: Option<String>,
+}
+
+/// Who gave each speaker name of the meeting in `dir`: "user" (the user
+/// named or accepted it), "me" (the user), or Sokki's guesses "voice",
+/// "call_app", "guest_list". A meeting processed before 2026-12-16 has no
+/// `named_by`: there a name counts as the user's only when it is the user
+/// or the user taught Sokki that very voice under that name (its sample is
+/// in the voice profile; only naming by hand adds one). Every other old
+/// name is unknown, so not confirmed.
+fn named_by(dir: &Path, p: &Paths) -> HashMap<String, String> {
+    let speakers: Vec<SavedSpeaker> = std::fs::read_to_string(dir.join(SPEAKERS_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str(&t).ok())
+        .unwrap_or_default();
+    let mut out = HashMap::new();
+    let mut profiles: Option<std::sync::Arc<Samples>> = None;
+    for s in speakers {
+        if is_placeholder(&s.name) {
+            continue;
+        }
+        if let Some(by) = s.named_by {
+            // One name twice (a rename onto someone who spoke): the
+            // user's reason wins over a guess.
+            let keep = out
+                .get(&s.name)
+                .is_some_and(|old: &String| confirmed(Some(old)) && !confirmed(Some(&by)));
+            if !keep {
+                out.insert(s.name, by);
+            }
+            continue;
+        }
+        if is_me(&s.name, &p.user_name) {
+            out.insert(s.name, "me".into());
+            continue;
+        }
+        let Some(e) = s.embedding.as_deref() else {
+            continue;
+        };
+        let known = profiles.get_or_insert_with(|| voice_samples(p));
+        let taught = known.iter().any(|(name, samples)| {
+            same_person(name, &s.name) && samples.iter().any(|x| cosine(x, e) >= 0.999)
+        });
+        if taught {
+            out.insert(s.name, "user".into());
+        }
+    }
+    out
+}
+
+/// Every known person's voice samples, under each of their names.
+type Samples = Vec<(String, Vec<Vec<f32>>)>;
+
+/// Every known person's voice samples (`voice-profiles.json`), read once
+/// while the file stays as it is (a first sync reads many old meetings).
+fn voice_samples(p: &Paths) -> std::sync::Arc<Samples> {
+    static CACHE: std::sync::Mutex<Option<(String, std::sync::Arc<Samples>)>> =
+        std::sync::Mutex::new(None);
+    let key = p
+        .voice_profiles
+        .as_deref()
+        .map(|f| format!("{}|{}", f.display(), stamp(f)))
+        .unwrap_or_default();
+    let mut cache = CACHE.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((k, s)) = cache.as_ref() {
+        if *k == key {
+            return s.clone();
+        }
+    }
+    let samples = std::sync::Arc::new(read_voice_samples(p));
+    *cache = Some((key, samples.clone()));
+    samples
+}
+
+/// Whether the meeting's speakers file has a name without `named_by`
+/// (processed before 2026-12-16).
+fn has_old_names(dir: &Path) -> bool {
+    std::fs::read_to_string(dir.join(SPEAKERS_FILE))
+        .ok()
+        .and_then(|t| serde_json::from_str::<Vec<SavedSpeaker>>(&t).ok())
+        .is_some_and(|l| {
+            l.iter()
+                .any(|s| s.named_by.is_none() && !is_placeholder(&s.name))
+        })
+}
+
+/// What changes when the user teaches or forgets a voice, and nothing
+/// else in `voice-profiles.json` (not the "last heard" every meeting
+/// writes): the names and how many samples each has.
+fn samples_key(p: &Paths) -> String {
+    let samples = voice_samples(p);
+    let mut parts: Vec<String> = samples
+        .iter()
+        .map(|(n, s)| {
+            let first = s.first().and_then(|e| e.first()).copied().unwrap_or(0.0);
+            format!("{n}:{}:{first}", s.len())
+        })
+        .collect();
+    parts.sort_unstable();
+    hash(&parts.iter().map(String::as_str).collect::<Vec<_>>())
+}
+
+fn read_voice_samples(p: &Paths) -> Samples {
+    #[derive(serde::Deserialize)]
+    struct Profile {
+        name: String,
+        #[serde(default)]
+        aliases: Vec<String>,
+        #[serde(default)]
+        embeddings: Vec<Vec<f32>>,
+    }
+    #[derive(serde::Deserialize)]
+    struct File {
+        #[serde(default)]
+        profiles: Vec<Profile>,
+    }
+    p.voice_profiles
+        .as_deref()
+        .and_then(|f| std::fs::read_to_string(f).ok())
+        .and_then(|t| serde_json::from_str::<File>(&t).ok())
+        .map(|f| {
+            f.profiles
+                .into_iter()
+                .flat_map(|pr| {
+                    let samples = pr.embeddings;
+                    std::iter::once(pr.name)
+                        .chain(pr.aliases)
+                        .map(move |n| (n, samples.clone()))
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+fn same_person(a: &str, b: &str) -> bool {
+    let n = |s: &str| {
+        s.split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ")
+            .to_lowercase()
+    };
+    n(a) == n(b)
+}
+
+fn cosine(a: &[f32], b: &[f32]) -> f32 {
+    if a.len() != b.len() || a.is_empty() {
+        return 0.0;
+    }
+    let (mut d, mut na, mut nb) = (0.0f32, 0.0f32, 0.0f32);
+    for (x, y) in a.iter().zip(b) {
+        d += x * y;
+        na += x * x;
+        nb += y * y;
+    }
+    if na == 0.0 || nb == 0.0 {
+        0.0
+    } else {
+        d / (na.sqrt() * nb.sqrt())
+    }
+}
+
+/// Whether the user stands behind a name given this way.
+fn confirmed(by: Option<&str>) -> bool {
+    matches!(by, Some("user" | "me"))
 }
 
 /// "Speaker 2", "Sprecher 3": a name nobody gave yet.
@@ -414,6 +598,15 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
         index_guests(&tx, &source, &list, None, &p.user_name)?;
     }
     let said_on = meeting_day(&r.started_at);
+    let names_by = named_by(&dir, p);
+    let by = |speaker: &str| -> Option<&str> {
+        names_by.get(speaker).map(String::as_str).or_else(|| {
+            // A name only in the note (no speakers file, or the note was
+            // edited by hand): only the user's own name counts as theirs;
+            // any other stays unconfirmed, as nothing says who gave it.
+            is_me(speaker, &p.user_name).then_some("me")
+        })
+    };
     let mut ord = 0i64;
     // The transcript, one turn per row.
     let mut talk: HashMap<String, (Option<String>, Option<&'static str>, i64)> = HashMap::new();
@@ -430,7 +623,7 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
                 speaker: Some(&t.speaker),
                 speaker_id: t.speaker_id.as_deref(),
                 person_id: pid,
-                confirmed: Some(!is_placeholder(&t.speaker)),
+                confirmed: Some(confirmed(by(&t.speaker))),
                 channel: t.channel,
                 text: &t.text,
             },
@@ -442,15 +635,16 @@ fn index_meeting(ix: &Index, p: &Paths, r: &Record, note_path: &Path, fp: &str) 
     }
     for (speaker, (sid, channel, ms)) in &talk {
         tx.execute(
-            "INSERT OR REPLACE INTO source_people(source_id, person_id, speaker, speaker_id, channel, name_confirmed, talk_ms)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)",
+            "INSERT OR REPLACE INTO source_people(source_id, person_id, speaker, speaker_id, channel, name_confirmed, named_by, talk_ms)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
             params![
                 source,
                 person_id(speaker, &p.user_name),
                 speaker,
                 sid,
                 channel,
-                !is_placeholder(speaker),
+                confirmed(by(speaker)),
+                by(speaker),
                 ms
             ],
         )?;

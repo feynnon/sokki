@@ -25,7 +25,7 @@ other apps.
 | Dictation, cloud | [Wispr Flow](wispr-flow.md), [Aqua Voice](aqua-voice.md), [Willow](willow.md) |
 | Dictation, local | [Superwhisper](superwhisper.md), [Spokenly](spokenly.md), [VoiceInk](voiceink.md), [Handy](handy.md), [MacWhisper](macwhisper.md) |
 | Meetings, cloud | [Granola](granola.md), [Otter](otter.md), [Fathom](fathom.md), [Fireflies](fireflies.md), [tl;dv](tldv.md), [Jamie](jamie.md), [Krisp](krisp.md) |
-| Meetings, local | [Meetily](meetily.md), [Yogurt](yogurt.md), [Anarlog (ex-Hyprnote)](anarlog.md) |
+| Meetings, local | [Meetily](meetily.md), [Yogurt](yogurt.md), [Anarlog (ex-Hyprnote)](anarlog.md), [Shadow](shadow.md) (16 Dec; AI notes in the cloud) |
 | Both, local | [OpenWhispr](openwhispr.md), [Muesli](muesli.md) |
 | Next door (planner, 10 Dec) | [Woday](woday.md) |
 
@@ -40,57 +40,57 @@ transcription, small).
 each app's file.
 
 <!-- MATRIX:START -->
-| Feature | Sokki | Wispr Flow | Superwhisper | Aqua Voice | Willow | Spokenly | OpenWhispr | MacWhisper | VoiceInk | Handy | Granola | Otter | Fathom | Fireflies | tl;dv | Meetily | Muesli | Yogurt | Anarlog (ex-Hyprnote) | Jamie | Krisp |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Platforms** | | | | | | | | | | | | | | | | | | | | | |
-| Mac | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Windows | β | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | – | ✓ | β | ✓ | ✓ |
-| Linux | ~ | – | ? | ~ | – | ✓ | ✓ | – | – | ✓ | – | – | ? | – | – | ✓ | – | ✓ | β | – | – |
-| iOS | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | β | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | ~ | β | β | ✓ | ✓ |
-| Android | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ? | ✓ | ✓ | – | – | – | β | ✓ | ✓ |
-| Web app | – | – | – | – | – | ~ | ~ | – | – | – | ~ | ✓ | ✓ | ✓ | ✓ | – | – | – | ~ | ~ | ~ |
-| **Privacy and account** | | | | | | | | | | | | | | | | | | | | | |
-| Account required | – | ? | ? | ? | ? | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ |
-| Trains on your data by default | – | ✓ | – | ? | – | – | – | – | – | – | ✓ | ✓ | ✓ | – | – | – | ? | – | – | – | – |
-| **Dictation** | | | | | | | | | | | | | | | | | | | | | |
-| Dictation into any app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | β | – | – | ✓ | – | – | ✓ | – | Pro | – | – |
-| Local speech model | ✓ | – | ✓ | – | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | – | Pro | – | – |
-| AI cleanup of dictation | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | β | ✓ | – | – | ✓ | – | – | ✓ | – | ? | – | – |
-| Styles/modes per app | – | ✓ | Pro | ? | ✓ | ✓ | ✓ | Pro | ✓ | ~ | ✓ | – | – | ~ | – | – | – | – | – | – | – |
-| Custom vocabulary | ✓ | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ? | ✓ | ✓ | ✓ | ✓ | ? | – | Pro | – | ✓ | ✓ | Pro | ✓ | ✓ |
-| Snippets / text expansion | – | ✓ | ~ | ? | ✓ | ~ | ✓ | ? | ✓ | – | ✓ | – | – | ? | – | – | ✓ | – | ? | – | – |
-| Voice commands / edit selected text | – | Pro | ~ | ✓ | ~ | ~ | ✓ | ? | ✓ | – | – | – | – | ✓ | – | – | β | – | – | – | – |
-| Translation | ~ | Pro | ~ | ~ | ? | ✓ | ✓ | Pro | – | ✓ | ~ | ~ | Pro | ~ | ? | ? | ~ | – | – | ~ | Pro |
-| Phone keyboard | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | – | – | ✓ | – | – | – | – | – | – | – |
-| Transcribe audio/video files | ✓ | ? | Pro | ~ | ? | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | ? | ✓ | ✓ | β | ✓ | ✓ | ✓ | ? | ✓ |
-| YouTube import | – | ? | ? | ? | ? | ? | ✓ | Pro | – | – | – | – | ? | – | ? | ? | ? | ? | ? | ? | ? |
-| **Meetings** | | | | | | | | | | | | | | | | | | | | | |
-| Meeting notes | ✓ | ✓ | Pro | ✓ | – | ~ | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Without a bot | ✓ | ✓ | Pro | ✓ | – | ✓ | ✓ | Pro | – | – | ✓ | ✓ | β | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Bot that joins the call | – | – | – | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | ~ |
-| Detects calls | ✓ | ✓ | Pro | ? | – | ~ | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Calendar | ✓ | ✓ | Pro | ? | – | ? | ✓ | ? | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Live transcript | ✓ | ✓ | Pro | ? | – | ? | ✓ | β | ✓ | – | ✓ | ✓ | ? | ✓ | ? | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Speakers separated | ✓ | ✓ | Pro | ✓ | – | ~ | ✓ | Pro | – | – | ~ | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | β | ✓ | ✓ | ✓ |
-| Voices remembered by name | ✓ | ~ | ? | ? | – | ? | ✓ | Pro | – | – | ? | ✓ | ? | ? | Pro | ? | – | – | ~ | ✓ | ? |
-| Screen / video recording | ✓ | ? | ? | ~ | – | – | – | – | – | – | ~ | ~ | ✓ | ✓ | ✓ | – | ✓ | – | – | – | ✓ |
-| **Notes and AI** | | | | | | | | | | | | | | | | | | | | | |
-| Summary | ✓ | ✓ | Pro | ✓ | – | ? | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Summary with a local model | ✓ | – | Pro | – | – | ? | ✓ | ~ | – | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | – |
-| Own API key | ✓ | – | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ? | ✓ | ✓ | – | ✓ | – | – |
-| Note templates | – | – | Pro | ? | – | ? | ✓ | Pro | ~ | – | ✓ | ✓ | ~ | ~ | ✓ | ~ | ✓ | ? | ✓ | ✓ | ~ |
-| Action items | ✓ | ✓ | Pro | ? | – | ? | ✓ | ~ | – | – | ✓ | ✓ | Pro | ✓ | ✓ | ? | ~ | ? | ✓ | ✓ | ✓ |
-| Chat with your meetings (in app) | ~ | ✓ | Pro | ~ | – | ? | ~ | Pro | – | – | ✓ | ✓ | ~ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Search across meetings | ✓ | ✓ | ~ | ~ | – | ? | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| Notes sent to attendees automatically | ✓ | ~ | – | – | – | – | – | – | – | – | ~ | ✓ | ✓ | ✓ | ✓ | – | – | – | Pro | ~ | ~ |
-| **Developer and team** | | | | | | | | | | | | | | | | | | | | | |
-| API or MCP server | ✓ | Pro | ✓ | ✓ | ~ | ✓ | Pro | – | – | – | ✓ | ✓ | ✓ | ✓ | Pro | Pro | ~ | ✓ | ✓ | Pro | Pro |
-| Command line | ✓ | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | – | ✓ | ? | – | ? | – | – | Pro | ✓ | – | ✓ | – | – |
-| Team workspace | – | ✓ | ✓ | ✓ | ✓ | – | ✓ | – | – | – | ✓ | Pro | Pro | ✓ | ✓ | ~ | – | – | Pro | Pro | Pro |
-| **Price** | | | | | | | | | | | | | | | | | | | | | |
-| Free | everything free, no limits | 2,000 words/week (homepage FAQ); Notetaker with 30-day history | unlimited local Whisper dictation, 2 non-AI modes; 3,000-word Pro trial incl. meetings | 2,000 words (period not stated), first 3 meetings | unlimited dictation with weaker model, 20 Scribe uses/week | unlimited local dictation, no account, own API keys | Local everything unlimited, no account; Cloud 2,000 words/rolling 7 days, 5 h cloud meetings/month, 25 MB uploads | €0 forever: local file transcription, mic recording, basic dictation, txt/srt/vtt export | 7-day trial; free if built from GPL source | everything free, no limits | Basic $0: unlimited notes, history and chat limited to the last 30 days, Auto model only | Basic: 300 min/month, 30 min per conversation, 3 lifetime imports, 25 most recent conversations, 20 AI Chat queries | Free: unlimited recordings/transcripts/storage; templates 5 calls/month; no action items; Ask Fathom limited; MCP 30 days | $0: 400 min storage/team, limited AI summaries, 20 AI credits, 2 h/meeting, unlimited Talk dictation | €0: unlimited recordings, kept 3 months; AI notes for 10 meetings (lifetime); 3–5 uploads; 3 h max per recording | Community edition free (MIT), no cap | free, no limits | free, no limits | Free: local/BYOK, no minute cap, manual speaker labels | 10 notes/month, 30 min per meeting | 7-day trial; Free plan limits not confirmed |
-| Paid | none (voluntary support from €15) | Pro $15/mo ($12 yearly); Growth $18-33/seat; Enterprise custom | Pro $8.49/mo, $84.99/yr, $249.99 lifetime; Enterprise custom | Pro $10/mo yearly ($12 monthly); Max $19 ($24); Business $19/seat | Pro $15 ($12 discounted); Business $35 ($28); Enterprise custom | Local+ $39 once; Pro $12/mo yearly, $15 monthly | Pro $8/mo or $80/yr (iOS App Store $9.99/$99.99); Business $160/yr; Enterprise custom | Pro €64 once on site (€69 on Gumroad), volume down to €47/licence; App Store subscriptions; Assistant $9.99/mo or $89.99/yr | $25 once (1 Mac), $39 (2), $49 (3), $159 (10 Macs); iOS free during beta | none (donations) | Business $14/user/mo; Enterprise $35/user/mo | Pro $16.99/mo ($8.33 yearly); Business $30/mo ($19.99 yearly); Enterprise custom | Premium $20/mo ($16 yearly); Team $19 ($15); Business $34 ($25); Enterprise ~$35 yearly | Pro $18/seat/mo ($10 yearly); Business $29 ($19 yearly); Enterprise $39 yearly only | Pro €18/seat/mo yearly (€29 monthly); Business €29 yearly (€39 monthly); Enterprise custom | Pro $10/user/mo yearly; Enterprise custom | none | none | Pro $14/mo or $140/yr; Enterprise custom | Plus €21–25/mo, Pro €39–47/mo, Team €33–39/seat | Core $16/mo ($8 yearly), Advanced $30/mo ($15 yearly) |
-| Licence | MIT (autocorrect GPL-3.0) | closed | closed | closed | closed | closed | MIT | closed | GPL-3.0 (no PRs accepted) | MIT | closed | closed | closed | closed | closed (MCP server repo public) | MIT (Community) + commercial Pro | MIT | MIT | MIT (community) + commercial enterprise | closed | closed |
+| Feature | Sokki | Wispr Flow | Superwhisper | Aqua Voice | Willow | Spokenly | OpenWhispr | MacWhisper | VoiceInk | Handy | Granola | Otter | Fathom | Fireflies | tl;dv | Meetily | Muesli | Yogurt | Anarlog (ex-Hyprnote) | Jamie | Krisp | Shadow |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Platforms** | | | | | | | | | | | | | | | | | | | | | | |
+| Mac | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Windows | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ~ | ✓ | ✓ | ✓ | – | ✓ | β | ✓ | ✓ | – |
+| Linux | ~ | – | ? | ~ | – | ✓ | ✓ | – | – | ✓ | – | – | ? | – | – | ✓ | – | ✓ | β | – | – | – |
+| iOS | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | β | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | ~ | β | β | ✓ | ✓ | – |
+| Android | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ? | ✓ | ✓ | – | – | – | β | ✓ | ✓ | – |
+| Web app | – | – | – | – | – | ~ | ~ | – | – | – | ~ | ✓ | ✓ | ✓ | ✓ | – | – | – | ~ | ~ | ~ | – |
+| **Privacy and account** | | | | | | | | | | | | | | | | | | | | | | |
+| Account required | – | ? | ? | ? | ? | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ✓ | ✓ | ✓ |
+| Trains on your data by default | – | ✓ | – | ? | – | – | – | – | – | – | ✓ | ✓ | ✓ | – | – | – | ? | – | – | – | – | – |
+| **Dictation** | | | | | | | | | | | | | | | | | | | | | | |
+| Dictation into any app | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | β | – | – | ✓ | – | – | ✓ | – | Pro | – | – | ✓ |
+| Local speech model | ✓ | – | ✓ | – | ~ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | – | ✓ | – | Pro | – | – | ✓ |
+| AI cleanup of dictation | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | β | ✓ | – | – | ✓ | – | – | ✓ | – | ? | – | – | ✓ |
+| Styles/modes per app | – | ✓ | Pro | ? | ✓ | ✓ | ✓ | Pro | ✓ | ~ | ✓ | – | – | ~ | – | – | – | – | – | – | – | – |
+| Custom vocabulary | ✓ | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ? | ✓ | ✓ | ✓ | ✓ | ? | – | Pro | – | ✓ | ✓ | Pro | ✓ | ✓ | – |
+| Snippets / text expansion | – | ✓ | ~ | ? | ✓ | ~ | ✓ | ? | ✓ | – | ✓ | – | – | ? | – | – | ✓ | – | ? | – | – | – |
+| Voice commands / edit selected text | – | Pro | ~ | ✓ | ~ | ~ | ✓ | ? | ✓ | – | – | – | – | ✓ | – | – | β | – | – | – | – | ✓ |
+| Translation | ~ | Pro | ~ | ~ | ? | ✓ | ✓ | Pro | – | ✓ | ~ | ~ | Pro | ~ | ? | ? | ~ | – | – | ~ | Pro | ? |
+| Phone keyboard | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | – | – | ✓ | – | – | – | – | – | – | – | – |
+| Transcribe audio/video files | ✓ | ? | Pro | ~ | ? | ✓ | ✓ | ✓ | ✓ | – | – | ✓ | ? | ✓ | ✓ | β | ✓ | ✓ | ✓ | ? | ✓ | ? |
+| YouTube import | – | ? | ? | ? | ? | ? | ✓ | Pro | – | – | – | – | ? | – | ? | ? | ? | ? | ? | ? | ? | – |
+| **Meetings** | | | | | | | | | | | | | | | | | | | | | | |
+| Meeting notes | ✓ | ✓ | Pro | ✓ | – | ~ | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Without a bot | ✓ | ✓ | Pro | ✓ | – | ✓ | ✓ | Pro | – | – | ✓ | ✓ | β | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Bot that joins the call | – | – | – | – | – | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | – | – | – | – | ~ | – |
+| Detects calls | ✓ | ✓ | Pro | ? | – | ~ | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Calendar | ✓ | ✓ | Pro | ? | – | ? | ✓ | ? | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Live transcript | ✓ | ✓ | Pro | ? | – | ? | ✓ | β | ✓ | – | ✓ | ✓ | ? | ✓ | ? | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Speakers separated | ✓ | ✓ | Pro | ✓ | – | ~ | ✓ | Pro | – | – | ~ | ✓ | ✓ | ✓ | ✓ | Pro | ✓ | β | ✓ | ✓ | ✓ | ✓ |
+| Voices remembered by name | ✓ | ~ | ? | ? | – | ? | ✓ | Pro | – | – | ? | ✓ | ? | ? | Pro | ? | – | – | ~ | ✓ | ? | ✓ |
+| Screen / video recording | ✓ | ? | ? | ~ | – | – | – | – | – | – | ~ | ~ | ✓ | ✓ | ✓ | – | ✓ | – | – | – | ✓ | ~ |
+| **Notes and AI** | | | | | | | | | | | | | | | | | | | | | | |
+| Summary | ✓ | ✓ | Pro | ✓ | – | ? | ✓ | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| Summary with a local model | ✓ | – | Pro | – | – | ? | ✓ | ~ | – | – | – | – | – | – | – | ✓ | ✓ | ✓ | ✓ | – | – | – |
+| Own API key | ✓ | – | Pro | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | – | – | – | – | ? | ✓ | ✓ | – | ✓ | – | – | – |
+| Note templates | – | – | Pro | ? | – | ? | ✓ | Pro | ~ | – | ✓ | ✓ | ~ | ~ | ✓ | ~ | ✓ | ? | ✓ | ✓ | ~ | ✓ |
+| Action items | ✓ | ✓ | Pro | ? | – | ? | ✓ | ~ | – | – | ✓ | ✓ | Pro | ✓ | ✓ | ? | ~ | ? | ✓ | ✓ | ✓ | ✓ |
+| Chat with your meetings (in app) | ~ | ✓ | Pro | ~ | – | ? | ~ | Pro | – | – | ✓ | ✓ | ~ | ✓ | ✓ | – | ✓ | ✓ | ✓ | ✓ | ✓ | ~ |
+| Search across meetings | ✓ | ✓ | ~ | ~ | – | ? | ✓ | ✓ | – | – | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ~ |
+| Notes sent to attendees automatically | ✓ | ~ | – | – | – | – | – | – | – | – | ~ | ✓ | ✓ | ✓ | ✓ | – | – | – | Pro | ~ | ~ | ~ |
+| **Developer and team** | | | | | | | | | | | | | | | | | | | | | | |
+| API or MCP server | ✓ | Pro | ✓ | ✓ | ~ | ✓ | Pro | – | – | – | ✓ | ✓ | ✓ | ✓ | Pro | Pro | ~ | ✓ | ✓ | Pro | Pro | – |
+| Command line | ✓ | – | ✓ | ✓ | – | ✓ | ✓ | ✓ | – | ✓ | ? | – | ? | – | – | Pro | ✓ | – | ✓ | – | – | – |
+| Team workspace | – | ✓ | ✓ | ✓ | ✓ | – | ✓ | – | – | – | ✓ | Pro | Pro | ✓ | ✓ | ~ | – | – | Pro | Pro | Pro | – |
+| **Price** | | | | | | | | | | | | | | | | | | | | | | |
+| Free | everything free, no limits | 2,000 words/week (homepage FAQ); Notetaker with 30-day history | unlimited local Whisper dictation, 2 non-AI modes; 3,000-word Pro trial incl. meetings | 2,000 words (period not stated), first 3 meetings | unlimited dictation with weaker model, 20 Scribe uses/week | unlimited local dictation, no account, own API keys | Local everything unlimited, no account; Cloud 2,000 words/rolling 7 days, 5 h cloud meetings/month, 25 MB uploads | €0 forever: local file transcription, mic recording, basic dictation, txt/srt/vtt export | 7-day trial; free if built from GPL source | everything free, no limits | Basic $0: unlimited notes, history and chat limited to the last 30 days, Auto model only | Basic: 300 min/month, 30 min per conversation, 3 lifetime imports, 25 most recent conversations, 20 AI Chat queries | Free: unlimited recordings/transcripts/storage; templates 5 calls/month; no action items; Ask Fathom limited; MCP 30 days | $0: 400 min storage/team, limited AI summaries, 20 AI credits, 2 h/meeting, unlimited Talk dictation | €0: unlimited recordings, kept 3 months; AI notes for 10 meetings (lifetime); 3–5 uploads; 3 h max per recording | Community edition free (MIT), no cap | free, no limits | free, no limits | Free: local/BYOK, no minute cap, manual speaker labels | 10 notes/month, 30 min per meeting | 7-day trial; Free plan limits not confirmed | Free $0: unlimited recording, transcription, screenshots, no history limit; no AI notes |
+| Paid | none (voluntary support from €15) | Pro $15/mo ($12 yearly); Growth $18-33/seat; Enterprise custom | Pro $8.49/mo, $84.99/yr, $249.99 lifetime; Enterprise custom | Pro $10/mo yearly ($12 monthly); Max $19 ($24); Business $19/seat | Pro $15 ($12 discounted); Business $35 ($28); Enterprise custom | Local+ $39 once; Pro $12/mo yearly, $15 monthly | Pro $8/mo or $80/yr (iOS App Store $9.99/$99.99); Business $160/yr; Enterprise custom | Pro €64 once on site (€69 on Gumroad), volume down to €47/licence; App Store subscriptions; Assistant $9.99/mo or $89.99/yr | $25 once (1 Mac), $39 (2), $49 (3), $159 (10 Macs); iOS free during beta | none (donations) | Business $14/user/mo; Enterprise $35/user/mo | Pro $16.99/mo ($8.33 yearly); Business $30/mo ($19.99 yearly); Enterprise custom | Premium $20/mo ($16 yearly); Team $19 ($15); Business $34 ($25); Enterprise ~$35 yearly | Pro $18/seat/mo ($10 yearly); Business $29 ($19 yearly); Enterprise $39 yearly only | Pro €18/seat/mo yearly (€29 monthly); Business €29 yearly (€39 monthly); Enterprise custom | Pro $10/user/mo yearly; Enterprise custom | none | none | Pro $14/mo or $140/yr; Enterprise custom | Plus €21–25/mo, Pro €39–47/mo, Team €33–39/seat | Core $16/mo ($8 yearly), Advanced $30/mo ($15 yearly) | Plus $12/mo ($8/mo yearly): AI notes, Skills, Ask, voice typing |
+| Licence | MIT (autocorrect GPL-3.0) | closed | closed | closed | closed | closed | MIT | closed | GPL-3.0 (no PRs accepted) | MIT | closed | closed | closed | closed | closed (MCP server repo public) | MIT (Community) + commercial Pro | MIT | MIT | MIT (community) + commercial enterprise | closed | closed | closed |
 <!-- MATRIX:END -->
 
 ## Gap list: what several competitors have and Sokki lacks

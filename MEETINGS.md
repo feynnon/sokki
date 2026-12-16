@@ -476,13 +476,18 @@ Goal (Robin): every speaker named in transcripts and summaries.
   is learned): every processed meeting gets what a new one gets today. Its
   calendar event is kept (`event.json`, with the guests in
   `invitees.json`); each "Speaker N" a known voice matches is named (the
-  processing rule: best voice at or above 0.6, `voices::recognise`); then
+  processing rule, `voices::match_voice`: best voice at or above 0.6, or
+  0.70 for someone the meeting's guest list doesn't have); then
   the call app's names; then the last unnamed speaker after the last
   invitee. Each changed meeting's files are copied to
   `backups/speaker-names-<time>/<id>/` first; nobody is mailed again. The
   log line "Older meetings: …" counts what it did. An empty
   `invitees.json` (some were written before 29.11.2026) counts as unknown,
   so the event is looked up again.
+- **Who named a speaker** (`speakers.json` `named_by`, since 16 Dec 2026):
+  `user` (named or accepted by the user), `me` (the user), or Sokki's
+  guesses `voice`, `call_app`, `guest_list`. Only `user` and `me` count as
+  confirmed in the index and the MCP (`name_confirmed`, KNOWN_ISSUES P25).
 - **People** (`voice-profiles.json`): a name, several email addresses
   (invitees are named after the known person with that address), and a
   voice only with consent. Names from the guest list alone keep no voice.

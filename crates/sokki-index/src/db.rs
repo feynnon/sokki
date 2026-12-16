@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 /// Bump when a table changes; older indexes are rebuilt.
-pub const SCHEMA: i64 = 5;
+pub const SCHEMA: i64 = 6;
 
 const TABLES: &str = r#"
 CREATE TABLE IF NOT EXISTS meta (
@@ -46,7 +46,7 @@ CREATE TABLE IF NOT EXISTS segments (
     speaker        TEXT,               -- the name in the note now
     speaker_id     TEXT,               -- 's1', 's2' (segments.jsonl): stays when renamed
     person_id      TEXT,               -- 'me', or the name as a slug ('jana-beispiel'); NULL for 'Speaker 2'
-    name_confirmed INTEGER,            -- 0 for a placeholder ('Speaker 2')
+    name_confirmed INTEGER,            -- 1 only when the user gave or accepted the name, or it is the user; 0 for Sokki's guesses and placeholders
     channel        TEXT,               -- mic (this computer's person) | system (the call) | NULL
     text           TEXT NOT NULL
 );
@@ -112,7 +112,8 @@ CREATE TABLE IF NOT EXISTS source_people (
     speaker        TEXT NOT NULL,
     speaker_id     TEXT,
     channel        TEXT,
-    name_confirmed INTEGER NOT NULL,
+    name_confirmed INTEGER NOT NULL,   -- 1: the user gave or accepted the name, or it is the user
+    named_by       TEXT,               -- user | me | voice | call_app | guest_list; NULL: a placeholder, or unknown (before 2026-12-16)
     talk_ms        INTEGER NOT NULL,
     PRIMARY KEY (source_id, speaker)
 );
@@ -287,7 +288,7 @@ SELECT s.id AS segment_id, src.ref AS meeting_id, s.ord AS line, s.start_ms,
 CREATE VIEW IF NOT EXISTS meeting_people AS
 SELECT src.ref AS meeting_id, src.title AS meeting_title, src.started_at AS meeting_started_at,
        sp.speaker, sp.speaker_id, sp.person_id, sp.person_id IS 'me' AS is_me,
-       sp.channel, sp.name_confirmed, sp.talk_ms
+       sp.channel, sp.name_confirmed, sp.named_by, sp.talk_ms
   FROM source_people sp JOIN sources src ON src.id = sp.source_id
  WHERE src.kind = 'meeting';
 

@@ -19,7 +19,8 @@ sokki people [--json]
 
 - Ids: a meeting is its folder name; a cite is `m:<id>@mm:ss` (a speaker turn). `sokki get` takes any cite.
 - `--json` answers `{query, filters_applied, results, next_cursor, truncated, est_tokens}`. Each result has
-  `cite`, `speaker`, `person_id` (`me` = the user), `name_confirmed` (false for "Speaker 2"), `channel`
+  `cite`, `speaker`, `person_id` (`me` = the user), `name_confirmed` (true only when the user gave or accepted the name; a
+  name with false is Sokki's guess from a voice, the call app or the guest list: say so), `channel`
   (`mic` = the user's computer, `system` = the call) and `text`. About 4,000 tokens per call; `--cursor
   <next_cursor>` continues.
 - Search matches words and parts of German compounds ("Vertrag" finds "Rahmenvertrag"). It does not match
@@ -47,7 +48,7 @@ sokki sql "SELECT …" [--json]    # one read-only statement; or: sqlite3 -reado
 Views: `meetings` (id, cite, title, started_at, duration_s, app, note_path, calendar_title, series_id,
 agenda), `turns` (meeting_id, cite, start_ms, end_ms, at_ms, speaker, person_id, name_confirmed, channel,
 text), `tasks` (meeting_id, text, owner, owner_person_id, status, evidence_quote, due_date, due_text),
-`decisions`, `own_notes` (meeting_id, typed, text), `meeting_people` (meeting_id, speaker, person_id,
+`decisions`, `own_notes` (meeting_id, typed, text), `meeting_people` (meeting_id, speaker, person_id, named_by,
 is_me, channel, talk_ms), `meeting_invitees` (meeting_id, name, email, person_id, is_organizer, status,
 spoke), `hook_items`; tables `dictations` (at, target_app, raw, cleaned), `people` (person_id, name,
 meetings, talk_ms, email) and `events` (the calendar event). Full text: `segments_fts` (whole words,

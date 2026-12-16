@@ -124,8 +124,16 @@ fn run(id: &str) -> Result<()> {
         }
     };
     let profiles = diarize::VoiceProfiles::open(crate::paths::voice_profiles()).ok();
+    // Linux has no calendar, so no guest list to weigh a match by
+    // (`voices::NOT_INVITED` applies on the Mac and Windows only).
     let namer = |_t: TrackKind, _c: &str, e: Option<&[f32]>| -> Option<String> {
-        profiles.as_ref()?.identify(e?).map(|(name, _)| name)
+        let p = profiles.as_ref()?;
+        let m =
+            sokki_engine::voices::match_voice(&p.scores(e?), p.threshold(), None, |_| Vec::new());
+        if m.best.is_some() {
+            log::info!("Meeting {}: a speaker: {}", record.id, m.describe());
+        }
+        m.name
     };
     let progress = |stage: sokki_engine::Stage, p: Option<f32>| {
         emit(serde_json::json!({ "stage": stage.as_str(), "progress": p }));

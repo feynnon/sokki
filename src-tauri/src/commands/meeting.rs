@@ -1386,8 +1386,12 @@ pub fn rename_meeting_speaker(
     for s in &mut speakers {
         if s.name == from {
             s.name = to.clone();
+            s.named_by = (!sokki_engine::speakers::is_placeholder(&to))
+                .then_some(sokki_engine::speakers::NamedBy::User);
         }
     }
+    // Someone who already spoke here: one speaker, the user's name.
+    let speakers = sokki_engine::speakers::join_same_names(speakers);
     let _ = std::fs::write(
         dir.join(meeting::process::SPEAKERS_FILE),
         serde_json::to_string(&speakers).unwrap_or_default(),
@@ -1409,6 +1413,9 @@ pub fn rename_meeting_speaker(
                     *s = to.clone();
                 }
             }
+            // One speaker, one chip, as in speakers.json.
+            let mut seen = std::collections::HashSet::new();
+            r.speakers.retain(|s| seen.insert(s.clone()));
         })
         .map_err(|e| e.to_string())?;
     meeting::emit_changed(&app, &id);

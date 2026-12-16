@@ -357,7 +357,8 @@ fn everything_end_to_end() {
         .unwrap();
     assert_eq!(turn["speaker"], "Jana Beispiel");
     assert_eq!(turn["person_id"], "jana-beispiel");
-    assert_eq!(turn["name_confirmed"], true);
+    // No speakers file says who named Jana: Sokki can't vouch for it.
+    assert_eq!(turn["name_confirmed"], false);
     assert_eq!(turn["channel"], "system");
     assert_eq!(turn["start_ms"], 5000);
     assert_eq!(turn["end_ms"], 50000, "two segments of Jana: one paragraph");
@@ -822,4 +823,122 @@ fn meetings_inherit_their_participants_tags() {
     f.paths.tag_rules.domain_tags.clear();
     sync(&ix, &f.paths).unwrap();
     assert!(by_tag("customer").is_empty());
+}
+
+/// A name is confirmed only when the user gave or accepted it, or it is the
+/// user. Sokki's guesses (a known voice, the call app, the guest list) are
+/// not: on 16 Dec 2026 a stranger got a known person's name by voice and
+/// agents read it as confirmed (KNOWN_ISSUES P25).
+#[test]
+fn only_names_the_user_gave_are_confirmed() {
+    let f = fixture("named-by");
+    let id = "meeting-20261103-100000-001";
+    // Jana was named by voice; "Speaker 3" nobody named.
+    std::fs::write(
+        f.paths.meetings_dir.join(id).join("speakers.json"),
+        r#"[{"name":"Ich","embedding":[1.0,0.0,0.0],"named_by":"me"},
+            {"name":"Jana Beispiel","embedding":[0.0,1.0,0.0],"named_by":"voice"},
+            {"name":"Speaker 3","embedding":[0.0,0.0,1.0]}]"#,
+    )
+    .unwrap();
+    // Meeting 002 is from before Sokki kept the reason: Tom's voice there
+    // is the very sample the user taught Sokki, so the user named him.
+    let old = "meeting-20261110-140000-002";
+    std::fs::create_dir_all(f.paths.meetings_dir.join(old)).unwrap();
+    std::fs::write(
+        f.paths.meetings_dir.join(old).join("speakers.json"),
+        r#"[{"name":"Ich","embedding":[1.0,0.0,0.0]},
+            {"name":"Tom Muster","embedding":[0.3,0.4,0.5]}]"#,
+    )
+    .unwrap();
+    std::fs::write(
+        f.root.join("voice-profiles.json"),
+        r#"{"profiles":[{"name":"Tom Muster","embeddings":[[0.3,0.4,0.5]],"emails":[]}]}"#,
+    )
+    .unwrap();
+    let ix = Index::open(&f.paths.index).unwrap();
+    sync(&ix, &f.paths).unwrap();
+
+    let people = |mid: &str| -> Vec<(String, bool, Value)> {
+        let v = query::get(&ix, mid, &GetOpts::default()).unwrap();
+        v["people"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|p| {
+                (
+                    p["speaker"].as_str().unwrap().to_string(),
+                    p["name_confirmed"].as_bool().unwrap(),
+                    p["named_by"].clone(),
+                )
+            })
+            .collect()
+    };
+    let mut first = people(id);
+    first.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        first,
+        vec![
+            ("Ich".into(), true, Value::from("me")),
+            ("Jana Beispiel".into(), false, Value::from("voice")),
+            ("Speaker 3".into(), false, Value::Null),
+        ]
+    );
+    let mut second = people(old);
+    second.sort_by(|a, b| a.0.cmp(&b.0));
+    assert_eq!(
+        second,
+        vec![
+            ("Ich".into(), true, Value::from("me")),
+            ("Tom Muster".into(), true, Value::from("user")),
+        ]
+    );
+    // The turns say the same.
+    let hits = search(&ix, "Rahmenvertrag", Mode::Words);
+    let jana = hits["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|r| r["speaker"] == "Jana Beispiel")
+        .unwrap();
+    assert_eq!(jana["name_confirmed"], false);
+
+    // The user accepts Jana's name: confirmed after the next sync.
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(
+        f.paths.meetings_dir.join(id).join("speakers.json"),
+        r#"[{"name":"Ich","embedding":[1.0,0.0,0.0],"named_by":"me"},
+            {"name":"Jana Beispiel","embedding":[0.0,1.0,0.0],"named_by":"user"},
+            {"name":"Jana Beispiel","embedding":[0.0,0.9,0.1],"named_by":"voice"},
+            {"name":"Speaker 3","embedding":[0.0,0.0,1.0]}]"#,
+    )
+    .unwrap();
+    sync(&ix, &f.paths).unwrap();
+    // Her name twice (a rename onto her): the user's reason wins.
+    assert!(people(id)
+        .iter()
+        .any(|(n, c, by)| n == "Jana Beispiel" && *c && by == "user"));
+
+    // The user teaches Tom's voice from meeting 002 only now: the old
+    // meeting's name turns confirmed without its own files changing.
+    std::fs::write(
+        f.paths.meetings_dir.join(old).join("speakers.json"),
+        r#"[{"name":"Ich","embedding":[1.0,0.0,0.0]},
+            {"name":"Tom Muster","embedding":[0.6,0.4,0.5]}]"#,
+    )
+    .unwrap();
+    sync(&ix, &f.paths).unwrap();
+    assert!(people(old)
+        .iter()
+        .any(|(n, c, by)| n == "Tom Muster" && !*c && by.is_null()));
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    std::fs::write(
+        f.root.join("voice-profiles.json"),
+        r#"{"profiles":[{"name":"Tom Muster","embeddings":[[0.3,0.4,0.5],[0.6,0.4,0.5]],"emails":[]}]}"#,
+    )
+    .unwrap();
+    sync(&ix, &f.paths).unwrap();
+    assert!(people(old)
+        .iter()
+        .any(|(n, c, by)| n == "Tom Muster" && *c && by == "user"));
 }

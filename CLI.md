@@ -101,8 +101,10 @@ dictation). `sokki get` takes any of them.
 **JSON.** Every list answers `{query, filters_applied, results, next_cursor,
 truncated, est_tokens}`; `truncated` says the token budget cut it. A result
 has `cite`, `speaker`, `speaker_id`, `person_id` (`me`, or the name as a
-slug; null for "Speaker 2"), `name_confirmed`, `channel` (`mic` = this
-computer's person, `system` = the call), `start_ms`, `end_ms`, `section` and
+slug; null for "Speaker 2"), `name_confirmed` (true only when the user gave
+or accepted the name, or it is the user; false for "Speaker 2" and for a
+name Sokki guessed from a voice, the call app or the guest list), `channel`
+(`mic` = this computer's person, `system` = the call), `start_ms`, `end_ms`, `section` and
 `text`. No result: `hint` says which filter to drop, with how many results
 each would give back. Tasks and decisions carry `evidence` (`cite`,
 `quote`, `verified`, `origin`): where in the transcript it was said, and a
@@ -143,7 +145,7 @@ version may add some.
 | `decisions` | decision | as `tasks`, without owner and status |
 | `hook_items` | item a hook added | `item_id`, `meeting_id`, `kind`, `text`, `owner`, `evidence_ms`, `evidence_quote`, `quote_verified`, `added_by` |
 | `own_notes` | line of own notes | `segment_id`, `meeting_id`, `line`, `start_ms`, `typed` (1: the person's line, 0: Sokki's addition), `text` |
-| `meeting_people` | speaker in a meeting | `meeting_id`, `meeting_title`, `meeting_started_at`, `speaker`, `speaker_id`, `person_id`, `is_me`, `channel`, `name_confirmed`, `talk_ms` |
+| `meeting_people` | speaker in a meeting | `meeting_id`, `meeting_title`, `meeting_started_at`, `speaker`, `speaker_id`, `person_id`, `is_me`, `channel`, `name_confirmed`, `named_by` (`user` = named or accepted by the user, `me` = the user, `voice` / `call_app` / `guest_list` = Sokki's guess, NULL = a placeholder or a meeting from before 16 Dec 2026), `talk_ms` |
 | `meeting_invitees` | guest of a meeting's calendar event (or of its saved guest list, when the event is no longer in the calendar) | `meeting_id`, `meeting_title`, `meeting_started_at`, `name`, `email`, `person_id` (the person with that address, else the name's), `is_me`, `is_organizer`, `status` (`accepted`, `declined`, …), `spoke` (1: the person is a speaker in it) |
 | `dictations` (table) | dictation | `source_id` (`d:<n>`), `history_id`, `at`, `at_ms`, `target_app`, `raw`, `cleaned`, `language` |
 | `people` (table) | person who spoke | `person_id`, `name`, `is_me`, `meetings`, `talk_ms`, `first_ms`, `last_ms`, `email` |

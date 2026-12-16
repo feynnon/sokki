@@ -650,6 +650,8 @@ type Unit = {
   app: string | null;
   /** A decision from the meeting's list that this turn is the evidence of. */
   decision?: string;
+  /** A name Sokki guessed (voice, call app, guest list): not confirmed. */
+  guessed?: boolean;
 };
 
 function searchCorpus(
@@ -905,7 +907,7 @@ export async function open(page: Page, s: Scenario) {
               end_ms: u.start_ms === null ? null : u.start_ms + 5000,
               speaker: u.speaker,
               person_id: u.person_id,
-              name_confirmed: u.speaker ? true : null,
+              name_confirmed: u.speaker ? !u.guessed : null,
               has_audio: u.kind === "meeting" ? true : null,
               approx_time: false,
               parts: u.text

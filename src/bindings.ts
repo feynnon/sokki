@@ -4957,7 +4957,9 @@ date: string | null; started_ms: number | null; app: string | null;
  */
 start_ms: number | null; end_ms: number | null; speaker: string | null; person_id: string | null; 
 /**
- * `false` for a placeholder like "Speaker 2".
+ * `true` only when the user gave or accepted the name, or it is the
+ * user; `false` for a placeholder like "Speaker 2" and for a name
+ * Sokki guessed (a known voice, the call app, the guest list).
  */
 name_confirmed: boolean | null; 
 /**

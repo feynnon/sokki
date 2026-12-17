@@ -2176,7 +2176,10 @@
       "offerApply_one": "Correct in 1 meeting",
       "offerApply_other": "Correct in {{count}} meetings",
       "offerOnlyHere": "Only here",
-      "untitled": "Untitled meeting"
+      "untitled": "Untitled meeting",
+      "saved": "Saved",
+      "notSaved": "Not saved",
+      "retry": "Retry"
     }
   },
   "search": {

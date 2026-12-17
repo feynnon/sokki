@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
   ArrowLeftRight,
+  Check,
   ChevronLeft,
+  CircleAlert,
   ChevronRight,
   Pause,
   Pencil,
@@ -20,6 +22,7 @@ import {
   type SpeakerNaming,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
+import { useHovered, useHoverTimer } from "@/lib/hoverTimer";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { notify } from "@/stores/noticeStore";
 import { useSpeakerMark } from "@/stores/speakerMarkStore";
@@ -74,7 +77,8 @@ export const SpeakerCard: React.FC<{
   invited: Invited[];
   isMe: (name: string) => boolean;
   noMail: boolean;
-  onNoMailChange: (optOut: boolean) => void;
+  /** Answers the error, or null once saved; the card says it at the box. */
+  onNoMailChange: (optOut: boolean) => Promise<string | null>;
   /** "Kein Sprecher"; missing for the user and a lone speaker. */
   onNoSpeaker?: () => void;
   onConfirm: () => void;
@@ -366,29 +370,98 @@ const Back: React.FC<{ title: string; sub: string; onBack: () => void }> = ({
   );
 };
 
-/** A box with a line under it, as the settings draw one. */
+/** What became of a change in the edit view: kept (the mark fades), or
+ * not, with a retry. `seq` starts the mark again for the next save. */
+type Saved =
+  | { ok: true; seq: number }
+  | { ok: false; seq: number; retry: () => void };
+
+/** "Gespeichert ✓" at the field that changed, once Sokki kept it; it fades
+ * after 2 s and stands still under the mouse (docs/design/disappearing.md).
+ * "Nicht gespeichert · Nochmal" stays until the retry works. Design A,
+ * Robin 17 Dec 2026: "A, top!". */
+export const SAVED_MS = 2000;
+const SaveMark: React.FC<{ state?: Saved; field: string }> = ({
+  state,
+  field,
+}) => {
+  const { t } = useTranslation();
+  const [hovered, hover] = useHovered();
+  const [fading, setFading] = useState<number | null>(null);
+  const [gone, setGone] = useState<number | null>(null);
+  useHoverTimer(state?.ok ? state.seq : null, SAVED_MS, hovered, () =>
+    setFading(state?.seq ?? null),
+  );
+  if (!state || gone === state.seq) return null;
+  if (state.ok)
+    return (
+      <span
+        {...hover}
+        role="status"
+        data-saved={field}
+        onTransitionEnd={() => setGone(state.seq)}
+        className={`inline-flex shrink-0 items-center gap-1 text-[11px] font-medium text-moss transition-opacity duration-300 ${fading === state.seq ? "opacity-0" : "opacity-100"}`}
+      >
+        <Check width={11} height={11} strokeWidth={2.6} aria-hidden="true" />
+        {t("speakers.card.saved")}
+      </span>
+    );
+  return (
+    <span
+      role="alert"
+      data-not-saved={field}
+      className="inline-flex shrink-0 items-center gap-1.5 text-[11px] font-medium text-error"
+    >
+      <CircleAlert width={11} height={11} aria-hidden="true" />
+      {t("speakers.card.notSaved")} ·
+      <button
+        type="button"
+        onClick={state.retry}
+        className="cursor-pointer text-text underline underline-offset-2 hover:no-underline"
+      >
+        {t("speakers.card.retry")}
+      </button>
+    </span>
+  );
+};
+
+/** A box with a line under it, as the settings draw one; what became of
+ * the last change on the right. */
 const Tick: React.FC<{
   label: string;
   sub?: string;
   checked: boolean;
   disabled?: boolean;
   onChange: (on: boolean) => void;
-}> = ({ label, sub, checked, disabled, onChange }) => (
-  <label
-    className={`flex items-start gap-2 text-[12.5px] leading-4 ${disabled ? "cursor-default text-ink-3" : "cursor-pointer text-text"}`}
-  >
-    <input
-      type="checkbox"
-      checked={checked}
-      disabled={disabled}
-      onChange={(e) => onChange(e.target.checked)}
-      className="mt-px"
-    />
-    <span className="flex flex-col">
-      {label}
-      {sub && <span className="text-[11px] text-ink-3">{sub}</span>}
-    </span>
-  </label>
+  saved?: Saved;
+  field: string;
+}> = ({ label, sub, checked, disabled, onChange, saved, field }) => (
+  <div className="flex flex-col gap-0.5">
+    <div className="flex items-start justify-between gap-2">
+      <label
+        className={`flex items-start gap-2 text-[12.5px] leading-4 ${disabled ? "cursor-default text-ink-3" : "cursor-pointer text-text"}`}
+      >
+        <input
+          type="checkbox"
+          checked={checked}
+          disabled={disabled}
+          onChange={(e) => onChange(e.target.checked)}
+          className="mt-px"
+        />
+        <span className="flex flex-col">
+          {label}
+          {sub && <span className="text-[11px] text-ink-3">{sub}</span>}
+        </span>
+      </label>
+      {saved?.ok && <SaveMark state={saved} field={field} />}
+    </div>
+    {/* "Nicht gespeichert · Nochmal" is longer: under the line. */}
+    {saved && !saved.ok && (
+      <span className="ps-[21px]">
+        <SaveMark state={saved} field={field} />
+      </span>
+    )}
+  </div>
 );
 
 /** B2: the person, everywhere: name, addresses, voice, mail, tags. Kept on
@@ -446,40 +519,80 @@ const Edit: React.FC<
   const done = useRef(false);
   const fail = (error: string) =>
     notify({ title: t("speakers.saveFailed"), detail: error, level: "error" });
-  /** Saves what changed: the addresses, then a new name everywhere. */
-  const save = () => {
-    if (done.current) return;
-    done.current = true;
-    const list = parseEmails(latest.current.mails.join(","));
+  // While the view shows, a save's outcome goes at its field; once it's
+  // gone (back, Esc, a click outside), a failure is a notice.
+  const shown = useRef(true);
+  useEffect(() => {
+    shown.current = true;
+    return () => {
+      shown.current = false;
+    };
+  }, []);
+  const [marks, setMarks] = useState<Record<string, Saved>>({});
+  const seq = useRef(0);
+  /** Says what became of a save at its field, after Sokki answered. */
+  const mark = (field: string, error: string | null, retry: () => void) => {
+    if (!shown.current) {
+      if (error !== null) fail(error);
+      return;
+    }
+    const n = ++seq.current;
+    setMarks((m) => ({
+      ...m,
+      [field]:
+        error === null ? { ok: true, seq: n } : { ok: false, seq: n, retry },
+    }));
+  };
+  /** The addresses' save in flight: a new name waits for it. */
+  const pending = useRef<Promise<unknown> | null>(null);
+  /** Keeps the addresses when they changed: on leaving them, on ×, and on
+   * leaving the view. `then` hears whether they were kept; without it a
+   * kept list reloads the meeting. Answers whether a call went out. */
+  const saveEmails = (
+    raw: string[] = latest.current.mails,
+    then?: (ok: boolean) => void,
+  ): boolean => {
+    const list = parseEmails(raw.join(","));
     const same =
       list.length === saved.current.length &&
       list.every((m) => saved.current.includes(m));
+    if (same) return false;
+    const prev = saved.current;
+    saved.current = list;
+    const call = commands
+      .setPersonEmails(p.speaker, list)
+      .then((r) => (r.status === "ok" ? null : r.error))
+      .catch((e: unknown) => String(e))
+      .then((error) => {
+        // Not kept: said, and saved again on the next try.
+        if (error !== null && saved.current === list) saved.current = prev;
+        mark("emails", error, () => void saveEmails());
+        if (then) then(error === null);
+        else if (error === null) p.onDone();
+      });
+    pending.current = call;
+    return true;
+  };
+  /** On Enter, back, Esc or a click outside: the addresses if they changed,
+   * then a new name everywhere. */
+  const save = () => {
+    if (done.current) return;
+    done.current = true;
     const n = latest.current.name.trim();
     // "Speaker 2" is no person's name: Sokki keeps the old one.
     const renamed = !!n && n !== p.speaker && !PLACEHOLDER.test(n);
-    if (!same) {
-      const prev = saved.current;
-      saved.current = list;
-      // Addresses not kept: said, and saved again on the next close.
-      const notKept = (error: string) => {
-        saved.current = prev;
-        done.current = false;
-        fail(error);
-      };
-      void commands
-        .setPersonEmails(p.speaker, list)
-        .then((r) => {
-          if (r.status !== "ok") notKept(r.error);
-          // The new name after the addresses: one result. It goes also
-          // when they failed, as it was typed (second review, 16 Dec 2026).
-          if (renamed) p.onRenamed(n);
-          else if (r.status === "ok") p.onDone();
-        })
-        .catch((e: unknown) => {
-          notKept(String(e));
-          if (renamed) p.onRenamed(n);
-        });
-    } else if (renamed) p.onRenamed(n);
+    // The new name after the addresses: one result. It goes also when they
+    // failed, as it was typed (second review, 16 Dec 2026).
+    const sent = saveEmails(latest.current.mails, (ok) => {
+      if (!ok) done.current = false;
+      if (renamed) p.onRenamed(n);
+      else if (ok) p.onDone();
+    });
+    if (!sent && renamed) {
+      const wait = pending.current;
+      if (wait) void wait.then(() => p.onRenamed(n));
+      else p.onRenamed(n);
+    }
   };
   p.commitRef.current = save;
   useEffect(() => {
@@ -500,12 +613,19 @@ const Edit: React.FC<
           true,
         )
       : commands.forgetPersonVoice(p.speaker);
-    void r.then((x) => {
-      if (x.status !== "ok") {
-        setRemembered(!on);
-        fail(x.error);
-      } else p.onDone();
-    });
+    void r
+      .then((x) => (x.status === "ok" ? null : x.error))
+      .catch((e: unknown) => String(e))
+      .then((error) => {
+        if (error !== null) setRemembered(!on);
+        else p.onDone();
+        mark("remember", error, () => remember(on));
+      });
+  };
+  const mail = (on: boolean) => {
+    void p
+      .onNoMailChange(!on)
+      .then((error) => mark("mail", error, () => mail(on)));
   };
   const first = p.speaker.split(" ")[0] ?? p.speaker;
   const guess = isGuess(p.naming) && !me;
@@ -533,8 +653,18 @@ const Edit: React.FC<
           className="h-8 w-full rounded-md border border-line bg-wash px-2.5 text-[13px] text-text focus:border-logo-primary focus:outline-none"
         />
       </label>
-      <div className="flex flex-col gap-1">
-        <span className="text-[11.5px] text-ink-2">{t("speakers.emails")}</span>
+      <div
+        className="flex flex-col gap-1"
+        // Leaving the addresses keeps them (a move between them doesn't).
+        onBlur={(e) => {
+          if (!e.currentTarget.contains(e.relatedTarget as Node | null))
+            saveEmails();
+        }}
+      >
+        <span className="flex items-center justify-between gap-2 text-[11.5px] text-ink-2">
+          {t("speakers.emails")}
+          <SaveMark state={marks.emails} field="emails" />
+        </span>
         {mails.map((m, i) => (
           <div key={i} className="relative flex items-center">
             <input
@@ -554,7 +684,11 @@ const Edit: React.FC<
               type="button"
               aria-label={t("speakers.card.removeEmail", { email: m })}
               title={t("speakers.card.removeEmail", { email: m })}
-              onClick={() => setMails((list) => list.filter((_, j) => j !== i))}
+              onClick={() => {
+                const next = mails.filter((_, j) => j !== i);
+                setMails(next);
+                saveEmails(next);
+              }}
               className="absolute end-1 grid size-6 cursor-pointer place-items-center rounded-md text-ink-3 hover:text-text"
             >
               <X width={12} height={12} />
@@ -588,6 +722,8 @@ const Edit: React.FC<
           // someone else's (second review, 16 Dec 2026).
           disabled={guess && !remembered}
           onChange={remember}
+          saved={marks.remember}
+          field="remember"
         />
       )}
       {!me && (
@@ -599,11 +735,26 @@ const Edit: React.FC<
               : t("speakers.card.mailTo", { count })
           }
           checked={!p.noMail}
-          onChange={(on) => p.onNoMailChange(!on)}
+          onChange={mail}
+          saved={marks.mail}
+          field="mail"
         />
       )}
       {!me && tags && (
-        <PersonTags name={p.speaker} tags={tags} compact onChange={setTags} />
+        // The mark under the tags: beside them it would narrow the
+        // domain question.
+        <div className="flex flex-col gap-1">
+          <PersonTags
+            name={p.speaker}
+            tags={tags}
+            compact
+            onChange={setTags}
+            onSaved={(error, retry) => mark("tags", error, retry)}
+          />
+          <span className="self-end">
+            <SaveMark state={marks.tags} field="tags" />
+          </span>
+        </div>
       )}
       <Foot {...p} onLeave={p.onLeave} />
     </>

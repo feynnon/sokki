@@ -2176,7 +2176,10 @@
       "offerApply_one": "1 件のミーティングで修正",
       "offerApply_other": "{{count}} 件のミーティングで修正",
       "offerOnlyHere": "ここだけ",
-      "untitled": "無題のミーティング"
+      "untitled": "無題のミーティング",
+      "saved": "保存しました",
+      "notSaved": "保存できませんでした",
+      "retry": "再試行"
     }
   },
   "search": {

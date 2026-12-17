@@ -2176,7 +2176,10 @@
       "offerApply_one": "In 1 vergadering corrigeren",
       "offerApply_other": "In {{count}} vergaderingen corrigeren",
       "offerOnlyHere": "Alleen hier",
-      "untitled": "Vergadering zonder titel"
+      "untitled": "Vergadering zonder titel",
+      "saved": "Opgeslagen",
+      "notSaved": "Niet opgeslagen",
+      "retry": "Opnieuw"
     }
   },
   "search": {

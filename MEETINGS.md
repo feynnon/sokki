@@ -515,6 +515,11 @@ Goal (Robin): every speaker named in transcripts and summaries.
     addresses, "Stimme merken" (consent; off forgets the voice, keeps
     name and addresses; for a guess only after "Stimmt", since the voice
     may be someone else's), "Bekommt die Zusammenfassung per Mail", tags.
+    The boxes and tags save at once, the addresses when the focus leaves
+    them (or on ×), a new name when the view closes. Once Sokki answered,
+    "Gespeichert ✓" shows at the field for 2 s (standing still under the
+    mouse); a failed save stays there as "Nicht gespeichert · Nochmal"
+    (design A, Robin 17 Dec 2026).
   - "Das war jemand anderes" is this speaker in this meeting only
     (`reassign_speaker`): search, then who speaks here too, the invited,
     everyone Sokki knows, a new person; the lines are marked while the

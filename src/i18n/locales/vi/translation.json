@@ -2176,7 +2176,10 @@
       "offerApply_one": "Sửa trong 1 cuộc họp",
       "offerApply_other": "Sửa trong {{count}} cuộc họp",
       "offerOnlyHere": "Chỉ ở đây",
-      "untitled": "Cuộc họp không tiêu đề"
+      "untitled": "Cuộc họp không tiêu đề",
+      "saved": "Đã lưu",
+      "notSaved": "Chưa lưu",
+      "retry": "Thử lại"
     }
   },
   "search": {

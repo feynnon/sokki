@@ -2142,9 +2142,12 @@ export async function open(page: Page, s: Scenario) {
             w.__calls.push(cmd);
             w.__args.push([cmd, args]);
           }
-          // A test can change an answer while it runs (window.__override),
+          // A test can slow every answer down (window.__delay, ms),
+          // change an answer while it runs (window.__override),
           // or fail a command (window.__fail): a string is the command's
           // error, "reject:…" a broken call.
+          if (w.__delay)
+            await new Promise((r) => setTimeout(r, Number(w.__delay)));
           if (w.__fail && cmd in w.__fail) {
             const why = String(w.__fail[cmd]);
             if (why.startsWith("reject:")) throw new Error(why.slice(7));

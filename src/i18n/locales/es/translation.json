@@ -2176,7 +2176,10 @@
       "offerApply_one": "Corregir en 1 reunión",
       "offerApply_other": "Corregir en {{count}} reuniones",
       "offerOnlyHere": "Solo aquí",
-      "untitled": "Reunión sin título"
+      "untitled": "Reunión sin título",
+      "saved": "Guardado",
+      "notSaved": "No guardado",
+      "retry": "Reintentar"
     }
   },
   "search": {

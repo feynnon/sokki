@@ -2176,7 +2176,10 @@
       "offerApply_one": "Ret i 1 møde",
       "offerApply_other": "Ret i {{count}} møder",
       "offerOnlyHere": "Kun her",
-      "untitled": "Møde uden titel"
+      "untitled": "Møde uden titel",
+      "saved": "Gemt",
+      "notSaved": "Ikke gemt",
+      "retry": "Prøv igen"
     }
   },
   "search": {

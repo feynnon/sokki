@@ -78,7 +78,11 @@ export const PersonTags: React.FC<{
   /** The automatic chip's explanation under the row. */
   hint?: boolean;
   onChange: (tags: PersonTagInfo[]) => void;
-}> = ({ name, tags, compact, hint, onChange }) => {
+  /** Told after each save: null once Sokki kept it, else the error and a
+   * retry. Given, it says the outcome itself (the speaker card, at the
+   * field); without it a failure is a notice. */
+  onSaved?: (error: string | null, retry: () => void) => void;
+}> = ({ name, tags, compact, hint, onChange, onSaved }) => {
   const { t } = useTranslation();
   const label = useTagLabel();
   const [adding, setAdding] = useState(false);
@@ -92,19 +96,27 @@ export const PersonTags: React.FC<{
   const auto = tags.find((x) => x.source === "auto") ?? null;
   const first = name.trim().split(" ")[0] || name;
 
-  const failed = (detail: string) =>
-    notify({ title: t("speakers.saveFailed"), detail, level: "error" });
+  const failed = (detail: string, retry: () => void) =>
+    onSaved
+      ? onSaved(detail, retry)
+      : notify({ title: t("speakers.saveFailed"), detail, level: "error" });
 
-  const save = async (next: string[], optimistic: PersonTagInfo[]) => {
+  const save = async (
+    next: string[],
+    optimistic: PersonTagInfo[],
+  ): Promise<void> => {
     onChange(optimistic);
-    const r = await commands.setPersonTags(name, next);
+    const r = await commands
+      .setPersonTags(name, next)
+      .catch((e: unknown) => ({ status: "error" as const, error: String(e) }));
     if (r.status !== "ok") {
       onChange(tags);
-      failed(r.error);
+      failed(r.error, () => void save(next, optimistic));
       return;
     }
     onChange(r.data.tags);
     setAsk(r.data.ask);
+    onSaved?.(null, () => {});
   };
 
   const add = (raw: string) => {
@@ -131,8 +143,8 @@ export const PersonTags: React.FC<{
       void commands.removeDomainTag(tag.domain, tag.tag).then((r) => {
         if (r.status !== "ok") {
           onChange(tags);
-          failed(r.error);
-        }
+          failed(r.error, () => remove(tag));
+        } else onSaved?.(null, () => {});
       });
       return;
     }
@@ -161,8 +173,13 @@ export const PersonTags: React.FC<{
     const a = ask;
     setAsk(null);
     const r = await commands.answerDomainTag(a.domain, a.tag, yes);
-    if (r.status !== "ok") failed(r.error);
-    else if (yes) {
+    if (r.status !== "ok") {
+      setAsk(a);
+      failed(r.error, () => void answer(yes));
+      return;
+    }
+    onSaved?.(null, () => {});
+    if (yes) {
       const p = await commands.personTags(name).catch(() => null);
       if (Array.isArray(p)) onChange(p);
     }

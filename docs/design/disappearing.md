@@ -40,6 +40,7 @@ should never lose the box under their pointer.
 | Toasts in the main window (`NoticePanel`) | 8 s | `useHoverTimer` |
 | The footer's "No speech, nothing saved" | 20 s | `useHoverTimer` in `RecordBar.tsx` |
 | "Fixed to …" with Undo after a word fix in a meeting | 8 s | `useHoverTimer` in `FixWord.tsx` |
+| "Gespeichert ✓" at a field in "Sprecher bearbeiten" (a failed save stays) | 2 s, fades | `useHoverTimer` in `SpeakerCard.tsx` |
 
 Not covered, on purpose: a button's own label changing for a moment
 ("Copied", "Saved"): nothing goes away there, the button stays. The reminder

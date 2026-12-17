@@ -2176,7 +2176,10 @@
       "offerApply_one": "Виправити в {{count}} зустрічі",
       "offerApply_other": "Виправити в зустрічах: {{count}}",
       "offerOnlyHere": "Лише тут",
-      "untitled": "Зустріч без назви"
+      "untitled": "Зустріч без назви",
+      "saved": "Збережено",
+      "notSaved": "Не збережено",
+      "retry": "Ще раз"
     }
   },
   "search": {

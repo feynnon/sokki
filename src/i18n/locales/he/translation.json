@@ -2176,7 +2176,10 @@
       "offerApply_one": "לתקן בפגישה אחת",
       "offerApply_other": "לתקן ב-{{count}} פגישות",
       "offerOnlyHere": "רק כאן",
-      "untitled": "פגישה ללא כותרת"
+      "untitled": "פגישה ללא כותרת",
+      "saved": "נשמר",
+      "notSaved": "לא נשמר",
+      "retry": "שוב"
     }
   },
   "search": {

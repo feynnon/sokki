@@ -280,13 +280,23 @@ export const SpeakerChips: React.FC<{
     notify({ title: t("speakers.saveFailed"), detail: error, level: "error" });
 
   // "Bekommt die Zusammenfassung per Mail": the box at once, saved after.
-  const setOptOut = (target: string, optOut: boolean) => {
+  // Answers the error, or null once saved; `quiet` leaves saying it to the
+  // caller (the speaker card says it at the box).
+  const setOptOut = (target: string, optOut: boolean, quiet = false) => {
     setNoMail((prev) => ({ ...prev, [target]: optOut }));
-    void commands.setPersonMailOptOut(target, optOut).then((r) => {
-      if (r.status === "ok") return onDone();
-      setNoMail((prev) => ({ ...prev, [target]: !optOut }));
-      failed(r.error);
-    });
+    return commands
+      .setPersonMailOptOut(target, optOut)
+      .then((r) => (r.status === "ok" ? null : r.error))
+      .catch((e: unknown) => String(e))
+      .then((error) => {
+        if (error === null) {
+          onDone();
+          return null;
+        }
+        setNoMail((prev) => ({ ...prev, [target]: !optOut }));
+        if (!quiet) failed(error);
+        return error;
+      });
   };
 
   // "Stimmt": the guess is the user's name now; the dotted line goes at once.
@@ -710,7 +720,7 @@ export const SpeakerChips: React.FC<{
           }
           isMe={isMe(editing)}
           noMail={!!noMail[editing]}
-          onNoMailChange={(optOut) => setOptOut(editing, optOut)}
+          onNoMailChange={(optOut) => void setOptOut(editing, optOut)}
           onDone={onDone}
           onClose={() => setEditing(null)}
           at={at}
@@ -728,7 +738,7 @@ export const SpeakerChips: React.FC<{
           invited={invited}
           isMe={isMe}
           noMail={!!noMail[editing]}
-          onNoMailChange={(optOut) => setOptOut(editing, optOut)}
+          onNoMailChange={(optOut) => setOptOut(editing, optOut, true)}
           onNoSpeaker={
             record.speakers.length > 1 && !isMe(editing)
               ? () => void noSpeaker(editing)

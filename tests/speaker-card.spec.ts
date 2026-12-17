@@ -187,9 +187,11 @@ test("Sprecher bearbeiten: several addresses, one removed, one added, a new name
   ).toBeVisible();
   await shot(page, "B2-bearbeiten");
 
-  // Back keeps the addresses, for the person everywhere.
+  // × keeps the rest at once; leaving the addresses (here: back) keeps the
+  // new one, for the person everywhere.
   await card.getByRole("button", { name: "Zurück" }).click();
   expect(await args(page, "set_person_emails")).toEqual([
+    { name: "Mara Lind", emails: ["mara@example.org"] },
     {
       name: "Mara Lind",
       emails: ["mara@example.org", "mara@nordlicht.example"],
@@ -513,4 +515,107 @@ test("the summary shows the new name once Sokki has rewritten it", async ({
   await expect(page.getByText("Mara Lind baut Planungssoftware")).toHaveCount(
     0,
   );
+});
+
+// Design A "Gespeichert ✓ am Feld" (Robin, 17 Dec 2026: "A, top!"): the
+// edit view says at the field that a change was kept, only after Sokki
+// answered, and a failed save stays with "Nochmal".
+test("Gespeichert ✓ at the field once Sokki kept it, then it fades", async ({
+  page,
+}) => {
+  await meeting(page);
+  await chip(page, "Mara Lind").click();
+  await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
+  const card = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
+  // Nothing changed, nothing said.
+  await expect(card.getByRole("status")).toHaveCount(0);
+  // Typing alone saves nothing: only leaving the addresses does.
+  await card.getByRole("button", { name: "Weitere E-Mail-Adresse" }).click();
+  await card
+    .getByRole("textbox", { name: "E-Mail-Adresse 3" })
+    .fill("mara@nordlicht.example");
+  // Sokki answers slowly: no mark before its answer.
+  await page.evaluate(() => ((window as any).__delay = 400));
+  await card.getByRole("textbox", { name: "E-Mail-Adresse 1" }).click();
+  expect(await args(page, "set_person_emails")).toEqual([]);
+  await card.getByRole("textbox", { name: "Name", exact: true }).click();
+  expect(await args(page, "set_person_emails")).toEqual([
+    {
+      name: "Mara Lind",
+      emails: [
+        "mara@example.org",
+        "mara.lind@example.com",
+        "mara@nordlicht.example",
+      ],
+    },
+  ]);
+  const mark = card.locator('[data-saved="emails"]');
+  await expect(mark).toHaveCount(0);
+  await expect(mark).toHaveText("Gespeichert", { timeout: 2000 });
+  await shot(page, "B2-gespeichert");
+  // Fades after 2 s; it stands still while the mouse is on it.
+  await mark.hover();
+  await page.waitForTimeout(2600);
+  await expect(mark).toBeVisible();
+  await card.getByRole("textbox", { name: "Name", exact: true }).hover();
+  await expect(mark).toHaveCount(0, { timeout: 4000 });
+  // The box saves at once, and says so beside it.
+  await page.evaluate(() => ((window as any).__delay = 0));
+  await card
+    .getByRole("checkbox", { name: /Bekommt die Zusammenfassung/ })
+    .uncheck();
+  await expect(card.locator('[data-saved="mail"]')).toHaveText("Gespeichert");
+  // Leaving the view after that sends the addresses no second time.
+  await card.getByRole("button", { name: "Zurück" }).click();
+  expect(await args(page, "set_person_emails")).toHaveLength(1);
+});
+
+test("Nicht gespeichert · Nochmal stays at the field until the retry works", async ({
+  page,
+}) => {
+  await meeting(page);
+  await page.evaluate(
+    () =>
+      ((window as any).__fail = {
+        set_person_emails: "locked",
+        set_person_mail_opt_out: "locked",
+      }),
+  );
+  await chip(page, "Mara Lind").click();
+  await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
+  const card = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
+  await card
+    .getByRole("button", { name: "mara.lind@example.com entfernen" })
+    .click();
+  const failed = card.locator('[data-not-saved="emails"]');
+  await expect(failed).toContainText("Nicht gespeichert");
+  await expect(card.locator('[data-saved="emails"]')).toHaveCount(0);
+  // No notice on top: the card says it where it happened.
+  await expect(page.getByText("locked")).toHaveCount(0);
+  // The box goes back and says it wasn't kept.
+  const box = card.getByRole("checkbox", {
+    name: /Bekommt die Zusammenfassung/,
+  });
+  // A click, not uncheck(): the box goes back, which uncheck() refuses.
+  await box.click();
+  await expect(card.locator('[data-not-saved="mail"]')).toBeVisible();
+  await expect(box).toBeChecked();
+  await shot(page, "B2-nicht-gespeichert");
+  // It stays; Nochmal tries again and, once it works, says so.
+  await page.waitForTimeout(2500);
+  await expect(failed).toBeVisible();
+  await page.evaluate(() => ((window as any).__fail = {}));
+  await failed.getByRole("button", { name: "Nochmal" }).click();
+  await expect(card.locator('[data-saved="emails"]')).toBeVisible();
+  await expect(failed).toHaveCount(0);
+  expect((await args(page, "set_person_emails")).at(-1)).toEqual({
+    name: "Mara Lind",
+    emails: ["mara@example.org"],
+  });
+  await card
+    .locator('[data-not-saved="mail"]')
+    .getByRole("button", { name: "Nochmal" })
+    .click();
+  await expect(card.locator('[data-saved="mail"]')).toBeVisible();
+  await expect(box).not.toBeChecked();
 });

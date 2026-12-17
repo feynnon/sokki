@@ -2176,7 +2176,10 @@
       "offerApply_one": "صحّح في اجتماع واحد",
       "offerApply_other": "صحّح في {{count}} اجتماعات",
       "offerOnlyHere": "هنا فقط",
-      "untitled": "اجتماع بلا عنوان"
+      "untitled": "اجتماع بلا عنوان",
+      "saved": "تم الحفظ",
+      "notSaved": "لم يتم الحفظ",
+      "retry": "إعادة المحاولة"
     }
   },
   "search": {

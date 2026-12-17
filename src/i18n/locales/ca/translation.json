@@ -2176,7 +2176,10 @@
       "offerApply_one": "Corregeix en 1 reunió",
       "offerApply_other": "Corregeix en {{count}} reunions",
       "offerOnlyHere": "Només aquí",
-      "untitled": "Reunió sense títol"
+      "untitled": "Reunió sense títol",
+      "saved": "Desat",
+      "notSaved": "No s'ha desat",
+      "retry": "Torna-ho a provar"
     }
   },
   "search": {

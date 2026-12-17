@@ -2176,7 +2176,10 @@
       "offerApply_one": "In einem Meeting korrigieren",
       "offerApply_other": "In {{count}} Meetings korrigieren",
       "offerOnlyHere": "Nur hier",
-      "untitled": "Meeting ohne Titel"
+      "untitled": "Meeting ohne Titel",
+      "saved": "Gespeichert",
+      "notSaved": "Nicht gespeichert",
+      "retry": "Nochmal"
     }
   },
   "search": {

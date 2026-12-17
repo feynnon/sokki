@@ -2176,7 +2176,10 @@
       "offerApply_one": "1 मीटिंग में ठीक करें",
       "offerApply_other": "{{count}} मीटिंग में ठीक करें",
       "offerOnlyHere": "सिर्फ़ यहाँ",
-      "untitled": "बिना शीर्षक की मीटिंग"
+      "untitled": "बिना शीर्षक की मीटिंग",
+      "saved": "सहेजा गया",
+      "notSaved": "सहेजा नहीं गया",
+      "retry": "फिर से"
     }
   },
   "search": {

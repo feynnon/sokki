@@ -2176,7 +2176,10 @@
       "offerApply_one": "Opravit v 1 schůzce",
       "offerApply_other": "Opravit ve schůzkách: {{count}}",
       "offerOnlyHere": "Jen zde",
-      "untitled": "Schůzka bez názvu"
+      "untitled": "Schůzka bez názvu",
+      "saved": "Uloženo",
+      "notSaved": "Neuloženo",
+      "retry": "Znovu"
     }
   },
   "search": {

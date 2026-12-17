@@ -2176,7 +2176,10 @@
       "offerApply_one": "회의 1개에서 수정",
       "offerApply_other": "회의 {{count}}개에서 수정",
       "offerOnlyHere": "여기서만",
-      "untitled": "제목 없는 회의"
+      "untitled": "제목 없는 회의",
+      "saved": "저장됨",
+      "notSaved": "저장되지 않음",
+      "retry": "다시 시도"
     }
   },
   "search": {

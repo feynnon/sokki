@@ -2176,7 +2176,10 @@
       "offerApply_one": "Rätta i 1 möte",
       "offerApply_other": "Rätta i {{count}} möten",
       "offerOnlyHere": "Bara här",
-      "untitled": "Möte utan titel"
+      "untitled": "Möte utan titel",
+      "saved": "Sparat",
+      "notSaved": "Inte sparat",
+      "retry": "Försök igen"
     }
   },
   "search": {

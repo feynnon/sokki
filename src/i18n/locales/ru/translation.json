@@ -2176,7 +2176,10 @@
       "offerApply_one": "Исправить в {{count}} встрече",
       "offerApply_other": "Исправить во встречах: {{count}}",
       "offerOnlyHere": "Только здесь",
-      "untitled": "Встреча без названия"
+      "untitled": "Встреча без названия",
+      "saved": "Сохранено",
+      "notSaved": "Не сохранено",
+      "retry": "Ещё раз"
     }
   },
   "search": {

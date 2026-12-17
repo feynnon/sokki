@@ -2176,7 +2176,10 @@
       "offerApply_one": "Поправи в 1 среща",
       "offerApply_other": "Поправи в {{count}} срещи",
       "offerOnlyHere": "Само тук",
-      "untitled": "Среща без заглавие"
+      "untitled": "Среща без заглавие",
+      "saved": "Запазено",
+      "notSaved": "Не е запазено",
+      "retry": "Отново"
     }
   },
   "search": {

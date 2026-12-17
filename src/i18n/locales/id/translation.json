@@ -2176,7 +2176,10 @@
       "offerApply_one": "Perbaiki di 1 rapat",
       "offerApply_other": "Perbaiki di {{count}} rapat",
       "offerOnlyHere": "Hanya di sini",
-      "untitled": "Rapat tanpa judul"
+      "untitled": "Rapat tanpa judul",
+      "saved": "Tersimpan",
+      "notSaved": "Tidak tersimpan",
+      "retry": "Coba lagi"
     }
   },
   "search": {

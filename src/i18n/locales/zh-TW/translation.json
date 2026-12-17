@@ -2176,7 +2176,10 @@
       "offerApply_one": "在 1 場會議中更正",
       "offerApply_other": "在 {{count}} 場會議中更正",
       "offerOnlyHere": "僅此處",
-      "untitled": "無標題會議"
+      "untitled": "無標題會議",
+      "saved": "已儲存",
+      "notSaved": "未儲存",
+      "retry": "重試"
     }
   },
   "search": {

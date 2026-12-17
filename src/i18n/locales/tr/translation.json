@@ -2176,7 +2176,10 @@
       "offerApply_one": "1 toplantıda düzelt",
       "offerApply_other": "{{count}} toplantıda düzelt",
       "offerOnlyHere": "Yalnızca burada",
-      "untitled": "Başlıksız toplantı"
+      "untitled": "Başlıksız toplantı",
+      "saved": "Kaydedildi",
+      "notSaved": "Kaydedilmedi",
+      "retry": "Tekrar dene"
     }
   },
   "search": {

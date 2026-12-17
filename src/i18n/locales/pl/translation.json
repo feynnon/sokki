@@ -2176,7 +2176,10 @@
       "offerApply_one": "Popraw w 1 spotkaniu",
       "offerApply_other": "Popraw w spotkaniach: {{count}}",
       "offerOnlyHere": "Tylko tutaj",
-      "untitled": "Spotkanie bez tytułu"
+      "untitled": "Spotkanie bez tytułu",
+      "saved": "Zapisano",
+      "notSaved": "Nie zapisano",
+      "retry": "Ponów"
     }
   },
   "search": {

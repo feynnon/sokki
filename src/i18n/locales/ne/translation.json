@@ -2176,7 +2176,10 @@
       "offerApply_one": "1 बैठकमा सच्याउनुहोस्",
       "offerApply_other": "{{count}} बैठकमा सच्याउनुहोस्",
       "offerOnlyHere": "यहाँ मात्र",
-      "untitled": "शीर्षक नभएको बैठक"
+      "untitled": "शीर्षक नभएको बैठक",
+      "saved": "सुरक्षित भयो",
+      "notSaved": "सुरक्षित भएन",
+      "retry": "फेरि"
     }
   },
   "search": {

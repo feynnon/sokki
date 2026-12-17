@@ -12,7 +12,10 @@
     },
     "Modell-Angebot.dc.html": {
       "title": "Neues Sprachmodell angeboten",
-      "shots": ["main-window/d-modell-angebot.png", "main-window/d-modell-laedt.png"]
+      "shots": [
+        "main-window/d-modell-angebot.png",
+        "main-window/d-modell-laedt.png"
+      ]
     },
     "Stern-DE.dc.html": {
       "title": "GitHub-Stern",
@@ -141,13 +144,21 @@
     },
     "S-Sprecher-bearbeiten.dc.html": {
       "title": "Sprecher bearbeiten",
-      "caption": "Name, mehrere E-Mail-Adressen, Stimme merken, Mail: gilt für die Person in allen Meetings. Ein neuer Name benennt sie überall um.",
-      "shots": ["speaker-card/B2-bearbeiten.png"]
+      "caption": "Name, mehrere E-Mail-Adressen, Stimme merken, Mail: gilt für die Person in allen Meetings. Ein neuer Name benennt sie überall um. Was Sokki gespeichert hat, sagt „Gespeichert ✓“ am Feld (2 s); scheitert es, bleibt „Nicht gespeichert · Nochmal“ (Design A, Robin 17.12.).",
+      "shots": [
+        "speaker-card/B2-bearbeiten.png",
+        "speaker-card/B2-gespeichert.png",
+        "speaker-card/B2-nicht-gespeichert.png"
+      ],
+      "scale": 0.5
     },
     "S-Sprecher-anderer.dc.html": {
       "title": "Das war jemand anderes",
       "caption": "Anderen Sprecher wählen, nur in diesem Meeting: zuerst wer hier auch spricht, dann Eingeladene, alle Personen, eine neue. Danach ein Chip, die Zeilen umbenannt, eine Zeile mit Rückgängig ⌘Z.",
-      "shots": ["speaker-card/B3-anderer-sprecher.png", "speaker-card/B4-nur-hier.png"]
+      "shots": [
+        "speaker-card/B3-anderer-sprecher.png",
+        "speaker-card/B4-nur-hier.png"
+      ]
     },
     "S-Sprecher-auch-anderswo.dc.html": {
       "title": "Dieselbe Stimme in anderen Meetings",
@@ -175,7 +186,12 @@
     "Verarbeitung.dc.html": {
       "title": "Während Sokki verarbeitet",
       "caption": "Zwei Spalten wie beim Aufnehmen (B, Robin 16.12.): links Senden-Zeile, Schritt und Notizen, rechts erst der Live-Text, dann das Transkript mit Sprechern; fertig: die bekannten Tabs",
-      "shots": ["processing-page/notes-de.png", "processing-page/transcript-de.png", "processing-page/held-de.png", "processing-page/done-de.png"]
+      "shots": [
+        "processing-page/notes-de.png",
+        "processing-page/transcript-de.png",
+        "processing-page/held-de.png",
+        "processing-page/done-de.png"
+      ]
     },
     "Notizraum-Eingang.dc.html": {
       "title": "Notizen ⇧⌘N in der Seitenleiste",
@@ -265,7 +281,10 @@
     "S-Mail-Vermutung.dc.html": {
       "title": "Notizen-Mail: geratene Namen warten",
       "caption": "Ein Name, den Sokki nur an der Stimme oder aus dem Call-Fenster geraten hat und den keine Liste hat (Gästeliste, Huddle, Call), bekommt die Mail nicht von selbst: zweite Zeile mit „Doch an …“; ohne sichere Empfänger „Stimmt, an … senden“ (Robin 16.12., Regel A, Version A)",
-      "shots": ["mail-held/vermutung-draussen.png", "mail-held/ohne-gaesteliste.png"]
+      "shots": [
+        "mail-held/vermutung-draussen.png",
+        "mail-held/ohne-gaesteliste.png"
+      ]
     },
     "Erinnerung-Einstellungen.dc.html": {
       "title": "Vor Meetings erinnern",
@@ -402,10 +421,7 @@
       "title": "3 Sprachmodell nach Rechner",
       "intro": "Welches Sprachmodell empfohlen ist, hängt am Rechner, nicht an der Sprache (Robin 10.12. und 11.12.): Apple Silicon ab 16 GB oder eine Grafikkarte ab 6 GB bekommt Cohere Transcribe 2, auch für nur Englisch oder Englisch und Deutsch; alle anderen Parakeet. Das andere steht immer als zweite Karte da, mit seinem Pro und Contra. Links ein Mac mit 16 GB, rechts ein 8-GB-Mac.",
       "scale": 0.5,
-      "shots": [
-        "setup/speech-strong-mac.png",
-        "setup/speech-standard-mac.png"
-      ]
+      "shots": ["setup/speech-strong-mac.png", "setup/speech-standard-mac.png"]
     },
     "Setup-Share.dc.html": {
       "title": "4 Sokki besser machen?",
@@ -473,10 +489,7 @@
       "intro": "Jeder Start mit Bildschirm (Fenster, Pille, Call- und Kalenderzeile) öffnet die Auswahl von macOS: ein Fenster, eine App oder ein Bildschirm, wie beim Teilen in Google Meet. Die Pille sagt „Wähle, was aufgenommen wird …“, dann was gewählt wurde. Auswahl geschlossen: das Meeting läuft ohne Bildschirm, ohne Fehlermeldung. Robins Wahl 2, 10.12.2026. Echte Größe ×3.",
       "scale": 3,
       "crop": [0, 0, 440, 60],
-      "shots": [
-        "pill-screen/4-picking.png",
-        "pill-screen/5-chosen.png"
-      ]
+      "shots": ["pill-screen/4-picking.png", "pill-screen/5-chosen.png"]
     },
     "S-Sprachmodell.dc.html": {
       "title": "Modelle › Sprachmodell",
@@ -514,13 +527,19 @@
       "title": "Zusammenfassung neu schreiben",
       "caption": "Zusammenfassung neu schreiben: läuft, dann „Vorherige zurück“",
       "intro": "Oben läuft es: die alte Fassung bleibt lesbar. Unten fertig, mit „Vorherige zurück“.",
-      "shots": ["notes-paths/notiz-laeuft.png", "notes-paths/notiz-vorherige.png"]
+      "shots": [
+        "notes-paths/notiz-laeuft.png",
+        "notes-paths/notiz-vorherige.png"
+      ]
     },
     "Einstellungen-Prompts.dc.html": {
       "title": "Einstellungen › Prompts",
       "caption": "Einstellungen › Prompts: aus dem Meeting und aus den Einstellungen",
       "intro": "Oben aus einem Meeting gekommen (Brotkrumen zurück, „Neu zusammenfassen“), unten über die Einstellungen.",
-      "shots": ["notes-paths/prompt-seite.png", "notes-paths/prompt-einstellungen.png"]
+      "shots": [
+        "notes-paths/prompt-seite.png",
+        "notes-paths/prompt-einstellungen.png"
+      ]
     },
     "Wort-korrigieren.dc.html": {
       "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",

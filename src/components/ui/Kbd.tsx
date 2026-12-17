@@ -25,5 +25,6 @@ export const useKeyNames = () => {
     enter: mac ? "↩\uFE0E" : "Enter",
     esc: mac ? "esc" : "Esc",
     backspace: mac ? "⌫" : "Backspace",
+    undo: mac ? "⌘Z" : "Ctrl Z",
   };
 };

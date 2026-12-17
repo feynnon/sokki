@@ -227,6 +227,7 @@ mod tests {
             mail_wanted: false,
             post_held: false,
             present: Vec::new(),
+            mail_confirmed: Vec::new(),
             summary_redo: None,
         }
     }

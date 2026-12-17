@@ -123,6 +123,55 @@ pub struct VoiceSampleCheck {
     pub reason: String,
 }
 
+/// How a speaker of a meeting got its name, for the chip and its card
+/// (design B "Sprecher korrigieren", Robin 16 Dec 2026).
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct SpeakerNaming {
+    pub speaker: String,
+    /// Who gave the name: "user", "me", "voice", "call_app", "guest_list";
+    /// `None` for a placeholder and for names from before 2026-12-16.
+    pub named_by: Option<String>,
+    /// Whether the meeting's guest list has this person; `None` without a
+    /// guest list or for a placeholder.
+    pub invited: Option<bool>,
+    /// Meetings this person speaks in ("gilt überall, in 7 Meetings").
+    pub meetings: u32,
+    /// Sokki keeps the person's voice ("Stimme merken").
+    pub remembered: bool,
+    /// How long the speaker talks in this meeting, seconds.
+    pub speech_s: Option<f64>,
+}
+
+/// Another meeting where Sokki gave the same voice the same wrong name.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct SameGuess {
+    pub meeting_id: String,
+    pub speaker: String,
+    pub title: String,
+    pub started_at: String,
+    pub source_app: Option<String>,
+    pub speech_s: Option<f64>,
+    /// The meeting's sound or the speaker's sample is still there.
+    pub audio: bool,
+    /// Sokki gave the name (voice, call app, guest list); false for a name
+    /// from before 2026-12-16 that nobody recorded, which the user may have
+    /// typed: offered, but not ticked.
+    pub guessed: bool,
+}
+
+/// What "Das war jemand anderes" did in one meeting.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct Reassigned {
+    /// Transcript lines that changed speaker.
+    pub lines: u32,
+    /// The person picked already spoke here: one chip now.
+    pub merged: bool,
+    /// Whether the picked person learned the voice (only with consent).
+    pub check: Option<VoiceSampleCheck>,
+    /// Other meetings with the same voice under the same unconfirmed name.
+    pub elsewhere: Vec<SameGuess>,
+}
+
 impl VoiceSampleCheck {
     pub fn not(reason: &str) -> Self {
         Self {

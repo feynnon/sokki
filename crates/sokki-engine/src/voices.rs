@@ -249,13 +249,13 @@ pub struct Invitee {
 /// for a meeting processed before Sokki knew that voice.
 pub fn recognise(
     speakers: &[crate::speakers::SavedSpeaker],
-    identify: impl Fn(&[f32]) -> Option<String>,
+    identify: impl Fn(&crate::speakers::SavedSpeaker, &[f32]) -> Option<String>,
 ) -> Vec<(String, String)> {
     speakers
         .iter()
         .filter(|s| crate::speakers::is_placeholder(&s.name))
         .filter_map(|s| {
-            let name = identify(s.embedding.as_deref()?)?;
+            let name = identify(s, s.embedding.as_deref()?)?;
             (!name.trim().is_empty() && name != s.name).then(|| (s.name.clone(), name))
         })
         .collect()
@@ -314,11 +314,135 @@ impl GuestList {
     }
 }
 
+/// How a known person is on a call's list ([`Roster::presence`]).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Presence {
+    /// By address or full name: they were there.
+    Full,
+    /// Only a short form ("Lena", "Lena V.") fits them: maybe they, maybe
+    /// a stranger of that name. Enough to not rule them out, not enough to
+    /// lower the bar for someone not invited (P25).
+    Short,
+    No,
+}
+
+/// Everyone who was in the call, when the call app's list is complete
+/// (`call_participants.json` with `complete: true`, e.g. from the Google
+/// Meet API). Then a voice matching a known person who isn't on it names
+/// nobody, however close: that person can't have spoken. Only for voices
+/// on the call's sound: people in the room with the user, on the
+/// microphone, aren't on a call app's list. Robin, 16 Dec 2026: "double
+/// check the detected speakers against that."
+#[derive(Debug, Clone, Default)]
+pub struct Roster {
+    names: Vec<String>,
+    emails: Vec<String>,
+    user_name: String,
+    /// Everyone Sokki knows by voice: a short form on the list ("Alex")
+    /// counts for one of them only if it fits no other.
+    known: Vec<String>,
+}
+
+impl Roster {
+    /// The roster of `people` (name, address); the user always counts.
+    pub fn new(people: &[(String, Option<String>)], user_name: &str) -> Self {
+        Self {
+            names: people.iter().map(|(n, _)| norm_name(n)).collect(),
+            emails: people
+                .iter()
+                .filter_map(|(_, e)| e.as_deref())
+                .map(|e| e.trim().to_lowercase())
+                .collect(),
+            user_name: norm_name(user_name),
+            known: Vec::new(),
+        }
+    }
+
+    /// The same roster, knowing the names of everyone with a known voice.
+    pub fn with_known(mut self, known: &[String]) -> Self {
+        self.known = known.iter().map(|k| norm_name(k)).collect();
+        self
+    }
+
+    /// Whether `name` (with their known addresses `emails`) was in the
+    /// call: by address, else by name. Call apps show the name people gave
+    /// themselves, so "Lena V." or "Lena" is on the list for "Lena Vogt"
+    /// ([`same_person_name`]).
+    pub fn has(&self, name: &str, emails: &[String]) -> bool {
+        self.presence(name, emails) != Presence::No
+    }
+
+    /// How `name` (with their known addresses `emails`) is on the list: by
+    /// address, the user, or the full name ([`Presence::Full`]); only by a
+    /// short form that fits no other known person ([`Presence::Short`]).
+    pub fn presence(&self, name: &str, emails: &[String]) -> Presence {
+        let n = norm_name(name);
+        if (!n.is_empty() && n == self.user_name)
+            || self.names.contains(&n)
+            || self.has_email(emails)
+        {
+            Presence::Full
+        } else if self.names.iter().any(|r| {
+            same_person_name(r, &n) && !self.known.iter().any(|k| *k != n && same_person_name(r, k))
+        }) {
+            Presence::Short
+        } else {
+            Presence::No
+        }
+    }
+
+    /// Whether one of `emails` was in the call.
+    pub fn has_email(&self, emails: &[String]) -> bool {
+        emails
+            .iter()
+            .any(|e| self.emails.contains(&e.trim().to_lowercase()))
+    }
+
+    pub fn len(&self) -> usize {
+        self.names.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.names.is_empty()
+    }
+}
+
 fn norm_name(n: &str) -> String {
     n.split_whitespace()
         .collect::<Vec<_>>()
         .join(" ")
         .to_lowercase()
+}
+
+/// Whether two normalized names can be the same person: the same first
+/// word, and each further word of the shorter one the start of the other's
+/// ("lena v." / "lena vogt", "lena" / "lena vogt"). A note in brackets
+/// ("lena vogt (acme)") is left out.
+fn same_person_name(a: &str, b: &str) -> bool {
+    let words = |s: &str| -> Vec<String> {
+        let s = match s.find('(') {
+            Some(i) => &s[..i],
+            None => s,
+        };
+        s.split_whitespace()
+            .map(|w| w.trim_end_matches('.').to_string())
+            .filter(|w| !w.is_empty())
+            .collect()
+    };
+    let (a, b) = (words(a), words(b));
+    let (short, long) = if a.len() <= b.len() {
+        (&a, &b)
+    } else {
+        (&b, &a)
+    };
+    match (short.first(), long.first()) {
+        (Some(x), Some(y)) if x == y => short
+            .iter()
+            .zip(long.iter())
+            .skip(1)
+            .all(|(s, l)| l.starts_with(s.as_str())),
+        _ => false,
+    }
 }
 
 /// How a speaker's voice compared with the known voices.
@@ -332,6 +456,9 @@ pub struct VoiceMatch {
     pub next: Option<f32>,
     /// Whether the closest person is on the guest list (`None`: no list).
     pub invited: Option<bool>,
+    /// Whether the closest person was in the call (`None`: no complete
+    /// list of who was).
+    pub in_call: Option<bool>,
     /// The similarity the match needed.
     pub needed: f32,
 }
@@ -344,13 +471,18 @@ impl VoiceMatch {
             return "no known voice to compare with".into();
         };
         format!(
-            "closest known voice {s:.3}, next {}, guest list: {}, needed {:.2}: {}",
+            "closest known voice {s:.3}, next {}, guest list: {}, call list: {}, needed {:.2}: {}",
             self.next
                 .map(|n| format!("{n:.3}"))
                 .unwrap_or_else(|| "none".into()),
             match self.invited {
                 Some(true) => "invited",
                 Some(false) => "not invited",
+                None => "none",
+            },
+            match self.in_call {
+                Some(true) => "in the call",
+                Some(false) => "not in the call",
                 None => "none",
             },
             self.needed,
@@ -377,13 +509,56 @@ pub fn match_voice(
     guests: Option<&GuestList>,
     emails_of: impl Fn(&str) -> Vec<String>,
 ) -> VoiceMatch {
-    let best = scores.first().cloned();
-    let next = scores.get(1).map(|(_, s)| *s);
+    match_voice_in_call(scores, threshold, guests, None, emails_of)
+}
+
+/// [`match_voice`], and with a complete list of who was in the call
+/// (`roster`) the closest person names the speaker only if they are on
+/// it; otherwise the speaker stays "Speaker N" (`needed` is then
+/// infinite).
+pub fn match_voice_in_call(
+    scores: &[(String, f32)],
+    threshold: f32,
+    guests: Option<&GuestList>,
+    roster: Option<&Roster>,
+    emails_of: impl Fn(&str) -> Vec<String>,
+) -> VoiceMatch {
+    // A complete call list: only the people on it can have spoken, so the
+    // closest of them counts, not someone closer who wasn't there.
+    let on_list: Vec<(String, f32)> = match roster {
+        Some(r) => scores
+            .iter()
+            .filter(|(n, _)| r.has(n, &emails_of(n)))
+            .cloned()
+            .collect(),
+        None => scores.to_vec(),
+    };
+    let (best, next, in_call) = match (roster, on_list.first()) {
+        (None, _) => (
+            scores.first().cloned(),
+            scores.get(1).map(|(_, s)| *s),
+            None,
+        ),
+        (Some(_), Some(b)) => (Some(b.clone()), on_list.get(1).map(|(_, s)| *s), Some(true)),
+        (Some(_), None) => (
+            scores.first().cloned(),
+            scores.get(1).map(|(_, s)| *s),
+            scores.first().map(|_| false),
+        ),
+    };
     let invited = match (&best, guests) {
         (Some((name, _)), Some(g)) => Some(g.has(name, &emails_of(name))),
         _ => None,
     };
-    let needed = if invited == Some(false) {
+    // Being in the call outweighs the invitation only when the list names
+    // them in full (or by address); a short form keeps the bar.
+    let full = match (&best, roster) {
+        (Some((name, _)), Some(r)) => r.presence(name, &emails_of(name)) == Presence::Full,
+        _ => false,
+    };
+    let needed = if in_call == Some(false) {
+        f32::INFINITY
+    } else if invited == Some(false) && !full {
         threshold.max(NOT_INVITED)
     } else {
         threshold
@@ -397,6 +572,7 @@ pub fn match_voice(
         best,
         next,
         invited,
+        in_call,
         needed,
     }
 }
@@ -689,6 +865,44 @@ pub fn names_from_call(
     out
 }
 
+/// After the user said speaker `name` of meeting `here` was someone else
+/// ("Das war jemand anderes"): the other meetings where Sokki gave the same
+/// voice (`embedding`, cosine at least `threshold`) the same name without
+/// the user standing behind it (`named_by` neither user nor me; a name from
+/// before `named_by` counts as unconfirmed). Those meetings are offered for
+/// the same correction, each one ticked by the user. Newest first, in the
+/// order of `meetings`.
+pub fn same_guess_elsewhere(
+    meetings: &[MeetingSpeakers],
+    here: &str,
+    name: &str,
+    embedding: &[f32],
+    threshold: f32,
+) -> Vec<Member> {
+    let same_name = |a: &str| {
+        a.split_whitespace()
+            .map(str::to_lowercase)
+            .eq(name.split_whitespace().map(str::to_lowercase))
+    };
+    let mut out = Vec::new();
+    for m in meetings.iter().filter(|m| m.meeting_id != here) {
+        for s in &m.speakers {
+            let guessed = !s.named_by.is_some_and(|b| b.confirmed());
+            let same_voice = s
+                .embedding
+                .as_deref()
+                .is_some_and(|e| cosine(e, embedding) >= threshold);
+            if same_name(&s.name) && guessed && same_voice {
+                out.push(Member {
+                    meeting_id: m.meeting_id.clone(),
+                    speaker: s.name.clone(),
+                });
+            }
+        }
+    }
+    out
+}
+
 /// Who Sokki may ask to keep the voice of, once every speaker of a meeting
 /// has a name: the named speakers with a voice print who are not the user
 /// and whose voice Sokki doesn't know yet (`has_voice`). Empty while a
@@ -739,7 +953,8 @@ mod tests {
             sp("Speaker 4", None),
         ];
         // Only [0, 1] is a known voice (Lena Probe).
-        let known = |e: &[f32]| (e == [0.0, 1.0]).then(|| "Lena Probe".to_string());
+        let known =
+            |_: &SavedSpeaker, e: &[f32]| (e == [0.0, 1.0]).then(|| "Lena Probe".to_string());
         assert_eq!(
             recognise(&speakers, known),
             vec![("Speaker 2".to_string(), "Lena Probe".to_string())]
@@ -756,6 +971,123 @@ mod tests {
             sample: None,
             named_by: None,
         }
+    }
+
+    #[test]
+    fn call_names_match_short_forms_of_a_name() {
+        // Made up: people name themselves in the call app.
+        let roster = Roster::new(
+            &[
+                ("Lena V.".into(), None),
+                ("Jonas".into(), None),
+                ("Mia Sand (Acme)".into(), None),
+            ],
+            "",
+        );
+        assert!(roster.has("Lena Vogt", &[]));
+        assert!(roster.has("Jonas Weber", &[]));
+        assert!(roster.has("Mia Sand", &[]));
+        assert!(!roster.has("Lena Berg", &[]));
+        assert!(!roster.has("Lea Vogt", &[]));
+        // "Alex" in the call fits two known people: it counts for neither.
+        let alex = Roster::new(&[("Alex".into(), None)], "")
+            .with_known(&["Alex Muster".into(), "Alex Berg".into()]);
+        assert!(!alex.has("Alex Berg", &[]));
+        let alex = Roster::new(&[("Alex".into(), None)], "").with_known(&["Alex Berg".into()]);
+        assert!(alex.has("Alex Berg", &[]));
+        // No user name set: an empty name is nobody.
+        assert!(!roster.has("", &[]));
+        assert!(!roster.has_email(&["x@example.com".into()]));
+    }
+
+    #[test]
+    fn a_short_form_in_the_call_keeps_the_bar_for_someone_not_invited() {
+        // Made up: a guest typed "Alex"; the known Alex Berg wasn't invited
+        // and his voice is 0.62 close to the guest's (the P25 case).
+        let guests = GuestList::new(
+            &[
+                guest("Mara Lind", "mara@example.com", true),
+                guest("Jo Probe", "jo@example.org", false),
+            ],
+            &[],
+            "Mara Lind",
+        )
+        .unwrap();
+        let scores = vec![("Alex Berg".to_string(), 0.62)];
+        let short =
+            Roster::new(&[("Alex".into(), None)], "Mara Lind").with_known(&["Alex Berg".into()]);
+        let m = match_voice_in_call(&scores, 0.6, Some(&guests), Some(&short), |_| vec![]);
+        assert_eq!(m.name, None, "stays Speaker 2");
+        assert!((m.needed - NOT_INVITED).abs() < 1e-6);
+        // His full name on the list: he was there, 0.6 is enough.
+        let full = Roster::new(&[("Alex Berg".into(), None)], "Mara Lind");
+        let m = match_voice_in_call(&scores, 0.6, Some(&guests), Some(&full), |_| vec![]);
+        assert_eq!(m.name.as_deref(), Some("Alex Berg"));
+    }
+
+    #[test]
+    fn a_voice_of_someone_not_in_the_call_names_nobody() {
+        // Made up: the call list (complete) has the user and one guest; the
+        // guest's voice is 0.95 close to a known person who wasn't there.
+        let roster = Roster::new(
+            &[
+                ("Alex Muster".into(), Some("alex@example.com".into())),
+                ("Lukas Probe".into(), None),
+            ],
+            "Alex Muster",
+        );
+        let scores = vec![
+            ("Mara Lind".to_string(), 0.95),
+            ("Lukas Probe".to_string(), 0.4),
+        ];
+        let m = match_voice_in_call(&scores[..1], 0.6, None, Some(&roster), |_| vec![]);
+        assert_eq!(m.name, None);
+        assert_eq!(m.in_call, Some(false));
+        assert!(m.describe().contains("not in the call"));
+        // The closest one on the list counts: Lukas at 0.4 is too far.
+        let m = match_voice_in_call(&scores, 0.6, None, Some(&roster), |_| vec![]);
+        assert_eq!(m.name, None);
+        assert_eq!(m.in_call, Some(true));
+        // ... but a close one on the list is named, not lost.
+        let near = vec![
+            ("Mara Lind".to_string(), 0.95),
+            ("Lukas Probe".to_string(), 0.93),
+        ];
+        let m = match_voice_in_call(&near, 0.6, None, Some(&roster), |_| vec![]);
+        assert_eq!(m.name.as_deref(), Some("Lukas Probe"));
+        // On the list by address, under another name: named.
+        let m = match_voice_in_call(&scores, 0.6, None, Some(&roster), |n| {
+            if n == "Mara Lind" {
+                vec!["ALEX@example.com".into()]
+            } else {
+                vec![]
+            }
+        });
+        assert_eq!(m.name.as_deref(), Some("Mara Lind"));
+        // In the call but not invited: the call list wins, 0.6 is enough.
+        let guests = GuestList::new(
+            &[
+                guest("Alex Muster", "alex@example.com", true),
+                guest("Jo Berg", "jo@example.org", false),
+            ],
+            &[],
+            "Alex Muster",
+        )
+        .unwrap();
+        let close = vec![("Lukas Probe".to_string(), 0.65)];
+        assert_eq!(
+            match_voice_in_call(&close, 0.6, Some(&guests), Some(&roster), |_| vec![])
+                .name
+                .as_deref(),
+            Some("Lukas Probe")
+        );
+        // Without a list, as before.
+        assert_eq!(
+            match_voice_in_call(&scores, 0.6, None, None, |_| vec![])
+                .name
+                .as_deref(),
+            Some("Mara Lind")
+        );
     }
 
     fn guest(name: &str, email: &str, is_me: bool) -> Invitee {
@@ -1202,5 +1534,92 @@ mod tests {
             is_me: false,
         };
         assert_eq!(invitee_name(&guest, &[]).as_deref(), Some("Mia Sand"));
+    }
+
+    fn guessed(name: &str, e: &[f32], by: Option<crate::speakers::NamedBy>) -> SavedSpeaker {
+        SavedSpeaker {
+            named_by: by,
+            speech_s: Some(60.0),
+            ..sp(name, e)
+        }
+    }
+
+    #[test]
+    fn the_same_wrong_guess_elsewhere_is_the_same_voice_under_an_unconfirmed_name() {
+        use crate::speakers::NamedBy;
+        let stranger = [1.0, 0.1, 0.0];
+        let mara = [0.0, 0.2, 1.0];
+        let meetings = vec![
+            // The meeting being corrected.
+            meeting(
+                "here",
+                "2026-12-16T14:00:00+01:00",
+                vec![
+                    guessed("Mara Lind", &stranger, Some(NamedBy::Voice)),
+                    guessed("Alex Muster", &[0.0, 1.0, 0.0], Some(NamedBy::Me)),
+                ],
+            ),
+            // The stranger again, guessed by voice: offered.
+            meeting(
+                "m-voice",
+                "2026-12-11T10:00:00+01:00",
+                vec![guessed(
+                    "Mara Lind",
+                    &[0.98, 0.12, 0.05],
+                    Some(NamedBy::Voice),
+                )],
+            ),
+            // The stranger again, from the guest list, another case: offered.
+            meeting(
+                "m-guest",
+                "2026-12-05T10:00:00+01:00",
+                vec![guessed(
+                    "mara lind",
+                    &[0.95, 0.0, 0.1],
+                    Some(NamedBy::GuestList),
+                )],
+            ),
+            // The stranger, but the user confirmed the name there: left alone.
+            meeting(
+                "m-user",
+                "2026-12-04T10:00:00+01:00",
+                vec![guessed("Mara Lind", &stranger, Some(NamedBy::User))],
+            ),
+            // The real Mara, guessed: another voice, left alone.
+            meeting(
+                "m-real",
+                "2026-12-03T10:00:00+01:00",
+                vec![guessed("Mara Lind", &mara, Some(NamedBy::Voice))],
+            ),
+            // The stranger under another name: not this correction.
+            meeting(
+                "m-other",
+                "2026-12-02T10:00:00+01:00",
+                vec![guessed("Tom Kessler", &stranger, Some(NamedBy::Voice))],
+            ),
+            // A name from before named_by (2026-12-16): unknown, offered.
+            meeting(
+                "m-old",
+                "2026-12-01T10:00:00+01:00",
+                vec![guessed("Mara Lind", &stranger, None)],
+            ),
+            // No voice print: can't be compared.
+            meeting(
+                "m-novoice",
+                "2026-11-30T10:00:00+01:00",
+                vec![SavedSpeaker {
+                    embedding: None,
+                    ..guessed("Mara Lind", &stranger, Some(NamedBy::Voice))
+                }],
+            ),
+        ];
+        let found = same_guess_elsewhere(&meetings, "here", "Mara Lind", &stranger, 0.6);
+        let ids: Vec<&str> = found.iter().map(|m| m.meeting_id.as_str()).collect();
+        assert_eq!(ids, ["m-voice", "m-guest", "m-old"]);
+        assert_eq!(found[1].speaker, "mara lind");
+        // The meeting being corrected never offers itself.
+        assert!(
+            same_guess_elsewhere(&meetings[..1], "here", "Mara Lind", &stranger, 0.6).is_empty()
+        );
     }
 }

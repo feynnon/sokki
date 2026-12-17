@@ -102,12 +102,33 @@ pub fn accounts(app: &AppHandle) -> Vec<String> {
 /// Calendar without "Google hasn't verified this app".
 pub const CALENDAR_VERIFIED: bool = true;
 
+/// Whether Google has reviewed `meetings.space.readonly` (who was in a Meet
+/// call, `call_roster.rs`). Until then only test users
+/// (`meetings.gmail_testing`) are asked for it, so nobody else sees
+/// "Google hasn't verified this app" on the calendar's consent page.
+pub const MEET_VERIFIED: bool = false;
+
+/// What connecting a Google Calendar asks for: the calendar, and who was
+/// in its Meet calls when Google has reviewed that (or for test users).
+pub fn scopes(app: &AppHandle) -> String {
+    if MEET_VERIFIED || crate::settings::get_settings(app).meetings.gmail_testing {
+        format!("{} {}", gcal::SCOPES, meeting_mail::meet::SCOPE)
+    } else {
+        gcal::SCOPES.to_string()
+    }
+}
+
 /// Whether to offer Google Calendar: this build has the client, and Google
 /// has reviewed the calendar scope or this Mac is a test user's.
 pub fn offered(app: &AppHandle) -> bool {
     test_file().is_some()
         || (gmail_account::client().is_some()
             && (CALENDAR_VERIFIED || crate::settings::get_settings(app).meetings.gmail_testing))
+}
+
+/// The API client of `account` (its token refreshed as needed).
+pub fn api_for(account: &str) -> Option<std::sync::Arc<Gmail<Keychain>>> {
+    api(account)
 }
 
 fn api(account: &str) -> Option<std::sync::Arc<Gmail<Keychain>>> {
@@ -343,7 +364,8 @@ fn connect_inner(app: &AppHandle) -> Result<String, String> {
         return Err("Google Calendar isn't available yet: Google is still reviewing Sokki.".into());
     }
     let client = gmail_account::client().ok_or("This build of Sokki has no Google connection.")?;
-    let signed = gmail::sign_in_for(&client, gcal::SCOPES, |url| {
+    let scopes = scopes(app);
+    let signed = gmail::sign_in_for(&client, &scopes, |url| {
         // Test mode: an agent drives the consent in its own browser tab
         // (the demo video for Google's review), so hand it the URL.
         if crate::test_mic::active() {
@@ -381,7 +403,14 @@ fn connect_inner(app: &AppHandle) -> Result<String, String> {
             list.push(email.clone());
         }
     });
-    log::info!("Google Calendar connected (one account)");
+    log::info!(
+        "Google Calendar connected (one account; who was in Meet calls: {})",
+        if signed.scopes.iter().any(|s| s == meeting_mail::meet::SCOPE) {
+            "allowed"
+        } else {
+            "not allowed"
+        }
+    );
     poll_now();
     Ok(email)
 }

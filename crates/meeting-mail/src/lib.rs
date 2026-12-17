@@ -34,6 +34,7 @@ pub mod copy_link;
 pub mod gcal;
 pub mod gmail;
 pub mod html;
+pub mod meet;
 pub mod objections;
 pub mod recipients;
 pub mod reminder;

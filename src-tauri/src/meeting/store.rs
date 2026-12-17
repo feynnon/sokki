@@ -141,6 +141,10 @@ pub struct MeetingRecord {
     /// spoke). In the note's participants and the mail, not a speaker.
     #[serde(default)]
     pub present: Vec<String>,
+    /// Names the user confirmed for the notes mail ("Doch an …") that have
+    /// no speaker of their own to mark (`mail.rs::release`).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mail_confirmed: Vec<String>,
     /// "Neu zusammenfassen": running, done (the summary before it is kept,
     /// "Vorherige zurück"), or failed (`meeting/summary_redo.rs`).
     #[serde(default)]
@@ -610,6 +614,7 @@ mod tests {
             mail_wanted: false,
             post_held: false,
             present: Vec::new(),
+            mail_confirmed: Vec::new(),
             summary_redo: None,
         }
     }

@@ -32,6 +32,7 @@ import { SHOWN_AS_NOTICE } from "./MailWaiting";
 import { usePressAway } from "@/hooks/usePressAway";
 import { useSettings } from "@/hooks/useSettings";
 import { deleteBlock, useMeetingStore } from "@/stores/meetingStore";
+import { type SpeakerMark } from "@/stores/speakerMarkStore";
 import { copyToClipboard } from "../history/clipboard";
 import { ErrorBoundary } from "../../ErrorBoundary";
 
@@ -406,34 +407,70 @@ export const SummaryView: React.FC<{
 export const TranscriptView: React.FC<{
   text: string;
   focus?: number[] | null;
-}> = ({ text, focus }) => {
+  /** The speaker card's lines (`speakerMarkStore`). */
+  mark?: SpeakerMark | null;
+  /** Names Sokki guessed: dotted, as their chips are. */
+  guessed?: string[];
+}> = ({ text, focus, mark, guessed }) => {
   const first = useRef<HTMLDivElement>(null);
   const hit = new Set(focus ?? []);
   const top = focus?.length ? Math.min(...focus) : -1;
   useLayoutEffect(() => {
     first.current?.scrollIntoView({ block: "center" });
   }, [focus]);
+  // The lines a correction moved, taken from the text as it was at the
+  // click: they keep their place when the note reloads with the new name.
+  const [moved, setMoved] = useState<Set<number> | null>(null);
+  useLayoutEffect(() => {
+    if (mark?.mode !== "moved") {
+      setMoved(null);
+      return;
+    }
+    const lines = new Set<number>();
+    text.split("\n").forEach((line, i) => {
+      if (parseTranscriptLine(line)?.speaker === mark.speaker) lines.add(i);
+    });
+    setMoved(lines);
+    // Only when the mark changes: the text at that moment is the old one.
+  }, [mark]);
   return (
     <div className="flex flex-col gap-1.5 font-mono text-[13px] leading-[1.7] text-ink-2 select-text">
       {text.split("\n").map((line, i) => {
         if (!line.trim()) return null;
         const m = parseTranscriptLine(line);
         const on = hit.has(i);
+        const previewed =
+          mark?.mode === "preview" && !!m && m.speaker === mark.speaker;
+        const flashed = !!moved?.has(i);
+        const speaker =
+          flashed && mark?.to && m?.speaker === mark.speaker
+            ? mark.to
+            : m?.speaker;
         return (
           <div
             key={i}
             ref={i === top ? first : undefined}
             data-focused={on || undefined}
+            data-speaker-mark={
+              previewed ? "preview" : flashed ? "moved" : undefined
+            }
             className={
               on
                 ? "-mx-2.5 rounded-lg px-2.5 py-1 bg-[color-mix(in_srgb,var(--color-logo-primary)_12%,transparent)] shadow-[inset_0_0_0_1px_color-mix(in_srgb,var(--color-logo-primary)_35%,transparent)]"
-                : undefined
+                : previewed
+                  ? "-mx-2.5 rounded-lg px-2.5 shadow-[inset_2px_0_0_0_var(--color-logo-primary)] bg-[color-mix(in_srgb,var(--color-logo-primary)_7%,transparent)]"
+                  : undefined
             }
           >
             {m ? (
               <>
                 <span className="text-ink-3">[{m.stamp}]</span>{" "}
-                <b className="font-semibold text-text">{m.speaker}:</b> {m.text}
+                <b
+                  className={`font-semibold text-text ${flashed ? "rounded-[3px] bg-[color-mix(in_srgb,var(--color-logo-primary)_22%,transparent)] px-0.5 -mx-0.5" : ""} ${!flashed && m.speaker && guessed?.includes(m.speaker) ? "underline decoration-dotted decoration-[1.5px] underline-offset-[3px]" : ""}`}
+                >
+                  {speaker}:
+                </b>{" "}
+                {m.text}
               </>
             ) : (
               line
@@ -465,8 +502,11 @@ export function useMeetingNote(record: MeetingRecord | null) {
     !!record &&
     !!record.note_path &&
     (record.status.kind === "done" || record.status.kind === "processing");
+  // summary_updating: a summary that followed a new name in the background
+  // shows once it's written (it kept the old name until the meeting was
+  // opened again, 16 Dec 2026).
   const key = record
-    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${record.summary_model}|${record.summary_redo}|${rev}`
+    ? `${record.id}|${record.title}|${record.speakers.join(",")}|${record.note_path}|${record.status.kind}|${record.summary_model}|${record.summary_redo}|${record.summary_updating}|${rev}`
     : "";
   const shownFor = useRef<string | null>(null);
   useEffect(() => {
@@ -583,6 +623,7 @@ const SendToAll: React.FC<{
     preview.problem === "no_event" ||
     preview.problem === "no_recipients" ||
     preview.problem === "no_people" ||
+    preview.problem === "only_guesses" ||
     preview.problem === "calendar_denied";
   const sentTo = new Set((mailed?.to ?? []).map((e) => e.toLowerCase()));
   const later = mailed

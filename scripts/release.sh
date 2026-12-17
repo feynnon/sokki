@@ -149,8 +149,11 @@ build_arch() {
   rm "$OUT/notary.json"
   xcrun stapler staple "$app"
   xcrun stapler validate "$app"
-  spctl --assess --type execute -vv "$app" 2>&1 | grep -q "source=Notarized Developer ID" \
-    || { echo "Gatekeeper does not see a notarised app" >&2; spctl --assess --type execute -vv "$app"; exit 1; }
+  # Read spctl's whole answer first: under pipefail, `spctl | grep -q` fails
+  # when grep stops early and spctl dies of SIGPIPE (0.2.164 failed so).
+  local gk; gk=$(spctl --assess --type execute -vv "$app" 2>&1 || true)
+  [[ "$gk" == *"source=Notarized Developer ID"* ]] \
+    || { echo "Gatekeeper does not see a notarised app" >&2; echo "$gk" >&2; exit 1; }
 
   # Tauri packed the updater archive before stapling; pack and sign it again.
   ditto -c -k --keepParent "$app" "$OUT/$zip"

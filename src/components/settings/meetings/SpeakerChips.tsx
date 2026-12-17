@@ -1,15 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import {
-  ChevronRight,
-  MicOff,
-  Pause,
-  Play,
-  Plus,
-  UserMinus,
-  Users,
-  VolumeX,
-} from "lucide-react";
+import { MicOff, Pause, Play, Plus, UserMinus, VolumeX } from "lucide-react";
 import {
   commands,
   events,
@@ -17,17 +8,30 @@ import {
   type MeetingRecord,
   type NameCandidate,
   type PersonTagInfo,
+  type SameGuess,
+  type SpeakerNaming,
   type SpeakerProposal,
   type VoiceSampleCheck,
 } from "@/bindings";
 import { Button } from "@/components/ui/Button";
 import { useSettings } from "@/hooks/useSettings";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
-import { Input } from "@/components/ui/Input";
 import { parseEmails, useVoiceClip } from "../speakers/voiceClip";
 import { PersonTags } from "../speakers/PersonTags";
 import { notify } from "@/stores/noticeStore";
-import { openSettingsPage } from "../sokki/settingsPages";
+import { useSpeakerMark } from "@/stores/speakerMarkStore";
+import {
+  AllPeopleRow,
+  CardShell,
+  FIELD,
+  CARD_W,
+  PANEL_W,
+  initials,
+  useDismiss,
+  type Person,
+} from "./speakerParts";
+import { SpeakerCard, isGuess } from "./SpeakerCard";
+import { FixBar, SameGuessOffer, type Fix } from "./SpeakerFix";
 
 const PLACEHOLDER = /^(Speaker|Sprecher|Sprecherin) \d+$/;
 
@@ -38,17 +42,6 @@ function guess(c: NameCandidate[], or: string): string {
   if (first.length === 2) return `${first[0]} ${or} ${first[1]}?`;
   return `${first[0]}, ${first[1]} +${first.length - 2}?`;
 }
-
-/** Someone Sokki knows, offered while a name is typed. */
-type Person = { name: string; emails: string[]; me: boolean };
-
-const initials = (n: string) =>
-  n
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]?.toUpperCase() ?? "")
-    .join("");
 
 /** What happened to the voice sample when a speaker was given to someone
  * Sokki knows (shown under the chips, with "Rückgängig"). */
@@ -97,7 +90,58 @@ export const SpeakerChips: React.FC<{
     null,
   );
   const [invited, setInvited] = useState<Invited[]>([]);
+  // How each speaker got its name: a guess has a dotted line (design B,
+  // Robin 16 Dec 2026; KNOWN_ISSUES P26).
+  const [naming, setNaming] = useState<Record<string, SpeakerNaming>>({});
+  // "Das war jemand anderes": what the bar under the chips shows.
+  const [fix, setFix] = useState<Fix | null>(null);
+  // The meetings the correction changed so far, for "Rückgängig (alle)";
+  // a promise, so an undo clicked at once waits for Sokki's answer.
+  const fixed = useRef<Promise<string[]>>(Promise.resolve([]));
+  // Chips a correction moved, shown at once: the new name, or none when
+  // that person spoke here too.
+  const [moved, setMoved] = useState<Record<string, string>>({});
+  const setMark = useSpeakerMark((s) => s.setMark);
   const key = `${record.id}|${record.speakers.join(",")}|${present.join(",")}|${record.status.kind}`;
+  useEffect(() => {
+    setFix(null);
+  }, [record.id]);
+  // The transcript dots the same guessed names as the chips.
+  const setGuessed = useSpeakerMark((s) => s.setGuessed);
+  const guessedNames = Object.values(naming)
+    .filter(
+      (n) =>
+        isGuess(n) &&
+        n.speaker !== user &&
+        !moved[n.speaker] &&
+        !given[n.speaker],
+    )
+    .map((n) => n.speaker)
+    .sort()
+    .join("\n");
+  useEffect(() => {
+    setGuessed(record.id, guessedNames ? guessedNames.split("\n") : []);
+  }, [record.id, guessedNames]);
+  useEffect(() => {
+    if (record.status.kind !== "done") return;
+    let live = true;
+    const load = () =>
+      void commands
+        .meetingSpeakerNaming(record.id)
+        .then((r) => {
+          if (!live || r?.status !== "ok" || !Array.isArray(r.data)) return;
+          setNaming(Object.fromEntries(r.data.map((n) => [n.speaker, n])));
+        })
+        .catch(() => {});
+    load();
+    const unlisten = events.meetingChanged.listen((e) => {
+      if (e.payload.id === record.id || e.payload.id === "") load();
+    });
+    return () => {
+      live = false;
+      void unlisten.then((fn) => fn());
+    };
+  }, [key]);
   useEffect(() => {
     if (record.status.kind !== "done" || editing) return;
     let live = true;
@@ -137,6 +181,7 @@ export const SpeakerChips: React.FC<{
 
   useEffect(() => {
     setGiven({});
+    setMoved({});
     if (record.status.kind !== "done") return;
     let live = true;
     // A list that can't be read is no proposals: the chips still show.
@@ -184,8 +229,8 @@ export const SpeakerChips: React.FC<{
 
   // The card hangs under the clicked chip (also when the chips wrap to a
   // second row), kept inside the column.
-  const place = (chip: HTMLElement) => {
-    const room = (box.current?.clientWidth ?? PANEL_W) - PANEL_W;
+  const place = (chip: HTMLElement, width = PANEL_W) => {
+    const room = (box.current?.clientWidth ?? width) - width;
     const left = Math.max(0, Math.min(chip.offsetLeft, room));
     const middle = chip.offsetLeft + chip.offsetWidth / 2 - left;
     setAt({
@@ -231,9 +276,158 @@ export const SpeakerChips: React.FC<{
   };
   const chipBase =
     "h-[22px] px-2 inline-flex items-center rounded-md text-[11px] font-medium cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary";
+  const failed = (error: string) =>
+    notify({ title: t("speakers.saveFailed"), detail: error, level: "error" });
+
+  // "Bekommt die Zusammenfassung per Mail": the box at once, saved after.
+  const setOptOut = (target: string, optOut: boolean) => {
+    setNoMail((prev) => ({ ...prev, [target]: optOut }));
+    void commands.setPersonMailOptOut(target, optOut).then((r) => {
+      if (r.status === "ok") return onDone();
+      setNoMail((prev) => ({ ...prev, [target]: !optOut }));
+      failed(r.error);
+    });
+  };
+
+  // "Stimmt": the guess is the user's name now; the dotted line goes at once.
+  const confirm = (sp: string) => {
+    setEditing(null);
+    setFix(null);
+    const before = naming[sp];
+    if (before)
+      setNaming((n) => ({ ...n, [sp]: { ...before, named_by: "user" } }));
+    void commands.confirmMeetingSpeaker(record.id, sp).then((r) => {
+      if (r.status === "ok") return onDone();
+      if (before) setNaming((n) => ({ ...n, [sp]: before }));
+      failed(r.error);
+    });
+  };
+
+  // "Sprecher bearbeiten" with another name: the person, everywhere.
+  const renamePerson = (from: string, to: string) => {
+    setFix(null);
+    // The card was the old name's: it closes with the new name on the chip.
+    // A click on another chip saved it on the way: that chip's card stays.
+    setEditing((e) => (e === from ? null : e));
+    setGiven((g) => ({ ...g, [from]: to }));
+    void commands.renamePerson(from, to).then((r) => {
+      if (r.status === "ok") return onDone();
+      setGiven((g) => {
+        const { [from]: _, ...rest } = g;
+        return rest;
+      });
+      failed(r.error);
+    });
+  };
+
+  // "Das war jemand anderes": the chip, the lines and the bar change at
+  // once; Sokki renames in the background and answers with the other
+  // meetings where it made the same guess (B4).
+  const reassign = (from: string, to: string, emails: string[]) => {
+    const n = to.trim();
+    if (!n || n === from) return;
+    setEditing(null);
+    setLast(null);
+    setRemoved(null);
+    setMoved((m) => ({ ...m, [from]: n }));
+    setFix({
+      from,
+      to: n,
+      lines: null,
+      check: null,
+      elsewhere: [],
+      more: 0,
+      answered: false,
+    });
+    setMark({ meetingId: record.id, speaker: from, to: n, mode: "moved" });
+    window.setTimeout(() => {
+      const m = useSpeakerMark.getState().mark;
+      if (m?.mode === "moved" && m.speaker === from) setMark(null);
+    }, 3000);
+    // A refusal or a broken call: the chip and the bar go back.
+    const undone = (error: string) => {
+      setMoved((m) => {
+        const { [from]: _, ...rest } = m;
+        return rest;
+      });
+      setFix(null);
+      setMark(null);
+      failed(error);
+      return [] as string[];
+    };
+    fixed.current = commands
+      .reassignSpeaker(record.id, from, n, emails)
+      .then((r) => {
+        if (r.status === "ok") {
+          setFix((f) =>
+            f && f.from === from
+              ? {
+                  ...f,
+                  lines: r.data.lines,
+                  check: r.data.check,
+                  elsewhere: r.data.elsewhere ?? [],
+                }
+              : f,
+          );
+          onDone();
+          return [record.id];
+        }
+        return undone(r.error);
+      })
+      .catch((e: unknown) => undone(String(e)));
+  };
+
+  // "In N Meetings korrigieren" (B5): the same correction there.
+  const correctElsewhere = (f: Fix, picked: SameGuess[]) => {
+    setFix((x) => x && { ...x, more: picked.length, answered: true });
+    const before = fixed.current;
+    fixed.current = before.then(async (ids) => {
+      const r = await commands
+        .reassignSpeakerElsewhere(
+          picked.map((g) => ({
+            meeting_id: g.meeting_id,
+            speaker: g.speaker,
+          })),
+          f.to,
+        )
+        .catch((e: unknown) => ({
+          status: "error" as const,
+          error: String(e),
+        }));
+      if (r.status === "ok") {
+        // The bar counts the meetings that did change.
+        setFix((x) => x && { ...x, more: r.data.length });
+        onDone();
+        return [...ids, ...r.data];
+      }
+      setFix((x) => x && { ...x, more: 0 });
+      failed(r.error);
+      return ids;
+    });
+  };
+
+  // "Rückgängig" / "Rückgängig (alle)": every meeting it changed.
+  const undoFix = () => {
+    setFix(null);
+    setMoved({});
+    setMark(null);
+    const undoing = fixed.current;
+    void undoing
+      .then(async (ids) => {
+        // A correction started meanwhile keeps its own undo.
+        if (fixed.current === undoing) fixed.current = Promise.resolve([]);
+        if (ids.length === 0) return;
+        const r = await commands.undoSpeakerCorrection(ids);
+        if (r.status === "ok") onDone();
+        else failed(r.error);
+      })
+      .catch((e: unknown) => failed(String(e)));
+  };
 
   const noSpeaker = async (sp: string) => {
     setEditing(null);
+    // Another change takes the meeting's one undo: the old bar goes.
+    setFix(null);
     setLast(null);
     setGone((g) => ({ ...g, [sp]: true }));
     const r = await commands.notASpeaker(record.id, sp);
@@ -259,10 +453,16 @@ export const SpeakerChips: React.FC<{
         {/* A name given twice in a meeting before 0.2.68 is one chip. */}
         {[...new Set(record.speakers)]
           .filter((sp) => !gone[sp])
+          // Given to someone who speaks here too: one chip, at once.
+          .filter((sp) => !(moved[sp] && record.speakers.includes(moved[sp])))
           .map((sp) => {
-            const shown = given[sp] ?? sp;
+            const shown = moved[sp] ?? given[sp] ?? sp;
             const p = proposals.find((x) => x.speaker === sp);
-            const suggest = !given[sp] && p && (p.candidates ?? []).length > 0;
+            const suggest =
+              !given[sp] && !moved[sp] && p && (p.candidates ?? []).length > 0;
+            // A name Sokki guessed: dotted, until the user says "Stimmt".
+            const guessed =
+              !moved[sp] && !given[sp] && !isMe(sp) && isGuess(naming[sp]);
             const me = isMe(shown);
             const optedOut = !!noMail[sp];
             const title = me
@@ -279,9 +479,15 @@ export const SpeakerChips: React.FC<{
                 key={sp}
                 type="button"
                 aria-expanded={editing === sp}
-                title={title}
+                title={
+                  guessed ? `${title} · ${t("speakers.card.guessed")}` : title
+                }
+                data-guessed={guessed || undefined}
                 onClick={(e) => {
-                  place(e.currentTarget);
+                  place(
+                    e.currentTarget,
+                    PLACEHOLDER.test(sp) ? PANEL_W : CARD_W,
+                  );
                   setAdding(false);
                   setPresentCard(null);
                   setEditing(editing === sp ? null : sp);
@@ -294,7 +500,15 @@ export const SpeakerChips: React.FC<{
                     className={`size-1.5 rounded-full me-1.5 shrink-0 ${mail[sp] && !optedOut ? "bg-emerald-400" : "border border-ink-3"}`}
                   />
                 )}
-                {suggest ? guess(p.candidates, or) : shown}
+                {suggest ? (
+                  guess(p.candidates, or)
+                ) : guessed ? (
+                  <span className="underline decoration-dotted decoration-[1.5px] underline-offset-[3px]">
+                    {shown}
+                  </span>
+                ) : (
+                  shown
+                )}
               </button>
             );
           })}
@@ -405,9 +619,13 @@ export const SpeakerChips: React.FC<{
           at={at}
         />
       )}
-      {unnamed && !editing && !last && !removed && !added && !adding && (
-        <p className="text-[12px] text-ink-3">{t("speakers.hint")}</p>
-      )}
+      {unnamed &&
+        !editing &&
+        !last &&
+        !removed &&
+        !added &&
+        !adding &&
+        !fix && <p className="text-[12px] text-ink-3">{t("speakers.hint")}</p>}
       {removed && !editing && (
         <p className="text-[12px] text-ink-2 flex flex-wrap items-center gap-x-1.5">
           <span>
@@ -453,7 +671,20 @@ export const SpeakerChips: React.FC<{
           }}
         />
       )}
-      {editing && (
+      {fix && !editing && (
+        <>
+          <FixBar fix={fix} onUndo={undoFix} />
+          {!fix.answered && fix.elsewhere.length > 0 && (
+            <SameGuessOffer
+              key={`${fix.from}|${fix.to}`}
+              fix={fix}
+              onApply={(picked) => correctElsewhere(fix, picked)}
+              onOnlyHere={() => setFix((f) => f && { ...f, answered: true })}
+            />
+          )}
+        </>
+      )}
+      {editing && PLACEHOLDER.test(editing) && (
         <NamePanel
           key={editing}
           record={record}
@@ -464,6 +695,7 @@ export const SpeakerChips: React.FC<{
           }
           people={people}
           onNamed={(name) => {
+            setFix(null);
             setGiven((g) => ({ ...g, [editing]: name }));
             setEditing(null);
           }}
@@ -478,28 +710,39 @@ export const SpeakerChips: React.FC<{
           }
           isMe={isMe(editing)}
           noMail={!!noMail[editing]}
-          onNoMailChange={(optOut) => {
-            const target = editing;
-            setNoMail((prev) => ({ ...prev, [target]: optOut }));
-            void commands.setPersonMailOptOut(target, optOut).then((r) => {
-              if (r.status !== "ok") {
-                setNoMail((prev) => ({ ...prev, [target]: !optOut }));
-                notify({
-                  title: t("speakers.saveFailed"),
-                  detail: r.error,
-                  level: "error",
-                });
-              } else {
-                onDone();
-              }
-            });
-          }}
+          onNoMailChange={(optOut) => setOptOut(editing, optOut)}
           onDone={onDone}
           onClose={() => setEditing(null)}
           at={at}
         />
       )}
-      {!unnamed && !editing && <VoiceOffer key={key} record={record} />}
+      {editing && !PLACEHOLDER.test(editing) && (
+        <SpeakerCard
+          key={editing}
+          record={record}
+          meetingTitle={meetingTitle}
+          speaker={editing}
+          naming={naming[editing]}
+          namings={naming}
+          people={people}
+          invited={invited}
+          isMe={isMe}
+          noMail={!!noMail[editing]}
+          onNoMailChange={(optOut) => setOptOut(editing, optOut)}
+          onNoSpeaker={
+            record.speakers.length > 1 && !isMe(editing)
+              ? () => void noSpeaker(editing)
+              : undefined
+          }
+          onConfirm={() => confirm(editing)}
+          onRenamed={(to) => renamePerson(editing, to)}
+          onReassign={(to, emails) => reassign(editing, to, emails)}
+          onDone={onDone}
+          onClose={() => setEditing(null)}
+          at={at}
+        />
+      )}
+      {!unnamed && !editing && !fix && <VoiceOffer key={key} record={record} />}
     </div>
   );
 };
@@ -534,8 +777,6 @@ const GivenNote: React.FC<{ given: Given; onUndo: () => void }> = ({
     </p>
   );
 };
-
-const PANEL_W = 300;
 
 /** The person card, hanging from the clicked chip, over the note. The
  * name is always a field: typing shows the people Sokki knows (the voice
@@ -942,35 +1183,6 @@ const NamePanel: React.FC<{
   );
 };
 
-/** "Alle Personen" at the foot of a person's card (Robin 8.12.2026: "Was
- * wenn ich dort auf ‚alle Personen‘ gehen kann"): Einstellungen › Personen
- * with this person shown, breadcrumbs back to the meeting. */
-const AllPeopleRow: React.FC<{
-  person?: string;
-  meeting: { id: string; title: string };
-  /** Closes the card first, which keeps what was typed. */
-  onLeave: () => void;
-}> = ({ person, meeting, onLeave }) => {
-  const { t } = useTranslation();
-  return (
-    <div className="-mx-1 flex flex-col border-t border-line pt-2">
-      <button
-        type="button"
-        onClick={() => {
-          onLeave();
-          openSettingsPage({ page: "people", person, meeting });
-        }}
-        className="flex h-8 cursor-pointer items-center gap-2 rounded-md px-1.5 text-start text-[13px] font-medium text-accent-ink hover:bg-wash focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
-        data-all-people
-      >
-        <Users width={14} height={14} aria-hidden="true" />
-        <span className="flex-1">{t("speakers.allPeople")}</span>
-        <ChevronRight width={14} height={14} aria-hidden="true" />
-      </button>
-    </div>
-  );
-};
-
 /** "Anlegen ↩" for a new person: the key as a chip in the button
  * (docs/design/shortcuts.md, Robin picked version A on 29 Nov 2026). */
 const CreateRow: React.FC<{ onCreate: () => void }> = ({ onCreate }) => {
@@ -1065,55 +1277,6 @@ const VoiceOffer: React.FC<{ record: MeetingRecord }> = ({ record }) => {
     </div>
   );
 };
-
-/** Closes a card on Esc or a click outside it (not on a chip, which
- * toggles the card itself). */
-function useDismiss(card: React.RefObject<HTMLDivElement>, close: () => void) {
-  const closeRef = useRef(close);
-  closeRef.current = close;
-  useEffect(() => {
-    const down = (e: MouseEvent) => {
-      const target = e.target as Node;
-      const chip = (target as Element).closest?.("[aria-expanded]");
-      if (card.current && !card.current.contains(target) && !chip)
-        closeRef.current();
-    };
-    const key = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeRef.current();
-    };
-    document.addEventListener("mousedown", down);
-    document.addEventListener("keydown", key);
-    return () => {
-      document.removeEventListener("mousedown", down);
-      document.removeEventListener("keydown", key);
-    };
-  }, []);
-}
-
-const CardShell: React.FC<{
-  label: string;
-  at: { top: number; left: number; arrow: number };
-  card: React.RefObject<HTMLDivElement>;
-  children: React.ReactNode;
-}> = ({ label, at, card, children }) => (
-  <div
-    ref={card}
-    role="dialog"
-    aria-label={label}
-    style={{ top: at.top, left: at.left, width: PANEL_W }}
-    className="vb-card p-3 flex flex-col gap-2.5 absolute z-20 border border-line-strong shadow-[0_16px_40px_rgba(0,0,0,0.45)]"
-  >
-    <span
-      aria-hidden="true"
-      style={{ left: at.arrow }}
-      className="absolute -top-[6px] size-[10px] rotate-45 bg-[var(--vb-card)] border-l border-t border-line-strong"
-    />
-    {children}
-  </div>
-);
-
-const FIELD =
-  "w-full h-8 px-2.5 rounded-md bg-wash border border-line text-[13px] text-text placeholder:text-ink-3 focus:outline-none focus:border-logo-primary";
 
 /** "+ Person": who else was there. Typing shows the meeting's invitees
  * first, then everyone Sokki knows; a click adds one, Enter adds what's

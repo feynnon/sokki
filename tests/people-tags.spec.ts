@@ -173,7 +173,9 @@ test.describe("People's tags", () => {
     );
     await page.getByText("Wochenplanung Produkt").first().click();
     await page.getByRole("button", { name: "Mara Lind", exact: true }).click();
-    const card = page.getByRole("dialog", { name: "Mara Lind ist …" });
+    // Tags belong to the person: in "Sprecher bearbeiten" (design B).
+    await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
+    const card = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
     await expect(card.getByRole("button", { name: /^extern/ })).toBeVisible();
     await expect(
       card.getByRole("button", { name: "customer entfernen" }),

@@ -134,6 +134,26 @@
       "title": "Sprecher: jemand anderes",
       "shots": ["speakers/jemand-anderes.png"]
     },
+    "S-Sprecher-Karte.dc.html": {
+      "title": "Sprecher-Karte: Hier erkannt",
+      "caption": "Ein Name, den Sokki geraten hat, ist gepunktet unterstrichen; die Karte sagt wie („per Stimme geraten“), „Stimmt“ macht ihn zum Namen des Nutzers. Zwei Wege: Sprecher bearbeiten (gilt überall) und Das war jemand anderes (nur hier). Design B, Robin 16.12.",
+      "shots": ["speaker-card/B1-karte.png"]
+    },
+    "S-Sprecher-bearbeiten.dc.html": {
+      "title": "Sprecher bearbeiten",
+      "caption": "Name, mehrere E-Mail-Adressen, Stimme merken, Mail: gilt für die Person in allen Meetings. Ein neuer Name benennt sie überall um.",
+      "shots": ["speaker-card/B2-bearbeiten.png"]
+    },
+    "S-Sprecher-anderer.dc.html": {
+      "title": "Das war jemand anderes",
+      "caption": "Anderen Sprecher wählen, nur in diesem Meeting: zuerst wer hier auch spricht, dann Eingeladene, alle Personen, eine neue. Danach ein Chip, die Zeilen umbenannt, eine Zeile mit Rückgängig ⌘Z.",
+      "shots": ["speaker-card/B3-anderer-sprecher.png", "speaker-card/B4-nur-hier.png"]
+    },
+    "S-Sprecher-auch-anderswo.dc.html": {
+      "title": "Dieselbe Stimme in anderen Meetings",
+      "caption": "Hat Sokki dieselbe Stimme anderswo genauso falsch benannt, bietet es die Korrektur dort an (je Meeting ein Haken, abspielbar). Ein Rückgängig für alle; die Zusammenfassungen ziehen im Hintergrund nach.",
+      "shots": ["speaker-card/B4-sofort.png", "speaker-card/B5-ueberall.png"]
+    },
     "Stille-Wechseln.dc.html": {
       "title": "Sokki hört keine Sprache vom Mikrofon",
       "caption": "Aufnahme: „Sokki hört keine Sprache von „MacBook Pro-Mikrofon“. Richtiges Mikrofon?“ mit „Mikrofon wechseln“; die Wahl gilt sofort für den Rest des Meetings",
@@ -241,6 +261,11 @@
       "title": "Notizen-Mail wartet 15 Min.",
       "caption": "Die automatische Notizen-Mail geht 15 Min. nach der fertigen Notiz raus; bis dahin eine Zeile unter den Sprechern mit „Jetzt senden“ und „Nicht senden“. Umbenennen in der Zeit landet in der Mail (Robin 3.12., Version B)",
       "shots": ["mail-delay/wartet.png"]
+    },
+    "S-Mail-Vermutung.dc.html": {
+      "title": "Notizen-Mail: geratene Namen warten",
+      "caption": "Ein Name, den Sokki nur an der Stimme oder aus dem Call-Fenster geraten hat und den keine Liste hat (Gästeliste, Huddle, Call), bekommt die Mail nicht von selbst: zweite Zeile mit „Doch an …“; ohne sichere Empfänger „Stimmt, an … senden“ (Robin 16.12., Regel A, Version A)",
+      "shots": ["mail-held/vermutung-draussen.png", "mail-held/ohne-gaesteliste.png"]
     },
     "Erinnerung-Einstellungen.dc.html": {
       "title": "Vor Meetings erinnern",

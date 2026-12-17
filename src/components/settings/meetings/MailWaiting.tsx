@@ -1,6 +1,6 @@
 import React from "react";
 import { useTranslation } from "react-i18next";
-import { Clock } from "lucide-react";
+import { Clock, ShieldAlert } from "lucide-react";
 import { commands, type MailPreview, type MeetingRecord } from "@/bindings";
 import { notify } from "@/stores/noticeStore";
 
@@ -62,7 +62,9 @@ export const MailWaitingLine: React.FC<{
 }> = ({ record, preview }) => {
   const { t } = useTranslation();
   const at = useMailAt(record);
-  if (!at) return null;
+  // Everyone it would go to is held back (MailHeldLine says why).
+  if (!at || (preview && preview.to.length === 0 && preview.held.length > 0))
+    return null;
   return (
     <p
       data-mail-waiting
@@ -96,3 +98,104 @@ export const MailWaitingLine: React.FC<{
     </p>
   );
 };
+
+/** Why a held name is only a guess, in the line's words. */
+const heldWhy = (preview: MailPreview): string => {
+  const whys = new Set(preview.held.map((h) => h.why));
+  const why = whys.size === 1 ? [...whys][0] : "unconfirmed";
+  if (why === "voice")
+    return preview.has_guest_list ? "voiceNotInvited" : "voice";
+  if (why === "call_app")
+    return preview.has_guest_list ? "callAppNotInvited" : "callApp";
+  return "unconfirmed";
+};
+
+/**
+ * Names Sokki only guessed (voice, call app) and no list has (guest list,
+ * huddle, call) get no mail by themselves (Robin, 16 Dec 2026, after a
+ * voice guess mailed a meeting's notes to someone who wasn't in the call;
+ * his pick A of four): "Ohne Jonas Weber: nur die Stimme passt, nicht
+ * eingeladen · Doch an Jonas". The click confirms the name (as "Stimmt" on
+ * the speaker card) and sends to them too: with the waiting mail, or at
+ * once after it went. With nobody sure, nothing goes by itself: "Stimmt,
+ * an … senden" confirms and sends. With no mail waiting and none sent, it
+ * only confirms ("Jonas bestätigen"): nothing goes without the user.
+ */
+export const MailHeldLine: React.FC<{
+  record: MeetingRecord;
+  preview: MailPreview | null;
+}> = ({ record, preview }) => {
+  const { t } = useTranslation();
+  const [busy, setBusy] = React.useState(false);
+  const at = useMailAt(record);
+  if (record.sample || !preview || preview.problem === "no_summary")
+    return null;
+  const held = preview.held ?? [];
+  if (held.length === 0) return null;
+  const mailed = record.mailed ?? preview.mailed;
+  const nobodySure = preview.to.length === 0 && !mailed;
+  // No mail waits and none went (sending off, held, too old): the click
+  // only confirms; the names then go with the next send.
+  const confirmOnly = !nobodySure && !mailed && !at;
+  const names = held.map((h) => h.name).join(", ");
+  const first = held[0].name.split(/\s+/)[0];
+  const why = t(`meetings.mail.heldWhy.${heldWhy(preview)}`);
+  const release = async () => {
+    setBusy(true);
+    const r = await commands
+      .meetingMailRelease(
+        record.id,
+        held.map((h) => h.name),
+        nobodySure,
+      )
+      .catch((e) => ({ status: "error" as const, error: String(e) }));
+    setBusy(false);
+    if (r?.status === "error" && r.error !== SHOWN_AS_NOTICE)
+      notify({ title: r.error, level: "error" });
+  };
+  const action = confirmOnly
+    ? held.length === 1
+      ? t("meetings.mail.heldOkOne", { name: first })
+      : t("meetings.mail.heldOkAll")
+    : nobodySure
+      ? held.length === 1
+        ? t("meetings.mail.heldConfirmOne", { name: first })
+        : t("meetings.mail.heldConfirmAll")
+      : held.length === 1
+        ? t("meetings.mail.heldSendOne", { name: first })
+        : t("meetings.mail.heldSendAll");
+  return (
+    <p
+      data-mail-held
+      className="flex flex-wrap items-center gap-x-1.5 text-[12px] text-ink-2"
+    >
+      <ShieldAlert width={13} height={13} className="text-amber-400 shrink-0" />
+      <span>
+        {nobodySure
+          ? t("meetings.mail.heldNone", { names, why })
+          : t("meetings.mail.heldLine", { names, why })}
+      </span>
+      <span className="text-ink-3">·</span>
+      <button
+        type="button"
+        className={link}
+        disabled={busy}
+        onClick={() => void release()}
+      >
+        {action}
+      </button>
+    </p>
+  );
+};
+
+/** The waiting mail and the names it holds back, as one block (gone when
+ * both are). */
+export const MailLines: React.FC<{
+  record: MeetingRecord;
+  preview: MailPreview | null;
+}> = ({ record, preview }) => (
+  <div className="flex flex-col gap-1.5 empty:hidden">
+    <MailWaitingLine record={record} preview={preview} />
+    <MailHeldLine record={record} preview={preview} />
+  </div>
+);

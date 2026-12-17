@@ -131,9 +131,11 @@ test.describe("Sprecher page", () => {
       "Bekommt keine Notizen (deaktiviert)",
     );
     await chip.click();
-    const dialog = page.getByRole("dialog", { name: "Lea Brandt ist …" });
+    // Mail is the person's: in "Sprecher bearbeiten" (design B).
+    await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
+    const dialog = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
     const popBox = dialog.getByRole("checkbox", {
-      name: "Bekommt Meeting-Summaries per Mail",
+      name: "Bekommt die Zusammenfassung per Mail",
     });
     await expect(popBox).not.toBeChecked();
     await shot(page, "sprecher-popover-no-mail");
@@ -155,7 +157,7 @@ test.describe("Sprecher page", () => {
     // shown, breadcrumbs back to the meeting (Robin 2026-12-08).
     await chip.click();
     await page
-      .getByRole("dialog", { name: "Lea Brandt ist …" })
+      .getByRole("dialog", { name: "Lea Brandt" })
       .getByRole("button", { name: "Alle Personen" })
       .click();
     await expect(page.locator("[data-section]")).toHaveAttribute(
@@ -481,12 +483,19 @@ test.describe("names in a meeting", () => {
       },
     });
     const chip = page.getByRole("button", { name: "Jonas Weber", exact: true });
-    const card = page.getByRole("dialog", { name: "Jonas Weber ist …" });
-    const mail = card.getByRole("textbox", { name: "E-Mail-Adressen" });
+    // Addresses are the person's: in "Sprecher bearbeiten" (design B).
+    const card = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
+    const edit = async () => {
+      await chip.click();
+      await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
+    };
+    const mail = (n: number) =>
+      card.getByRole("textbox", { name: `E-Mail-Adresse ${n}` });
 
     // Typed, then a click outside: kept.
-    await chip.click();
-    await mail.fill("jonas@example.com");
+    await edit();
+    await card.getByRole("button", { name: "Weitere E-Mail-Adresse" }).click();
+    await mail(1).fill("jonas@example.com");
     await page.getByRole("heading", { name: "Planung Januar" }).click();
     await expect(card).toHaveCount(0);
     expect(await args(page, "set_person_emails")).toEqual([
@@ -498,23 +507,26 @@ test.describe("names in a meeting", () => {
       "Bekommt die Notizen an jonas@example.com",
     );
     await shot(page, "chip-mit-adresse");
-    await chip.click();
-    await expect(mail).toHaveValue("jonas@example.com");
+    await edit();
+    await expect(mail(1)).toHaveValue("jonas@example.com");
 
     // A second one, then Esc: kept, and nothing saved twice.
-    await mail.fill("jonas@example.com, j.weber@example.com");
+    await card.getByRole("button", { name: "Weitere E-Mail-Adresse" }).click();
+    await mail(2).fill("j.weber@example.com");
     await page.keyboard.press("Escape");
     await expect(card).toHaveCount(0);
-    await chip.click();
-    await expect(mail).toHaveValue("jonas@example.com, j.weber@example.com");
+    await edit();
+    await expect(mail(2)).toHaveValue("j.weber@example.com");
     // Closed without a change: nothing new is saved.
     await page.keyboard.press("Escape");
     expect(await args(page, "set_person_emails")).toHaveLength(2);
 
     // Enter with the name unchanged saves the address too and closes.
-    await chip.click();
-    await mail.fill("jonas@example.com");
-    await mail.press("Enter");
+    await edit();
+    await card
+      .getByRole("button", { name: "j.weber@example.com entfernen" })
+      .click();
+    await mail(1).press("Enter");
     await expect(card).toHaveCount(0);
     const set = await args(page, "set_person_emails");
     expect(set[set.length - 1]).toEqual({

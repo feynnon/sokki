@@ -18,6 +18,8 @@ pub mod auto;
 pub mod before_hooks;
 pub mod calendar;
 #[cfg(meetings)]
+pub mod call_roster;
+#[cfg(meetings)]
 pub mod call_speakers;
 pub mod chat_notice;
 pub mod detect;
@@ -462,6 +464,7 @@ pub(crate) fn start_meeting_as(
         mail_wanted: false,
         post_held: false,
         present: Vec::new(),
+        mail_confirmed: Vec::new(),
         summary_redo: None,
     };
     if let Err(e) = store.insert(record) {
@@ -779,6 +782,7 @@ mod resume_tests {
             mail_wanted: false,
             post_held: false,
             present: Vec::new(),
+            mail_confirmed: Vec::new(),
             summary_redo: None,
         }
     }

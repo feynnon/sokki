@@ -60,6 +60,13 @@ export type Scenario = {
   /** Overrides for the first meeting ("Wochenplanung Produkt"), e.g. its
    * speakers or `mailed`. */
   m1?: Record<string, unknown>;
+  /** How each speaker got its name, per meeting id and speaker
+   * (meeting_speaker_naming); a named speaker is "user" by default. */
+  naming?: Record<string, Record<string, Record<string, unknown>>>;
+  /** The first meeting's transcript, instead of the fixture's. */
+  transcript?: string;
+  /** The first meeting's summary, instead of the fixture's. */
+  summary?: string;
   /** Email addresses Sokki already knows, per person. */
   emails?: Record<string, string[]>;
   /** People's tags (design B, 2026-12-02): own domains, tags per person,
@@ -441,11 +448,13 @@ function fixtures(s: Scenario) {
     ],
     note: {
       summary:
+        s.summary ??
         (s.notesPaths
           ? "**TL;DR:** Release 1.4 kommt Donnerstag ohne Export; Lea klärt bis Mittwoch die Preise.\n\n"
           : "") +
-        "- Release 1.4 geht am Donnerstag raus, ohne Export.\n- Lea klärt bis Mittwoch die Preise mit dem Vertrieb.\n- Nächste Woche testen fünf Nutzer das Onboarding.",
+          "- Release 1.4 geht am Donnerstag raus, ohne Export.\n- Lea klärt bis Mittwoch die Preise mit dem Vertrieb.\n- Nächste Woche testen fünf Nutzer das Onboarding.",
       transcript:
+        s.transcript ??
         "[00:00] Lea: Gut, dann fangen wir an. Erstes Thema ist das Release.\n[00:06] Jonas: Ich würde den Export lieber auf 1.5 schieben.\n[00:12] Du: Einverstanden. Dann geht 1.4 am Donnerstag raus.\n[00:19] Lea: Und die Preise kläre ich bis Mittwoch mit dem Vertrieb.",
       combined: "",
     },
@@ -1417,6 +1426,147 @@ export async function open(page: Page, s: Scenario) {
           reason: "learned",
         }),
         undo_naming: () => null,
+        // How each speaker got its name (meeting/voices.rs speaker_naming).
+        meeting_speaker_naming: (a) => {
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          const by = ((w.__naming ??= JSON.parse(
+            JSON.stringify(s.naming ?? {}),
+          ))[a.id] ??= {});
+          return [...new Set<string>(r?.speakers ?? [])].map((sp) => ({
+            speaker: sp,
+            named_by:
+              sp === "Du" ? "me" : /^Speaker \d+$/.test(sp) ? null : "user",
+            invited: null,
+            meetings: 3,
+            remembered: false,
+            speech_s: 95,
+            ...(by[sp] ?? {}),
+          }));
+        },
+        confirm_meeting_speaker: (a) => {
+          const by = ((w.__naming ??= {})[a.id] ??= {});
+          by[a.speaker] = { ...(by[a.speaker] ?? {}), named_by: "user" };
+          return null;
+        },
+        // "Das war jemand anderes" (meeting/voices.rs reassign_speaker):
+        // this meeting only; kept for one undo per meeting.
+        reassign_speaker: (a) => {
+          const keep = (id: string) => {
+            const r = data.meetings.find((m: any) => m.id === id);
+            (w.__undoFix ??= {})[id] = JSON.parse(
+              JSON.stringify({
+                speakers: r?.speakers ?? [],
+                note: id === "m1" ? data.note : null,
+                naming: (w.__naming ?? {})[id] ?? {},
+              }),
+            );
+          };
+          keep(a.id);
+          const r = data.meetings.find((m: any) => m.id === a.id);
+          const merged = r.speakers.includes(a.to);
+          r.summary_updating = true;
+          r.speakers = [
+            ...new Set(
+              r.speakers.map((x: string) => (x === a.speaker ? a.to : x)),
+            ),
+          ];
+          let lines = 0;
+          if (a.id === "m1")
+            data.note = {
+              ...data.note,
+              transcript: data.note.transcript
+                .split("\n")
+                .map((l: string) => {
+                  const head = `] ${a.speaker}:`;
+                  if (!l.includes(head)) return l;
+                  lines++;
+                  return l.replace(head, `] ${a.to}:`);
+                })
+                .join("\n"),
+            };
+          const by = ((w.__naming ??= {})[a.id] ??= {});
+          delete by[a.speaker];
+          by[a.to] = { ...(by[a.to] ?? {}), named_by: "user" };
+          if ((a.emails as string[]).length) {
+            const all = ((w.__emails ??= {})[a.to] ??= []);
+            for (const e of a.emails) if (!all.includes(e)) all.push(e);
+          }
+          w.__keepFix = keep;
+          setTimeout(() => w.__emit("meeting-changed", { id: a.id }), 0);
+          // With __summaryFollows the summary follows in the background,
+          // like summary_names: unless the correction was undone meanwhile.
+          // Without, it stays "updating" (the count stays on screen).
+          if (w.__summaryFollows)
+            setTimeout(() => {
+              if (!r.speakers.includes(a.to) || r.speakers.includes(a.speaker))
+                return;
+              if (a.id === "m1")
+                data.note = {
+                  ...data.note,
+                  summary: data.note.summary.split(a.speaker).join(a.to),
+                };
+              r.summary_updating = false;
+              w.__emit("meeting-changed", { id: a.id });
+            }, 400);
+          return {
+            lines,
+            merged,
+            check: null,
+            elsewhere: w.__sameGuess ?? [],
+          };
+        },
+        reassign_speaker_elsewhere: (a) => {
+          const ids: string[] = [];
+          for (const m of a.members as {
+            meeting_id: string;
+            speaker: string;
+          }[]) {
+            const r = data.meetings.find((x: any) => x.id === m.meeting_id);
+            if (!r) continue;
+            w.__keepFix?.(m.meeting_id);
+            r.summary_updating = true;
+            r.speakers = [
+              ...new Set(
+                r.speakers.map((x: string) => (x === m.speaker ? a.to : x)),
+              ),
+            ];
+            ids.push(m.meeting_id);
+          }
+          return ids;
+        },
+        undo_speaker_correction: (a) => {
+          for (const id of a.ids as string[]) {
+            const k = (w.__undoFix ?? {})[id];
+            if (!k) continue;
+            const r = data.meetings.find((m: any) => m.id === id);
+            if (r) {
+              r.speakers = k.speakers;
+              r.summary_updating = false;
+            }
+            if (k.note) data.note = k.note;
+            (w.__naming ??= {})[id] = k.naming;
+            delete w.__undoFix[id];
+          }
+          setTimeout(() => w.__emit("meeting-changed", { id: "" }), 0);
+          return null;
+        },
+        // "Sprecher bearbeiten" with another name: the person, everywhere.
+        rename_person: (a) => {
+          let n = 0;
+          for (const r of data.meetings)
+            if (r.speakers?.includes(a.from)) {
+              n++;
+              r.speakers = r.speakers.map((x: string) =>
+                x === a.from ? a.to : x,
+              );
+            }
+          if ((w.__emails ?? {})[a.from]) {
+            w.__emails[a.to] = w.__emails[a.from];
+            delete w.__emails[a.from];
+          }
+          return n;
+        },
+        forget_person_voice: () => null,
         // Someone who was there but said nothing (meeting/present.rs).
         add_meeting_person: (a) => {
           const r = data.meetings.find((m: any) => m.id === a.id);
@@ -1992,7 +2142,14 @@ export async function open(page: Page, s: Scenario) {
             w.__calls.push(cmd);
             w.__args.push([cmd, args]);
           }
-          // A test can change an answer while it runs (window.__override).
+          // A test can change an answer while it runs (window.__override),
+          // or fail a command (window.__fail): a string is the command's
+          // error, "reject:…" a broken call.
+          if (w.__fail && cmd in w.__fail) {
+            const why = String(w.__fail[cmd]);
+            if (why.startsWith("reject:")) throw new Error(why.slice(7));
+            throw why;
+          }
           if (w.__override && cmd in w.__override) return w.__override[cmd];
           if (s.extra && cmd in s.extra) {
             const v = s.extra[cmd] as any;

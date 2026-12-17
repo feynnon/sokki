@@ -223,6 +223,31 @@ impl SpeakerWatch {
     pub fn poll(&mut self) -> Vec<String> {
         Vec::new()
     }
+
+    pub fn roster(&mut self) -> Option<Vec<String>> {
+        None
+    }
+
+    pub fn meet_code(&self) -> Option<String> {
+        None
+    }
+}
+
+/// The meeting code in a Meet link or address bar text
+/// ("meet.google.com/abc-defg-hij?authuser=1" → "abc-defg-hij").
+pub fn meet_code(text: &str) -> Option<String> {
+    let at = text.find("meet.google.com/")? + "meet.google.com/".len();
+    let code: String = text[at..]
+        .chars()
+        .take_while(|c| c.is_ascii_alphanumeric() || *c == '-')
+        .collect::<String>()
+        .to_lowercase();
+    let parts: Vec<&str> = code.split('-').collect();
+    (parts.len() == 3
+        && parts
+            .iter()
+            .all(|p| !p.is_empty() && p.chars().all(|c| c.is_ascii_lowercase())))
+    .then_some(code)
 }
 
 /// Names Meet and Zoom show for the person using the computer.
@@ -241,6 +266,43 @@ pub fn zoom_active_speaker(tile: &str) -> Option<String> {
             || p == "aktiver redner"
     });
     (speaking && !name.is_empty()).then_some(name)
+}
+
+/// The person on a Zoom video tile, from the tile's accessibility text
+/// ("Lena Vogt, Computer audio unmuted"): the part before the first comma.
+/// A text without a comma is no tile's.
+pub fn zoom_tile_name(tile: &str) -> Option<String> {
+    let (name, rest) = tile.split_once(',')?;
+    (!rest.trim().is_empty())
+        .then(|| name.trim().to_string())
+        .filter(|n| !n.is_empty())
+}
+
+/// A name as the call window shows it, cleaned for the roster: a trailing
+/// note in brackets goes ("Lena Vogt (Präsentation)", "(Ich)"); the user's
+/// own label ("Ich", "You"), texts with digits (a clock, a count) and
+/// overlong texts are no names.
+pub fn roster_name(text: &str) -> Option<String> {
+    let mut n = text.trim().to_string();
+    while n.ends_with(')') {
+        match n.rfind('(') {
+            Some(i) => n = n[..i].trim_end().to_string(),
+            None => break,
+        }
+    }
+    let n = n.split_whitespace().collect::<Vec<_>>().join(" ");
+    // A name, not a banner ("Waiting for others to join", "You're
+    // presenting!"): few words, no sentence marks.
+    if n.is_empty()
+        || n.chars().count() > 60
+        || n.split(' ').count() > 5
+        || meet_code(&format!("meet.google.com/{n}")).as_deref() == Some(n.as_str())
+        || n.chars().any(|c| c.is_ascii_digit() || "!?:…".contains(c))
+        || SELF_NAMES.iter().any(|s| s.eq_ignore_ascii_case(&n))
+    {
+        return None;
+    }
+    Some(n)
 }
 
 /// Follows Meet's caption lines between polls: a name whose latest line
@@ -339,6 +401,46 @@ mod tests {
             zoom_active_speaker("Jonas, Aktiver Sprecher").as_deref(),
             Some("Jonas")
         );
+    }
+
+    #[test]
+    fn meet_codes_from_links() {
+        assert_eq!(
+            meet_code("https://meet.google.com/abc-defg-hij").as_deref(),
+            Some("abc-defg-hij")
+        );
+        assert_eq!(
+            meet_code("meet.google.com/xio-itfc-zkg?pli=1").as_deref(),
+            Some("xio-itfc-zkg")
+        );
+        assert_eq!(meet_code("https://meet.google.com/new"), None);
+        assert_eq!(meet_code("https://meet.google.com/"), None);
+        assert_eq!(meet_code("zoom.us/j/123"), None);
+    }
+
+    #[test]
+    fn roster_names() {
+        assert_eq!(roster_name(" Lena  Vogt ").as_deref(), Some("Lena Vogt"));
+        assert_eq!(
+            roster_name("Lena Vogt (Präsentation)").as_deref(),
+            Some("Lena Vogt")
+        );
+        assert_eq!(roster_name("(Ich)"), None);
+        assert_eq!(roster_name("Ich"), None);
+        assert_eq!(roster_name("22:38"), None);
+        assert_eq!(roster_name(&"x".repeat(80)), None);
+        assert_eq!(roster_name("Waiting for others to join the call"), None);
+        assert_eq!(roster_name("You're presenting!"), None);
+        assert_eq!(roster_name("abc-defg-hij"), None);
+        assert_eq!(
+            roster_name("Anna-Lena Vogt").as_deref(),
+            Some("Anna-Lena Vogt")
+        );
+        assert_eq!(
+            zoom_tile_name("Lena Vogt, Computer audio unmuted").as_deref(),
+            Some("Lena Vogt")
+        );
+        assert_eq!(zoom_tile_name("Toolbar"), None);
     }
 
     #[test]

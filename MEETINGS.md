@@ -157,7 +157,17 @@ Icons are drawn as SVG in
      on their profile) and, after a huddle, everyone in it. Invitees who
      didn't speak get nothing; the person never (their name, their
      addresses; not the calendar's "me" mark, which marks the colleague in a
-     shared calendar). Test app: `SOKKI_TEST_CALENDAR=<events.json>` replaces the
+     shared calendar). Since 2026-12-16 (Robin, rule A and design A, after a
+     voice guess mailed a call's notes to someone who wasn't in it) a name
+     Sokki only guessed (`named_by` voice or call app) gets the mail by
+     itself only when a list has the person: the guest list (address or
+     full name), the huddle, or the call's `call_participants.json` (written by `call_roster.rs`, see "Who was in the call"); a name
+     the user gave or accepted, or a person added by hand, always counts.
+     Every other guess is held: a line under the mail line says "Ohne Jonas
+     Weber: nur die Stimme passt, nicht eingeladen · Doch an Jonas", and the
+     click confirms the name and sends to them too
+     (`meeting_mail::recipients::WhoWasThere`, `mail.rs::release`;
+     docs/research/notes-mail-recipients-2026-12.md). Test app: `SOKKI_TEST_CALENDAR=<events.json>` replaces the
      calendar, and nothing is sent unless `SOKKI_TEST_MAIL_TO` names the one
      address every mail then goes to.
    - **Notes into the Slack huddle's thread** (`meeting/slack.rs`, crate
@@ -488,6 +498,43 @@ Goal (Robin): every speaker named in transcripts and summaries.
   `user` (named or accepted by the user), `me` (the user), or Sokki's
   guesses `voice`, `call_app`, `guest_list`. Only `user` and `me` count as
   confirmed in the index and the MCP (`name_confirmed`, KNOWN_ISSUES P25).
+- **Correcting a named speaker** (design B "Zwei Wege, je eine Ansicht",
+  Robin 16 Dec 2026: "B ist perfekt!"): a name Sokki guessed is dotted on
+  its chip and in the transcript. The chip's card says "Hier erkannt:
+  <Name>" and how ("per Stimme geraten · nicht eingeladen", "aus der
+  Gästeliste", "aus der Call-App", "von dir benannt"); "Stimmt" makes a
+  guess the user's (`confirm_meeting_speaker`, `named_by` user, this
+  meeting only). Two ways from there, each its own view:
+  - "Sprecher bearbeiten" is the person, everywhere: name (a new name
+    renames them in every meeting, `rename_person`), several email
+    addresses, "Stimme merken" (consent; off forgets the voice, keeps
+    name and addresses; for a guess only after "Stimmt", since the voice
+    may be someone else's), "Bekommt die Zusammenfassung per Mail", tags.
+  - "Das war jemand anderes" is this speaker in this meeting only
+    (`reassign_speaker`): search, then who speaks here too, the invited,
+    everyone Sokki knows, a new person; the lines are marked while the
+    view is open. The chip, the lines and the bar change at once; the
+    wrong person's voice sample from this meeting is taken out of their
+    profile (they learn nothing), the picked person learns the voice only
+    with consent and the "sounds like someone else" check. Picking someone
+    who speaks here too leaves one chip.
+  - Then Sokki offers the same wrong guess elsewhere: other meetings
+    where a speaker with the same name has the same voice (cosine ≥ 0.6)
+    and the name was guessed, not confirmed (`voices::same_guess_elsewhere`;
+    no `named_by` counts as a guess, offered but not ticked, since the
+    user may have typed it). Each is playable; "In N
+    Meetings korrigieren" does the same there (`reassign_speaker_elsewhere`),
+    "Nur hier" keeps them. A name the user confirmed since the offer stays.
+    Nothing is offered when there is none.
+  - "Rückgängig" (⌘Z) undoes the correction; after "korrigieren" it is
+    "Rückgängig (alle)" and undoes every meeting of it
+    (`undo_speaker_correction`, each meeting's `undo-naming/`). The
+    summaries follow the new name in the background ("3 Zusammenfassungen
+    werden an den neuen Namen angepasst …"); nothing is mailed again.
+  - Placeholders ("Speaker 2") keep their naming card. Tests:
+    `cargo test --lib meeting::voices` (src-tauri),
+    `cargo test same_wrong_guess` (sokki-engine),
+    `tests/speaker-card.spec.ts`.
 - **People** (`voice-profiles.json`): a name, several email addresses
   (invitees are named after the known person with that address), and a
   voice only with consent. Names from the guest list alone keep no voice.
@@ -505,6 +552,29 @@ Goal (Robin): every speaker named in transcripts and summaries.
   more than half of its time (at least 3 s), first of all naming steps.
   No voice is kept for these names. Live in a two-person call: not yet
   checked (KNOWN_ISSUES P6).
+  Chrome 158+ shows its web pages to Accessibility only after an app reads
+  the browser's role (`wake_web_accessibility`); `AXEnhancedUserInterface`
+  no longer works (P28). Meet's captions now sit behind "Untertitel und
+  Übersetzung"; Sokki opens that menu when the browser lets it press.
+- **Who was in the call** (`meeting/call_roster.rs`, `call_participants.json`
+  next to the audio): `{"source": "meet_api" | "meet_ax" | "zoom_ax",
+  "complete": bool, "people": [{"name", "email" | null}]}`. While recording,
+  the same watch collects the names on Meet's and Zoom's video tiles and in
+  Meet's People panel (`meet_ax`/`zoom_ax`, not complete) and the Meet code
+  from the address bar (`meet_code.txt`). When processing starts, a Meet
+  call is looked up in Google's Meet REST API with a Google Calendar account
+  that allowed `meetings.space.readonly` (asked only of test users until
+  Google reviews it, `gcal_account::MEET_VERIFIED`): everyone who joined,
+  addresses from the guest list by exact name (`meet_api`, complete). With
+  a complete list a known voice on the call's sound of someone not on it
+  names nobody and isn't proposed, and the call app's and the guest list's
+  names count only when on it (`voices::match_voice_in_call`, `Roster`).
+  A name on the list matches its short forms ("Lena V.", "Lena" for "Lena
+  Vogt"). Microphone voices are left out: people in the room with the user
+  aren't on a call app's list. The active call is used only if it overlaps
+  the recording (a recurring event reuses its Meet code). Someone on the
+  phone or without a name makes Google's list not complete. The notes
+  mail reads the same file (`mail.rs`): anyone on it counts as there. Research: `docs/research/call-roster-2026-12.md`.
 - **Not yet**: Teams, names said in the meeting, Slack huddle members. See
   KNOWN_ISSUES P6–P8.
 - Tests: `cargo test voices` (sokki-engine), `cargo test --lib profiles`

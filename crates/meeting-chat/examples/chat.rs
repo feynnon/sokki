@@ -3,8 +3,12 @@
 //!   cargo run --example chat -- dump zoom          # the app's tree
 //!   cargo run --example chat -- post chrome "Hi"   # post one line
 //!   cargo run --example chat -- watch zoom "Hi"    # post, then wait for "stop"
+//!   cargo run --example chat -- roster chrome      # who the call shows, 15 s
+//!
+//! `MEETING_CHAT_PID=<pid>` (debug builds) reads that process (a browser on a test stage)
+//! instead of the first one with the app's bundle id.
 
-use meeting_chat::{dump, post, Target};
+use meeting_chat::{dump, post, SpeakerWatch, Target};
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -41,6 +45,22 @@ fn main() {
                 }
             }
             Err(e) => eprintln!("not posted: {e}"),
+        },
+        Some("roster") => match SpeakerWatch::new(target) {
+            Ok(mut w) => {
+                println!("meeting code: {:?}", w.meet_code());
+                for _ in 0..30 {
+                    if let Some(r) = w.roster() {
+                        println!("roster: {r:?}");
+                    }
+                    let speaking = w.poll();
+                    if !speaking.is_empty() {
+                        println!("speaking: {speaking:?}");
+                    }
+                    std::thread::sleep(std::time::Duration::from_millis(500));
+                }
+            }
+            Err(e) => eprintln!("{e}"),
         },
         _ => eprintln!("unknown command"),
     }

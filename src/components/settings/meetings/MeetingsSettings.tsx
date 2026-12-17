@@ -50,7 +50,8 @@ import { PhoneLink } from "./PhoneLink";
 import { MailSettings } from "./MailSettings";
 import { useOsType } from "@/hooks/useOsType";
 import { SpeakerChips } from "./SpeakerChips";
-import { MailWaitingLine } from "./MailWaiting";
+import { useSpeakerMark } from "@/stores/speakerMarkStore";
+import { MailLines } from "./MailWaiting";
 import {
   EarlyColumn,
   MailChoiceLine,
@@ -251,6 +252,10 @@ const SokkiLine: React.FC<{
 const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   const { t } = useTranslation();
   const s = record.status;
+  // A correction in several meetings: their summaries follow together.
+  const updating = useMeetingStore(
+    (st) => st.meetings.filter((m) => m.summary_updating).length,
+  );
   if (s.kind === "recording") {
     return (
       <span className="flex items-center gap-2 text-sm text-error">
@@ -282,7 +287,9 @@ const StatusLine: React.FC<{ record: MeetingRecord }> = ({ record }) => {
         className="flex items-center gap-2 text-sm text-ink-3"
       >
         <Loader2 width={14} height={14} className="animate-spin" />
-        {t("meetings.summaryUpdating")}
+        {updating > 1
+          ? t("meetings.summariesUpdating", { count: updating })
+          : t("meetings.summaryUpdating")}
       </span>
     );
   }
@@ -899,7 +906,7 @@ const Reader: React.FC<{
             </div>
             {rec && record.sample && <LiveTranscript record={record} />}
             <SpeakerChips record={record} title={title} onDone={onChanged} />
-            <MailWaitingLine record={record} preview={mailPreview} />
+            <MailLines record={record} preview={mailPreview} />
             <MailChoiceLine record={record} preview={mailPreview} />
             {processing && <SummaryPending record={record} />}
             {!rec && !processing && <StatusLine record={record} />}
@@ -1022,6 +1029,11 @@ const NoteViews: React.FC<{
   const [view, setView] = useState<NoteView>(pick);
   /** Transcript lines a summary point jumped to, highlighted there. */
   const [focus, setFocus] = useState<number[] | null>(null);
+  // The lines the speaker card points at (design B, Robin 16 Dec 2026).
+  const mark = useSpeakerMark((s) =>
+    s.mark?.meetingId === record.id ? s.mark : null,
+  );
+  const guessed = useSpeakerMark((s) => s.guessed[record.id]);
   useEffect(() => {
     setView(pick());
     setFocus(null);
@@ -1074,7 +1086,9 @@ const NoteViews: React.FC<{
               <SummaryView
                 markdown={parts.summary}
                 cites={cites}
-                stale={record.summary_redo === "running"}
+                stale={
+                  record.summary_redo === "running" || !!record.summary_updating
+                }
                 actions={
                   !record.sample &&
                   !record.summary_missing && (
@@ -1098,7 +1112,12 @@ const NoteViews: React.FC<{
         )}
         {view === "transcript" && (
           <div data-fix-part="transcript">
-            <TranscriptView text={parts.transcript} focus={focus} />
+            <TranscriptView
+              text={parts.transcript}
+              focus={focus}
+              mark={mark}
+              guessed={guessed}
+            />
           </div>
         )}
       </FixWordLayer>

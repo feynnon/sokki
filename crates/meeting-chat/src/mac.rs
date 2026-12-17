@@ -34,6 +34,16 @@ fn has_any(label: &str, words: &[&str]) -> bool {
 }
 
 fn app_pid(target: Target) -> Option<i32> {
+    // Tests and the `chat` example (debug builds only, never the shipped
+    // app): a browser on the test stage shares its bundle id with the
+    // person's own, so they name the process.
+    #[cfg(debug_assertions)]
+    if let Some(pid) = std::env::var("MEETING_CHAT_PID")
+        .ok()
+        .and_then(|p| p.parse().ok())
+    {
+        return Some(pid);
+    }
     for id in target.bundle_ids() {
         let apps = NSRunningApplication::runningApplicationsWithBundleIdentifier(&NSString::from_str(id));
         if let Some(app) = apps.iter().next() {
@@ -74,7 +84,12 @@ fn is_meeting_window(win: &Element) -> bool {
 fn meeting_windows(app: &Element, target: Target) -> Vec<Element> {
     let windows = app.elements("AXWindows");
     // Chrome writes "Google\u{a0}Meet" with a no-break space.
-    let title = |w: &Element| w.string("AXTitle").unwrap_or_default().to_lowercase().replace('\u{a0}', " ");
+    let title = |w: &Element| {
+        w.string("AXTitle")
+            .unwrap_or_default()
+            .to_lowercase()
+            .replace('\u{a0}', " ")
+    };
     let mut meeting: Vec<Element> = match target {
         // Only a window whose active tab is Meet: the title is the tab's.
         Target::Meet { .. } => windows
@@ -162,17 +177,40 @@ fn find_chat_button(win: &Element) -> Option<Element> {
 }
 
 /// Lets Chromium build the tree of web content (it does so only for
-/// assistive apps that ask). Electron apps take AXManualAccessibility;
-/// Chrome, Edge, Brave and Arc take AXEnhancedUserInterface.
+/// assistive apps that ask).
+///
+/// - Chrome 158 and later (measured: Chrome 159 on macOS 26.7, 16 Dec 2026)
+///   turn native and web accessibility on when an assistive app reads the
+///   application's role (Chromium's `accessibilityRole` override, "as Apple
+///   recommends for Voice Control"). `AXEnhancedUserInterface` is answered
+///   with -25208 and reads back true, but Chrome's modes stay off: on 7–16
+///   Dec Sokki saw no Meet window content at all (KNOWN_ISSUES P28,
+///   docs/research/call-roster-2026-12.md). A tab only gets its tree when
+///   it is the one shown at that moment; a Meet call is.
+/// - Electron apps take `AXManualAccessibility`.
+/// - Older Chromium browsers took `AXEnhancedUserInterface` and turn it on
+///   2 s after the last change, so it is set once per process: setting it
+///   again restarts that wait.
 fn wake_web_accessibility(app: &Element) {
+    let _ = app.role();
     let manual = app.set_bool_code("AXManualAccessibility", true);
     if manual == 0 {
         return;
     }
+    static ENHANCED: Mutex<Vec<i32>> = Mutex::new(Vec::new());
+    let Some(pid) = app.pid() else { return };
+    {
+        let mut asked = ENHANCED.lock().unwrap_or_else(|e| e.into_inner());
+        if asked.contains(&pid) {
+            return;
+        }
+        asked.push(pid);
+    }
     let enhanced = app.set_bool_code("AXEnhancedUserInterface", true);
     if enhanced != 0 {
         log::info!(
-            "meeting-chat: the browser took neither accessibility switch (AXManualAccessibility {manual}, AXEnhancedUserInterface {enhanced})"
+            "meeting-chat: asked the browser for web accessibility by its role (AXManualAccessibility {manual}, AXEnhancedUserInterface {enhanced}, reads back {:?})",
+            app.bool("AXEnhancedUserInterface")
         );
     }
 }
@@ -204,7 +242,9 @@ fn bring_to_front(app: &Element, win: &Element, pid: i32) -> Option<i32> {
     win.set_bool("AXMain", true);
     win.perform("AXRaise");
     app.set_bool("AXFrontmost", true);
-    if !wait_until(Duration::from_millis(1500), || Element::frontmost_pid() == Some(pid)) {
+    if !wait_until(Duration::from_millis(1500), || {
+        Element::frontmost_pid() == Some(pid)
+    }) {
         log::info!("meeting-chat: the meeting app did not come to the front");
     }
     before
@@ -250,14 +290,21 @@ fn send(field: &Element, pid: i32, text: &str, web: bool) -> Result<(), PostErro
     if !field_text(field).trim().is_empty() {
         keys::shortcut(pid, keys::KEY_A, keys::FLAG_COMMAND);
         keys::shortcut(pid, keys::KEY_DELETE, 0);
-        if !wait_until(Duration::from_millis(800), || field_text(field).trim().is_empty()) {
+        if !wait_until(Duration::from_millis(800), || {
+            field_text(field).trim().is_empty()
+        }) {
             log::info!("meeting-chat: the field would not empty; not sending");
             return Err(PostError::NotSent);
         }
     }
     keys::type_text(pid, text);
-    if !wait_until(Duration::from_millis(1500), || normalize(&field_text(field)) == wanted) {
-        log::info!("meeting-chat: the field shows {:?} after typing", field_text(field));
+    if !wait_until(Duration::from_millis(1500), || {
+        normalize(&field_text(field)) == wanted
+    }) {
+        log::info!(
+            "meeting-chat: the field shows {:?} after typing",
+            field_text(field)
+        );
     }
     std::thread::sleep(Duration::from_millis(120));
     keys::press_return(pid);
@@ -301,7 +348,9 @@ fn chat_region(field: &Element, win: &Element, text: &str) -> Element {
 
 fn count_stops(region: &Element) -> usize {
     region
-        .find_all(BUDGET, &mut |e| !is_text_input(e) && e.text().is_some_and(|t| is_stop(&t)))
+        .find_all(BUDGET, &mut |e| {
+            !is_text_input(e) && e.text().is_some_and(|t| is_stop(&t))
+        })
         .len()
 }
 
@@ -368,7 +417,9 @@ fn locate(target: Target) -> Result<Found, PostError> {
         log::info!("meeting-chat: {} has no window on this desktop; bringing it here", target.name());
         before = Element::frontmost_pid();
         app.set_bool("AXFrontmost", true);
-        wait_until(Duration::from_millis(1500), || !app.elements("AXWindows").is_empty());
+        wait_until(Duration::from_millis(1500), || {
+            !app.elements("AXWindows").is_empty()
+        });
         windows = meeting_windows(&app, target);
         if windows.is_empty() {
             give_front_back(before, pid);
@@ -500,16 +551,39 @@ const CAPTIONS_ON_WORDS: &[&str] = &[
     "activer les sous-titres",
     "attiva sottotitoli",
 ];
+/// Since about Dec 2026 Meet's toolbar has no captions button: a toggle
+/// "Untertitel und Übersetzung" / "Captions and translation" opens a small
+/// dialog that holds "Untertitel aktivieren" / "Turn on captions" (seen
+/// 16 Dec 2026, German and English; the other languages are guesses).
+const CAPTIONS_MENU_WORDS: &[&str] = &[
+    "untertitel und übersetzung",
+    "captions and translation",
+    "subtítulos y traducción",
+    "sous-titres et traduction",
+    "sottotitoli e traduzione",
+];
+/// Words in the name of Meet's list of people (the "People" side panel).
+const PEOPLE_LIST_WORDS: &[&str] = &[
+    "teilnehmer",
+    "participants",
+    "participantes",
+    "partecipanti",
+];
+/// How often the roster is read: it walks the whole call window.
+const ROSTER_EVERY: Duration = Duration::from_secs(5);
 
 /// Who is speaking in a running call, read from the call app's window:
 /// Meet's captions (Sokki turns them on once if they're off) and Zoom's
-/// "active speaker" tile. Teams isn't read yet.
+/// "active speaker" tile; and who is in the call ([`SpeakerWatch::roster`]):
+/// the names on the video tiles and, when it is open, Meet's People panel.
+/// Teams isn't read yet.
 pub struct SpeakerWatch {
     target: Target,
     app: Element,
     region: Option<Element>,
     captions_pressed: bool,
     tracker: crate::CaptionTracker,
+    roster_at: Option<Instant>,
 }
 
 impl SpeakerWatch {
@@ -528,7 +602,69 @@ impl SpeakerWatch {
             region: None,
             captions_pressed: false,
             tracker: crate::CaptionTracker::default(),
+            roster_at: None,
         })
+    }
+
+    /// The Meet call's code, from the address bar of its window.
+    pub fn meet_code(&self) -> Option<String> {
+        if !matches!(self.target, Target::Meet { .. }) {
+            return None;
+        }
+        meeting_windows(&self.app, self.target)
+            .iter()
+            .find_map(|w| {
+                w.find(400, &mut |e| {
+                    e.role() == "AXTextField"
+                        && e.string("AXValue")
+                            .is_some_and(|v| v.contains("meet.google.com/"))
+                })
+                .and_then(|f| f.string("AXValue"))
+                .and_then(|v| crate::meet_code(&v))
+            })
+    }
+
+    /// The names the call window shows right now (tiles, Meet's People
+    /// panel), at most every [`ROSTER_EVERY`]; `None` between reads. Not
+    /// everyone who joined: a tile can be off screen, and nobody who left
+    /// before a read is seen.
+    pub fn roster(&mut self) -> Option<Vec<String>> {
+        if self.roster_at.is_some_and(|t| t.elapsed() < ROSTER_EVERY) {
+            return None;
+        }
+        self.roster_at = Some(Instant::now());
+        let windows = meeting_windows(&self.app, self.target);
+        let mut names: Vec<String> = Vec::new();
+        let mut add = |n: String| {
+            if let Some(n) = crate::roster_name(&n) {
+                if !names.contains(&n) {
+                    names.push(n);
+                }
+            }
+        };
+        match self.target {
+            Target::Meet { .. } => {
+                for w in &windows {
+                    meet_people_panel(w).into_iter().for_each(&mut add);
+                    meet_tiles(w).into_iter().for_each(&mut add);
+                }
+            }
+            Target::Zoom => {
+                for w in &windows {
+                    for tile in w.find_all(BUDGET, &mut |e| e.role() == "AXTabGroup") {
+                        for attr in ["AXDescription", "AXTitle"] {
+                            if let Some(n) =
+                                tile.string(attr).as_deref().and_then(crate::zoom_tile_name)
+                            {
+                                add(n);
+                            }
+                        }
+                    }
+                }
+            }
+            Target::Teams => {}
+        }
+        Some(names)
     }
 
     /// The names speaking right now (usually none or one).
@@ -597,22 +733,158 @@ impl SpeakerWatch {
             return None;
         }
         // Captions are off: their own button, once (never a key press, which
-        // could land in the chat field).
+        // could land in the chat field). Today's Meet keeps it in a dialog
+        // behind the "captions and translation" toggle.
+        let mut menu = None;
+        let on_item = |w: &Element| {
+            w.find(BUDGET, &mut |e| {
+                pressable(&e.role()) && has_any(&e.label(), CAPTIONS_ON_WORDS)
+            })
+        };
         for w in &windows {
-            let button = w.find(BUDGET, &mut |e| {
-                matches!(e.role().as_str(), "AXButton" | "AXCheckBox")
-                    && has_any(&e.label(), CAPTIONS_ON_WORDS)
+            if on_item(w).is_some() {
+                break;
+            }
+            let toggle = w.find(BUDGET, &mut |e| {
+                matches!(
+                    e.role().as_str(),
+                    "AXButton" | "AXCheckBox" | "AXPopUpButton"
+                ) && has_any(&e.label(), CAPTIONS_MENU_WORDS)
             });
-            if let Some(b) = button {
+            if let Some(t) = toggle {
+                log::info!(
+                    "meeting-chat: opening the captions menu with {}",
+                    t.describe()
+                );
+                if !t.actions().iter().any(|a| a == "AXPress") {
+                    // Chrome 159 in the mode an app's role read turns on
+                    // offers no press on web content (measured 16 Dec 2026).
+                    log::info!("meeting-chat: the browser offers no press on it ({:?}); captions stay as they are", t.actions());
+                    self.captions_pressed = true;
+                    return None;
+                }
+                if !t.perform("AXPress") {
+                    log::info!("meeting-chat: the browser refused to press it");
+                }
+                let opened = wait_until(Duration::from_millis(1500), || on_item(w).is_some());
+                if !opened {
+                    // Captions may be on already (nobody spoke yet): the
+                    // dialog then has no "turn on". Close it again.
+                    log::info!("meeting-chat: no \"turn on captions\" in the captions menu");
+                    self.captions_pressed = true;
+                    t.perform("AXPress");
+                    return None;
+                }
+                menu = Some(t);
+                break;
+            }
+        }
+        for w in &windows {
+            if let Some(b) = on_item(w) {
                 log::info!("meeting-chat: turning on captions with {}", b.describe());
                 self.captions_pressed = true;
                 b.perform("AXPress");
                 std::thread::sleep(Duration::from_millis(500));
-                return windows.iter().find_map(find);
+                // The dialog stays open over the call: close it again, if
+                // pressing didn't already.
+                if let Some(t) = &menu {
+                    if on_item(w).is_some() {
+                        t.perform("AXPress");
+                    }
+                }
+                let region = windows.iter().find_map(find);
+                if region.is_none() {
+                    log::info!("meeting-chat: captions pressed, no caption region yet");
+                }
+                return region;
             }
         }
+        if let Some(t) = menu {
+            // The menu opened but its item is gone: close it, don't retry.
+            log::info!("meeting-chat: no captions item in the menu");
+            self.captions_pressed = true;
+            t.perform("AXPress");
+        }
+        // No button yet (the toolbar may still be loading): look again at
+        // the next poll.
         None
     }
+}
+
+/// Roles a person can press: Meet's dialogs use any of them for an item.
+fn pressable(role: &str) -> bool {
+    matches!(
+        role,
+        "AXButton" | "AXCheckBox" | "AXRadioButton" | "AXMenuItem" | "AXMenuButton" | "AXSwitch"
+    )
+}
+
+/// The names in Meet's People panel, when the person has it open: a list
+/// ("Teilnehmer" / "Participants") of one group per person, its first text
+/// the name. People waiting to be let in are in another region, not this
+/// list.
+fn meet_people_panel(win: &Element) -> Vec<String> {
+    let Some(list) = win.find(BUDGET, &mut |e| {
+        e.role() == "AXList" && {
+            let l = e.label();
+            PEOPLE_LIST_WORDS
+                .iter()
+                .any(|w| l == *w || l.starts_with(&format!("{w} |")))
+        }
+    }) else {
+        return Vec::new();
+    };
+    list.children()
+        .iter()
+        .filter_map(|person| static_texts(person).into_iter().next())
+        .collect()
+}
+
+/// The names on Meet's video tiles: the texts in the call's main area,
+/// leaving out the captions (spoken words) and the side panels (chat).
+/// Seen 16 Dec 2026: each tile holds one text, the person's name.
+fn meet_tiles(win: &Element) -> Vec<String> {
+    let Some(main) = win.find(BUDGET, &mut |e| {
+        e.string("AXSubrole").as_deref() == Some("AXLandmarkMain")
+    }) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    let mut stack = vec![(main, 0usize)];
+    let mut seen = 0usize;
+    while let Some((e, depth)) = stack.pop() {
+        seen += 1;
+        if seen > BUDGET {
+            break;
+        }
+        let role = e.role();
+        if role == "AXStaticText" {
+            if let Some(t) = e.text() {
+                out.push(t.trim().to_string());
+            }
+            continue;
+        }
+        let sub = e.string("AXSubrole").unwrap_or_default();
+        if sub == "AXLandmarkComplementary"
+            || matches!(role.as_str(), "AXButton" | "AXTextField" | "AXTextArea")
+        {
+            continue;
+        }
+        if role == "AXGroup" && {
+            let l = e.label();
+            CAPTION_REGION_WORDS
+                .iter()
+                .any(|x| l == *x || l.starts_with(&format!("{x} |")))
+        } {
+            continue;
+        }
+        if depth < 40 {
+            for k in e.children().into_iter().rev() {
+                stack.push((k, depth + 1));
+            }
+        }
+    }
+    out
 }
 
 /// Meet's caption lines: each is a group that starts with the speaker's

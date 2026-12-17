@@ -1362,7 +1362,9 @@ impl<'a> Live<'a> {
                     "15 minutes after each meeting's note is done (for meetings from the last day), Sokki \
                      sends its summary, decisions and tasks{} {via} to the meeting's named speakers who have \
                      an address (their own, or the matching calendar invitee's); after a Slack huddle also to \
-                     everyone who was in it. Invitees who didn't speak get nothing, nor does anyone on the \
+                     everyone who was in it. A name Sokki only guessed (by voice or from the call app) gets \
+                     it only when the guest list or the huddle has the person, or the user confirms the \
+                     name with one click on the note. Invitees who didn't speak get nothing, nor does anyone on the \
                      \"stop\" list. The person can hold or send it at once from the note.",
                     if transcript {
                         ", with the whole transcript attached as a text file,"
@@ -1424,7 +1426,10 @@ impl<'a> Live<'a> {
                 format!(
                     "Connected for {}: every five minutes Sokki asks Google for the events from six hours \
                      ago to tomorrow night (read only). The request goes to Google; events stay on this \
-                     computer.",
+                     computer. If the account allowed Sokki to see Google Meet calls when it was \
+                     connected, Sokki also asks Google once, when it processes a recorded Meet call, \
+                     who joined that call (names); the list stays in the meeting's folder \
+                     (call_participants.json).",
                     gcal.join(", ")
                 )
             },

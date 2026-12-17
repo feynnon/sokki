@@ -426,6 +426,23 @@ pub fn meeting_mail_hold(app: AppHandle, id: String) -> Result<(), String> {
     crate::meeting::mail::hold(&app, &id)
 }
 
+/// "Doch an …": the user confirms guessed names the notes mail held back;
+/// they get the notes with the waiting mail, or at once after it went or
+/// with `send_now`.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_mail_release(
+    app: AppHandle,
+    id: String,
+    names: Vec<String>,
+    send_now: bool,
+) -> Result<Option<crate::meeting::store::Mailed>, String> {
+    tokio::task::spawn_blocking(move || crate::meeting::mail::release(&app, &id, &names, send_now))
+        .await
+        .map_err(|e| e.to_string())?
+}
+
 /// "Doch senden" / "Senden": the notes go out once they're done, also while
 /// the meeting is still being processed.
 #[cfg(meetings)]
@@ -1620,6 +1637,105 @@ pub async fn not_a_speaker(app: AppHandle, id: String, speaker: String) -> Resul
         .map_err(|e| format!("{e:#}"))
 }
 
+/// How each speaker of meeting `id` got its name: a guessed name shows as
+/// one on its chip.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_speaker_naming(
+    app: AppHandle,
+    id: String,
+) -> Result<Vec<crate::meeting::voice_types::SpeakerNaming>, String> {
+    tokio::task::spawn_blocking(move || meeting::voices::speaker_naming(&app, &id))
+        .await
+        .map_err(|e| e.to_string())
+}
+
+/// "Stimmt": the name Sokki guessed for `speaker` is right.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn confirm_meeting_speaker(
+    app: AppHandle,
+    id: String,
+    speaker: String,
+) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::voices::confirm_speaker(&app, &id, &speaker))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// "Das war jemand anderes": `speaker` of meeting `id` was `to`, in this
+/// meeting only. Returns the other meetings with the same wrong guess.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn reassign_speaker(
+    app: AppHandle,
+    id: String,
+    speaker: String,
+    to: String,
+    emails: Vec<String>,
+) -> Result<crate::meeting::voice_types::Reassigned, String> {
+    tokio::task::spawn_blocking(move || {
+        meeting::voices::reassign_speaker(&app, &id, &speaker, &to, &emails)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+    .map_err(|e| format!("{e:#}"))
+}
+
+/// The same correction in the other meetings the user ticked. Returns the
+/// meetings that changed.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn reassign_speaker_elsewhere(
+    app: AppHandle,
+    members: Vec<meeting::voices::VoiceMember>,
+    to: String,
+) -> Result<Vec<String>, String> {
+    tokio::task::spawn_blocking(move || meeting::voices::reassign_elsewhere(&app, &members, &to))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// "Rückgängig" after a correction: every meeting in `ids` as before.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_speaker_correction(app: AppHandle, ids: Vec<String>) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::voices::undo_correction(&app, &ids))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// "Sprecher bearbeiten" with a new name: the person is renamed in every
+/// meeting. Returns how many meetings changed.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn rename_person(app: AppHandle, from: String, to: String) -> Result<u32, String> {
+    tokio::task::spawn_blocking(move || meeting::voices::rename_person_everywhere(&app, &from, &to))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
+/// "Stimme merken" off: Sokki forgets the person's voice.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn forget_person_voice(app: AppHandle, name: String) -> Result<(), String> {
+    tokio::task::spawn_blocking(move || meeting::voices::forget_voice(&app, &name))
+        .await
+        .map_err(|e| e.to_string())?
+        .map_err(|e| format!("{e:#}"))
+}
+
 /// Someone who was in meeting `id` but said nothing is added to it by hand,
 /// with their addresses when given: in the note's participants and the
 /// notes mail, not a speaker (`meeting/present.rs`).
@@ -1813,6 +1929,13 @@ pub fn meeting_mail_send_to() -> Result<(), String> {
 #[tauri::command]
 #[specta::specta]
 pub fn meeting_mail_hold() -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub fn meeting_mail_release() -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 
@@ -2320,6 +2443,65 @@ pub async fn undo_naming(_id: String, _speaker: String, _name: String) -> Result
 #[tauri::command]
 #[specta::specta]
 pub async fn not_a_speaker(_id: String, _speaker: String) -> Result<u32, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn meeting_speaker_naming(
+    _id: String,
+) -> Result<Vec<crate::meeting::voice_types::SpeakerNaming>, String> {
+    Ok(Vec::new())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn confirm_meeting_speaker(_id: String, _speaker: String) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn reassign_speaker(
+    _id: String,
+    _speaker: String,
+    _to: String,
+    _emails: Vec<String>,
+) -> Result<crate::meeting::voice_types::Reassigned, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn reassign_speaker_elsewhere(
+    _members: Vec<crate::meeting::voice_types::VoiceMember>,
+    _to: String,
+) -> Result<Vec<String>, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn undo_speaker_correction(_ids: Vec<String>) -> Result<(), String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn rename_person(_from: String, _to: String) -> Result<u32, String> {
+    Err(UNAVAILABLE.to_string())
+}
+
+#[cfg(not(meetings))]
+#[tauri::command]
+#[specta::specta]
+pub async fn forget_person_voice(_name: String) -> Result<(), String> {
     Err(UNAVAILABLE.to_string())
 }
 

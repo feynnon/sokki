@@ -21,6 +21,7 @@ extern "C" {
     fn AXUIElementCopyAttributeValue(e: CFTypeRef, attr: CFStringRef, out: *mut CFTypeRef) -> AXError;
     fn AXUIElementSetAttributeValue(e: CFTypeRef, attr: CFStringRef, value: CFTypeRef) -> AXError;
     fn AXUIElementPerformAction(e: CFTypeRef, action: CFStringRef) -> AXError;
+    fn AXUIElementCopyActionNames(e: CFTypeRef, out: *mut CFTypeRef) -> AXError;
     fn AXUIElementIsAttributeSettable(e: CFTypeRef, attr: CFStringRef, out: *mut u8) -> AXError;
     fn AXUIElementSetMessagingTimeout(e: CFTypeRef, seconds: f32) -> AXError;
     fn AXUIElementGetPid(e: CFTypeRef, pid: *mut i32) -> AXError;
@@ -253,6 +254,23 @@ impl Element {
         let name = cf_string(attr);
         let v = unsafe { if value { kCFBooleanTrue } else { kCFBooleanFalse } };
         unsafe { AXUIElementSetAttributeValue(self.0, name.0, v) }
+    }
+
+    /// The actions the element offers ("AXPress", "AXShowMenu", …).
+    pub fn actions(&self) -> Vec<String> {
+        let mut out: CFTypeRef = ptr::null();
+        if unsafe { AXUIElementCopyActionNames(self.0, &mut out) } != AX_SUCCESS || out.is_null() {
+            return Vec::new();
+        }
+        let list = Cf(out);
+        unsafe {
+            if CFGetTypeID(list.0) != CFArrayGetTypeID() {
+                return Vec::new();
+            }
+            (0..CFArrayGetCount(list.0))
+                .filter_map(|i| to_string(CFArrayGetValueAtIndex(list.0, i)))
+                .collect()
+        }
     }
 
     pub fn perform(&self, action: &str) -> bool {

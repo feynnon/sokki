@@ -121,18 +121,22 @@ test("a named speaker's name can be corrected in the card", async ({
 }) => {
   await meeting(page, ["Du", "Lea Brandt", "Jonas Weber"]);
   await page.getByRole("button", { name: "Jonas Weber", exact: true }).click();
+  // A typo in the person's name is fixed for the person, everywhere
+  // ("Sprecher bearbeiten", design B, Robin 16 Dec 2026).
+  await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
   const name = page.getByRole("textbox", { name: "Name", exact: true });
   await expect(name).toHaveValue("Jonas Weber");
   await expect(
-    page.getByRole("textbox", { name: "E-Mail-Adressen" }),
+    page.getByRole("textbox", { name: "E-Mail-Adresse 1" }),
   ).toHaveValue("jonas@example.org");
   await name.fill("Jonas Webers");
   await name.press("Enter");
-  const named = await args(page, "name_voice");
-  expect(named[0].name).toBe("Jonas Webers");
-  expect(named[0].members).toEqual([
-    { meeting_id: "m1", speaker: "Jonas Weber" },
+  expect(await args(page, "rename_person")).toEqual([
+    { from: "Jonas Weber", to: "Jonas Webers" },
   ]);
+  await expect(
+    page.getByRole("button", { name: "Jonas Webers", exact: true }),
+  ).toBeVisible();
 });
 
 test("Gesendet: who got it, who came later (Nachsenden), who got nothing", async ({

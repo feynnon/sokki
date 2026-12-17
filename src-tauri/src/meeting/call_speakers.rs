@@ -8,6 +8,10 @@
 //! Names from the call app are no biometric data: Sokki keeps no voice for
 //! them (only the user's consent does that).
 //!
+//! The same watch collects who the call window shows (video tiles, Meet's
+//! People panel) into `call_participants.json` (`call_roster.rs`) and the
+//! Meet code from the window's address bar.
+//!
 //! Test mode: `SOKKI_TEST_CALL_SPEAKERS=<file>` copies a prepared
 //! `call_speakers.json` into the test meeting instead of reading a call.
 
@@ -90,6 +94,13 @@ fn run(app: &AppHandle, meeting_id: &str, dir: &Path, target: Target, offset: f6
     let mut spans: Vec<CallSpan> = Vec::new();
     let mut saved = Instant::now();
     let mut logged_names = 0usize;
+    let mut roster: Vec<String> = Vec::new();
+    let mut code_seen = false;
+    let source = if matches!(target, Target::Zoom) {
+        "zoom_ax"
+    } else {
+        "meet_ax"
+    };
     while still_recording(app, meeting_id) {
         std::thread::sleep(POLL);
         if watch.is_none() {
@@ -110,6 +121,29 @@ fn run(app: &AppHandle, meeting_id: &str, dir: &Path, target: Target, offset: f6
         for name in w.poll() {
             add(&mut spans, &name, now);
         }
+        if let Some(seen) = w.roster() {
+            let before = roster.len();
+            for n in seen {
+                if !roster.contains(&n) {
+                    roster.push(n);
+                }
+            }
+            if roster.len() > before {
+                // Counts only: names stay out of the log.
+                log::info!(
+                    "Call participants: {} seen in {}",
+                    roster.len(),
+                    target.name()
+                );
+            }
+            if !code_seen {
+                if let Some(code) = w.meet_code() {
+                    code_seen = true;
+                    let _ = std::fs::create_dir_all(dir);
+                    let _ = std::fs::write(dir.join(super::call_roster::CODE_FILE), code);
+                }
+            }
+        }
         let names = distinct(&spans);
         if names > logged_names {
             // Counts only: names stay out of the log.
@@ -118,14 +152,17 @@ fn run(app: &AppHandle, meeting_id: &str, dir: &Path, target: Target, offset: f6
         }
         if saved.elapsed() >= SAVE_EVERY {
             save(dir, &spans);
+            super::call_roster::save_seen(dir, source, &roster);
             saved = Instant::now();
         }
     }
     save(dir, &spans);
+    super::call_roster::save_seen(dir, source, &roster);
     log::info!(
-        "Call speakers: {} span(s) of {} name(s) from {}",
+        "Call speakers: {} span(s) of {} name(s), {} participant(s) seen, from {}",
         spans.len(),
         distinct(&spans),
+        roster.len(),
         target.name()
     );
 }

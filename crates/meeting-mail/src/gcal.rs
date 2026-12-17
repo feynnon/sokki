@@ -114,6 +114,11 @@ fn parse_time(s: &str) -> Option<f64> {
     Some(day as f64 * 86_400.0 + h * 3600.0 + mi * 60.0 + sec - off)
 }
 
+/// An RFC 3339 time to unix seconds (for `crate::meet`).
+pub fn parse_rfc3339(s: &str) -> Option<f64> {
+    parse_time(s)
+}
+
 /// "2026-11-30" to days since 1970.
 fn parse_date(s: &str) -> Option<i64> {
     let mut p = s.split('-');

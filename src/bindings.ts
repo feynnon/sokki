@@ -1532,6 +1532,19 @@ async meetingMailHold(id: string) : Promise<Result<null, string>> {
 }
 },
 /**
+ * "Doch an …": the user confirms guessed names the notes mail held back;
+ * they get the notes with the waiting mail, or at once after it went or
+ * with `send_now`.
+ */
+async meetingMailRelease(id: string, names: string[], sendNow: boolean) : Promise<Result<Mailed | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_mail_release", { id, names, sendNow }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Sends the meeting's notes to everyone in its calendar event, from the
  * person's Apple Mail. Asks for the calendar first if it never did.
  */
@@ -2452,6 +2465,87 @@ async meetingInvited(id: string) : Promise<Invited[]> {
 async notASpeaker(id: string, speaker: string) : Promise<Result<number, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("not_a_speaker", { id, speaker }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * How each speaker of meeting `id` got its name: a guessed name shows as
+ * one on its chip.
+ */
+async meetingSpeakerNaming(id: string) : Promise<Result<SpeakerNaming[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("meeting_speaker_naming", { id }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Stimmt": the name Sokki guessed for `speaker` is right.
+ */
+async confirmMeetingSpeaker(id: string, speaker: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("confirm_meeting_speaker", { id, speaker }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Das war jemand anderes": `speaker` of meeting `id` was `to`, in this
+ * meeting only. Returns the other meetings with the same wrong guess.
+ */
+async reassignSpeaker(id: string, speaker: string, to: string, emails: string[]) : Promise<Result<Reassigned, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reassign_speaker", { id, speaker, to, emails }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * The same correction in the other meetings the user ticked. Returns the
+ * meetings that changed.
+ */
+async reassignSpeakerElsewhere(members: VoiceMember[], to: string) : Promise<Result<string[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("reassign_speaker_elsewhere", { members, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Rückgängig" after a correction: every meeting in `ids` as before.
+ */
+async undoSpeakerCorrection(ids: string[]) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("undo_speaker_correction", { ids }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Sprecher bearbeiten" with a new name: the person is renamed in every
+ * meeting. Returns how many meetings changed.
+ */
+async renamePerson(from: string, to: string) : Promise<Result<number, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("rename_person", { from, to }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * "Stimme merken" off: Sokki forgets the person's voice.
+ */
+async forgetPersonVoice(name: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("forget_person_voice", { name }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3658,6 +3752,26 @@ notes_space_imported?: string[] }
  * What the footer shows: the new version and how long Sokki will be away.
  */
 export type ReadyUpdate = { version: string; seconds: number }
+/**
+ * What "Das war jemand anderes" did in one meeting.
+ */
+export type Reassigned = {
+/**
+ * Transcript lines that changed speaker.
+ */
+lines: number;
+/**
+ * The person picked already spoke here: one chip now.
+ */
+merged: boolean;
+/**
+ * Whether the picked person learned the voice (only with consent).
+ */
+check: VoiceSampleCheck | null;
+/**
+ * Other meetings with the same voice under the same unconfirmed name.
+ */
+elsewhere: SameGuess[] }
 export type AudioDevice = { index: string; name: string; is_default: boolean }
 export type AutoSubmitKey = "enter" | "ctrl_enter" | "cmd_enter"
 export type AutoUnavailableReason = 
@@ -4090,7 +4204,24 @@ export type MailProblem =
 /**
  * Nobody who spoke has a name and an address yet.
  */
-"no_people"
+"no_people" | 
+/**
+ * Everyone with a name and an address is only Sokki's guess: held
+ * until the user confirms them (the line under the mail line).
+ */
+"only_guesses"
+/**
+ * A named person the notes don't go to by themselves: Sokki only guessed
+ * the name and no list says they were there (Robin, 2026-12-16, after a
+ * voice guess mailed the notes to someone who wasn't in the call). One
+ * click ([`release`]) confirms the name and sends to them too.
+ */
+export type MailHeld = { name: string; email: string; 
+/**
+ * How Sokki came to the name: "voice", "call_app" or "unconfirmed"
+ * (from before Sokki kept the reason).
+ */
+why: string }
 export type MailRecipient = { name: string | null; email: string }
 export type MailSkipped = { 
 /**
@@ -4121,7 +4252,19 @@ sending: boolean;
 /**
  * In-person meeting (automatic mail skipped by default; manual send works).
  */
-in_person: boolean }
+in_person: boolean; 
+/**
+ * Guessed names off every list: no mail without the user's click.
+ */
+held: MailHeld[]; 
+/**
+ * The meeting has a guest list, a huddle or a call's participant list.
+ */
+has_list: boolean; 
+/**
+ * The meeting has a calendar guest list ("not invited" means something).
+ */
+has_guest_list: boolean }
 /**
  * Where sending stands, for Settings: calendar access and Mail's accounts.
  */
@@ -4333,6 +4476,11 @@ post_held?: boolean;
  * spoke). In the note's participants and the mail, not a speaker.
  */
 present?: string[]; 
+/**
+ * Names the user confirmed for the notes mail ("Doch an …") that have
+ * no speaker of their own to mark (`mail.rs::release`).
+ */
+mail_confirmed?: string[];
 /**
  * "Neu zusammenfassen": running, done (the summary before it is kept,
  * "Vorherige zurück"), or failed (`meeting/summary_redo.rs`).
@@ -4928,6 +5076,47 @@ source: string }
 /**
  * What Sokki proposes for one unnamed speaker, for the app.
  */
+/**
+ * Another meeting where Sokki gave the same voice the same wrong name.
+ */
+export type SameGuess = { meeting_id: string; speaker: string; title: string; started_at: string; source_app: string | null; speech_s: number | null;
+/**
+ * The meeting's sound or the speaker's sample is still there.
+ */
+audio: boolean;
+/**
+ * Sokki gave the name (voice, call app, guest list); false for a name
+ * from before 2026-12-16 that nobody recorded, which the user may have
+ * typed: offered, but not ticked.
+ */
+guessed: boolean }
+/**
+ * How a speaker of a meeting got its name, for the chip and its card
+ * (design B "Sprecher korrigieren", Robin 16 Dec 2026).
+ */
+export type SpeakerNaming = { speaker: string;
+/**
+ * Who gave the name: "user", "me", "voice", "call_app", "guest_list";
+ * `None` for a placeholder and for names from before 2026-12-16.
+ */
+named_by: string | null;
+/**
+ * Whether the meeting's guest list has this person; `None` without a
+ * guest list or for a placeholder.
+ */
+invited: boolean | null;
+/**
+ * Meetings this person speaks in ("gilt überall, in 7 Meetings").
+ */
+meetings: number;
+/**
+ * Sokki keeps the person's voice ("Stimme merken").
+ */
+remembered: boolean;
+/**
+ * How long the speaker talks in this meeting, seconds.
+ */
+speech_s: number | null }
 export type SpeakerProposal = { speaker: string; candidates: NameCandidate[] }
 /**
  * One voice on the Sprecher page.

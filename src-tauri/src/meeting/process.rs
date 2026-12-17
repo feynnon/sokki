@@ -247,6 +247,12 @@ fn process(
     let guests = (!record.sample)
         .then(|| super::voices::guest_list(app, store, &record))
         .flatten();
+    // Who was in the call, when Sokki knows everyone (the Meet API): a
+    // known voice of someone not on that list names nobody.
+    #[cfg(meetings)]
+    let roster = (!record.sample)
+        .then(|| super::call_roster::complete_roster(app, store, &record))
+        .flatten();
     let namer = |track: TrackKind, _cluster: &str, embedding: Option<&[f32]>| -> Option<String> {
         let e = embedding?;
         let profiles = profiles.as_ref()?;
@@ -255,6 +261,16 @@ fn process(
             profiles,
             e,
             guests.as_ref(),
+            // People in the room speak on the microphone; the call's list
+            // only knows who joined the call.
+            super::voices::roster_for(
+                roster.as_ref(),
+                Some(if matches!(track, TrackKind::Mic) {
+                    "mic"
+                } else {
+                    "system"
+                }),
+            ),
             id,
             &format!("a {} speaker", track_label(track)),
         );
@@ -1553,6 +1569,7 @@ mod tests {
             mail_wanted: false,
             post_held: false,
             present: Vec::new(),
+            mail_confirmed: Vec::new(),
             summary_redo: None,
         }
     }

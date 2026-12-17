@@ -118,6 +118,11 @@
 #   CALL_SPEAKERS=spans.json scripts/test-meeting.sh ... # who spoke when, as Meet's captions
 #                                                     # would show it (speaker-names), for a
 #                                                     # made-up call in Chrome
+#   MEET_API=participants.json scripts/test-meeting.sh ... # Google Meet's participants answer
+#                                                     # (made up), read instead of Google: the
+#                                                     # meeting gets call_participants.json
+#                                                     # (meet_api, complete) before its speakers
+#                                                     # are named (call-roster)
 #   NOT_A_SPEAKER="Speaker 3" UNDO=1 scripts/test-meeting.sh ...
 #                                                     # "Kein Sprecher" for Speaker 3 after the
 #                                                     # naming, then "Rückgängig"; logs speakers
@@ -347,7 +352,7 @@ open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   ${CHAT:+--env SOKKI_TEST_CALL="$CHAT"} ${CHAT_ASK:+--env SOKKI_TEST_CALL="${CHAT_CALL:-teams}"} ${CHAT_ANSWER:+--env SOKKI_TEST_CHAT_ANSWER="$CHAT_ANSWER"} ${SLACK:+--env SOKKI_TEST_CALL=slack --env SOKKI_SLACK_CLIENT_ID="$SLACK_ID"} ${SLACK_THREAD:+--env SOKKI_TEST_SLACK_THREAD="$SLACK_THREAD"} ${SLACK_API:+--env SOKKI_TEST_SLACK_API="$SLACK_API"} \
   ${HOOKS:+--env SOKKI_HOOKS_DIR="$(abs "$HOOKS")" --env SOKKI_TEST_OWN_NOTES_QUIET_S=2} \
   ${MAIL_TO:+--env SOKKI_TEST_MAIL_TO="$MAIL_TO"} ${CALENDAR:+--env SOKKI_TEST_CALENDAR="$CALENDAR"} \
-  ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
+  ${MEET_API:+--env SOKKI_TEST_MEET_API="$(abs "$MEET_API")"} ${CALL_SPEAKERS:+--env SOKKI_TEST_CALL_SPEAKERS="$CALL_SPEAKERS"} ${CALL_SPEAKERS:+${CHAT:---env SOKKI_TEST_CALL=chrome}} \
   ${NAME_SPEAKER:+--env SOKKI_TEST_NAME_SPEAKER="$NAME_SPEAKER"} ${FIX_WORD:+--env SOKKI_TEST_FIX_WORD="$FIX_WORD"} ${MAIL_DRY:+--env SOKKI_TEST_MAIL_DRY=1} ${MAIL_CHOICE:+--env SOKKI_TEST_MAIL_CHOICE="$MAIL_CHOICE" --env SOKKI_TEST_MAIL_CHOICE_AT_S="${MAIL_CHOICE_AT:-1}" --env SOKKI_TEST_MAIL_DRY_OUT="$MAIL_OUT" --env SOKKI_TEST_MAIL_DELAY_S=5 --env SOKKI_TEST_BEFORE_SUMMARY_S=3} ${CONSENT:+--env SOKKI_TEST_CONSENT=1} ${KEEP_VOICES:+--env SOKKI_TEST_KEEP_VOICES="$KEEP_VOICES"} ${OWN_NOTES:+--env SOKKI_TEST_OWN_NOTES="$OWN_NOTES"} ${NOTE_FIRST:+--env SOKKI_TEST_NOTE_FIRST="$NOTE_FIRST"} \
   ${PILL_CLICK_AT:+--env SOKKI_TEST_PILL_CLICK_AT_S="$PILL_CLICK_AT"} \
   ${WITH_SCREEN:+--env SOKKI_TEST_WITH_SCREEN=1 --env SOKKI_TEST_SCREEN="$(abs "$WITH_SCREEN")" --env SOKKI_VIDEOS_DIR="$WORK/videos"} \

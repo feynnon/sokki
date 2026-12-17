@@ -677,8 +677,57 @@ test("Setup › Calendar: connected, with the next meeting; Continue goes on", a
   // Later turns into Continue with a colour transition.
   await page.waitForTimeout(300);
   await shot(page, "setup-calendar-on-de");
-  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.getByRole("button", { name: "Weiter", exact: true }).click();
   await expect.poll(() => savedStep(page)).toBe("model");
+});
+
+// Robin, 17 Dec 2026: "also for several gmail accounts". Each connected
+// account is listed; "Weiteres Google-Konto …" connects the next.
+test("Setup › Calendar: two Google accounts, and one more", async ({
+  page,
+}) => {
+  const acc = (email: string) => ({
+    email,
+    read_at: Date.now() / 1000,
+    events: 2,
+    error: null,
+    sign_in_again: false,
+    next_start: null,
+  });
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    setup: setupAt(),
+    extra: {
+      meeting_calendar_access: "not_determined",
+      google_calendar_status: {
+        available: true,
+        accounts: [acc("mara@example.com"), acc("mara.lind@example.org")],
+      },
+      google_calendar_connect: "mara.privat@example.net",
+    },
+  });
+  await expect(page.getByText("Verbunden: mara@example.com")).toBeVisible();
+  await expect(
+    page.getByText("Verbunden: mara.lind@example.org"),
+  ).toBeVisible();
+  const more = page.getByRole("button", { name: "Weiteres Google-Konto …" });
+  await expect(more).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Weiter", exact: true }),
+  ).toBeVisible();
+  await page.waitForTimeout(300);
+  await shot(page, "setup-calendar-two-de");
+  await more.click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__calls as string[]).includes(
+          "google_calendar_connect",
+        ),
+      ),
+    )
+    .toBe(true);
 });
 
 test("Setup › Calendar: Google failed, the Mac calendar is the way out", async ({

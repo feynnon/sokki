@@ -52,6 +52,8 @@ extern "C" {
     fn CFStringGetLength(s: CFStringRef) -> CFIndex;
     fn CFStringGetMaximumSizeForEncoding(length: CFIndex, encoding: u32) -> CFIndex;
     fn CFStringGetCString(s: CFStringRef, buf: *mut u8, size: CFIndex, encoding: u32) -> u8;
+    fn CFURLGetTypeID() -> usize;
+    fn CFURLGetString(url: CFTypeRef) -> CFStringRef;
 }
 
 /// Whether macOS grants this process Accessibility. Never prompts.
@@ -166,6 +168,20 @@ impl Element {
     /// A string attribute (AXRole, AXTitle, AXValue of a text, …).
     pub fn string(&self, attr: &str) -> Option<String> {
         self.copy(attr).ok().and_then(|v| to_string(v.0))
+    }
+
+    /// A URL attribute (`AXURL` of a web page), as text. Some apps give a
+    /// string instead of a URL object; both are read.
+    pub fn url(&self, attr: &str) -> Option<String> {
+        let v = self.copy(attr).ok()?;
+        unsafe {
+            if CFGetTypeID(v.0) == CFURLGetTypeID() {
+                // "Get": owned by the URL, not released here.
+                to_string(CFURLGetString(v.0))
+            } else {
+                to_string(v.0)
+            }
+        }
     }
 
     pub fn bool(&self, attr: &str) -> Option<bool> {

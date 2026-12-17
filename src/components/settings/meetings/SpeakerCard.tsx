@@ -40,11 +40,15 @@ import {
 
 const PLACEHOLDER = /^(Speaker|Sprecher|Sprecherin) \d+$/;
 
-/** A name Sokki gave by itself, not the user (KNOWN_ISSUES P26). */
+/** A name Sokki gave by itself to someone on none of the meeting's lists
+ * (KNOWN_ISSUES P26). Someone on the invite or the call's list is no
+ * guess: no dotted line, no "Stimmt" (Robin, 17 Dec 2026: "let's just use
+ * it for speakers that were NOT on the invite list"). */
 export const isGuess = (n?: SpeakerNaming | null) =>
-  n?.named_by === "voice" ||
-  n?.named_by === "call_app" ||
-  n?.named_by === "guest_list";
+  !n?.on_list &&
+  (n?.named_by === "voice" ||
+    n?.named_by === "call_app" ||
+    n?.named_by === "guest_list");
 
 /** "9 Sek.", "11 Min.": how long someone speaks. */
 export function useSpeechTime() {
@@ -153,9 +157,13 @@ const How: React.FC<{ naming?: SpeakerNaming; me: boolean }> = ({
   const by = me ? "me" : naming?.named_by;
   const text =
     by === "voice"
-      ? naming?.invited === false
-        ? `${t("speakers.card.byVoice")} · ${t("speakers.card.notInvited")}`
-        : t("speakers.card.byVoice")
+      ? naming?.on_list === "invited"
+        ? t("speakers.card.voiceInvited")
+        : naming?.on_list === "in_call"
+          ? t("speakers.card.voiceInCall")
+          : naming?.invited === false
+            ? `${t("speakers.card.byVoice")} · ${t("speakers.card.notInvited")}`
+            : t("speakers.card.byVoice")
       : by === "guest_list"
         ? t("speakers.card.byGuestList")
         : by === "call_app"
@@ -211,48 +219,17 @@ const PathRow: React.FC<{
   </button>
 );
 
-/** "Kein Sprecher" and "Alle Personen", at the foot of every view. `withKey`:
- * ⌫ works in this view (Home), so its chip shows; in the edit view ⌫
- * belongs to the fields. */
-const Foot: React.FC<Props & { onLeave: () => void; withKey?: boolean }> = (
-  p,
-) => {
-  const { t } = useTranslation();
-  const keys = useKeyNames();
+/** "Alle Personen", at the foot of the first two views. "Kein Sprecher"
+ * is one of the answers in "Das war jemand anderes" (Robin, 17 Dec 2026:
+ * "Das war kein Sprecher should move into Das war jemand anderes"). */
+const Foot: React.FC<Props & { onLeave: () => void }> = (p) => {
   const me = p.isMe(p.speaker);
   return (
-    <>
-      {p.onNoSpeaker && (
-        <div className="-mx-1 flex flex-col border-t border-line pt-2">
-          <button
-            type="button"
-            onClick={p.onNoSpeaker}
-            className="flex items-center gap-2 rounded-md px-1 py-1 text-start hover:bg-wash cursor-pointer"
-          >
-            <span
-              aria-hidden="true"
-              className="grid size-6 shrink-0 place-items-center rounded-full bg-wash text-ink-2"
-            >
-              <VolumeX width={13} height={13} />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="text-[13px] font-medium">
-                {t("speakers.noSpeaker")}
-              </span>
-              <span className="text-[11px] text-ink-3">
-                {t("speakers.noSpeakerHint")}
-              </span>
-            </span>
-            {p.withKey && <Kbd>{keys.backspace}</Kbd>}
-          </button>
-        </div>
-      )}
-      <AllPeopleRow
-        person={me ? undefined : p.speaker}
-        meeting={{ id: p.record.id, title: p.meetingTitle }}
-        onLeave={p.onLeave}
-      />
-    </>
+    <AllPeopleRow
+      person={me ? undefined : p.speaker}
+      meeting={{ id: p.record.id, title: p.meetingTitle }}
+      onLeave={p.onLeave}
+    />
   );
 };
 
@@ -267,23 +244,6 @@ const Home: React.FC<
     !p.record.audio_deleted ||
     (!!p.record.samples_until &&
       Date.parse(p.record.samples_until) > Date.now());
-  // ⌫ on the open card: "Kein Sprecher", as in the name card.
-  useEffect(() => {
-    if (!p.onNoSpeaker) return;
-    const key = (e: KeyboardEvent) => {
-      const el = e.target as HTMLElement | null;
-      const typing =
-        el?.tagName === "INPUT" ||
-        el?.tagName === "TEXTAREA" ||
-        el?.isContentEditable;
-      if (e.key === "Backspace" && !e.repeat && !typing) {
-        e.preventDefault();
-        p.onNoSpeaker?.();
-      }
-    };
-    document.addEventListener("keydown", key);
-    return () => document.removeEventListener("keydown", key);
-  }, [p.onNoSpeaker]);
   return (
     <>
       <div className="flex items-center gap-2.5">
@@ -333,10 +293,14 @@ const Home: React.FC<
       <PathRow
         icon={<ArrowLeftRight width={14} height={14} />}
         title={t("speakers.card.other")}
-        sub={t("speakers.card.otherSub")}
+        sub={
+          p.onNoSpeaker
+            ? t("speakers.card.otherSubOrNone")
+            : t("speakers.card.otherSub")
+        }
         onClick={() => p.onView("other")}
       />
-      <Foot {...p} withKey />
+      <Foot {...p} />
       {clip.error && (
         <p className="text-[12px] text-error select-text">{clip.error}</p>
       )}
@@ -766,7 +730,8 @@ type Pick = { name: string; sub: string; emails: string[] };
 
 /** B3: someone else, this meeting only. Who speaks here too first (the
  * guest still missing among them), then the invited, everyone Sokki
- * knows, someone new. A click or ↩ picks; the lines are marked. */
+ * knows, someone new, and last nobody: "Kein Sprecher" (echo or noise).
+ * A click or ↩ picks; the lines are marked. */
 const Other: React.FC<Props & { onBack: () => void }> = (p) => {
   const { t } = useTranslation();
   const keys = useKeyNames();
@@ -826,10 +791,22 @@ const Other: React.FC<Props & { onBack: () => void }> = (p) => {
     q && !exact && !PLACEHOLDER.test(typed.trim())
       ? { name: typed.trim(), sub: "", emails: [] }
       : null;
-  const all = [...here, ...invited, ...everyone, ...(fresh ? [fresh] : [])];
+  // Nobody: the lines were echo or noise. Not while a name is typed.
+  const none: Pick | null =
+    !q && p.onNoSpeaker
+      ? { name: t("speakers.noSpeaker"), sub: "", emails: [] }
+      : null;
+  const all = [
+    ...here,
+    ...invited,
+    ...everyone,
+    ...(fresh ? [fresh] : []),
+    ...(none ? [none] : []),
+  ];
   const active = all[Math.min(sel, all.length - 1)];
   useEffect(() => setSel(0), [q]);
-  const pick = (x: Pick) => p.onReassign(x.name, x.emails);
+  const pick = (x: Pick) =>
+    x === none ? p.onNoSpeaker?.() : p.onReassign(x.name, x.emails);
   const onKey = (e: React.KeyboardEvent) => {
     if (e.key === "ArrowDown") {
       e.preventDefault();
@@ -849,6 +826,8 @@ const Other: React.FC<Props & { onBack: () => void }> = (p) => {
         key={`${isNew ? "new" : "p"}-${x.name}`}
         type="button"
         data-pick={x.name}
+        // ↓ past the list's edge: the picked row scrolls into view.
+        ref={on ? (el) => el?.scrollIntoView({ block: "nearest" }) : undefined}
         onMouseEnter={() => setSel(all.indexOf(x))}
         onClick={() => pick(x)}
         className={`-mx-1 flex items-center gap-2 rounded-md px-1 py-1 text-start cursor-pointer ${on ? "bg-wash" : ""}`}
@@ -926,6 +905,31 @@ const Other: React.FC<Props & { onBack: () => void }> = (p) => {
           </span>
         )}
       </div>
+      {none && (
+        <div className="-mx-1 flex flex-col border-t border-line px-1 pt-1.5">
+          <button
+            type="button"
+            data-pick="none"
+            onMouseEnter={() => setSel(all.indexOf(none))}
+            onClick={() => pick(none)}
+            className={`-mx-1 flex items-center gap-2 rounded-md px-1 py-1 text-start cursor-pointer ${none === active ? "bg-wash" : ""}`}
+          >
+            <span
+              aria-hidden="true"
+              className="grid size-6 shrink-0 place-items-center rounded-full bg-wash text-ink-2"
+            >
+              <VolumeX width={13} height={13} />
+            </span>
+            <span className="flex min-w-0 flex-1 flex-col">
+              <span className="text-[13px] font-medium">{none.name}</span>
+              <span className="text-[11px] text-ink-3">
+                {t("speakers.noSpeakerHint")}
+              </span>
+            </span>
+            {none === active && <Kbd>{keys.enter}</Kbd>}
+          </button>
+        </div>
+      )}
       <p className="text-[11.5px] leading-4 text-ink-3">
         {t("speakers.card.onlyHere", { name: p.speaker })}
       </p>

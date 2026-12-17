@@ -22,6 +22,7 @@ use std::sync::Arc;
 
 use anyhow::{bail, Context, Result};
 use meeting_core::note::transcript_from_note;
+use meeting_mail::recipients::There;
 use sokki_engine::speakers::{is_placeholder, NamedBy, SavedSpeaker};
 use sokki_engine::voices::{self, Invitee, MeetingSpeakers, Person, Proposal};
 use tauri::{AppHandle, Manager};
@@ -1514,7 +1515,12 @@ pub fn speaker_naming(app: &AppHandle, id: &str) -> Vec<SpeakerNaming> {
         Some(p) => p.canonical(n),
         None => n.trim().to_string(),
     };
-    let guests = guest_list(app, &store, &r);
+    // The guest list read once, for both checks (no second calendar
+    // lookup when the meeting has none stored).
+    let invited = invitees(&store, &r).unwrap_or_default();
+    let people = people(app);
+    let guests = voices::GuestList::new(&invited, &people, &user_name(app));
+    let lists = super::mail::lists_with(app, &r, &invited);
     // Meetings per person, in one pass over every meeting.
     let mut count: std::collections::HashMap<String, u32> = std::collections::HashMap::new();
     for m in store.list().into_iter().filter(processed) {
@@ -1534,13 +1540,23 @@ pub fn speaker_naming(app: &AppHandle, id: &str) -> Vec<SpeakerNaming> {
             let person = canonical(name);
             let profile = profiles.as_ref().and_then(|p| p.person(&person));
             let emails = profile.map(|p| p.emails.clone()).unwrap_or_default();
+            let on_list = if placeholder {
+                None
+            } else {
+                match super::mail::listed(&lists, &people, &person) {
+                    There::Invited => Some("invited"),
+                    There::InCall | There::Huddle => Some("in_call"),
+                    There::Confirmed | There::Guess => None,
+                }
+            };
             SpeakerNaming {
                 speaker: name.clone(),
                 named_by: s.and_then(|s| s.named_by).map(|b| b.as_str().to_string()),
                 invited: guests
                     .as_ref()
                     .filter(|_| !placeholder)
-                    .map(|g| g.has(&person, &emails)),
+                    .map(|g| g.has(&person, &emails) || on_list == Some("invited")),
+                on_list: on_list.map(str::to_string),
                 meetings: if placeholder {
                     1
                 } else {

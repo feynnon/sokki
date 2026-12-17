@@ -31,6 +31,9 @@ const at = (h: number, m: number) => new Date(2026, 0, 1, h, m);
  * read directly (`meeting/gcal_account.rs`), or the computer's calendar (the
  * Mac's; on Windows classic Outlook, when it is there). Only with Meetings,
  * on macOS and Windows. "Later" skips; both are in Settings › Meetings too.
+ * Several Google accounts (work and private, Robin 17 Dec 2026: "also for
+ * several gmail accounts"): each connected one is listed, and "Weiteres
+ * Google-Konto" adds the next.
  */
 export const Calendar: React.FC<CalendarProps> = ({
   progress,
@@ -53,7 +56,9 @@ export const Calendar: React.FC<CalendarProps> = ({
   }, []);
 
   const offered = !!google.status?.available;
-  const account = google.status?.accounts.find((a) => !a.sign_in_again);
+  const accounts =
+    google.status?.accounts.filter((a) => !a.sign_in_again) ?? [];
+  const account = accounts[0];
   const macOn = mac === "allowed";
   // Windows without classic Outlook: Google only.
   const localOffered = !(
@@ -155,15 +160,30 @@ export const Calendar: React.FC<CalendarProps> = ({
         </div>
 
         <div className="mt-[22px] flex min-h-[44px] flex-col items-center gap-[10px]">
+          {accounts.map((a) => (
+            <React.Fragment key={a.email}>
+              {done(
+                a.next_start
+                  ? t("onboarding.calendar.connectedNext", {
+                      email: a.email,
+                      time: clock(new Date(a.next_start * 1000)),
+                    })
+                  : t("onboarding.calendar.connected", { email: a.email }),
+              )}
+            </React.Fragment>
+          ))}
           {account &&
-            done(
-              account.next_start
-                ? t("onboarding.calendar.connectedNext", {
-                    email: account.email,
-                    time: clock(new Date(account.next_start * 1000)),
-                  })
-                : t("onboarding.calendar.connected", { email: account.email }),
-            )}
+            offered &&
+            (google.busy ? (
+              <span className="inline-flex h-[32px] items-center gap-[8px] text-small text-ink-3">
+                <Spinner className="shrink-0" />
+                {t("onboarding.calendar.waiting")}
+              </span>
+            ) : (
+              <Button variant="secondary" size="md" onClick={connectGoogle}>
+                {t("onboarding.calendar.addGoogle")}
+              </Button>
+            ))}
           {macOn &&
             !account &&
             done(
@@ -213,7 +233,7 @@ export const Calendar: React.FC<CalendarProps> = ({
                 : t("onboarding.calendar.connectMac")}
             </Button>
           )}
-          {failed && !account && (
+          {failed && (
             <p className="m-0 max-w-[460px] text-small leading-[1.45] text-warning text-pretty">
               {failed}
             </p>

@@ -134,6 +134,12 @@ pub struct SpeakerNaming {
     /// Whether the meeting's guest list has this person; `None` without a
     /// guest list or for a placeholder.
     pub invited: Option<bool>,
+    /// Which of the meeting's lists has this person, by the notes mail's
+    /// rule (`mail::listed`): "invited" (the guest list) or "in_call" (the
+    /// call's or the huddle's list); `None` when none does, and for a
+    /// placeholder. A name Sokki gave someone on a list is no guess: no
+    /// dotted line, no "Stimmt" (Robin, 17 Dec 2026).
+    pub on_list: Option<String>,
     /// Meetings this person speaks in ("gilt überall, in 7 Meetings").
     pub meetings: u32,
     /// Sokki keeps the person's voice ("Stimme merken").

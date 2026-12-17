@@ -12,7 +12,8 @@
 //!   everyone: `complete: false`.
 //!
 //! The notes mail reads the same file for who gets the notes
-//! (`mail.rs`, `in_call`: anyone on it counts as "was there"), so its
+//! (`mail.rs`, `in_call`: anyone on a complete list counts as "was
+//! there"; names off the call window don't, KNOWN_ISSUES P32), so its
 //! shape stays:
 //! `{"source": "meet_api" | "meet_ax" | "zoom_ax", "complete": bool,
 //! "people": [{"name": string, "email": string | null}]}`.
@@ -27,6 +28,7 @@
 
 use std::path::Path;
 
+use meeting_mail::gcal::FetchError;
 use meeting_mail::meet::{self, MeetError};
 use serde::{Deserialize, Serialize};
 use sokki_engine::voices::{Invitee, Roster};
@@ -244,9 +246,13 @@ fn ask_google(
     if let Some(own) = super::voices::calendar_event(store, r).and_then(|e| e.account) {
         accounts.sort_by_key(|a| *a != own);
     }
-    let mut last = MeetError::NotFound;
+    // 17 Dec 2026: with no account at all this said "no record of this
+    // call for the account", which read like a Google problem.
+    let mut last = MeetError::NoAccount;
     for account in accounts {
         let Some(api) = super::gcal_account::api_for(&account) else {
+            // Connected, but no client for it: not "no account".
+            last = meet::more_telling(last, MeetError::Fetch(FetchError::SignInAgain));
             continue;
         };
         match meet::fetch_participants(&api, code, from, to) {

@@ -61,6 +61,8 @@ On the call track: 6 lines, 26 words, 16.4 s, 0.4 % of the call track's speech, 
 
 Robin picked 1 on 30 Nov: a row "Kein Sprecher ⌫" at the bottom of the speaker card, ⌫ in the empty name field does the same, and afterwards one line under the chips with the number of lines taken out and "Rückgängig". Built; not shown for the user's own chip or a meeting's only speaker.
 
+17 Dec 2026: on a named speaker's card (design B) "Kein Sprecher" moved from the foot into "Das war jemand anderes", as its last answer; the card's ⌫ went with it (Robin: "Das war kein Sprecher should move into Das war jemand anderes"). The card of an unnamed "Speaker 2" keeps the row and ⌫ in the empty name field.
+
 Dropped:
 
 - 2, Sokki proposes it (chip "Echo?", first row in the card): needs an automatic echo signal, which section 3 doesn't build yet.

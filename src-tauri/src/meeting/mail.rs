@@ -7,7 +7,7 @@
 //!   named speakers with an address, and after a Slack huddle (Slack
 //!   connected) everyone else who was in it (`meeting/slack.rs::huddle_event`).
 //!   A name Sokki only guessed (voice, call app) counts only when a list
-//!   has the person (guest list, huddle, `call_participants.json`, which
+//!   has the person (guest list, huddle, a complete `call_participants.json`, which
 //!   `meeting/call_roster.rs` writes); a name
 //!   the person gave or accepted, or someone added by hand, always does.
 //!   Other guesses are held until one click confirms them ([`release`];
@@ -361,18 +361,9 @@ fn who_was_there(
         .into_iter()
         .map(|i| (i.name, i.email))
         .collect();
-    let huddle = huddle
-        .map(|e| {
-            e.organizer
-                .iter()
-                .chain(e.attendees.iter())
-                .filter_map(|a| a.email.clone())
-                .collect()
-        })
-        .unwrap_or_default();
     WhoWasThere {
         invited,
-        huddle,
+        huddle: huddle_addresses(huddle),
         in_call: in_call(&store.audio_dir(&r.id)),
     }
 }
@@ -388,11 +379,18 @@ fn in_call(dir: &std::path::Path) -> Vec<(String, Option<String>)> {
     #[derive(serde::Deserialize)]
     struct List {
         #[serde(default)]
+        complete: bool,
+        #[serde(default)]
         people: Vec<Person>,
     }
+    // Only a complete list (Google's Meet list): names read off the call
+    // window (`meet_ax`, `zoom_ax`) may hold other text, as on 17 Dec 2026
+    // when another page's 95 texts got in (KNOWN_ISSUES P32), and a name
+    // on it would make a voice guess sure and mail them by itself.
     std::fs::read_to_string(dir.join(CALL_PARTICIPANTS_FILE))
         .ok()
         .and_then(|t| serde_json::from_str::<List>(&t).ok())
+        .filter(|l| l.complete)
         .map(|l| {
             l.people
                 .into_iter()
@@ -437,12 +435,7 @@ fn speaker_addresses(
         if *name == user {
             continue;
         }
-        let own = people
-            .iter()
-            .find(|p| p.name == *name)
-            .and_then(|p| p.emails.first().cloned());
-        let theirs = own.is_some();
-        let Some(email) = own.or_else(|| address_for(name, &who.invited)) else {
+        let Some((email, theirs)) = address(who, &people, name) else {
             continue;
         };
         let (confirmed, why) = named(r, raw, &saved, &profiles);
@@ -481,6 +474,73 @@ fn speaker_addresses(
     let mut seen = std::collections::HashSet::new();
     sure.retain(|(_, e)| seen.insert(e.to_lowercase()));
     (sure, held)
+}
+
+/// The address the notes go to for the person called `name`: their own
+/// (their profile's first), else the invitee's the name matches
+/// ([`address_for`]); and whether it is their own.
+fn address(
+    who: &WhoWasThere,
+    people: &[sokki_engine::voices::Person],
+    name: &str,
+) -> Option<(String, bool)> {
+    match people
+        .iter()
+        .find(|p| p.name == name)
+        .and_then(|p| p.emails.first().cloned())
+    {
+        Some(own) => Some((own, true)),
+        None => address_for(name, &who.invited).map(|e| (e, false)),
+    }
+}
+
+/// The meeting's own lists of who was there, for [`listed`]: the guest
+/// list the caller already read (no second calendar lookup), the huddle as
+/// it is stored, the call's complete participant list. Reads only files:
+/// never asks Slack or Google.
+pub(crate) fn lists_with(
+    app: &AppHandle,
+    r: &MeetingRecord,
+    invitees: &[sokki_engine::voices::Invitee],
+) -> WhoWasThere {
+    let huddle = super::slack::huddle_event(app, r, false);
+    let store = app.state::<Arc<MeetingStore>>().inner().clone();
+    WhoWasThere {
+        invited: invitees
+            .iter()
+            .map(|i| (i.name.clone(), i.email.clone()))
+            .collect(),
+        huddle: huddle_addresses(huddle.as_ref()),
+        in_call: in_call(&store.audio_dir(&r.id)),
+    }
+}
+
+fn huddle_addresses(huddle: Option<&CalendarEvent>) -> Vec<String> {
+    huddle
+        .map(|e| {
+            e.organizer
+                .iter()
+                .chain(e.attendees.iter())
+                .filter_map(|a| a.email.clone())
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Which of the meeting's lists has the person called `name` (canonical),
+/// by the rule the notes mail goes by ([`WhoWasThere::there`]): `Invited`,
+/// `Huddle`, `InCall`, or `Guess` when none has them. Robin, 17 Dec 2026:
+/// a name Sokki gave someone on the invite is no guess ("Having to say
+/// correct each time sucks … let's just use it for speakers that were NOT
+/// on the invite list"); the speaker card shows it as sure and the mail
+/// sends to them.
+pub(crate) fn listed(
+    who: &WhoWasThere,
+    people: &[sokki_engine::voices::Person],
+    name: &str,
+) -> There {
+    let (email, theirs) = address(who, people, name).unwrap_or_default();
+    who.there(name, &email, theirs, false)
 }
 
 /// Whether the user stands behind speaker `name` of meeting `r`, and if
@@ -790,8 +850,8 @@ fn problem_text(app: &AppHandle, p: MailProblem) -> String {
         ),
         MailProblem::OnlyGuesses => say(
             app,
-            "Sokki hat die Namen nur geraten. Bestätige sie in der Zeile unter den Sprechern.",
-            "Sokki only guessed the names. Confirm them in the line below the speakers.",
+            "Die Namen hat Sokki erkannt, du hast sie noch nicht bestätigt. Bestätige sie in der Zeile unter den Sprechern.",
+            "Sokki recognised the names; you haven't confirmed them yet. Confirm them in the line below the speakers.",
         ),
         MailProblem::NoRecipients => say(
             app,
@@ -1397,6 +1457,30 @@ fn not_planned(app: &AppHandle, n: usize) -> Fail {
 /// automatic mail [`AUTO_DELAY`] from now when the setting is on, once, for
 /// a recent meeting. [`start`] sends it when it's due.
 pub fn after_note(app: &AppHandle, id: &str) {
+    // Test mode: what the speaker card will show, in counts, so a test run
+    // sees an invitee named by voice come out sure (Robin, 17 Dec 2026).
+    if crate::test_mic::active() {
+        let naming = super::voices::speaker_naming(app, id);
+        let by_sokki = |n: &&super::voice_types::SpeakerNaming| {
+            matches!(
+                n.named_by.as_deref(),
+                Some("voice" | "call_app" | "guest_list")
+            )
+        };
+        let sure = naming
+            .iter()
+            .filter(by_sokki)
+            .filter(|n| n.on_list.is_some())
+            .count();
+        let guessed = naming
+            .iter()
+            .filter(by_sokki)
+            .filter(|n| n.on_list.is_none())
+            .count();
+        log::info!(
+            "Test mode: meeting {id}: speaker card: {sure} named by Sokki and on a list (sure), {guessed} guessed"
+        );
+    }
     let settings = crate::settings::get_settings(app);
     let store = app.state::<Arc<MeetingStore>>().inner().clone();
     let Some(r) = store.get(id) else { return };
@@ -1723,6 +1807,48 @@ mod tests {
         }
     }
 
+    /// 17 Dec 2026: a Meet call whose invite lists the guests by address
+    /// only ("lena.vogt@…"); Sokki named two of them by voice, and the card
+    /// still called both a guess. Someone on the invite is no guess, by the
+    /// same rule the notes mail goes by; someone on no list still is.
+    #[test]
+    fn a_name_on_the_invite_or_the_call_list_is_listed() {
+        use sokki_engine::voices::Person;
+        let who = WhoWasThere {
+            invited: vec![
+                (
+                    Some("lena.vogt@firma.example".into()),
+                    Some("lena.vogt@firma.example".into()),
+                ),
+                (None, Some("jonas.berg@firma.example".into())),
+                (Some("Mara Lind".into()), Some("ml@firma.example".into())),
+            ],
+            in_call: vec![("Tilo Sand".into(), None)],
+            ..Default::default()
+        };
+        let people = vec![
+            // A profile with the invited address.
+            Person {
+                name: "Jonas Berg".into(),
+                emails: vec!["jonas.berg@firma.example".into()],
+            },
+            // A profile with another address: the name still counts.
+            Person {
+                name: "Mara Lind".into(),
+                emails: vec!["mara@privat.example".into()],
+            },
+        ];
+        // The address spells the name, accents left out.
+        assert_eq!(listed(&who, &people, "Léna Vogt"), There::Invited);
+        assert_eq!(listed(&who, &people, "Jonas Berg"), There::Invited);
+        assert_eq!(listed(&who, &people, "Mara Lind"), There::Invited);
+        assert_eq!(listed(&who, &people, "Tilo Sand"), There::InCall);
+        // Known by voice, on no list: still a guess (P25).
+        assert_eq!(listed(&who, &people, "Rolf Kern"), There::Guess);
+        // A first name alone is not the invitee.
+        assert_eq!(listed(&who, &people, "Lena Kern"), There::Guess);
+    }
+
     /// Who stands behind a name: the user (named, accepted, added by hand,
     /// or "Doch an …" for a name without a speaker), else Sokki's guess.
     #[test]
@@ -1791,6 +1917,13 @@ mod tests {
             ]
         );
         std::fs::write(dir.path().join(CALL_PARTICIPANTS_FILE), "not json").expect("write");
+        assert!(in_call(dir.path()).is_empty());
+        // Names read off the call window: not a list anyone counts by.
+        std::fs::write(
+            dir.path().join(CALL_PARTICIPANTS_FILE),
+            r#"{"source":"meet_ax","complete":false,"people":[{"name":"Lea Brandt","email":null}]}"#,
+        )
+        .expect("write");
         assert!(in_call(dir.path()).is_empty());
     }
 

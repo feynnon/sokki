@@ -169,6 +169,9 @@ pub enum MeetError {
     /// No record of this call for this account (not its call, or another
     /// organisation's, or not yet there).
     NotFound,
+    /// No Google account is connected in Sokki (the calendar may still come
+    /// from macOS's Calendar, which knows nothing about who joined).
+    NoAccount,
     Fetch(FetchError),
 }
 
@@ -179,6 +182,7 @@ impl std::fmt::Display for MeetError {
                 write!(f, "the Google account doesn't allow reading Meet calls")
             }
             MeetError::NotFound => write!(f, "no record of this call for the account"),
+            MeetError::NoAccount => write!(f, "no Google account connected"),
             MeetError::Fetch(e) => write!(f, "{e}"),
         }
     }
@@ -289,7 +293,7 @@ pub fn read_pages(
 /// call".
 pub fn more_telling(kept: MeetError, new: MeetError) -> MeetError {
     match (&kept, &new) {
-        (MeetError::NotFound, _) => new,
+        (MeetError::NotFound | MeetError::NoAccount, _) => new,
         _ => kept,
     }
 }
@@ -320,6 +324,9 @@ mod tests {
         assert_eq!(more_telling(NotFound, NoPermission), NoPermission);
         let failed = Fetch(FetchError::Failed("HTTP 500".into()));
         assert_eq!(more_telling(failed.clone(), NotFound), failed);
+        // No account asked yet: whatever the first account says wins.
+        assert_eq!(more_telling(NoAccount, NotFound), NotFound);
+        assert_eq!(NoAccount.to_string(), "no Google account connected");
     }
 
     #[test]

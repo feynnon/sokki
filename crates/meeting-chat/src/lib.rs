@@ -257,6 +257,48 @@ pub fn meet_code(text: &str) -> Option<String> {
     .then_some(code)
 }
 
+/// Which of a call window's web pages (their addresses, `None` when
+/// unreadable) are Meet's: those whose host is meet.google.com; when none
+/// is, the one page whose address can't be read (an older browser, an
+/// installed Meet app); never a page of another site, so a second page
+/// beside the call (split view) adds no names to the roster.
+pub fn meet_page_indices(urls: &[Option<&str>]) -> Vec<usize> {
+    let meet: Vec<usize> = urls
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| {
+            u.and_then(url_host)
+                .is_some_and(|h| h.trim_end_matches('.').eq_ignore_ascii_case("meet.google.com"))
+        })
+        .map(|(i, _)| i)
+        .collect();
+    if !meet.is_empty() {
+        return meet;
+    }
+    let unread: Vec<usize> = urls
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.is_none())
+        .map(|(i, _)| i)
+        .collect();
+    if unread.len() == 1 {
+        unread
+    } else {
+        Vec::new()
+    }
+}
+
+/// The host of an address ("https://meet.google.com/abc?x" →
+/// "meet.google.com"), lower case kept as given; `None` without a scheme.
+fn url_host(url: &str) -> Option<&str> {
+    let rest = &url[url.find("://")? + 3..];
+    let end = rest.find(['/', '?', '#']).unwrap_or(rest.len());
+    let host = &rest[..end];
+    // No user info, no port.
+    let host = host.rsplit('@').next().unwrap_or(host);
+    Some(host.split(':').next().unwrap_or(host))
+}
+
 /// Names Meet and Zoom show for the person using the computer.
 pub const SELF_NAMES: &[&str] = &["Ich", "You", "Du", "Me", "Sie", "Vous", "Tú", "Tu", "Io"];
 
@@ -461,6 +503,42 @@ mod tests {
         assert_eq!(meet_code("https://meet.google.com/new"), None);
         assert_eq!(meet_code("https://meet.google.com/"), None);
         assert_eq!(meet_code("zoom.us/j/123"), None);
+    }
+
+    #[test]
+    fn only_meet_pages_give_names() {
+        // Split view: the call and a prep page side by side.
+        assert_eq!(
+            meet_page_indices(&[
+                Some("https://docs.example.org/prep"),
+                Some("https://meet.google.com/abc-defg-hij?authuser=1"),
+            ]),
+            vec![1]
+        );
+        // A window without the call's page: no names at all.
+        assert!(meet_page_indices(&[Some("https://claude.ai/artifact/x")]).is_empty());
+        // A look-alike host, or a Meet link inside another address: not Meet.
+        assert!(meet_page_indices(&[Some("https://meet.google.com.example.org/")]).is_empty());
+        assert!(meet_page_indices(&[Some(
+            "https://example.org/r?u=https://meet.google.com/abc-defg-hij"
+        )])
+        .is_empty());
+        // Any case, a trailing dot, the host alone, a query straight after it.
+        assert_eq!(meet_page_indices(&[Some("https://Meet.Google.com./x")]), vec![0]);
+        assert_eq!(meet_page_indices(&[Some("https://meet.google.com")]), vec![0]);
+        assert_eq!(meet_page_indices(&[Some("https://meet.google.com?authuser=1")]), vec![0]);
+        // No address readable: the one page, as before; two: neither.
+        assert_eq!(meet_page_indices(&[None]), vec![0]);
+        assert!(meet_page_indices(&[None, None]).is_empty());
+        assert_eq!(
+            meet_page_indices(&[None, Some("https://meet.google.com/abc-defg-hij")]),
+            vec![1]
+        );
+        // The call's page unreadable beside a readable other page: the call's.
+        assert_eq!(
+            meet_page_indices(&[None, Some("https://docs.example.org/prep")]),
+            vec![0]
+        );
     }
 
     #[test]

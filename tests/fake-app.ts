@@ -1437,6 +1437,7 @@ export async function open(page: Page, s: Scenario) {
             named_by:
               sp === "Du" ? "me" : /^Speaker \d+$/.test(sp) ? null : "user",
             invited: null,
+            on_list: null,
             meetings: 3,
             remembered: false,
             speech_s: 95,

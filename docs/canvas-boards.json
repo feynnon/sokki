@@ -139,7 +139,7 @@
     },
     "S-Sprecher-Karte.dc.html": {
       "title": "Sprecher-Karte: Hier erkannt",
-      "caption": "Ein Name, den Sokki geraten hat, ist gepunktet unterstrichen; die Karte sagt wie („per Stimme geraten“), „Stimmt“ macht ihn zum Namen des Nutzers. Zwei Wege: Sprecher bearbeiten (gilt überall) und Das war jemand anderes (nur hier). Design B, Robin 16.12.",
+      "caption": "Ein Name, den Sokki erkannt hat und der auf keiner Liste steht, ist gepunktet unterstrichen; die Karte sagt wie („Stimme erkannt · nicht eingeladen“), „Stimmt“ macht ihn zum Namen des Nutzers. Zwei Wege: Sprecher bearbeiten (gilt überall) und Das war jemand anderes (nur hier). Design B, Robin 16.12.",
       "shots": ["speaker-card/B1-karte.png"]
     },
     "S-Sprecher-bearbeiten.dc.html": {
@@ -154,9 +154,10 @@
     },
     "S-Sprecher-anderer.dc.html": {
       "title": "Das war jemand anderes",
-      "caption": "Anderen Sprecher wählen, nur in diesem Meeting: zuerst wer hier auch spricht, dann Eingeladene, alle Personen, eine neue. Danach ein Chip, die Zeilen umbenannt, eine Zeile mit Rückgängig ⌘Z.",
+      "caption": "Anderen Sprecher wählen, nur in diesem Meeting: zuerst wer hier auch spricht, dann Eingeladene, alle Personen, eine neue; ganz unten „Kein Sprecher“ (Echo oder Rauschen, Robin 17.12.). Danach ein Chip, die Zeilen umbenannt, eine Zeile mit Rückgängig ⌘Z.",
       "shots": [
         "speaker-card/B3-anderer-sprecher.png",
+        "speaker-card/B3-kein-sprecher.png",
         "speaker-card/B4-nur-hier.png"
       ]
     },
@@ -182,7 +183,10 @@
     "Live-Sprecher.dc.html": {
       "title": "Sprecher im Live-Text",
       "caption": "Jede Zeile mit ihrem Sprecher wie im Transkript (A, Robin 17.12.): geratene Namen gepunktet, bis ein Sprecher-Fenster sie bestätigt; ein geänderter Name leuchtet kurz auf",
-      "shots": ["live-speakers/guessed-de.png", "live-speakers/corrected-de.png"]
+      "shots": [
+        "live-speakers/guessed-de.png",
+        "live-speakers/corrected-de.png"
+      ]
     },
     "Notizen-Kombiniert.dc.html": {
       "title": "Nach dem Meeting: Kombiniert",
@@ -284,8 +288,8 @@
       "shots": ["mail-delay/wartet.png"]
     },
     "S-Mail-Vermutung.dc.html": {
-      "title": "Notizen-Mail: geratene Namen warten",
-      "caption": "Ein Name, den Sokki nur an der Stimme oder aus dem Call-Fenster geraten hat und den keine Liste hat (Gästeliste, Huddle, Call), bekommt die Mail nicht von selbst: zweite Zeile mit „Doch an …“; ohne sichere Empfänger „Stimmt, an … senden“ (Robin 16.12., Regel A, Version A)",
+      "title": "Notizen-Mail: unbestätigte Namen warten",
+      "caption": "Ein Name, den Sokki nur an der Stimme oder aus dem Call-Fenster erkannt hat und den keine Liste hat (Gästeliste, Huddle, Call), bekommt die Mail nicht von selbst: zweite Zeile mit „Doch an …“; ohne sichere Empfänger „Stimmt, an … senden“ (Robin 16.12., Regel A, Version A)",
       "shots": [
         "mail-held/vermutung-draussen.png",
         "mail-held/ohne-gaesteliste.png"
@@ -327,10 +331,11 @@
     "Einrichtung-4-Erst-zeigen.dc.html": {
       "title": "Einrichtung: Kalender",
       "caption": "Einrichtung, Schritt Kalender (nur mit Meetings auf dem Mac): erst die Erinnerung zeigen, dann Google Kalender oder Mac-Kalender",
-      "intro": "Noch nichts verbunden · verbunden mit dem nächsten Termin · Google-Anmeldung ging nicht, der Mac-Kalender wird der Hauptknopf.",
+      "intro": "Noch nichts verbunden · verbunden mit dem nächsten Termin · zwei Google-Konten, „Weiteres Google-Konto …“ verbindet das nächste · Google-Anmeldung ging nicht, der Mac-Kalender wird der Hauptknopf.",
       "shots": [
         "meeting-reminder/setup-calendar-off-de.png",
         "meeting-reminder/setup-calendar-on-de.png",
+        "meeting-reminder/setup-calendar-two-de.png",
         "meeting-reminder/setup-calendar-blocked-de.png"
       ]
     },

@@ -684,9 +684,9 @@ impl SpeakerWatch {
         };
         match self.target {
             Target::Meet { .. } => {
-                for w in &windows {
-                    meet_people_panel(w).into_iter().for_each(&mut add);
-                    meet_tiles(w).into_iter().for_each(&mut add);
+                for page in windows.iter().flat_map(meet_pages) {
+                    meet_people_panel(&page).into_iter().for_each(&mut add);
+                    meet_tiles(&page).into_iter().for_each(&mut add);
                 }
             }
             Target::Zoom => {
@@ -877,6 +877,41 @@ fn meet_people_panel(win: &Element) -> Vec<String> {
     list.children()
         .iter()
         .filter_map(|person| static_texts(person).into_iter().next())
+        .collect()
+}
+
+/// The Meet pages of a call window, the only places its names are read
+/// from. 17 Dec 2026 a call's roster jumped from 4 names to 99: every text
+/// of another web page (a meeting prep page) was taken for a name, because
+/// the window shown held a second page (Chrome's split view puts two tabs'
+/// pages in one window) and the first main area found was that page's.
+/// A page counts by its address (`AXURL`) on meet.google.com; a window
+/// whose one page has no readable address is taken as before.
+fn meet_pages(win: &Element) -> Vec<Element> {
+    // The pages themselves, not frames inside them: no walk into a page.
+    let mut pages = Vec::new();
+    let mut stack = vec![(win.clone(), 0usize)];
+    let mut seen = 0usize;
+    while let Some((e, depth)) = stack.pop() {
+        seen += 1;
+        if seen > BUDGET {
+            break;
+        }
+        if e.role() == "AXWebArea" {
+            pages.push(e);
+            continue;
+        }
+        if depth < 40 {
+            for k in e.children().into_iter().rev() {
+                stack.push((k, depth + 1));
+            }
+        }
+    }
+    let urls: Vec<Option<String>> = pages.iter().map(|p| p.url("AXURL")).collect();
+    let refs: Vec<Option<&str>> = urls.iter().map(|u| u.as_deref()).collect();
+    crate::meet_page_indices(&refs)
+        .into_iter()
+        .map(|i| pages[i].clone())
         .collect()
 }
 

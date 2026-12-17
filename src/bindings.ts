@@ -5133,6 +5133,14 @@ named_by: string | null;
  */
 invited: boolean | null;
 /**
+ * Which of the meeting's lists has this person, by the notes mail's
+ * rule (`mail::listed`): "invited" (the guest list) or "in_call" (the
+ * call's or the huddle's list); `None` when none does, and for a
+ * placeholder. A name Sokki gave someone on a list is no guess: no
+ * dotted line, no "Stimmt" (Robin, 17 Dec 2026).
+ */
+on_list: string | null;
+/**
  * Meetings this person speaks in ("gilt überall, in 7 Meetings").
  */
 meetings: number;

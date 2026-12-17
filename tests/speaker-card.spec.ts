@@ -85,7 +85,12 @@ async function meeting(page: Page, summary?: string) {
           meetings: 4,
           speech_s: 660,
         },
-        "Jonas Berg": { named_by: "voice", invited: true, speech_s: 30 },
+        "Jonas Berg": {
+          named_by: "voice",
+          invited: true,
+          on_list: "invited",
+          speech_s: 30,
+        },
         "Alex Muster": { named_by: "user", speech_s: 300 },
       },
     },
@@ -109,7 +114,7 @@ test("a guessed name is dotted, says how, and Stimmt makes it the user's", async
   const card = page.getByRole("dialog", { name: "Mara Lind" });
   await expect(card.getByText("Hier erkannt")).toBeVisible();
   await expect(
-    card.getByText("per Stimme geraten · nicht eingeladen"),
+    card.getByText("Stimme erkannt · nicht eingeladen"),
   ).toBeVisible();
   await expect(
     card.getByRole("button", { name: /Sprecher bearbeiten/ }),
@@ -117,9 +122,10 @@ test("a guessed name is dotted, says how, and Stimmt makes it the user's", async
   await expect(
     card.getByRole("button", { name: /Das war jemand anderes/ }),
   ).toBeVisible();
-  await expect(
-    card.getByRole("button", { name: /Kein Sprecher/ }),
-  ).toBeVisible();
+  // "Kein Sprecher" is one of the answers in "Das war jemand anderes".
+  await expect(card.getByRole("button", { name: /Kein Sprecher/ })).toHaveCount(
+    0,
+  );
   await shot(page, "B1-karte");
 
   await card.getByRole("button", { name: "Stimmt", exact: true }).click();
@@ -140,19 +146,58 @@ test("a guessed name is dotted, says how, and Stimmt makes it the user's", async
   await expect(page.getByRole("button", { name: "Stimmt" })).toHaveCount(0);
 });
 
+/**
+ * Robin, 17 Dec 2026: "Having to say correct each time sucks … let's just
+ * use it for speakers that were NOT on the invite list". A voice Sokki
+ * named after someone on the invite is no guess: no dots, no "Stimmt"; the
+ * one who isn't invited still is.
+ */
+test("a voice named after an invitee is sure: no dots, no Stimmt", async ({
+  page,
+}) => {
+  await meeting(page);
+  await expect(chip(page, "Jonas Berg")).not.toHaveAttribute(
+    "data-guessed",
+    /.*/,
+  );
+  await expect(chip(page, "Mara Lind")).toHaveAttribute("data-guessed", "true");
+  await chip(page, "Jonas Berg").click();
+  const card = page.getByRole("dialog", { name: "Jonas Berg" });
+  await expect(card.getByText("Stimme erkannt · eingeladen")).toBeVisible();
+  await expect(card.getByText(/nicht eingeladen/)).toHaveCount(0);
+  await expect(
+    card.getByRole("button", { name: "Stimmt", exact: true }),
+  ).toHaveCount(0);
+  // The rest of the card stays.
+  await expect(
+    card.getByRole("button", { name: /Sprecher bearbeiten/ }),
+  ).toBeVisible();
+  await expect(
+    card.getByRole("button", { name: /Das war jemand anderes/ }),
+  ).toBeVisible();
+  await shot(page, "invited-sure");
+  await page.keyboard.press("Escape");
+  await chip(page, "Mara Lind").click();
+  const guess = page.getByRole("dialog", { name: "Mara Lind" });
+  await expect(
+    guess.getByText("Stimme erkannt · nicht eingeladen"),
+  ).toBeVisible();
+  await expect(
+    guess.getByRole("button", { name: "Stimmt", exact: true }),
+  ).toBeVisible();
+  await shot(page, "not-invited-guessed");
+});
+
 test("Sprecher bearbeiten: several addresses, one removed, one added, a new name everywhere", async ({
   page,
 }) => {
   await meeting(page);
   await chip(page, "Mara Lind").click();
-  // ⌫ shows at "Kein Sprecher" where it works: on the card's first view,
-  // not in the edit view, where it deletes in the fields.
-  const noSpeaker = page.getByRole("button", { name: /^Kein Sprecher/ });
-  await expect(noSpeaker.locator("kbd")).toHaveCount(1);
   await page.getByRole("button", { name: /Sprecher bearbeiten/ }).click();
   const card = page.getByRole("dialog", { name: "Sprecher bearbeiten" });
-  await expect(noSpeaker).toBeVisible();
-  await expect(noSpeaker.locator("kbd")).toHaveCount(0);
+  await expect(card.getByRole("button", { name: /Kein Sprecher/ })).toHaveCount(
+    0,
+  );
   await expect(
     card.getByText("Mara Lind · gilt überall, in 4 Meetings"),
   ).toBeVisible();
@@ -179,7 +224,7 @@ test("Sprecher bearbeiten: several addresses, one removed, one added, a new name
   ).toBeDisabled();
   await expect(
     card.getByText(
-      "Sokki hat den Namen geraten: erst „Stimmt“, dann kann es die Stimme merken.",
+      "Den Namen hat Sokki erkannt, du hast ihn noch nicht bestätigt: erst „Stimmt“, dann kann es die Stimme merken.",
     ),
   ).toBeVisible();
   await expect(
@@ -208,6 +253,47 @@ test("Sprecher bearbeiten: several addresses, one removed, one added, a new name
     { from: "Mara Lind", to: "Mara Linde" },
   ]);
   await expect(chip(page, "Mara Linde")).toBeVisible();
+});
+
+/**
+ * Robin, 17 Dec 2026: "Das war kein Sprecher" belongs in "Das war jemand
+ * anderes": nobody is the last answer there, below someone new, picked by
+ * click or by ↓ and ↩; gone while a name is typed.
+ */
+test("Das war jemand anderes: Kein Sprecher is the last answer", async ({
+  page,
+}) => {
+  await meeting(page);
+  await chip(page, "Mara Lind").click();
+  await expect(
+    page.getByText("anderer oder kein Sprecher · nur hier"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: /Das war jemand anderes/ }).click();
+  const card = page.getByRole("dialog", { name: "Das war jemand anderes" });
+  const none = card.getByRole("button", { name: /^Kein Sprecher/ });
+  await expect(none).toBeVisible();
+  await expect(card.locator("[data-pick]").last()).toHaveAttribute(
+    "data-pick",
+    "none",
+  );
+  await expect(
+    none.getByText("Nur Echo oder Rauschen: Zeilen aus dem Transkript"),
+  ).toBeVisible();
+  const search = card.getByRole("textbox", {
+    name: "Anderen Sprecher suchen …",
+  });
+  await search.fill("Ma");
+  await expect(none).toHaveCount(0);
+  await search.fill("");
+  // ↓ to the end, ↩ picks nobody.
+  for (let i = 0; i < 8; i++) await search.press("ArrowDown");
+  await expect(none.locator("kbd")).toHaveCount(1);
+  await shot(page, "B3-kein-sprecher");
+  await search.press("Enter");
+  expect(await args(page, "not_a_speaker")).toEqual([
+    { id: "m1", speaker: "Mara Lind" },
+  ]);
+  expect(await args(page, "reassign_speaker")).toEqual([]);
 });
 
 test("Das war jemand anderes: Jonas spoke here too, one chip, Rückgängig", async ({

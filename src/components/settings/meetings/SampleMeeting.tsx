@@ -10,6 +10,7 @@ import {
   useSummaryModel,
 } from "@/hooks/useSummaryModel";
 import { useMeetingStore } from "@/stores/meetingStore";
+import { LiveName } from "./OwnNotes";
 
 /** The sample call's length (resources/sample-meeting/call.flac). */
 export const SAMPLE_SECONDS = 120;
@@ -218,7 +219,9 @@ export const LiveTranscript: React.FC<{ record: MeetingRecord }> = ({
         ) : (
           lines.map((l, i) => (
             <div key={i} className="sokki-live-line">
-              <span className="text-ink-3">[{clock(l.start_s)}]</span> {l.text}
+              <span className="text-ink-3">[{clock(l.start_s)}]</span>{" "}
+              {l.speaker && <LiveName speaker={l.speaker} changed={false} />}
+              {l.text}
             </div>
           ))
         )}

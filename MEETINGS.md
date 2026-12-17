@@ -235,6 +235,19 @@ Icons are drawn as SVG in
    app's CPU during the call 30 % on average (13 % without provisional
    windows). It keeps both tracks in memory while the
    call runs (~230 MB per hour each), as the run at the end would.
+   The live text names each line's speaker within seconds (design A, Robin
+   17.12.2026, `docs/design/live-speakers.md`): Sortformer's own streaming
+   mode (~10 s lookahead) runs in one long-lived GPU worker per meeting
+   (`src-tauri/src/meeting/stream_worker.rs`, both tracks on one model,
+   ~1.2 s of GPU per minute of audio and track), and each of its speakers
+   takes the name of the window speaker it shares most speech with
+   (`quick_speakers::StreamLabeler`); where the windows reach, they decide.
+   On five real calls the first name was the note's for 74–100 % of lines on
+   online calls (100 % on 4 of 5 tracks), 38–96 % on one mic in a room
+   (`docs/research/live-speakers-2026-12.md`). If the worker fails, the
+   windows still name every line, up to 2 minutes later. At the stop the
+   log says how many live names the last windows kept ("Live speakers at
+   the stop: …").
 5. **Processing** after the meeting (measured: a 21-minute call is ready
    ~3 minutes after stopping):
    1. decode, align the two tracks; remove the remote voices from the mic

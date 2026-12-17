@@ -17,6 +17,9 @@
 use meeting_core::aec::{EchoCanceller, LEAD};
 use meeting_core::live::{place_words, CutConfig, Piece, PieceCutter, TextCache};
 use meeting_core::pipeline::PipelineConfig;
+use meeting_core::quick_speakers::{
+    rms, Hop, Label, QuickConfig, QuickLabeler, SpeakerStream, StreamLabeler, Sure, VoiceEmbedder,
+};
 use meeting_core::stitch::{StitchConfig, Stitcher};
 use meeting_core::{Diarizer, SpeakerTurn, TimedWord, Track, TrackKind, Transcriber, SAMPLE_RATE};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
@@ -186,24 +189,90 @@ pub struct LiveSession {
     heard: Heard,
 }
 
-/// What a running session has transcribed so far, for a provisional title.
+/// What a running session has transcribed so far: for a provisional
+/// title, and the live text with its speakers.
 /// Cheap to clone; readable from any thread while the session runs.
 #[derive(Clone, Default)]
-pub struct Heard(Arc<std::sync::Mutex<Vec<(f64, String)>>>);
+pub struct Heard {
+    /// Per piece: track (0 mic, 1 system), start and words.
+    pieces: Arc<std::sync::Mutex<Vec<HeardPiece>>>,
+    /// Who speaks when, per track, as far as known yet.
+    labels: Labels,
+}
+
+/// A transcribed piece: track (0 mic, 1 system), start, words.
+type HeardPiece = (usize, f64, Vec<TimedWord>);
+/// Words of one piece with one speaker (and where it comes from).
+type Run = (Option<(String, Sure)>, Vec<TimedWord>);
+
+/// Each track's speakers during the call.
+type Labels = Arc<std::sync::Mutex<[TrackLabels; 2]>>;
+
+/// Who speaks when on one track: the windows' speakers where they reach,
+/// after that Sortformer's stream ([`StreamLabeler`]), or the voice match
+/// ([`QuickLabeler`], off in the app) where there is no stream.
+#[derive(Clone, Default)]
+struct TrackLabels {
+    quick: QuickLabeler,
+    stream: StreamLabeler,
+}
+
+impl TrackLabels {
+    fn set_view(&mut self, turns: Vec<SpeakerTurn>, until: f64) {
+        self.quick.set_view(turns.clone(), until);
+        self.stream.set_view(turns, until);
+    }
+
+    fn label_at(&self, a: f64, b: f64) -> Option<Label> {
+        // The stream's labeler gives the windows' speakers where they reach
+        // (overlapping turns too); the voice match only fills in after that.
+        self.stream.label_at(a, b).or_else(|| {
+            (!self.stream.has_stream())
+                .then(|| self.quick.label_at(a, b))
+                .flatten()
+        })
+    }
+}
+
+/// A line of the live text: one speaker's words of one piece.
+#[derive(Debug, Clone, PartialEq)]
+pub struct HeardLine {
+    /// Seconds from the recording's start.
+    pub start_s: f64,
+    /// Where its last word ends.
+    pub end_s: f64,
+    pub text: String,
+    pub track: TrackKind,
+    /// The speaker as far as known: the stitcher's id ("S2"), `None` while
+    /// nobody knows yet (or speakers are off).
+    pub speaker: Option<String>,
+    /// Where the speaker comes from; `None` without a speaker.
+    pub sure: Option<Sure>,
+    /// The user: on a call (someone speaks on the system track), the
+    /// microphone's main voice, as the finished note will name it.
+    pub me: bool,
+    /// Everyone else: "Speaker 2", "Speaker 3" … in the order they were
+    /// first heard (from 1 when nobody is the user), as in the note.
+    pub number: Option<u32>,
+}
+
+/// Runs of words shorter than this would take the speaker around them.
+/// Off (0): no recording has shown it is needed; the stream's speakers come
+/// in turns of seconds (AGENTS.md, "As few rules as possible").
+const MIN_RUN_S: f64 = 0.0;
 
 impl Heard {
-    fn add(&self, start_s: f64, words: &[TimedWord]) {
-        let text = words
+    fn add(&self, track: usize, start_s: f64, words: &[TimedWord]) {
+        let words: Vec<TimedWord> = words
             .iter()
-            .map(|w| w.text.trim())
-            .filter(|w| !w.is_empty())
-            .collect::<Vec<_>>()
-            .join(" ");
-        if !text.is_empty() {
-            self.0
+            .filter(|w| !w.text.trim().is_empty())
+            .cloned()
+            .collect();
+        if !words.is_empty() {
+            self.pieces
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
-                .push((start_s, text));
+                .push((track, start_s, words));
         }
     }
 
@@ -219,10 +288,203 @@ impl Heard {
     /// Both tracks' pieces in the order they were said, each with its start
     /// in seconds from the recording's start.
     pub fn lines(&self) -> Vec<(f64, String)> {
-        let mut v = self.0.lock().unwrap_or_else(|e| e.into_inner()).clone();
+        let mut v: Vec<(f64, String)> = self
+            .pieces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .iter()
+            .map(|(_, at, words)| (*at, join_words(words)))
+            .collect();
         v.sort_by(|a, b| a.0.total_cmp(&b.0));
         v
     }
+
+    /// The live text with speakers: each piece split where its speaker
+    /// changes, in the order it was said.
+    pub fn speaker_lines(&self) -> Vec<HeardLine> {
+        let pieces = self
+            .pieces
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let labels = self
+            .labels
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone();
+        let mut out = Vec::new();
+        for (track, at, words) in pieces {
+            let lab = &labels[track.min(1)];
+            // Runs of words with one speaker.
+            let mut runs: Vec<Run> = Vec::new();
+            for w in words {
+                let l = lab
+                    .label_at(w.start_s, w.end_s.max(w.start_s + 0.05))
+                    .map(|l| (l.speaker, l.sure));
+                match runs.last_mut() {
+                    // Words nobody has named yet (the stream is ~10 s
+                    // behind) stay without a name, never borrow one.
+                    Some((prev, ws)) if *prev == l => ws.push(w),
+                    _ => runs.push((l, vec![w])),
+                }
+            }
+            // A run too short to be a turn joins the one before (or after).
+            let mut i = 0;
+            while runs.len() > 1 && i < runs.len() {
+                let ws = &runs[i].1;
+                let len =
+                    ws.last().map_or(0.0, |w| w.end_s) - ws.first().map_or(0.0, |w| w.start_s);
+                if len < MIN_RUN_S {
+                    let (_, ws) = runs.remove(i);
+                    if i > 0 {
+                        runs[i - 1].1.extend(ws);
+                    } else {
+                        let next = &mut runs[0].1;
+                        let mut v = ws;
+                        v.append(next);
+                        *next = v;
+                    }
+                    i = i.saturating_sub(1);
+                    continue;
+                }
+                i += 1;
+            }
+            // Neighbours with the same speaker are one line again.
+            let mut merged: Vec<Run> = Vec::new();
+            // (By speaker: a line the windows cover only in part keeps one
+            // name, shown as the weaker of the two.)
+            for (l, ws) in runs {
+                match (merged.last_mut(), &l) {
+                    (Some((Some(p), pw)), Some(x)) if p.0 == x.0 => {
+                        if x.1 == Sure::Quick {
+                            p.1 = Sure::Quick;
+                        }
+                        pw.extend(ws);
+                    }
+                    (Some((None, pw)), None) => pw.extend(ws),
+                    _ => merged.push((l, ws)),
+                }
+            }
+            for (l, ws) in merged {
+                let start_s = ws.first().map_or(at, |w| w.start_s.max(at));
+                let end_s = ws.last().map_or(start_s, |w| w.end_s.max(start_s));
+                let (speaker, sure) = match l {
+                    Some((s, k)) => (Some(s), Some(k)),
+                    None => (None, None),
+                };
+                out.push(HeardLine {
+                    start_s,
+                    end_s,
+                    text: join_words(&ws),
+                    track: if track == 0 {
+                        TrackKind::Mic
+                    } else {
+                        TrackKind::System
+                    },
+                    speaker,
+                    sure,
+                    me: false,
+                    number: None,
+                });
+            }
+        }
+        out.sort_by(|a, b| a.start_s.total_cmp(&b.start_s));
+        number_speakers(&mut out);
+        out
+    }
+}
+
+/// How the live text's speakers held up: the lines as shown at the stop
+/// against the same lines once the last windows have run.
+#[derive(Debug, Default, PartialEq)]
+struct LiveSpeakerCheck {
+    lines: usize,
+    named: usize,
+    /// Named from the stream (or the voice match), not yet by a window.
+    by_stream: usize,
+    /// Named, and the same speaker afterwards.
+    kept: usize,
+}
+
+impl LiveSpeakerCheck {
+    fn of(shown: &[HeardLine], after: &[HeardLine]) -> Self {
+        let mut k = Self {
+            lines: shown.len(),
+            ..Self::default()
+        };
+        for l in shown {
+            let Some(who) = &l.speaker else { continue };
+            k.named += 1;
+            if l.sure == Some(Sure::Quick) {
+                k.by_stream += 1;
+            }
+            // The line afterwards that holds this one's start.
+            let later = after
+                .iter()
+                .filter(|a| a.track == l.track && a.start_s <= l.start_s + 0.01)
+                .max_by(|a, b| a.start_s.total_cmp(&b.start_s));
+            if later.and_then(|a| a.speaker.as_ref()) == Some(who) {
+                k.kept += 1;
+            }
+        }
+        k
+    }
+}
+
+/// Who is the user and who "Speaker N", the way the finished note decides
+/// it (`pipeline::pick_user`): the microphone's main voice is the user once
+/// anyone speaks on the system track; the others are numbered by when they
+/// were first heard.
+fn number_speakers(lines: &mut [HeardLine]) {
+    let key = |l: &HeardLine| l.speaker.clone().map(|s| (l.track, s));
+    let remote = lines
+        .iter()
+        .any(|l| l.track == TrackKind::System && l.speaker.is_some());
+    // Seconds of speech per speaker, as `pick_user` counts them.
+    let mut words: Vec<((TrackKind, String), f64)> = Vec::new();
+    for l in lines.iter() {
+        let Some(k) = key(l) else { continue };
+        let n = (l.end_s - l.start_s).max(0.0);
+        match words.iter_mut().find(|(x, _)| *x == k) {
+            Some((_, c)) => *c += n,
+            None => words.push((k, n)),
+        }
+    }
+    let user = remote
+        .then(|| {
+            words
+                .iter()
+                .filter(|(k, _)| k.0 == TrackKind::Mic)
+                .max_by(|a, b| a.1.total_cmp(&b.1))
+                .map(|(k, _)| k.clone())
+        })
+        .flatten();
+    let mut numbers: Vec<(TrackKind, String)> = Vec::new();
+    let first = if user.is_some() { 2 } else { 1 };
+    for l in lines.iter_mut() {
+        let Some(k) = key(l) else { continue };
+        if Some(&k) == user.as_ref() {
+            l.me = true;
+            continue;
+        }
+        let i = match numbers.iter().position(|x| *x == k) {
+            Some(i) => i,
+            None => {
+                numbers.push(k);
+                numbers.len() - 1
+            }
+        };
+        l.number = Some(first + i as u32);
+    }
+}
+
+fn join_words(words: &[TimedWord]) -> String {
+    words
+        .iter()
+        .map(|w| w.text.trim())
+        .filter(|w| !w.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// What the host gives a session.
@@ -241,6 +503,14 @@ pub struct LiveOptions {
     /// leaves them for after it.
     pub diarizer: Option<Box<dyn Diarizer>>,
     pub stitch: StitchConfig,
+    /// Labels the newest speech within seconds by voice, until the next
+    /// speaker window ([`meeting_core::quick_speakers`]); `None`: only the
+    /// windows label it. Needs `diarizer`.
+    pub voices: Option<Box<dyn VoiceEmbedder>>,
+    pub quick: QuickConfig,
+    /// Sortformer's own stream: labels the newest speech within seconds,
+    /// until the next speaker window. Needs `diarizer`.
+    pub stream: Option<Box<dyn SpeakerStream>>,
 }
 
 impl LiveSession {
@@ -259,11 +529,28 @@ impl LiveSession {
                     cut,
                     diarizer,
                     stitch,
+                    voices,
+                    quick,
+                    stream,
                 } = options;
                 on_start();
                 let mut w = Worker::new(transcriber, with_system, timing, now_us, cut);
                 w.heard = heard_w;
-                w.speakers = diarizer.and_then(|d| Speakers::start(d, stitch));
+                for l in w
+                    .heard
+                    .labels
+                    .lock()
+                    .unwrap_or_else(|e| e.into_inner())
+                    .iter_mut()
+                {
+                    l.quick = QuickLabeler::new(quick);
+                }
+                let labels = w.heard.labels.clone();
+                w.speakers = diarizer.and_then(|d| Speakers::start(d, stitch, labels.clone()));
+                if w.speakers.is_some() {
+                    w.voices = voices.and_then(|v| Voices::start(v, quick, labels.clone()));
+                    w.stream = stream.and_then(|s| Streams::start(s, labels));
+                }
                 w.run(rx)
             })?;
         Ok(Self {
@@ -511,6 +798,10 @@ struct Worker {
     /// Finds speakers on its own thread (a window takes seconds; pieces
     /// keep flowing meanwhile).
     speakers: Option<Speakers>,
+    /// Labels the newest speech by voice ([`Voices`]).
+    voices: Option<Voices>,
+    /// Labels the newest speech from Sortformer's stream ([`Streams`]).
+    stream: Option<Streams>,
     live: Live,
     heard: Heard,
 }
@@ -553,6 +844,8 @@ impl Worker {
             planned_until: 0.0,
             no_word_times: false,
             speakers: None,
+            voices: None,
+            stream: None,
             live: Live::default(),
             heard: Heard::default(),
         }
@@ -707,6 +1000,12 @@ impl Worker {
             if let Some(sp) = &self.speakers {
                 sp.push(1, &s);
             }
+            if let Some(v) = &self.voices {
+                v.push(1, &s);
+            }
+            if let Some(v) = &self.stream {
+                v.push(1, &s);
+            }
             if self.aec.is_some() {
                 self.reference.extend_from_slice(&s);
             }
@@ -773,6 +1072,12 @@ impl Worker {
             let pieces = self.mic.cutter.push(&mic);
             if let Some(sp) = &self.speakers {
                 sp.push(0, &mic);
+            }
+            if let Some(v) = &self.voices {
+                v.push(0, &mic);
+            }
+            if let Some(v) = &self.stream {
+                v.push(0, &mic);
             }
             self.enqueue(TrackKind::Mic, pieces);
         }
@@ -867,7 +1172,8 @@ impl Worker {
         match self.transcriber.transcribe_words(&audio) {
             Ok(Some(words)) => {
                 let words = place_words(words, start_s);
-                self.heard.add(start_s, &words);
+                let track = usize::from(kind == TrackKind::System);
+                self.heard.add(track, start_s, &words);
                 self.live.pieces.push(Piece {
                     track: kind,
                     start_s,
@@ -889,6 +1195,9 @@ impl Worker {
             // Nothing recorded: nothing to give.
             return;
         }
+        // The live text's speakers as the person saw them at the stop, to
+        // log how many the last windows kept.
+        let shown = self.speakers.as_ref().map(|_| self.heard.speaker_lines());
         self.try_align();
         // No system audio until the end: none was recorded, as the run at the
         // end will see it.
@@ -913,6 +1222,9 @@ impl Worker {
         let transcriber = self.transcriber.clone();
         let words_off = self.no_word_times;
         let speakers = self.speakers.take();
+        // Voice matches are for the live text only: none after the stop.
+        drop(self.voices.take());
+        drop(self.stream.take());
         let (tail_pieces, found) = std::thread::scope(|scope| {
             let pieces = scope.spawn(move || {
                 if words_off {
@@ -930,6 +1242,17 @@ impl Worker {
             self.live.speakers = f.turns;
             self.live.speakers_live_s = f.live_s;
             self.live.speakers_tail_s = f.tail_s;
+        }
+        if let Some(shown) = shown {
+            let k = LiveSpeakerCheck::of(&shown, &self.heard.speaker_lines());
+            log::info!(
+                "Live speakers at the stop: {} of {} lines named ({} by the stream), \
+                 {} of them kept their speaker after the last windows",
+                k.named,
+                k.lines,
+                k.by_stream,
+                k.kept
+            );
         }
         // Hand the tracks over: the run at the end needn't cancel the echo
         // again.
@@ -958,7 +1281,7 @@ struct Found {
 }
 
 impl Speakers {
-    fn start(diarizer: Box<dyn Diarizer>, stitch: StitchConfig) -> Option<Self> {
+    fn start(diarizer: Box<dyn Diarizer>, stitch: StitchConfig, labels: Labels) -> Option<Self> {
         let (tx, rx) = mpsc::channel::<Option<(usize, Vec<f32>)>>();
         let view: Arc<std::sync::Mutex<[Option<(f64, Vec<SpeakerTurn>)>; 2]>> = Default::default();
         let shared = view.clone();
@@ -980,6 +1303,10 @@ impl Speakers {
                         found.live_s += spent;
                         let st = lanes[k].provisional();
                         let v = (!lanes[k].failed).then(|| (st.committed_s(), st.turns()));
+                        if let Some((until, turns)) = &v {
+                            labels.lock().unwrap_or_else(|e| e.into_inner())[k]
+                                .set_view(turns.clone(), *until);
+                        }
                         shared.lock().unwrap_or_else(|e| e.into_inner())[k] = v;
                     }
                 }
@@ -996,6 +1323,12 @@ impl Speakers {
                 });
                 found.tail_s = spent.iter().copied().fold(0.0, f64::max);
                 for (k, sl) in lanes.iter().enumerate() {
+                    if sl.failed {
+                        // No window confirms this track's guesses: none
+                        // stay (the run after the call finds its speakers).
+                        labels.lock().unwrap_or_else(|e| e.into_inner())[k]
+                            .set_view(Vec::new(), f64::INFINITY);
+                    }
                     if sl.len_s() > 0.0 && !sl.failed {
                         let kind = if k == 0 {
                             TrackKind::Mic
@@ -1003,6 +1336,8 @@ impl Speakers {
                             TrackKind::System
                         };
                         found.turns.push((kind, sl.stitcher.turns()));
+                        labels.lock().unwrap_or_else(|e| e.into_inner())[k]
+                            .set_view(sl.stitcher.turns(), f64::INFINITY);
                     }
                 }
                 found
@@ -1027,6 +1362,146 @@ impl Speakers {
             log::warn!("Live speakers stopped with a panic; speakers are found after the call");
             Found::default()
         })
+    }
+}
+
+/// The voice side of a [`LiveSession`]: its own thread embeds every
+/// `hop_s` of speech per track and labels it against the speakers the
+/// windows found ([`QuickLabeler`]), so new lines have a speaker within
+/// seconds instead of at the next window (up to 2 minutes).
+struct Voices {
+    tx: Sender<(usize, Vec<f32>)>,
+}
+
+impl Voices {
+    fn start(embedder: Box<dyn VoiceEmbedder>, cfg: QuickConfig, labels: Labels) -> Option<Self> {
+        let (tx, rx) = mpsc::channel::<(usize, Vec<f32>)>();
+        std::thread::Builder::new()
+            .name("meeting-live-voices".into())
+            .spawn(move || {
+                let hop = (cfg.hop_s * SAMPLE_RATE as f64) as usize;
+                let mut buf: [Vec<f32>; 2] = Default::default();
+                let mut at = [0usize; 2];
+                let mut failed = false;
+                // Until the session ends (the sender is dropped).
+                while let Ok((k, samples)) = rx.recv() {
+                    buf[k].extend_from_slice(&samples);
+                    while buf[k].len() >= hop && !failed {
+                        let h: Vec<f32> = buf[k].drain(..hop).collect();
+                        let start_s = at[k] as f64 / SAMPLE_RATE as f64;
+                        at[k] += hop;
+                        if rms(&h) < cfg.min_rms {
+                            continue;
+                        }
+                        match embedder.embed(&h) {
+                            Ok(e) if !e.is_empty() => {
+                                labels.lock().unwrap_or_else(|e| e.into_inner())[k]
+                                    .quick
+                                    .add_hop(Hop {
+                                        start_s,
+                                        end_s: start_s + cfg.hop_s,
+                                        embedding: e,
+                                    });
+                            }
+                            Ok(_) => {}
+                            Err(e) => {
+                                // The windows still label everything.
+                                log::info!("Live speakers: voice matching off: {e:#}");
+                                failed = true;
+                            }
+                        }
+                    }
+                    if failed {
+                        buf[k].clear();
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self { tx })
+    }
+
+    fn push(&self, track: usize, samples: &[f32]) {
+        let _ = self.tx.send((track, samples.to_vec()));
+    }
+}
+
+/// Seconds of audio per feed of Sortformer's stream (as measured).
+const STREAM_FEED_S: f64 = 1.0;
+
+/// The stream side of a [`LiveSession`]: its own thread feeds each
+/// track's audio to Sortformer's stream a second at a time and hands its
+/// speakers to the labels, so new lines have a speaker within seconds.
+struct Streams {
+    tx: Sender<(usize, Vec<f32>)>,
+    /// Set at the stop: the backlog is not worth feeding any more.
+    stop: Arc<std::sync::atomic::AtomicBool>,
+    /// Ends the stream itself at the stop (the host kills its worker).
+    stopper: Box<dyn Fn() + Send + Sync>,
+}
+
+impl Streams {
+    fn start(mut stream: Box<dyn SpeakerStream>, labels: Labels) -> Option<Self> {
+        let (tx, rx) = mpsc::channel::<(usize, Vec<f32>)>();
+        let stopper = stream.stopper();
+        let stop = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let stopped = stop.clone();
+        std::thread::Builder::new()
+            .name("meeting-live-stream".into())
+            .spawn(move || {
+                let step = (STREAM_FEED_S * SAMPLE_RATE as f64) as usize;
+                let mut buf: [Vec<f32>; 2] = Default::default();
+                // Until the stop (or the session is gone).
+                while let Ok((k, samples)) = rx.recv() {
+                    buf[k].extend_from_slice(&samples);
+                    // Everything waiting, so the backlog shows.
+                    while let Ok((j, s)) = rx.try_recv() {
+                        buf[j].extend_from_slice(&s);
+                    }
+                    for (k, b) in buf.iter_mut().enumerate() {
+                        while b.len() >= step {
+                            if stopped.load(std::sync::atomic::Ordering::Relaxed) {
+                                return;
+                            }
+                            let chunk: Vec<f32> = b.drain(..step).collect();
+                            match stream.feed(k, &chunk) {
+                                Ok(updates) => {
+                                    let mut l = labels.lock().unwrap_or_else(|e| e.into_inner());
+                                    for u in updates {
+                                        if let Some(t) = l.get_mut(u.track) {
+                                            t.stream.set_stream(u.turns, u.until_s);
+                                        }
+                                    }
+                                }
+                                Err(e) => {
+                                    // The stop ended it (a feed waiting on the
+                                    // worker): planned, not a fault.
+                                    if stopped.load(std::sync::atomic::Ordering::Relaxed) {
+                                        return;
+                                    }
+                                    // The windows still label everything.
+                                    log::warn!("Live speakers: stream stopped: {e:#}");
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+            })
+            .ok()?;
+        Some(Self { tx, stop, stopper })
+    }
+
+    fn push(&self, track: usize, samples: &[f32]) {
+        let _ = self.tx.send((track, samples.to_vec()));
+    }
+}
+
+impl Drop for Streams {
+    /// The stop: the thread ends before its next feed and drops the stream
+    /// (the host's worker process ends with it).
+    fn drop(&mut self) {
+        self.stop.store(true, std::sync::atomic::Ordering::Relaxed);
+        (self.stopper)();
     }
 }
 
@@ -1119,6 +1594,9 @@ mod tests {
                 cut: CutConfig::default(),
                 diarizer: None,
                 stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
             },
         )
         .unwrap()
@@ -1196,9 +1674,9 @@ mod tests {
             end_s: 0.1,
             text: t.into(),
         };
-        heard.add(12.0, &[w(" später"), w("Text ")]);
-        heard.add(3.0, &[w("Zuerst")]);
-        heard.add(5.0, &[w("  ")]);
+        heard.add(0, 12.0, &[w(" später"), w("Text ")]);
+        heard.add(1, 3.0, &[w("Zuerst")]);
+        heard.add(0, 5.0, &[w("  ")]);
         assert_eq!(heard.text(), "Zuerst später Text");
     }
 
@@ -1286,6 +1764,9 @@ mod tests {
                 cut: CutConfig::default(),
                 diarizer: None,
                 stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
             },
         )
         .unwrap();
@@ -1397,6 +1878,9 @@ mod tests {
                 cut: CutConfig::default(),
                 diarizer: Some(Box::new(OneVoice)),
                 stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
             },
         )
         .unwrap();
@@ -1413,6 +1897,283 @@ mod tests {
         assert!((turns[0].end_s - 700.0).abs() < 0.01, "{:?}", turns[0]);
         let (_, speakers) = usable(live, Some(timing), None);
         assert_eq!(speakers.len(), 1);
+    }
+
+    /// A low and a high voice (200 / 400 Hz), told apart by pitch.
+    fn high(s: &[f32]) -> bool {
+        let crossings = s
+            .windows(2)
+            .filter(|w| (w[0] < 0.0) != (w[1] < 0.0))
+            .count();
+        crossings as f64 / (s.len() as f64 / SR as f64) > 600.0
+    }
+
+    /// Speakers by pitch, second by second, labelled in the order this
+    /// window hears them (as a real diarizer: "S1" is local to the window).
+    struct ByPitch;
+    impl Diarizer for ByPitch {
+        fn diarize(&self, s: &[f32]) -> anyhow::Result<Vec<SpeakerTurn>> {
+            let mut out: Vec<SpeakerTurn> = Vec::new();
+            let mut order: Vec<bool> = Vec::new();
+            for (i, sec) in s.chunks(SR).enumerate() {
+                let h = high(sec);
+                if !order.contains(&h) {
+                    order.push(h);
+                }
+                let id = format!("S{}", order.iter().position(|x| *x == h).unwrap() + 1);
+                let (a, b) = (i as f64, i as f64 + sec.len() as f64 / SR as f64);
+                match out.last_mut() {
+                    Some(t) if t.speaker == id => t.end_s = b,
+                    _ => out.push(SpeakerTurn {
+                        start_s: a,
+                        end_s: b,
+                        speaker: id,
+                        embedding: Some(if h { vec![0.0, 1.0] } else { vec![1.0, 0.0] }),
+                    }),
+                }
+            }
+            Ok(out)
+        }
+    }
+
+    /// A voice embedding by pitch.
+    struct PitchVoice;
+    impl VoiceEmbedder for PitchVoice {
+        fn embed(&self, s: &[f32]) -> anyhow::Result<Vec<f32>> {
+            Ok(if high(s) {
+                vec![0.1, 1.0]
+            } else {
+                vec![1.0, 0.1]
+            })
+        }
+    }
+
+    #[test]
+    fn live_lines_get_their_speaker_within_seconds() {
+        // Low and high voice take turns every 20 s.
+        let tone = |i: usize| {
+            let t = i as f32 / SR as f32;
+            let f = if (i / SR / 20) % 2 == 0 { 200.0 } else { 400.0 };
+            0.2 * (t * f * std::f32::consts::TAU).sin()
+        };
+        let len = 150 * SR;
+        let mic: Vec<f32> = (0..len).map(tone).collect();
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 0,
+        };
+        let s = LiveSession::start(
+            Arc::new(Words::default()),
+            LiveOptions {
+                with_system: false,
+                timing: Box::new(move || timing),
+                on_start: Box::new(|| {}),
+                now_us: Box::new(|| u64::MAX / 2),
+                cut: CutConfig::default(),
+                diarizer: Some(Box::new(ByPitch)),
+                stitch: StitchConfig::default(),
+                voices: Some(Box::new(PitchVoice)),
+                quick: QuickConfig::default(),
+                stream: None,
+            },
+        )
+        .unwrap();
+        for b in mic.chunks(SR) {
+            s.feed().push(TrackKind::Mic, b);
+        }
+        let heard = s.heard();
+        // The provisional window at 120 s commits up to 90 s; after that
+        // only the voice match knows who speaks.
+        let t0 = Instant::now();
+        let lines = loop {
+            let lines = heard.speaker_lines();
+            if lines
+                .iter()
+                .any(|l| l.start_s > 110.0 && l.speaker.is_some())
+                && lines.iter().any(|l| l.sure == Some(Sure::Window))
+            {
+                break lines;
+            }
+            assert!(t0.elapsed() < Duration::from_secs(20), "{lines:?}");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let truth = |t: f64| {
+            if (t as usize / 20) % 2 == 0 {
+                "S1"
+            } else {
+                "S2"
+            }
+        };
+        for l in &lines {
+            let who = l.speaker.as_deref().unwrap_or("none");
+            assert_eq!(who, truth(l.start_s + 0.5), "{l:?}");
+        }
+        assert!(
+            lines.iter().any(|l| l.sure == Some(Sure::Quick)),
+            "{lines:?}"
+        );
+        // A speaker change inside a piece splits it into two lines.
+        assert!(lines.len() > 6, "{lines:?}");
+        let live = s.finish().unwrap();
+        assert_eq!(live.speakers.len(), 1);
+        // After the stop the windows cover everything.
+        assert!(heard
+            .speaker_lines()
+            .iter()
+            .all(|l| l.sure == Some(Sure::Window)));
+    }
+
+    /// Sortformer's stream, made up: speakers by pitch, second by second,
+    /// with its own ids ("T7" low, "T3" high), a second behind.
+    #[derive(Default)]
+    struct PitchStream {
+        turns: [Vec<SpeakerTurn>; 2],
+        at: [f64; 2],
+        /// Set by the stopper, as the host kills its worker.
+        stopped: Arc<std::sync::atomic::AtomicBool>,
+    }
+    impl SpeakerStream for PitchStream {
+        fn stopper(&self) -> Box<dyn Fn() + Send + Sync> {
+            let stopped = self.stopped.clone();
+            Box::new(move || stopped.store(true, std::sync::atomic::Ordering::SeqCst))
+        }
+        fn feed(
+            &mut self,
+            k: usize,
+            s: &[f32],
+        ) -> anyhow::Result<Vec<meeting_core::quick_speakers::StreamUpdate>> {
+            let id = if high(s) { "T3" } else { "T7" };
+            let (a, b) = (self.at[k], self.at[k] + s.len() as f64 / SR as f64);
+            self.at[k] = b;
+            match self.turns[k].last_mut() {
+                Some(t) if t.speaker == id => t.end_s = b,
+                _ => self.turns[k].push(SpeakerTurn {
+                    start_s: a,
+                    end_s: b,
+                    speaker: id.into(),
+                    embedding: None,
+                }),
+            }
+            Ok(vec![meeting_core::quick_speakers::StreamUpdate {
+                track: k,
+                turns: self.turns[k].clone(),
+                until_s: b,
+            }])
+        }
+    }
+
+    #[test]
+    fn the_stream_names_live_lines_within_seconds() {
+        // Low and high voice take turns every 20 s.
+        let tone = |i: usize| {
+            let t = i as f32 / SR as f32;
+            let f = if (i / SR / 20) % 2 == 0 { 200.0 } else { 400.0 };
+            0.2 * (t * f * std::f32::consts::TAU).sin()
+        };
+        let len = 150 * SR;
+        let mic: Vec<f32> = (0..len).map(tone).collect();
+        let stream = PitchStream::default();
+        let stopped = stream.stopped.clone();
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 0,
+        };
+        let s = LiveSession::start(
+            Arc::new(Words::default()),
+            LiveOptions {
+                with_system: false,
+                timing: Box::new(move || timing),
+                on_start: Box::new(|| {}),
+                now_us: Box::new(|| u64::MAX / 2),
+                cut: CutConfig::default(),
+                diarizer: Some(Box::new(ByPitch)),
+                stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: Some(Box::new(stream)),
+            },
+        )
+        .unwrap();
+        for b in mic.chunks(SR) {
+            s.feed().push(TrackKind::Mic, b);
+        }
+        let heard = s.heard();
+        // The provisional window at 120 s commits up to 90 s; after that
+        // only the stream knows who speaks, under the windows' names.
+        let t0 = Instant::now();
+        let lines = loop {
+            let lines = heard.speaker_lines();
+            if lines
+                .iter()
+                .any(|l| l.start_s > 130.0 && l.speaker.is_some())
+                && lines.iter().any(|l| l.sure == Some(Sure::Window))
+            {
+                break lines;
+            }
+            assert!(t0.elapsed() < Duration::from_secs(20), "{lines:?}");
+            std::thread::sleep(Duration::from_millis(20));
+        };
+        let truth = |t: f64| {
+            if (t as usize / 20) % 2 == 0 {
+                "S1"
+            } else {
+                "S2"
+            }
+        };
+        for l in &lines {
+            let who = l.speaker.as_deref().unwrap_or("none");
+            assert_eq!(who, truth(l.start_s + 0.5), "{l:?}");
+        }
+        assert!(
+            lines
+                .iter()
+                .any(|l| l.start_s > 100.0 && l.sure == Some(Sure::Quick)),
+            "{lines:?}"
+        );
+        assert!(!stopped.load(std::sync::atomic::Ordering::SeqCst));
+        s.finish().unwrap();
+        // The stop ends the stream itself (the host kills its GPU worker),
+        // not only the thread that feeds it.
+        assert!(stopped.load(std::sync::atomic::Ordering::SeqCst));
+        assert!(heard
+            .speaker_lines()
+            .iter()
+            .all(|l| l.sure == Some(Sure::Window)));
+    }
+
+    #[test]
+    fn the_stop_check_counts_kept_speakers() {
+        let line = |at: f64, who: Option<&str>, sure: Option<Sure>| HeardLine {
+            start_s: at,
+            end_s: at + 5.0,
+            text: "x".into(),
+            track: TrackKind::Mic,
+            speaker: who.map(str::to_string),
+            sure,
+            me: false,
+            number: None,
+        };
+        let shown = [
+            line(0.0, Some("S1"), Some(Sure::Window)),
+            line(10.0, Some("S2"), Some(Sure::Quick)),
+            line(20.0, Some("S2"), Some(Sure::Quick)),
+            line(30.0, None, None),
+        ];
+        let after = [
+            line(0.0, Some("S1"), Some(Sure::Window)),
+            line(10.0, Some("S2"), Some(Sure::Window)),
+            line(18.0, Some("S1"), Some(Sure::Window)),
+            line(30.0, Some("S2"), Some(Sure::Window)),
+        ];
+        assert_eq!(
+            LiveSpeakerCheck::of(&shown, &after),
+            LiveSpeakerCheck {
+                lines: 4,
+                named: 3,
+                by_stream: 2,
+                kept: 2,
+            }
+        );
     }
 
     /// Two voices taking turns every 7 s, in whatever window it is given:
@@ -1490,6 +2251,9 @@ mod tests {
                     guard_s: 14.0,
                     same_voice: 0.6,
                 },
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
             },
         )
         .unwrap();

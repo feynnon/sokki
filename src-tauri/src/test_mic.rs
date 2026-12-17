@@ -315,6 +315,12 @@ pub fn no_live() -> bool {
     active() && std::env::var_os("SOKKI_TEST_NO_LIVE").is_some_and(|v| !v.is_empty())
 }
 
+/// The live speaker stream (Sortformer worker) is off for this test
+/// meeting, to measure what it costs.
+pub fn no_stream() -> bool {
+    active() && std::env::var_os("SOKKI_TEST_NO_STREAM").is_some_and(|v| !v.is_empty())
+}
+
 /// Processing does not yield to a recording in this test (the old way).
 pub fn no_yield() -> bool {
     active() && std::env::var_os("SOKKI_TEST_NO_YIELD").is_some_and(|v| !v.is_empty())

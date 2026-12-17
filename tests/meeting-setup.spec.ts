@@ -192,9 +192,16 @@ async function open(page: Page, s: Scenario) {
               sample: true,
             },
           ];
+          // The second line's speaker is the live stream's guess.
           state.live = SAMPLE_LINES.slice(0, 2).map((text, i) => ({
             start_s: [0.6, 9.4][i],
             text,
+            speaker: {
+              id: `system:S${i + 1}`,
+              me: false,
+              number: i + 1,
+              sure: i === 0,
+            },
           }));
           return "sample";
         },
@@ -302,6 +309,13 @@ test.describe("the sample meeting", () => {
     expect(await called(page, "start_sample_meeting")).toHaveLength(1);
     await expect(page.getByText(/Sample call · 0:4\d of 2:00/)).toBeVisible();
     await expect(page.getByText(SAMPLE_LINES[1])).toBeVisible();
+    // Each line says who spoke, as in a real meeting's live column.
+    await expect(page.locator("[data-live-speaker=sure]")).toHaveText(
+      "Speaker 1:",
+    );
+    await expect(page.locator("[data-live-speaker=guess]")).toHaveText(
+      "Speaker 2:",
+    );
     await expect(
       page.getByText("SAMPLE", { exact: false }).first(),
     ).toBeVisible();

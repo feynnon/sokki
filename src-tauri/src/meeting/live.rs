@@ -56,6 +56,21 @@ impl Live {
             .diarization_enabled
             .then(|| super::process::build_diarizer(app, &settings, dir, Default::default()).ok())
             .flatten();
+        // The newest speech gets its speaker from Sortformer's own stream
+        // (a worker process on the GPU), within seconds; the windows correct
+        // it. The quick voice match (`LazyVoices`) is off: on six real calls
+        // its first guess was right for only 10-87 % of lines, the stream's
+        // for 74-100 % on online calls (docs/research/live-speakers-2026-12.md).
+        let stream: Option<Box<dyn meeting_core::quick_speakers::SpeakerStream>> = diarizer
+            .as_ref()
+            .filter(|_| !crate::test_mic::no_stream())
+            .map(|_| {
+                Box::new(super::stream_worker::ChildStream::new(
+                    super::process::models_dir(app),
+                )) as Box<dyn meeting_core::quick_speakers::SpeakerStream>
+            });
+        let voices: Option<Box<dyn meeting_core::quick_speakers::VoiceEmbedder>> = None;
+        let _ = LazyVoices::new;
         let options = LiveOptions {
             with_system,
             timing,
@@ -69,6 +84,9 @@ impl Live {
             cut: CutConfig::default(),
             diarizer,
             stitch: Default::default(),
+            voices,
+            quick: Default::default(),
+            stream,
         };
         match LiveSession::start(transcriber.clone(), options) {
             Ok(session) => Some(Self {
@@ -96,6 +114,41 @@ impl Live {
     /// with.
     pub(super) fn finish(self) -> (Option<sokki_engine::live::Live>, Arc<EngineTranscriber>) {
         (self.session.finish(), self.transcriber)
+    }
+}
+
+/// The speaker-embedding model, loaded on the live worker's voice thread
+/// the first time it is needed (never on the recording's start).
+struct LazyVoices {
+    models: std::path::PathBuf,
+    model: std::sync::OnceLock<Option<diarize::SpeakerEmbedder>>,
+}
+
+impl LazyVoices {
+    /// Kept for the comparison (off, see `Live::start_timed`).
+    #[allow(dead_code)]
+    fn new(models: std::path::PathBuf) -> Self {
+        Self {
+            models,
+            model: std::sync::OnceLock::new(),
+        }
+    }
+}
+
+impl meeting_core::quick_speakers::VoiceEmbedder for LazyVoices {
+    fn embed(&self, samples: &[f32]) -> anyhow::Result<Vec<f32>> {
+        let model = self.model.get_or_init(|| {
+            let mut config = diarize::DiarizeConfig::new(&self.models);
+            config.allow_download = false;
+            config.num_threads = 1;
+            diarize::SpeakerEmbedder::new(&config)
+                .map_err(|e| log::info!("Live speakers: no voice model ({e:#})"))
+                .ok()
+        });
+        match model {
+            Some(m) => m.embed(samples),
+            None => anyhow::bail!("no voice model"),
+        }
     }
 }
 

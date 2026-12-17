@@ -1510,7 +1510,7 @@
       "setUp": "Set up",
       "playing": "Sample call · {{at}} of {{length}}",
       "stop": "Stop sample",
-      "live": "Sokki writes along as it listens. Who said what, and the summary, follow when the call ends.",
+      "live": "Sokki writes along as it listens and guesses who is speaking. The summary follows when the call ends.",
       "listening": "Listening…",
       "soon": "The sample's notes arrive in about 2 minutes."
     },
@@ -1589,6 +1589,9 @@
       "live": "Live text",
       "listening": "Listening …",
       "jumpToLatest": "Jump to latest",
+      "speakerN": "Speaker {{n}}",
+      "me": "Me",
+      "speakerGuess": "Guessed by voice; the next speaker check confirms it.",
       "combinedHint": "Your lines as you typed them. Grey: what Sokki adds from the conversation.",
       "views": "Views",
       "view": {

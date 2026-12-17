@@ -1510,7 +1510,7 @@
       "setUp": "Konfigurera",
       "playing": "Exempelsamtal · {{at}} av {{length}}",
       "stop": "Stoppa exemplet",
-      "live": "Sokki skriver medan det lyssnar. Vem som sa vad och sammanfattningen kommer när samtalet är slut.",
+      "live": "Sokki skriver medan det lyssnar och gissar vem som talar. Sammanfattningen kommer när samtalet är slut.",
       "listening": "Lyssnar…",
       "soon": "Exemplets anteckningar kommer om cirka 2 minuter."
     },
@@ -1589,6 +1589,9 @@
       "live": "Live-text",
       "listening": "Lyssnar …",
       "jumpToLatest": "Till det senaste",
+      "speakerN": "Speaker {{n}}",
+      "me": "Jag",
+      "speakerGuess": "Gissat efter rösten; nästa kontroll bekräftar det.",
       "combinedHint": "Dina rader som du skrev dem. Grått: det Sokki lägger till från samtalet.",
       "views": "Vyer",
       "view": {

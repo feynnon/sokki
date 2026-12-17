@@ -1510,7 +1510,7 @@
       "setUp": "Konfigurer",
       "playing": "Eksempelopkald · {{at}} af {{length}}",
       "stop": "Stop eksemplet",
-      "live": "Sokki skriver med, mens den lytter. Hvem der sagde hvad, og resuméet, kommer, når opkaldet slutter.",
+      "live": "Sokki skriver med, mens den lytter, og gætter, hvem der taler. Resuméet kommer, når opkaldet slutter.",
       "listening": "Lytter…",
       "soon": "Eksemplets noter kommer om ca. 2 minutter."
     },
@@ -1589,6 +1589,9 @@
       "live": "Live-tekst",
       "listening": "Lytter …",
       "jumpToLatest": "Til det nyeste",
+      "speakerN": "Speaker {{n}}",
+      "me": "Mig",
+      "speakerGuess": "Gættet ud fra stemmen; næste kontrol bekræfter det.",
       "combinedHint": "Dine linjer, som du skrev dem. Gråt: det Sokki tilføjer fra samtalen.",
       "views": "Visninger",
       "view": {

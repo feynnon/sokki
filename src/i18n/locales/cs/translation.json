@@ -1510,7 +1510,7 @@
       "setUp": "Nastavit",
       "playing": "Ukázkový hovor · {{at}} z {{length}}",
       "stop": "Zastavit ukázku",
-      "live": "Sokki píše, zatímco poslouchá. Kdo co řekl a shrnutí přijdou po konci hovoru.",
+      "live": "Sokki píše, zatímco poslouchá, a odhaduje, kdo mluví. Shrnutí přijde po konci hovoru.",
       "listening": "Poslouchá…",
       "soon": "Poznámky z ukázky dorazí asi za 2 minuty."
     },
@@ -1589,6 +1589,9 @@
       "live": "Živý text",
       "listening": "Poslouchá …",
       "jumpToLatest": "Na nejnovější",
+      "speakerN": "Speaker {{n}}",
+      "me": "Já",
+      "speakerGuess": "Odhadnuto podle hlasu; další kontrola to potvrdí.",
       "combinedHint": "Tvoje řádky, jak jsi je napsal. Šedě: co Sokki doplní z hovoru.",
       "views": "Zobrazení",
       "view": {

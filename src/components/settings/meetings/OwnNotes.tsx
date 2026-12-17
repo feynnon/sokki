@@ -1,7 +1,13 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ArrowDown } from "lucide-react";
-import { commands, type LiveLine, type MeetingRecord } from "@/bindings";
+import {
+  commands,
+  type LiveLine,
+  type LiveSpeaker,
+  type MeetingRecord,
+} from "@/bindings";
+import { useSettingsStore } from "@/stores/settingsStore";
 import { useFollowEnd } from "./followEnd";
 
 /** Waits this long after the last key before saving (ms). */
@@ -95,19 +101,84 @@ function clock(s: number): string {
     : `${String(m).padStart(2, "0")}:${sec}`;
 }
 
+/** A live line's key: its track (from the speaker id, "mic:S1") and
+ * start; two tracks can start a line at the same moment. */
+const lineKey = (l: LiveLine) =>
+  `${l.speaker?.id.split(":")[0] ?? ""}@${l.start_s}`;
+
+/** How long a name that changed stays highlighted (ms). */
+const CHANGED_MS = 2500;
+
+/** A live line's speaker, as the finished transcript writes it ("Ich:",
+ * "Speaker 2:"). A name Sortformer's live stream guessed is dotted, as
+ * guessed names are on the speaker chips; one a later speaker window
+ * changed is highlighted for a moment (design A, Robin 17.12.2026). */
+export const LiveName: React.FC<{ speaker: LiveSpeaker; changed: boolean }> = ({
+  speaker,
+  changed,
+}) => {
+  const { t } = useTranslation();
+  // Only the name: a line re-renders when it changes, not on any setting.
+  const userName = useSettingsStore((s) => s.settings?.meetings?.user_name);
+  const name = speaker.me
+    ? userName || t("meetings.notes.me")
+    : t("meetings.notes.speakerN", { n: speaker.number ?? 1 });
+  return (
+    <>
+      <b
+        data-live-speaker={speaker.sure ? "sure" : "guess"}
+        title={speaker.sure ? undefined : t("meetings.notes.speakerGuess")}
+        className={`font-semibold ${speaker.sure ? "text-text" : "text-ink-2 underline decoration-dotted decoration-[1.5px] underline-offset-[3px]"} ${changed ? "rounded-[3px] bg-[color-mix(in_srgb,var(--color-logo-primary)_22%,transparent)] px-0.5 -mx-0.5 transition-colors" : ""}`}
+      >
+        {name}:
+      </b>{" "}
+    </>
+  );
+};
+
 /** What the live transcript has heard so far, newest at the bottom. Opens
  * at the end and follows it; scrolling up to read stops that, and "Zum
  * Neuesten" (or scrolling back down) resumes it (Robin, 2026-11-27). */
 export const LiveColumn: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   const { t } = useTranslation();
   const [lines, setLines] = useState<LiveLine[]>([]);
+  // Lines whose shown name changed (by track and start), until when to
+  // highlight them.
+  const [changed, setChanged] = useState<Map<string, number>>(new Map());
+  const seen = useRef<Map<string, string>>(new Map());
   const { box, onScroll, reading, jump } = useFollowEnd(lines.length);
 
   useEffect(() => {
     let live = true;
+    seen.current = new Map();
     const read = () =>
       void commands.meetingLiveTranscript(record.id).then((l) => {
-        if (live) setLines(l);
+        if (!live) return;
+        const now = Date.now();
+        const next = new Map<string, number>();
+        for (const line of l) {
+          // Lights up when a window gave the line another speaker and its
+          // shown name changed with it; numbers moving for other reasons
+          // (the user decided, someone heard earlier) don't.
+          const sp = line.speaker;
+          const now_ = sp
+            ? `${sp.id}|${sp.me ? "me" : (sp.number ?? 1)}`
+            : null;
+          const key = lineKey(line);
+          const before = seen.current.get(key);
+          if (now_ && before) {
+            const [id0, name0] = before.split("|");
+            const [id1, name1] = now_.split("|");
+            if (id0 !== id1 && name0 !== name1) next.set(key, now);
+          }
+          if (now_) seen.current.set(key, now_);
+        }
+        setChanged((old) => {
+          const m = new Map([...old].filter(([, at]) => now - at < CHANGED_MS));
+          next.forEach((at, k) => m.set(k, at));
+          return m;
+        });
+        setLines(l);
       });
     read();
     const timer = setInterval(read, 1000);
@@ -143,7 +214,15 @@ export const LiveColumn: React.FC<{ record: MeetingRecord }> = ({ record }) => {
                 <span className="w-[42px] shrink-0 pt-px font-mono text-[12px] text-ink-3">
                   {clock(l.start_s)}
                 </span>
-                <span>{l.text}</span>
+                <span>
+                  {l.speaker && (
+                    <LiveName
+                      speaker={l.speaker}
+                      changed={changed.has(lineKey(l))}
+                    />
+                  )}
+                  {l.text}
+                </span>
               </div>
             ))
           )}

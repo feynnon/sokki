@@ -1510,7 +1510,7 @@
       "setUp": "Configurar",
       "playing": "Chamada de exemplo · {{at}} de {{length}}",
       "stop": "Parar exemplo",
-      "live": "O Sokki escreve enquanto ouve. Quem disse o quê e o resumo vêm quando a chamada termina.",
+      "live": "O Sokki escreve enquanto ouve e adivinha quem está falando. O resumo vem quando a chamada termina.",
       "listening": "Ouvindo…",
       "soon": "As notas do exemplo chegam em cerca de 2 minutos."
     },
@@ -1589,6 +1589,9 @@
       "live": "Texto ao vivo",
       "listening": "Ouvindo …",
       "jumpToLatest": "Ir para o mais recente",
+      "speakerN": "Speaker {{n}}",
+      "me": "Eu",
+      "speakerGuess": "Deduzido pela voz; a próxima verificação confirma.",
       "combinedHint": "Suas linhas como você as digitou. Em cinza: o que o Sokki adiciona da conversa.",
       "views": "Visualizações",
       "view": {

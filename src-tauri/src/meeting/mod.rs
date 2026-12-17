@@ -64,6 +64,7 @@ pub mod sample;
 pub mod silence;
 pub mod slack;
 pub mod store;
+pub mod stream_worker;
 #[cfg(meetings)]
 pub mod summary_names;
 pub mod summary_redo;

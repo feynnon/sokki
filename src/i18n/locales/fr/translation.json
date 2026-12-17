@@ -1510,7 +1510,7 @@
       "setUp": "Configurer",
       "playing": "Appel d’exemple · {{at}} sur {{length}}",
       "stop": "Arrêter l’exemple",
-      "live": "Sokki écrit à mesure qu’il écoute. Qui a dit quoi et le résumé suivent à la fin de l’appel.",
+      "live": "Sokki écrit à mesure qu’il écoute et devine qui parle. Le résumé suit à la fin de l’appel.",
       "listening": "À l’écoute…",
       "soon": "Les notes de l’exemple arrivent dans environ 2 minutes."
     },
@@ -1589,6 +1589,9 @@
       "live": "Texte en direct",
       "listening": "À l’écoute …",
       "jumpToLatest": "Aller au plus récent",
+      "speakerN": "Speaker {{n}}",
+      "me": "Moi",
+      "speakerGuess": "Deviné à la voix ; la prochaine vérification le confirme.",
       "combinedHint": "Tes lignes telles que tu les as tapées. En gris : ce que Sokki ajoute de la conversation.",
       "views": "Vues",
       "view": {

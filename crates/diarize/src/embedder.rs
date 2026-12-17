@@ -150,3 +150,9 @@ impl SpeakerEmbedder {
             .collect()
     }
 }
+
+impl meeting_core::quick_speakers::VoiceEmbedder for SpeakerEmbedder {
+    fn embed(&self, samples: &[f32]) -> Result<Vec<f32>> {
+        SpeakerEmbedder::embed(self, samples)
+    }
+}

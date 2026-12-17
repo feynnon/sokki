@@ -1510,7 +1510,7 @@
       "setUp": "Configurar",
       "playing": "Llamada de ejemplo · {{at}} de {{length}}",
       "stop": "Detener ejemplo",
-      "live": "Sokki escribe mientras escucha. Quién dijo qué y el resumen llegan al terminar la llamada.",
+      "live": "Sokki escribe mientras escucha y adivina quién habla. El resumen llega al terminar la llamada.",
       "listening": "Escuchando…",
       "soon": "Las notas del ejemplo llegan en unos 2 minutos."
     },
@@ -1589,6 +1589,9 @@
       "live": "Texto en vivo",
       "listening": "Escuchando …",
       "jumpToLatest": "Ir a lo último",
+      "speakerN": "Speaker {{n}}",
+      "me": "Yo",
+      "speakerGuess": "Deducido por la voz; la próxima comprobación lo confirma.",
       "combinedHint": "Tus líneas tal como las escribiste. En gris: lo que Sokki añade de la conversación.",
       "views": "Vistas",
       "view": {

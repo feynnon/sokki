@@ -1329,6 +1329,24 @@ pub struct LiveLine {
     /// Seconds from the recording's start.
     pub start_s: f64,
     pub text: String,
+    /// Who said it, as far as known yet: `None` until a speaker window or
+    /// the live stream has heard it (or speakers are off).
+    pub speaker: Option<LiveSpeaker>,
+}
+
+/// The speaker of a live line.
+#[derive(Debug, Clone, serde::Serialize, specta::Type)]
+pub struct LiveSpeaker {
+    /// Stable while the call runs ("mic:S1"): the line keeps it unless a
+    /// later speaker window decides otherwise.
+    pub id: String,
+    /// The user (named as in the finished note).
+    pub me: bool,
+    /// "Speaker N" otherwise.
+    pub number: Option<u32>,
+    /// A speaker window covers the line; `false`: Sortformer's live stream
+    /// guessed it, until the next window.
+    pub sure: bool,
 }
 
 /// What meeting `id`'s live transcript has heard so far, in order. Empty
@@ -1336,13 +1354,29 @@ pub struct LiveLine {
 #[cfg(meetings)]
 #[tauri::command]
 #[specta::specta]
-pub fn meeting_live_transcript(app: AppHandle, id: String) -> Vec<LiveLine> {
+pub async fn meeting_live_transcript(app: AppHandle, id: String) -> Vec<LiveLine> {
     app.state::<Arc<MeetingManager>>()
         .heard_for(&id)
         .map(|h| {
-            h.lines()
+            h.speaker_lines()
                 .into_iter()
-                .map(|(start_s, text)| LiveLine { start_s, text })
+                .map(|l| LiveLine {
+                    start_s: l.start_s,
+                    text: l.text,
+                    speaker: l.speaker.map(|s| LiveSpeaker {
+                        id: format!(
+                            "{}:{s}",
+                            if l.track == meeting_core::TrackKind::Mic {
+                                "mic"
+                            } else {
+                                "system"
+                            }
+                        ),
+                        me: l.me,
+                        number: l.number,
+                        sure: l.sure == Some(meeting_core::quick_speakers::Sure::Window),
+                    }),
+                })
                 .collect()
         })
         .unwrap_or_default()
@@ -2313,7 +2347,7 @@ pub fn stop_sample_meeting() -> Result<(), String> {
 #[cfg(not(meetings))]
 #[tauri::command]
 #[specta::specta]
-pub fn meeting_live_transcript(id: String) -> Vec<LiveLine> {
+pub async fn meeting_live_transcript(id: String) -> Vec<LiveLine> {
     let _ = id;
     Vec::new()
 }

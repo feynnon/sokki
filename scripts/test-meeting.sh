@@ -11,6 +11,7 @@
 #   scripts/test-dictation.sh --build                 # build the test app first
 #   scripts/test-meeting.sh mic.wav system.wav [hold] # 16 kHz mono WAVs; hold in s
 #   NO_LIVE=1 scripts/test-meeting.sh ...             # without the live transcript (A/B)
+#   NO_STREAM=1 scripts/test-meeting.sh ...           # without the live speaker stream (A/B)
 #   KEEP_AUDIO_DAYS=0 scripts/test-meeting.sh ...      # sound deleted after the note: the log
 #                                                      # then shows a clip from the speaker's
 #                                                      # sample (meetings.speaker_sample_hours)
@@ -338,12 +339,12 @@ tail -F -n0 "$LOG" > "$WORK/log.txt" 2>/dev/null &
 TAILPID=$!
 trap '{ kill $TAILPID ${FAKEPID:-}; wait $TAILPID ${FAKEPID:-}; } 2>/dev/null || true; rm -rf "$WORK"' EXIT
 sleep 1
-echo "Recording a ${HOLD}s meeting (live transcript ${NO_LIVE:+off}${NO_LIVE:-on})…"
+echo "Recording a ${HOLD}s meeting (live transcript ${NO_LIVE:+off}${NO_LIVE:-on}, speaker stream ${NO_STREAM:+off}${NO_STREAM:-on})…"
 # Offered before: no launch asks again (video::OFFERED_FILE).
 [[ -z "${SCREEN_OFFERED:-}" ]] || { mkdir -p "$WORK/videos"; : > "$WORK/videos/.screen_offered"; }
 open -g --env SOKKI_TEST_MIC="$MIC" --env SOKKI_TEST_SYSTEM="$SYSTEM" \
   --env SOKKI_TEST_MEETING=1 --env SOKKI_TEST_HOLD_S="$HOLD" \
-  ${NO_LIVE:+--env SOKKI_TEST_NO_LIVE=1} ${SYSTEM_DELAY:+--env SOKKI_TEST_SYSTEM_DELAY_S=$SYSTEM_DELAY} \
+  ${NO_LIVE:+--env SOKKI_TEST_NO_LIVE=1} ${NO_STREAM:+--env SOKKI_TEST_NO_STREAM=1} ${SYSTEM_DELAY:+--env SOKKI_TEST_SYSTEM_DELAY_S=$SYSTEM_DELAY} \
   ${DEAD_AT:+--env SOKKI_TEST_SYSTEM_DEAD_AT_S=$DEAD_AT} ${OUTPUT_CHANGE_AT:+--env SOKKI_TEST_OUTPUT_CHANGE_AT_S=$OUTPUT_CHANGE_AT} \
   ${SECOND_S:+--env SOKKI_TEST_SECOND_S="$SECOND_S"} ${GAP_S:+--env SOKKI_TEST_GAP_S="$GAP_S"} \
   ${NOT_A_SPEAKER:+--env SOKKI_TEST_NOT_A_SPEAKER="$NOT_A_SPEAKER"} ${UNDO:+--env SOKKI_TEST_UNDO=1} \

@@ -5003,7 +5003,34 @@ export type LiveLine = {
 /**
  * Seconds from the recording's start.
  */
-start_s: number; text: string }
+start_s: number; text: string; 
+/**
+ * Who said it, as far as known yet: `None` until a speaker window or
+ * the live stream has heard it (or speakers are off).
+ */
+speaker: LiveSpeaker | null }
+/**
+ * The speaker of a live line.
+ */
+export type LiveSpeaker = { 
+/**
+ * Stable while the call runs ("mic:S1"): the line keeps it unless a
+ * later speaker window decides otherwise.
+ */
+id: string; 
+/**
+ * The user (named as in the finished note).
+ */
+me: boolean; 
+/**
+ * "Speaker N" otherwise.
+ */
+number: number | null; 
+/**
+ * A speaker window covers the line; `false`: Sortformer's live stream
+ * guessed it, until the next window.
+ */
+sure: boolean }
 /**
  * A coding CLI found on this Mac ("claude_cli", "codex_cli" or
  * "copilot_cli"), for the

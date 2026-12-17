@@ -38,6 +38,10 @@ fn main() {
     if sokki_app_lib::meeting::diarize_worker::is_invocation() {
         std::process::exit(sokki_app_lib::meeting::diarize_worker::run());
     }
+    // Live speakers during a meeting (Sortformer's stream, on the GPU).
+    if sokki_app_lib::meeting::stream_worker::is_invocation() {
+        std::process::exit(sokki_app_lib::meeting::stream_worker::run());
+    }
 
     #[cfg(target_os = "windows")]
     attach_parent_console();

@@ -1510,7 +1510,7 @@
       "setUp": "Einrichten",
       "playing": "Beispiel-Call · {{at}} von {{length}}",
       "stop": "Beispiel beenden",
-      "live": "Sokki schreibt beim Zuhören mit. Wer was gesagt hat und die Zusammenfassung folgen, wenn der Call endet.",
+      "live": "Sokki schreibt beim Zuhören mit und schätzt, wer gerade spricht. Die Zusammenfassung folgt, wenn der Call endet.",
       "listening": "Hört zu …",
       "soon": "Die Notizen zum Beispiel kommen in etwa 2 Minuten."
     },
@@ -1589,6 +1589,9 @@
       "live": "Live-Text",
       "listening": "Hört zu …",
       "jumpToLatest": "Zum Neuesten",
+      "speakerN": "Speaker {{n}}",
+      "me": "Ich",
+      "speakerGuess": "Nach der Stimme geraten; der nächste Abgleich bestätigt es.",
       "combinedHint": "Deine Zeilen, wie du sie getippt hast. Grau: was Sokki aus dem Gespräch ergänzt.",
       "views": "Ansichten",
       "view": {

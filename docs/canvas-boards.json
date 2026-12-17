@@ -179,6 +179,11 @@
       "volatile": "the recording starts at the real clock, so its title and times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "shots": ["own-notes/recording-de.png"]
     },
+    "Live-Sprecher.dc.html": {
+      "title": "Sprecher im Live-Text",
+      "caption": "Jede Zeile mit ihrem Sprecher wie im Transkript (A, Robin 17.12.): geratene Namen gepunktet, bis ein Sprecher-Fenster sie bestätigt; ein geänderter Name leuchtet kurz auf",
+      "shots": ["live-speakers/guessed-de.png", "live-speakers/corrected-de.png"]
+    },
     "Notizen-Kombiniert.dc.html": {
       "title": "Nach dem Meeting: Kombiniert",
       "shots": ["own-notes/combined-de.png"]

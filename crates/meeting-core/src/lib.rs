@@ -32,6 +32,7 @@ pub mod live;
 pub mod note;
 pub mod own_notes;
 pub mod pipeline;
+pub mod quick_speakers;
 pub mod share;
 pub mod stitch;
 pub mod summary;

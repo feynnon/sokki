@@ -1510,7 +1510,7 @@
       "setUp": "Instellen",
       "playing": "Voorbeeldgesprek · {{at}} van {{length}}",
       "stop": "Voorbeeld stoppen",
-      "live": "Sokki schrijft mee terwijl het luistert. Wie wat zei, en de samenvatting, volgen als het gesprek voorbij is.",
+      "live": "Sokki schrijft mee terwijl het luistert en raadt wie er spreekt. De samenvatting volgt als het gesprek voorbij is.",
       "listening": "Luistert…",
       "soon": "De notities van het voorbeeld komen over ongeveer 2 minuten."
     },
@@ -1589,6 +1589,9 @@
       "live": "Live tekst",
       "listening": "Luistert …",
       "jumpToLatest": "Naar het nieuwste",
+      "speakerN": "Speaker {{n}}",
+      "me": "Ik",
+      "speakerGuess": "Geraden op stem; de volgende controle bevestigt het.",
       "combinedHint": "Jouw regels zoals je ze typte. Grijs: wat Sokki uit het gesprek aanvult.",
       "views": "Weergaven",
       "view": {

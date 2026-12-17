@@ -1510,7 +1510,7 @@
       "setUp": "Configura",
       "playing": "Trucada d’exemple · {{at}} de {{length}}",
       "stop": "Atura l’exemple",
-      "live": "El Sokki escriu mentre escolta. Qui ha dit què i el resum arriben quan acaba la trucada.",
+      "live": "El Sokki escriu mentre escolta i endevina qui parla. El resum arriba quan acaba la trucada.",
       "listening": "Escoltant…",
       "soon": "Les notes de l’exemple arriben d’aquí a uns 2 minuts."
     },
@@ -1589,6 +1589,9 @@
       "live": "Text en directe",
       "listening": "Escoltant …",
       "jumpToLatest": "Al més recent",
+      "speakerN": "Speaker {{n}}",
+      "me": "Jo",
+      "speakerGuess": "Endevinat per la veu; la propera comprovació ho confirma.",
       "combinedHint": "Les teves línies tal com les vas escriure. En gris: el que Sokki afegeix de la conversa.",
       "views": "Vistes",
       "view": {

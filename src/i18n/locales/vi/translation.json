@@ -1510,7 +1510,7 @@
       "setUp": "Thiết lập",
       "playing": "Cuộc gọi mẫu · {{at}} / {{length}}",
       "stop": "Dừng bản mẫu",
-      "live": "Sokki ghi lại trong khi nghe. Ai nói gì và bản tóm tắt sẽ có khi cuộc gọi kết thúc.",
+      "live": "Sokki ghi lại trong khi nghe và đoán ai đang nói. Bản tóm tắt sẽ có khi cuộc gọi kết thúc.",
       "listening": "Đang nghe…",
       "soon": "Ghi chú của bản mẫu sẽ đến trong khoảng 2 phút."
     },
@@ -1589,6 +1589,9 @@
       "live": "Văn bản trực tiếp",
       "listening": "Đang nghe …",
       "jumpToLatest": "Đến mới nhất",
+      "speakerN": "Speaker {{n}}",
+      "me": "Tôi",
+      "speakerGuess": "Đoán theo giọng; lần kiểm tra tiếp theo sẽ xác nhận.",
       "combinedHint": "Các dòng của bạn đúng như bạn gõ. Màu xám: Sokki bổ sung từ cuộc trò chuyện.",
       "views": "Chế độ xem",
       "view": {

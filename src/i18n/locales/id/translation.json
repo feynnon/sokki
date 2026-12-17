@@ -1510,7 +1510,7 @@
       "setUp": "Siapkan",
       "playing": "Contoh panggilan · {{at}} dari {{length}}",
       "stop": "Hentikan contoh",
-      "live": "Sokki menulis sambil mendengarkan. Siapa berkata apa, dan ringkasannya, menyusul setelah panggilan berakhir.",
+      "live": "Sokki menulis sambil mendengarkan dan menebak siapa yang berbicara. Ringkasannya menyusul setelah panggilan berakhir.",
       "listening": "Mendengarkan…",
       "soon": "Catatan contoh tiba dalam sekitar 2 menit."
     },
@@ -1589,6 +1589,9 @@
       "live": "Teks langsung",
       "listening": "Mendengarkan …",
       "jumpToLatest": "Ke yang terbaru",
+      "speakerN": "Speaker {{n}}",
+      "me": "Saya",
+      "speakerGuess": "Ditebak dari suara; pemeriksaan berikutnya mengonfirmasinya.",
       "combinedHint": "Barismu seperti yang kamu ketik. Abu-abu: tambahan Sokki dari percakapan.",
       "views": "Tampilan",
       "view": {

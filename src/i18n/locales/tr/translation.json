@@ -1510,7 +1510,7 @@
       "setUp": "Kur",
       "playing": "Örnek görüşme · {{at}} / {{length}}",
       "stop": "Örneği durdur",
-      "live": "Sokki dinlerken yazar. Kimin ne dediği ve özet, görüşme bitince gelir.",
+      "live": "Sokki dinlerken yazar ve kimin konuştuğunu tahmin eder. Özet, görüşme bitince gelir.",
       "listening": "Dinleniyor…",
       "soon": "Örneğin notları yaklaşık 2 dakika içinde gelir."
     },
@@ -1589,6 +1589,9 @@
       "live": "Canlı metin",
       "listening": "Dinliyor …",
       "jumpToLatest": "En yeniye git",
+      "speakerN": "Speaker {{n}}",
+      "me": "Ben",
+      "speakerGuess": "Sesten tahmin edildi; sonraki kontrol doğrular.",
       "combinedHint": "Satırların yazdığın gibi. Gri: Sokki'nin konuşmadan eklediği.",
       "views": "Görünümler",
       "view": {

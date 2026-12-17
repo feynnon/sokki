@@ -1510,7 +1510,7 @@
       "setUp": "Skonfiguruj",
       "playing": "Przykładowa rozmowa · {{at}} z {{length}}",
       "stop": "Zatrzymaj przykład",
-      "live": "Sokki pisze na bieżąco, słuchając. Kto co powiedział i podsumowanie pojawią się po zakończeniu rozmowy.",
+      "live": "Sokki pisze na bieżąco, słuchając, i zgaduje, kto mówi. Podsumowanie pojawi się po zakończeniu rozmowy.",
       "listening": "Słucha…",
       "soon": "Notatki z przykładu pojawią się za ok. 2 minuty."
     },
@@ -1589,6 +1589,9 @@
       "live": "Tekst na żywo",
       "listening": "Słucha …",
       "jumpToLatest": "Do najnowszego",
+      "speakerN": "Speaker {{n}}",
+      "me": "Ja",
+      "speakerGuess": "Odgadnięte po głosie; następne sprawdzenie to potwierdzi.",
       "combinedHint": "Twoje linie tak, jak je wpisałeś. Szare: co Sokki dodaje z rozmowy.",
       "views": "Widoki",
       "view": {

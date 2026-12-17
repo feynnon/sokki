@@ -1510,7 +1510,7 @@
       "setUp": "设置",
       "playing": "示例通话 · {{at}} / {{length}}",
       "stop": "停止示例",
-      "live": "Sokki 边听边写。谁说了什么以及摘要，会在通话结束后送达。",
+      "live": "Sokki 边听边写，并推测是谁在说话。摘要会在通话结束后送达。",
       "listening": "正在聆听…",
       "soon": "示例的笔记约 2 分钟后送达。"
     },
@@ -1589,6 +1589,9 @@
       "live": "实时文字",
       "listening": "正在聆听 …",
       "jumpToLatest": "跳到最新",
+      "speakerN": "Speaker {{n}}",
+      "me": "我",
+      "speakerGuess": "根据声音推测；下一次比对会确认。",
       "combinedHint": "你输入的原文。灰色：Sokki 根据对话补充的内容。",
       "views": "视图",
       "view": {

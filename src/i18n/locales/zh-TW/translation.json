@@ -1510,7 +1510,7 @@
       "setUp": "設定",
       "playing": "範例通話 · {{at}} / {{length}}",
       "stop": "停止範例",
-      "live": "Sokki 邊聽邊寫。誰說了什麼以及摘要，會在通話結束後送達。",
+      "live": "Sokki 邊聽邊寫，並推測是誰在說話。摘要會在通話結束後送達。",
       "listening": "正在聆聽…",
       "soon": "範例的筆記約 2 分鐘後送達。"
     },
@@ -1589,6 +1589,9 @@
       "live": "即時文字",
       "listening": "正在聆聽 …",
       "jumpToLatest": "跳到最新",
+      "speakerN": "Speaker {{n}}",
+      "me": "我",
+      "speakerGuess": "依聲音推測；下一次比對會確認。",
       "combinedHint": "你輸入的原文。灰色：Sokki 依對話補上的內容。",
       "views": "檢視",
       "view": {

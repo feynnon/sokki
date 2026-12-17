@@ -22,6 +22,21 @@ Sokki</a>
 <p class="eyebrow">Changelog</p>
 <h1 class="display">What changed.</h1>
 
+<h2 class="title" id="v0.2.169">0.2.169</h2>
+<p class="caption">17 Dec 2026</p>
+<ul>
+<li><strong>Feedback button:</strong> tell Sokki what’s missing or broken right from the app. Want it sooner? Put a bounty of 2, 5 or 10 € on it; the payment opens right away.</li>
+</ul>
+
+<h2 class="title" id="v0.2.168">0.2.168</h2>
+<p class="caption">17 Dec 2026</p>
+<ul>
+<li><strong>Invited speakers count as sure:</strong> a speaker Sokki recognised by voice who is on the invitation (or in the call) no longer needs "Correct" and gets the notes by mail. Only voices on no list still wait for your OK, now called "recognised, not yet confirmed".</li>
+<li><strong>"No speaker"</strong> (echo or noise) is now the last answer under "That was someone else".</li>
+<li><strong>Several Google accounts:</strong> setup lists every connected Google account and lets you add another.</li>
+<li><strong>Meet in a split Chrome window:</strong> Sokki no longer reads text from the other page as call participants.</li>
+</ul>
+
 <h2 class="title" id="v0.2.167">0.2.167</h2>
 <p class="caption">17 Dec 2026</p>
 <ul>
@@ -31,7 +46,7 @@ Sokki</a>
 <h2 class="title" id="v0.2.166">0.2.166</h2>
 <p class="caption">17 Dec 2026</p>
 <ul>
-<li><strong>Edit a speaker, see it saved:</strong> “Saved ✓” appears at the field you changed once it is saved; if a save fails, the field says so with a retry. Email addresses now save as soon as you leave the field.</li>
+<li><strong>Edit a speaker, see it saved:</strong> "Gespeichert ✓" appears at the field you changed once it is saved; if a save fails, the field says "Nicht gespeichert · Nochmal". Email addresses now save as soon as you leave the field.</li>
 </ul>
 
 <h2 class="title" id="v0.2.165">0.2.165</h2>
@@ -43,32 +58,32 @@ Sokki</a>
 <h2 class="title" id="v0.2.164">0.2.164</h2>
 <p class="caption">17 Dec 2026</p>
 <ul>
-<li><strong>Correct a speaker:</strong> names Sokki only guessed are dotted. Click one: “Correct” confirms it; “That was someone else” fixes it in this meeting and offers to fix the same voice in other meetings, with undo. The wrong person stops learning from that voice. “Edit speaker” changes name, addresses and voice for every meeting.</li>
-<li><strong>Notes mail only to people who were there:</strong> the notes go out by themselves only to guests on the invitation, people in the call and names you confirmed. A name Sokki only guessed from a voice waits in a line under the mail; one click sends to them too.</li>
-<li><strong>Who was in a Google Meet call:</strong> for test users while Google reviews the access: after a Meet call Sokki asks Google who joined, and a known voice that wasn’t in the call gets no name.</li>
+<li><strong>Correct a speaker:</strong> names Sokki only guessed are dotted. Click one: "Stimmt" confirms it; "Das war jemand anderes" fixes it in this meeting and offers to fix the same voice in other meetings, with undo. The wrong person stops learning from that voice. "Sprecher bearbeiten" changes name, addresses and voice for every meeting.</li>
+<li><strong>Notes mail only to people who were there:</strong> the notes go out by themselves only to guests on the invitation, people in the call, and names you confirmed. A name Sokki only guessed from a voice waits in a line under the mail ("Doch an …"); one click sends to them too.</li>
+<li><strong>Who was in a Google Meet call (test users for now):</strong> after a Meet call Sokki asks Google who joined, and a known voice that wasn’t in the call gets no name. Needs Google Calendar connected with Meet allowed; open to everyone once Google has reviewed it.</li>
 <li><strong>Meet in Chrome 159:</strong> Sokki reads the speaker names from Meet again. Chrome 159 doesn’t let Sokki turn on the captions itself yet; turn them on in Meet (Shift+C) for names from captions.</li>
 </ul>
 
 <h2 class="title" id="v0.2.163">0.2.163</h2>
 <p class="caption">16 Dec 2026</p>
 <ul>
-<li><strong>GitHub Copilot for notes:</strong> pick “Copilot Auto” under Models; Sokki installs the Copilot CLI and you sign in once with GitHub. Works with Copilot Free.</li>
-<li><strong>Fix a word right where you read it:</strong> click a misspelled name in a summary, transcript or dictation, type it right, press Enter: Sokki fixes it in this meeting and older ones and learns it.</li>
-<li><strong>Meeting page while the note is written:</strong> type your own notes right away, read the transcript before the summary is done, and choose “Don’t send” before anything goes out. A summary that failed is retried by itself.</li>
-<li><strong>Tasks:</strong> turn the Tasks page off on the page itself; “Start fresh” hides old tasks; a task handed to your AI agent counts as done; tasks are sorted by person within a meeting; quotes show on hover.</li>
+<li><strong>GitHub Copilot for notes:</strong> pick "Copilot Auto" under Models; Sokki installs the Copilot CLI and you sign in once with GitHub. Works with Copilot Free.</li>
+<li><strong>Fix a word right where you read it:</strong> click a misspelled name in a summary, transcript or dictation, type it right, Enter: Sokki fixes it in this meeting and older ones and learns it.</li>
+<li><strong>Meeting page while the note is written:</strong> type your own notes right away, read the transcript before the summary is done, and choose "Don’t send" before anything goes out. A summary that failed is retried by itself.</li>
+<li><strong>Tasks:</strong> turn the Tasks page off on the page itself; "Start fresh" hides old tasks; a task handed to your AI agent counts as done; tasks sorted by person within a meeting; quotes show on hover.</li>
 </ul>
 
 <h2 class="title" id="v0.2.162">0.2.162</h2>
 <p class="caption">16 Dec 2026</p>
 <ul>
 <li><strong>Speaker names:</strong> Sokki names a known voice that isn’t on the meeting’s guest list only when it is clearly that person; otherwise the speaker stays unnamed for you to name. Before, a stranger could get the name of someone Sokki knew.</li>
-<li><strong>For agents (CLI, MCP):</strong> a speaker counts as confirmed only when you named or accepted them. Names Sokki guessed say how it guessed (voice, call app, guest list).</li>
+<li><strong>For agents (CLI, MCP):</strong> a speaker counts as confirmed only when you named or accepted them. Names Sokki guessed come with how it guessed (voice, call app, guest list). The search index rebuilds once after the update.</li>
 </ul>
 
 <h2 class="title" id="v0.2.161">0.2.161</h2>
 <p class="caption">16 Dec 2026</p>
 <ul>
-<li><strong>Meeting reminder:</strong> a date in the event’s notes (“Moved from 03.12.2026”) no longer shows up as a phone call. Real phone numbers, also with two-digit area codes (Vienna, Milan, Paris), are still found.</li>
+<li><strong>Meeting reminder:</strong> a date in the event’s notes ("Moved from 03.12.2026") no longer shows as "Phone call · 03.12.2026". Real phone numbers, also with two-digit area codes (Vienna, Milan, Paris), are still found.</li>
 </ul>
 
 <h2 class="title" id="v0.2.160">0.2.160</h2>
@@ -81,7 +96,8 @@ Sokki</a>
 <p class="caption">15 Dec 2026</p>
 <ul>
 <li><strong>Meeting reminder:</strong> when an event has no call link, the reminder says what it is instead: "Phone call" with the number, "In person" with the place, or "No link". ⌥M records; with a link it opens the call and records, same as the click.</li>
-<li><strong>Meetings started from the reminder</strong> have their calendar event from the first second: title and guests as speakers.</li>
+<li><strong>Meetings started from the reminder</strong> have their calendar event from the first second: title and guests as speakers, instead of "Google Meet, 10:00".</li>
+<li><strong>Linux:</strong> <code>sokki</code> help lines up again.</li>
 </ul>
 
 <h2 class="title" id="v0.2.158">0.2.158</h2>

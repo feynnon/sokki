@@ -88,7 +88,7 @@ Sokki</a>
 <main class="wrap facts-wide prose" style="padding-top: 96px">
 <p class="eyebrow">Facts</p>
 <h1 class="display">Sokki, plainly.</h1>
-<p class="lead">Free, open-source dictation and meeting notes that can run entirely on your Mac or PC. As of version 0.2.167, 17 December 2026.</p>
+<p class="lead">Free, open-source dictation and meeting notes that can run entirely on your Mac or PC. As of version 0.2.169, 17 December 2026.</p>
 <p>The same facts as plain text, for AI assistants: <a href="/llms.txt">llms.txt</a> and <a href="/llms-full.txt">llms-full.txt</a>.</p>
 
 <h2 class="title">At a glance</h2>
@@ -106,8 +106,8 @@ Sokki</a>
 <h2 class="title">What it does</h2>
 <ul>
 <li><strong>Dictation.</strong> Hold a shortcut, speak, let go. The text lands at your cursor, in any app. On Apple silicon or a PC with a graphics card, with 16 GB or more, setup suggests Cohere Transcribe 2 (14 languages, fewer errors in noise); on other computers NVIDIA Parakeet (25 languages, faster). Whisper and other models for more. Ums and lists are cleaned up on your computer (not on a PC without a graphics card), or with Claude through your Claude Code if you turn that on.</li>
-<li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo. Your calendar (the Mac’s, Google Calendar, or Outlook on a PC) names the meeting, reminds you before it and offers the guests as speakers.</li>
-<li><strong>Speaker names.</strong> Speakers are detected on your computer. Name a voice once; Sokki knows it next time. A voice that isn’t on the guest list gets a name only when it clearly matches.</li>
+<li><strong>Meetings.</strong> When Zoom, Teams, Google Meet, Slack or FaceTime start a call, Sokki asks once. It records your microphone and the call apart, and removes echo. Your calendar (the Mac’s, one or more Google accounts, or Outlook on a PC) names the meeting, reminds you before it and offers the guests as speakers.</li>
+<li><strong>Speaker names.</strong> Speakers are detected on your computer. Name a voice once; Sokki knows it next time. A voice that isn’t on the guest list gets a name only when it clearly matches; one that is on the invitation or in the call counts as confirmed. While a meeting records, the live text shows who is speaking.</li>
 <li><strong>The note.</strong> A TL;DR line, summary, decisions, tasks with an owner and the full transcript, as Markdown in any folder. A 20 min call is ready about 3 min after you hang up.</li>
 <li><strong>Tasks.</strong> One page lists the tasks from every meeting. Tick one off and it’s ticked in the note too. One switch on the page turns it off; “Start fresh” hides old tasks. “Get it done” has your Claude Code or Codex prepare it; nothing goes out until you’ve checked it.</li>
 <li><strong>Summaries.</strong> Gemma 4 E4B, built in and run on your computer (on a PC without a graphics card it takes a few minutes). If Claude Code or Codex is signed in, setup picks it instead and says the transcript then goes to Anthropic or OpenAI; you can pick Gemma. Or Ollama. Or Claude, GPT or OpenRouter with your own key. Or Claude Code, Codex or GitHub Copilot (Copilot Free too; OpenCode through <code>sokki config</code> for now), if one is signed in on your computer. If it hits its usage limit, the built-in model takes over until it resets.</li>

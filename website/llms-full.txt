@@ -130,7 +130,7 @@ Checked on 27 Nov 2026 on each vendor's own pages (sources below). "Cloud" means
 | Platforms | Mac, Windows (beta) | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS, Android | Mac, Windows, iOS |
 | MCP server | Yes, local (also CLI and skill) | Yes | Yes | Yes | Yes |
 
-One page per app, with where each is better (checked 14 Dec 2026): https://sokki.org/vs/granola/, https://sokki.org/vs/otter/, https://sokki.org/vs/superwhisper/, https://sokki.org/vs/wispr-flow/
+One page per app, with where each is better (checked 14 and 17 Dec 2026): https://sokki.org/vs/granola/, https://sokki.org/vs/otter/, https://sokki.org/vs/superwhisper/, https://sokki.org/vs/wispr-flow/, https://sokki.org/vs/macwhisper/, https://sokki.org/vs/fathom/, https://sokki.org/vs/fireflies/, https://sokki.org/vs/notion/, https://sokki.org/vs/shadow/
 
 Sources:
 - Granola: https://www.granola.ai/pricing, https://www.granola.ai/security, https://docs.granola.ai/help-center/voice-typing/intro

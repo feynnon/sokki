@@ -7,7 +7,7 @@
 
 <h3 align="center">Everything you say or type.<br>Local, free, open source. For Mac and Windows.</h3>
 
-<p align="center">Dictation, meeting notes and autocorrect.</p>
+<p align="center">Dictation, meeting notes and autocorrect.<br>A free, open-source alternative to Wispr Flow, Superwhisper, Granola and Otter.</p>
 
 <p align="center">
   <a href="https://github.com/feynnon/sokki/releases/latest/download/Sokki-arm64.zip"><img src="docs/assets/download-mac.svg" alt="Download for Mac" width="280"></a>
@@ -29,6 +29,7 @@
 - **[Handy](https://github.com/cjpais/Handy)** is the dictation app Sokki is built on. Sokki adds meetings.
 - **[Yogurt](https://github.com/FrigadeHQ/yogurt), [Muesli](https://github.com/Muesli-HQ/muesli) and [Meetily](https://github.com/Zackriya-Solutions/meetily)** take meeting notes locally too. Sokki remembers a voice once you name it, and keeps speaker labels and call detection free ([Pro in Meetily](https://meetily.ai/pro/)).
 - **[Superwhisper](https://superwhisper.com/docs/billing/plans)** puts Parakeet, system audio and speaker separation in Pro, at $8.49 a month. In Sokki they're free. [Why](https://sokki.org/why-free/).
+- **Side by side, with sources:** [Sokki vs Granola](https://sokki.org/vs/granola/) · [vs Otter](https://sokki.org/vs/otter/) · [vs Superwhisper](https://sokki.org/vs/superwhisper/) · [vs Wispr Flow](https://sokki.org/vs/wispr-flow/) · [vs MacWhisper](https://sokki.org/vs/macwhisper/) · [vs Fathom](https://sokki.org/vs/fathom/) · [vs Fireflies](https://sokki.org/vs/fireflies/) · [vs Notion AI meeting notes](https://sokki.org/vs/notion/) · [vs Shadow](https://sokki.org/vs/shadow/).
 
 ## Speak anywhere.
 
@@ -139,6 +140,7 @@ Audio, transcripts, notes and named voices stay on your computer. Meeting audio 
 | Send error reports | Off. When on, once a day: crashes, errors and how fast Sokki is, computer model and system version, under a random ID | Sokki's counter |
 | Share usage | Off. When on, once a day: usage counts, hours per language, computer model and system version, under a random ID | Sokki's counter |
 | One error report | Only when you press **Send** on an error or crash: that one report, under a new random ID | Sokki's counter |
+| Feedback | Only when you press **Send** under **Feedback**: your words and the lines Sokki showed you first (computer, setup, switches, log warnings blanked, usage), under a new random ID; deleted after 90 days | Sokki's counter |
 | Share my texts | Off. When on, uploads the text of your dictations and your parts in meetings, never audio, only to improve Sokki; never sold | Sokki's counter |
 | Share the sound of my dictations | Off. When on (setup offers it only after "Share my texts"), uploads your dictations' audio, compressed, with their text; never audio from meetings; only to test and improve Sokki; never sold | Sokki's counter |
 

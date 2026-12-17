@@ -1752,6 +1752,65 @@ async supporterSlackUrl() : Promise<Result<string, string>> {
     else return { status: "error", error: e  as any };
 }
 },
+async feedbackState() : Promise<FeedbackState> {
+    return await TAURI_INVOKE("feedback_state");
+},
+/**
+ * Starts gathering; returns at once. A run already going is replaced.
+ */
+async feedbackStart(kind: string, text: string) : Promise<FeedbackState> {
+    return await TAURI_INVOKE("feedback_start", { kind, text });
+},
+/**
+ * Back to nothing: the window was closed with "Nicht senden", or after
+ * "sent". A run still gathering stops having a say.
+ */
+async feedbackReset() : Promise<void> {
+    await TAURI_INVOKE("feedback_reset");
+},
+/**
+ * Sends what the person left in. Returns the report's number at Sokki.
+ */
+async feedbackSend(text: string, report: FeedbackReport | null, parts: FeedbackPart[]) : Promise<Result<string, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("feedback_send", { text, report, parts }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Puts a bounty of `euros` on the ticket just sent: opens sokki.org's page
+ * for paying it and waits, in the background, for the payment to arrive.
+ */
+async feedbackBountyStart(euros: number) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("feedback_bounty_start", { euros }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens the bounty's page again (closed by mistake, or a second try).
+ */
+async feedbackBountyReopen() : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("feedback_bounty_reopen") };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Where the feedback sheet and the sidebar send someone who wants to
+ * support Sokki. `source` says where from (`?s=`, counted on sokki.org);
+ * a bounty credit rides in the fragment, so its amount comes off the
+ * tier prices there.
+ */
+async sponsorUrl(source: string) : Promise<string> {
+    return await TAURI_INVOKE("sponsor_url", { source });
+},
 /**
  * The Sokki line as it will stand under the next summary, for the
  * settings preview: German or English (`german`), and without "local,
@@ -4647,6 +4706,13 @@ footer_enabled: boolean;
  */
 supporter_code: string; 
 /**
+ * Bounty credit: euros given as bounties on tickets that don't make a
+ * tier yet, as a signed code (`sokki_engine::supporter::credit`). It
+ * counts toward the tiers: once bounties reach a tier's price, Sokki
+ * swaps them for a supporter code by itself. Empty: none.
+ */
+supporter_credit: string; 
+/**
  * Which language model summarises: "local" (the server
  * at `llm_base_url`, normally Ollama; nothing leaves the computer),
  * or a cloud provider: "anthropic", "openai" or "openrouter". A cloud
@@ -5583,6 +5649,95 @@ sha256: string | null } } |
  */
 "Local"
 export type ModelUnloadTimeout = "never" | "immediately" | "min_2" | "min_5" | "min_10" | "min_15" | "hour_1" | "sec_15"
+/**
+ * A bounty on the ticket just sent (Kopfgeld, Robin 16.12.2026), paid on
+ * sokki.org/sponsor/ in the browser.
+ */
+export type FeedbackBounty = { 
+/**
+ * 2, 5 or 10.
+ */
+euros: number; 
+/**
+ * "paying" (the page is open, Sokki waits for the payment), "paid"
+ * or "failed" (nothing arrived within 20 minutes).
+ */
+phase: string }
+/**
+ * A collected part, as shown and sent.
+ */
+export type FeedbackPart = { key: string; lines: string[]; 
+/**
+ * How many of the first lines the model named as belonging to the
+ * problem (log only).
+ */
+relevant: number }
+export type FeedbackPhase = "idle" | "collecting" | "ready" | "sending" | "sent"
+export type FeedbackReport = { title: string; summary: string; steps: string[] }
+export type FeedbackState = { phase: FeedbackPhase; 
+/**
+ * "bug" or "wish".
+ */
+kind: string; text: string; steps: FeedbackStep[]; report: FeedbackReport | null; 
+/**
+ * Why there is no report for a problem: "no_model" (none on this
+ * computer), "cloud" (only a cloud model, which sees nothing before
+ * the yes), "failed" (the model gave no usable answer).
+ */
+no_report: string | null; 
+/**
+ * The model that wrote the report.
+ */
+written_by: string; parts: FeedbackPart[]; supporter: FeedbackSupporter | null; user: FeedbackUser | null; 
+/**
+ * Euro cents given to Sokki so far: the supporter code's tier value
+ * plus the bounty credit. The progress bar toward Patron shows it.
+ */
+given: number; bounty: FeedbackBounty | null; 
+/**
+ * The report's number at Sokki ("F-7K2QX"), once sent.
+ */
+sent_ref: string | null; 
+/**
+ * Why sending failed, for the window.
+ */
+error: string | null }
+/**
+ * One step on the way, as the window shows it.
+ */
+export type FeedbackStep = { 
+/**
+ * "device", "setup", "settings", "notices", "log", "activity",
+ * "usage" or "report".
+ */
+key: string; state: StepState; 
+/**
+ * How many lines it found, or for "report" the model that writes it.
+ */
+count: number | null; detail: string | null }
+export type FeedbackSupporter = { 
+/**
+ * "supporter", "community" or "patron".
+ */
+tier: string; 
+/**
+ * "YYYY-MM".
+ */
+since: string }
+/**
+ * What a person who isn't a supporter shows instead (Robin 15.12.2026:
+ * everyone gets a badge). Its numbers are the "usage" part's, and go out
+ * only with it.
+ */
+export type FeedbackUser = { 
+/**
+ * "YYYY-MM" of the first start, or "" if unknown.
+ */
+since: string; meetings: number; 
+/**
+ * Hours recorded, meetings and dictations.
+ */
+hours: number }
 export type Notice = { code: NoticeCode; level: NoticeLevel; source: NoticeSource; 
 /**
  * What only Rust knows, such as a model name or a raw error.
@@ -5602,6 +5757,7 @@ fix: Fix | null }
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
 export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "PasteUnconfirmed" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting" | "ScreenNotRecorded" | "NotesNotSent" | "SlackNotPosted" | "ChatNoticeNotPosted"
+export type StepState = "waiting" | "running" | "done" | "skipped"
 export type NoticeLevel = 
 /**
  * Nothing came out, or Sokki can't do its job.

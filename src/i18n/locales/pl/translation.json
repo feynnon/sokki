@@ -1681,7 +1681,10 @@
       "slack": "Dołącz na Slacku",
       "slackFailed": "Nie udało się połączyć z sokki.org. Spróbuj ponownie za chwilę.",
       "dictations": "Dyktowania",
-      "speakers": "Mówcy"
+      "speakers": "Mówcy",
+      "feedback": "Feedback",
+      "feedbackRunning": "Looking…",
+      "feedbackReady": "Feedback ready"
     },
     "keep": {
       "title": "Zachowuj nagrania przez",
@@ -2018,6 +2021,120 @@
         "on": "Trafiają po każdym spotkaniu do wszystkich zaproszonych, także klientów: podsumowanie i zadania.",
         "onTranscript": "Trafiają po każdym spotkaniu do wszystkich zaproszonych, także klientów: podsumowanie, zadania i cała transkrypcja.",
         "change": "Zmień"
+      }
+    },
+    "feedback": {
+      "title": "Feedback to Sokki",
+      "bug": "Something’s wrong",
+      "wish": "I wish Sokki could…",
+      "bugPlaceholder": "What happened? What did you expect? Since when?",
+      "wishPlaceholder": "What should Sokki do, and what for?",
+      "intro": "Sokki then gathers what goes with it on this computer and shows you everything before anything leaves.",
+      "start": "Prepare ticket",
+      "cancel": "Cancel",
+      "lookingTitle": "Sokki is looking",
+      "gatheringTitle": "Sokki is gathering",
+      "lookingIntro": "Sokki gathers what fits your problem and writes a ticket from it. Keep working: Sokki comes back once everything is together, and asks before anything leaves.",
+      "gatheringIntro": "Sokki gathers what goes with your wish: your computer, how Sokki is set up and how much you use it. Sokki asks before anything leaves.",
+      "onThisComputer": "{{model}} · on this computer",
+      "background": "Continue in the background",
+      "readsOnly": "Sokki reads only the log, settings and versions, never meetings, dictations or notes.",
+      "lines_one": "{{count}} line",
+      "lines_other": "{{count}} lines",
+      "waiting": "waits for the meeting note",
+      "step": {
+        "device": "Computer and version",
+        "setup": "How Sokki is set up",
+        "settings": "Settings",
+        "notices": "Current notices",
+        "log": "Log of the last 24 hours",
+        "activity": "This week’s meetings",
+        "usage": "How much you use Sokki",
+        "report": "Writing the report"
+      },
+      "part": {
+        "device": "Computer and Sokki",
+        "setup": "How Sokki is set up",
+        "settings": "Settings (switches only)",
+        "notices": "Current notices",
+        "log": "Warnings in the log (24 h)",
+        "activity": "Meetings, last 7 days (no titles)",
+        "usage": "How much you use Sokki"
+      },
+      "askTitle": "May Sokki send this?",
+      "askIntro": "Everything is together. Sokki would like to share this with the Sokki team, so they can fix it well:",
+      "askIntroWish": "Sokki would like to share this with the Sokki team, so they know who wishes for what:",
+      "yourWords": "Your words",
+      "report": "Report",
+      "writtenBy": "written by {{model}} on this computer",
+      "reportTitle": "Title",
+      "reportSummary": "What’s going on",
+      "reportSteps": "How to make it happen",
+      "noReport": {
+        "cloud": "No report: your language model runs in the cloud, and nothing goes there before your yes.",
+        "no_model": "No report: there’s no language model on this computer. The gathered lines go along.",
+        "failed": "No report: the language model gave no usable answer. The gathered lines go along."
+      },
+      "fits": "fits the problem",
+      "remove": "Remove line",
+      "show": "Show",
+      "hide": "Hide",
+      "never": "Never included: transcripts, dictations, notes, meeting titles, names, audio.",
+      "where": "Goes to Sokki’s server in the EU, without your name, and is deleted after 90 days.",
+      "dontSend": "Don’t send",
+      "send": "Send",
+      "sending": "Sending…",
+      "failed": "Couldn’t send: {{error}}",
+      "sentTitle": "Sent · {{ref}}",
+      "sentBody": "Thank you! Every report gets read.",
+      "sentSupporter": "Thank you for supporting Sokki, too.",
+      "sentAlong": "sent along",
+      "done": "Done",
+      "supporter": {
+        "supporter": "Sokki Supporter",
+        "community": "Sokki Community",
+        "patron": "Sokki Patron",
+        "since": "since {{date}}",
+        "note": {
+          "supporter": "Thank you for supporting Sokki.",
+          "community": "Tickets from the Community carry more weight at Sokki.",
+          "patron": "Patron tickets carry the most weight at Sokki."
+        }
+      },
+      "user": {
+        "since": "Using Sokki since {{date}}",
+        "plain": "Using Sokki",
+        "meetings_one": "{{count}} meeting",
+        "meetings_other": "{{count}} meetings",
+        "hours": "{{hours}} h recorded",
+        "note": "Every ticket is read."
+      },
+      "hint": {
+        "text": "Support Sokki once, from €15, no subscription. From Community (€29) your tickets carry more weight.",
+        "button": "Become a supporter"
+      },
+      "bounty": {
+        "title": "Put a bounty on it?",
+        "body": "Show the Sokki team how much this matters to you. Counts toward the supporter tiers: from €15 in total you're a Supporter.",
+        "bodyTier": "Show the Sokki team how much this matters to you. Counts toward your supporter tier.",
+        "amounts": "Bounty",
+        "send": "Send bounty",
+        "sendAmount": "Send bounty · {{amount}}",
+        "noThanks": "No, thanks",
+        "paying": "Pay in your browser. Sokki notices on its own when it's through.",
+        "reopen": "Open the page again",
+        "paid": "Thank you! {{amount}} bounty on {{ref}}.",
+        "failed": "No payment has arrived yet.",
+        "retry": "Try again"
+      },
+      "bar": {
+        "label": "Given so far, up to Patron",
+        "soFar": "So far {{given}}",
+        "soFarWith": "So far {{given}} · with {{amount}} it's {{total}}",
+        "with": "With {{amount}}",
+        "left": "{{left}} more to {{tier}}",
+        "leftStart": "{{left}} more to {{tier}}",
+        "patron": "You're a Patron. Thank you!"
       }
     }
   },

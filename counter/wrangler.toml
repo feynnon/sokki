@@ -35,6 +35,21 @@ name = "DONATE_LIMIT"
 namespace_id = "1002"
 simple = { limit = 120, period = 60 }
 
+# Feedback ("Feedback" in the app) per IP address and minute.
+[[ratelimits]]
+name = "FEEDBACK_LIMIT"
+namespace_id = "1003"
+simple = { limit = 5, period = 60 }
+
+# A notice mail per feedback ticket (ref and kind only, never its content)
+# to hello@sokki.org. Cloudflare Email Service: sokki.org onboarded for
+# sending (records on cf-bounce.sokki.org; the root MX stays with Porkbun's
+# forwarding), hello@sokki.org verified as a destination address, which the
+# free Workers plan allows.
+[[send_email]]
+name = "MAIL"
+destination_address = "hello@sokki.org"
+
 # "Help improve" reports go on to PostHog EU (same project as sokki.org),
 # sent from here so PostHog never sees users' IP addresses.
 [vars]

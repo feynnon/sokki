@@ -1692,6 +1692,30 @@ fn post_raw(path: &str, body: serde_json::Value) -> Result<()> {
     Ok(())
 }
 
+/// The log's warnings and errors since `since` (unix seconds), scrubbed as
+/// for "Send error reports": for a feedback the person sends.
+pub fn problem_lines(app: &AppHandle, since: i64) -> Vec<String> {
+    problems(app, since)
+}
+
+/// Sends a feedback (`crate::feedback`) to the counter under a fresh random
+/// id with its proof of work, so it can't be put together with anything
+/// else the install sent. Returns the counter's answer (`{"ok", "ref"}`).
+pub fn send_feedback(mut body: serde_json::Value) -> Result<serde_json::Value> {
+    let url = counter_url().context("no counter service in this build")?;
+    let id = new_install_id();
+    body["pow"] = serde_json::Value::String(proof_of_work(&id, POW_BITS));
+    body["id"] = serde_json::Value::String(id);
+    let mut res = agent()
+        .post(&format!("{}/feedback", url.trim_end_matches('/')))
+        .send_json(body)
+        .context("counter /feedback")?;
+    Ok(res
+        .body_mut()
+        .read_json::<serde_json::Value>()
+        .unwrap_or(serde_json::Value::Null))
+}
+
 /// Blanks quoted words and the home folder of a line that goes out.
 pub fn scrub_line(line: &str) -> String {
     scrub(line, &crate::utils::home_string())

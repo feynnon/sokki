@@ -926,6 +926,14 @@ const CODE: &[(&str, &[&str])] = &[
             "crates/sokki-engine/src/download_link.rs",
         ],
     ),
+    (
+        "feedback",
+        &[
+            "src-tauri/src/feedback.rs",
+            "crates/sokki-engine/src/feedback.rs",
+            "counter/src/index.js",
+        ],
+    ),
     ("error_reports", &["src-tauri/src/voice_data.rs"]),
     (
         "share_usage",
@@ -1583,6 +1591,21 @@ impl<'a> Live<'a> {
             goes_to: "GitHub (download only, only when asked)".into(),
             setting: "(asking for it)",
             section: Some("Sokki’s own code"),
+        });
+        v.push(Flow {
+            id: "feedback",
+            name: "Feedback (only when sent)",
+            on: false,
+            detail: "Only when the person writes a problem or wish under Feedback and presses Send: their \
+                     words and the lines Sokki gathered and showed them first (computer, setup, settings as \
+                     switches only, notices, log warnings with quoted words and the home folder blanked, \
+                     meetings of the last week without titles, how much Sokki is used, the supporter tier). \
+                     A problem's report is written by a model on this computer. Under a new random ID each \
+                     time; deleted after 90 days. Never transcripts, dictations, notes, titles, names or audio."
+                .into(),
+            goes_to: "Sokki's counter (Cloudflare, EU storage; not passed on), only when sent".into(),
+            setting: "(pressing Send)",
+            section: None,
         });
         v.push(Flow {
             id: "model_downloads",

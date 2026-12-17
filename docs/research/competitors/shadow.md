@@ -77,3 +77,23 @@ From https://www.shadow.do/blog (there are no posts for v1.9–v2.4):
 
 ## Not verified
 Transcription and diarization models; country of incorporation; whether anything works without an account; Share to Web and in-app search; G2 reviews (403); demo videos (none found).
+
+## Re-check 17 Dec 2026 (for sokki.org/vs/shadow)
+**Task:** re-verify price, local vs cloud, speaker naming, account, platforms and changes for the comparison page; a user had called Shadow "all local, auto-assigns speakers". Pages fetched 17 Dec 2026.
+
+**Changed since 16 Dec:** nothing found. Sitemap (https://www.shadow.do/sitemap.xml): newest dated content is the v2.5 post and calendar-and-settings (1 Dec), vault-and-local-files (2 Dec); no post or help page after that. No version after v2.5 announced.
+
+**Verified:**
+- Price (https://www.shadow.do/pricing, page script): Free "Free, forever" = unlimited transcription, audio recording, Smart Screenshots. Plus $12/month monthly, $8/month billed yearly = unlimited AI meeting notes, Meeting Skills, Action Skills, AI chat. "+ 2 weeks of Plus, free — no card required". No team tier. FAQ: after cancelling, meetings and existing AI notes stay.
+- Local vs cloud (https://www.shadow.do/help/privacy-and-data): on the Mac: audio capture, transcription, speaker diarization, vault; "Raw audio is not sent to an external transcription provider." Cloud, only when used: Action Skills, Meeting Skills, Ask, automatic titles, Match names to attendees, Share to Web, webhooks; "Current AI providers include OpenAI, Google, and Anthropic." No local LLM and no own API key on any page checked (pricing, privacy, action, llms.txt). Home FAQ (https://www.shadow.do/): Skills "send the context they need to an AI model … you can turn them off to keep everything local", so "all local" holds only without AI notes. Action page FAQ (https://www.shadow.do/action): "a Skill's prompt runs on an AI model, so Action Skills need an internet connection."
+- Speakers: diarization local; "A detected Speaker is only a meeting-local voice group; it is not automatically a verified person" (https://www.shadow.do/help/review-a-meeting). Voice memory learns only from speakers the user assigns, compares "only with that meeting's attendees", voice records stay on the Mac (same page). Names from the meeting app: Beta, on by default, read on the Mac, Zoom/Teams/Meet (Chrome, Safari)/Slack; window must be on screen; browser Zoom/Teams not supported (https://www.shadow.do/help/calendar-and-settings, https://www.shadow.do/blog/v2-5-speaker-1-has-a-name-now). Match names to attendees: "Beta, Plus", cloud ("asks our AI once"). Tier of voice memory and app names: not stated anywhere; they are not in the Plus list on the pricing page, so most likely Free (inference, unverified).
+- Account: yes, setup step 1 "Sign in with the link sent to your email" (https://www.shadow.do/help/quick-start, reviewed 2 Sep 2026).
+- Platforms: Apple Silicon, macOS 14.2+; "For Windows and other devices - join the waitlist!" (https://www.shadow.do/download); "Is Shadow on Windows? Not yet." (https://www.shadow.do/action).
+- Dictation: Voice Typing is an Action Skill, "need Plus or the 2-week trial" (https://www.shadow.do/action); cleanup runs on a cloud model, needs internet.
+- Agents: "Shadow does not offer an MCP server or connector"; no API or CLI stated (https://www.shadow.do/llms.txt, itself dated 28 Oct 2026). Vault + SHADOW.md, "No connector or API key is needed" (pricing FAQ).
+- Languages: "around 100 languages and works best in English" (pricing/home FAQ). Calendar: Google only (calendar-and-settings). Sync across Macs via iCloud/Google Drive vault (pricing FAQ).
+- Open source: no source or licence offered on any page; closed (unchanged).
+
+**Where Shadow is ahead of Sokki (for an honest page):** names taken live from Zoom/Teams/Meet/Slack's active-speaker signal, free and local; Smart Screenshots of what was shown, free; unlimited free recording + transcription with no history limit; Markdown vault that is an Obsidian vault, with two-way edits; agents read the vault with a `SHADOW.md` guide; Meeting Skills / webhooks (Zapier, n8n, Make); polished capture (echo cancellation, preferred mic, keeps recording when the Mac is busy). Where it is not "all local": notes, Ask, titles, attendee matching and dictation cleanup go to OpenAI/Google/Anthropic, and an account is required.
+
+**Still unverified:** transcription and diarization models; whether voice memory and app names are Free (likely, not stated); whether anything works without an account; dictation offline (Action page says no).

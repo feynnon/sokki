@@ -24,6 +24,13 @@
 //                       a paid Paddle checkout in, a supporter code out (supporter.js)
 //   POST sokki.org/api/supporter/perks
 //                       GitHub name / credits name for the higher tiers
+//   POST sokki.org/api/supporter/bounty, /credit, /merge
+//                       a bounty's code for the app; what was given taken
+//                       off the tiers above; bounties adding up to a tier
+//                       (supporter.js)
+//   POST sokki.org/api/paddle/webhook
+//                       Paddle's signed transaction.completed: stores a
+//                       bounty for the app without the page (supporter.js)
 //   sokki.org/update/latest.json
 //                       the app's update feed: passes GitHub's latest.json on
 //                       and adds one to a plain count of checks (nothing from
@@ -43,7 +50,22 @@
 //   every hour          counts new zip downloads from GitHub's release numbers
 //                       (the Terminal install downloads the zip too)
 
-import { CLAIM_PATH, PERKS_PATH, SLACK_PATH, claim, perks, slack } from "./supporter.js";
+import {
+  BOUNTY_PATH,
+  CLAIM_PATH,
+  CREDIT_PATH,
+  MERGE_PATH,
+  PERKS_PATH,
+  SLACK_PATH,
+  WEBHOOK_PATH,
+  bountyCode,
+  claim,
+  credit,
+  merge,
+  perks,
+  slack,
+  webhook,
+} from "./supporter.js";
 import { countSales } from "./sales.js";
 
 const RELEASES = "https://github.com/feynnon/sokki/releases/latest";
@@ -89,6 +111,10 @@ export default {
     const url = new URL(req.url);
     if (url.pathname === CLAIM_PATH) return claim(req, env, ctx);
     if (url.pathname === PERKS_PATH) return perks(req, env);
+    if (url.pathname === BOUNTY_PATH) return bountyCode(req, env);
+    if (url.pathname === CREDIT_PATH) return credit(req, env);
+    if (url.pathname === MERGE_PATH) return merge(req, env);
+    if (url.pathname === WEBHOOK_PATH) return webhook(req, env, ctx);
     if (url.pathname === SLACK_PATH) {
       // A Community or Patron supporter got the Slack join link: a plain count
       // under a fixed id, nothing about who (the dashboard's "Slack" number).

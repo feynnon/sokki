@@ -15,6 +15,7 @@
 //! - [`profile`], [`vocab`]: the coach's weekly profile of the person and
 //!   their vocabulary, counted without a model.
 //! - [`supporter`]: supporter codes (who may switch off the Sokki line).
+//! - [`feedback`]: a problem or wish sent to Sokki, with what Sokki found.
 //! - [`tracks`], [`speakers`]: small shared pieces (track alignment, the
 //!   speakers file).
 //!
@@ -27,6 +28,7 @@ pub mod cli_install;
 pub mod download_link;
 pub mod coach;
 pub mod embed;
+pub mod feedback;
 pub mod hooks;
 pub mod lifecycle;
 pub mod live;

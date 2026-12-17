@@ -1727,6 +1727,10 @@ export async function open(page: Page, s: Scenario) {
         meeting_screen_on: () => !!w.__screenOn,
         toggle_meeting_screen: () => (w.__screenOn = !w.__screenOn),
         is_supporter_code: () => false,
+        // Where "Spenden" and the feedback hint lead (feedback.rs
+        // `sponsor_url`): no bounty credit here.
+        sponsor_url: ({ source }: { source: string }) =>
+          `https://sokki.org/sponsor/?s=${source}`,
         // Notes to everyone (meeting/mail.rs): nothing to send, no Gmail.
         meeting_mail_preview: () => ({
           event: null,

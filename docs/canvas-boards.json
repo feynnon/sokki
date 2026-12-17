@@ -17,6 +17,11 @@
         "main-window/d-modell-laedt.png"
       ]
     },
+    "Feedback.dc.html": {
+      "title": "Feedback",
+      "caption": "Feedback über Spenden (Robin 14.12., Muster B): beschreiben → Sokki schaut nach, jeder Schritt sichtbar, geht im Hintergrund weiter → „Darf Sokki das senden?“ mit Bericht des lokalen Modells, jeder Zeile und dem Supporter-Abzeichen → Gesendet. Wünsche ohne Modell, mit Nutzung und Einrichtung.",
+      "shots": ["feedback/1-describe-de.png", "feedback/3-writing-de.png", "feedback/5-ask-de.png", "feedback/6-sent-de.png", "feedback/7-wish-en.png"]
+    },
     "Stern-DE.dc.html": {
       "title": "GitHub-Stern",
       "shots": ["star-card/stern-dark-de.png"]

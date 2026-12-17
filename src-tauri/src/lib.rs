@@ -17,6 +17,7 @@ mod commands;
 mod config_watch;
 mod dictation_cleanup;
 mod dictionary;
+mod feedback;
 pub mod engine_supervisor;
 mod fix;
 mod floating;
@@ -1050,6 +1051,13 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::summarize_meeting_with,
             commands::meeting::summary_wait,
             commands::meeting::is_supporter_code,
+            feedback::feedback_state,
+            feedback::feedback_start,
+            feedback::feedback_reset,
+            feedback::feedback_send,
+            feedback::feedback_bounty_start,
+            feedback::feedback_bounty_reopen,
+            feedback::sponsor_url,
             commands::meeting::supporter_slack_url,
             commands::meeting::sokki_line,
             commands::meeting::chat_notice_default_line,

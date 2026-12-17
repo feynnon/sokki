@@ -591,7 +591,7 @@ fn summary(ms: &[u64]) -> serde_json::Value {
 
 /// Settings that are switches or fixed choices. Never text, paths, names,
 /// keys, words or prompts.
-fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
+pub(crate) fn settings_snapshot(app: &AppHandle) -> serde_json::Value {
     let s = crate::settings::get_settings(app);
     let m = &s.meetings;
     let cloud = sokki_engine::llm::leaves_device(&m.llm_provider);

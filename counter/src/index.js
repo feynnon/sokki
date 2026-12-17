@@ -25,6 +25,10 @@ import { COCKPIT_HTML } from "./cockpit.js";
 //   POST /typos     {"id", "pow", "pairs": [{"typed", "meant", "kind", "source", "lang",
 //                   "layout", "before", "after", "n"}]}  "Share my typos": slips with the word
 //                   meant and the words around them, never a sentence (at most 200 a call)
+//   POST /feedback  {"id", "pow", "kind": "bug"|"wish", "text", "report", "parts",
+//                   "supporter", "version", "ui_language", "written_by"} -> {"ok", "ref"}
+//                   "Feedback" in the app: what the person saw and left in, under
+//                   a fresh id each time; kept FEEDBACK_DAYS, never relayed
 //   POST /leave     {"id", "pow"}   out of the count (both choices off)
 //   POST /forget    {"id", "pow"}   everything stored under the id, audio included,
 //                   and the install's events at PostHog -> {"ok", "pending"}:
@@ -1032,6 +1036,133 @@ export async function ping(env, now = new Date()) {
   if (!res.ok) console.log("posthog", res.status, await res.text());
 }
 
+// ----- Feedback ("Feedback" in the app's sidebar) -----
+//
+// A problem or a wish, with the lines Sokki gathered and the person left
+// in (the app's feedback.rs). Each comes under a fresh random id with its
+// own proof of work, so it can't be put together with an install's other
+// reports. Stored in D1 only (EU), never relayed, deleted after
+// FEEDBACK_DAYS. Read with scripts/feedback-inbox.sh.
+
+const MAX_FEEDBACK_BYTES = 48 * 1024;
+// Not exported: a Worker's named exports must be handlers.
+const FEEDBACK_DAYS = 90;
+const FEEDBACK_KINDS = new Set(["bug", "wish"]);
+const TIERS = new Set(["supporter", "community", "patron"]);
+const PART_KEY = /^[a-z_]{1,20}$/;
+const REF_CHARS = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+
+const str = (v, max) => (typeof v === "string" ? v.slice(0, max) : null);
+
+/** The feedback as it may be stored, or null if it isn't one. */
+export function cleanFeedback(b) {
+  if (!b || !FEEDBACK_KINDS.has(b.kind)) return null;
+  const text = str(b.text, 4000);
+  if (!text || !text.trim()) return null;
+  let report = null;
+  if (b.report && typeof b.report === "object") {
+    report = {
+      title: str(b.report.title, 120) ?? "",
+      summary: str(b.report.summary, 4000) ?? "",
+      steps: Array.isArray(b.report.steps)
+        ? b.report.steps.filter((x) => typeof x === "string").slice(0, 12).map((x) => x.slice(0, 300))
+        : [],
+    };
+  }
+  const parts = {};
+  if (b.parts && typeof b.parts === "object" && !Array.isArray(b.parts)) {
+    for (const [k, v] of Object.entries(b.parts).slice(0, 12)) {
+      if (!PART_KEY.test(k) || !Array.isArray(v)) return null;
+      parts[k] = v.filter((x) => typeof x === "string").slice(0, 60).map((x) => x.slice(0, 300));
+    }
+  }
+  let supporter = null;
+  if (b.supporter && typeof b.supporter === "object") {
+    if (!TIERS.has(b.supporter.tier) || !/^(\d{4}-\d{2})?$/.test(b.supporter.since || "")) return null;
+    supporter = { tier: b.supporter.tier, since: b.supporter.since || "" };
+  }
+  return {
+    kind: b.kind,
+    text,
+    report,
+    parts,
+    supporter,
+    version: /^[0-9][0-9.]{0,19}$/.test(b.version || "") ? b.version : "",
+    ui_language: /^[A-Za-z_-]{0,10}$/.test(b.ui_language || "") ? b.ui_language || "" : "",
+    written_by: str(b.written_by, 80) ?? "",
+  };
+}
+
+// Robin hears about each ticket by mail (hello@sokki.org, Robin 2026-12-17:
+// "Krieg ich ne email an hello@sokki? Das wäre wahrscheinlich nice for now").
+// The mail says only that a ticket came in, never what's in it: the app
+// promises "Sokki's server in the EU, deleted after 90 days", and a mailbox
+// keeps everything. Read the ticket with scripts/feedback-inbox.sh.
+// Binding MAIL: Cloudflare Email Service, sender domain sokki.org,
+// destination hello@sokki.org (a verified destination address).
+const KIND_NAMES = { bug: "Problem", wish: "Wish" };
+
+/** The notice mail for a stored ticket: ref, kind and who sent it, no content. */
+export function feedbackMail(ref, clean) {
+  const kind = KIND_NAMES[clean.kind] || clean.kind;
+  const sup = clean.supporter ? ` · ${clean.supporter.tier}` : "";
+  return {
+    from: { email: "feedback@sokki.org", name: "Sokki Feedback" },
+    to: "hello@sokki.org",
+    subject: `Sokki ${kind.toLowerCase()} ${ref}${sup}`,
+    text: [
+      `New ticket ${ref}: ${kind}${sup ? `, from a ${clean.supporter.tier}` : ""}.`,
+      `Sokki ${clean.version || "?"}, app language ${clean.ui_language || "?"}, report by ${clean.written_by || "nobody"}.`,
+      "",
+      "What it says stays on Sokki's server (EU, deleted after 90 days). Read it with:",
+      "  scripts/feedback-inbox.sh",
+    ].join("\n"),
+  };
+}
+
+async function mailFeedback(env, ref, clean) {
+  if (!env.MAIL) return;
+  await env.MAIL.send(feedbackMail(ref, clean));
+}
+
+export function newRef() {
+  const bytes = crypto.getRandomValues(new Uint8Array(5));
+  return "F-" + [...bytes].map((x) => REF_CHARS[x % 32]).join("");
+}
+
+async function feedback(req, env, ctx) {
+  if (Number(req.headers.get("Content-Length") || 0) > MAX_FEEDBACK_BYTES) {
+    return json({ error: "too big" }, 413);
+  }
+  const { body, error } = await authorised(req, env);
+  if (error) return error;
+  // A fresh id each time: always with its proof of work.
+  if (typeof body.pow !== "string") return json({ error: "proof of work needed" }, 403);
+  if (env.FEEDBACK_LIMIT) {
+    const { success } = await env.FEEDBACK_LIMIT.limit({ key: req.headers.get("CF-Connecting-IP") || "unknown" });
+    if (!success) return json({ error: "slow down" }, 429);
+  }
+  const clean = cleanFeedback(body);
+  if (!clean) return json({ error: "bad feedback" }, 400);
+  const text = JSON.stringify(clean);
+  if (text.length > MAX_FEEDBACK_BYTES) return json({ error: "too big" }, 413);
+  const ref = newRef();
+  await env.DB.prepare(
+    "INSERT INTO feedback (ref, kind, report, received) VALUES (?1, ?2, ?3, ?4)",
+  )
+    .bind(ref, clean.kind, text, now())
+    .run();
+  ctx?.waitUntil(mailFeedback(env, ref, clean).catch((e) => console.log("feedback mail", String(e))));
+  return json({ ok: true, ref });
+}
+
+/** Deletes feedback older than FEEDBACK_DAYS (the hourly run). */
+export async function expireFeedback(env, t = now()) {
+  await env.DB.prepare("DELETE FROM feedback WHERE received < ?1")
+    .bind(t - FEEDBACK_DAYS * 86400)
+    .run();
+}
+
 const ROUTES = {
   "/report": report,
   "/usage": usage,
@@ -1041,11 +1172,13 @@ const ROUTES = {
   "/typos": typos,
   "/leave": leave,
   "/forget": forget,
+  "/feedback": feedback,
 };
 
 export default {
   async scheduled(_event, env, ctx) {
     ctx.waitUntil(drainForget(env));
+    ctx.waitUntil(expireFeedback(env).catch((e) => console.log("feedback expiry", String(e))));
     ctx.waitUntil(refreshLaunchMetrics(env).catch((e) => console.log("launch", String(e))));
     ctx.waitUntil(
       drainAudio(env)

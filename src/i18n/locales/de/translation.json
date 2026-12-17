@@ -1681,7 +1681,10 @@
       "slack": "Slack beitreten",
       "slackFailed": "sokki.org ist nicht erreichbar. Versuch es gleich noch mal.",
       "dictations": "Diktate",
-      "speakers": "Sprecher"
+      "speakers": "Sprecher",
+      "feedback": "Feedback",
+      "feedbackRunning": "Schaut nach…",
+      "feedbackReady": "Feedback bereit"
     },
     "keep": {
       "title": "Aufnahmen behalten",
@@ -2018,6 +2021,120 @@
         "on": "Gehen nach jedem Meeting an alle Eingeladenen, auch Kunden: Zusammenfassung und Aufgaben.",
         "onTranscript": "Gehen nach jedem Meeting an alle Eingeladenen, auch Kunden: Zusammenfassung, Aufgaben und das ganze Transkript.",
         "change": "Ändern"
+      }
+    },
+    "feedback": {
+      "title": "Feedback an Sokki",
+      "bug": "Etwas klappt nicht",
+      "wish": "Ich wünsche mir…",
+      "bugPlaceholder": "Was ist passiert? Was hast du erwartet? Seit wann?",
+      "wishPlaceholder": "Was soll Sokki können, und wofür?",
+      "intro": "Sokki sammelt danach auf diesem Computer, was dazu passt, und zeigt dir alles, bevor etwas rausgeht.",
+      "start": "Ticket vorbereiten",
+      "cancel": "Abbrechen",
+      "lookingTitle": "Sokki schaut nach",
+      "gatheringTitle": "Sokki sammelt",
+      "lookingIntro": "Sokki sammelt, was zu deinem Problem passt, und schreibt daraus ein Ticket. Du kannst weiterarbeiten: Sokki meldet sich, sobald alles beisammen ist, und fragt, bevor etwas rausgeht.",
+      "gatheringIntro": "Sokki sammelt, was zu deinem Wunsch gehört: deinen Computer, wie Sokki eingerichtet ist und wie viel du es nutzt. Sokki fragt, bevor etwas rausgeht.",
+      "onThisComputer": "{{model}} · auf diesem Computer",
+      "background": "Im Hintergrund weiter",
+      "readsOnly": "Sokki liest nur Log, Einstellungen und Versionen, nie Meetings, Diktate oder Notizen.",
+      "lines_one": "{{count}} Zeile",
+      "lines_other": "{{count}} Zeilen",
+      "waiting": "wartet auf die Meeting-Notiz",
+      "step": {
+        "device": "Computer und Version",
+        "setup": "So ist Sokki eingerichtet",
+        "settings": "Einstellungen",
+        "notices": "Aktuelle Meldungen",
+        "log": "Log der letzten 24 Stunden",
+        "activity": "Meetings dieser Woche",
+        "usage": "So viel nutzt du Sokki",
+        "report": "Bericht schreiben"
+      },
+      "part": {
+        "device": "Computer und Sokki",
+        "setup": "So ist Sokki eingerichtet",
+        "settings": "Einstellungen (nur Schalter)",
+        "notices": "Aktuelle Meldungen",
+        "log": "Warnungen im Log (24 Std.)",
+        "activity": "Meetings der letzten 7 Tage (ohne Titel)",
+        "usage": "So viel nutzt du Sokki"
+      },
+      "askTitle": "Darf Sokki das senden?",
+      "askIntro": "Alles beisammen. Das würde Sokki gern mit dem Sokki-Team teilen, damit es gut gelöst wird:",
+      "askIntroWish": "Das würde Sokki gern mit dem Sokki-Team teilen, damit es weiß, wer sich was wünscht:",
+      "yourWords": "Deine Worte",
+      "report": "Bericht",
+      "writtenBy": "geschrieben von {{model}} auf diesem Computer",
+      "reportTitle": "Titel",
+      "reportSummary": "Was los ist",
+      "reportSteps": "So passiert es",
+      "noReport": {
+        "cloud": "Kein Bericht: Dein Sprachmodell läuft in der Cloud, und dorthin geht vor deinem OK nichts.",
+        "no_model": "Kein Bericht: Auf diesem Computer ist kein Sprachmodell. Die gesammelten Zeilen gehen mit.",
+        "failed": "Kein Bericht: Das Sprachmodell hat keine brauchbare Antwort gegeben. Die gesammelten Zeilen gehen mit."
+      },
+      "fits": "passt dazu",
+      "remove": "Zeile entfernen",
+      "show": "Zeigen",
+      "hide": "Ausblenden",
+      "never": "Nie dabei: Transkripte, Diktate, Notizen, Meeting-Titel, Namen, Ton.",
+      "where": "Geht an Sokkis Server in der EU, ohne deinen Namen, und wird nach 90 Tagen gelöscht.",
+      "dontSend": "Nicht senden",
+      "send": "Senden",
+      "sending": "Wird gesendet…",
+      "failed": "Senden ging nicht: {{error}}",
+      "sentTitle": "Gesendet · {{ref}}",
+      "sentBody": "Danke! Jede Meldung wird gelesen.",
+      "sentSupporter": "Und danke, dass du Sokki unterstützt.",
+      "sentAlong": "wird mitgesendet",
+      "done": "Fertig",
+      "supporter": {
+        "supporter": "Sokki Supporter",
+        "community": "Sokki Community",
+        "patron": "Sokki Patron",
+        "since": "seit {{date}}",
+        "note": {
+          "supporter": "Danke, dass du Sokki unterstützt.",
+          "community": "Tickets aus der Community haben bei Sokki mehr Gewicht.",
+          "patron": "Patron-Tickets haben bei Sokki das meiste Gewicht."
+        }
+      },
+      "user": {
+        "since": "Nutzt Sokki seit {{date}}",
+        "plain": "Nutzt Sokki",
+        "meetings_one": "{{count}} Meeting",
+        "meetings_other": "{{count}} Meetings",
+        "hours": "{{hours}} Std. aufgenommen",
+        "note": "Jedes Ticket wird gelesen."
+      },
+      "hint": {
+        "text": "Unterstütze Sokki einmalig ab 15 €, kein Abo. Ab Community (29 €) haben deine Tickets mehr Gewicht.",
+        "button": "Supporter werden"
+      },
+      "bounty": {
+        "title": "Kopfgeld setzen?",
+        "body": "Zeig dem Sokki-Team, wie wichtig dir das ist. Zählt zu den Supporter-Stufen: ab 15 € insgesamt bist du Supporter.",
+        "bodyTier": "Zeig dem Sokki-Team, wie wichtig dir das ist. Zählt zu deiner Supporter-Stufe.",
+        "amounts": "Kopfgeld",
+        "send": "Kopfgeld senden",
+        "sendAmount": "Kopfgeld senden · {{amount}}",
+        "noThanks": "Nein, danke",
+        "paying": "Bezahl im Browser. Sokki merkt von selbst, wenn es durch ist.",
+        "reopen": "Seite wieder öffnen",
+        "paid": "Danke! {{amount}} Kopfgeld auf {{ref}}.",
+        "failed": "Noch keine Zahlung angekommen.",
+        "retry": "Nochmal versuchen"
+      },
+      "bar": {
+        "label": "Bisher gegeben, bis Patron",
+        "soFar": "Bisher {{given}}",
+        "soFarWith": "Bisher {{given}} · mit {{amount}} sind es {{total}}",
+        "with": "Mit {{amount}}",
+        "left": "noch {{left}} bis {{tier}}",
+        "leftStart": "Noch {{left}} bis {{tier}}",
+        "patron": "Du bist Patron. Danke!"
       }
     }
   },

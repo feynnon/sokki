@@ -130,3 +130,13 @@ CREATE TABLE IF NOT EXISTS typos (
   received INTEGER NOT NULL,
   PRIMARY KEY (id, day, typed, meant, source, before, after)
 );
+
+-- "Feedback" in the app: a problem or wish with the lines the person saw and
+-- left in (JSON, see the app's feedback.rs). Under a fresh random id each
+-- time, so nothing links it to an install. Deleted after 90 days.
+CREATE TABLE IF NOT EXISTS feedback (
+  ref TEXT PRIMARY KEY,    -- "F-7K2QX", shown to the person
+  kind TEXT NOT NULL,      -- bug, wish
+  report TEXT NOT NULL,
+  received INTEGER NOT NULL
+);

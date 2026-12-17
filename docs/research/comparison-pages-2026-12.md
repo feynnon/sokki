@@ -158,3 +158,58 @@ go with it … do fanciness more in the SEO content."
   your words go", "Living with it", "Where {App} wins", "Moving over") and
   Robin's Superwhisper quote as a pull quote under "Who makes Sokki?"
   (no longer the Superwhisper hero).
+
+## Iteration 5: five more pages (17 Dec 2026)
+
+**Task (Robin, 17 Dec 2026):** five more pages in the same pattern:
+MacWhisper, Fathom, Fireflies, Notion AI meeting notes, Shadow (shadow.do;
+named to Robin as "all local, auto-assigns speakers": compare honestly).
+
+**Result:** `/vs/macwhisper/`, `/vs/fathom/`, `/vs/fireflies/`, `/vs/notion/`,
+`/vs/shadow/`, 1,050–1,190 words, 12–14 rows, 10–11 questions each, same
+round-4 pattern (H1 "Free {App} alternative. No paid tier.", price row first,
+grouped Q&A, FAQPage built from the same list, dateModified 2026-12-17). Hub,
+"More comparisons" on all nine pages, sitemap, facts page, llms.txt and
+llms-full.txt link them. Notion's H1 says "Notion AI meeting notes" (the
+search phrase); the feature is now called Notion Notetaker (release
+2026-12-01). Generator: `~/.cache/sokki-handoff/gen_vs3.py` (gen_vs2 plus the
+five pages; Sokki version stamp 0.2.167).
+
+Every vendor claim was fetched on 17 Dec 2026 from the vendor's own pages;
+notes with all URLs: `competitors/macwhisper.md`, `fathom.md`, `fireflies.md`,
+`shadow.md` (re-check sections) and the new `competitors/notion-ai.md`. Spot
+checks of the quoted lines (Fathom de-identified training, Fathom 5-call
+limits, Fireflies 3-meeting Free cap, Notion Business-only and offline line,
+Notion subprocessors, Shadow providers, all prices) passed on the same day.
+
+Where the other app wins, said on the page:
+- **Shadow:** live speaker names from Zoom/Teams/Meet/Slack, free Smart
+  Screenshots, Obsidian vault with sync-back, free unlimited recording and
+  transcription. "All local" holds only for recording and transcription: its
+  notes, Ask, titles and voice typing go to OpenAI, Google, Anthropic.
+- **MacWhisper:** local too; files, subtitles, iPhone/iPad, many providers.
+- **Fathom / Fireflies:** bots that record calls you don't attend, teams, CRM.
+- **Notion:** notes inside the team workspace, phones, web, admin controls.
+
+Left out on purpose: Sokki reading speaker names from Zoom tiles and Meet
+captions on a Mac (MEETINGS.md "From the call app") is not on /facts/, so the
+Shadow page doesn't claim it. Fathom offline and Fireflies offline: Fathom
+row says "No, transcribed in its cloud" (inferred from its cloud processing);
+Fireflies has no offline row (no source).
+
+### After the release (17 Dec 2026, pages live)
+
+Robin's OK: "Passt, let's go!" (also: Zoom/Meet speaker names stay off the
+Shadow page until /facts/ says it). All five URLs answer 200; hub, /facts/,
+sitemap (10 /vs/ URLs) and llms.txt list them; README lists all nine.
+
+- **IndexNow** (Bing, Yandex and others): one POST to api.indexnow.org with the
+  five pages plus the hub, key file sokki.org/2eb85e1705d1029f0f414e31b21831a5.txt:
+  HTTP 200.
+- **Google Search Console** (property sc-domain:sokki.org): all five were
+  "URL ist nicht auf Google" before; "Indexierung beantragen" confirmed for
+  each, no quota message. The direct inspect link
+  (`/search-console/inspect?resource_id=…&id=…`) gave a Google 404; typing the
+  URL into the search box at the top works.
+- **To check later:** around 24 Dec 2026, inspect the five URLs again to see
+  whether they are indexed.

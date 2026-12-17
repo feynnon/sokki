@@ -868,6 +868,11 @@ pub struct MeetingSettings {
     /// Supporter code: proof of a supporter licence bought for Sokki (from €15), checked offline
     /// (`sokki_engine::supporter`). Empty: none.
     pub supporter_code: String,
+    /// Bounty credit: euros given as bounties on tickets that don't make a
+    /// tier yet, as a signed code (`sokki_engine::supporter::credit`). It
+    /// counts toward the tiers: once bounties reach a tier's price, Sokki
+    /// swaps them for a supporter code by itself. Empty: none.
+    pub supporter_credit: String,
     /// Which language model summarises: "builtin" (Gemma 4
     /// E4B run by llama.cpp inside Sokki, on Apple silicon Macs and Windows PCs),
     /// "local" (the server at `llm_base_url`, normally Ollama; nothing
@@ -1117,6 +1122,7 @@ impl Default for MeetingSettings {
             summary_prompt_at_ms: 0,
             footer_enabled: true,
             supporter_code: String::new(),
+            supporter_credit: String::new(),
             llm_provider: sokki_engine::llm::DEFAULT_PROVIDER.to_string(),
             cloud_model: String::new(),
             llm_base_url: "http://localhost:11434".to_string(),

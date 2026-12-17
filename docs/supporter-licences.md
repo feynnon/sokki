@@ -59,6 +59,63 @@ Tests: `node --test website-counter/test/*.test.mjs`,
 Private skills (planned 3 Dec 2026) are off the page and the terms since
 7 Dec 2026; codes still carry `"tier"`, so they can come back.
 
+## Bounties (Kopfgeld)
+
+Decided by Robin on 16 Dec 2026 (`docs/research/feedback-2026-12.md`,
+Rounds 3 and 4): after every bug or wish sent with "Feedback", anyone,
+supporters too, may put 2, 5 or 10 € on the ticket. Bounties count toward
+the tiers (Supporter 15 €, Community 29 €, Patron 59 €): whoever reaches a
+tier's price by bounties gets that tier's code by themselves.
+
+- Paddle: product "Sokki Kopfgeld" with three one-time prices 2 / 5 / 10 €.
+- Codes: a bounty gives a v2 credit code `{"v":2,"via","at","paid":<cents>}`,
+  stored in the app's `meetings.supporter_credit` (never in
+  `supporter_code`; `supporter::verify` is v1 only). A tier reached by
+  bounties gives a v1 code `{"v":1,"via":"bounty","at","tier"}`.
+- Endpoints (`website-counter/src/supporter.js`):
+  - `POST /api/supporter/claim {txn}`: the page's fast path; a bounty order
+    gives the credit code and keeps it 1 day in KV under `bounty:<t>` (`t` =
+    the app's token from the checkout's `custom_data`); Robin gets one Slack
+    line with the ticket.
+  - `POST /api/paddle/webhook`: Paddle's `transaction.completed`, signature
+    checked (`Paddle-Signature`, secret `PADDLE_WEBHOOK_SECRET`); stores a
+    bounty exactly as the claim does, so nothing depends on the tab staying
+    open.
+  - `POST /api/supporter/bounty {t}` → `{code}`, or 409 `pending`: the app
+    asks every 3 s for up to 20 minutes.
+  - `POST /api/supporter/merge {code?, credits}` → `{code?, credit?, total}`:
+    the code's tier value plus the credits; the highest tier that fits and
+    the rest as a credit. Every credit taken is marked `merged:<sha256>` and
+    refused afterwards (409 `merged`).
+  - `POST /api/supporter/credit {credit?, code?}` → `{given, paid, tier,
+    discount}`: a one-use Paddle discount of what was given, on the tiers
+    above the code's only (an upgrade pays the difference), one per (code,
+    credit) pair. A tier bought with it marks the credit merged.
+- Page: Sokki opens `sokki.org/sponsor/#bounty=5&ticket=F-…&t=<token>` to
+  pay, and `…/sponsor/?s=…#credit=<v2>&code=<v1>` to show what was given
+  (a bar toward Patron) and take it off the tiers above (fragment only,
+  cleared from the address bar).
+
+Go-live:
+1. Paddle (sandbox first, then live): product "Sokki Kopfgeld", prices
+   €2 / €5 / €10, one-time.
+2. Paddle › Developer tools › Notifications: a destination for
+   `transaction.completed` at `https://sokki.org/api/paddle/webhook`; its
+   secret: `wrangler secret put PADDLE_WEBHOOK_SECRET`.
+3. Worker: `PADDLE_BOUNTY = '{"pri_…":200,"pri_…":500,"pri_…":1000}'` in
+   `website-counter/wrangler.toml`; the API key needs `discount.write` as
+   well (for `/credit`); deploy.
+4. Page: the three price ids into `<body data-paddle-bounty='{"2":"pri_…",
+   "5":"pri_…","10":"pri_…"}'>` in `website/sponsor/index.html`. Empty ids
+   make the bounty button say "Opens soon".
+5. Test: send a ticket from Sokki Test, pay €2 with Paddle's test card and
+   close the tab at once (the webhook must carry it); the app shows "Danke!
+   2 € Kopfgeld …"; the sidebar's "Spenden" shows "You've given €2 so far"
+   and €13 / €27 / €57.
+
+Tests: `tests/feedback.spec.ts`, `tests/sponsor-page.spec.ts`,
+`node --test website-counter/test/bounty.test.mjs`.
+
 ## Going live (checklist)
 
 On go-live day the website's Impressum, privacy and terms get the seller's

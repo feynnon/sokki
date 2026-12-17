@@ -181,3 +181,63 @@ Complaints:
 - https://geekflare.com/software/fireflies-review/ (search result)
 - https://zapier.com/apps/fireflies/integrations/youtube/255599461/upload-new-youtube-playlist-videos-as-audios-in-firefliesai (search result)
 - https://fireflies.circle.so/c/fireflies-product-updates/ (did not load)
+
+## Re-check 17 Dec 2026 (for sokki.org/vs/fireflies)
+
+Task: re-check price, Free limits, data, bot, platforms and features on Fireflies' own pages for the comparison page sokki.org/vs/fireflies. Pages fetched 17 Dec 2026 (pricing page read from its raw HTML, since the rendered page hides the numbers).
+
+**Price** (https://fireflies.ai/pricing), unchanged since 5 Dec:
+- Free $0 "Free forever".
+- Pro $18 per seat/month billed monthly, $10 per seat/month billed annually.
+- Business $29 monthly, $19 annually ("MOST POPULAR").
+- Enterprise $39 per seat/month, "ANNUAL ONLY".
+- "Save up to 44%" on annual billing. Volume discounts above 50 members.
+
+**Free plan limits** (CHANGED: the transcription limit is new or was missed on 5 Dec):
+- Pricing card says "Unlimited transcription*" (with an asterisk); the comparison table says Transcript "Limited". https://fireflies.ai/pricing
+- Help center: the Free plan includes "3 meeting transcriptions by default". Unlimited transcription only if Auto-join is on with "All meetings with web-conf link" AND recaps go to "Everyone on the invite": "Unlimited transcriptions apply only when both are selected." It covers bot meetings, the Chrome extension and the mobile app; desktop app and uploads not mentioned. Applies to accounts created on or after 1 Sep 2026. https://guide.fireflies.ai/articles/8632872350-unlock-unlimited-transcriptions-on-the-fireflies-free-plan, https://guide.fireflies.ai/articles/6176608577-free-tier-features
+- Storage "400 mins of storage/team" (per team, not per seat). When full, new meetings "stay locked until you upgrade or free up space"; earlier ones stay accessible. https://fireflies.ai/pricing, https://guide.fireflies.ai/hc/en-us/articles/360020248558-Learn-about-transcription-credits-storage-and-rate-limits-for-meetings
+- AI credits: pricing says "20 AI credits"; the Free guide says "20 one-time AI credits" on sign-up, shared by the team (CHANGED/clarified: one-time, not monthly). AI summaries "Limited", made from those credits. https://guide.fireflies.ai/articles/6176608577-free-tier-features
+- Recording limit 2 h per meeting (Pro 2 h, Business 3 h, Enterprise 4 h). https://fireflies.ai/pricing
+- History: no retention period stated; limited only by the 400-minute storage. Downloads of transcripts/recordings: Pro and up. https://fireflies.ai/pricing
+- Pro storage 8,000 min/seat; Business and Enterprise unlimited. https://fireflies.ai/pricing
+
+**Where the meeting goes:** cloud.
+- Privacy policy (Last Updated: September 28, 2026): "We do not use personal information for AI model training"; "We do not collect, use, or sell personal data for the purpose of training large language models."; "Zero Data Retention policy for meeting content" for third-party vendors; data processed and stored "on servers located in the United States and other countries"; deleted "within 30 days" after closing the account. https://fireflies.ai/privacy
+- Security page: Fireflies "does not use your meeting data to train AI models"; "our AI vendors don't retain it after processing"; AES-256 at rest, TLS in transit; SOC 2 Type II, ISO 42001; GDPR and HIPAA-ready on Enterprise with Private Storage. https://fireflies.ai/security
+- Default data kept per meeting: video, audio, transcript and summary ("All four are ticked by default"); default meeting privacy "Teammates & anyone with link". https://guide.fireflies.ai/articles/7665784907-fireflies-settings-complete-overview-configuration-guide
+- Botless desktop capture: help pages say it captures "audio directly from your device" and saves no audio file; they do not say in words that audio goes to Fireflies' servers (transcription and summaries are a cloud service; treat "processed in Fireflies' cloud" as inferred, not quoted). https://guide.fireflies.ai/articles/9115463123-does-the-desktop-app-save-an-audio-recording
+- Talk dictation: "sends your dictation audio, the transcribed text, and the Screen Context" to Fireflies and subprocessors; no audio stored after processing; text stored on the device (effective 28 Sep 2026). https://fireflies.ai/terms/talk
+
+**Bot in the call:**
+- The default way is the Notetaker bot, invited as fred@fireflies.ai; auto-join options: "All meetings with web-conf link", "Only meetings that I own", "Only meetings with teammates", "Only when I invite fred@fireflies.ai". https://guide.fireflies.ai/articles/5074225515
+- Default auto-join setting for a new account: not stated on any official page found (UNVERIFIED). The Free plan's unlimited transcription requires the "all meetings" setting, see above.
+- Recap email default: "By default, this is set to Everyone on the invite." https://guide.fireflies.ai/articles/1605971414-learn-about-the-fireflies-auto-join-and-email-recap-settings
+- Bot name customisation: paid add-on for Pro and Business. https://fireflies.ai/pricing
+- Bot-free options: desktop app "Take Notes" ("captures the conversation on your device without adding a Fireflies bot"; speaker labels not available, Speaker 1/2; audio/video not saved) https://guide.fireflies.ai/articles/1208704416-getting-started-with-the-fireflies-desktop-app, https://fireflies.ai/desktop. Chrome extension "without the presence of a bot", presented for Google Meet, in Chrome, Brave, Edge https://fireflies.ai/product/chrome-extension. Both listed on the Free plan card ("Desktop app", "Chrome extension") https://fireflies.ai/pricing.
+
+**Other facts:**
+- Account required: yes. Pricing FAQ: "Today sign in is only possible via Google Auth or Outlook Auth"; the desktop guide also shows "Continue with Apple". https://fireflies.ai/pricing, https://guide.fireflies.ai/articles/1208704416-getting-started-with-the-fireflies-desktop-app
+- Offline: not mentioned on any page checked (UNVERIFIED; it is a cloud service).
+- Dictation: Fireflies Talk, "Free and unlimited on every plan", 90+ languages, desktop (Mac, Windows), iPhone (iOS 18+), Android (13+), cloud-processed. https://fireflies.ai/talk, https://fireflies.ai/terms/talk
+- Notes emailed to attendees: yes, recap to everyone on the invite by default (link above).
+- CRM/team: "App & CRM integrations on the premium tiers" (Pro and up); pricing table shows Integrations "All" on every tier, so plan gating of CRM is unclear (UNVERIFIED). Team workspaces, channels, Business analytics and conversation intelligence, Enterprise rules engine, SSO/SCIM. https://fireflies.ai/pricing
+- Languages: "Transcription in 100+ languages" (pricing); help center table lists 115 languages incl. German; pricing FAQ: "English is the primarily language ... Spanish, French, Portuguese, Italian, and 100+ other languages in beta." Multi-language mode: Business. https://fireflies.ai/pricing, https://guide.fireflies.ai/articles/2973706448-learn-about-fireflies-supported-languages
+- Platforms: web, desktop app (Mac, Windows; OS minimums not stated on today's pages), mobile app (Android, iOS), Chrome extension. Linux: no download found. https://fireflies.ai/pricing, https://fireflies.ai/desktop
+- API: GraphQL API on every plan; Free 30/min and 500/day, Pro 60/min and 5,000/day, Business/Enterprise pooled. https://fireflies.ai/pricing
+- MCP: official remote server https://api.fireflies.ai/mcp (OAuth or API key); uploads need a paid plan. https://docs.fireflies.ai/mcp-tools/overview
+- Open source: no; no public source repository found (closed SaaS).
+
+**Where Fireflies is clearly better than a free local app** (honest points for the page):
+- Works with no install for others: notes and recaps reach every attendee by email and share link; team workspace, channels, comments, soundbites.
+- Bot mode records even when you aren't in the meeting, and gets speaker names from the meeting platform.
+- Video recording (720p Pro, 1080p Business) and playback.
+- Mobile apps on iOS and Android; web access from any device.
+- 240+ integrations incl. CRMs (HubSpot, Salesforce), project tools, Zapier; dialer integrations.
+- Admin and compliance: SSO/SCIM, audit logs, SOC 2 Type II, HIPAA-ready (Enterprise).
+- Conversation intelligence (talk time, sentiment, topic trackers) across a team.
+- No local hardware needed: cloud models run the same on any laptop.
+
+**Changed since 5 Dec:** Free plan transcription is capped at 3 meetings for accounts created since 1 Sep 2026 unless auto-join for all meetings and recap-to-everyone are both on; Free AI credits are 20 one-time, not monthly; Free storage confirmed per team (400 min). Prices unchanged.
+
+**Unverified:** default auto-join setting for new accounts; explicit wording that botless desktop audio is sent to the cloud; offline use; which tier gates CRM integrations; macOS/Windows minimum versions (the 5 Dec note's macOS 12+/Windows 10+ was not re-found today).

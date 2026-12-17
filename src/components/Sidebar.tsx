@@ -10,6 +10,7 @@ import {
   Volume2,
   Settings as SettingsIcon,
   Heart,
+  MessageSquare,
   Slack,
   Search,
   Lightbulb,
@@ -25,6 +26,9 @@ import { useSettings } from "../hooks/useSettings";
 import { useMeetingStore } from "@/stores/meetingStore";
 import { useNotesSpace } from "@/stores/notesSpaceStore";
 import { Kbd } from "./ui/Kbd";
+import { Spinner } from "./ui/Spinner";
+import { FeedbackSheet } from "./feedback/FeedbackSheet";
+import { useFeedback } from "@/stores/feedbackStore";
 import { useOsType } from "@/hooks/useOsType";
 import {
   HistorySettings,
@@ -38,8 +42,14 @@ import {
   TasksPage,
 } from "./settings";
 
-/** Sokki's "Sponsor" entry: sokki.org/sponsor/ sells the supporter licences (Paddle). */
-const SPONSOR_URL = "https://sokki.org/sponsor/?s=sidebar";
+/**
+ * Sokki's "Sponsor" entry: sokki.org/sponsor/ sells the supporter licences
+ * (Paddle). Rust adds a bounty credit, so a bounty counts from here too.
+ */
+async function openSponsor() {
+  const url = await commands.sponsorUrl("sidebar");
+  void openUrl(url || "https://sokki.org/sponsor/?s=sidebar");
+}
 /** Without a Community code, "Join us on Slack" leads to the tiers. */
 const SLACK_SPONSOR_URL = "https://sokki.org/sponsor/?s=slack";
 
@@ -262,10 +272,11 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
         ))}
       </div>
+      <FeedbackRow />
       <button
         type="button"
-        onClick={() => void openUrl(SPONSOR_URL)}
-        className="group mt-auto flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors text-ink-2 hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+        onClick={() => void openSponsor()}
+        className="group flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors text-ink-2 hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
       >
         <Heart
           width={16}
@@ -284,5 +295,47 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <span className="truncate">{t("sokki.nav.slack")}</span>
       </button>
     </nav>
+  );
+};
+
+/**
+ * "Feedback", above Spenden (Robin, 12.12.2026). While Sokki gathers with
+ * the window closed, the row says so; once all is together the window
+ * opens by itself (feedbackStore).
+ */
+const FeedbackRow: React.FC = () => {
+  const { t } = useTranslation();
+  const { state, setOpen, refresh } = useFeedback();
+  React.useEffect(() => {
+    void refresh();
+  }, [refresh]);
+  const phase = state?.phase ?? "idle";
+  const label =
+    phase === "collecting"
+      ? t("sokki.nav.feedbackRunning")
+      : phase === "ready"
+        ? t("sokki.nav.feedbackReady")
+        : t("sokki.nav.feedback");
+  return (
+    <>
+      <button
+        type="button"
+        data-testid="feedback-open"
+        data-phase={phase}
+        onClick={() => setOpen(true)}
+        className="group mt-auto flex items-center gap-2.5 h-8 px-2.5 w-full rounded-lg text-start text-[13.5px] cursor-pointer transition-colors text-ink-2 hover:bg-wash hover:text-text focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary"
+      >
+        {phase === "collecting" ? (
+          <Spinner className="shrink-0 mx-px" />
+        ) : (
+          <MessageSquare width={16} height={16} className="shrink-0" />
+        )}
+        <span className="truncate">{label}</span>
+        {phase === "ready" && (
+          <span className="ms-auto size-2 shrink-0 rounded-full bg-logo-primary" />
+        )}
+      </button>
+      <FeedbackSheet />
+    </>
   );
 };

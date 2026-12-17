@@ -174,3 +174,119 @@ Fetched 5 Dec 2026:
 - https://www.producthunt.com/products/macwhisper/reviews
 - https://ca.trustpilot.com/review/macwhisper.helpscoutdocs.com
 - https://macwhisper.helpscoutdocs.com/article/44-dictation-not-working-in-specific-apps (search result only)
+
+## Re-check 17 Dec 2026 (for sokki.org/vs/macwhisper)
+
+Task: check again on the vendor's own pages, on 17 Dec 2026, the facts the comparison page
+sokki.org/vs/macwhisper uses. Each fact has its source. "Unverified" means no vendor page says it.
+
+**Price**
+- Free: "€0 … Free forever"; Pro: "Pay Once, €64 / license, Includes lifetime updates". No sale
+  banner on 17 Dec (on 5 Dec a Black Friday banner showed €64) — https://macwhisper.com
+- Gumroad: single Pro licence (personal use) €69; 5 licences €59 each, 10 €54, 20 €49, 50 €47;
+  "One time payment, no subscription"; 7-day refund; 25% off for journalists, students,
+  non-profits — https://goodsnooze.gumroad.com/l/macwhisper
+- Direct version: one-time lifetime licence, no subscription. App Store version: in-app purchases
+  with weekly, monthly, yearly subscriptions — https://docs.macwhisper.com/article/40-macwhisper-whisper-transcription-difference
+- App Store "Whisper Transcription" (US): free with IAP: Pro $6.99, $8.99, $29.99 (periods not
+  shown); Pro Lifetime $69.99 and $79.99; Pro & Assistant $12.99; Assistant $5.99 weekly,
+  $9.99 monthly, $89.99 yearly — https://apps.apple.com/us/app/whisper-transcription/id1668083311
+- Assistant: optional subscription; cloud transcription "on our powerful servers", summaries,
+  chat, translation into 30+ languages (macOS); advises not to use it with sensitive data. No price
+  on the page — https://docs.macwhisper.com/article/22-assistant
+- iOS: "all features, including local models, are free to use" — https://docs.macwhisper.com/article/22-assistant
+
+**Free vs Pro** (Gumroad lists "Full Feature List" (free) and "MacWhisper Pro") — https://goodsnooze.gumroad.com/l/macwhisper
+- Free list: file transcription (mp3, wav, m4a, ogg, opus, mov, mp4), mic recording, 100 languages,
+  editor, full-text and speaker search, folders, .srt/.vtt/csv/dote/docx/pdf/md/html export,
+  .whisper files, filler-word removal, "System wide dictation with Whisper", "Automatically record
+  meetings in Zoom, Teams, Webex, Skype, Chime, Discord and more", Apple Intelligence/Shortcuts,
+  "some models are only fully available for Pro users".
+- Pro only: Parakeet v2/v3 (M-series), Qwen3-ASR (macOS 26 + M-series), WhisperKit and distilled
+  models, automatic speaker recognition (local, M-series only; or ElevenLabs/Deepgram), Nemotron 3
+  diarization, voiceprints across files, realtime meeting transcription with speakers (WhisperKit
+  and Parakeet only), "Record and transcribe system audio (to record meetings for example)", batch,
+  YouTube, watch folders, live captions with translation, CLI for scripts and AI agents,
+  Notion/Make/n8n/Zapier/Obsidian/webhooks, custom export formats, all AI providers (own key or
+  Ollama), cloud transcription with own key, dictation grammar cleanup (needs an AI service),
+  menu bar app, Global.
+- Conflict, unverified: the free list names automatic meeting recording, the Pro list names system
+  audio recording "to record meetings". The meetings help page doesn't say. Treat meeting recording
+  of the other side as Pro until tested.
+- AI dictation prompts need "an active MacWhisper Pro license" and your own AI key —
+  https://docs.macwhisper.com/article/14-how-to-use-the-dictation-feature
+
+**Where it runs**
+- "We use local models to transcribe your files"; you can switch between remote and local models —
+  https://macwhisper.com. Gumroad: "All transcription is done on your device, no data leaves your
+  machine" — https://goodsnooze.gumroad.com/l/macwhisper
+- Cloud speech optional: own key for OpenAI, ElevenLabs, Deepgram, Groq, Gladia, custom Whisper
+  servers (Pro) — Gumroad; all OpenRouter transcription models (16.3) — https://releasebot.io/updates/macwhisper
+  (third-party mirror of release notes)
+- Summaries and chat: own API key (OpenAI, Anthropic, Groq, xAI, Azure, Deepseek, Google,
+  OpenRouter, custom OpenAI-compatible) or "local AI models with Ollama and LM Studio" —
+  https://macwhisper.com. No built-in local LLM found. Or the Assistant subscription (cloud).
+- Privacy policy still dated 14 Feb 2024: "No data (audio, text or other) leaves your device";
+  anonymous licence analytics — https://macwhisper.com/legal/privacy-policy
+
+**Meetings**
+- "No bots joining"; Zoom, Teams, Webex, Skype, Chime, Discord; "Automatic meeting start and end
+  detection" — https://macwhisper.com
+- Meeting detection only in the direct version — https://docs.macwhisper.com/article/40-macwhisper-whisper-transcription-difference
+- Help page (still dated 15 Jul 2025): beta, "occasional issues or data loss", remote people
+  "grouped as one speaker", no FaceTime — https://docs.macwhisper.com/article/30-record-meetings
+  (outdated against Gumroad's realtime meeting transcription with speaker recognition)
+- Speaker recognition: local WhisperKit models or ElevenLabs/Deepgram — https://docs.macwhisper.com/article/32-automatic-speaker-recognition-in-macwhisper;
+  Pro, local only on M-series Macs; voiceprints across files Pro — https://goodsnooze.gumroad.com/l/macwhisper
+- Calendar integration: still not found.
+
+**Dictation**
+- System-wide dictation with Whisper is in the free list — https://goodsnooze.gumroad.com/l/macwhisper
+- Direct download only: "Dictation is only available in MacWhisper sold on www.macwhisper.com, not
+  on the App Store version" — https://docs.macwhisper.com/article/14-how-to-use-the-dictation-feature
+
+**Platforms and other**
+- Mac (macOS 14+, M-series recommended, Intel works; >8 GB RAM for Medium/Large) —
+  https://goodsnooze.gumroad.com/l/macwhisper. iPhone, iPad, Mac, Vision Pro via Whisper Transcription
+  (iOS 18+, macOS 15+, visionOS 2+) — https://apps.apple.com/us/app/whisper-transcription/id1668083311.
+  No Windows, Linux, Android on any vendor page.
+- iOS: Whisper keyboard dictates in any app; local models need iPhone 15 or newer —
+  https://docs.macwhisper.com/article/33-macwhisper-for-ios. The App Store text says iPhone 13 or
+  newer / M-series iPad — https://apps.apple.com/us/app/whisper-transcription/id1668083311 (conflict).
+- Account: none found; Pro is a licence key ("fill in your license key") — https://goodsnooze.gumroad.com/l/macwhisper
+- Open source: no. Closed; builds on whisper.cpp — https://goodsnooze.gumroad.com/l/macwhisper
+- Offline: local transcription works offline — https://macwhisper.com
+- CLI `mw` (status, models, transcribe; json/md/html/avid need Pro), talks to the running app over a
+  local socket — https://docs.macwhisper.com/article/57-macwhisper-command-line-tool. API or MCP
+  server: not found on any vendor page or help center index — https://docs.macwhisper.com
+- Languages: 100+ transcription languages — https://goodsnooze.gumroad.com/l/macwhisper; app UI in
+  10 languages (App Store) — https://apps.apple.com/us/app/whisper-transcription/id1668083311
+- Ratings: Gumroad 4.5/5 from 3,077 ratings, 699,236 "sales" incl. free downloads; App Store 3.9/5
+  from 179 ratings (US).
+
+**Where MacWhisper is clearly stronger than a free local app**
+- File work: many input formats, YouTube URLs, batch, watch folders, podcasts per track —
+  https://goodsnooze.gumroad.com/l/macwhisper
+- Subtitles: .srt/.vtt, inline video player, several subtitle languages, translated subtitles,
+  live captions; 16.4 (Dec 2026) made subtitle splitting configurable — https://releasebot.io/updates/macwhisper
+- iPhone, iPad and Vision Pro app with a dictation keyboard
+- Many cloud speech providers and AI providers to choose from
+- Export formats (.docx, .pdf, .html, .dote, custom) and integrations (Notion, Obsidian, Zapier, Make, n8n)
+- Many model choices: Whisper, Parakeet, Qwen3-ASR, Cohere Transcribe 2 (16.2)
+- Polish and track record: Apple-keynote featured (vendor claim), ~700k Gumroad downloads
+
+**Changed since 5 Dec 2026**
+- macwhisper.com still shows €64 but the Black Friday banner is gone; Gumroad single licence still €69.
+- App Store Pro Lifetime now $69.99 and $79.99 (was $89.99 and $99.99).
+- New releases (dates first seen by releasebot.io): 16.2 (10 Dec, Cohere Transcribe 2 and Nano
+  on-device, 14 languages), 16.3 (11 Dec, all OpenRouter transcription models with EU/US region,
+  automatic summaries mentioned in bugfixes), 16.4 (16 Dec, better subtitle splitting, Control+1–9
+  speaker keys). 16.2 confirmed also by https://www.switchingtomac.com/macwhisper-16-1-library-import-whisper-transcription/
+- Gumroad ratings 3,077 (was 3,015); downloads 699,236 (was 679,860); App Store 179 ratings (was 178).
+- Gumroad free list now names automatic meeting recording (see conflict above; not checked whether
+  it was there on 5 Dec).
+
+**Unverified**
+- Whether recording the other side of a call needs Pro (conflicting Gumroad lists).
+- Billing periods of App Store Pro $6.99/$8.99/$29.99; the Assistant price on the vendor's own site.
+- Release dates are releasebot.io first-seen dates, not an official changelog.

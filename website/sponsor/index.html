@@ -28,6 +28,22 @@
 .act { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
 .restore input, .perks input { flex: 1 1 260px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--raised); color: var(--ink); font: 14px ui-monospace, Menlo, monospace; }
 .msg { min-height: 1.4em; }
+/* A bounty on a ticket sent from Sokki (#bounty=…), and a bounty's credit
+   taken off the tiers (#credit=…); sponsor.js fills both. */
+.bounty { margin-top: 32px; padding: 22px; text-align: left; }
+.bounty h2 { margin: 0 0 8px; font-size: 20px; }
+.bounty p { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.bounty .act { margin-top: 0; }
+.given { margin: 28px auto 0; max-width: 520px; text-align: left; }
+.given p { margin: 0 0 12px; color: var(--ink-2); font-size: 15px; text-align: center; }
+.given .track { position: relative; height: 6px; border-radius: 3px; background: var(--line-strong); }
+.given .fill { position: absolute; inset: 0 auto 0 0; border-radius: 3px; background: #db61a2; }
+.given .track i { position: absolute; top: -3px; width: 2px; height: 12px; margin-left: -1px; border-radius: 1px; background: var(--ink-3); }
+.given .marks { position: relative; height: 18px; margin-top: 6px; font-size: 12px; color: var(--ink-3); }
+.given .marks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.given .marks span:last-child { transform: translateX(-100%); }
+.given .marks .reached { color: var(--ink); }
+.tier .price s { margin-right: 8px; font-size: 20px; font-weight: 500; color: var(--ink-3); }
 /* Live once Paddle's client token is in <body data-paddle-token>. Until then the
    tiers show with their prices, the buttons say when buying opens
    (<body data-opens>, e.g. "on 8 December"; empty: "soon"), and the
@@ -44,8 +60,10 @@ body[data-paddle-token^="live_"] .soon, body[data-paddle-token^="test_"] .soon {
 <!-- Supporter licences (Robin, 2026-12-02), sold by Paddle. Going live: put
      Paddle's client-side token (live_… or test_… for the sandbox) and the three
      price ids into the body's data attributes. After a paid checkout the page
-     asks the Worker (website-counter/src/supporter.js) for the supporter code. -->
-<body data-opens="" data-paddle-token="live_5ffce887379d393bd6ce8dc6735" data-paddle-prices='{"supporter":"pri_01m991y3m341nh3nqqedkm8x5r","community":"pri_01m991z68x1v38c381a5f9b4x2","patron":"pri_01m99209t5vdaz742jqgjbt7ah"}'>
+     asks the Worker (website-counter/src/supporter.js) for the supporter code.
+     data-paddle-bounty: the price ids of the 2, 5 and 10 € bounties
+     ("Sokki Kopfgeld"); empty, a bounty says it opens soon. -->
+<body data-opens="" data-paddle-bounty='{"2":"pri_01ma2shfjnt4r390hmtjhweepg","5":"pri_01ma2shfr0qfd4wyg37s0ct804","10":"pri_01ma2shfx0zadk3w7yah25r32m"}' data-paddle-token="live_5ffce887379d393bd6ce8dc6735" data-paddle-prices='{"supporter":"pri_01m991y3m341nh3nqqedkm8x5r","community":"pri_01m991z68x1v38c381a5f9b4x2","patron":"pri_01m99209t5vdaz742jqgjbt7ah"}'>
 <header class="wrap nav">
 <a href="/" class="brand" aria-label="Sokki home">
 <svg width="24" height="24" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
@@ -57,6 +75,13 @@ Sokki</a>
 <svg class="mark" width="72" height="72" viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="13" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="21" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="29.5" y="29" width="5" height="26" rx="2.5" fill="#8ab4ff"/><rect x="38" y="23" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="46" y="17" width="5" height="22" rx="2.5" fill="#ecedef"/><rect x="54" y="11" width="5" height="22" rx="2.5" fill="#ecedef"/></svg>
 <h1 class="display">Support Sokki.</h1>
 <p class="lead">Sokki is free, with no limits, and stays that way. It runs on your computer, so there are no servers to pay for. I build it with AI, and the AI runs on tokens. If Sokki saves you time, support it once and keep it growing.</p>
+
+<div class="bounty card" hidden>
+<h2 class="bounty-title">Bounty</h2>
+<p class="bounty-msg">It counts toward the tiers below: from €15 in total you're a Supporter.</p>
+<div class="act"><button class="btn primary bounty-pay">Pay</button></div>
+</div>
+<div class="given" hidden></div>
 
 <div class="tiers">
 <div class="tier card">

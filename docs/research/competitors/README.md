@@ -28,6 +28,7 @@ other apps.
 | Meetings, local | [Meetily](meetily.md), [Yogurt](yogurt.md), [Anarlog (ex-Hyprnote)](anarlog.md), [Shadow](shadow.md) (16 Dec; AI notes in the cloud) |
 | Both, local | [OpenWhispr](openwhispr.md), [Muesli](muesli.md) |
 | Next door (planner, 10 Dec) | [Woday](woday.md) |
+| Next door (voice control of the Mac, 17 Dec) | [Vegaflow](vegaflow.md) |
 
 Spotted but not yet written up: [Talat](https://talat.app) (local Mac meeting notes, $49–99
 once, TechCrunch 24 Mar 2026), [Daisy](https://mydaisy.io) (Apache-2.0, meetings and dictation on

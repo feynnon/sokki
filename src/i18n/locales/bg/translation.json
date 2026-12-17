@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail е излязъл. Влезте отново и Sokki ще ги изпрати.",
     "notesNotSentMail": "Sokki не може да управлява Mail. Разрешете и изпратете отново.",
     "notesNotSentCalendar": "Sokki не може да чете календара. Разрешете и изпратете отново.",
-    "slackNotPosted": "Slack е излязъл. Влезте отново и Sokki ще ги публикува."
+    "slackNotPosted": "Slack е излязъл. Влезте отново и Sokki ще ги публикува.",
+    "chatNoticeNotPostedTitle": "Известието за запис не е публикувано",
+    "chatNoticeNotPosted": "Sokki не успя да публикува известието в чата на {{app}}. Кажете на останалите, че записвате."
   },
   "notices": {
     "errorOne": "{{n}} грешка",

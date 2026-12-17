@@ -97,7 +97,12 @@ Icons are drawn as SVG in
      Sokki watches that chat; a message that is just "stop"/"stopp" ends
      the recording and deletes it (`discard_meeting`), Sokki answers in
      the chat and shows a banner. If the line can't be posted within 2 min,
-     a banner says so. Why opt-out by chat: § 201 StGB accepts staying in
+     a banner says so, and the notice "Recording Notice Not Posted" stays
+     in the window and the menu bar until a post goes through. Meet's
+     field is "Nachricht senden", or "Verlauf ist aktiviert" with a
+     Workspace account; an open chat is never closed, and a combo box
+     (captions language) is never taken for the field
+     (docs/research/call-chat-post-2026-12.md). Why opt-out by chat: § 201 StGB accepts staying in
      a call after a clear notice of recording as consent (GDD "KI-Protokoll"
      2026, § 5–6); under the GDPR the objection must work in practice
      (BayLDA report 2025, 13.1), and Sokki can't take one voice out of the

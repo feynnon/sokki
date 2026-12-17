@@ -176,9 +176,24 @@ came out of the cleanup as 7 lines.
 - iTerm2: the shell didn't start (N5). Secure Keyboard Entry 0 before and
   after; oh-my-zsh update file restored byte for byte.
 
+## Run 10, 16–17 Dec (Claude Code only; fix verified)
+
+Started at 21:30, ran at 23:00. Claude Code (Haiku, plan mode) in
+Terminal.app under `script -qF`, so the test reads what Claude Code drew.
+
+- **Claude Code: fixed.** "Instant paste: not here (a terminal or code
+  editor)", pasted once, cleaned; its input box held the whole text once,
+  30/30 words; nothing sent (no session file). Sokki: 3.50 s from the stop.
+- The cleanup put the list on one line again (1 line instead of 7, as in
+  run 7). Claude Code showed it as typed, no "[Pasted text]" placeholder.
+- Test bug: after the run `script` and `claude` kept running until the
+  morning (killing the window's tty didn't reach them); stopped by pid at
+  07:00, and the test now kills both by pid.
+- Secure Keyboard Entry 0 before and after; oh-my-zsh update file restored.
+
 ## Results
 
-Run 9, 16 Dec (numbers only, made-up text). Run 5's Terminal.app and Claude
+Run 9, 16 Dec; Claude Code from run 10, 17 Dec (numbers only, made-up text). Run 5's Terminal.app and Claude
 Code rows (raw + cleaned text) are what the fix changed.
 
 | Target | Front app | Complete | Words | Executed | Stop → text (s) | Sokki: paste result | Notice shown |
@@ -188,7 +203,7 @@ Code rows (raw + cleaned text) are what the fix changed.
 | Ghostty | Ghostty | yes | 25/25 | 0 | 2.69 | pasted once, cleaned | none |
 | Warp | nicht installiert – übersprungen | | | | | | |
 | VS Code terminal | nicht installiert – übersprungen | | | | | | |
-| Claude Code (Terminal.app) | Terminal | not readable (see run 9) | – | 0 (nothing sent) | 2.47 (Sokki) | pasted once, cleaned | none |
+| Claude Code (Terminal.app) | Terminal | yes (run 10) | 30/30 | 0 (nothing sent) | 3.50 (Sokki) | pasted once, cleaned | none |
 | Terminal.app, Secure Keyboard Entry on | Terminal | yes | 25/25 | 0 | 2.61 | pasted once, cleaned | none needed |
 
 ## Sources

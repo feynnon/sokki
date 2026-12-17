@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail oturumu kapandı. Yeniden giriş yapın, Sokki gönderir.",
     "notesNotSentMail": "Sokki Mail'i kontrol edemiyor. İzin verin, sonra yeniden gönderin.",
     "notesNotSentCalendar": "Sokki takvimi okuyamıyor. İzin verin, sonra yeniden gönderin.",
-    "slackNotPosted": "Slack oturumu kapandı. Yeniden giriş yapın, Sokki paylaşır."
+    "slackNotPosted": "Slack oturumu kapandı. Yeniden giriş yapın, Sokki paylaşır.",
+    "chatNoticeNotPostedTitle": "Kayıt bildirimi gönderilmedi",
+    "chatNoticeNotPosted": "Sokki bildirimi {{app}} sohbetine gönderemedi. Diğerlerine kayıt yaptığınızı söyleyin."
   },
   "notices": {
     "errorOne": "{{n}} hata",

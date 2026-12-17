@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail cerró la sesión. Vuelve a iniciarla y Sokki las envía.",
     "notesNotSentMail": "Sokki no puede controlar Mail. Permítelo y vuelve a enviar.",
     "notesNotSentCalendar": "Sokki no puede leer el calendario. Permítelo y vuelve a enviar.",
-    "slackNotPosted": "Slack cerró la sesión. Vuelve a iniciarla y Sokki las publica."
+    "slackNotPosted": "Slack cerró la sesión. Vuelve a iniciarla y Sokki las publica.",
+    "chatNoticeNotPostedTitle": "Aviso de grabación no publicado",
+    "chatNoticeNotPosted": "Sokki no pudo publicar el aviso en el chat de {{app}}. Avisa a los demás de que estás grabando."
   },
   "notices": {
     "errorOne": "{{n}} error",

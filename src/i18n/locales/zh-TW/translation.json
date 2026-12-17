@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail 已登出。重新登入後，Sokki 會傳送它們。",
     "notesNotSentMail": "Sokki 無權控制「郵件」。請允許後重新傳送。",
     "notesNotSentCalendar": "Sokki 無權讀取行事曆。請允許後重新傳送。",
-    "slackNotPosted": "Slack 已登出。重新登入後，Sokki 會發佈它們。"
+    "slackNotPosted": "Slack 已登出。重新登入後，Sokki 會發佈它們。",
+    "chatNoticeNotPostedTitle": "未發布錄音通知",
+    "chatNoticeNotPosted": "Sokki 無法在 {{app}} 聊天中發布通知。請告訴其他人你正在錄音。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",

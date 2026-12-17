@@ -349,6 +349,26 @@ Tested 2026-11-24 in own test calls, Sokki in English: Zoom (posted in
 0.8 s; "stop" → stopped, deleted, "Stopped and deleted.") and Meet in
 Chrome (posted in 2.1 s; "stop" → same).
 
+Since 2026-12-17 (docs/research/call-chat-post-2026-12.md, routes table):
+
+- Fixed: in 0.2.164 every Meet post failed once captions were on. Sokki
+  took Meet's captions language box for the chat field, didn't know the
+  Workspace field "Verlauf ist aktiviert", and closed an open chat. A post
+  whose keys never reached the field counted as posted. A failed post now
+  raises the notice "Recording Notice Not Posted".
+- With the chat closed in Chrome 159 a post takes 5–7 s: the chat button
+  ignores the press (P29), and Sokki opens the chat with ⌃⌘C after 3 s.
+- Not tested since the fix: Zoom live (needs a test Zoom account on a quiet
+  Mac), Teams (not installed), Meet in Edge, Arc and Brave (not installed),
+  a real Workspace Meet call (stage profile is a personal account).
+- No notice at all in Slack huddles, Safari, Firefox, Webex, and on Windows
+  and Linux (not offered there).
+- Open (second review 17.12.): when Chrome's accessibility tree lags more
+  than 2.5 s, a line that did arrive can count as not typed, and the retry
+  may post it twice; a cleanup of a half-typed line isn't checked; with the
+  chat closed, a lone unnamed text box (a Gemini or notes box) could be
+  taken for the chat field. Not seen in 24 stage posts.
+
 ## Notes to everyone (2026-11-24)
 
 - Sending needs Gmail connected or Apple Mail with an account; Outlook and
@@ -900,5 +920,5 @@ Measured on Robin's writing (47k words, `mobile/keyboard/tools/robin_eval.py`, 2
 | N1 | Night tests that need the front window can't run: the Mac locks 5 min after the display sleeps (display sleep 10 min), so an idle Mac at night is a locked Mac | 4 Dec, 00:30–03:00: the terminal dictation test found the screen locked; no window opened, AppleEvents to Terminal and iTerm2 timed out | the test holds the display awake (`caffeinate -d`) once it sees an unlocked screen; it needs Robin to leave the Mac unlocked when he stops working |
 | N2 | The lock check of the night tests read a locked screen as unlocked: `ioreg -n Root` doesn't show `CGSSessionScreenIsLocked` on macOS 26 | 4 Dec: locked screen, check said unlocked | fixed: `scripts/night/screen_locked.swift` (CGSessionCopyCurrentDictionary) in all night tests |
 | N3 | An agent may not send AppleEvents to Terminal at night: macOS can't show the "control Terminal" prompt on a locked screen and recorded "denied" for T3 Code → Terminal | 4 Dec 02:32, TCC: T3 Code → com.apple.Terminal = denied | the terminal test opens `.command` files instead (no AppleEvents); other scripts that `tell application "Terminal"` need Robin's OK in Privacy & Security → Automation |
-| N4 | Dictating into Terminal.app (and Claude Code in it) put the raw text and the cleaned text into the line: the instant paste ran there, because Terminal's scrollback reads as a text field | 12 Dec night test: 197 + 168 chars in one line, nothing ran | fixed 12 Dec: terminals and code editors are checked before the readable check (`instant_paste::terminal_or_code`). verified 16 Dec (night run 9): Terminal.app gets the cleaned text once, complete, nothing runs; Claude Code takes the same path ("not here", nothing sent), its input box is read in the next run |
+| N4 | Dictating into Terminal.app (and Claude Code in it) put the raw text and the cleaned text into the line: the instant paste ran there, because Terminal's scrollback reads as a text field | 12 Dec night test: 197 + 168 chars in one line, nothing ran | fixed 12 Dec: terminals and code editors are checked before the readable check (`instant_paste::terminal_or_code`). fixed and verified: night run 9 (16 Dec) Terminal.app gets the cleaned text once, complete, nothing runs; run 10 (17 Dec) Claude Code's input holds it once, 30/30 words, nothing sent |
 | N5 | The terminal night test couldn't drive iTerm2: iTerm2 opened, but the test's `.command` file didn't run | 12 Dec, run 5 | find what iTerm2 shows on first open (a dialog?) on a backstage display; until then iTerm2 is unmeasured |

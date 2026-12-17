@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "O Gmail foi desconectado. Entre de novo e o Sokki as envia.",
     "notesNotSentMail": "O Sokki não pode controlar o Mail. Permita e envie de novo.",
     "notesNotSentCalendar": "O Sokki não pode ler o calendário. Permita e envie de novo.",
-    "slackNotPosted": "O Slack foi desconectado. Entre de novo e o Sokki as publica."
+    "slackNotPosted": "O Slack foi desconectado. Entre de novo e o Sokki as publica.",
+    "chatNoticeNotPostedTitle": "Aviso de gravação não publicado",
+    "chatNoticeNotPosted": "O Sokki não conseguiu publicar o aviso no chat do {{app}}. Avise os outros de que você está gravando."
   },
   "notices": {
     "errorOne": "{{n}} erro",

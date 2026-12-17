@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail är utloggat. Logga in igen så skickar Sokki dem.",
     "notesNotSentMail": "Sokki får inte styra Mail. Tillåt det och skicka igen.",
     "notesNotSentCalendar": "Sokki får inte läsa kalendern. Tillåt det och skicka igen.",
-    "slackNotPosted": "Slack är utloggat. Logga in igen så publicerar Sokki dem."
+    "slackNotPosted": "Slack är utloggat. Logga in igen så publicerar Sokki dem.",
+    "chatNoticeNotPostedTitle": "Inspelningsmeddelandet publicerades inte",
+    "chatNoticeNotPosted": "Sokki kunde inte publicera meddelandet i {{app}}-chatten. Säg till de andra att du spelar in."
   },
   "notices": {
     "errorOne": "{{n}} fel",

@@ -46,6 +46,9 @@ pub enum NoticeSource {
     Mail,
     /// The notes posted into a Slack huddle's thread (`meeting::slack`).
     Slack,
+    /// The recording notice in a call's chat (`meeting::chat_notice`). Its
+    /// own slot, so the meeting's start and stop don't clear it.
+    Chat,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -89,6 +92,9 @@ pub enum NoticeCode {
     /// The huddle notes weren't posted: Slack signed Sokki out
     /// (`meeting::slack`); detail: the meeting's title.
     SlackNotPosted,
+    /// The recording notice didn't go into the call's chat
+    /// (`meeting::chat_notice`); detail: the call app ("Google Meet").
+    ChatNoticeNotPosted,
 }
 
 impl NoticeCode {
@@ -108,7 +114,9 @@ impl NoticeCode {
             | Self::MeetingStopFailed
             // Nobody got the notes, and nothing goes until it's fixed.
             | Self::NotesNotSent
-            | Self::SlackNotPosted => NoticeLevel::Error,
+            | Self::SlackNotPosted
+            // The others in the call weren't told.
+            | Self::ChatNoticeNotPosted => NoticeLevel::Error,
             // The note or dictation is there; the hook's step is not.
             Self::PasteUnconfirmed
             | Self::PostProcessFailed
@@ -179,6 +187,7 @@ impl NoticeCode {
             Self::ScreenNotRecorded => &strings.screen_not_recorded_title,
             Self::NotesNotSent => &strings.notes_not_sent_title,
             Self::SlackNotPosted => &strings.slack_not_posted_title,
+            Self::ChatNoticeNotPosted => &strings.chat_notice_not_posted_title,
         }
     }
 }

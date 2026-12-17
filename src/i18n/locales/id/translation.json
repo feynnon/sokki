@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail sudah keluar. Masuk lagi dan Sokki akan mengirimnya.",
     "notesNotSentMail": "Sokki tidak boleh mengendalikan Mail. Izinkan, lalu kirim lagi.",
     "notesNotSentCalendar": "Sokki tidak boleh membaca kalender. Izinkan, lalu kirim lagi.",
-    "slackNotPosted": "Slack sudah keluar. Masuk lagi dan Sokki akan mempostingnya."
+    "slackNotPosted": "Slack sudah keluar. Masuk lagi dan Sokki akan mempostingnya.",
+    "chatNoticeNotPostedTitle": "Pemberitahuan rekaman tidak terkirim",
+    "chatNoticeNotPosted": "Sokki tidak dapat mengirim pemberitahuan di chat {{app}}. Beri tahu yang lain bahwa Anda sedang merekam."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

@@ -8,7 +8,7 @@ use objc2_foundation::NSString;
 
 use crate::ax::{self, Element};
 use crate::keys;
-use crate::{is_stop, normalize, PostError, Target};
+use crate::{is_stop, normalize, pick_chat_field, PostError, Target};
 
 /// Most elements one search visits. Meet's whole page is ~2–4k elements.
 const BUDGET: usize = 8000;
@@ -18,12 +18,6 @@ const BUDGET: usize = 8000;
 const LEAVE_WORDS: &[&str] = &[
     "leave", "verlassen", "hang up", "auflegen", "end call", "end meeting", "anruf beenden",
     "meeting beenden", "besprechung beenden",
-];
-
-/// Words in the chat field's name or placeholder.
-const FIELD_WORDS: &[&str] = &[
-    "message", "nachricht", "chat", "type", "eingeben", "schreib", "mensaje", "envoyer",
-    "messaggio", "bericht",
 ];
 
 /// Words in the name of the button that opens the chat panel.
@@ -137,13 +131,14 @@ fn find_field(win: &Element) -> Option<Element> {
     let inputs = win.find_all(BUDGET, &mut |e| {
         is_text_input(e) && !is_search(e) && e.bool("AXEnabled") != Some(false)
     });
-    if let Some(f) = inputs.iter().find(|e| has_any(&e.label(), FIELD_WORDS)) {
+    let described: Vec<(String, String)> = inputs.iter().map(|e| (e.role(), e.label())).collect();
+    let refs: Vec<(&str, &str)> = described.iter().map(|(r, l)| (r.as_str(), l.as_str())).collect();
+    if let Some(i) = pick_chat_field(&refs) {
+        let f = &inputs[i];
+        if !has_any(&described[i].1, crate::FIELD_WORDS) {
+            log::info!("meeting-chat: using the only text field: {}", f.describe());
+        }
         return Some(f.clone());
-    }
-    // An unnamed field is used only when it is the window's only one.
-    if inputs.len() == 1 {
-        log::info!("meeting-chat: using the only text field: {}", inputs[0].describe());
-        return inputs.into_iter().next();
     }
     if !inputs.is_empty() {
         let names: Vec<String> = inputs.iter().map(|e| e.describe()).collect();
@@ -298,13 +293,28 @@ fn send(field: &Element, pid: i32, text: &str, web: bool) -> Result<(), PostErro
         }
     }
     keys::type_text(pid, text);
-    if !wait_until(Duration::from_millis(1500), || {
+    // Chrome's accessibility tree can lag behind the page.
+    if !wait_until(Duration::from_millis(2500), || {
         normalize(&field_text(field)) == wanted
     }) {
-        log::info!(
-            "meeting-chat: the field shows {:?} after typing",
-            field_text(field)
-        );
+        let readable = field.string("AXValue").is_some();
+        let shown = normalize(&field_text(field));
+        log::info!("meeting-chat: the field shows {shown:?} after typing (readable: {readable})");
+        // Only part of it arrived (the app lost the front while typing):
+        // Return would send a fragment or nothing, and "the field emptied"
+        // would look like a sent line; before 17 Dec 2026 that counted as
+        // posted. Take back what arrived, so a retry starts clean. A field
+        // that shows the line rewritten (an emoji, a quote) is sent.
+        // A field whose text can't be read at all proves nothing: sent as
+        // before.
+        if readable && (shown.is_empty() || (wanted.starts_with(&shown) && shown.len() < wanted.len())) {
+            if !shown.is_empty() {
+                field.set_bool("AXFocused", true);
+                keys::shortcut(pid, keys::KEY_A, keys::FLAG_COMMAND);
+                keys::shortcut(pid, keys::KEY_DELETE, 0);
+            }
+            return Err(PostError::NotTyped);
+        }
     }
     std::thread::sleep(Duration::from_millis(120));
     keys::press_return(pid);
@@ -441,16 +451,46 @@ fn open_chat(found_app: &Element, pid: i32, target: Target, windows: &[Element])
             field = find_field(win);
             field.is_some()
         });
+        if field.is_some() {
+            // A panel that just opened is still sliding in; keys typed at
+            // once got lost on the stage (Meet, Chrome 159, 17 Dec 2026).
+            std::thread::sleep(Duration::from_millis(500));
+        }
         field
     };
+    let mut open_already = false;
     for w in windows {
         if let Some(button) = find_chat_button(w) {
+            // Meet's "Chat with everyone" is a toggle (aria-expanded): when
+            // the panel is open, pressing it closes the chat. On 17 Dec 2026
+            // Sokki did just that in Robin's call, because it didn't know the
+            // open chat's field.
+            if button.bool("AXExpanded") == Some(true) {
+                // It may still be sliding in.
+                if let Some(f) = wait_for_field(w) {
+                    return Some((w.clone(), f));
+                }
+                log::info!(
+                    "meeting-chat: the chat is open ({}), but has no field Sokki knows; leaving it open",
+                    button.describe()
+                );
+                open_already = true;
+                continue;
+            }
             log::info!("meeting-chat: opening the chat with {}", button.describe());
             button.perform("AXPress");
             if let Some(f) = wait_for_field(w) {
                 return Some((w.clone(), f));
             }
+            // The press opened it late: the shortcut would close it again.
+            if button.bool("AXExpanded") == Some(true) {
+                open_already = true;
+            }
         }
+    }
+    if open_already {
+        // The shortcut toggles too.
+        return None;
     }
     let shortcut = match target {
         Target::Zoom => Some((keys::KEY_H, keys::FLAG_COMMAND | keys::FLAG_SHIFT)),

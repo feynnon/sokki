@@ -194,7 +194,17 @@ end_shell() {  # target: the test shell exits by itself (TRAPALRM)
   [ -n "$tty" ] && pkill -KILL -t "${tty#/dev/}" 2>/dev/null; true
 }
 open_terminal() { open -a Terminal "$(command_file "$1" "$(shell_cmd "$1")")"; echo "$1"; }
-close_terminal() { end_shell "$1"; }
+close_terminal() {
+  end_shell "$1"
+  # Claude Code runs under script(1) on a pty of its own: killing the
+  # window's tty left script and claude running until morning (run 10,
+  # 16.12.). Stop both by pid.
+  local p
+  for p in $(pgrep -f "script -qF $out/typescript-$1" || true); do
+    pkill -KILL -P "$p" 2>/dev/null; kill -KILL "$p" 2>/dev/null
+  done
+  true
+}
 iterm_was=$(pgrep -x iTerm2 >/dev/null && echo 1 || echo 0)
 open_iterm() {
   defaults write com.googlecode.iterm2 SUEnableAutomaticChecks -bool false

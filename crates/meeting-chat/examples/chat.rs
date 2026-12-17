@@ -10,7 +10,22 @@
 
 use meeting_chat::{dump, post, SpeakerWatch, Target};
 
+/// Prints the crate's log lines to stderr, so a test sees each step.
+struct Stderr;
+impl log::Log for Stderr {
+    fn enabled(&self, m: &log::Metadata) -> bool {
+        m.level() <= log::Level::Info
+    }
+    fn log(&self, r: &log::Record) {
+        if self.enabled(r.metadata()) {
+            eprintln!("[{}] {}", r.level(), r.args());
+        }
+    }
+    fn flush(&self) {}
+}
+
 fn main() {
+    let _ = log::set_logger(&Stderr).map(|()| log::set_max_level(log::LevelFilter::Info));
     let args: Vec<String> = std::env::args().skip(1).collect();
     let (cmd, app) = (args.first().map(String::as_str), args.get(1).map(String::as_str));
     let Some(target) = app.and_then(Target::for_app) else {

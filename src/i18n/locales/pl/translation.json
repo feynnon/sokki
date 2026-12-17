@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail jest wylogowany. Zaloguj się ponownie, a Sokki je wyśle.",
     "notesNotSentMail": "Sokki nie może sterować Mail. Zezwól na to i wyślij ponownie.",
     "notesNotSentCalendar": "Sokki nie może czytać kalendarza. Zezwól na to i wyślij ponownie.",
-    "slackNotPosted": "Slack jest wylogowany. Zaloguj się ponownie, a Sokki je opublikuje."
+    "slackNotPosted": "Slack jest wylogowany. Zaloguj się ponownie, a Sokki je opublikuje.",
+    "chatNoticeNotPostedTitle": "Nie opublikowano informacji o nagrywaniu",
+    "chatNoticeNotPosted": "Sokki nie mógł opublikować informacji na czacie {{app}}. Powiedz innym, że nagrywasz."
   },
   "notices": {
     "errorOne": "{{n}} błąd",

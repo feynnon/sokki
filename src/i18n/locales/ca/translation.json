@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail ha tancat la sessió. Torna a entrar i Sokki les envia.",
     "notesNotSentMail": "Sokki no pot controlar Mail. Permet-ho i torna a enviar.",
     "notesNotSentCalendar": "Sokki no pot llegir el calendari. Permet-ho i torna a enviar.",
-    "slackNotPosted": "Slack ha tancat la sessió. Torna a entrar i Sokki les publica."
+    "slackNotPosted": "Slack ha tancat la sessió. Torna a entrar i Sokki les publica.",
+    "chatNoticeNotPostedTitle": "Avís de gravació no publicat",
+    "chatNoticeNotPosted": "Sokki no ha pogut publicar l'avís al xat de {{app}}. Avisa els altres que estàs gravant."
   },
   "notices": {
     "errorOne": "{{n}} error",

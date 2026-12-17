@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail התנתק. התחבר שוב ו-Sokki ישלח אותן.",
     "notesNotSentMail": "ל-Sokki אסור לשלוט ב-Mail. אשר זאת ושלח שוב.",
     "notesNotSentCalendar": "ל-Sokki אסור לקרוא את היומן. אשר זאת ושלח שוב.",
-    "slackNotPosted": "Slack התנתק. התחבר שוב ו-Sokki יפרסם אותן."
+    "slackNotPosted": "Slack התנתק. התחבר שוב ו-Sokki יפרסם אותן.",
+    "chatNoticeNotPostedTitle": "הודעת ההקלטה לא פורסמה",
+    "chatNoticeNotPosted": "Sokki לא הצליח לפרסם את ההודעה בצ'אט של {{app}}. ספרו לאחרים שאתם מקליטים."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

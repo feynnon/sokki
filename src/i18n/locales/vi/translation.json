@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail đã đăng xuất. Đăng nhập lại và Sokki sẽ gửi.",
     "notesNotSentMail": "Sokki không được điều khiển Mail. Hãy cho phép rồi gửi lại.",
     "notesNotSentCalendar": "Sokki không được đọc lịch. Hãy cho phép rồi gửi lại.",
-    "slackNotPosted": "Slack đã đăng xuất. Đăng nhập lại và Sokki sẽ đăng."
+    "slackNotPosted": "Slack đã đăng xuất. Đăng nhập lại và Sokki sẽ đăng.",
+    "chatNoticeNotPostedTitle": "Chưa đăng thông báo ghi âm",
+    "chatNoticeNotPosted": "Sokki không thể đăng thông báo trong cuộc trò chuyện {{app}}. Hãy cho mọi người biết bạn đang ghi âm."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",

@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail에서 로그아웃되었습니다. 다시 로그인하면 Sokki가 보냅니다.",
     "notesNotSentMail": "Sokki가 Mail을 제어할 수 없습니다. 허용한 뒤 다시 보내세요.",
     "notesNotSentCalendar": "Sokki가 캘린더를 읽을 수 없습니다. 허용한 뒤 다시 보내세요.",
-    "slackNotPosted": "Slack에서 로그아웃되었습니다. 다시 로그인하면 Sokki가 올립니다."
+    "slackNotPosted": "Slack에서 로그아웃되었습니다. 다시 로그인하면 Sokki가 올립니다.",
+    "chatNoticeNotPostedTitle": "녹음 알림을 게시하지 못함",
+    "chatNoticeNotPosted": "Sokki가 {{app}} 채팅에 알림을 게시하지 못했습니다. 다른 참가자에게 녹음 중임을 알려 주세요."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

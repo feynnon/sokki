@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail вийшов із системи. Увійдіть знову, і Sokki їх надішле.",
     "notesNotSentMail": "Sokki не може керувати Mail. Дозвольте й надішліть знову.",
     "notesNotSentCalendar": "Sokki не може читати календар. Дозвольте й надішліть знову.",
-    "slackNotPosted": "Slack вийшов із системи. Увійдіть знову, і Sokki їх опублікує."
+    "slackNotPosted": "Slack вийшов із системи. Увійдіть знову, і Sokki їх опублікує.",
+    "chatNoticeNotPostedTitle": "Сповіщення про запис не надіслано",
+    "chatNoticeNotPosted": "Sokki не вдалося надіслати сповіщення в чат {{app}}. Повідомте іншим, що ви записуєте."
   },
   "notices": {
     "errorOne": "{{n}} помилка",

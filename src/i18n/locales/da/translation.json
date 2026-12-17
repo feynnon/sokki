@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail er logget ud. Log ind igen, så sender Sokki dem.",
     "notesNotSentMail": "Sokki må ikke styre Mail. Tillad det, og send igen.",
     "notesNotSentCalendar": "Sokki må ikke læse kalenderen. Tillad det, og send igen.",
-    "slackNotPosted": "Slack er logget ud. Log ind igen, så slår Sokki dem op."
+    "slackNotPosted": "Slack er logget ud. Log ind igen, så slår Sokki dem op.",
+    "chatNoticeNotPostedTitle": "Optagelsesbesked ikke sendt",
+    "chatNoticeNotPosted": "Sokki kunne ikke sende beskeden i {{app}}-chatten. Fortæl de andre, at du optager."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

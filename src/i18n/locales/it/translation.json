@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail è disconnesso. Accedi di nuovo e Sokki le invia.",
     "notesNotSentMail": "Sokki non può controllare Mail. Consentilo, poi invia di nuovo.",
     "notesNotSentCalendar": "Sokki non può leggere il calendario. Consentilo, poi invia di nuovo.",
-    "slackNotPosted": "Slack è disconnesso. Accedi di nuovo e Sokki le pubblica."
+    "slackNotPosted": "Slack è disconnesso. Accedi di nuovo e Sokki le pubblica.",
+    "chatNoticeNotPostedTitle": "Avviso di registrazione non pubblicato",
+    "chatNoticeNotPosted": "Sokki non è riuscito a pubblicare l'avviso nella chat di {{app}}. Avvisa gli altri che stai registrando."
   },
   "notices": {
     "errorOne": "{{n}} errore",

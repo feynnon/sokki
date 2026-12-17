@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmail je odhlášený. Přihlaste se znovu a Sokki je odešle.",
     "notesNotSentMail": "Sokki nesmí ovládat Mail. Povolte to a odešlete znovu.",
     "notesNotSentCalendar": "Sokki nesmí číst kalendář. Povolte to a odešlete znovu.",
-    "slackNotPosted": "Slack je odhlášený. Přihlaste se znovu a Sokki je zveřejní."
+    "slackNotPosted": "Slack je odhlášený. Přihlaste se znovu a Sokki je zveřejní.",
+    "chatNoticeNotPostedTitle": "Upozornění na nahrávání nebylo odesláno",
+    "chatNoticeNotPosted": "Sokki nemohl odeslat upozornění do chatu {{app}}. Řekněte ostatním, že nahráváte."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

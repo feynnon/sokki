@@ -112,6 +112,9 @@ pub enum PostError {
     NoChatField,
     /// The person has an unsent draft in the chat field; Sokki leaves it.
     DraftInField,
+    /// The typed text never showed in the field (the meeting app lost the
+    /// front while Sokki typed); nothing was sent.
+    NotTyped,
     /// The text went into the field but pressing Return did not send it.
     NotSent,
 }
@@ -120,7 +123,10 @@ impl PostError {
     /// Worth trying again in a few seconds: the meeting may not be on
     /// screen yet, or the person may still be joining or typing.
     pub fn retryable(&self) -> bool {
-        matches!(self, PostError::NoMeeting | PostError::NoChatField | PostError::DraftInField)
+        matches!(
+            self,
+            PostError::NoMeeting | PostError::NoChatField | PostError::DraftInField | PostError::NotTyped
+        )
     }
 }
 
@@ -133,6 +139,7 @@ impl fmt::Display for PostError {
             PostError::NoMeeting => "no meeting window in front",
             PostError::NoChatField => "no chat field found",
             PostError::DraftInField => "the chat field holds an unsent draft",
+            PostError::NotTyped => "the text did not arrive in the chat field",
             PostError::NotSent => "the message was not sent",
         })
     }
@@ -337,6 +344,44 @@ impl CaptionTracker {
     }
 }
 
+/// Words in a chat field's name or placeholder. Meet with a Workspace
+/// account ("continuous meeting chat", a Google Chat conversation) names
+/// its field after the history switch, "Verlauf ist aktiviert" / "History
+/// is on" (seen in Robin's log, 17 Dec 2026), not "Nachricht senden".
+pub const FIELD_WORDS: &[&str] = &[
+    "message", "nachricht", "chat", "type", "eingeben", "schreib", "mensaje", "envoyer",
+    "messaggio", "bericht", "verlauf ist", "history is",
+];
+
+/// Which of a window's text inputs is the chat field, from each input's
+/// accessibility role and lower-case label; `None` when none is.
+///
+/// A combo box is a picker (Meet's captions language, "Deutsch"): it doesn't
+/// make a lone field ambiguous and is never taken unnamed. A named field
+/// first, else the only field that isn't a combo box if it is a text area,
+/// else a combo box named like a chat field. Before
+/// 17 Dec 2026 a lone combo box was taken, and Sokki tried to type into
+/// Meet's captions language.
+pub fn pick_chat_field(inputs: &[(&str, &str)]) -> Option<usize> {
+    let named = |i: &usize| FIELD_WORDS.iter().any(|w| inputs[*i].1.contains(w));
+    let fields: Vec<usize> =
+        (0..inputs.len()).filter(|&i| inputs[i].0 != "AXComboBox").collect();
+    fields
+        .iter()
+        .copied()
+        .find(named)
+        // Unnamed: the window's only input (as before 17 Dec 2026, for
+        // Zoom and Teams in languages the words miss), or the only text
+        // area beside pickers; never a one-line field beside them.
+        .or_else(|| {
+            (fields.len() == 1 && (inputs.len() == 1 || inputs[fields[0]].0 == "AXTextArea"))
+                .then(|| fields[0])
+        })
+        // A composer that calls itself a combo box (mentions, autocomplete)
+        // only by its name, and only when nothing else will do.
+        .or_else(|| (0..inputs.len()).find(|i| inputs[*i].0 == "AXComboBox" && named(i)))
+}
+
 /// A chat message that asks to stop: "stop" or "stopp", any case, alone,
 /// with or without quotes and punctuation ("Stopp!", "'stop'", "stop 🙏").
 pub fn is_stop(message: &str) -> bool {
@@ -460,6 +505,53 @@ mod tests {
         assert_eq!(
             t.update(&b(&[("Lena", "Hallo zusammen"), ("Ich", "Hi")])),
             ["Lena"]
+        );
+    }
+
+    /// Robin's Meet call, 17 Dec 2026: the captions language box and the
+    /// Workspace chat field named after its history switch.
+    #[test]
+    fn chat_field_choice() {
+        let robin = [
+            ("AXComboBox", "in der videokonferenz gesprochene sprache | in der videokonferenz gesprochene sprache"),
+            ("AXTextArea", "verlauf ist aktiviert | verlauf ist aktiviert"),
+        ];
+        assert_eq!(pick_chat_field(&robin), Some(1));
+        let english = [
+            ("AXComboBox", "spoken language"),
+            ("AXTextArea", "history is on"),
+        ];
+        assert_eq!(pick_chat_field(&english), Some(1));
+        // A personal account's Meet.
+        assert_eq!(
+            pick_chat_field(&[("AXTextArea", "nachricht senden | nachricht senden")]),
+            Some(0)
+        );
+        // Only the captions box is left (the chat closed): no field.
+        assert_eq!(pick_chat_field(&[robin[0]]), None);
+        // An unnamed field beside the captions box is the chat.
+        assert_eq!(pick_chat_field(&[robin[0], ("AXTextArea", "")]), Some(1));
+        // A real field beats a combo box named like a chat.
+        assert_eq!(pick_chat_field(&[("AXComboBox", "chat language"), ("AXTextArea", "")]), Some(1));
+        // A composer that is a combo box, by its name only.
+        assert_eq!(pick_chat_field(&[("AXComboBox", "type a message")]), Some(0));
+        // The window's only input, whatever it is called.
+        assert_eq!(pick_chat_field(&[("AXTextField", "メッセージ")]), Some(0));
+        // An unnamed one-line field beside a picker is no chat box.
+        assert_eq!(pick_chat_field(&[robin[0], ("AXTextField", "")]), None);
+        // Two unnamed fields: neither.
+        assert_eq!(
+            pick_chat_field(&[("AXTextArea", ""), ("AXTextField", "")]),
+            None
+        );
+        // Zoom and Teams.
+        assert_eq!(
+            pick_chat_field(&[("AXTextArea", "type message here…")]),
+            Some(0)
+        );
+        assert_eq!(
+            pick_chat_field(&[("AXTextField", "nachricht eingeben")]),
+            Some(0)
         );
     }
 

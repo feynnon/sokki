@@ -135,6 +135,13 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     title: "errors.slackNotPostedTitle",
     explanation: (t) => t("errors.slackNotPosted"),
   },
+  // The detail is the call app ("Google Meet"); the fix, when there is one,
+  // opens Accessibility.
+  ChatNoticeNotPosted: {
+    title: "errors.chatNoticeNotPostedTitle",
+    explanation: (t, notice) =>
+      t("errors.chatNoticeNotPosted", { app: notice?.detail ?? "" }),
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

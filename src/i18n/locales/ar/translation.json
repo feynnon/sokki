@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "تم تسجيل الخروج من Gmail. سجّل الدخول مجددًا وسيرسلها Sokki.",
     "notesNotSentMail": "لا يُسمح لـ Sokki بالتحكم في Mail. اسمح بذلك ثم أعد الإرسال.",
     "notesNotSentCalendar": "لا يُسمح لـ Sokki بقراءة التقويم. اسمح بذلك ثم أعد الإرسال.",
-    "slackNotPosted": "تم تسجيل الخروج من Slack. سجّل الدخول مجددًا وسينشرها Sokki."
+    "slackNotPosted": "تم تسجيل الخروج من Slack. سجّل الدخول مجددًا وسينشرها Sokki.",
+    "chatNoticeNotPostedTitle": "لم يُنشر إشعار التسجيل",
+    "chatNoticeNotPosted": "تعذّر على Sokki نشر الإشعار في دردشة {{app}}. أخبر الآخرين أنك تسجّل."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",

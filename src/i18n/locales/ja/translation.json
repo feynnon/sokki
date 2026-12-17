@@ -1121,7 +1121,9 @@
     "notesNotSentGmail": "Gmailからサインアウトしています。もう一度サインインすると、Sokkiが送信します。",
     "notesNotSentMail": "SokkiはMailを操作できません。許可してから、もう一度送信してください。",
     "notesNotSentCalendar": "Sokkiはカレンダーを読めません。許可してから、もう一度送信してください。",
-    "slackNotPosted": "Slackからサインアウトしています。もう一度サインインすると、Sokkiが投稿します。"
+    "slackNotPosted": "Slackからサインアウトしています。もう一度サインインすると、Sokkiが投稿します。",
+    "chatNoticeNotPostedTitle": "録音の通知を投稿できませんでした",
+    "chatNoticeNotPosted": "Sokkiは{{app}}のチャットに通知を投稿できませんでした。録音していることを他の参加者に伝えてください。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",

@@ -9,7 +9,8 @@
 //!   answers in the chat. GDPR Art. 21 wants an objection to work in
 //!   practice (BayLDA report 2025, 13.1); Sokki can't take one voice out
 //!   of the mixed call audio, so it deletes the whole recording.
-//! - If the line can't be posted, a small banner says so.
+//! - If the line can't be posted, a small banner says so at once, and a
+//!   notice (`ChatNoticeNotPosted`) stays in the window and the menu bar.
 //! - `meetings.chat_notice` (Robin, 2026-12-06/07, docs/research/
 //!   chat-notice-2026-12.md): `ask` (default) shows a row top right on every
 //!   recorded call, "Du nimmst auf" with one button, "Im Zoom-Chat
@@ -37,6 +38,8 @@ const MAX_CHARS: usize = 300;
 const TRY_FOR: Duration = Duration::from_secs(120);
 const RETRY_EVERY: Duration = Duration::from_secs(5);
 const WATCH_EVERY: Duration = Duration::from_secs(3);
+/// How often a line that didn't arrive in the field is typed again.
+const MAX_NOT_TYPED: u32 = 2;
 
 /// The texts, in the language of Sokki's interface (German or English).
 pub struct Texts {
@@ -132,6 +135,8 @@ pub fn recording_started(app: &AppHandle, meeting_id: &str, call_app: &str) {
         }
         *noticed = Some(call_app.to_string());
     }
+    // A new call: an earlier call's failed notice is old news.
+    crate::notices::clear(app, crate::notices::NoticeSource::Chat);
     let texts = texts(&settings.app_language);
     let line = line(&settings.meetings.chat_notice_text, &settings.app_language);
     let (app, meeting_id) = (app.clone(), meeting_id.to_string());
@@ -232,6 +237,9 @@ fn run(app: &AppHandle, meeting_id: &str, target: Target, line: &str, texts: Tex
     // Let the call window settle (the start prompt was just answered).
     std::thread::sleep(Duration::from_secs(2));
     let start = Instant::now();
+    // Each try brings the call app forward: a line that didn't arrive is
+    // tried again only so often (the person may be working elsewhere).
+    let mut not_typed = 0;
     let mut chat = loop {
         if !still_recording(app, meeting_id) {
             return;
@@ -239,15 +247,24 @@ fn run(app: &AppHandle, meeting_id: &str, target: Target, line: &str, texts: Tex
         match meeting_chat::post(target, line) {
             Ok(chat) => {
                 log::info!("Chat notice posted in {} for {meeting_id}", target.name());
+                crate::notices::clear(app, crate::notices::NoticeSource::Chat);
                 break chat;
             }
-            Err(e) if e.retryable() && start.elapsed() < TRY_FOR => {
+            Err(PostError::NotTyped) if not_typed < MAX_NOT_TYPED && start.elapsed() < TRY_FOR => {
+                not_typed += 1;
+                log::info!("Chat notice: the line didn't arrive in the field; trying again");
+                std::thread::sleep(RETRY_EVERY);
+            }
+            Err(e) if e.retryable() && e != PostError::NotTyped && start.elapsed() < TRY_FOR => {
                 log::info!("Chat notice: {e}; trying again");
                 std::thread::sleep(RETRY_EVERY);
             }
             Err(e) => {
                 log::warn!("Chat notice not posted in {}: {e}", target.name());
-                failed(target, &e, &texts);
+                // A call that ended meanwhile needs no warning any more.
+                if still_recording(app, meeting_id) {
+                    failed(app, target, &e, &texts);
+                }
                 return;
             }
         }
@@ -296,12 +313,25 @@ fn banner(body: &str) {
     }
 }
 
-fn failed(target: Target, error: &PostError, texts: &Texts) {
+/// The banner now (the person is in the call and should tell the others),
+/// and a notice that stays until the next post goes through: on 17 Dec 2026
+/// a failed post in Meet went unnoticed.
+fn failed(app: &AppHandle, target: Target, error: &PostError, texts: &Texts) {
+    use crate::notices::{Notice, NoticeCode, NoticeSource};
     let mut body = texts.failed_banner.replace("{app}", target.name());
-    if *error == PostError::NotTrusted {
+    let fix = (*error == PostError::NotTrusted).then_some(crate::fix::Fix::SystemSettings {
+        pane: crate::fix::SystemPane::Accessibility,
+    });
+    if fix.is_some() {
         body.push_str(texts.needs_accessibility);
     }
     banner(&body);
+    crate::notices::raise(
+        app,
+        Notice::new(NoticeCode::ChatNoticeNotPosted, NoticeSource::Chat)
+            .with_detail(target.name().to_string())
+            .with_fix(app, fix),
+    );
 }
 
 #[cfg(test)]

@@ -1057,6 +1057,7 @@ impl LlmSummarizer {
             timeout: self.request_timeout(estimate_tokens(&prompt)),
             background: self.cfg.background,
             agent: None,
+            session: None,
         };
         let tokens = estimate_tokens(&prompt);
         match cli_llm::run(&req) {

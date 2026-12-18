@@ -66,6 +66,8 @@
       "change": "Değiştir",
       "gemmaLine": "Bu Mac'te. Hiçbir şey dışarı çıkmaz.",
       "memory": "Yaklaşık {{needs}} gerekir. Mac'inde {{has}} var.",
+      "notRecommended": "Not recommended for your Mac ({{has}})",
+      "weaker": "weaker notes",
       "cliLine": "{{account}} aboneliğin, indirme yok. Yaklaşık iki kat hızlı.",
       "found": "Bulundu",
       "consent": "Dökümlerin, {{account}} hesabınla {{vendor}}'a gider. {{vendor}}'ın saklayıp saklamaması oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır; {{account}} başarısız olursa notları Gemma yazar.",
@@ -74,7 +76,32 @@
       "searchAgain": "Tekrar ara",
       "later": "Notları sonra ayarla",
       "consentNoGemma": "Dökümlerin {{account}} hesabınla {{vendor}}'e gider. {{vendor}}'in bunları saklayıp saklamayacağı oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır.",
-      "consentNoGemmaClaude": "Dökümlerin ve diktelerin {{account}} hesabınla {{vendor}}'e gider. {{vendor}}'in bunları saklayıp saklamayacağı oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır."
+      "consentNoGemmaClaude": "Dökümlerin ve diktelerin {{account}} hesabınla {{vendor}}'e gider. {{vendor}}'in bunları saklayıp saklamayacağı oradaki ayarlarına bağlı. Kayıtlar bu Mac'te kalır.",
+      "free": {
+        "title": "Free, no download",
+        "forThis": "Recommended for this computer",
+        "line": "A free ChatGPT account writes your notes. Sokki installs Codex and opens the sign-in, where you can also create an account with Google, Apple, Microsoft or email.",
+        "lineCopilot": "GitHub Copilot is already on this computer: just sign in with your GitHub account. Or use ChatGPT for free.",
+        "installed": "already installed",
+        "setUp": "Set up for free",
+        "signIn": "Sign in to {{account}}",
+        "others": "With a plan or on this computer: {{names}}",
+        "othersPlan": "With a plan: {{names}}",
+        "stepInstalled": "{{cli}} installed",
+        "stepSignIn": "Sign in on the page that just opened. No {{account}} account yet? You can create one there.",
+        "stepSignedIn": "Signed in with {{account}}",
+        "stepWrites": "{{model}} writes your notes.",
+        "stepNext": "You can go on already; Sokki finishes in the background.",
+        "reopen": "Open the page again",
+        "retry": "Try again",
+        "lineSignIn": "A free ChatGPT account writes your notes. {{cli}} is already here: Sokki only opens the sign-in, where you can also create an account.",
+        "lineReady": "Your {{account}} account writes your notes, for free.",
+        "notSignedIn": "Not signed in to {{account}} yet.",
+        "later": "Continue without meeting notes",
+        "linePick": "Your {{account}} account can write your notes for free. Pick it if the transcript may go to {{vendor}}.",
+        "noCopilotPlan": "Signed in, but Copilot Free isn't on yet.",
+        "turnOnCopilot": "Turn on Copilot Free"
+      }
     },
     "errors": {
       "selectModel": "Model seçilemedi"
@@ -1100,7 +1127,7 @@
     "meetingStartFailed": "Sokki needs microphone access, and for calls on this Mac also system audio recording (macOS 14.2 or later). Allow them in System Settings > Privacy & Security, or switch on microphone-only mode.",
     "meetingStopFailedTitle": "Toplantı Kaydı Kaydedilmedi",
     "meetingStopFailed": "Kayıt durdu, ancak işlenmek üzere kaydedilemedi.",
-    "hookFailedTitle": "Hook Başarısız",
+    "hookFailedTitle": "Workflow Başarısız",
     "hookFailed": "Art arda iki kez başarısız oldu. Nedeni günlüğünde yazıyor.",
     "hooksConfigInvalidTitle": "Hook'lar Duraklatıldı",
     "hooksConfigInvalid": "hooks.toml dosyasında bir hata var. Düzeltilene kadar hiçbir hook çalışmaz.",
@@ -1397,7 +1424,14 @@
         "limitedLineNone": "{{name}} sınırına ulaştı. Notlar {{time}} saatine kadar bekler.",
         "limitedLineAll": "{{count}} Claude aboneliğinin hepsi limitine ulaştı. {{time}} saatine kadar bu Mac'teki Gemma yazar.",
         "limitedLineAllNone": "{{count}} Claude aboneliğinin hepsi limitine ulaştı. Notlar {{time}} saatine kadar bekler.",
-        "missingNone": "{{name}} artık bu Mac'te değil, bu yüzden Sokki not yazmıyor."
+        "missingNone": "{{name}} artık bu Mac'te değil, bu yüzden Sokki not yazmıyor.",
+        "opencodeVendor": "OpenCode sağlayıcın",
+        "opencodeLine": "OpenCode sağlayıcıların. Dökümü orada ayarlı sağlayıcıya gönderir.",
+        "agyLine": "Google hesabın. Dökümü Google’a gönderir.",
+        "knownIssue": {
+          "agy_hang": "Bilinen hata: Antigravity başka bir uygulama başlattığında takılabilir. Sokki süre sınırından sonra durdurur ve bu Mac’teki Gemma yazar."
+        },
+        "knownIssueLink": "Hata raporu"
       }
     },
     "renameSpeaker": "Konuşmacıyı yeniden adlandır",
@@ -1659,6 +1693,12 @@
       "downloading": "Özet, not modeli indirilince gelir.",
       "tryNow": "Şimdi dene",
       "withCli": "{{name}} ile yaz"
+    },
+    "workflows": {
+      "continueIn": "{{app}} içinde devam et",
+      "opening": "Açılıyor…",
+      "cantContinue": "Bu oturum artık açılamıyor.",
+      "continueFailed": "{{app}} açılamadı"
     },
     "processing": {
       "transcriptWaiting": "Transkript hazır olur olmaz burada görünür.",
@@ -2411,7 +2451,7 @@
   },
   "workflows": {
     "title": "Workflows",
-    "subtitle": "What Sokki does by itself. Your own hooks from hooks.toml are here too.",
+    "subtitle": "What Sokki does by itself. Click one for its settings and history.",
     "new": "New workflow",
     "hooksBroken": "hooks.toml has a mistake, so no hook runs until it's fixed: {{error}}",
     "afterMeeting": "After every meeting",
@@ -2424,8 +2464,32 @@
     "afterDictation": "After a dictation",
     "onSchedule": "On a schedule",
     "other": "Other events",
-    "noteReady": "Note ready",
+    "noteReady": "Write summary and tasks",
     "noteReadySub": "Summary, tasks, decisions, transcript",
+    "whenNoteReady": "As soon as summary and tasks are ready",
+    "whenRecorded": "As soon as the recording is saved",
+    "whenSpeakers": "As soon as the speakers are named",
+    "whenDictationStarted": "When a dictation starts",
+    "whenSchedule": "At set times: {{cron}}",
+    "whenUpcoming": "{{n}} min before every calendar meeting",
+    "noteReadyAfter": "Everything else under “After every meeting” runs once this is done.",
+    "tasksWhat": "Your agent prepares your open tasks. It sends nothing without your OK.",
+    "builtIn": "Sokki's own step",
+    "ownWorkflow": "Own workflow",
+    "history": "History",
+    "historyEmpty": "Hasn't run yet.",
+    "historyPrepared": "{{count}} prepared",
+    "runOk": "worked",
+    "byHand": "by hand",
+    "running": "running",
+    "failedAt": "failed {{when}}",
+    "showCommand": "Show command",
+    "commandAndPrompt": "Command and prompt",
+    "chatAbout": "What should change? …",
+    "suggestMine": "Only tasks that are mine",
+    "suggestMails": "Draft mails too",
+    "suggestWhy": "Why did it fail last time?",
+    "suggestExplain": "What exactly does it do?",
     "always": "always",
     "mail": "Mail everyone",
     "mailSub": "to everyone who spoke · from {{via}}",
@@ -2442,7 +2506,6 @@
     "chatNoticeSub": "that Sokki records, and that \"stop\" stops it",
     "ownHook": "own hook",
     "draft": "Draft",
-    "lastOk": "✓ {{when}}",
     "lastFailed": "last run failed",
     "fileHint": "Your workflows are plain text in",
     "ownToolTitle": "Rather in your own AI tool?",
@@ -2485,7 +2548,6 @@
     "sent": "Sent.",
     "onlyYouSend": "Only your click sends. A workflow only prepares.",
     "review": "Review {{count}}",
-    "gear": "Adjust {{name}}",
     "info": {
       "title": "Every workflow is yours to change",
       "text": "Copy the prompt into the AI tool of your choice that can work on your Mac, and tell it what you want.",
@@ -2508,6 +2570,7 @@
     "command": "Command",
     "commandWhere": "runs in the meeting's folder, with your subscription",
     "flagsLabel": "Flags for {{agent}}",
+    "flagsFixed": "{{agent}} runs with Sokki's own rules (only its folder, Sokki's commands, no web). Own flags are for Claude Code and Codex.",
     "flagsHint": "These flags keep the agent in the folder. Take them out and it may do what you may, start other agents too.",
     "flagsReset": "Restore Sokki's flags",
     "flagsBroken": "A quote isn't closed; the old flags are still saved.",
@@ -2524,9 +2587,15 @@
     "answerFormat": "Sokki adds the answer format, so “Review” can show what the agent prepared.",
     "inTerminal": "In the Terminal:",
     "hookFile": "As it stands in {{file}}",
-    "lastRun": "last: {{when}}",
     "log": "Log",
-    "reviewOnTasks": "Review {{count}} › Tasks"
+    "reviewOnTasks": "Review {{count}} › Tasks",
+    "remove": "Sil",
+    "deleted": "“{{name}}” silindi",
+    "undoDelete": "Geri al",
+    "continueIn": "Şurada devam et",
+    "knownIssue": {
+      "agy_hang": "Bilinen hata: Antigravity başka bir uygulama başlattığında bazen takılıyor."
+    }
   },
   "notesSpace": {
     "back": "Sokki",
@@ -2668,7 +2737,8 @@
     "failed": "Giriş başarısız oldu",
     "openModels": "Modelleri aç",
     "openSound": "Mikrofon seç",
-    "openSettings": "Ayarları aç"
+    "openSettings": "Ayarları aç",
+    "openWorkflow": "Workflow'u aç"
   },
   "tasks": {
     "title": "Tasks",
@@ -2690,6 +2760,8 @@
     "running": "{{agent}} is on it …",
     "handOffFailed": "The agent couldn't prepare this task",
     "prepared": "Prepared by {{agent}} · waits for you",
+    "preparedBy": "{{agent}} prepared {{count}}",
+    "preparedMark": "prepared",
     "standard": {
       "label": "New tasks:",
       "nothing": "Do nothing",

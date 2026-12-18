@@ -34,6 +34,7 @@ import { useSettings } from "@/hooks/useSettings";
 import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
 import { useFormatLocale } from "../meetings/useFormatLocale";
+import { ContinueButton } from "../meetings/MeetingWorkflows";
 
 /** Aufgaben: every task from every meeting, newest meeting first (design 1
  * "Liste + Erledigen lassen", standard A "Neue Aufgaben: Nichts tun ⌄",
@@ -194,7 +195,13 @@ export const TasksPage: React.FC = () => {
     if (r.status === "error") {
       notify({ title: r.error, level: "error" });
       void load();
+      return;
     }
+    // Ticked: what the agent prepared for it in a session is done too.
+    const going = (waitingAt.get(key(row.meeting_id, row.text)) ?? []).filter(
+      inSession,
+    );
+    if (done && going.length) void settle(going, "done");
   };
 
   // Handed over is done for the list (Robin, 14.12.2026): ticked at once,
@@ -278,6 +285,23 @@ export const TasksPage: React.FC = () => {
     } else notify({ title: r.error, level: "error" });
   };
 
+  // Erledigt / Verwerfen for work prepared in a session: it continues in
+  // the agent's app, so Sokki only needs to hear it is settled, else it
+  // waits for good.
+  const settle = async (items: WaitingItem[], action: "done" | "drop") => {
+    for (const w of items) {
+      // Busy while it goes: a second click doesn't decide it twice.
+      setBusy(`${w.meeting_id}/${w.item_id}`);
+      const r = await commands.workflowsItem(w.meeting_id, w.item_id, action);
+      setBusy(null);
+      if (r.status === "ok") setView(r.data);
+      else {
+        notify({ title: r.error, level: "error" });
+        return;
+      }
+    }
+  };
+
   const setStandard = async (on: boolean, agent: string) => {
     const changed =
       on !== view?.tasks.on || (on && agent !== view?.tasks.agent);
@@ -350,6 +374,25 @@ export const TasksPage: React.FC = () => {
   const strays = (view.waiting ?? []).filter(
     (w) => !shownKeys.has(key(w.meeting_id, w.task)),
   );
+  // A meeting whose prepared work waits gets its heading (and its "Weiter
+  // in" button) even when none of its tasks show: under "Offen" and
+  // "Alle", not under "Erledigt" (waiting isn't done). In date order,
+  // newest first, like the rest.
+  if (filter !== "done") {
+    for (const w of view.waiting ?? [])
+      if (!groups.some((g) => g.id === w.meeting_id))
+        groups.push({
+          id: w.meeting_id,
+          title: w.meeting_title,
+          date: tasks.find((x) => x.meeting_id === w.meeting_id)?.date ?? w.at,
+          rows: [],
+        });
+    const time = (iso: string) => {
+      const n = Date.parse(iso);
+      return Number.isFinite(n) ? n : 0;
+    };
+    groups.sort((a, b) => time(b.date) - time(a.date));
+  }
 
   const day = (iso: string) => {
     const d = new Date(iso);
@@ -433,7 +476,7 @@ export const TasksPage: React.FC = () => {
         />
       </div>
 
-      {groups.length === 0 && strays.length === 0 && (
+      {groups.length === 0 && (
         <p
           className="text-[13px] text-ink-3 py-10 text-center"
           data-testid="tasks-empty"
@@ -442,48 +485,98 @@ export const TasksPage: React.FC = () => {
         </p>
       )}
 
-      {groups.map((g) => (
-        <section key={g.id} className="flex flex-col" data-testid="tasks-group">
-          <div className="flex items-baseline gap-2 px-1 pb-1.5 border-b border-line">
-            <h2 className="text-[13px] font-semibold truncate">
-              {g.title || t("tasks.untitled")}
-            </h2>
-            <span className="text-[12px] text-ink-3 shrink-0">
-              {day(g.date)}
-            </span>
-            <button
-              type="button"
-              onClick={() => openMeeting(g.id)}
-              className="ms-auto text-[12px] text-ink-3 hover:text-text cursor-pointer shrink-0"
-            >
-              {t("tasks.openNote")} ›
-            </button>
-          </div>
-          {g.rows.map((row) => {
-            const k = key(row.meeting_id, row.text);
-            return (
-              <Row
-                key={k}
-                row={row}
-                waiting={waitingAt.get(k) ?? []}
-                running={running[k] ? agentLabel(running[k]) : null}
-                installed={installed.map((a) => ({ id: a.id, label: a.label }))}
-                busy={busy}
-                onTick={(d) => void tick(row, d)}
-                onHandOff={(a) => void handOff(row, a)}
-                onAct={(w, a) => void act(w, a)}
-              />
-            );
-          })}
-          {strays
-            .filter((w) => w.meeting_id === g.id)
-            .map((w) => (
-              <div key={w.item_id} className="ps-9 pt-2">
-                <Prepared w={w} busy={busy} onAct={(a) => void act(w, a)} />
-              </div>
-            ))}
-        </section>
-      ))}
+      {groups.map((g) => {
+        // One agent session works through all of a meeting's tasks, so
+        // "Weiter in …" is the meeting's (Robin 17.12.2026, 4A).
+        const going = (view.waiting ?? []).filter(
+          (w) => w.meeting_id === g.id && inSession(w),
+        );
+        return (
+          <section
+            key={g.id}
+            className="flex flex-col"
+            data-testid="tasks-group"
+            data-meeting-date={g.date}
+          >
+            <div className="flex items-center gap-2 px-1 pb-1.5 min-h-9 border-b border-line">
+              <h2 className="text-[13px] font-semibold truncate">
+                {g.title || t("tasks.untitled")}
+              </h2>
+              <span className="text-[12px] text-ink-3 shrink-0">
+                {day(g.date)}
+              </span>
+              <span className="ms-auto" />
+              {going.length > 0 && (
+                <>
+                  <span
+                    className="text-[12px] text-ink-2 truncate"
+                    data-testid="tasks-group-prepared"
+                  >
+                    {t("tasks.preparedBy", {
+                      agent: going[0].agent,
+                      count: going.length,
+                    })}
+                  </span>
+                  <ContinueButton
+                    meetingId={g.id}
+                    app={going[0].continue_in ?? ""}
+                    className="!h-6 !px-2.5 !text-[12px]"
+                  />
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => openMeeting(g.id)}
+                className="text-[12px] text-ink-3 hover:text-text cursor-pointer shrink-0"
+              >
+                {t("tasks.openNote")} ›
+              </button>
+            </div>
+            {g.rows.map((row) => {
+              const k = key(row.meeting_id, row.text);
+              return (
+                <Row
+                  key={k}
+                  row={row}
+                  waiting={waitingAt.get(k) ?? []}
+                  running={running[k] ? agentLabel(running[k]) : null}
+                  installed={installed.map((a) => ({
+                    id: a.id,
+                    label: a.label,
+                  }))}
+                  busy={busy}
+                  onTick={(d) => void tick(row, d)}
+                  onHandOff={(a) => void handOff(row, a)}
+                  onAct={(w, a) => void act(w, a)}
+                  onSettle={(items, a) => void settle(items, a)}
+                />
+              );
+            })}
+            {strays
+              .filter((w) => w.meeting_id === g.id)
+              .map((w) =>
+                inSession(w) ? (
+                  <div
+                    key={w.item_id}
+                    className="group flex items-center gap-2 ps-8 py-2 border-b border-line/60 text-[13px] text-ink-2"
+                    data-testid="waiting-stray"
+                  >
+                    <span className="truncate">{w.title}</span>
+                    <PreparedMark />
+                    <SettleActions
+                      onSettle={(a) => void settle([w], a)}
+                      busy={busy === `${w.meeting_id}/${w.item_id}`}
+                    />
+                  </div>
+                ) : (
+                  <div key={w.item_id} className="ps-9 pt-2">
+                    <Prepared w={w} busy={busy} onAct={(a) => void act(w, a)} />
+                  </div>
+                ),
+              )}
+          </section>
+        );
+      })}
       {filter === "open" && hidden > 0 && (
         <p
           className="text-[12px] text-ink-3 text-center pt-2"
@@ -507,16 +600,6 @@ export const TasksPage: React.FC = () => {
           </button>
         </p>
       )}
-      {strays
-        .filter((w) => !groups.some((g) => g.id === w.meeting_id))
-        .map((w) => (
-          <Prepared
-            key={`${w.meeting_id}/${w.item_id}`}
-            w={w}
-            busy={busy}
-            onAct={(a) => void act(w, a)}
-          />
-        ))}
     </div>
   );
 };
@@ -639,11 +722,24 @@ const Row: React.FC<{
   onTick: (done: boolean) => void;
   onHandOff: (agent: string) => void;
   onAct: (w: WaitingItem, action: string) => void;
-}> = ({ row, waiting, running, installed, busy, onTick, onHandOff, onAct }) => {
+  onSettle: (items: WaitingItem[], action: "done" | "drop") => void;
+}> = ({
+  row,
+  waiting,
+  running,
+  installed,
+  busy,
+  onTick,
+  onHandOff,
+  onAct,
+  onSettle,
+}) => {
   const { t } = useTranslation();
   const [menu, setMenu] = useState(false);
   const quoteId = useId();
   const owner = row.mine ? t("tasks.me") : row.owner;
+  // Prepared in an agent session: it continues from the meeting's heading.
+  const going = waiting.filter(inSession);
   const canHandOff =
     !row.done && !running && waiting.length === 0 && installed.length > 0;
   const reveal =
@@ -669,6 +765,13 @@ const Row: React.FC<{
           >
             {row.text}
           </span>
+          {going.length > 0 && <PreparedMark title={going[0].title} />}
+          {going.length > 0 && (
+            <SettleActions
+              onSettle={(a) => onSettle(going, a)}
+              busy={going.some((w) => busy === `${w.meeting_id}/${w.item_id}`)}
+            />
+          )}
           <span className="ms-auto flex items-center gap-1.5 shrink-0">
             {row.at_ms != null && (
               <button
@@ -748,14 +851,16 @@ const Row: React.FC<{
             {t("tasks.running", { agent: running })}
           </div>
         )}
-        {waiting.map((w) => (
-          <Prepared
-            key={w.item_id}
-            w={w}
-            busy={busy}
-            onAct={(a) => onAct(w, a)}
-          />
-        ))}
+        {waiting
+          .filter((w) => !inSession(w))
+          .map((w) => (
+            <Prepared
+              key={w.item_id}
+              w={w}
+              busy={busy}
+              onAct={(a) => onAct(w, a)}
+            />
+          ))}
       </div>
       {row.quote && (
         // Over the rows below, not between them: the list doesn't jump.
@@ -772,8 +877,67 @@ const Row: React.FC<{
   );
 };
 
-/** What the agent prepared, with Senden / Öffnen / Erledigt / Verwerfen:
- * the same actions Workflows had (`workflows_item`). */
+/** Prepared in an agent session, continued in the agent's app: a quiet
+ * marker. A mail with a recipient keeps its card with Senden even then:
+ * Sokki sends it, the session can't (AGENTS.md "Sokki does the step
+ * itself"; second review 17.12.2026). */
+const inSession = (w: WaitingItem) =>
+  !!w.continue_in && !(w.kind === "mail" && w.to.length > 0);
+
+/** The quiet marker at a task the agent prepared in a session; the
+ * meeting's heading continues it (Robin 17.12.2026, 4A). */
+const PreparedMark: React.FC<{ title?: string }> = ({ title }) => {
+  const { t } = useTranslation();
+  return (
+    <span
+      className="shrink-0 inline-flex items-center h-[18px] px-1.5 rounded-full border border-logo-primary/50 text-[11px] text-accent-ink"
+      title={title}
+      data-testid="prepared-mark"
+    >
+      {t("tasks.preparedMark")}
+    </span>
+  );
+};
+
+/** Erledigt / Verwerfen next to the marker, on hover or focus: the work
+ * continues in the agent's app, and this tells Sokki it is settled. */
+const SettleActions: React.FC<{
+  onSettle: (action: "done" | "drop") => void;
+  busy?: boolean;
+}> = ({ onSettle, busy }) => {
+  const { t } = useTranslation();
+  const btn =
+    "h-5 items-center px-1 rounded text-[12px] text-ink-2 hover:text-text hover:underline underline-offset-2 cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary disabled:opacity-50";
+  return (
+    <span
+      className="hidden group-hover:inline-flex group-focus-within:inline-flex items-center gap-1 shrink-0"
+      data-testid="prepared-settle"
+    >
+      <button
+        type="button"
+        className={`${btn} inline-flex`}
+        disabled={busy}
+        onClick={() => onSettle("done")}
+        data-testid="prepared-done"
+      >
+        {t("workflows.done")}
+      </button>
+      <button
+        type="button"
+        className={`${btn} inline-flex`}
+        disabled={busy}
+        onClick={() => onSettle("drop")}
+        data-testid="prepared-drop"
+      >
+        {t("workflows.drop")}
+      </button>
+    </span>
+  );
+};
+
+/** What the agent prepared without a session to continue (runs from
+ * before 14.12., or the agent is gone), with Senden / Öffnen / Erledigt /
+ * Verwerfen: the same actions Workflows had (`workflows_item`). */
 const Prepared: React.FC<{
   w: WaitingItem;
   busy: string | null;

@@ -8,10 +8,11 @@ import { open, type Scenario } from "./fake-app";
  * approval, and "Neuer Workflow" by chat in the panel on the right. Fake
  * app, invented meetings and hooks (`workflows_view` in fake-app.ts).
  *
- * Design G (Robin 3.12.2026): a box on top for every workflow (copy a
- * prompt for one's own AI tool, more about the CLI), a gear on the tasks
- * row and on own hooks that unfolds them as they stand, "2 prüfen" instead
- * of the "Du gibst frei" row.
+ * Robin 17.12.2026 ("1A 2A 3A+B 4A"): the step after each meeting is
+ * "Zusammenfassung und Aufgaben schreiben"; a click on a row opens its
+ * panel on the right (what it does, "Verlauf" with the log, "Löschen" for
+ * an own hook, the chat about it), the gear is gone; every row with runs
+ * shows its last one; a failed hook's notice opens its panel.
  *
  * The pictures go to test-results/workflows/ (docs/canvas-boards.json).
  */
@@ -37,30 +38,49 @@ test("the overview shows built-in steps, the default and own hooks", async ({
     "page",
   );
   await expect(page.getByRole("heading", { name: "Workflows" })).toBeVisible();
-  for (const id of ["mail_notes", "tasks", "notes-to-git"])
+  await expect(
+    page.getByText("Anklicken zeigt Einstellungen und Verlauf"),
+  ).toBeVisible();
+  for (const id of ["sokki:mail_notes", "sokki-tasks", "notes-to-git"])
     await expect(page.locator(`[data-workflow='${id}']`)).toBeVisible();
-  // No row of its own for what waits: "2 prüfen" on the tasks row.
-  await expect(page.locator("[data-workflow='approve']")).toHaveCount(0);
-  await expect(page.getByTestId("workflows-review")).toHaveText(
-    "2 prüfen › Aufgaben",
-  );
-  await expect(page.getByTestId("workflows-info")).toContainText(
-    "Alle Workflows sind frei anpassbar",
-  );
-  // A gear on the tasks row and on every own hook, none on Sokki's steps.
-  for (const id of ["tasks", "notes-to-git", "slack-status-on", "weekly-retro"])
+  // Sokki's own steps keep their icons.
+  for (const id of ["reminder", "note_ready", "mail_notes"])
     await expect(
-      page.locator(`[data-workflow='${id}'] [data-workflow-gear]`),
+      page.locator(`[data-workflow='sokki:${id}'] svg`).first(),
     ).toBeVisible();
-  for (const id of ["mail_notes", "slack_huddle", "chat_notice"])
-    await expect(
-      page.locator(`[data-workflow='${id}'] [data-workflow-gear]`),
-    ).toHaveCount(0);
-  await expect(page.locator("[data-workflow='tasks']")).toContainText(
-    "Aufgaben abarbeiten lassen",
+  // 1A: the step after each meeting says what it does.
+  await expect(page.locator("[data-workflow='sokki:note_ready']")).toHaveText(
+    /Zusammenfassung und Aufgaben schreiben/,
   );
-  await expect(page.locator("[data-workflow='tasks']")).toContainText(
-    "Notiz geht an Anthropic",
+  await expect(page.getByText("Notiz fertig")).toHaveCount(0);
+  // No row of its own for what waits, no review button, no info box.
+  await expect(page.locator("[data-workflow='approve']")).toHaveCount(0);
+  await expect(page.getByTestId("workflows-review")).toHaveCount(0);
+  await expect(page.getByTestId("workflows-info")).toHaveCount(0);
+  // 2A: no gear anywhere; every row is a button named by its title.
+  await expect(page.locator("[data-workflow-gear]")).toHaveCount(0);
+  for (const name of [
+    "Aufgaben abarbeiten lassen",
+    "notes-to-git",
+    "An alle mailen",
+    "Zusammenfassung und Aufgaben schreiben",
+  ])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  // 3A: the last run on the row, ✓ or ✗ with the time.
+  await expect(
+    page.locator("[data-workflow='notes-to-git'] [data-workflow-last]"),
+  ).toHaveAttribute("data-workflow-last", "failed");
+  await expect(
+    page.locator("[data-workflow='notes-to-git'] [data-workflow-last]"),
+  ).toHaveText(/^gestern 15:31 fehlgeschlagen$/);
+  await expect(
+    page.locator("[data-workflow='sokki-tasks'] [data-workflow-last]"),
+  ).toHaveAttribute("data-workflow-last", "ok");
+  await expect(
+    page.locator("[data-workflow='weekly-retro'] [data-workflow-last]"),
+  ).toHaveCount(0);
+  await expect(page.locator("[data-workflow='sokki-tasks']")).not.toContainText(
+    "Notiz geht an",
   );
   await expect(page.getByText("Beim Start eines Meetings")).toBeVisible();
   await expect(page.locator("[data-workflow='slack-status-on']")).toBeVisible();
@@ -115,6 +135,8 @@ test("switches change the same setting as Settings, and hooks.toml", async ({
       ),
     )
     .toBe(true);
+  // A switch works without opening the panel (2A).
+  await expect(page.getByTestId("workflow-panel")).toHaveCount(0);
 });
 
 test("a new workflow: described, built, shown as a draft, switched on", async ({
@@ -141,7 +163,7 @@ test("a new workflow: described, built, shown as a draft, switched on", async ({
   await shot(page, "neu-ergebnis");
   await card.getByRole("button", { name: "Einschalten" }).click();
   await expect(card).toContainText("An");
-  await expect(row).toContainText("eigener Hook");
+  await expect(row).not.toContainText("Entwurf");
   const sent = await page.evaluate(() => (window as any).__wfChat);
   expect(sent).toEqual([
     {
@@ -167,15 +189,57 @@ const settingsCalls = async (page: Page) =>
     .filter(([c]) => c === "set_meeting_settings")
     .map(([, a]) => a.settings);
 
-test("the tasks gear: the real command and Sokki's prompt, both editable", async ({
+const openRow = (page: Page, name: string) =>
+  page.getByRole("button", { name, exact: true }).click();
+
+test("a click on Aufgaben abarbeiten lassen opens its panel: what, Verlauf, chat", async ({
   page,
 }) => {
   await open(page, de);
-  const row = page.locator("[data-workflow='tasks']");
-  await row
-    .getByRole("button", { name: "Aufgaben abarbeiten lassen anpassen" })
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  const panel = page.locator("[data-workflow-panel='sokki-tasks']");
+  await expect(panel.getByRole("heading", { level: 2 })).toHaveText(
+    "Aufgaben abarbeiten lassen",
+  );
+  await expect(panel).toContainText("Nach jedem Meeting · Claude Code");
+  const what = panel.locator("[data-workflow-what]");
+  await expect(what).toContainText(
+    "Sobald Zusammenfassung und Aufgaben fertig sind",
+  );
+  await expect(what).toContainText("Er schickt nichts ohne dein OK.");
+  await expect(panel.locator("[data-continue-in]")).toContainText("Weiter in");
+  // Verlauf: each run, the meeting and what was prepared.
+  const runs = panel.locator("[data-workflow-history] li");
+  await expect(runs).toHaveCount(2);
+  await expect(runs.first()).toContainText(
+    "Wochenplanung Produkt · 3 vorbereitet",
+  );
+  // No "Löschen": Sokki's own workflow.
+  await expect(panel.locator("[data-workflow-remove]")).toHaveCount(0);
+  await expect(
+    page.locator("[data-workflow='sokki-tasks'] [data-workflow-open]"),
+  ).toHaveAttribute("aria-expanded", "true");
+  await shot(page, "panel-aufgaben");
+  // The chat is about this workflow.
+  await panel
+    .getByRole("button", { name: "Nur Aufgaben, die mir gehören" })
     .click();
-  const details = row.locator("[data-tasks-details]");
+  await expect
+    .poll(() => page.evaluate(() => (window as any).__wfChatAbout))
+    .toBe("sokki-tasks");
+  expect(await page.evaluate(() => (window as any).__wfChat)).toEqual([
+    { role: "user", text: "Nur Aufgaben, die mir gehören" },
+  ]);
+});
+
+test("the tasks panel: the real command and Sokki's prompt, both editable", async ({
+  page,
+}) => {
+  await open(page, de);
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  const details = page.locator("[data-tasks-details]");
+  await expect(details).not.toContainText("claude -p");
+  await details.getByRole("button", { name: "Befehl und Prompt" }).click();
   await expect(details).toContainText("claude -p --model opus");
   await expect(details).toContainText("läuft im Ordner des Meetings");
   const flags = details.locator("[data-tasks-flags]");
@@ -249,76 +313,100 @@ test("the tasks gear: the real command and Sokki's prompt, both editable", async
     .toBe("--sandbox danger-full-access");
 });
 
-test("an own hook's gear shows its hooks.toml entry and how to try it", async ({
+test("an own hook's panel: when, its run history with the log, its hooks.toml entry", async ({
   page,
 }) => {
   await open(page, de);
-  const row = page.locator("[data-workflow='notes-to-git']");
-  await row.getByRole("button", { name: "notes-to-git anpassen" }).click();
-  const d = row.locator("[data-workflow-hook='notes-to-git']");
+  await openRow(page, "notes-to-git");
+  const panel = page.locator("[data-workflow-panel='notes-to-git']");
+  await expect(panel).toContainText("Eigener Workflow · Nach jedem Meeting");
+  // 1A: the event in words.
+  await expect(panel.locator("[data-workflow-what]")).toContainText(
+    "Sobald Zusammenfassung und Aufgaben fertig sind",
+  );
+  await expect(panel.locator("[data-workflow-what]")).toContainText(
+    "./notes-to-git.sh",
+  );
+  // 3A: the failed run with the last line of its log and "Protokoll".
+  const failed = panel.locator("[data-run='failed']");
+  await expect(failed).toContainText("Kundengespräch Lieferzeiten");
+  await expect(failed).toContainText("! [rejected] main -> main (fetch first)");
+  await expect(panel.locator("[data-run='ok']")).toHaveCount(2);
+  await failed.getByRole("button", { name: "Protokoll" }).click();
+  expect(await page.evaluate(() => (window as any).__wfLogs)).toEqual([
+    "notes-to-git#11",
+  ]);
+  // Its entry as it stands, under "Befehl ansehen".
+  const d = panel.locator("[data-workflow-hook='notes-to-git']");
+  await expect(d).toHaveCount(0);
+  await panel.getByRole("button", { name: "Befehl ansehen" }).click();
   await expect(d).toContainText("So steht er in ~/.config/sokki/hooks.toml");
   await expect(d).toContainText('name  = "notes-to-git"');
   await expect(d).toContainText('scope = ["summary", "tasks"]');
   await expect(d).toContainText("sokki hooks test notes-to-git");
   await expect(d).toContainText("sokki hooks log notes-to-git");
-  await d.getByRole("button", { name: "Protokoll" }).click();
-  expect(await page.evaluate(() => (window as any).__wfLogs)).toEqual([
-    "notes-to-git",
-  ]);
-  // One open at a time: the tasks gear closes the hook.
-  await page
-    .locator("[data-workflow='tasks']")
-    .getByRole("button", { name: "Aufgaben abarbeiten lassen anpassen" })
-    .click();
-  await expect(d).toHaveCount(0);
-  await page
-    .locator("[data-workflow='tasks']")
-    .getByRole("button", { name: "Aufgaben abarbeiten lassen anpassen" })
-    .click();
-  await row.getByRole("button", { name: "notes-to-git anpassen" }).click();
-  await page.getByTestId("workflows-cli-more").click();
-  await expect(page.getByTestId("workflows-cli")).toContainText(
-    "sokki prompt get|set tasks",
-  );
+  await expect(panel.locator("[data-workflow-remove]")).toHaveText("Löschen");
+  // The chat knows it failed.
+  await expect(
+    panel.getByRole("button", { name: "Warum ist er zuletzt fehlgeschlagen?" }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Befehl ansehen" }).click();
+  await shot(page, "panel-hook");
+  await panel.getByRole("button", { name: "Befehl ansehen" }).click();
   await page.setViewportSize({ width: 1280, height: 1100 });
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${SHOTS}/anpassen-hook.png` });
+  // One open at a time: the tasks row takes the panel.
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  await expect(panel).toHaveCount(0);
+  await expect(
+    page.locator("[data-workflow-panel='sokki-tasks']"),
+  ).toBeVisible();
 });
 
-test("the box on top hands the person's AI tool what it needs", async ({
+test("the panel closes with Esc and gives the focus back to its row", async ({
   page,
-  context,
 }) => {
-  await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await open(page, de);
-  await page.getByTestId("workflows-prompt-show").click();
-  const text = page.getByTestId("workflows-prompt-text");
-  await expect(text).toContainText("sokki hooks --help");
-  await expect(text).toContainText(
-    "/Applications/Sokki.app/Contents/Resources/resources/bin/sokki",
+  const row = page.getByRole("button", { name: "notes-to-git", exact: true });
+  await row.focus();
+  await page.keyboard.press("Enter");
+  const panel = page.getByTestId("workflow-panel");
+  await expect(panel).toBeVisible();
+  await expect(panel.getByRole("button", { name: "Schließen" })).toBeFocused();
+  // Not while typing in its chat: Esc there would lose the conversation.
+  const input = panel.getByTestId("workflows-input");
+  await input.fill("Was macht er genau?");
+  await input.press("Escape");
+  await expect(panel).toBeVisible();
+  await expect(input).toHaveValue("Was macht er genau?");
+  await panel.getByRole("button", { name: "Schließen" }).focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toHaveCount(0);
+  await expect(row).toBeFocused();
+  // The X closes it too.
+  await row.click();
+  await panel.getByRole("button", { name: "Schließen" }).click();
+  await expect(panel).toHaveCount(0);
+});
+
+test("Sokki's own steps open a panel that says what they do", async ({
+  page,
+}) => {
+  await open(page, de);
+  await openRow(page, "Zusammenfassung und Aufgaben schreiben");
+  const panel = page.locator("[data-workflow-panel='sokki:note_ready']");
+  await expect(panel).toContainText("Sokkis eigener Schritt");
+  await expect(panel).toContainText(
+    "Alles andere unter „Nach jedem Meeting“ läuft, sobald das fertig ist.",
   );
-  await expect(text).toContainText(
-    "Die Hooks stehen in ~/.config/sokki/hooks.toml.",
-  );
-  await expect(text).toContainText("Frag mich zuerst, was ich will.");
-  await page.getByTestId("workflows-prompt-copy").click();
+  // Nothing to chat about, nothing to delete.
+  await expect(panel.getByTestId("workflows-input")).toHaveCount(0);
+  await expect(panel.locator("[data-workflow-remove]")).toHaveCount(0);
+  await openRow(page, "An alle mailen");
   await expect(
-    page
-      .getByRole("status")
-      .filter({ hasText: "Kopiert. Füg ihn in dein KI-Tool ein" }),
-  ).toBeVisible();
-  const copied = await page.evaluate(() => navigator.clipboard.readText());
-  expect(copied).toBe(await text.textContent());
-  await page.getByTestId("workflows-cli-more").click();
-  const cli = page.getByTestId("workflows-cli");
-  for (const c of [
-    "sokki hooks list",
-    "sokki hooks test notes-to-git",
-    "sokki config get|set",
-    'sokki search "Budget"',
-    "sokki --help",
-  ])
-    await expect(cli).toContainText(c);
+    page.locator("[data-workflow-panel='sokki:mail_notes']"),
+  ).toContainText("Sobald Zusammenfassung und Aufgaben fertig sind");
 });
 
 test("before the meeting: own hooks and the reminder, by their minutes", async ({
@@ -329,15 +417,14 @@ test("before the meeting: own hooks and the reminder, by their minutes", async (
   await expect(heads.nth(0)).toHaveText("Vor dem Meeting");
   await expect(heads.nth(1)).toHaveText("Beim Start eines Meetings");
   await expect(heads.nth(2)).toHaveText("Nach jedem Meeting");
+  // The time sits in the card, on the right; no rail beside it (Robin
+  // 2026-12-11).
   await expect(
     page.locator("[data-workflow='crm-notiz'] [data-workflow-time]"),
-  ).toHaveText("−15 Min.");
-  const reminder = page.locator("[data-workflow='reminder']");
+  ).toHaveText("15 Min. vorher");
+  const reminder = page.locator("[data-workflow='sokki:reminder']");
   await expect(reminder).toContainText("Erinnerung mit Beitreten");
-  await expect(reminder.locator("[data-workflow-time]")).toHaveText("−3 Min.");
-  await expect(page.locator("[data-workflow-meeting-starts]")).toHaveText(
-    "Meeting beginnt",
-  );
+  await expect(page.locator("[data-workflow-meeting-starts]")).toHaveCount(0);
   await reminder
     .getByRole("combobox", { name: "Wie lange vorher" })
     .selectOption("300");
@@ -349,6 +436,185 @@ test("before the meeting: own hooks and the reminder, by their minutes", async (
       ),
     )
     .toBe(true);
-  await expect(reminder.locator("[data-workflow-time]")).toHaveText("−5 Min.");
+  // Choosing doesn't open the panel.
+  await expect(page.getByTestId("workflow-panel")).toHaveCount(0);
   await shot(page, "vor-dem-meeting");
+});
+
+test("an own hook is deleted in its panel, and Undo brings it back", async ({
+  page,
+}) => {
+  // Robin 2026-12-14: "I cannot easily delete a workflow"; only in the
+  // panel since 17.12.
+  await open(page, de);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await openRow(page, "notes-to-git");
+  const del = page.locator("[data-workflow-remove='notes-to-git']");
+  await expect(del).toHaveText("Löschen");
+  await expect(del).toBeInViewport();
+  await page.waitForTimeout(400);
+  await page.screenshot({ path: `${SHOTS}/loeschen.png` });
+  await del.click();
+  // Gone at once, no question; the panel closes.
+  await expect(page.locator("[data-workflow='notes-to-git']")).toHaveCount(0);
+  await expect(page.getByTestId("workflow-panel")).toHaveCount(0);
+  await expect
+    .poll(async () =>
+      (await calls(page)).some(
+        ([c, a]) => c === "workflows_remove_hook" && a.name === "notes-to-git",
+      ),
+    )
+    .toBe(true);
+  await expect(page.getByText("„notes-to-git“ gelöscht").last()).toBeVisible();
+  await shot(page, "geloescht");
+  await page.getByRole("button", { name: "Rückgängig" }).click();
+  await expect(page.locator("[data-workflow='notes-to-git']")).toBeVisible();
+});
+
+test("the tasks panel: where one continues, Claude or T3 Code", async ({
+  page,
+}) => {
+  await open(page, de);
+  await page.setViewportSize({ width: 1120, height: 1600 });
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  const place = page.locator("[data-continue-in]");
+  await expect(place).toContainText("Weiter in");
+  await expect(
+    place.getByRole("radio", { name: "Claude Code" }),
+  ).toHaveAttribute("aria-checked", "true");
+  await place.getByRole("radio", { name: "T3 Code" }).click();
+  await expect
+    .poll(async () =>
+      (await calls(page)).some(
+        ([c, a]) =>
+          c === "set_meeting_settings" && a.settings.tasks_continue_in === "t3",
+      ),
+    )
+    .toBe(true);
+  await shot(page, "weiter-in");
+});
+
+test("Antigravity as the agent: Sokki names its known bug", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    (window as any).__agents = [
+      {
+        id: "claude",
+        label: "Claude Code",
+        installed: true,
+        known_issue: null,
+      },
+      {
+        id: "antigravity",
+        label: "Antigravity",
+        installed: true,
+        known_issue: "agy_hang",
+      },
+    ];
+  });
+  await open(page, de);
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  await page
+    .getByRole("radiogroup", { name: "Agent" })
+    .getByRole("radio", { name: "Antigravity" })
+    .click();
+  await expect
+    .poll(async () =>
+      (await calls(page)).some(
+        ([c, a]) => c === "workflows_set_tasks" && a.agent === "antigravity",
+      ),
+    )
+    .toBe(true);
+  await expect(page.locator("[data-workflow='sokki-tasks']")).toContainText(
+    "Bekannter Fehler: Antigravity bleibt manchmal hängen",
+  );
+  await expect(page.getByTestId("workflow-panel")).toContainText(
+    "Bekannter Fehler: Antigravity bleibt manchmal hängen",
+  );
+  await shot(page, "antigravity");
+});
+
+test("OpenCode as the agent: no Claude command or flags, Sokki's own rules", async ({
+  page,
+}) => {
+  // Second review 17.12.2026: OpenCode got Claude Code's saved flags.
+  await page.addInitScript(() => {
+    (window as any).__agents = [
+      {
+        id: "claude",
+        label: "Claude Code",
+        installed: true,
+        known_issue: null,
+      },
+      { id: "opencode", label: "OpenCode", installed: true, known_issue: null },
+    ];
+  });
+  await open(page, de);
+  await openRow(page, "Aufgaben abarbeiten lassen");
+  await page
+    .getByRole("radiogroup", { name: "Agent" })
+    .getByRole("radio", { name: "OpenCode" })
+    .click();
+  await page.locator("[data-tasks-more]").click();
+  await expect(page.locator("[data-tasks-flags-fixed]")).toHaveText(
+    /^OpenCode läuft mit Sokkis eigenen Regeln/,
+  );
+  await expect(page.locator("[data-tasks-flags]")).toHaveCount(0);
+  await expect(page.getByTestId("workflow-panel")).not.toContainText(
+    "claude -p",
+  );
+});
+
+test("a failed workflow raises a notice whose button opens its panel", async ({
+  page,
+}) => {
+  // Robin 17.12.2026, 3B: like any other error, through notices::raise
+  // (src-tauri/src/hooks.rs), with Fix::OpenWorkflow.
+  await open(page, {
+    lang: "de",
+    theme: "dark",
+    section: "meetings",
+    extra: { run_fix: null },
+  });
+  const notice = {
+    code: "HookFailed",
+    level: "error",
+    source: "hooks",
+    detail: "notes-to-git: exited with 1",
+    resets_at: null,
+    fix: { kind: "open_workflow", name: "notes-to-git" },
+  };
+  await page.evaluate(
+    (n) =>
+      (window as any).__emit("notices-changed", { notices: [n], raised: n }),
+    notice,
+  );
+  const card = page.locator("[data-notices]");
+  await expect(card.getByText("Workflow fehlgeschlagen")).toBeVisible();
+  await expect(card.getByText("notes-to-git: exited with 1")).toBeVisible();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await page.waitForTimeout(300);
+  await page.screenshot({ path: `${SHOTS}/fehler-hinweis.png` });
+  await card.getByRole("button", { name: "Workflow öffnen" }).click();
+  expect(
+    (await calls(page)).filter(([c]) => c === "run_fix").map(([, a]) => a.fix),
+  ).toContainEqual({ kind: "open_workflow", name: "notes-to-git" });
+  // What fix.rs then does: shows the window and asks for the workflow.
+  await page.evaluate(() =>
+    (window as any).__emit("open-workflow", "notes-to-git"),
+  );
+  await expect(page.getByRole("button", { name: "Workflows" })).toHaveAttribute(
+    "aria-current",
+    "page",
+  );
+  const panel = page.locator("[data-workflow-panel='notes-to-git']");
+  await expect(panel.locator("[data-run='failed']")).toBeVisible();
+  // Already on Workflows: another workflow's notice switches the panel.
+  await page.evaluate(() =>
+    (window as any).__emit("open-workflow", "sokki-tasks"),
+  );
+  await expect(
+    page.locator("[data-workflow-panel='sokki-tasks']"),
+  ).toBeVisible();
 });

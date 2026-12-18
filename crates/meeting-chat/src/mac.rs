@@ -28,6 +28,12 @@ fn has_any(label: &str, words: &[&str]) -> bool {
 }
 
 fn app_pid(target: Target) -> Option<i32> {
+    // Retried every few seconds from long-lived threads: the pool frees the
+    // autoreleased app lists (KNOWN_ISSUES R21).
+    objc2::rc::autoreleasepool(|_| app_pid_unpooled(target))
+}
+
+fn app_pid_unpooled(target: Target) -> Option<i32> {
     // Tests and the `chat` example (debug builds only, never the shipped
     // app): a browser on the test stage shares its bundle id with the
     // person's own, so they name the process.

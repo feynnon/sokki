@@ -982,6 +982,7 @@ pub async fn open_cli_login(app: AppHandle, provider: String) -> Result<(), Stri
         meeting_core::cli_llm::CliKind::Claude => "auth login",
         meeting_core::cli_llm::CliKind::Codex => "login",
         meeting_core::cli_llm::CliKind::OpenCode => "auth login",
+        meeting_core::cli_llm::CliKind::Antigravity => "login",
         meeting_core::cli_llm::CliKind::Copilot => "login",
     };
     // Windows: the CLI in a console window of its own.
@@ -1105,8 +1106,10 @@ pub async fn set_up_llm_cli(
                 started.elapsed().as_secs_f64()
             );
             // The person picked this model for their notes: it writes them
-            // from now on, also when the window that asked is gone.
-            if let Some(model) = use_model {
+            // from now on, also when the window that asked is gone. Not
+            // when the CLI says it is still signed out (unknown counts as
+            // signed in: the status check can time out after a good login).
+            if let Some(model) = use_model.filter(|_| found.logged_in != Some(false)) {
                 let mut all = crate::settings::get_settings(&app);
                 all.meetings.summary_enabled = true;
                 all.meetings.llm_provider = provider.clone();

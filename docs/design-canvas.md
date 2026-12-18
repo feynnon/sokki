@@ -57,14 +57,18 @@ on the same spot, and one title lay across the other's boards. Since then:
 
 - Each open question gets its own page, `Offen · <Thema>` (page id
   `offen-<thema>`), made by the session that asks. No shared "Offen".
-- Its first line is a `title1` note that says the state and the question:
-  `<Thema>: offen, Robin entscheidet <was>` (or `gebaut, zur Abnahme`).
+- Its first line, the note furthest top-left, is a `title1` note that says
+  the state and asks the question: `<Thema>: offen, A oder B?` (or
+  `gebaut, passt es so?`). Since 17.12. this holds for every page with
+  boards, "Sokki heute" too.
 - Next to it one sticky: what Robin answers, the recommendation first, and
   where (the session's chat).
 - Once Robin decides, the session deletes the page with its boards and
   notes (what was dropped goes to `docs/research/`).
 - `scripts/canvas-lint.py <canvas.json>` before every publish: no overlaps on
-  any page, no shared "Offen", a state title and a sticky on every open page.
+  any page, no shared "Offen", a state title and a sticky on every open page,
+  and on every page with boards a top-left note with offen/gebaut/released
+  and a "?". `scripts/canvas-lint.py --self-test` tests the checks.
   Fix what it finds in the boards you touch; tell the release manager about
   the rest.
 

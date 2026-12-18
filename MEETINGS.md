@@ -371,8 +371,16 @@ Language model:
   Gemma 4 E4B and its draft model in Sokki's llama-server) against the Mac's (`summary_model_setup`), and when notes arrive
   (about 3 minutes after hanging up). It downloads in the background while
   setup goes on; one download at a time (`meeting/pull.rs`), which the
-  Models page joins. A Mac under 12 GB (8 GB in practice) is told it's too
-  small and pointed to Ollama or an own key.
+  Models page joins. A Mac under 12 GB (8 GB in practice) or an Intel Mac,
+  without a signed-in Claude Code, gets the card "Kostenlos, ohne Download"
+  (`screens/Models.tsx`, Robin 2026-12-17): GPT-6 Luna through a free
+  ChatGPT account, picked on the small Mac (not on Intel), set up in place
+  (Sokki installs Codex and opens OpenAI's sign-in, where the account can be
+  made too); Copilot comes first only when Copilot CLI is already installed.
+  The other models and "continue without meeting notes" fold below it.
+  Setup's set-ups only install and sign in; the screen switches the notes
+  when the person goes on with that model, or at the set-up's end if they
+  went on during it and still have it picked.
 - **Gmail in setup** (`screens/Permissions.tsx`, `onboarding/useGmail.ts`;
   Robin, 2026-11-24): with Meetings, Permissions also offers Gmail,
   optional, after the macOS permissions, so Sokki can send everyone the
@@ -976,11 +984,16 @@ per step. Built-in steps (notes by mail, the Slack huddle, the chat notice)
 switch the same meeting settings as Settings › Meetings; everything else is
 a hook ([HOOKS.md](HOOKS.md), "The Workflows page"): the person's own hooks,
 "Aufgaben abarbeiten lassen" (their Claude Code or Codex prepares their own
-tasks after each note, sends nothing; they approve it at the task on
-Aufgaben, which "N prüfen" leads to; its
-gear shows and edits the agent's command and prompt, design G, 3.12.)
+tasks after each note, sends nothing; one "Weiter in …" per meeting, on top
+of its note and in its heading on Aufgaben, continues the agent's session;
+its panel shows and edits the agent's command and prompt, design G, 3.12.)
 and "Neuer Workflow" (described in the panel on the right, written and
-tested by their agent, switched on by them). Code: `src-tauri/src/commands/workflows.rs`,
+tested by their agent, switched on by them). Since 17.12.2026 (Robin's
+"1A 2A 3A+B 4A") a click on a row opens its panel: what it does, "Verlauf"
+with each run's log, "Löschen" for an own hook, and the same chat about this
+workflow; every row shows its last run, and a failed hook raises a notice
+whose button opens its panel. The step after each meeting is "Zusammenfassung
+und Aufgaben schreiben". Code: `src-tauri/src/commands/workflows.rs`,
 `crates/sokki-engine/src/workflows/`, `src/components/settings/workflows/`.
 Tests: `tests/workflows.spec.ts` (fake app), the engine's unit tests. Design
 and research: `docs/research/workflows-page-2026-12.md`. Website:

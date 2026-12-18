@@ -6,12 +6,14 @@ import qs.Commons as Commons
 import qs.Ui
 import "Model.js" as Model
 
-// Sokki in the bar. Hidden while nothing happens. A call that starts asks
+// Sokki in the bar: a microphone that is always there, as Superwhisper's
+// tray icon is (dimmed while the service is down). A call that starts asks
 // whether to record (the icon pulses and the panel opens by itself, without
 // taking the keyboard or the next click; on a shell that can't do that, a
 // notification asks instead); a recording shows a dot and the time; a note being
 // written shows how far it is. Clicking opens the panel: the question, the
-// recording's Stop, progress, and the last few notes.
+// recording's Stop, progress, the last dictations (Enter or a click copies
+// one), the last few notes, and the settings.
 //
 // State comes from Service.qml (one `sokki events` stream for the whole
 // shell); this file only draws it.
@@ -51,6 +53,9 @@ Panel {
   readonly property string elapsed: phase === "recording" ? Model.formatElapsed(now - current.sinceMs, Commons.I18n.formatNumber) : ""
   readonly property int secondsLeft: phase === "asking" ? Model.secondsLeft(current.expiresMs, now) : 0
   readonly property var notes: service ? service.notes : []
+  // Shown (and in the cursor's reach) only while nothing else is going on,
+  // like the speakers to name.
+  readonly property var dictations: service && connected && phase === "idle" ? service.dictations : []
   // Speakers of the newest meeting still called "Speaker 2" (not while a
   // question or a recording needs the panel).
   readonly property var unnamed: service && phase === "idle" ? service.unnamedSpeakers : []
@@ -67,14 +72,16 @@ Panel {
     else if (connected) list.push("start")
     if (needsModels) list.push("models")
     for (var j = 0; j < unnamed.length; j++) list.push("name:" + j)
+    for (var d = 0; d < dictations.length; d++) list.push("dictation:" + d)
     for (var i = 0; i < notes.length; i++) list.push("note:" + i)
+    if (connected) list.push("settings")
     return list
   }
   property int cursor: 0
   property bool cursorActive: false
   readonly property string cursorTarget: cursorActive && cursor < targets.length ? targets[cursor] : ""
 
-  visible: mode !== "idle" || opened
+  visible: !!service || opened
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
 
@@ -95,6 +102,15 @@ Panel {
     } else if (target.indexOf("name:") === 0) {
       // The fields live in the panel's own scope; they listen for this.
       nameFocusRequested(Number(target.slice(5)))
+    } else if (target.indexOf("dictation:") === 0) {
+      var dictation = dictations[Number(target.slice(10))]
+      if (dictation) {
+        service.copyDictation(dictation.copy || dictation.text)
+        close()
+      }
+    } else if (target === "settings") {
+      service.openSettings()
+      close()
     } else if (target.indexOf("note:") === 0) {
       var note = notes[Number(target.slice(5))]
       if (note) {
@@ -157,6 +173,11 @@ Panel {
     return note.title || note.app || strings.t("notes.untitled")
   }
 
+  function dictationMeta(d) {
+    var when = new Date(d.atMs).toLocaleString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat)
+    return strings.tn("dictations.words", d.words).arg(Commons.I18n.formatNumber(d.words)) + " · " + when
+  }
+
   function noteMeta(note) {
     var date = Model.noteDate(note)
     var when = date ? date.toLocaleString(Qt.locale(Commons.I18n.formatLocale), Locale.ShortFormat) : ""
@@ -211,7 +232,7 @@ Panel {
       labelText: root.mode === "recording" && !root.vertical ? root.elapsed : ""
       slotSize: labelText !== "" ? Style.bar.iconSlot + labelMetrics.advanceWidth + Style.space(4) : Style.bar.iconSlot
       active: root.mode === "recording" || root.mode === "listening"
-      dimmed: root.mode === "processing" || root.mode === "downloading" || root.mode === "transcribing"
+      dimmed: !root.connected || root.mode === "processing" || root.mode === "downloading" || root.mode === "transcribing"
       tooltipText: root.tooltip()
       onPressed: function(mouseButton) {
         if (mouseButton !== Qt.LeftButton || !root.service) return
@@ -572,6 +593,45 @@ Panel {
           }
         }
 
+        // ---------- Last dictations ----------
+        PanelSeparator {
+          visible: root.connected && root.phase === "idle"
+          foreground: root.foreground
+        }
+
+        Column {
+          visible: root.connected && root.phase === "idle"
+          width: parent.width
+          spacing: Style.space(6)
+
+          PanelSectionHeader {
+            text: strings.t("dictations.header")
+            foreground: root.foreground
+            fontFamily: root.fontFamily
+          }
+
+          PlainText {
+            visible: root.dictations.length === 0
+            width: parent.width
+            text: strings.t("dictations.empty")
+            color: root.dim
+            wrapMode: Text.WordWrap
+            horizontalAlignment: Text.AlignHCenter
+          }
+
+          Repeater {
+            model: root.dictations
+
+            DictationRow {
+              required property var modelData
+              required property int index
+              width: column.width
+              dictation: modelData
+              target: "dictation:" + index
+            }
+          }
+        }
+
         // ---------- Recent notes ----------
         PanelSeparator {
           visible: root.connected
@@ -608,6 +668,24 @@ Panel {
               target: "note:" + index
             }
           }
+        }
+
+        // ---------- Settings ----------
+        PanelSeparator {
+          visible: root.connected
+          foreground: root.foreground
+        }
+
+        Button {
+          visible: root.connected
+          width: parent.width
+          text: strings.t("settings.open")
+          iconText: Model.GLYPH.settings
+          foreground: root.foreground
+          fontFamily: root.fontFamily
+          hasCursor: root.cursorTarget === "settings"
+          onHovered: function(on) { if (on) root.hover("settings") }
+          onClicked: root.activate("settings")
         }
       }
     }
@@ -659,6 +737,52 @@ Panel {
         onRunningChanged: if (!running) fill.opacity = Qt.binding(function() { return track.known ? 1 : 0.35 })
         NumberAnimation { from: 0.35; to: 0.12; duration: Style.duration(900); easing.type: Easing.InOutSine }
         NumberAnimation { from: 0.12; to: 0.35; duration: Style.duration(900); easing.type: Easing.InOutSine }
+      }
+    }
+  }
+
+  // A dictation: two lines of its text, how many words and when. Enter or
+  // a click copies the whole text.
+  component DictationRow: CursorSurface {
+    id: drow
+    property var dictation: null
+    property string target: ""
+
+    hasCursor: root.cursorTarget === target
+    foreground: root.foreground
+    implicitHeight: dContent.implicitHeight + Style.spacing.rowPaddingX
+
+    MouseArea {
+      anchors.fill: parent
+      hoverEnabled: true
+      cursorShape: Qt.PointingHandCursor
+      onEntered: root.hover(drow.target)
+      onClicked: root.activate(drow.target)
+    }
+
+    ColumnLayout {
+      id: dContent
+      anchors.left: parent.left
+      anchors.right: parent.right
+      anchors.verticalCenter: parent.verticalCenter
+      anchors.leftMargin: Style.space(10)
+      anchors.rightMargin: Style.space(10)
+      spacing: Style.space(1)
+
+      PlainText {
+        Layout.fillWidth: true
+        text: drow.dictation ? drow.dictation.text : ""
+        wrapMode: Text.WordWrap
+        maximumLineCount: 2
+        elide: Text.ElideRight
+      }
+
+      PlainText {
+        Layout.fillWidth: true
+        text: drow.dictation ? root.dictationMeta(drow.dictation) : ""
+        color: root.dim
+        font.pixelSize: Style.font.caption
+        elide: Text.ElideRight
       }
     }
   }

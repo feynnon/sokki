@@ -42,3 +42,8 @@ required-features = ["fixtures"]
 [[test]]
 name = "task_done"
 required-features = ["fixtures"]
+
+# A notes folder the program may not read leaves the index as it is (made-up data).
+[[test]]
+name = "unreadable_notes"
+required-features = ["fixtures"]

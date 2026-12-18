@@ -29,7 +29,7 @@ use meeting_core::cli_llm::{self, Agent, CliKind, CliRequest};
 
 /// The folder under the app's data folder.
 pub const DIR: &str = "workflows";
-const PREPARED: &str = "prepared.json";
+pub const PREPARED: &str = "prepared.json";
 const NOTE: &str = "note.md";
 
 /// `sokki` commands the agent may run: reading only.
@@ -84,6 +84,25 @@ pub struct Item {
     pub status: Status,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub decided_at: Option<String>,
+    /// The agent session of the run that prepared it ("": the run kept
+    /// none). None: written before 17.12. ([`Item::in_session`]).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+}
+
+impl Item {
+    /// Whether the meeting's "Weiter in" continues the session that
+    /// prepared this item: a task handed over later runs in a session of
+    /// its own, which the meeting's button doesn't open, so its item keeps
+    /// its own card in Sokki (second review 17.12.2026).
+    pub fn in_session(&self, p: &Prepared) -> bool {
+        match (&self.session, &p.session) {
+            (Some(mine), Some(meeting)) => mine == meeting,
+            // Written before sessions were kept per item: which session
+            // saw it is unknown, so it keeps its own card.
+            _ => false,
+        }
+    }
 }
 
 /// Everything prepared after one meeting.
@@ -100,6 +119,87 @@ pub struct Prepared {
     pub model: String,
     pub seconds: f64,
     pub items: Vec<Item>,
+    /// The agent's id ("claude", "codex", "opencode", "antigravity"), so
+    /// the session can be opened again in it. Empty: written before 14.12.
+    #[serde(default)]
+    pub agent_id: String,
+    /// The agent's session of the newest run, kept so the person continues
+    /// it in their own agent app (Robin 2026-12-14: "Wir sind nur das
+    /// Gateway"). None: the run kept no session.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub session: Option<String>,
+    /// The Claude Code login the session ran under (its
+    /// `CLAUDE_CONFIG_DIR`), when not the default one: it is resumed
+    /// under it (`cli_llm::CliAnswer::account`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub account: Option<String>,
+}
+
+/// The setting (under `meetings`) that holds the person's own flags for
+/// agent `kind`. Claude Code and Codex only: OpenCode and Antigravity run
+/// with Sokki's config, never with another CLI's flags.
+pub fn flags_key(kind: CliKind) -> Option<&'static str> {
+    match kind {
+        CliKind::Claude => Some("tasks_flags_claude"),
+        CliKind::Codex => Some("tasks_flags_codex"),
+        CliKind::OpenCode | CliKind::Antigravity | CliKind::Copilot => None,
+    }
+}
+
+/// A random UUID (v4) for a session the agent keeps. Claude Code and
+/// OpenCode take the ID from Sokki (`--session-id`, `--session`).
+pub fn new_session_id() -> String {
+    let mut b = [0u8; 16];
+    #[cfg(unix)]
+    {
+        use std::io::Read;
+        if let Ok(mut f) = std::fs::File::open("/dev/urandom") {
+            let _ = f.read_exact(&mut b);
+        }
+    }
+    if b.iter().all(|x| *x == 0) {
+        let n = std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos())
+            .unwrap_or(0)
+            ^ ((std::process::id() as u128) << 64);
+        b = n.to_le_bytes();
+    }
+    b[6] = (b[6] & 0x0f) | 0x40;
+    b[8] = (b[8] & 0x3f) | 0x80;
+    let h: String = b.iter().map(|x| format!("{x:02x}")).collect();
+    format!(
+        "{}-{}-{}-{}-{}",
+        &h[0..8],
+        &h[8..12],
+        &h[12..16],
+        &h[16..20],
+        &h[20..32]
+    )
+}
+
+/// The id Sokki stores and shows for an agent.
+pub fn agent_id(kind: CliKind) -> &'static str {
+    match kind {
+        CliKind::Claude => "claude",
+        CliKind::Codex => "codex",
+        CliKind::OpenCode => "opencode",
+        CliKind::Antigravity => "antigravity",
+        // Not offered as an agent: Copilot runs no workflows (`agent_kind`).
+        CliKind::Copilot => "copilot",
+    }
+}
+
+/// The agent an id names ([`agent_id`]'s reverse).
+pub fn agent_kind(id: &str) -> Option<CliKind> {
+    [
+        CliKind::Claude,
+        CliKind::Codex,
+        CliKind::OpenCode,
+        CliKind::Antigravity,
+    ]
+    .into_iter()
+    .find(|k| agent_id(*k) == id.trim())
 }
 
 /// The tasks in `event` that belong to the person: owned by one of
@@ -136,6 +236,13 @@ pub fn names_for(user_name: &str) -> Vec<String> {
         v.insert(0, user_name.trim().to_string());
     }
     v
+}
+
+/// Removes what builds before 17.12.2026 left in a meeting's folder for
+/// the next agent to read as a draft: "Weiter in Terminal"'s script (now
+/// in the temp folder). Before every agent run there.
+pub fn tidy(dir: &Path) {
+    let _ = std::fs::remove_file(dir.join("continue.command"));
 }
 
 pub fn meeting_dir(data_dir: &Path, meeting_id: &str) -> Result<PathBuf> {
@@ -377,6 +484,7 @@ pub fn run(
     }
     let dir = meeting_dir(data_dir, &event.id)?;
     std::fs::create_dir_all(&dir)?;
+    tidy(&dir);
     let note = match &event.note_path {
         Some(p) => std::fs::read_to_string(p).with_context(|| p.clone())?,
         None => String::new(),
@@ -391,7 +499,11 @@ pub fn run(
     };
     let flags = cli_llm::split_flags(&flags)
         .map_err(|e| anyhow::anyhow!("the agent's flags can't be read: {e}"))?;
+    // Claude Code and OpenCode take Sokki's ID; Codex and Antigravity name
+    // their own, which comes back in the answer.
+    let wanted = new_session_id();
     let answer = cli_llm::run(&CliRequest {
+        session: Some(&wanted),
         kind: runner.kind,
         binary: runner.binary,
         model: runner.model,
@@ -415,6 +527,20 @@ pub fn run(
         &answer.model,
         answer.elapsed,
     )?;
+    let prepared = Prepared {
+        agent_id: agent_id(runner.kind).to_string(),
+        session: answer.session.clone().or_else(|| match runner.kind {
+            CliKind::Claude | CliKind::OpenCode => Some(wanted.clone()),
+            _ => None,
+        }),
+        account: answer.account.as_ref().map(|a| a.display().to_string()),
+        ..prepared
+    };
+    let mut prepared = prepared;
+    // "": the run kept no session, so its items never count as in one.
+    for i in &mut prepared.items {
+        i.session = Some(prepared.session.clone().unwrap_or_default());
+    }
     let prepared = merged(load(data_dir, &event.id).ok(), prepared);
     save(&dir, &prepared)?;
     Ok(Some(prepared))
@@ -424,6 +550,11 @@ pub fn run(
 /// prepared: one task handed over on the Aufgaben page must not wipe what
 /// waits for the others. An item still waiting for a task the new run
 /// covers is replaced; decided ones stay as the record.
+///
+/// The meeting's "Weiter in" opens one session: the earlier run's while
+/// work it prepared still waits (a task handed over later runs in a
+/// session that never saw it; its own draft waits in Sokki), else the
+/// newest run's. The agent, its label and its login go with the session.
 pub fn merged(old: Option<Prepared>, mut new: Prepared) -> Prepared {
     let Some(old) = old else { return new };
     let redone: Vec<String> = new
@@ -431,6 +562,19 @@ pub fn merged(old: Option<Prepared>, mut new: Prepared) -> Prepared {
         .iter()
         .map(|i| i.task.trim().to_lowercase())
         .collect();
+    // Only work in the old session counts: an item another run handed
+    // over keeps its own card, and "Weiter in" can't open it anyway.
+    let old_waits = old.items.iter().any(|i| {
+        i.status == Status::Waiting
+            && i.in_session(&old)
+            && !redone.contains(&i.task.trim().to_lowercase())
+    });
+    if old.session.is_some() && (old_waits || new.session.is_none()) {
+        new.session = old.session.clone();
+        new.agent_id = old.agent_id.clone();
+        new.agent = old.agent.clone();
+        new.account = old.account.clone();
+    }
     let mut items: Vec<Item> = old
         .items
         .into_iter()
@@ -504,6 +648,7 @@ pub fn from_answer(
             file: r.file.trim().to_string(),
             status: Status::Waiting,
             decided_at: None,
+            session: None,
         };
         match item.kind {
             Kind::File => {
@@ -541,6 +686,9 @@ pub fn from_answer(
         model: model.to_string(),
         seconds: (elapsed.as_secs_f64() * 10.0).round() / 10.0,
         items,
+        agent_id: String::new(),
+        session: None,
+        account: None,
     })
 }
 
@@ -649,6 +797,7 @@ mod tests {
             file: String::new(),
             status,
             decided_at: None,
+            session: None,
         }
     }
 
@@ -662,7 +811,32 @@ mod tests {
             model: String::new(),
             seconds: 1.0,
             items,
+            agent_id: "claude".into(),
+            session: None,
+            account: None,
         }
+    }
+
+    #[test]
+    fn only_claude_and_codex_take_own_flags() {
+        assert_eq!(flags_key(CliKind::Claude), Some("tasks_flags_claude"));
+        assert_eq!(flags_key(CliKind::Codex), Some("tasks_flags_codex"));
+        assert_eq!(flags_key(CliKind::OpenCode), None);
+        assert_eq!(flags_key(CliKind::Antigravity), None);
+    }
+
+    #[test]
+    fn a_session_id_is_a_uuid_v4() {
+        let id = new_session_id();
+        assert_eq!(id.len(), 36);
+        let parts: Vec<&str> = id.split('-').collect();
+        assert_eq!(
+            parts.iter().map(|p| p.len()).collect::<Vec<_>>(),
+            vec![8, 4, 4, 4, 12]
+        );
+        assert!(parts[2].starts_with('4'));
+        assert!(matches!(&parts[3][..1], "8" | "9" | "a" | "b"));
+        assert_ne!(id, new_session_id());
     }
 
     #[test]
@@ -687,6 +861,96 @@ mod tests {
                 ("4", "Mail an Jana")
             ]
         );
+    }
+
+    #[test]
+    fn the_meeting_continues_the_session_whose_work_still_waits() {
+        let with = |mut p: Prepared, s: &str, agent: &str| {
+            p.session = Some(s.into());
+            for i in &mut p.items {
+                i.session = Some(s.into());
+            }
+            p.agent = agent.into();
+            p
+        };
+        let old = with(
+            prepared(vec![
+                item("1", "Angebot prüfen", Status::Waiting),
+                item("2", "Mail an Jana", Status::Waiting),
+            ]),
+            "A",
+            "Claude Code",
+        );
+        // One more task handed over: A's drafts still wait, so A stays.
+        let new = with(
+            prepared(vec![item("1", "Raum buchen", Status::Waiting)]),
+            "B",
+            "Codex",
+        );
+        let m = merged(Some(old.clone()), new.clone());
+        assert_eq!(
+            (m.session.as_deref(), m.agent.as_str()),
+            (Some("A"), "Claude Code")
+        );
+        // Everything of A redone or decided: the newest session.
+        let mut done = old.clone();
+        for i in &mut done.items {
+            i.status = Status::Done;
+        }
+        let m = merged(Some(done), new.clone());
+        assert_eq!(
+            (m.session.as_deref(), m.agent.as_str()),
+            (Some("B"), "Codex")
+        );
+        // A run that kept no session leaves the earlier one, with its agent.
+        let mut none = new.clone();
+        none.session = None;
+        let m = merged(Some(old.clone()), none);
+        assert_eq!(
+            (m.session.as_deref(), m.agent.as_str()),
+            (Some("A"), "Claude Code")
+        );
+        // A's work done, B's handed-over item still waits in its own
+        // card: the next run's session C, not A (second review 17.12.).
+        let mut a_done = merged(Some(old.clone()), new.clone());
+        for i in &mut a_done.items {
+            if i.session.as_deref() == Some("A") {
+                i.status = Status::Done;
+            }
+        }
+        assert!(a_done
+            .items
+            .iter()
+            .any(|i| i.status == Status::Waiting && !i.in_session(&a_done)));
+        let c = with(
+            prepared(vec![item("1", "Folien schicken", Status::Waiting)]),
+            "C",
+            "Codex",
+        );
+        let m = merged(Some(a_done), c);
+        assert_eq!(m.session.as_deref(), Some("C"));
+        // B's item is not in A's session: it keeps its own card.
+        let mut b = with(
+            prepared(vec![item("9", "Raum buchen", Status::Waiting)]),
+            "B",
+            "Codex",
+        );
+        b.items[0].session = Some("B".into());
+        let m = merged(Some(old), b);
+        let raum = m.items.iter().find(|i| i.task == "Raum buchen").unwrap();
+        assert!(!raum.in_session(&m));
+        // A run that kept no session: its items are in none.
+        let mut nothing = raum.clone();
+        nothing.session = Some(String::new());
+        assert!(!nothing.in_session(&m));
+        // Written before sessions per item: its own card.
+        nothing.session = None;
+        assert!(!nothing.in_session(&m));
+        assert!(m
+            .items
+            .iter()
+            .filter(|i| i.task != "Raum buchen")
+            .all(|i| i.in_session(&m)));
     }
 
     fn task(text: &str, owner: Option<&str>, done: bool) -> Task {

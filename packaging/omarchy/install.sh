@@ -5,6 +5,7 @@
 #   curl -fsSL https://sokki.org/omarchy | bash -s -- --dictation      # Sokki for Alt + Space, no question
 #   curl -fsSL https://sokki.org/omarchy | bash -s -- --no-dictation   # leave Alt + Space as it is
 #   curl -fsSL https://sokki.org/omarchy | bash -s -- --no-llm      # no Ollama, no summaries
+#   curl -fsSL https://sokki.org/omarchy | bash -s -- --no-settings # skip the settings at the end
 #
 # Until sokki.org/omarchy is live, the same file is at
 # https://raw.githubusercontent.com/feynnon/sokki/main/packaging/omarchy/install.sh
@@ -95,7 +96,7 @@ fi
 
 say "Setting Sokki up…"
 setup_args=()
-for a in "$@"; do [[ $a == --no-llm || $a == --no-dictation ]] || setup_args+=("$a"); done
+for a in "$@"; do [[ $a == --no-llm || $a == --no-dictation || $a == --no-settings ]] || setup_args+=("$a"); done
 
 # Dictation: Omarchy has one engine for Alt + Space (Superwhisper by default
 # since 4.5). Ask whether Sokki should be it, unless the flags say; through
@@ -145,3 +146,9 @@ sokki models install
 sokki doctor || true
 
 say "Done. Sokki asks when a call starts; Super + Ctrl + M shows your meetings."
+# The settings once, as Superwhisper opens its own after setup: language,
+# how text goes in, vocabulary. Only with a terminal to type in.
+if [[ " $* " != *" --no-settings "* ]] && { : </dev/tty; } 2>/dev/null; then
+  say "Settings (q closes; later: sokki settings, or Setup > Config > Sokki)…"
+  sokki settings </dev/tty >/dev/tty || true
+fi

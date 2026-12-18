@@ -2969,11 +2969,24 @@ async workflowsSetHook(name: string, on: boolean) : Promise<Result<WorkflowsView
 }
 },
 /**
- * Opens the last run's log of hook `name` ("Protokoll" under its gear).
+ * "Verlauf" in a workflow's panel: its last runs, newest first. `name`
+ * is the hook's name (`sokki-tasks` for Sokki's own).
  */
-async workflowsOpenLog(name: string) : Promise<Result<null, string>> {
+async workflowsRuns(name: string) : Promise<Result<RunRow[], string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("workflows_open_log", { name }) };
+    return { status: "ok", data: await TAURI_INVOKE("workflows_runs", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
+ * Opens a run's log ("Protokoll" in the panel's "Verlauf"): run `run` of
+ * workflow `name`, or its last run.
+ */
+async workflowsOpenLog(name: string, run: number | null) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_open_log", { name, run }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -2994,6 +3007,38 @@ async workflowsSetTasks(on: boolean, agent: string) : Promise<Result<WorkflowsVi
  * What happens to a prepared item: "send" (a mail: Sokki sends it),
  * "open" (a file: opened, stays waiting), "done", "drop".
  */
+async workflowsMeeting(meetingId: string) : Promise<Result<MeetingRun | null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_meeting", { meetingId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async workflowsContinue(meetingId: string) : Promise<Result<null, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_continue", { meetingId }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async workflowsRemoveHook(name: string) : Promise<Result<[WorkflowsView, string], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_remove_hook", { name }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+async workflowsRestoreHook(entry: string) : Promise<Result<WorkflowsView, string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("workflows_restore_hook", { entry }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
 async workflowsItem(meetingId: string, itemId: string, action: string) : Promise<Result<WorkflowsView, string>> {
     try {
     return { status: "ok", data: await TAURI_INVOKE("workflows_item", { meetingId, itemId, action }) };
@@ -3004,11 +3049,12 @@ async workflowsItem(meetingId: string, itemId: string, action: string) : Promise
 },
 /**
  * One turn of "Neuer Workflow": the agent writes or changes one hook
- * (switched off) and tests it.
+ * (switched off) and tests it. `about`: the workflow whose panel the chat
+ * is in (its hook: `sokki-tasks` or an own hook's name); None: a new one.
  */
-async workflowsChat(messages: ChatMsg[], agent: string) : Promise<Result<ChatReply, string>> {
+async workflowsChat(messages: ChatMsg[], agent: string, about: string | null) : Promise<Result<ChatReply, string>> {
     try {
-    return { status: "ok", data: await TAURI_INVOKE("workflows_chat", { messages, agent }) };
+    return { status: "ok", data: await TAURI_INVOKE("workflows_chat", { messages, agent, about }) };
 } catch (e) {
     if(e instanceof Error) throw e;
     else return { status: "error", error: e  as any };
@@ -3433,7 +3479,7 @@ export type CoachState = { enabled: boolean;
  * ("Anthropic", "OpenAI", "OpenRouter"); null when it runs on this Mac.
  */
 sends_to: string | null }
-export type AgentChoice = { id: string; label: string; installed: boolean }
+export type AgentChoice = { id: string; label: string; installed: boolean; known_issue: string | null }
 export type ChatMsg = { role: string; text: string }
 export type ChatReply = { text: string; card: WorkflowCard | null; agent: string; seconds: number }
 export type HookRow = { name: string; 
@@ -3502,14 +3548,50 @@ prompt: string; flags_claude: string; flags_codex: string;
  */
 model_claude: string; model_codex: string }
 export type TasksRow = { on: boolean; agent: string; last_status: string | null; last_at: number | null }
-export type WaitingItem = { meeting_id: string; meeting_title: string; item_id: string; kind: string; task: string; title: string; summary: string; to: string[]; subject: string; body: string; file_path: string | null; agent: string; at: string }
+export type WaitingItem = { meeting_id: string; meeting_title: string; item_id: string; kind: string; task: string; title: string; summary: string; to: string[]; subject: string; body: string; file_path: string | null; agent: string; at: string; continue_in: string | null }
 export type WorkflowCard = { name: string; title: string; when: string; then: string; data_to: string[]; tested: boolean; test_summary: string; on: string }
 export type WorkflowsView = { tasks: TasksRow; hooks: HookRow[]; hooks_error: string | null; hooks_file: string; waiting: WaitingItem[]; agents: AgentChoice[]; slack_available: boolean; slack_connected: boolean; gmail: string | null; tasks_defaults: TasksDefaults; 
 /**
  * `sokki` inside the app, for the prompt the person copies into their
  * AI tool (it may not be on their PATH).
  */
-sokki_bin: string | null }
+sokki_bin: string | null; t3_installed: boolean }
+export type MeetingRun = { agent: string; at: string; items: RunItem[]; continue_in: string | null }
+export type RunItem = { title: string; status: string }
+/**
+ * One run of a workflow, for "Verlauf" in its panel (Robin 17.12.2026,
+ * 3A: "did the workflow work?").
+ */
+export type RunRow = { id: number; 
+/**
+ * When it started, Unix ms.
+ */
+started_ms: number; 
+/**
+ * "ok", "failed", "timeout", "error", "running".
+ */
+status: string; 
+/**
+ * "event", "manual" (`sokki hooks run`) or "test".
+ */
+trigger: string; 
+/**
+ * The meeting's title, when it ran for a meeting.
+ */
+meeting: string | null; 
+/**
+ * A failed run: what happened, in a few words ("exited with 1").
+ */
+error: string | null; 
+/**
+ * A failed run: the last line its log has, which usually says why.
+ */
+last_line: string | null; has_log: boolean; 
+/**
+ * "Aufgaben abarbeiten lassen": how many things the agent prepared
+ * for the meeting.
+ */
+prepared: number | null }
 /**
  * Which of the coach's two pages about the person.
  */
@@ -4019,7 +4101,12 @@ export type Fix =
  * Sokki's window at the page where the choice is (a model, a
  * microphone): from the overlay or the tray too.
  */
-{ kind: "open_section"; section: AppSection }
+{ kind: "open_section"; section: AppSection } | 
+/**
+ * Workflows, with the panel of workflow `name` open (its hook's
+ * name, `sokki-tasks` for Sokki's own): its history and log say why it failed.
+ */
+{ kind: "open_workflow"; name: string }
 export type FixWord = { id: string; from: string; to: string; 
 /**
  * Only this place; `None`: everywhere in this meeting.
@@ -4636,6 +4723,11 @@ tasks_flags_claude?: string;
  * The same for Codex: its `--sandbox` and `-c` flags. Empty: Sokki's.
  */
 tasks_flags_codex?: string; 
+/**
+ * Where the person continues what "Aufgaben abarbeiten lassen"
+ * prepared: "" = the agent's own app, "t3" = a new thread in T3 Code.
+ */
+tasks_continue_in?: string; 
 /**
  * The Aufgaben page in the sidebar: every task from every meeting.
  * Off: the entry is gone; notes still list their tasks, and

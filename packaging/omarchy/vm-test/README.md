@@ -134,6 +134,15 @@ Learned the hard way (12 Dec 2026, a fresh VM on Omarchy 4.6.1):
   `Component.onCompleted: Quickshell.execDetached(["sh", "-c", "date >> /tmp/plugin-loaded"])`
   in the copy under `~/.config/omarchy/plugins/sokki.meetings/` shows when
   the shell (re)builds it, and which code it used.
+- A user-local `~/.local/bin/sokki` is not what the shell plugin runs:
+  Hyprland's PATH has `/usr/bin` before `~/.local/bin`, so the plugin (and
+  `omarchy-default-dictation sokki`) still call the packaged binary and
+  scripts. Restart the shell with `~/.local/bin` first when testing a
+  branch build that way: `quickshell kill -p /usr/share/omarchy/shell
+  --any-display`, then `hyprctl dispatch 'hl.dsp.exec_cmd("env
+  PATH=$HOME/.local/bin:$PATH omarchy-launch-shell")'` (a second
+  `omarchy-launch-shell` next to the running one refuses to start;
+  18 Dec 2026).
 - The daemon's update offer without waiting 10 minutes:
   `systemctl --user set-environment SOKKI_UPDATE_FIRST_SECS=3 SOKKI_CLOCK_SECS=5`,
   restart `sokki`, then `unset-environment` the two again. It offers each

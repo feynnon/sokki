@@ -21,6 +21,7 @@
 //! are app settings; the host shows them next to these.
 
 pub mod chat;
+pub mod handoff;
 pub mod tasks;
 
 use anyhow::{bail, Context, Result};
@@ -38,20 +39,17 @@ pub const TASKS_HOOK: &str = "sokki-tasks";
 pub fn tasks_run(kind: CliKind) -> String {
     format!(
         "\"$SOKKI_BIN\" workflow tasks --agent {}",
-        match kind {
-            CliKind::Codex => "codex",
-            _ => "claude",
-        }
+        tasks::agent_id(kind)
     )
 }
 
-/// Which agent a [`TASKS_HOOK`] `run` line names.
+/// Which agent a [`TASKS_HOOK`] `run` line names (Claude when none).
 pub fn tasks_agent(run: &str) -> CliKind {
-    if run.contains("--agent codex") {
-        CliKind::Codex
-    } else {
-        CliKind::Claude
-    }
+    run.split_whitespace()
+        .skip_while(|w| *w != "--agent")
+        .nth(1)
+        .and_then(tasks::agent_kind)
+        .unwrap_or(CliKind::Claude)
 }
 
 fn read(dir: &Path) -> Result<DocumentMut> {
@@ -135,6 +133,48 @@ pub fn set_enabled(dir: &Path, name: &str, on: bool) -> Result<()> {
     write(dir, &doc)
 }
 
+/// Deletes the hook `name` from hooks.toml (Robin 2026-12-14: "I cannot
+/// easily delete a workflow"). Returns its entry as TOML, for "Undo"
+/// ([`restore`]). Its scripts stay where they are.
+pub fn remove(dir: &Path, name: &str) -> Result<String> {
+    let mut doc = read(dir)?;
+    let hooks = hooks_mut(&mut doc)?;
+    let Some(i) = hooks
+        .iter()
+        .position(|t| t.get("name").and_then(|v| v.as_str()) == Some(name))
+    else {
+        bail!("no hook called {name:?} in hooks.toml");
+    };
+    let mut one = DocumentMut::new();
+    let mut list = ArrayOfTables::new();
+    list.push(hooks.get(i).cloned().context("hook vanished")?);
+    one.insert("hook", Item::ArrayOfTables(list));
+    hooks.remove(i);
+    write(dir, &doc)?;
+    Ok(one.to_string())
+}
+
+/// Puts back a hook [`remove`] returned, at the end of hooks.toml.
+pub fn restore(dir: &Path, entry: &str) -> Result<()> {
+    let one = entry
+        .parse::<DocumentMut>()
+        .context("not a hooks.toml entry")?;
+    let tables = one
+        .get("hook")
+        .and_then(|h| h.as_array_of_tables())
+        .context("no [[hook]] in it")?;
+    let mut doc = read(dir)?;
+    let hooks = hooks_mut(&mut doc)?;
+    for t in tables.iter() {
+        let name = t.get("name").and_then(|v| v.as_str()).unwrap_or_default();
+        if find(hooks, name).is_some() {
+            bail!("a hook called {name:?} is already there");
+        }
+        hooks.push(t.clone());
+    }
+    write(dir, &doc)
+}
+
 /// Turns "Aufgaben abarbeiten lassen" on (adding its hook if needed) with
 /// `kind` as the agent, or off. Off keeps the hook, switched off, so the
 /// person sees it come back as it was.
@@ -211,6 +251,27 @@ mod tests {
 
     fn text(d: &tempdir::Dir) -> String {
         std::fs::read_to_string(d.path().join(CONFIG_FILE)).unwrap()
+    }
+
+    #[test]
+    fn a_hook_is_deleted_and_comes_back_with_undo() {
+        let d = tempdir::Dir::new();
+        std::fs::write(
+            d.path().join(CONFIG_FILE),
+            "[[hook]]\nname = \"a\"\non = \"meeting.note_ready\"\nrun = \"echo a\"\n\n\
+             [[hook]]\nname = \"b\"\non = \"meeting.note_ready\"\nrun = \"echo b\"\n",
+        )
+        .unwrap();
+        let entry = remove(d.path(), "a").unwrap();
+        assert!(entry.contains("echo a"), "{entry}");
+        let names: Vec<_> = entries(d.path()).into_keys().collect();
+        assert_eq!(names, ["b"]);
+        assert!(remove(d.path(), "a").is_err());
+        restore(d.path(), &entry).unwrap();
+        let mut names: Vec<_> = entries(d.path()).into_keys().collect();
+        names.sort();
+        assert_eq!(names, ["a", "b"]);
+        assert!(restore(d.path(), &entry).is_err());
     }
 
     #[test]

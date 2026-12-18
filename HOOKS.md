@@ -338,8 +338,16 @@ says every workflow can be changed and hands over a prompt for the person's
 own AI tool ("Prompt kopieren": what the `sokki` CLI is, `sokki hooks
 --help`, where hooks.toml is), with the main commands folded out below
 (design G, Robin 3.12.2026). Every hook in hooks.toml is a row there with
-its last run, a gear (its entry as it stands in hooks.toml, `sokki hooks
-test|log NAME`, the last run's log) and a switch; the switch
+its last run (✓ or ✗ and when) and a switch. A click on a row opens its
+panel on the right (Robin 17.12.2026): when it runs and what it runs, its
+entry as it stands in hooks.toml ("Befehl ansehen", with `sokki hooks
+test|log NAME`), "Verlauf" (its last runs, each failed one with the last
+line of its log and "Protokoll"), "Löschen", and a chat with the person's
+Claude Code or Codex about this hook (it changes only this hook and leaves
+it switched off until the person switches it on again). A hook that fails
+twice raises the notice "Workflow fehlgeschlagen", whose button opens that
+panel. The built-in step after each meeting is called "Zusammenfassung und
+Aufgaben schreiben": it is what `meeting.note_ready` waits for. The switch
 writes `enabled = false` into hooks.toml (or takes it out), keeping every
 comment and the file's layout (`sokki_engine::workflows::set_enabled`). Next
 to them stand the built-in steps (notes by mail, the Slack huddle, the chat
@@ -367,13 +375,17 @@ run `sokki search|get|meetings|tasks|decisions|people`, nothing else (no
 web, no MCP servers, none of the person's settings, hooks or skills;
 Claude Code with `--permission-mode dontAsk`, Codex with
 `--sandbox workspace-write`). It drafts what it can: a mail, a file, a
-note. It sends nothing. What it prepared waits in `prepared.json`; the
-row's "N prüfen" opens it: a mail is sent by Sokki from the person's
-Gmail or Apple Mail only when they click Send; a file opens; anything can
-be dropped.
+note. It sends nothing. What it prepared waits in `prepared.json`. The
+agent keeps its session: one "Weiter in Claude" (or the agent's app, or
+T3 Code, `meetings.tasks_continue_in`) per meeting, on top of the meeting's
+note and in its heading on Aufgaben, continues all of it there; each task
+it prepared carries a quiet "vorbereitet". Work from a run without a
+session waits at its task on Aufgaben instead: a mail is sent by Sokki from
+the person's Gmail or Apple Mail only when they click Send; a file opens;
+anything can be dropped.
 
-The prompt and the flags are the person's: the gear on the row shows the
-exact command (Claude Code or Codex) with its flags in a field, and the
+The prompt and the flags are the person's: the row's panel ("Befehl und
+Prompt") shows the exact command (Claude Code or Codex) with its flags in a field, and the
 prompt with its variables marked, both editable (design G, Robin
 3.12.2026); the same from the terminal with `sokki prompt get|set|reset
 tasks` and `sokki config meetings.tasks_flags_claude|codex` (CLI.md,

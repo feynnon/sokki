@@ -110,7 +110,7 @@ These hold everywhere; a change that breaks one is a bug.
 | Call audio | Core Audio process tap (from Mandy) | WASAPI loopback of the default output (`sokki_recorder::loopback`) | `pw-record` on the default output's monitor (only the call app's stream: possible, off) | — |
 | Call detection | Core Audio mic clients (from Lark) | the microphone's consent store in the registry (`meeting-detect`) | `pw-dump --monitor` (events) + Hyprland windows for browser calls | later |
 | Prompt | macOS dialog | the same window as on the Mac | Omarchy shell panel, else a notification with actions | — |
-| Typing | Accessibility | enigo (SendInput), clipboard | `wtype`, else clipboard | keyboard |
+| Typing | Accessibility | enigo (SendInput), clipboard | paste through Omarchy's `omarchy-clipboard-paste-text` (else `wl-copy` + Shift+Insert), `wtype` on request | keyboard |
 | Speech models | transcribe.cpp, Metal | transcribe.cpp, Vulkan + CPU | transcribe.cpp, Vulkan + CPU | transcribe.cpp, CPU |
 | Built-in language model | `llama-server`, Metal | `llama-server.exe`, CPU (llama.cpp's own build) | a local server (Ollama) | — |
 | Settings | `settings_store.json` | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage |

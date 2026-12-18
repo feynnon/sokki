@@ -28,6 +28,8 @@ mod config;
 #[cfg(target_os = "linux")]
 mod daemon;
 #[cfg(target_os = "linux")]
+mod history;
+#[cfg(target_os = "linux")]
 mod keep_awake;
 #[cfg(target_os = "linux")]
 mod local;
@@ -35,6 +37,8 @@ mod local;
 mod models;
 #[cfg(target_os = "linux")]
 mod output;
+#[cfg(target_os = "linux")]
+mod settings;
 #[cfg(target_os = "linux")]
 mod update;
 #[cfg(target_os = "linux")]
@@ -50,6 +54,10 @@ const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any au
   sokki ask [--think] [PROMPT]               Ask the local language model (stdin is appended)
   sokki models install                       Download the speech models
   sokki models list                          The model files (path under ~/.local/share/sokki/models, bytes)
+  sokki settings                             Settings, vocabulary, dictation history and usage
+  sokki history [-n N] [--json]              Your last dictations (kept on this computer, only for you)
+  sokki history delete ID | clear            Forget one dictation, or all of them
+  sokki usage [--json]                       Dictations, words and time saved over typing
   sokki reload                               Re-read ~/.config/sokki/sokki.toml
   sokki update [--force]                     Install the newest release (asks for your password)
   sokki doctor                               Check the setup
@@ -129,7 +137,7 @@ fn memory_env() -> Result<memory::Env> {
         paths: sokki_index::Paths {
             index: paths::data_dir().join("index.sqlite"),
             meetings_dir: paths::meetings_dir(),
-            history_db: None,
+            history_db: Some(history::path()),
             user_name: cfg.meetings.user_name.clone(),
             voice_profiles: Some(paths::voice_profiles()),
             tag_rules: Default::default(),
@@ -262,6 +270,34 @@ fn run(words: &[&str]) -> Result<()> {
         ["transcribe", file] => local::transcribe(file, json),
         #[cfg(target_os = "linux")]
         ["ask", rest @ ..] => local::ask(rest, flag(words, "--think")),
+        #[cfg(target_os = "linux")]
+        ["history"] | ["history", "-n", _] => {
+            let limit = match plain.as_slice() {
+                [_, _, n] => n.parse().context("-n needs a number")?,
+                _ => 20,
+            };
+            history_list(limit, json)
+        }
+        #[cfg(target_os = "linux")]
+        ["history", "delete", id] => {
+            let id: i64 = id
+                .trim_start_matches("d:")
+                .parse()
+                .context("sokki history delete ID: a number")?;
+            if !history::delete(&history::path(), id)? {
+                bail!("no dictation d:{id}");
+            }
+            Ok(())
+        }
+        #[cfg(target_os = "linux")]
+        ["history", "clear"] => {
+            println!("Deleted {} dictations", history::clear(&history::path())?);
+            Ok(())
+        }
+        #[cfg(target_os = "linux")]
+        ["usage"] => usage(json),
+        #[cfg(target_os = "linux")]
+        ["settings"] => settings::run(),
         #[cfg(target_os = "linux")]
         ["doctor"] => doctor(),
         #[cfg(target_os = "linux")]
@@ -553,6 +589,46 @@ fn gpu_hint() -> String {
     "no GPU Ollama can use was found; Sokki is made for machines with one".into()
 }
 
+/// `sokki history`: the newest dictations, newest first.
+#[cfg(target_os = "linux")]
+fn history_list(limit: usize, json: bool) -> Result<()> {
+    let list = history::list(&history::path(), limit)?;
+    if json {
+        println!("{}", serde_json::to_string(&list)?);
+        return Ok(());
+    }
+    if list.is_empty() {
+        println!("No dictations yet. Hold Right Alt, or press Alt + Space, and speak.");
+    }
+    for e in list {
+        let at = history::when_text(e.at_ms);
+        println!("d:{}  {at}  {}", e.id, e.text.replace('\n', " "));
+    }
+    Ok(())
+}
+
+/// `sokki usage`: words dictated, time saved, the busiest hour.
+#[cfg(target_os = "linux")]
+fn usage(json: bool) -> Result<()> {
+    let u = history::usage(&history::all(&history::path())?, history::local_day_hour);
+    if json {
+        println!("{}", serde_json::to_string(&u)?);
+        return Ok(());
+    }
+    println!("Dictations     {}", u.dictations);
+    println!("Words          {}", u.words);
+    println!(
+        "Time saved     {} (typing at {} words a minute)",
+        history::duration_text(u.saved_ms),
+        history::TYPING_WPM
+    );
+    println!("You speak at   {} words a minute", u.speaking_wpm);
+    if let Some(h) = u.busiest_hour {
+        println!("Busiest hour   {h:02}:00");
+    }
+    Ok(())
+}
+
 #[cfg(target_os = "linux")]
 /// Checks what Sokki needs, in plain words.
 fn doctor() -> Result<()> {
@@ -575,7 +651,12 @@ fn doctor() -> Result<()> {
         "PipeWire tools",
         "install pipewire",
     );
-    line(have("wtype"), "typing (wtype)", "sudo pacman -S wtype");
+    // wtype types (output = "type") and pastes where Omarchy's own paste
+    // can't (another desktop, an Omarchy before 4.6).
+    let cfg = config::Config::load(&paths::config_file()).unwrap_or_default();
+    if output::needs_wtype(&cfg.dictation.output) {
+        line(have("wtype"), "typing (wtype)", "sudo pacman -S wtype");
+    }
     line(
         have("wl-copy"),
         "clipboard (wl-copy)",

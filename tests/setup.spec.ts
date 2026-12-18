@@ -73,6 +73,25 @@ const card = (page: Page, name: RegExp) =>
   page.getByRole("button", { name, pressed: undefined });
 
 /** Setup on `step`, with these uses and CLIs, nothing allowed yet. */
+/** Who writes the meeting notes now, as the (fake) backend has it. */
+const notesBy = (page: Page) =>
+  page.evaluate(
+    async () =>
+      (
+        (await (
+          window as unknown as {
+            __TAURI_INTERNALS__: {
+              invoke: (
+                c: string,
+              ) => Promise<{ meetings: { llm_provider: string } }>;
+            };
+          }
+        ).__TAURI_INTERNALS__.invoke("get_app_settings")) as {
+          meetings: { llm_provider: string };
+        }
+      ).meetings.llm_provider,
+  );
+
 const at = (
   page: Page,
   step: string,
@@ -381,7 +400,9 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
     await expect
       .poll(async () => (await args(page, "set_up_llm_cli")).at(-1))
-      .toMatchObject({ provider: "codex_cli", useModel: "" });
+      .toMatchObject({ provider: "codex_cli", useModel: null });
+    // Gemma stands in meanwhile; once signed in, Codex writes.
+    await expect.poll(() => notesBy(page)).toBe("codex_cli");
   });
 
   test("8 GB: the signed-in subscription is picked, Gemma says why not", async ({
@@ -391,17 +412,471 @@ test.describe("Models: speech and meeting notes on one screen", () => {
     await expect(
       page.getByRole("radio", { name: /Claude Sonnet/ }),
     ).toHaveAttribute("aria-checked", "true");
-    await expect(page.getByText(/Dein Mac hat 8 GB/)).toBeVisible();
+    await expect(
+      page.getByText("Nicht empfohlen für deinen Mac (8 GB)"),
+    ).toBeVisible();
     await shot(page, "models-8gb");
   });
 
-  test("8 GB without a subscription: nothing picked", async ({ page }) => {
+  // Robin, 17.12.2026: no Gemma and no plan → ChatGPT Free is the default
+  // (its sign-in page also makes the account); Copilot only when it is
+  // already installed (docs/research/free-llm-onboarding-2026-12.md).
+  test("8 GB without a plan: the free card picks ChatGPT and sets it up in place", async ({
+    page,
+  }) => {
     await at(page, "model", { memory: 8 * GiB, clis: [] });
-    for (const name of [/Gemma/, /Claude Sonnet/, /GPT-6 Luna/])
-      await expect(page.getByRole("radio", { name })).toHaveAttribute(
-        "aria-checked",
-        "false",
-      );
+    const card = page.locator("[data-setup-free-card]");
+    await expect(card).toContainText("Kostenlos, ohne Download");
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByRole("radio", { name: /Copilot/ })).toHaveCount(0);
+    // Gemma stays in view, saying why it isn't the pick (Robin, 18.12.).
+    const gemma = page.locator("[data-setup-free-gemma]");
+    await expect(
+      gemma.getByRole("radio", { name: /Gemma 4 E4B/ }),
+    ).toHaveAttribute("aria-checked", "false");
+    await expect(gemma).toContainText("Nicht empfohlen für deinen Mac (8 GB)");
+    await expect(gemma).toContainText("schwächere Notizen");
+    await expect(page.locator("[data-setup-free-others]")).toHaveText(
+      /^Mit Abo: Claude Sonnet 5\.5$/,
+    );
+    await shot(page, "models-free");
+    // Opened, everything still fits above the footer (clicks would fail).
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await shot(page, "models-free-open");
+    await card.getByRole("radio", { name: /GPT-6 Luna/ }).click();
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect
+      .poll(async () => (await args(page, "set_up_llm_cli")).at(-1))
+      .toMatchObject({ provider: "codex_cli", useModel: null });
+    await expect(card.getByText(/Melde dich auf der Seite an/)).toBeVisible();
+    await expect(
+      card.getByRole("button", { name: "Seite wieder öffnen" }),
+    ).toBeVisible();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await expect(card.getByText("Codex installiert")).toBeVisible();
+    await shot(page, "models-free-done");
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    // Set up once, from the card; no second run on "Weiter", which
+    // switches the notes.
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(1);
+    await expect.poll(() => notesBy(page)).toBe("codex_cli");
+  });
+
+  test("8 GB with Copilot CLI installed: Copilot first, sign in to GitHub", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      memory: 8 * GiB,
+      clis: [
+        {
+          provider: "copilot_cli",
+          path: "/opt/homebrew/bin/copilot",
+          logged_in: false,
+        },
+      ],
+    });
+    const card = page.locator("[data-setup-free-card]");
+    const radios = card.getByRole("radio");
+    await expect(radios).toHaveCount(2);
+    await expect(radios.nth(0)).toContainText("Copilot Auto");
+    await expect(radios.nth(0)).toContainText("schon installiert");
+    await expect(radios.nth(0)).toHaveAttribute("aria-checked", "true");
+    await expect(radios.nth(1)).toContainText("GPT-6 Luna");
+    // Two free rows leave no room: Gemma waits behind "others".
+    await expect(page.locator("[data-setup-free-gemma]")).toHaveCount(0);
+    await expect(page.locator("[data-setup-free-others]")).toContainText(
+      "Gemma 4 E4B",
+    );
+    await shot(page, "models-free-copilot");
+    await page.getByRole("button", { name: "Bei GitHub anmelden" }).click();
+    await expect
+      .poll(async () => (await args(page, "set_up_llm_cli")).at(-1))
+      .toMatchObject({ provider: "copilot_cli" });
+    // Already installed: no install step in the card.
+    await expect(card.getByText("Angemeldet mit GitHub")).toBeVisible();
+    await expect(card.getByText("Copilot CLI installiert")).toHaveCount(0);
+  });
+
+  test("8 GB without a plan: a failed set-up can be retried or left for another model", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.evaluate(() => {
+      (window as unknown as { __setUpFails: boolean }).__setUpFails = true;
+    });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    const card = page.locator("[data-setup-free-card]");
+    await expect(
+      card.getByText("Codex ließ sich nicht einrichten."),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: "Kostenlos einrichten" }),
+    ).toBeVisible();
+    // The other models stay reachable, and picking Gemma keeps the card.
+    await page.locator("[data-setup-free-others]").click();
+    await page.getByRole("radio", { name: /Gemma 4 E4B/ }).click();
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "false");
+    await card.getByRole("radio", { name: /GPT-6 Luna/ }).click();
+    await page.evaluate(() => {
+      (window as unknown as { __setUpFails: boolean }).__setUpFails = false;
+    });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(2);
+  });
+
+  test("Intel Mac without a plan: the free card leads, but nothing is picked for them", async ({
+    page,
+  }) => {
+    await at(page, "model", { builtin: "unavailable", clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "false");
+    // Nothing listed runs on this computer: the line doesn't say so.
+    await expect(page.locator("[data-setup-free-others]")).toHaveText(
+      /^Mit Abo: Claude Sonnet 5\.5/,
+    );
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(0);
+    expect(await args(page, "set_meeting_settings")).toHaveLength(0);
+  });
+
+  test("Intel Mac with Codex signed in: offered, not picked, and the card says so", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      builtin: "unavailable",
+      clis: [
+        {
+          provider: "codex_cli",
+          path: "/usr/local/bin/codex",
+          logged_in: true,
+        },
+      ],
+    });
+    const card = page.locator("[data-setup-free-card]");
+    await expect(card).toContainText(
+      "Wähle es, wenn das Transkript an OpenAI gehen darf.",
+    );
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("8 GB, Codex installed with an unknown sign-in: it goes through the sign-in", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      memory: 8 * GiB,
+      clis: [
+        {
+          provider: "codex_cli",
+          path: "/usr/local/bin/codex",
+          logged_in: null,
+        },
+      ],
+    });
+    await page.getByRole("button", { name: "Bei ChatGPT anmelden" }).click();
+    await expect
+      .poll(async () => (await args(page, "set_up_llm_cli")).at(-1))
+      .toMatchObject({ provider: "codex_cli" });
+    expect(await args(page, "set_meeting_settings")).toHaveLength(0);
+  });
+
+  test("Intel Mac: after a set-up from the card, Back and forward keep it picked", async ({
+    page,
+  }) => {
+    await at(page, "model", { builtin: "unavailable", clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await card.getByRole("radio", { name: /GPT-6 Luna/ }).click();
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.getByRole("button", { name: "Später" }).click();
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(card).toContainText(
+      "Dein ChatGPT-Konto schreibt deine Notizen",
+    );
+  });
+
+  test("8 GB: set up from the card, then no notes after all puts the old model back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    // Nothing writes with Codex, also once its set-up has ended.
+    await page.waitForTimeout(1200);
+    expect(await notesBy(page)).not.toBe("codex_cli");
+  });
+
+  test("8 GB: a click before the CLI scan shows the free card, installs nothing", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __slow: Record<string, number> }).__slow = {
+        find_llm_clis: 1500,
+      };
+    });
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    // The button answers at once, before the scan is back.
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect(
+      page.getByRole("button", { name: "Wird eingerichtet …" }),
+    ).toBeVisible();
+    // The scan brings up the card the person hasn't seen: it shows and waits.
+    await expect(
+      page.getByRole("button", { name: "Kostenlos einrichten" }),
+    ).toBeVisible();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(0);
+  });
+
+  test("Intel Mac: a click before the CLI scan stops at the free card", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __slow: Record<string, number> }).__slow = {
+        find_llm_clis: 1500,
+      };
+    });
+    await at(page, "model", { builtin: "unavailable", clis: [] });
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect(
+      page.getByRole("button", { name: "Wird eingerichtet …" }),
+    ).toBeVisible();
+    // The card comes up and the screen stays: the person decides first.
+    await expect(page.locator("[data-setup-free-card]")).toBeVisible();
+    await expect(
+      page.getByRole("button", { name: /herunterladen|Weiter/ }),
+    ).toBeVisible();
+    await expect(
+      page.getByRole("heading", { name: "Deine Modelle" }),
+    ).toBeVisible();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(0);
+  });
+
+  test("8 GB, Copilot signed in to an account without a plan: says how to turn it on", async ({
+    page,
+  }) => {
+    await at(page, "model", {
+      memory: 8 * GiB,
+      clis: [
+        {
+          provider: "copilot_cli",
+          path: "/opt/homebrew/bin/copilot",
+          logged_in: false,
+        },
+      ],
+    });
+    await page.evaluate(() => {
+      (window as unknown as { __setUpFails: string }).__setUpFails =
+        "octo-test has no GitHub Copilot plan yet: turn on Copilot Free (or a paid plan) at https://github.com/settings/copilot";
+    });
+    await page.getByRole("button", { name: "Bei GitHub anmelden" }).click();
+    const card = page.locator("[data-setup-free-card]");
+    await expect(
+      card.getByRole("button", { name: "Copilot Free einschalten" }),
+    ).toBeVisible();
+    await expect(card.getByText(/ließ sich nicht einrichten/)).toHaveCount(0);
+  });
+
+  test("8 GB: set up from the card, Back and forward, then no notes still puts the old model back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.getByRole("button", { name: "Später" }).click();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    // Nothing writes with Codex, also once its set-up has ended.
+    await page.waitForTimeout(1200);
+    expect(await notesBy(page)).not.toBe("codex_cli");
+  });
+
+  test("8 GB: Continue during the card's set-up, then Back and no notes puts the old model back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    const card = page.locator("[data-setup-free-card]");
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    // Nothing writes with Codex, also once its set-up has ended.
+    await page.waitForTimeout(1200);
+    expect(await notesBy(page)).not.toBe("codex_cli");
+  });
+
+  test("8 GB: after the card's set-up, Continue, Back and no notes puts the old model back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    // Nothing writes with Codex, also once its set-up has ended.
+    await page.waitForTimeout(1200);
+    expect(await notesBy(page)).not.toBe("codex_cli");
+  });
+
+  test("8 GB: no notes after the card's set-up stays chosen after Back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("8 GB: a click before the Mac's memory is known doesn't start Gemma", async ({
+    page,
+  }) => {
+    await page.addInitScript(() => {
+      (window as unknown as { __slow: Record<string, number> }).__slow = {
+        summary_model_setup: 1500,
+      };
+    });
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect(
+      page.getByRole("button", { name: "Kostenlos einrichten" }),
+    ).toBeVisible();
+    expect(await args(page, "pull_meeting_llm")).toHaveLength(0);
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(0);
+  });
+
+  test("8 GB: Continue during the card's set-up: its end switches the notes", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    expect(await notesBy(page)).not.toBe("codex_cli");
+    await expect.poll(() => notesBy(page)).toBe("codex_cli");
+  });
+
+  test("8 GB: Gemma, then Back and no notes puts the old notes back", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const first = await notesBy(page);
+    await page.locator("[data-setup-free-others]").click();
+    await page.getByRole("radio", { name: /Gemma 4 E4B/ }).click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect.poll(() => notesBy(page)).toBe("builtin");
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect.poll(() => notesBy(page)).toBe(first);
+  });
+
+  test("8 GB: Continue during the set-up, Back and Back again: its end still switches the notes", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await expect.poll(() => notesBy(page)).toBe("codex_cli");
+  });
+
+  test("8 GB: set up from the card, then Gemma after all: Gemma writes", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    const card = page.locator("[data-setup-free-card]");
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    await page.locator("[data-setup-free-others]").click();
+    await page.getByRole("radio", { name: /Gemma 4 E4B/ }).click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    await expect
+      .poll(async () => {
+        const last = (await args(page, "set_meeting_settings")).at(-1) as
+          | { settings: { llm_provider: string } }
+          | undefined;
+        return last?.settings.llm_provider;
+      })
+      .toBe("builtin");
+  });
+
+  test("Back, then forward during the sign-in joins the running set-up", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.getByRole("button", { name: "Kostenlos einrichten" }).click();
+    await page.getByRole("button", { name: "Zurück" }).click();
+    await page.getByRole("button", { name: "Später" }).click();
+    const card = page.locator("[data-setup-free-card]");
+    // Still the one being set up, and its end arrives here.
+    await expect(
+      card.getByRole("radio", { name: /GPT-6 Luna/ }),
+    ).toHaveAttribute("aria-checked", "true");
+    await expect(card.getByText("Angemeldet mit ChatGPT")).toBeVisible();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(1);
+  });
+
+  test("8 GB without a plan: the folded line opens the other models", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await expect(
+      page.getByRole("radio", { name: /Claude Sonnet/ }),
+    ).toHaveCount(0);
+    await page.locator("[data-setup-free-others]").click();
+    await page.getByRole("radio", { name: /Claude Sonnet/ }).click();
+    await expect(
+      page.getByRole("button", { name: /herunterladen|Weiter/ }),
+    ).toBeVisible();
+    await expect(
+      page.locator("[data-setup-free-card]").getByRole("radio", {
+        name: /GPT-6 Luna/,
+      }),
+    ).toHaveAttribute("aria-checked", "false");
+  });
+
+  test("8 GB without a plan: the open list has a way out without notes", async ({
+    page,
+  }) => {
+    await at(page, "model", { memory: 8 * GiB, clis: [] });
+    await page.locator("[data-setup-free-others]").click();
+    await page.locator("[data-setup-free-later]").click();
+    await page.getByRole("button", { name: /herunterladen|Weiter/ }).click();
+    expect(await args(page, "set_up_llm_cli")).toHaveLength(0);
+    expect(await args(page, "set_meeting_settings")).toHaveLength(0);
   });
 
   test("Intel Mac: no Gemma tile; Claude Code recommended, and picking it cleans dictations too", async ({

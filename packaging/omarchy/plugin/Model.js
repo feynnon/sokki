@@ -18,7 +18,8 @@ var GLYPH = {
   waiting: String.fromCodePoint(0xf051f),        // md-timer_sand
   note: String.fromCodePoint(0xf09ed),           // md-text_box_outline
   failed: String.fromCodePoint(0xf05d6),         // md-alert_circle_outline
-  download: String.fromCodePoint(0xf01da)        // md-download
+  download: String.fromCodePoint(0xf01da),       // md-download
+  settings: String.fromCodePoint(0xf0493)        // md-cog
 }
 
 // md-circle_slice_1 … md-circle_slice_8: a pie that fills with progress.
@@ -49,6 +50,7 @@ function emptyState() {
     processing: null,
     queued: 0,
     dictation: "idle",
+    indicator: "glow",
     modelsReady: true,
     download: null
   }
@@ -87,6 +89,8 @@ function normalizeState(raw) {
 
   var dictation = String(raw.dictation || "idle")
   out.dictation = dictation === "listening" || dictation === "transcribing" ? dictation : "idle"
+  var indicator = String(raw.indicator || "glow")
+  out.indicator = indicator === "pill" || indicator === "off" ? indicator : "glow"
 
   var models = raw.models && typeof raw.models === "object" ? raw.models : {}
   out.modelsReady = models.ready !== false
@@ -175,6 +179,38 @@ function parseNotes(reply) {
   return out
 }
 
+// `sokki history -n N --json`: the newest dictations, newest first. The
+// panel shows a few lines of each; the whole text stays for copying.
+var MAX_DICTATIONS = 3
+var MAX_DICTATION_TEXT = 4000
+
+function parseDictations(reply) {
+  var raw
+  try {
+    raw = JSON.parse(String(reply || ""))
+  } catch (e) {
+    return null
+  }
+  if (!Array.isArray(raw)) return null
+  var out = []
+  for (var i = 0; i < raw.length && out.length < MAX_DICTATIONS; i++) {
+    var d = raw[i]
+    if (!d || typeof d.text !== "string" || !isFinite(d.id) || !isFinite(d.at_ms)) continue
+    var full = d.text.replace(/[\u0000-\u0008\u000b-\u001f\u007f]/g, " ").trim()
+    if (!full) continue
+    if (full.length > MAX_DICTATION_TEXT) full = full.substring(0, MAX_DICTATION_TEXT)
+    out.push({
+      id: Number(d.id),
+      atMs: Number(d.at_ms),
+      text: full,
+      // Copying takes the dictation as it was, not the shortened row.
+      copy: d.text,
+      words: full.split(/\s+/).length
+    })
+  }
+  return out
+}
+
 // A note event updates the list in place, or puts a new meeting first.
 function mergeNote(notes, note) {
   var out = [note]
@@ -251,6 +287,7 @@ if (typeof module !== "undefined") {
     parseEvent: parseEvent,
     parseNotes: parseNotes,
     parseUnnamedSpeakers: parseUnnamedSpeakers,
+    parseDictations: parseDictations,
     mergeNote: mergeNote,
     formatElapsed: formatElapsed,
     secondsLeft: secondsLeft,

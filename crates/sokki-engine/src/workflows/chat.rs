@@ -16,7 +16,7 @@ use std::time::Duration;
 use meeting_core::cli_llm::{self, Agent, CliKind, CliRequest};
 
 use super::{set_enabled, TASKS_HOOK};
-use crate::hooks::config;
+use crate::hooks::{config, writes};
 
 /// The guide the agent follows: HOOKS.md, as shipped with this build.
 const HOOKS_GUIDE: &str = include_str!("../../../../HOOKS.md");
@@ -98,6 +98,7 @@ Rules:\n\
 - Test it with `sokki hooks test NAME` and fix what fails. Run nothing else that sends data.\n\
 - If the request is unclear, ask one short question instead (workflow.name empty).\n\
 - reply: two or three short sentences in {language}, what you built and how you tested it. workflow: the card, in {language}; when/then are one short sentence each; data_to lists who gets data besides the Mac (empty: nobody). When you asked a question, every workflow field is empty.\n\
+- A hook on meeting.note_ready runs once Sokki has written the meeting's summary and tasks: its `when` says \"As soon as summary and tasks are ready\" in {language} (German: \"Sobald Zusammenfassung und Aufgaben fertig sind\"), never \"when the note is ready\".\n\
 - Answer with the JSON object only.\n\n\
 --- HOOKS.md ---\n{HOOKS_GUIDE}"
     );
@@ -142,7 +143,43 @@ struct Answer {
     workflow: Card,
 }
 
+/// The rules that come first when the chat is about a workflow that
+/// exists (its panel, Robin 17.12.2026 2A): `about` is a hook's name, or
+/// [`TASKS_HOOK`] for "Aufgaben abarbeiten lassen".
+fn about_rules(about: &str) -> String {
+    if about == TASKS_HOOK {
+        format!(
+            "This conversation is about Sokki's own workflow that prepares the person's open meeting tasks after each meeting (hook {TASKS_HOOK}). \
+These rules come before the ones below. Never touch its entry in hooks.toml and add no hook. It changes only through its prompt: `sokki prompt get tasks --full` shows it, \
+`sokki prompt set tasks < {TASKS_PROMPT_FILE}` replaces it (write {TASKS_PROMPT_FILE} in the current folder first; Sokki removes it), `sokki prompt reset tasks` goes back to Sokki's. \
+Answer questions about it from that prompt. Every workflow field of your answer stays empty.\n\n"
+        )
+    } else {
+        format!(
+            "This conversation is about the person's existing hook \"{about}\". Read its entry in hooks.toml and its files first. \
+These rules come before the ones below: here you never add a new hook, you only answer about this one or change it. \
+Answer questions about it; when the person asks for a change, change only this hook (keep its name) and test it again; \
+the card then describes it as changed. When you only answer, change nothing and leave every workflow field empty. Never add another hook. A question about why it failed: `sokki hooks log {about}` shows its last runs.\n\n"
+        )
+    }
+}
+
+/// Where the tasks chat writes a new prompt before `sokki prompt set
+/// tasks` reads it: hidden, so it never counts as a change to the hooks
+/// ([`writes::snapshot`]), and removed after the turn.
+const TASKS_PROMPT_FILE: &str = ".sokki-prompt.txt";
+
+/// What the chat about "Aufgaben abarbeiten lassen" may run besides
+/// [`COMMANDS`]: its own prompt, no other of Sokki's.
+const TASKS_PROMPT_COMMANDS: [&str; 3] = [
+    "sokki prompt get tasks",
+    "sokki prompt set tasks",
+    "sokki prompt reset tasks",
+];
+
 pub struct Builder<'a> {
+    /// The workflow the chat is about ([`about_rules`]); None: a new one.
+    pub about: Option<&'a str>,
     pub kind: CliKind,
     pub binary: &'a Path,
     pub model: &'a str,
@@ -159,9 +196,22 @@ pub struct Builder<'a> {
 pub fn turn(hooks_dir: &Path, msgs: &[Msg], b: &Builder) -> Result<Reply> {
     std::fs::create_dir_all(hooks_dir)?;
     let schema = schema();
-    let system = system(b.language, b.kind.label());
+    let mut system = system(b.language, b.kind.label());
+    if let Some(about) = b.about {
+        system = about_rules(about) + &system;
+    }
+    // Sokki's own tasks workflow changes only through its prompt, and
+    // only that prompt.
+    let mut commands: Vec<&str> = COMMANDS.to_vec();
+    if b.about == Some(TASKS_HOOK) {
+        commands.extend(TASKS_PROMPT_COMMANDS);
+    }
+    // A chat about an existing hook that only answered leaves it as it
+    // was, switched on or not: it is checked only when hooks.toml changed.
+    let before = b.about.map(|_| writes::before(hooks_dir));
     let prompt = conversation(msgs);
     let answer = cli_llm::run(&CliRequest {
+        session: None,
         kind: b.kind,
         binary: b.binary,
         model: b.model,
@@ -172,20 +222,41 @@ pub fn turn(hooks_dir: &Path, msgs: &[Msg], b: &Builder) -> Result<Reply> {
         background: false,
         agent: Some(Agent {
             dir: hooks_dir,
-            commands: &COMMANDS,
+            commands: &commands,
             path_first: b.sokki_dir,
             flags: None,
         }),
-    })?;
+    });
+    if b.about == Some(TASKS_HOOK) {
+        let _ = std::fs::remove_file(hooks_dir.join(TASKS_PROMPT_FILE));
+    }
+    let answer = answer?;
     let a: Answer = serde_json::from_str(answer.text.trim())
         .context("the agent's answer is not the JSON Sokki asked for")?;
-    let card = check(hooks_dir, a.workflow)?;
+    let card = card_after(hooks_dir, a.workflow, before.as_ref())?;
     Ok(Reply {
         text: a.reply.trim().to_string(),
         card,
         agent: b.kind.label().to_string(),
         seconds: (answer.elapsed.as_secs_f64() * 10.0).round() / 10.0,
     })
+}
+
+/// The card of a turn. `before`: the hooks folder before a turn about an
+/// existing hook; when the turn left it as it was (a question answered),
+/// there is no card and nothing is switched off (second review
+/// 17.12.2026: "explain it" switched a live hook off). Files a hook's run
+/// wrote (its test, its state) don't count ([`writes`]); an edit to its
+/// script, prompt or config does.
+fn card_after(
+    hooks_dir: &Path,
+    card: Card,
+    before: Option<&writes::Before>,
+) -> Result<Option<Card>> {
+    if before.is_some_and(|b| !writes::changed(hooks_dir, b)) {
+        return Ok(None);
+    }
+    check(hooks_dir, card)
 }
 
 /// The card only if its hook is in hooks.toml; switched off if the agent
@@ -221,6 +292,21 @@ mod tests {
         assert!(win.ends_with(&mac[mac.find("--- HOOKS.md ---").unwrap()..]));
     }
 
+    /// The chat in a workflow's panel stays with that workflow; Sokki's
+    /// own tasks workflow changes only through its prompt (17.12.2026, 2A).
+    #[test]
+    fn a_chat_about_a_workflow_stays_with_it() {
+        let hook = about_rules("notes-to-git");
+        assert!(hook.contains("\"notes-to-git\"") && hook.contains("Never add another hook"));
+        let tasks = about_rules(TASKS_HOOK);
+        assert!(
+            tasks.contains("sokki prompt set tasks") && tasks.contains("Never touch its entry")
+        );
+        // 1A: the event in the person's words.
+        assert!(system("German", "Claude Code")
+            .contains("Sobald Zusammenfassung und Aufgaben fertig sind"));
+    }
+
     fn card(name: &str) -> Card {
         Card {
             name: name.into(),
@@ -251,6 +337,28 @@ mod tests {
         assert!(check(&d, card(TASKS_HOOK)).unwrap().is_none());
         let c = check(&d, card("crm")).unwrap().unwrap();
         assert_eq!(c.on, "meeting.note_ready");
+        assert!(!config::load(&d).unwrap().get("crm").unwrap().enabled);
+        // A chat about the hook that only answered leaves it switched on.
+        let on = "[[hook]]\nname = \"crm\"\non = \"meeting.note_ready\"\nrun = \"./crm.sh\"\nenabled = true\n";
+        std::fs::write(d.join("hooks.toml"), on).unwrap();
+        let before = writes::before(&d);
+        assert!(card_after(&d, card("crm"), Some(&before))
+            .unwrap()
+            .is_none());
+        assert!(config::load(&d).unwrap().get("crm").unwrap().enabled);
+        // Nor when its run wrote its state next to it (`writes`).
+        writes::around(&d, || std::fs::write(d.join("last.json"), "{}").unwrap());
+        assert!(card_after(&d, card("crm"), Some(&before))
+            .unwrap()
+            .is_none());
+        assert!(config::load(&d).unwrap().get("crm").unwrap().enabled);
+        // One that changed only its script: the card, and the hook off
+        // until switched on.
+        std::fs::create_dir_all(d.join("lib")).unwrap();
+        std::fs::write(d.join("lib/crm.py"), "print('neu')\n").unwrap();
+        assert!(card_after(&d, card("crm"), Some(&before))
+            .unwrap()
+            .is_some());
         assert!(!config::load(&d).unwrap().get("crm").unwrap().enabled);
         let _ = std::fs::remove_dir_all(d);
     }

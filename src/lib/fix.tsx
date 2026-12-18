@@ -33,12 +33,16 @@ export const fixLabel = (t: TFunction, fix: Fix): string => {
         : fix.section === "sound"
           ? t("fix.openSound")
           : t("fix.openSettings");
+    case "open_workflow":
+      return t("fix.openWorkflow");
   }
 };
 
 /** A sign-in that waits for the person at the provider's page. */
 const waitsForSignIn = (fix: Fix) =>
-  fix.kind !== "system_settings" && fix.kind !== "open_section";
+  fix.kind !== "system_settings" &&
+  fix.kind !== "open_section" &&
+  fix.kind !== "open_workflow";
 
 /** Runs the fix; `null` when it worked, else the error. */
 export const runFix = async (fix: Fix): Promise<string | null> => {

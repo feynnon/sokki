@@ -225,3 +225,194 @@ permission (Screen Recording) only for the fallback; Gemma's memory while a meet
 processed (a meeting outranks everything: during processing, acting falls back to the
 CLI model or waits); core priorities (transcription, summary, autocorrect) still come
 first, so this runs as its own thread next to them.
+
+## Second round, 17 Dec 2026 evening: photos, other repos, open-skydive tested
+
+**Robin (17 Dec):** "Können wir fotos generell so gut es geht skippen? Aber wenn man klicks
+auf nen Button geben will brauch man fotos oder nicht? … kannste das … Open source tool
+erstmal testen, so, dass es mich nicht stört … gibts eventuell noch andere repos die das
+abbilden die das schon besser machen?"
+
+### Clicking without a photo (Apple docs)
+
+- `AXUIElementPerformAction` with `kAXPressAction` "simulates a single click, such as on a
+  button" [11][12]; no coordinates, no picture. Text: set `kAXValueAttribute` with
+  `AXUIElementSetAttributeValue` [13]. Where a press isn't offered (some web content),
+  `kAXPositionAttribute` + `kAXSizeAttribute` give the point for a CGEvent click [14].
+- Chromium and Electron build their tree on request (`AXManualAccessibility`,
+  `AXEnhancedUserInterface`, or a role read since Sonoma) [15][16]; backstage found Chrome
+  159 answers to the role read and offers no `AXPress` on web elements (backstage README,
+  16 Dec), so web buttons need the coordinate click.
+- Where the tree fails: canvas apps (Figma, Google Docs) [17], games, remote desktops [18].
+  Screen2AX measured only about a third of macOS apps with full accessibility [19]; that
+  is the case for the screenshot fallback. Electron and web apps can report success without
+  effect, so every action is checked by reading the tree again [20].
+- Evidence for tree first: OSWorld, GPT-4o 11.4 % with the tree vs 5.0 % with screenshots
+  [21]; UFO² on Windows, UIA only 25.3 % vs vision only 20.8 %, hybrid 27.9 % [22].
+
+### Other repos (checked 17 Dec, `gh api`)
+
+| Project | Licence | Language | Sees | Stars / push | For Sokki |
+|---|---|---|---|---|---|
+| vercel-labs/agent-desktop [23] | Apache-2.0 | Rust (macOS, Windows, Linux crates) | accessibility tree only; screenshot optional | 29.2k / 17 Dec | **best executor**: tree as JSON with refs, acts without moving the pointer or taking focus; no model inside |
+| trycua/cua, Cua Driver [24] | MIT (driver); AGPL/FSL parts elsewhere | Rust | tree + screenshot | 36.2k / 17 Dec | strong background input (Chrome); take only MIT parts |
+| openclaw/Peekaboo + AXorcist [25] | MIT | Swift | both, Ollama/LM Studio | 5.6k / 17 Dec | Mac-only Swift layer |
+| open-skydive [10] | MIT | Python + Swift + Rust | screenshot first | 3.9k / 17 Dec | reference: command set, safety, instant grammar |
+| simular-ai/Agent-S [26] | Apache-2.0 | Python | screenshots + grounding model | 13.2k / 17 Dec | best OSWorld score (72.6 %, README), pixel-based, heavy |
+| microsoft/UFO [27] | MIT | Python | UIA + vision | 10.3k / 30 Oct | Windows reference |
+
+Dead or unfit: UI-TARS-desktop and browser-use/macOS-use archived; mcp-server-macos-use BSL;
+ghost-os no push since March.
+
+### open-skydive tested on backstage (17 Dec, M1 Pro 32 GB)
+
+How: built from 2cf394e8f (SwiftPM failed with the Command Line Tools' PackageDescription,
+so the client was built with `swiftc`); its own `bench live` with its FixtureApp (made-up
+search app) on backstage's hidden display, client in background mode (no pointer move,
+no focus), FixtureApp herded onto the stage. Task: "Search for Jev. Then open the second
+result." Speech replaced by text (Sokki has its own). Decider local, no grounder.
+
+| Planner | OK | speech end → first action | → done | Actions |
+|---|---|---|---|---|
+| none (scripted, pipeline only) | 2/2 | 0.12–0.15 s | 0.44–0.51 s | pixel clicks |
+| Claude Code CLI (`claude -p`, subscription) | 3/3 | 1.40–1.61 s | 2.73–3.32 s | `type #2`, `press #3`, `press #5`: element ids, no pixels |
+| Gemma 4 E4B local (llama-server + 990 MB projector), task spelled "J E V" | 0/3 | 2.2–6.8 s | — | typed "Jev, J E V" literally, then looped |
+| Gemma 4 E4B local, plain task | 0/5 | 1.8–4.8 s | — | `type #2 "Jev"`, `press #3`, again and again; never opened a result |
+
+Even with a screenshot in hand, Claude Code acted on the accessibility element ids only.
+
+Gemma typed and pressed the right controls, then repeated the search instead of noticing
+the results and moving on. With open-skydive's prompt (~8.7k tokens in per run) the small
+local model can't run a multi-step loop; it may do better with a short Sokki prompt on the
+tree alone and a check after each step, which stage 2 has to measure. In the second
+Gemma round backstage's display didn't start (`display didn't start`, 21:17), so the
+fixture window opened on the main screen for about 12 minutes; the runner must stop when
+`up` fails.
+
+### Plan, adjusted again
+
+- **Executor: vercel-labs/agent-desktop (Apache-2.0, Rust)** instead of porting
+  open-skydive's clients: it already reads the tree and acts in the background on macOS,
+  Windows and Linux. Use its crates (or vendor them, NOTICE kept) in `crates/sokki-act`.
+- **From open-skydive (MIT), as ideas and small code:** the command lines, the instant
+  grammar, the safety words, the hold before send, Esc-Esc, modes.
+- **Planner tiers unchanged:** instant grammar → Gemma on the tree (short Sokki prompt,
+  a re-read after each step, at most a few steps, else hand to the CLI) → Claude Code /
+  Codex (`claude -p`, proven 3/3 above, ~1.5 s to the first action). Screenshots only for
+  apps whose tree is empty.
+- **Timeline:** week 0 is done (this test). Weeks 1–2 Mac beta (commands, pill, hold,
+  Esc-Esc); weeks 3–4 clicks with Gemma and the Claude Code boost; week 5 screenshot
+  fallback, Guide mode, `sokki do`; week 6 Windows and Linux through agent-desktop.
+  About 6 weeks instead of 8.
+
+Sources (second round):
+11. https://developer.apple.com/documentation/applicationservices/1462091-axuielementperformaction
+12. https://developer.apple.com/documentation/applicationservices/kaxpressaction
+13. https://developer.apple.com/documentation/applicationservices/1460434-axuielementsetattributevalue
+14. https://developer.apple.com/documentation/applicationservices/kaxpositionattribute
+15. https://www.electronjs.org/docs/latest/tutorial/accessibility
+16. https://chromium.org/developers/design-documents/accessibility
+17. https://www.figma.com/blog/building-accessibility-into-a-canvas-based-product/
+18. https://webaim.org/discussion/mail_message?id=35272
+19. https://arxiv.org/html/2507.16704 (Screen2AX)
+20. https://cua.ai/docs/cua-driver/concepts/how-cua-driver-works
+21. https://arxiv.org/html/2404.07972 (OSWorld, Table 5)
+22. https://arxiv.org/html/2504.14603v2 (UFO²)
+23. https://github.com/vercel-labs/agent-desktop
+24. https://github.com/trycua/cua
+25. https://github.com/openclaw/Peekaboo, https://github.com/openclaw/AXorcist
+26. https://github.com/simular-ai/Agent-S
+27. https://github.com/microsoft/UFO
+
+## Third round, 17–18 Dec 2026: agent-desktop tested
+
+Task from Robin: test agent-desktop first; is it open source; how is it normally used; what
+does it offer over Claude Code's computer use?
+
+### What it is and how it's normally used
+
+- **Open source: yes.** Apache-2.0 (LICENSE in the repo [23]), Rust, by Vercel Labs; v1.4.1
+  (9 Dec 2026) tested. Apache-2.0 code may go into Sokki (MIT) if its NOTICE and licence
+  text are kept.
+- **No model inside.** It is the hands and eyes for an agent that thinks elsewhere. Usual use:
+  an AI coding agent (Claude Code, Codex, Cursor) calls it as a CLI or through its MCP server
+  (`agent-desktop mcp`, tools `desktop_*`); apps can link its C library. Install with npm,
+  Homebrew or the release archive; `agent-desktop skills get desktop` prints the guide the
+  agent reads.
+- **The loop:** `snapshot` (accessibility tree as JSON, each control with a ref like
+  `@s2q9…:e4`) → act on a ref (`click`, `set-value`, `select`, `toggle`, `scroll`, …) → read
+  again to check. Headless by default: no pointer move, no focus change; everything that
+  would need either (typing keys, menus, dialogs, drag) is refused unless `--headed`.
+
+### Against Claude Code's computer use [28]
+
+| | agent-desktop | Claude Code computer use |
+|---|---|---|
+| Sees | accessibility tree (text); screenshot optional | screenshots |
+| Acts | AX actions on refs, in the background | real mouse and keyboard; hides other apps while it works |
+| Runs in | any agent or program: CLI, MCP, C library; scripts and `claude -p` | interactive Claude Code sessions only (not `-p`), macOS CLI, one session at a time |
+| Model | any (or none) | Claude only, Pro/Max plans |
+| Platforms | macOS, Windows, Linux | macOS |
+| Purpose | a building block for apps and agents | a ready agent for the person at the keyboard |
+
+For Sokki the deciding rows are "in the background" and "embeddable": a voice command must not
+take Robin's screen, and Sokki has to run the executor itself, with Gemma or a CLI model.
+
+### Test on backstage (17 Dec, M1 Pro 32 GB)
+
+FixtureApp from open-skydive (made-up SwiftUI search app) on backstage's hidden display,
+agent-desktop 1.4.1 headless. Task: "Search for Jev. Then open the second result."
+
+Pipeline alone (scripted, no model):
+
+| Step | Time | Result |
+|---|---|---|
+| first snapshot (cold) | 2.3–2.5 s | 6 refs: field, Search, Send, window buttons; complete |
+| snapshot (warm) | 0.24 s | |
+| `set-value` on the field | 0.10 s | reported delivered, **but SwiftUI's binding stayed empty** ("Type something first") |
+| `focus` then `set-value` | ~0.3 s | works: "Results for Jev", three result links as `link` refs |
+| `type` (keys) headless | — | refused: needs keyboard focus (`--headed`) |
+| `click` (AXPress) | 0.47 s | works, result links open |
+
+Found on the way:
+- A plain AX value write doesn't reach a SwiftUI text field; focusing it first does. Sokki's
+  executor always focuses before it writes.
+- agent-desktop refuses to read or act while the screen is locked (`screen_locked`); so would
+  a voice command, so that is fine, but night runs need an unlocked Mac.
+- `backstage keep` started from Python with captured output hangs the caller (the herd
+  processes inherit the pipe): pass `stdout=DEVNULL`. Noted in backstage's README.
+
+With a planner (18 Dec morning, same app and task; the loop reads the tree as indented text,
+asks for one JSON action, Sokki's executor focuses before writing, re-reads after each step;
+at most 6 steps; success = the app shows "Opened Jev result 2"):
+
+| Planner | OK | first action | done | Notes |
+|---|---|---|---|---|
+| none (scripted) | 3/3 | 0.40–0.46 s | 2.3 s | pipeline only: 3 actions + 4 reads |
+| Claude Code (`claude -p`, a fresh process per step) | 3/3 | 4.1–4.7 s | 16–18 s | always `set e1 Jev; click e2; click e4`, then "done" |
+| Gemma 4 E4B local (`--reasoning off`), plain JSON | 3/10 | 1.7–4.0 s | 18–24 s | invents refs (`window "FixtureApp"/textfield …`, XPath), repeats steps |
+| Gemma 4 E4B, refs constrained by a JSON schema | 3/5 | 3.5–5.5 s | 14–35 s | no invented refs any more; still doesn't stop: clicks the result again or searches again |
+
+Gemma 4 E4B, on the tree alone with a short prompt, does better than with open-skydive's
+screenshot prompt (0/8 the evening before), and a schema that allows only refs from the
+current tree removes the invented refs. It still doesn't recognise "done" and repeats steps.
+Claude Code is reliable but slow per step here because each step starts a new `claude -p`;
+open-skydive kept one stream-json session and reached its first action in 1.4–1.6 s.
+
+What this means for the plan:
+- **agent-desktop works as Sokki's executor**: headless, ~0.1–0.5 s per action, refs a model
+  can use. One rule to add: focus before writing.
+- **Local Gemma: single steps, not chains.** "Click Send", "fill in the subject" (one action
+  from the tree, schema-constrained) is in reach; multi-step tasks go to Claude Code or Codex
+  until a local model passes this test. Sokki, not the model, checks whether a step worked
+  and when the task is done where it can (the expected text appears).
+- **Claude Code boost: one long-lived session** (stream-json input) instead of a process per
+  step, to get to ~1.5 s per step.
+- To re-run: the loop is ~80 lines of Python over the agent-desktop CLI and open-skydive's
+  FixtureApp; a Sokki version belongs in the eval scripts (`$SOKKI_EVALS/runs/act/`) once
+  stage 1 starts.
+
+Sources (third round):
+23. https://github.com/vercel-labs/agent-desktop (LICENSE, README, `skills get desktop|platform` of v1.4.1)
+28. https://code.claude.com/docs/en/computer-use
+29. https://platform.claude.com/docs/en/agents-and-tools/tool-use/computer-use-tool

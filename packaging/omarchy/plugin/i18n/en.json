@@ -20,7 +20,7 @@
   "stage.writing": "Writing the note",
   "models.downloading": "Downloading speech models",
   "models.install": "Download speech models",
-  "idle.title": "Meetings",
+  "idle.title": "Sokki",
   "idle.offline": "Sokki is not running",
   "idle.record": "Record now",
   "tooltip.recording": "Recording",
@@ -39,5 +39,12 @@
   "notify.open": "Open",
   "speakers.header": "Who was speaking?",
   "speakers.hint": "Sokki recognises them next time.",
-  "speakers.placeholder": "Name"
+  "speakers.placeholder": "Name",
+  "dictations.header": "Last dictations",
+  "dictations.empty": "Alt + Space, or hold Right Alt, and speak.",
+  "dictations.words": {
+    "one": "%1 word",
+    "other": "%1 words"
+  },
+  "settings.open": "Settings"
 }

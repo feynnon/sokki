@@ -73,7 +73,7 @@ async function draw(
   },
 ) {
   await page.evaluate(({ steps, head, above, reorder, startLine }) => {
-    const tmpl = document.querySelector("[data-workflow='mail_notes']")!;
+    const tmpl = document.querySelector("[data-workflow='sokki:mail_notes']")!;
     const sw = tmpl.querySelector("label")!;
     const heads = [...document.querySelectorAll("div")].filter(
       (d) =>

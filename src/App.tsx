@@ -6,6 +6,7 @@ import {
   useRef,
   type ReactNode,
 } from "react";
+import { requestWorkflow } from "@/lib/openWorkflow";
 import { hasMeetings } from "@/lib/platform";
 import { useTranslation } from "react-i18next";
 import { platform } from "@tauri-apps/plugin-os";
@@ -135,9 +136,15 @@ function App() {
     const off = listen<SidebarSection>("open-section", (e) =>
       setCurrentSection(e.payload),
     );
+    // A failed workflow's notice: Workflows, with its panel open.
+    const offWorkflow = listen<string>("open-workflow", (e) => {
+      requestWorkflow(e.payload);
+      setCurrentSection("workflows");
+    });
     return () => {
       window.removeEventListener("sokki-open-section", open);
       void off.then((f) => f());
+      void offWorkflow.then((f) => f());
     };
   }, []);
   // The dictionary pill's "Bearbeiten …": the Wörterbuch, with the word in

@@ -68,10 +68,13 @@ pub struct TasksRow {
 /// An agent that can run workflows.
 #[derive(Debug, Clone, Serialize, Type)]
 pub struct AgentChoice {
-    /// "claude" or "codex".
+    /// "claude", "codex", "opencode" or "antigravity".
     pub id: String,
     pub label: String,
     pub installed: bool,
+    /// A known bug the person is told about when picking it
+    /// (`CliKind::known_issue`, e.g. "agy_hang").
+    pub known_issue: Option<String>,
 }
 
 /// One thing the agent prepared that waits for the person.
@@ -93,6 +96,10 @@ pub struct WaitingItem {
     pub agent: String,
     /// When the agent finished, RFC 3339.
     pub at: String,
+    /// Where one click continues the run ("Claude", "T3 Code", …); None:
+    /// it can't, and Sokki shows the item's own actions (runs from before
+    /// 14.12. kept no session).
+    pub continue_in: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Type)]
@@ -113,6 +120,8 @@ pub struct WorkflowsView {
     /// `sokki` inside the app, for the prompt the person copies into their
     /// AI tool (it may not be on their PATH).
     pub sokki_bin: Option<String>,
+    /// T3 Code's `t3` command is installed: "Weiter in" may offer it.
+    pub t3_installed: bool,
 }
 
 fn paths(app: &AppHandle) -> hooks::Paths {
@@ -127,18 +136,11 @@ fn data_dir(app: &AppHandle) -> Result<PathBuf, String> {
 }
 
 fn agent_id(kind: CliKind) -> &'static str {
-    match kind {
-        CliKind::Codex => "codex",
-        _ => "claude",
-    }
+    tasks::agent_id(kind)
 }
 
 fn kind_of(id: &str) -> Result<CliKind, String> {
-    match id {
-        "claude" => Ok(CliKind::Claude),
-        "codex" => Ok(CliKind::Codex),
-        other => Err(format!("unknown agent {other:?}")),
-    }
+    tasks::agent_kind(id).ok_or_else(|| format!("unknown agent {id:?}"))
 }
 
 /// The agent the person uses: the CLI picked as language model if it is
@@ -146,34 +148,47 @@ fn kind_of(id: &str) -> Result<CliKind, String> {
 fn preferred_agent(app: &AppHandle) -> CliKind {
     let provider = crate::settings::get_settings(app).meetings.llm_provider;
     match sokki_engine::llm::cli_kind(&provider) {
-        Some(CliKind::Codex) => CliKind::Codex,
-        Some(CliKind::Claude) => CliKind::Claude,
-        _ => {
-            if sokki_engine::llm::find_cli(CliKind::Claude, "").is_none()
-                && sokki_engine::llm::find_cli(CliKind::Codex, "").is_some()
-            {
-                CliKind::Codex
-            } else {
-                CliKind::Claude
-            }
-        }
+        Some(k @ (CliKind::Codex | CliKind::Claude | CliKind::OpenCode)) => k,
+        // Otherwise the first agent that is installed, Claude Code when none.
+        _ => [CliKind::Claude, CliKind::Codex, CliKind::OpenCode]
+            .into_iter()
+            .find(|k| sokki_engine::llm::find_cli(*k, "").is_some())
+            .unwrap_or(CliKind::Claude),
     }
 }
 
 fn agents() -> Vec<AgentChoice> {
-    [CliKind::Claude, CliKind::Codex]
-        .into_iter()
-        .map(|k| AgentChoice {
-            id: agent_id(k).into(),
-            label: k.label().into(),
-            installed: sokki_engine::llm::find_cli(k, "").is_some(),
-        })
-        .collect()
+    [
+        CliKind::Claude,
+        CliKind::Codex,
+        CliKind::OpenCode,
+        CliKind::Antigravity,
+    ]
+    .into_iter()
+    // Antigravity's agent mode stays off until a real run shows Sokki's
+    // limits hold (`cli_llm::AGY_AGENT_VERIFIED`, its login wasn't tested).
+    .filter(|k| *k != CliKind::Antigravity || meeting_core::cli_llm::AGY_AGENT_VERIFIED)
+    .map(|k| AgentChoice {
+        id: agent_id(k).into(),
+        label: k.label().into(),
+        installed: sokki_engine::llm::find_cli(k, "").is_some(),
+        known_issue: k.known_issue().map(str::to_string),
+    })
+    .collect()
 }
 
-fn waiting(data: &std::path::Path) -> Vec<WaitingItem> {
+fn waiting(app: &AppHandle, data: &std::path::Path) -> Vec<WaitingItem> {
     let mut out = Vec::new();
     for p in tasks::all(data) {
+        // Asked only where work of the meeting's session waits: it reads
+        // the settings and looks for the agent's app (every 4 s, for every
+        // meeting ever prepared).
+        let continue_in = p
+            .items
+            .iter()
+            .any(|i| i.status == tasks::Status::Waiting && i.in_session(&p))
+            .then(|| continue_of(app, &p).map(|(l, _)| l))
+            .flatten();
         for i in p
             .items
             .iter()
@@ -200,6 +215,8 @@ fn waiting(data: &std::path::Path) -> Vec<WaitingItem> {
                 file_path,
                 agent: p.agent.clone(),
                 at: p.at.clone(),
+                // Only what the meeting's session prepared continues there.
+                continue_in: continue_in.clone().filter(|_| i.in_session(&p)),
             });
         }
     }
@@ -270,13 +287,14 @@ fn view(app: &AppHandle) -> Result<WorkflowsView, String> {
         hooks: hooks_out,
         hooks_error,
         hooks_file: paths.config_file().to_string_lossy().into_owned(),
-        waiting: waiting(&data),
+        waiting: waiting(app, &data),
         agents: agents(),
         slack_available: slack.available,
         slack_connected: slack.connected,
         gmail,
         tasks_defaults,
         sokki_bin: sokki_bin(app).map(|b| b.to_string_lossy().into_owned()),
+        t3_installed: sokki_engine::workflows::handoff::find_t3().is_some(),
     })
 }
 
@@ -312,16 +330,148 @@ pub async fn workflows_set_hook(
     .await
 }
 
-/// Opens the last run's log of hook `name` ("Protokoll" under its gear).
+/// Deletes hook `name` (under its gear). Returns the new view and the
+/// deleted entry, for "Undo".
 #[tauri::command]
 #[specta::specta]
-pub async fn workflows_open_log(app: AppHandle, name: String) -> Result<(), String> {
+pub async fn workflows_remove_hook(
+    app: AppHandle,
+    name: String,
+) -> Result<(WorkflowsView, String), String> {
     blocking(move || {
-        let (_, infos) = tools::list(&paths(&app)).map_err(|e| format!("{e:#}"))?;
-        let log = infos
+        let entry =
+            workflows::remove(&hooks::default_config_dir(), &name).map_err(|e| format!("{e:#}"))?;
+        log::info!("Workflows: hook {name} deleted");
+        Ok((view(&app)?, entry))
+    })
+    .await
+}
+
+/// Puts back a hook `workflows_remove_hook` deleted ("Undo").
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_restore_hook(
+    app: AppHandle,
+    entry: String,
+) -> Result<WorkflowsView, String> {
+    blocking(move || {
+        workflows::restore(&hooks::default_config_dir(), &entry).map_err(|e| format!("{e:#}"))?;
+        log::info!("Workflows: hook restored");
+        view(&app)
+    })
+    .await
+}
+
+/// How many runs the panel's "Verlauf" shows.
+const HISTORY: usize = 20;
+
+/// One run of a workflow, for "Verlauf" in its panel (Robin 17.12.2026,
+/// 3A: "did the workflow work?").
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct RunRow {
+    pub id: f64,
+    /// When it started, Unix ms.
+    pub started_ms: f64,
+    /// "ok", "failed", "timeout", "error", "running".
+    pub status: String,
+    /// "event", "manual" (`sokki hooks run`) or "test".
+    pub trigger: String,
+    /// The meeting's title, when it ran for a meeting.
+    pub meeting: Option<String>,
+    /// A failed run: what happened, in a few words ("exited with 1").
+    pub error: Option<String>,
+    /// A failed run: the last line its log has, which usually says why.
+    pub last_line: Option<String>,
+    pub has_log: bool,
+    /// "Aufgaben abarbeiten lassen": how many things wait or waited for
+    /// the person from this meeting, all runs and handed-over tasks
+    /// together (prepared.json keeps no per-run count), so only on the
+    /// meeting's newest run that went through: on every row it would
+    /// repeat, and an older row's number would change after the fact
+    /// (second review 17.12.2026).
+    pub prepared: Option<u32>,
+}
+
+/// The last line of a log with text in it, at most 160 characters.
+fn last_line(log: &std::path::Path) -> Option<String> {
+    let text = std::fs::read_to_string(log).ok()?;
+    let line = text.lines().rev().map(str::trim).find(|l| !l.is_empty())?;
+    let mut out: String = line.chars().take(160).collect();
+    if line.chars().count() > 160 {
+        out.push('…');
+    }
+    Some(out)
+}
+
+fn runs(app: &AppHandle, name: &str) -> Result<Vec<RunRow>, String> {
+    let hook = name;
+    let runs = tools::runs(&paths(app), Some(hook), HISTORY).map_err(|e| format!("{e:#}"))?;
+    let titles: std::collections::HashMap<String, String> = crate::local_index::paths(app)
+        .map(|p| {
+            sokki_index::sync::records(&p.meetings_dir)
+                .into_iter()
+                .filter_map(|r| Some((r.id, r.title?)))
+                .collect()
+        })
+        .unwrap_or_default();
+    let data = data_dir(app).ok();
+    // Newest first: the first run of a meeting that went through is its
+    // newest; a failed or running one shows no count.
+    let mut counted = std::collections::HashSet::new();
+    Ok(runs
+        .into_iter()
+        .map(|r| {
+            let failed = r.status != "ok" && r.status != "running";
+            let prepared = (hook == workflows::TASKS_HOOK
+                && r.status == "ok"
+                && counted.insert(r.subject.clone()))
+            .then(|| data.as_ref().and_then(|d| tasks::load(d, &r.subject).ok()))
+            .flatten()
+            .map(|p| p.items.len() as u32);
+            RunRow {
+                id: r.id as f64,
+                started_ms: r.started_ms as f64,
+                meeting: titles.get(&r.subject).cloned(),
+                error: r.error.clone().filter(|_| failed),
+                last_line: r
+                    .log_path
+                    .as_deref()
+                    .filter(|_| failed)
+                    .and_then(|l| last_line(std::path::Path::new(l))),
+                has_log: r
+                    .log_path
+                    .as_deref()
+                    .is_some_and(|l| std::path::Path::new(l).is_file()),
+                prepared,
+                status: r.status,
+                trigger: r.trigger,
+            }
+        })
+        .collect())
+}
+
+/// "Verlauf" in a workflow's panel: its last runs, newest first. `name`
+/// is the hook's name (`sokki-tasks` for Sokki's own).
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_runs(app: AppHandle, name: String) -> Result<Vec<RunRow>, String> {
+    blocking(move || runs(&app, &name)).await
+}
+
+/// Opens a run's log ("Protokoll" in the panel's "Verlauf"): run `run` of
+/// workflow `name`, or its last run.
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_open_log(
+    app: AppHandle,
+    name: String,
+    run: Option<f64>,
+) -> Result<(), String> {
+    blocking(move || {
+        let log = tools::runs(&paths(&app), Some(name.as_str()), HISTORY)
+            .map_err(|e| format!("{e:#}"))?
             .into_iter()
-            .find(|i| i.hook.name == name)
-            .and_then(|i| i.last)
+            .find(|r| run.is_none_or(|id| r.id as f64 == id))
             .and_then(|r| r.log_path)
             .ok_or("no log yet")?;
         use tauri_plugin_opener::OpenerExt;
@@ -332,7 +482,8 @@ pub async fn workflows_open_log(app: AppHandle, name: String) -> Result<(), Stri
     .await
 }
 
-/// "Aufgaben abarbeiten lassen" on or off, with `agent` ("claude", "codex").
+/// "Aufgaben abarbeiten lassen" on or off, with `agent` ("claude",
+/// "codex", "opencode", "antigravity").
 #[tauri::command]
 #[specta::specta]
 pub async fn workflows_set_tasks(
@@ -415,6 +566,247 @@ pub async fn workflows_item(
     .await
 }
 
+/// What "Aufgaben abarbeiten lassen" did for one meeting: the
+/// "Workflows" section of its note.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct MeetingRun {
+    /// "Claude Code", "Codex", …
+    pub agent: String,
+    /// When the agent finished, RFC 3339.
+    pub at: String,
+    /// The prepared items' titles, waiting ones first.
+    pub items: Vec<RunItem>,
+    /// Where one click continues ("Claude", "Codex", "OpenCode",
+    /// "T3 Code", "Terminal"); None: it can't (no session kept, the
+    /// agent or T3 Code is gone).
+    pub continue_in: Option<String>,
+}
+
+/// One thing a run prepared, in the meeting's "Workflows" bar.
+#[derive(Debug, Clone, Serialize, Type)]
+pub struct RunItem {
+    pub title: String,
+    /// "waiting", "done" or "dropped".
+    pub status: String,
+}
+
+/// Where one click on meeting `p` continues, and how.
+enum Continue {
+    T3(PathBuf),
+    Target(meeting_core::cli_llm::ResumeTarget),
+}
+
+fn continue_of(app: &AppHandle, p: &tasks::Prepared) -> Option<(String, Continue)> {
+    use sokki_engine::workflows::handoff::{self, Place};
+    // macOS only: elsewhere a terminal session is a `.command` script for
+    // Terminal, and the agents' apps and T3 Code open by bundle ID. Not
+    // offered rather than a button that can't work (Windows, Linux).
+    if !cfg!(target_os = "macos") {
+        return None;
+    }
+    let place = Place::from_setting(
+        &crate::settings::get_settings(app)
+            .meetings
+            .tasks_continue_in,
+    );
+    if place == Place::T3 {
+        return handoff::find_t3().map(|t| ("T3 Code".to_string(), Continue::T3(t)));
+    }
+    let kind = handoff::kind_of(p)?;
+    let session = p.session.as_deref()?;
+    let binary = sokki_engine::llm::find_cli(kind, "")?;
+    let dir = tasks::meeting_dir(&data_dir(app).ok()?, &p.meeting_id).ok()?;
+    let account = p.account.as_deref().map(std::path::Path::new);
+    let target = meeting_core::cli_llm::resume_target(kind, &binary, session, &dir, account);
+    let label = match &target {
+        meeting_core::cli_llm::ResumeTarget::Command { terminal: true, .. } => "Terminal",
+        _ => match kind {
+            CliKind::Claude => "Claude",
+            other => other.label(),
+        },
+    };
+    Some((label.to_string(), Continue::Target(target)))
+}
+
+/// The "Workflows" section of meeting `meeting_id`'s note; None: nothing
+/// ran for it.
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_meeting(
+    app: AppHandle,
+    meeting_id: String,
+) -> Result<Option<MeetingRun>, String> {
+    blocking(move || {
+        let data = data_dir(&app)?;
+        let Ok(p) = tasks::load(&data, &meeting_id) else {
+            return Ok(None);
+        };
+        let status = |s: tasks::Status| {
+            serde_json::to_value(s)
+                .ok()
+                .and_then(|v| v.as_str().map(str::to_string))
+                .unwrap_or_default()
+        };
+        let mut items: Vec<RunItem> = p
+            .items
+            .iter()
+            .map(|i| RunItem {
+                title: if i.title.is_empty() {
+                    i.task.clone()
+                } else {
+                    i.title.clone()
+                },
+                status: status(i.status),
+            })
+            .collect();
+        items.sort_by_key(|i| i.status != "waiting");
+        Ok(Some(MeetingRun {
+            agent: p.agent.clone(),
+            at: p.at.clone(),
+            items,
+            continue_in: continue_of(&app, &p).map(|(l, _)| l),
+        }))
+    })
+    .await
+}
+
+/// "Weiter in …": opens what the agent prepared for meeting `meeting_id`
+/// in the person's own agent app (its session) or in a new T3 Code
+/// thread. Sokki is only the gateway (Robin 2026-12-14).
+#[tauri::command]
+#[specta::specta]
+pub async fn workflows_continue(app: AppHandle, meeting_id: String) -> Result<(), String> {
+    blocking(move || {
+        let started = std::time::Instant::now();
+        let data = data_dir(&app)?;
+        let p = tasks::load(&data, &meeting_id).map_err(|e| format!("{e:#}"))?;
+        let (label, how) = continue_of(&app, &p).ok_or("nothing to continue")?;
+        // Test mode opens nothing of the person's (their T3 Code, Claude,
+        // Terminal): it only says where it would continue. A stage test
+        // that means it sets SOKKI_TEST_CONTINUE=1.
+        if crate::test_mic::active() && std::env::var_os("SOKKI_TEST_CONTINUE").is_none() {
+            log::info!("Test mode: would continue in {label}");
+            return Ok(());
+        }
+        match how {
+            Continue::T3(t3) => {
+                let lang = crate::settings::get_settings(&app).app_language;
+                sokki_engine::workflows::handoff::start_in_t3(&t3, &data, &meeting_id, &lang)
+                    .map_err(|e| format!("{e:#}"))?;
+                open_app_by_id(&app, "com.t3tools.t3code")?;
+            }
+            Continue::Target(meeting_core::cli_llm::ResumeTarget::Url(url)) => {
+                use tauri_plugin_opener::OpenerExt;
+                app.opener()
+                    .open_url(url, None::<&str>)
+                    .map_err(|e| e.to_string())?;
+            }
+            Continue::Target(meeting_core::cli_llm::ResumeTarget::Command {
+                program,
+                args,
+                cwd,
+                env,
+                terminal,
+            }) => {
+                if terminal {
+                    // Outside the meeting's folder: the next agent there
+                    // reads its files as drafts (second review 17.12.2026).
+                    if let Ok(old) = tasks::meeting_dir(&data, &meeting_id) {
+                        tasks::tidy(&old);
+                    }
+                    let dir = std::env::temp_dir()
+                        .join("sokki-continue")
+                        .join(&meeting_id);
+                    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+                    let script = sokki_engine::workflows::handoff::terminal_script(
+                        &dir, &program, &args, &cwd, &env,
+                    )
+                    .map_err(|e| format!("{e:#}"))?;
+                    use tauri_plugin_opener::OpenerExt;
+                    app.opener()
+                        .open_path(script.to_string_lossy(), Some("Terminal"))
+                        .map_err(|e| e.to_string())?;
+                } else {
+                    // The default login, unless the run named another
+                    // (a CLAUDE_CONFIG_DIR Sokki was started with is not it).
+                    let mut cmd = std::process::Command::new(&program);
+                    // A fresh run of the agent, also when Sokki was started
+                    // from inside Claude Code (its session variables).
+                    for v in meeting_core::cli_llm::CLAUDE_SESSION_VARS {
+                        cmd.env_remove(v);
+                    }
+                    let mut child = cmd
+                        .args(&args)
+                        .env_remove("CLAUDE_CONFIG_DIR")
+                        .envs(env)
+                        .current_dir(&cwd)
+                        .stdin(std::process::Stdio::null())
+                        .stdout(std::process::Stdio::null())
+                        .stderr(std::process::Stdio::piped())
+                        .spawn()
+                        .map_err(|e| format!("{}: {e}", program.display()))?;
+                    // `claude --resume <id> --desktop` hands over to the app
+                    // and ends; one that fails (no such session, a CLI too
+                    // old for --desktop) says why, and the click shows it.
+                    let started = std::time::Instant::now();
+                    loop {
+                        match child.try_wait().map_err(|e| e.to_string())? {
+                            Some(st) if st.success() => break,
+                            Some(st) => {
+                                let mut why = String::new();
+                                if let Some(mut e) = child.stderr.take() {
+                                    use std::io::Read;
+                                    let _ = e.read_to_string(&mut why);
+                                }
+                                let why = why.trim().lines().last().unwrap_or("").to_string();
+                                log::warn!("Workflows: continuing in {label} failed ({st}): {why}");
+                                return Err(if why.is_empty() {
+                                    format!("{} {st}", program.display())
+                                } else {
+                                    why
+                                });
+                            }
+                            None if started.elapsed() >= std::time::Duration::from_secs(5) => {
+                                // Still running: reaped (and logged) when it ends.
+                                std::thread::spawn(move || {
+                                    if let Ok(st) = child.wait() {
+                                        if !st.success() {
+                                            log::warn!("Workflows: continuing ended with {st}");
+                                        }
+                                    }
+                                });
+                                break;
+                            }
+                            None => std::thread::sleep(std::time::Duration::from_millis(50)),
+                        }
+                    }
+                }
+            }
+        }
+        log::info!(
+            "Workflows: continued in {label} ({} ms)",
+            started.elapsed().as_millis()
+        );
+        Ok(())
+    })
+    .await
+}
+
+/// Opens the app with bundle id `id` (the person clicked "Weiter in …").
+/// Test mode gets here only when a stage test asks for it
+/// (`SOKKI_TEST_CONTINUE`, [`workflows_continue`]).
+fn open_app_by_id(_app: &AppHandle, id: &str) -> Result<(), String> {
+    std::process::Command::new("open")
+        .args(["-b", id])
+        .status()
+        .map_err(|e| e.to_string())
+        .and_then(|s| {
+            s.success()
+                .then_some(())
+                .ok_or_else(|| format!("{id} is not installed"))
+        })
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize, Type)]
 pub struct ChatMsg {
     /// "user" or "agent".
@@ -466,15 +858,18 @@ fn plain_path(p: PathBuf) -> PathBuf {
 }
 
 /// One turn of "Neuer Workflow": the agent writes or changes one hook
-/// (switched off) and tests it.
+/// (switched off) and tests it. `about`: the workflow whose panel the chat
+/// is in (its hook: `sokki-tasks` or an own hook's name); None: a new one.
 #[tauri::command]
 #[specta::specta]
 pub async fn workflows_chat(
     app: AppHandle,
     messages: Vec<ChatMsg>,
     agent: String,
+    about: Option<String>,
 ) -> Result<ChatReply, String> {
     blocking(move || {
+        let about = about.as_deref();
         let kind = kind_of(&agent)?;
         let binary = sokki_engine::llm::find_cli(kind, "")
             .ok_or_else(|| format!("{} is not installed", kind.label()))?;
@@ -500,6 +895,7 @@ pub async fn workflows_chat(
             &hooks::default_config_dir(),
             &msgs,
             &chat::Builder {
+                about,
                 kind,
                 binary: &binary,
                 model: sokki_engine::llm::default_cli_model(kind),
@@ -580,8 +976,17 @@ mod plain_path_tests {
     #[test]
     fn drops_the_long_path_prefix() {
         let p = |s: &str| plain_path(PathBuf::from(s));
-        assert_eq!(p(r"\\?\C:\Users\a\Sokki"), PathBuf::from(r"C:\Users\a\Sokki"));
-        assert_eq!(p(r"\\?\UNC\server\share\Sokki"), PathBuf::from(r"\\server\share\Sokki"));
-        assert_eq!(p("/Applications/Sokki.app"), PathBuf::from("/Applications/Sokki.app"));
+        assert_eq!(
+            p(r"\\?\C:\Users\a\Sokki"),
+            PathBuf::from(r"C:\Users\a\Sokki")
+        );
+        assert_eq!(
+            p(r"\\?\UNC\server\share\Sokki"),
+            PathBuf::from(r"\\server\share\Sokki")
+        );
+        assert_eq!(
+            p("/Applications/Sokki.app"),
+            PathBuf::from("/Applications/Sokki.app")
+        );
     }
 }

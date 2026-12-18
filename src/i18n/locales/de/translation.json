@@ -66,6 +66,8 @@
       "change": "Ändern",
       "gemmaLine": "Auf diesem Mac. Nichts verlässt ihn.",
       "memory": "Braucht etwa {{needs}}. Dein Mac hat {{has}}.",
+      "notRecommended": "Nicht empfohlen für deinen Mac ({{has}})",
+      "weaker": "schwächere Notizen",
       "cliLine": "Dein {{account}}-Abo, kein Download. Etwa doppelt so schnell.",
       "found": "Gefunden",
       "consent": "Deine Transkripte gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac; fällt {{account}} aus, schreibt Gemma die Notizen.",
@@ -74,7 +76,32 @@
       "searchAgain": "Erneut suchen",
       "later": "Notizen später einrichten",
       "consentNoGemma": "Deine Transkripte gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac.",
-      "consentNoGemmaClaude": "Deine Transkripte und Diktate gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac."
+      "consentNoGemmaClaude": "Deine Transkripte und Diktate gehen an {{vendor}}, unter deinem {{account}}-Konto. Ob {{vendor}} sie behält, regelst du dort. Aufnahmen bleiben auf diesem Mac.",
+      "free": {
+        "title": "Kostenlos, ohne Download",
+        "forThis": "Empfohlen für diesen Computer",
+        "line": "Ein kostenloses ChatGPT-Konto schreibt deine Notizen. Sokki installiert Codex und öffnet die Anmeldung; ein neues Konto legst du dort an, mit Google, Apple, Microsoft oder E-Mail.",
+        "lineCopilot": "GitHub Copilot ist schon auf diesem Computer: nur noch mit deinem GitHub-Konto anmelden. Oder kostenlos mit ChatGPT.",
+        "installed": "schon installiert",
+        "setUp": "Kostenlos einrichten",
+        "signIn": "Bei {{account}} anmelden",
+        "others": "Mit Abo oder auf diesem Computer: {{names}}",
+        "othersPlan": "Mit Abo: {{names}}",
+        "stepInstalled": "{{cli}} installiert",
+        "stepSignIn": "Melde dich auf der Seite an, die gerade aufgegangen ist. Noch kein {{account}}-Konto? Dort legst du eins an.",
+        "stepSignedIn": "Angemeldet mit {{account}}",
+        "stepWrites": "{{model}} schreibt deine Notizen.",
+        "stepNext": "Du kannst schon weiter, Sokki macht im Hintergrund fertig.",
+        "reopen": "Seite wieder öffnen",
+        "retry": "Nochmal versuchen",
+        "lineSignIn": "Ein kostenloses ChatGPT-Konto schreibt deine Notizen. {{cli}} ist schon da: Sokki öffnet nur noch die Anmeldung, wo du auch ein Konto anlegst.",
+        "lineReady": "Dein {{account}}-Konto schreibt deine Notizen, kostenlos.",
+        "notSignedIn": "Noch nicht bei {{account}} angemeldet.",
+        "later": "Ohne Meeting-Notizen weiter",
+        "linePick": "Dein {{account}}-Konto kann deine Notizen kostenlos schreiben. Wähle es, wenn das Transkript an {{vendor}} gehen darf.",
+        "noCopilotPlan": "Angemeldet, aber Copilot Free ist noch nicht an.",
+        "turnOnCopilot": "Copilot Free einschalten"
+      }
     },
     "errors": {
       "selectModel": "Modellauswahl fehlgeschlagen"
@@ -1100,7 +1127,7 @@
     "meetingStartFailed": "Sokki braucht Zugriff aufs Mikrofon.",
     "meetingStopFailedTitle": "Meeting-Aufnahme nicht gespeichert",
     "meetingStopFailed": "Die Aufnahme wurde beendet, konnte aber nicht zur Verarbeitung gespeichert werden.",
-    "hookFailedTitle": "Hook fehlgeschlagen",
+    "hookFailedTitle": "Workflow fehlgeschlagen",
     "hookFailed": "Er ist zweimal nacheinander fehlgeschlagen. Sein Protokoll sagt, warum.",
     "hooksConfigInvalidTitle": "Hooks pausiert",
     "hooksConfigInvalid": "hooks.toml enthält einen Fehler. Kein Hook läuft, bis er behoben ist.",
@@ -1397,7 +1424,14 @@
         "limitedLineNone": "{{name}} hat sein Limit erreicht. Notizen warten bis {{time}}.",
         "limitedLineAll": "Alle {{count}} Claude-Abos haben ihr Limit erreicht. Bis {{time}} schreibt Gemma auf diesem Mac.",
         "limitedLineAllNone": "Alle {{count}} Claude-Abos haben ihr Limit erreicht. Notizen warten bis {{time}}.",
-        "missingNone": "{{name}} ist nicht mehr auf diesem Mac, daher schreibt Sokki keine Notizen."
+        "missingNone": "{{name}} ist nicht mehr auf diesem Mac, daher schreibt Sokki keine Notizen.",
+        "opencodeVendor": "deinen OpenCode-Anbieter",
+        "opencodeLine": "Deine OpenCode-Anbieter. Schickt das Transkript an den dort eingestellten Anbieter.",
+        "agyLine": "Dein Google-Konto. Schickt das Transkript an Google.",
+        "knownIssue": {
+          "agy_hang": "Bekannter Fehler: Antigravity kann hängen bleiben, wenn eine andere App es startet. Sokki bricht dann nach dem Zeitlimit ab, und Gemma auf diesem Mac schreibt."
+        },
+        "knownIssueLink": "Fehlerbericht"
       }
     },
     "renameSpeaker": "Sprecher umbenennen",
@@ -1659,6 +1693,12 @@
       "downloading": "Die Zusammenfassung folgt, sobald das Notizen-Modell geladen ist.",
       "tryNow": "Jetzt versuchen",
       "withCli": "Mit {{name}} schreiben"
+    },
+    "workflows": {
+      "continueIn": "Weiter in {{app}}",
+      "opening": "Öffnet …",
+      "cantContinue": "Diese Sitzung lässt sich nicht mehr öffnen.",
+      "continueFailed": "{{app}} ließ sich nicht öffnen"
     },
     "processing": {
       "transcriptWaiting": "Das Transkript steht hier, sobald es fertig ist.",
@@ -2411,7 +2451,7 @@
   },
   "workflows": {
     "title": "Workflows",
-    "subtitle": "Was Sokki von selbst tut. Deine eigenen Hooks aus hooks.toml stehen hier auch.",
+    "subtitle": "Was Sokki von selbst tut. Anklicken zeigt Einstellungen und Verlauf.",
     "new": "Neuer Workflow",
     "hooksBroken": "In hooks.toml steht ein Fehler, deshalb läuft kein Hook, bis er behoben ist: {{error}}",
     "afterMeeting": "Nach jedem Meeting",
@@ -2419,13 +2459,37 @@
     "reminder": "Erinnerung mit Beitreten",
     "reminderSub": "vor jedem Kalender-Meeting · ein Klick tritt bei und nimmt auf",
     "meetingStarts": "Meeting beginnt",
-    "minusMinutes": "−{{n}} Min.",
+    "minusMinutes": "{{n}} Min. vorher",
     "atStart": "Beim Start eines Meetings",
     "afterDictation": "Nach einem Diktat",
     "onSchedule": "Zu festen Zeiten",
     "other": "Andere Ereignisse",
-    "noteReady": "Notiz fertig",
+    "noteReady": "Zusammenfassung und Aufgaben schreiben",
     "noteReadySub": "Zusammenfassung, Aufgaben, Entscheidungen, Transkript",
+    "whenNoteReady": "Sobald Zusammenfassung und Aufgaben fertig sind",
+    "whenRecorded": "Sobald die Aufnahme gespeichert ist",
+    "whenSpeakers": "Sobald die Sprecher benannt sind",
+    "whenDictationStarted": "Beim Start eines Diktats",
+    "whenSchedule": "Zu festen Zeiten: {{cron}}",
+    "whenUpcoming": "{{n}} Min. vor jedem Kalender-Meeting",
+    "noteReadyAfter": "Alles andere unter „Nach jedem Meeting“ läuft, sobald das fertig ist.",
+    "tasksWhat": "Dein Agent bereitet deine offenen Aufgaben vor. Er schickt nichts ohne dein OK.",
+    "builtIn": "Sokkis eigener Schritt",
+    "ownWorkflow": "Eigener Workflow",
+    "history": "Verlauf",
+    "historyEmpty": "Noch nicht gelaufen.",
+    "historyPrepared": "{{count}} vorbereitet",
+    "runOk": "hat geklappt",
+    "byHand": "von Hand",
+    "running": "läuft",
+    "failedAt": "{{when}} fehlgeschlagen",
+    "showCommand": "Befehl ansehen",
+    "commandAndPrompt": "Befehl und Prompt",
+    "chatAbout": "Was soll anders sein? …",
+    "suggestMine": "Nur Aufgaben, die mir gehören",
+    "suggestMails": "Auch Mails vorformulieren",
+    "suggestWhy": "Warum ist er zuletzt fehlgeschlagen?",
+    "suggestExplain": "Was macht er genau?",
     "always": "immer",
     "mail": "An alle mailen",
     "mailSub": "an alle, die gesprochen haben · aus {{via}}",
@@ -2442,7 +2506,6 @@
     "chatNoticeSub": "dass Sokki aufnimmt, und dass „stop“ es beendet",
     "ownHook": "eigener Hook",
     "draft": "Entwurf",
-    "lastOk": "✓ {{when}}",
     "lastFailed": "letzter Lauf fehlgeschlagen",
     "fileHint": "Deine Workflows stehen als Text in",
     "ownToolTitle": "Lieber in deinem eigenen KI-Tool?",
@@ -2485,7 +2548,6 @@
     "sent": "Gesendet.",
     "onlyYouSend": "Erst dein Klick sendet. Ein Workflow bereitet nur vor.",
     "review": "{{count}} prüfen",
-    "gear": "{{name}} anpassen",
     "info": {
       "title": "Alle Workflows sind frei anpassbar",
       "text": "Kopiere den Prompt in das KI-Tool deiner Wahl mit Zugriff auf deinen Mac und sag ihm, was du willst.",
@@ -2508,6 +2570,7 @@
     "command": "Befehl",
     "commandWhere": "läuft im Ordner des Meetings, mit deinem Abo",
     "flagsLabel": "Schalter für {{agent}}",
+    "flagsFixed": "{{agent}} läuft mit Sokkis eigenen Regeln (nur sein Ordner, Sokkis Befehle, kein Web). Eigene Schalter gibt es für Claude Code und Codex.",
     "flagsHint": "Die Schalter halten den Agent im Ordner. Nimmst du sie raus, darf er, was du darfst, auch weitere Agents starten.",
     "flagsReset": "Sokkis Schalter wiederherstellen",
     "flagsBroken": "Ein Anführungszeichen ist nicht geschlossen; gespeichert ist noch der alte Stand.",
@@ -2524,9 +2587,15 @@
     "answerFormat": "Dazu hängt Sokki das Antwortformat an, damit „prüfen“ zeigt, was der Agent vorbereitet hat.",
     "inTerminal": "Im Terminal:",
     "hookFile": "So steht er in {{file}}",
-    "lastRun": "zuletzt: {{when}}",
     "log": "Protokoll",
-    "reviewOnTasks": "{{count}} prüfen › Aufgaben"
+    "reviewOnTasks": "{{count}} prüfen › Aufgaben",
+    "remove": "Löschen",
+    "deleted": "„{{name}}“ gelöscht",
+    "undoDelete": "Rückgängig",
+    "continueIn": "Weiter in",
+    "knownIssue": {
+      "agy_hang": "Bekannter Fehler: Antigravity bleibt manchmal hängen, wenn eine andere App es startet."
+    }
   },
   "notesSpace": {
     "back": "Sokki",
@@ -2668,7 +2737,8 @@
     "failed": "Die Anmeldung hat nicht geklappt",
     "openModels": "Modelle öffnen",
     "openSound": "Mikrofon wählen",
-    "openSettings": "Einstellungen öffnen"
+    "openSettings": "Einstellungen öffnen",
+    "openWorkflow": "Workflow öffnen"
   },
   "tasks": {
     "title": "Aufgaben",
@@ -2690,6 +2760,8 @@
     "running": "{{agent}} ist dran …",
     "handOffFailed": "Der Agent konnte die Aufgabe nicht vorbereiten",
     "prepared": "Vorbereitet von {{agent}} · wartet auf dich",
+    "preparedBy": "{{agent}} hat {{count}} vorbereitet",
+    "preparedMark": "vorbereitet",
     "standard": {
       "label": "Neue Aufgaben:",
       "nothing": "Nichts tun",

@@ -46,6 +46,11 @@ toml = "0.9"
 claxon = "0.4"
 # Model downloads with progress, hash-checked.
 sha2 = "0.10"
+# The dictation history, in the Mac app's table (history.rs); the same
+# crate and version sokki-index reads it with.
+rusqlite = { version = "0.37", features = ["bundled"] }
+# `sokki settings`, the terminal settings window (settings.rs).
+ratatui = "0.29"
 # GPU through Vulkan on Linux (AMD, Intel, NVIDIA), CPU otherwise.
 transcribe-cpp = { version = "0.6.0", default-features = false, features = ["vulkan"] }
 

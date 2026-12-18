@@ -49,21 +49,28 @@ fn install_command(kind: CliKind) -> Option<String> {
             });
         }
     }
-    // Windows: Claude Code's PowerShell installer (`claude.exe` in
-    // `%USERPROFILE%\.local\bin`, https://code.claude.com/docs/en/setup).
-    // Codex's docs give no Windows command Sokki could run; Copilot's is
-    // WinGet, which asks to accept its agreements: the person installs it.
+    // Windows: the vendors' PowerShell installers. Claude Code's puts
+    // `claude.exe` in `%USERPROFILE%\.local\bin`
+    // (https://code.claude.com/docs/en/setup); Codex's checks the SHA-256
+    // and puts `codex.exe` in `%LOCALAPPDATA%\Programs\OpenAI\Codex\bin`,
+    // asking nothing with `CODEX_NON_INTERACTIVE=1`
+    // (https://learn.chatgpt.com/docs/codex/cli.md and the script itself,
+    // read 17.12.2026). Copilot's is WinGet, which asks to accept its
+    // agreements: setup offers Copilot only when it is already installed
+    // (docs/research/free-llm-onboarding-2026-12.md).
     if cfg!(windows) {
         return match kind {
             CliKind::Claude => Some("irm https://claude.ai/install.ps1 | iex".into()),
-            CliKind::Codex | CliKind::OpenCode | CliKind::Copilot => None,
+            CliKind::Codex => Some("irm https://chatgpt.com/codex/install.ps1 | iex".into()),
+            CliKind::OpenCode | CliKind::Antigravity | CliKind::Copilot => None,
         };
     }
     match kind {
         CliKind::Codex => Some("curl -fsSL https://chatgpt.com/codex/install.sh | sh".into()),
         CliKind::Claude => Some("curl -fsSL https://claude.ai/install.sh | bash".into()),
         CliKind::Copilot => Some("curl -fsSL https://gh.io/copilot-install | bash".into()),
-        CliKind::OpenCode => None,
+        // Neither documents an installer Sokki could run.
+        CliKind::OpenCode | CliKind::Antigravity => None,
     }
 }
 
@@ -165,6 +172,8 @@ pub fn sign_in(kind: CliKind, path: &std::path::Path, url: &dyn Fn(&str)) -> Res
         CliKind::Codex => &["login"],
         CliKind::Claude => &["auth", "login", "--claudeai"],
         CliKind::OpenCode => bail!("OpenCode signs in in its own settings"),
+        // Opens the browser and waits for the Google sign-in.
+        CliKind::Antigravity => &["login"],
         // Also when signed in to an account without a plan: the person may
         // sign in with another one; the check after the login says "no plan".
         CliKind::Copilot => &["login"],
@@ -302,7 +311,11 @@ mod tests {
             install_command(CliKind::Claude).unwrap(),
             "irm https://claude.ai/install.ps1 | iex"
         );
-        assert!(install_command(CliKind::Codex).is_none());
+        assert_eq!(
+            install_command(CliKind::Codex).unwrap(),
+            "irm https://chatgpt.com/codex/install.ps1 | iex"
+        );
+        assert!(install_command(CliKind::Copilot).is_none());
     }
 
     #[test]

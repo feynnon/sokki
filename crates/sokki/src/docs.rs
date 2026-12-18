@@ -1026,6 +1026,7 @@ fn provider_name(p: &str) -> &'static str {
         "claude_cli" => concat!("Claude Code, signed in on ", this_computer!()),
         "codex_cli" => concat!("Codex, signed in on ", this_computer!()),
         "opencode_cli" => concat!("OpenCode, signed in on ", this_computer!()),
+        "agy_cli" => concat!("Antigravity, signed in on ", this_computer!()),
         "copilot_cli" => concat!("GitHub Copilot CLI, signed in on ", this_computer!()),
         _ => "an unknown provider",
     }
@@ -1047,9 +1048,10 @@ fn provider_receiver(p: &str, base_url: &str) -> Option<String> {
         "claude_cli" => Some("Anthropic, under the account Claude Code is signed in to".into()),
         "codex_cli" => Some("OpenAI, under the account Codex is signed in to".into()),
         "opencode_cli" => Some("OpenCode's provider, under the account it is signed in to".into()),
-        "copilot_cli" => Some(
-            "GitHub and the model's maker, under the account Copilot is signed in to".into(),
-        ),
+        "agy_cli" => Some("Google, under the account Antigravity is signed in to".into()),
+        "copilot_cli" => {
+            Some("GitHub and the model's maker, under the account Copilot is signed in to".into())
+        }
         other => Some(format!("the provider {other:?}")),
     }
 }

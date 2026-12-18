@@ -432,9 +432,16 @@ pub const CLOUD_PROVIDERS: [&str; 3] = ["anthropic", "openai", "openrouter"];
 /// person's own `claude`, `codex` or `copilot`, signed in to their
 /// subscription (`meeting_core::cli_llm`). The transcript goes to
 /// Anthropic, OpenAI or GitHub. `opencode_cli` (the person's `opencode`,
-/// with whatever provider they signed in to there) has no row in the
-/// settings yet; set it with `sokki config`.
-pub const CLI_PROVIDERS: [&str; 4] = ["claude_cli", "codex_cli", "opencode_cli", "copilot_cli"];
+/// with whatever provider they signed in to there) and `agy_cli` (Google's
+/// Antigravity `agy`, under the person's Google account) show in the
+/// settings once they are installed.
+pub const CLI_PROVIDERS: [&str; 5] = [
+    "claude_cli",
+    "codex_cli",
+    "opencode_cli",
+    "agy_cli",
+    "copilot_cli",
+];
 
 /// The CLI behind a provider id, if it is one.
 pub fn cli_kind(provider: &str) -> Option<CliKind> {
@@ -442,6 +449,7 @@ pub fn cli_kind(provider: &str) -> Option<CliKind> {
         "claude_cli" => Some(CliKind::Claude),
         "codex_cli" => Some(CliKind::Codex),
         "opencode_cli" => Some(CliKind::OpenCode),
+        "agy_cli" => Some(CliKind::Antigravity),
         "copilot_cli" => Some(CliKind::Copilot),
         _ => None,
     }
@@ -453,6 +461,7 @@ pub fn cli_provider(kind: CliKind) -> &'static str {
         CliKind::Claude => "claude_cli",
         CliKind::Codex => "codex_cli",
         CliKind::OpenCode => "opencode_cli",
+        CliKind::Antigravity => "agy_cli",
         CliKind::Copilot => "copilot_cli",
     }
 }
@@ -500,6 +509,8 @@ pub fn default_cli_model(kind: CliKind) -> &'static str {
         CliKind::Codex => "",
         // Empty: the model in the person's own OpenCode config.
         CliKind::OpenCode => "",
+        // Empty: the model the person picked in Antigravity.
+        CliKind::Antigravity => "",
         // Empty: Copilot picks ("Auto"); Copilot Free offers no other
         // choice (docs.github.com/en/copilot/get-started/plans, Dec 2026).
         CliKind::Copilot => "",
@@ -518,22 +529,73 @@ pub fn find_cli(kind: CliKind, explicit: &str) -> Option<PathBuf> {
         let p = PathBuf::from(explicit);
         return p.is_file().then_some(p);
     }
-    let mut cache = FOUND.lock().unwrap_or_else(|e| e.into_inner());
-    if let Some(p) = cache.get(&kind).filter(|p| is_executable(p)) {
-        return Some(p.clone());
+    let lock = || FOUND.lock().unwrap_or_else(|e| e.into_inner());
+    let missed = || MISSED.lock().unwrap_or_else(|e| e.into_inner());
+    let cached = || lock().get(&kind).filter(|p| is_executable(p)).cloned();
+    if let Some(p) = cached() {
+        return Some(p);
     }
-    let found = search_cli(kind);
+    // The usual folders are looked in every time (a few file checks), so a
+    // CLI the person just installed there shows at once. Only the login
+    // shell (up to 5 s) waits a while after a miss: the Workflows and
+    // Aufgaben pages ask every few seconds (second review 17.12.2026).
+    // Not with SOKKI_CLI_DIRS (tests change the folders between looks).
+    let tests = std::env::var_os("SOKKI_CLI_DIRS").is_some_and(|d| !d.is_empty());
+    let quick = in_usual_dirs(kind);
+    if quick.is_some() || tests {
+        if let Some(p) = &quick {
+            lock().insert(kind, p.clone());
+            missed().remove(&kind);
+        }
+        return quick;
+    }
+    // One search at a time: a caller that comes meanwhile waits for it and
+    // takes its answer, instead of starting a shell of its own or reading
+    // "missing" while the first one still looks.
+    let one = SEARCH
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .entry(kind)
+        .or_default()
+        .clone();
+    let _one = one.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(p) = cached() {
+        return Some(p);
+    }
+    let home = meeting_core::cli_llm::home_dir();
+    let recent_miss = missed()
+        .get(&kind)
+        .is_some_and(|at| at.elapsed() < MISS_PATIENCE);
+    if recent_miss {
+        return app_bundled_cli(kind, &home);
+    }
+    let found = login_shell_finds(kind.binary()).or_else(|| app_bundled_cli(kind, &home));
     match &found {
         Some(p) => {
             log::info!("{} found: {}", kind.label(), p.display());
-            cache.insert(kind, p.clone());
+            lock().insert(kind, p.clone());
+            missed().remove(&kind);
         }
         None => {
-            cache.remove(&kind);
+            lock().remove(&kind);
+            missed().insert(kind, std::time::Instant::now());
         }
     }
     found
 }
+
+/// Held while the login shell looks for a CLI ([`find_cli`]), one per
+/// CLI: a lookup for Claude never waits for a search for Codex.
+#[allow(clippy::type_complexity)]
+static SEARCH: std::sync::LazyLock<
+    std::sync::Mutex<HashMap<CliKind, std::sync::Arc<std::sync::Mutex<()>>>>,
+> = std::sync::LazyLock::new(Default::default);
+
+/// How long a CLI that wasn't found counts as not there ([`find_cli`]).
+const MISS_PATIENCE: std::time::Duration = std::time::Duration::from_secs(60);
+
+static MISSED: std::sync::LazyLock<std::sync::Mutex<HashMap<CliKind, std::time::Instant>>> =
+    std::sync::LazyLock::new(Default::default);
 
 static FOUND: std::sync::LazyLock<std::sync::Mutex<HashMap<CliKind, PathBuf>>> =
     std::sync::LazyLock::new(Default::default);
@@ -545,10 +607,16 @@ pub fn forget_found(kind: CliKind) {
         .lock()
         .unwrap_or_else(|e| e.into_inner())
         .remove(&kind);
+    MISSED
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .remove(&kind);
 }
 
-fn search_cli(kind: CliKind) -> Option<PathBuf> {
-    // Tests: only these folders, so the CLIs on this Mac stay out of it.
+/// The CLI on Sokki's PATH or in the folders CLIs are usually installed
+/// to ([`find_cli`]): only file checks. With SOKKI_CLI_DIRS (tests) only
+/// those folders, so the CLIs on this Mac stay out of it.
+fn in_usual_dirs(kind: CliKind) -> Option<PathBuf> {
     let names = kind.file_names();
     let in_dirs = |dirs: Vec<PathBuf>| {
         dirs.into_iter()
@@ -564,8 +632,6 @@ fn search_cli(kind: CliKind) -> Option<PathBuf> {
         .unwrap_or_default();
     dirs.extend(meeting_core::cli_llm::extra_dirs(&home));
     in_dirs(dirs)
-        .or_else(|| login_shell_finds(kind.binary()))
-        .or_else(|| app_bundled_cli(kind, &home))
 }
 
 /// What the person's login shell finds for `name`, asked with a 5-second
@@ -647,7 +713,7 @@ fn app_bundled_cli(kind: CliKind, home: &std::path::Path) -> Option<PathBuf> {
         .into_iter()
         .map(PathBuf::from)
         .find(|p| is_executable(p)),
-        CliKind::OpenCode | CliKind::Copilot => None,
+        CliKind::OpenCode | CliKind::Antigravity | CliKind::Copilot => None,
     }
 }
 
@@ -700,8 +766,11 @@ pub fn find_clis_in_background() {
 /// two (it asks each CLI, all at once); call it off the main thread.
 pub fn found_clis() -> Vec<FoundCli> {
     std::thread::scope(|sc| {
-        let asks: Vec<_> = [CliKind::Claude, CliKind::Codex, CliKind::Copilot]
+        let asks: Vec<_> = CliKind::ALL
             .into_iter()
+            // Not offered while it would keep every transcript
+            // (`cli_llm::AGY_FORGETS_VERIFIED`).
+            .filter(|k| *k != CliKind::Antigravity || meeting_core::cli_llm::agy_allowed())
             .map(|k| {
                 sc.spawn(move || {
                     let path = find_cli(k, "")?;

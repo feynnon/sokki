@@ -39,6 +39,9 @@ Gyan.FFmpeg`).
 | `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS and Windows; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |
 | `sokki meeting delete ID` | Delete a meeting, as the app's Delete does: record and audio go, the note stays in the notes folder. Refused while it records or processes. IDs from `sokki notes --json`. |
 | `sokki dictation start\|stop\|toggle\|cancel` | Start or stop a dictation. |
+| `sokki history [-n N] [--json]`, `sokki history delete ID\|clear` | Linux: your last dictations, newest first (default 20), with their IDs (`d:12`); forget one or all. On macOS the app's History page. |
+| `sokki settings` | Linux: the settings window in the terminal, with tabs Settings, Vocabulary, History (Enter copies a dictation) and Usage; `?` reports an issue, opens the docs or updates. Each change is saved to `sokki.toml` at once. Omarchy opens it from the bar's panel and Setup › Config › Sokki. |
+| `sokki usage [--json]` | Linux: how many dictations and words, how long you spoke, the time saved over typing at 52 words a minute, your busiest hour. |
 | `sokki notes [-n N]`, `sokki open [ID\|latest]` | Recent meetings from the app; open a note. |
 | `sokki meeting add-person ID NAME [EMAIL …]` | Someone who was in the meeting but said nothing (macOS and Windows): they go into the note's participants (search, tags, workflows) and get the notes mail like a named speaker. Words with an `@` are their addresses, kept on the person. `sokki meeting remove-person ID NAME` takes them out again. The transcript and summary stay. |
 | `sokki speakers ID`, `sokki name ID SPEAKER NAME [--forget]` | A meeting's speakers; name one (the note is rewritten, the voice remembered). |
@@ -234,15 +237,21 @@ sokki workflow new "Nach jedem Meeting meine offenen Aufgaben in eine CSV schrei
 sokki workflow waiting [--json]
 ```
 
-- `new [--agent claude|codex] TEXT`: the person's Claude Code or Codex writes
+- `new [--agent claude|codex|opencode] TEXT`: the person's Claude Code, Codex or OpenCode writes
   the workflow as a hook into hooks.toml, switched off, and tests it
   (HOOKS.md, "Neuer Workflow"). Switch it on in Sokki › Workflows.
 - `waiting`: what "Aufgaben abarbeiten lassen" prepared and waits for approval.
-- `tasks [--agent claude|codex]`: run by the `sokki-tasks` hook with a
-  `meeting.note_ready` event on stdin; not for typing by hand.
+- `tasks [--agent claude|codex|opencode]`: run by the `sokki-tasks` hook with a
+  `meeting.note_ready` event on stdin; not for typing by hand. The agent keeps
+  its session, and the meeting's "Weiter in …" button (on top of its note and
+  in its heading on Aufgaben) continues it in the person's own agent app or in
+  T3 Code (macOS). Antigravity's agent mode stays off until a real
+  run shows Sokki's limits hold (KNOWN_ISSUES.md).
 
-Its prompt and its agent's flags are the person's (Workflows › the gear on
-"Aufgaben abarbeiten lassen", design G, Robin 3.12.2026):
+Its prompt and its agent's flags (Claude Code and Codex; OpenCode runs with
+Sokki's own rules) are the person's (Workflows › a click on
+"Aufgaben abarbeiten lassen" opens its panel, "Befehl und Prompt"; design G,
+Robin 3.12.2026, panel 17.12.):
 
 ```bash
 sokki prompt get tasks           # the template: yours, or Sokki's in the app's language
@@ -527,7 +536,7 @@ already running and exit; they never change settings.
 | `--cancel` | Cancel what's running (running app) |
 | `--start-hidden` | Start without the window (tray icon only) |
 | `--no-tray` | Start without the tray icon |
-| `--debug` | Verbose log |
+| `--debug` | Verbose log (also for `--transcribe-file` and the other headless runs, which otherwise write only warnings and errors to the log) |
 | `-f, --transcribe-file WAV` | Transcribe a 16 kHz mono WAV and exit, headless (what `sokki transcribe` uses) |
 | `--model ID` | Model for `--transcribe-file` |
 | `--device-index N` | Compute device for `--transcribe-file` (see `--list-devices`) |
@@ -540,7 +549,10 @@ On macOS, start Sokki only with `open -a Sokki` (`open -a Sokki --args
 --start-meeting`): a Sokki started from a shell gets the shell's macOS
 permissions. The `sokki` command never starts the app; `sokki transcribe`
 runs its binary only headless (`--transcribe-file`, which exits at once
-when done and opens no window).
+when done and opens no window). Headless runs write only warnings and
+errors to Sokki's log (the binary run by hand with `--debug --transcribe-file
+FILE`: every line), so a script transcribing many files doesn't push the
+app's own lines out of it.
 
 On Windows, `sokki.exe` is a window program, so the console it was typed
 into doesn't wait for it: `--transcribe-file`, `--list-devices`,

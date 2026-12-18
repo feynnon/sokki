@@ -256,6 +256,10 @@ pub struct State {
     pub queued: usize,
     pub dictation: DictationState,
     pub models: ModelsState,
+    /// What shows on screen while dictating (Linux, `dictation.indicator`):
+    /// "glow", "pill" or "off". Empty where the host draws its own.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub indicator: String,
 }
 
 /// Where the meeting lifecycle is.

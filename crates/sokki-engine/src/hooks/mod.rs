@@ -32,6 +32,7 @@ mod runner;
 pub mod spawn;
 pub mod store;
 pub mod tools;
+pub mod writes;
 
 pub use config::{Config, Hook, Match, Scope, CONFIG_FILE};
 pub use event::{CalendarInfo, Content, HookEvent, Meta, PersonMeta, ScheduleInfo, Task, EVENTS};

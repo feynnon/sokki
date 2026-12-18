@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { SquareTerminal } from "lucide-react";
+import { ChevronDown, SquareTerminal } from "lucide-react";
 import {
   commands,
   type HookRow,
@@ -8,12 +8,11 @@ import {
   type WorkflowsView,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
-import { notify } from "@/stores/noticeStore";
 import { useFormatLocale } from "../meetings/useFormatLocale";
 
-/** What a workflow's gear unfolds (design G, Robin 3.12.2026): the
- * workflow as it stands, so it is plain what runs and that all of it is the
- * person's to change. Own hooks show their hooks.toml entry; "Aufgaben
+/** A workflow as it stands, in its panel (design G, Robin 3.12.2026; the
+ * panel since 17.12., 2A), so it is plain what runs and that all of it is
+ * the person's to change. Own hooks show their hooks.toml entry; "Aufgaben
  * abarbeiten lassen" its real command and its prompt, both editable, with
  * Sokki's safety lines in plain sight in the defaults. */
 
@@ -36,39 +35,18 @@ const Terminal: React.FC<{ cmds: string[] }> = ({ cmds }) => {
   );
 };
 
-/** An own hook: its entry in hooks.toml and how to try it. */
+/** An own hook: its entry in hooks.toml and how to try it, under
+ * "Befehl ansehen" in its panel. */
 export const HookDetails: React.FC<{
   hook: HookRow;
   file: string;
-  lastRun: string | null;
-}> = ({ hook, file, lastRun }) => {
+}> = ({ hook, file }) => {
   const { t } = useTranslation();
-  const openLog = async () => {
-    const r = await commands.workflowsOpenLog(hook.name);
-    if (r.status === "error") notify({ title: r.error, level: "error" });
-  };
   return (
     <div className="flex flex-col gap-2" data-workflow-hook={hook.name}>
-      <div className="flex items-baseline justify-between gap-3 text-[12px] text-ink-3">
-        <span className="truncate">{t("workflows.hookFile", { file })}</span>
-        {lastRun && (
-          <span className="shrink-0">
-            {t("workflows.lastRun", { when: lastRun })}
-            {hook.last_log && (
-              <>
-                {" · "}
-                <button
-                  type="button"
-                  className="text-logo-primary cursor-pointer hover:underline"
-                  onClick={() => void openLog()}
-                >
-                  {t("workflows.log")}
-                </button>
-              </>
-            )}
-          </span>
-        )}
-      </div>
+      <span className="text-[12px] text-ink-3 truncate">
+        {t("workflows.hookFile", { file })}
+      </span>
       <pre className="rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 font-mono text-[12px] leading-[19px] whitespace-pre-wrap select-text">
         {hook.toml}
       </pre>
@@ -180,6 +158,8 @@ export const TasksDetails: React.FC<{ view: WorkflowsView }> = ({ view }) => {
   const [promptDraft, setPromptDraft] = useState<string | null>(null);
   const [flagsDraft, setFlagsDraft] = useState<string | null>(null);
   const [flagsBad, setFlagsBad] = useState(false);
+  // Command and prompt fold away; "Weiter in" stays in sight.
+  const [full, setFull] = useState(false);
   if (!ms) return null;
   const d = view.tasks_defaults;
 
@@ -235,138 +215,215 @@ export const TasksDetails: React.FC<{ view: WorkflowsView }> = ({ view }) => {
   const link =
     "self-start text-[12px] text-ink-2 cursor-pointer hover:text-text hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded";
 
+  const agentName =
+    view.agents.find((a) => a.id === view.tasks.agent)?.label ?? "Claude Code";
+  // Own flags exist for Claude Code and Codex only; OpenCode and
+  // Antigravity run with Sokki's own config (`tasks::flags_key`).
+  const fixedAgent =
+    view.tasks.agent !== "claude" && view.tasks.agent !== "codex";
+  const place = ms.tasks_continue_in === "t3" ? "t3" : "";
+  const places: [string, string][] = [
+    ["", agentName],
+    ...(view.t3_installed || place === "t3"
+      ? ([["t3", "T3 Code"]] as [string, string][])
+      : []),
+  ];
+
   return (
     <div className="flex flex-col gap-2.5" data-tasks-details>
-      <div className="flex items-center gap-3 flex-wrap">
-        <span className="text-[13px] font-semibold">
-          {t("workflows.command")}
-        </span>
-        <div
-          role="tablist"
-          className="inline-flex rounded-lg border border-line p-0.5 bg-[var(--vb-sidebar)]"
-        >
-          {(["claude", "codex"] as AgentId[]).map((a) => (
-            <button
-              key={a}
-              type="button"
-              role="tab"
-              aria-selected={tab === a}
-              onClick={() => {
-                setTab(a);
-                setFlagsDraft(null);
-                setFlagsBad(false);
-              }}
-              className={`h-6 px-2.5 rounded-md text-[12px] cursor-pointer ${
-                tab === a ? "bg-wash text-text" : "text-ink-3 hover:text-text"
-              }`}
+      {places.length > 1 && (
+        <div className="flex items-center gap-3 flex-wrap" data-continue-in>
+          <span className="text-[13px] font-semibold">
+            {t("workflows.continueIn")}
+          </span>
+          <div
+            role="radiogroup"
+            aria-label={t("workflows.continueIn")}
+            className="inline-flex rounded-lg border border-line p-0.5 bg-[var(--vb-sidebar)]"
+          >
+            {places.map(([id, label]) => (
+              <button
+                key={id || "agent"}
+                type="button"
+                role="radio"
+                aria-checked={place === id}
+                onClick={() => void save({ tasks_continue_in: id })}
+                className={`h-6 px-2.5 rounded-md text-[12px] cursor-pointer ${
+                  place === id
+                    ? "bg-wash text-text"
+                    : "text-ink-3 hover:text-text"
+                }`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+      <button
+        type="button"
+        aria-expanded={full}
+        onClick={() => setFull((f) => !f)}
+        data-tasks-more
+        className="self-start inline-flex items-center gap-1 text-[12px] text-logo-primary cursor-pointer hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded"
+      >
+        {t("workflows.commandAndPrompt")}
+        <ChevronDown
+          size={13}
+          className={
+            full ? "rotate-180 transition-transform" : "transition-transform"
+          }
+        />
+      </button>
+      {full && (
+        <>
+          {fixedAgent ? (
+            <p
+              className="text-[12px] leading-[18px] text-ink-3"
+              data-tasks-flags-fixed
             >
-              {a === "codex" ? "Codex" : "Claude Code"}
-            </button>
-          ))}
-        </div>
-        <span className="ms-auto text-[12px] text-ink-3">
-          {t("workflows.commandWhere")}
-        </span>
-      </div>
-      <div className="rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 font-mono text-[12px] leading-[19px] focus-within:border-logo-primary">
-        <div className="text-ink-3 select-text">{head} \</div>
-        <GrowField
-          value={flags}
-          className="ps-3"
-          label={t("workflows.flagsLabel", { agent: agentLabel })}
-          testId="data-tasks-flags"
-          onChange={setFlagsDraft}
-          onBlur={() => {
-            if (flagsDraft !== null) saveFlags(flagsDraft);
-            setFlagsDraft(null);
-          }}
-        />
-        <div className="text-ink-3 ps-3 select-text">
-          {tab === "codex" ? "- < prompt.md" : "< prompt.md"}
-        </div>
-      </div>
-      {flagsBad && (
-        <p className="text-[12px] text-error" data-tasks-flags-bad>
-          {t("workflows.flagsBroken")}
-        </p>
-      )}
-      <p className="text-[12px] leading-[18px] text-ink-3">
-        {t("workflows.flagsHint")}
-      </p>
-      {ownFlags && (
-        <button
-          type="button"
-          className={link}
-          onClick={() => {
-            setFlagsDraft(null);
-            setFlagsBad(false);
-            void save({ [flagsKey]: "" } as Partial<MeetingSettings>);
-          }}
-          data-tasks-flags-reset
-        >
-          {t("workflows.flagsReset")}
-        </button>
-      )}
+              {t("workflows.flagsFixed", { agent: agentName })}
+            </p>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 flex-wrap">
+                <span className="text-[13px] font-semibold">
+                  {t("workflows.command")}
+                </span>
+                <div
+                  role="tablist"
+                  className="inline-flex rounded-lg border border-line p-0.5 bg-[var(--vb-sidebar)]"
+                >
+                  {(["claude", "codex"] as AgentId[]).map((a) => (
+                    <button
+                      key={a}
+                      type="button"
+                      role="tab"
+                      aria-selected={tab === a}
+                      onClick={() => {
+                        setTab(a);
+                        setFlagsDraft(null);
+                        setFlagsBad(false);
+                      }}
+                      className={`h-6 px-2.5 rounded-md text-[12px] cursor-pointer ${
+                        tab === a
+                          ? "bg-wash text-text"
+                          : "text-ink-3 hover:text-text"
+                      }`}
+                    >
+                      {a === "codex" ? "Codex" : "Claude Code"}
+                    </button>
+                  ))}
+                </div>
+                <span className="ms-auto text-[12px] text-ink-3">
+                  {t("workflows.commandWhere")}
+                </span>
+              </div>
+              <div className="rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 font-mono text-[12px] leading-[19px] focus-within:border-logo-primary">
+                <div className="text-ink-3 select-text">{head} \</div>
+                <GrowField
+                  value={flags}
+                  className="ps-3"
+                  label={t("workflows.flagsLabel", { agent: agentLabel })}
+                  testId="data-tasks-flags"
+                  onChange={setFlagsDraft}
+                  onBlur={() => {
+                    if (flagsDraft !== null) saveFlags(flagsDraft);
+                    setFlagsDraft(null);
+                  }}
+                />
+                <div className="text-ink-3 ps-3 select-text">
+                  {tab === "codex" ? "- < prompt.md" : "< prompt.md"}
+                </div>
+              </div>
+              {flagsBad && (
+                <p className="text-[12px] text-error" data-tasks-flags-bad>
+                  {t("workflows.flagsBroken")}
+                </p>
+              )}
+              <p className="text-[12px] leading-[18px] text-ink-3">
+                {t("workflows.flagsHint")}
+              </p>
+              {ownFlags && (
+                <button
+                  type="button"
+                  className={link}
+                  onClick={() => {
+                    setFlagsDraft(null);
+                    setFlagsBad(false);
+                    void save({ [flagsKey]: "" } as Partial<MeetingSettings>);
+                  }}
+                  data-tasks-flags-reset
+                >
+                  {t("workflows.flagsReset")}
+                </button>
+              )}
+            </>
+          )}
 
-      <div className="flex items-baseline gap-2 mt-1.5">
-        <span className="text-[13px] font-semibold">
-          {t("workflows.prompt")}
-        </span>
-        <span className="text-[12px] text-ink-3" data-tasks-prompt-state>
-          {[
-            ownPrompt ? t("workflows.promptOwn") : t("workflows.promptSokki"),
-            who && at && t("workflows.changedBy", { who, when: at }),
-          ]
-            .filter(Boolean)
-            .join(" · ")}
-        </span>
-      </div>
-      <div className="rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 focus-within:border-logo-primary">
-        <GrowField
-          value={prompt}
-          marks
-          label={t("workflows.prompt")}
-          testId="data-tasks-prompt-text"
-          onChange={setPromptDraft}
-          onBlur={() => {
-            if (promptDraft !== null) savePrompt(promptDraft);
-            setPromptDraft(null);
-          }}
-        />
-      </div>
-      <p className="text-[12px] leading-[20px] text-ink-3">
-        {t("workflows.vars")}{" "}
-        {VARS.map(([de, en, what], i) => (
-          <React.Fragment key={de}>
-            <code className="font-mono text-[11.5px] text-[#bcd3ff] bg-logo-primary/15 rounded-[4px] px-1">
-              {`{{${german ? de : en}}}`}
-            </code>
-            {what ? ` ${t(`workflows.${what}`)}` : ""}
-            {i < VARS.length - 1 ? (what ? " · " : " ") : ""}
-          </React.Fragment>
-        ))}
-      </p>
-      <p className="text-[12px] leading-[18px] text-ink-3">
-        {t("workflows.answerFormat")}
-      </p>
-      {ownPrompt && (
-        <button
-          type="button"
-          className={link}
-          onClick={() => {
-            setPromptDraft(null);
-            void save({
-              tasks_prompt: "",
-              tasks_prompt_by: "app",
-              tasks_prompt_at_ms: Date.now(),
-            });
-          }}
-          data-tasks-prompt-reset
-        >
-          {t("workflows.promptReset")}
-        </button>
+          <div className="flex items-baseline gap-2 mt-1.5">
+            <span className="text-[13px] font-semibold">
+              {t("workflows.prompt")}
+            </span>
+            <span className="text-[12px] text-ink-3" data-tasks-prompt-state>
+              {[
+                ownPrompt
+                  ? t("workflows.promptOwn")
+                  : t("workflows.promptSokki"),
+                who && at && t("workflows.changedBy", { who, when: at }),
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </span>
+          </div>
+          <div className="rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 focus-within:border-logo-primary">
+            <GrowField
+              value={prompt}
+              marks
+              label={t("workflows.prompt")}
+              testId="data-tasks-prompt-text"
+              onChange={setPromptDraft}
+              onBlur={() => {
+                if (promptDraft !== null) savePrompt(promptDraft);
+                setPromptDraft(null);
+              }}
+            />
+          </div>
+          <p className="text-[12px] leading-[20px] text-ink-3">
+            {t("workflows.vars")}{" "}
+            {VARS.map(([de, en, what], i) => (
+              <React.Fragment key={de}>
+                <code className="font-mono text-[11.5px] text-[#bcd3ff] bg-logo-primary/15 rounded-[4px] px-1">
+                  {`{{${german ? de : en}}}`}
+                </code>
+                {what ? ` ${t(`workflows.${what}`)}` : ""}
+                {i < VARS.length - 1 ? (what ? " · " : " ") : ""}
+              </React.Fragment>
+            ))}
+          </p>
+          <p className="text-[12px] leading-[18px] text-ink-3">
+            {t("workflows.answerFormat")}
+          </p>
+          {ownPrompt && (
+            <button
+              type="button"
+              className={link}
+              onClick={() => {
+                setPromptDraft(null);
+                void save({
+                  tasks_prompt: "",
+                  tasks_prompt_by: "app",
+                  tasks_prompt_at_ms: Date.now(),
+                });
+              }}
+              data-tasks-prompt-reset
+            >
+              {t("workflows.promptReset")}
+            </button>
+          )}
+          <Terminal cmds={["sokki prompt set tasks"]} />
+        </>
       )}
-      <Terminal cmds={["sokki prompt set tasks"]} />
     </div>
   );
 };

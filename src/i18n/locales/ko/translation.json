@@ -66,6 +66,8 @@
       "change": "변경",
       "gemmaLine": "이 Mac에서. 밖으로 나가지 않아요.",
       "memory": "약 {{needs}} 필요. 이 Mac은 {{has}}입니다.",
+      "notRecommended": "Not recommended for your Mac ({{has}})",
+      "weaker": "weaker notes",
       "cliLine": "내 {{account}} 구독, 다운로드 없음. 약 두 배 빠름.",
       "found": "찾음",
       "consent": "대화록은 내 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관할지는 그쪽 설정에 따라 달라요. 녹음은 이 Mac에 남고, {{account}}가 실패하면 Gemma가 노트를 써요.",
@@ -74,7 +76,32 @@
       "searchAgain": "다시 검색",
       "later": "노트는 나중에 설정",
       "consentNoGemma": "전사본은 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관하는지는 그곳의 설정에 따라 다릅니다. 녹음은 이 Mac에 남습니다.",
-      "consentNoGemmaClaude": "전사본과 받아쓰기는 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관하는지는 그곳의 설정에 따라 다릅니다. 녹음은 이 Mac에 남습니다."
+      "consentNoGemmaClaude": "전사본과 받아쓰기는 {{account}} 계정으로 {{vendor}}에 전송됩니다. {{vendor}}가 보관하는지는 그곳의 설정에 따라 다릅니다. 녹음은 이 Mac에 남습니다.",
+      "free": {
+        "title": "Free, no download",
+        "forThis": "Recommended for this computer",
+        "line": "A free ChatGPT account writes your notes. Sokki installs Codex and opens the sign-in, where you can also create an account with Google, Apple, Microsoft or email.",
+        "lineCopilot": "GitHub Copilot is already on this computer: just sign in with your GitHub account. Or use ChatGPT for free.",
+        "installed": "already installed",
+        "setUp": "Set up for free",
+        "signIn": "Sign in to {{account}}",
+        "others": "With a plan or on this computer: {{names}}",
+        "othersPlan": "With a plan: {{names}}",
+        "stepInstalled": "{{cli}} installed",
+        "stepSignIn": "Sign in on the page that just opened. No {{account}} account yet? You can create one there.",
+        "stepSignedIn": "Signed in with {{account}}",
+        "stepWrites": "{{model}} writes your notes.",
+        "stepNext": "You can go on already; Sokki finishes in the background.",
+        "reopen": "Open the page again",
+        "retry": "Try again",
+        "lineSignIn": "A free ChatGPT account writes your notes. {{cli}} is already here: Sokki only opens the sign-in, where you can also create an account.",
+        "lineReady": "Your {{account}} account writes your notes, for free.",
+        "notSignedIn": "Not signed in to {{account}} yet.",
+        "later": "Continue without meeting notes",
+        "linePick": "Your {{account}} account can write your notes for free. Pick it if the transcript may go to {{vendor}}.",
+        "noCopilotPlan": "Signed in, but Copilot Free isn't on yet.",
+        "turnOnCopilot": "Turn on Copilot Free"
+      }
     },
     "errors": {
       "selectModel": "모델을 선택하지 못했습니다"
@@ -1100,7 +1127,7 @@
     "meetingStartFailed": "Sokki needs microphone access, and for calls on this Mac also system audio recording (macOS 14.2 or later). Allow them in System Settings > Privacy & Security, or switch on microphone-only mode.",
     "meetingStopFailedTitle": "회의 녹음이 저장되지 않음",
     "meetingStopFailed": "녹음은 멈췄지만 처리용으로 저장하지 못했습니다.",
-    "hookFailedTitle": "훅 실패",
+    "hookFailedTitle": "워크플로 실패",
     "hookFailed": "두 번 연속 실패했습니다. 원인은 로그에 있습니다.",
     "hooksConfigInvalidTitle": "훅 일시 중지됨",
     "hooksConfigInvalid": "hooks.toml에 오류가 있습니다. 고칠 때까지 훅이 실행되지 않습니다.",
@@ -1397,7 +1424,14 @@
         "limitedLineNone": "{{name}}이(가) 한도에 도달했습니다. 노트는 {{time}}까지 기다립니다.",
         "limitedLineAll": "Claude 구독 {{count}}개 모두 한도에 도달했습니다. {{time}}까지 이 Mac의 Gemma가 작성합니다.",
         "limitedLineAllNone": "Claude 구독 {{count}}개 모두 한도에 도달했습니다. 메모는 {{time}}까지 기다립니다.",
-        "missingNone": "{{name}}이(가) 이 Mac에 더 이상 없어서 Sokki가 노트를 쓰지 않습니다."
+        "missingNone": "{{name}}이(가) 이 Mac에 더 이상 없어서 Sokki가 노트를 쓰지 않습니다.",
+        "opencodeVendor": "OpenCode에서 설정한 제공업체",
+        "opencodeLine": "OpenCode 제공업체. 녹취록을 그곳에 설정된 제공업체로 보냅니다.",
+        "agyLine": "Google 계정. 녹취록을 Google로 보냅니다.",
+        "knownIssue": {
+          "agy_hang": "알려진 버그: 다른 앱이 Antigravity를 실행하면 멈출 수 있습니다. Sokki는 제한 시간이 지나면 중지하고, 이 Mac의 Gemma가 대신 작성합니다."
+        },
+        "knownIssueLink": "버그 보고서"
       }
     },
     "renameSpeaker": "화자 이름 변경",
@@ -1659,6 +1693,12 @@
       "downloading": "메모 모델 다운로드가 끝나면 요약이 만들어져요.",
       "tryNow": "지금 시도",
       "withCli": "{{name}}(으)로 작성"
+    },
+    "workflows": {
+      "continueIn": "{{app}}에서 계속",
+      "opening": "여는 중…",
+      "cantContinue": "이 세션은 더 이상 열 수 없습니다.",
+      "continueFailed": "{{app}}을(를) 열 수 없습니다"
     },
     "processing": {
       "transcriptWaiting": "전사가 완료되면 여기에 표시됩니다.",
@@ -2411,7 +2451,7 @@
   },
   "workflows": {
     "title": "Workflows",
-    "subtitle": "What Sokki does by itself. Your own hooks from hooks.toml are here too.",
+    "subtitle": "What Sokki does by itself. Click one for its settings and history.",
     "new": "New workflow",
     "hooksBroken": "hooks.toml has a mistake, so no hook runs until it's fixed: {{error}}",
     "afterMeeting": "After every meeting",
@@ -2424,8 +2464,32 @@
     "afterDictation": "After a dictation",
     "onSchedule": "On a schedule",
     "other": "Other events",
-    "noteReady": "Note ready",
+    "noteReady": "Write summary and tasks",
     "noteReadySub": "Summary, tasks, decisions, transcript",
+    "whenNoteReady": "As soon as summary and tasks are ready",
+    "whenRecorded": "As soon as the recording is saved",
+    "whenSpeakers": "As soon as the speakers are named",
+    "whenDictationStarted": "When a dictation starts",
+    "whenSchedule": "At set times: {{cron}}",
+    "whenUpcoming": "{{n}} min before every calendar meeting",
+    "noteReadyAfter": "Everything else under “After every meeting” runs once this is done.",
+    "tasksWhat": "Your agent prepares your open tasks. It sends nothing without your OK.",
+    "builtIn": "Sokki's own step",
+    "ownWorkflow": "Own workflow",
+    "history": "History",
+    "historyEmpty": "Hasn't run yet.",
+    "historyPrepared": "{{count}} prepared",
+    "runOk": "worked",
+    "byHand": "by hand",
+    "running": "running",
+    "failedAt": "failed {{when}}",
+    "showCommand": "Show command",
+    "commandAndPrompt": "Command and prompt",
+    "chatAbout": "What should change? …",
+    "suggestMine": "Only tasks that are mine",
+    "suggestMails": "Draft mails too",
+    "suggestWhy": "Why did it fail last time?",
+    "suggestExplain": "What exactly does it do?",
     "always": "always",
     "mail": "Mail everyone",
     "mailSub": "to everyone who spoke · from {{via}}",
@@ -2442,7 +2506,6 @@
     "chatNoticeSub": "that Sokki records, and that \"stop\" stops it",
     "ownHook": "own hook",
     "draft": "Draft",
-    "lastOk": "✓ {{when}}",
     "lastFailed": "last run failed",
     "fileHint": "Your workflows are plain text in",
     "ownToolTitle": "Rather in your own AI tool?",
@@ -2485,7 +2548,6 @@
     "sent": "Sent.",
     "onlyYouSend": "Only your click sends. A workflow only prepares.",
     "review": "Review {{count}}",
-    "gear": "Adjust {{name}}",
     "info": {
       "title": "Every workflow is yours to change",
       "text": "Copy the prompt into the AI tool of your choice that can work on your Mac, and tell it what you want.",
@@ -2508,6 +2570,7 @@
     "command": "Command",
     "commandWhere": "runs in the meeting's folder, with your subscription",
     "flagsLabel": "Flags for {{agent}}",
+    "flagsFixed": "{{agent}} runs with Sokki's own rules (only its folder, Sokki's commands, no web). Own flags are for Claude Code and Codex.",
     "flagsHint": "These flags keep the agent in the folder. Take them out and it may do what you may, start other agents too.",
     "flagsReset": "Restore Sokki's flags",
     "flagsBroken": "A quote isn't closed; the old flags are still saved.",
@@ -2524,9 +2587,15 @@
     "answerFormat": "Sokki adds the answer format, so “Review” can show what the agent prepared.",
     "inTerminal": "In the Terminal:",
     "hookFile": "As it stands in {{file}}",
-    "lastRun": "last: {{when}}",
     "log": "Log",
-    "reviewOnTasks": "Review {{count}} › Tasks"
+    "reviewOnTasks": "Review {{count}} › Tasks",
+    "remove": "삭제",
+    "deleted": "“{{name}}” 삭제됨",
+    "undoDelete": "실행 취소",
+    "continueIn": "이어서 할 곳",
+    "knownIssue": {
+      "agy_hang": "알려진 버그: 다른 앱이 Antigravity를 실행하면 가끔 멈춥니다."
+    }
   },
   "notesSpace": {
     "back": "Sokki",
@@ -2668,7 +2737,8 @@
     "failed": "로그인하지 못했습니다",
     "openModels": "모델 열기",
     "openSound": "마이크 선택",
-    "openSettings": "설정 열기"
+    "openSettings": "설정 열기",
+    "openWorkflow": "워크플로 열기"
   },
   "tasks": {
     "title": "Tasks",
@@ -2690,6 +2760,8 @@
     "running": "{{agent}} is on it …",
     "handOffFailed": "The agent couldn't prepare this task",
     "prepared": "Prepared by {{agent}} · waits for you",
+    "preparedBy": "{{agent}} prepared {{count}}",
+    "preparedMark": "prepared",
     "standard": {
       "label": "New tasks:",
       "nothing": "Do nothing",

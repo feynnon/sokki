@@ -133,6 +133,7 @@ pub async fn draft(app: &AppHandle, instruction: &str) -> anyhow::Result<String>
         let reply = match crate::dictation_cleanup::writing_cli(&settings) {
             Some(cli) => {
                 let req = meeting_core::cli_llm::CliRequest {
+                    session: None,
                     kind: meeting_core::cli_llm::CliKind::Claude,
                     binary: &cli.binary,
                     model: &cli.model,

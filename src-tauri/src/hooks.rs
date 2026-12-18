@@ -120,10 +120,18 @@ fn show(app: &AppHandle, report: Report) {
     match report {
         Report::Failed { hook, what, log } => {
             set_notice_for(Some(hook.clone()));
+            // The button opens the workflow's panel: its history, and the
+            // log that says why (Robin 17.12.2026, 3B). The log's path is
+            // in Sokki's log, not in the notice.
+            log::warn!("Hooks: {hook} {what}. Log: {}", log.display());
+            // The page knows Sokki's own by its hook's name too
+            // (`TASKS_ID` in src/lib/openWorkflow.ts).
+            let name = hook.clone();
             notices::raise(
                 app,
                 Notice::new(NoticeCode::HookFailed, NoticeSource::Hooks)
-                    .with_detail(format!("{hook} {what}. Log: {}", log.display())),
+                    .with_detail(format!("{hook}: {what}"))
+                    .with_fix(app, Some(crate::fix::Fix::OpenWorkflow { name })),
             );
         }
         Report::ConfigInvalid { error } => {

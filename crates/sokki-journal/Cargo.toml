@@ -15,6 +15,7 @@ natural = "0.5"
 
 [target.'cfg(target_os = "macos")'.dependencies]
 meeting-chat = { path = "../meeting-chat" }
+objc2 = "0.6"
 objc2-app-kit = "0.3"
 objc2-foundation = "0.3"
 

@@ -25,6 +25,7 @@ pub(crate) fn sends_to(provider: &str) -> Option<String> {
         "openrouter" => "OpenRouter",
         // Whichever provider the person signed in to in OpenCode.
         "opencode_cli" => "OpenCode",
+        "agy_cli" => "Google",
         // GitHub, which passes it to the model's maker.
         "copilot_cli" => "GitHub",
         _ => return None,

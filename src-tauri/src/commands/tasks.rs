@@ -168,8 +168,8 @@ pub struct TaskHandOffDone {
     pub error: Option<String>,
 }
 
-/// "Erledigen lassen": hands this one task to the person's Claude Code or
-/// Codex (`agent`), the same run as "Neue Aufgaben" after a meeting
+/// "Erledigen lassen": hands this one task to the person's agent
+/// (`agent`: "claude", "codex", "opencode", "antigravity"), the same run as "Neue Aufgaben" after a meeting
 /// (`sokki workflow tasks`), and returns at once. What it prepares joins
 /// what already waits for the meeting; [`TaskHandOffDone`] says when it
 /// ended.
@@ -189,7 +189,7 @@ pub async fn task_hand_off(
     text: String,
     agent: String,
 ) -> Result<(), String> {
-    if agent != "claude" && agent != "codex" {
+    if sokki_engine::workflows::tasks::agent_kind(&agent).is_none() {
         return Err(format!("unknown agent {agent:?}"));
     }
     let p = crate::local_index::paths(&app).ok_or("no app data folder")?;

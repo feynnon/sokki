@@ -946,6 +946,7 @@ impl Claude {
 
     fn spawn(cli: &CliCleanup, system: &str) -> Result<Waiting> {
         Waiting::start(&CliRequest {
+            session: None,
             kind: CliKind::Claude,
             binary: &cli.binary,
             model: &cli.model,

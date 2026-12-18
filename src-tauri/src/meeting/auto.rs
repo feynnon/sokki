@@ -424,8 +424,18 @@ fn run(app: &AppHandle) {
     let mut was_enabled = false;
     let mut waiting_for_voice = false;
     let mut trial: Option<Trial> = None;
+    // The settings, read at most 4 times a second: this loop runs for every
+    // audio chunk (~140 times a second), and a full settings read each time
+    // cost CPU and, until 18.12.2026, leaked memory (`default_app_language`).
+    let mut on = false;
+    let mut timing = Timing::default();
+    let mut settings_at: Option<Instant> = None;
     loop {
-        let on = enabled(app);
+        if settings_at.is_none_or(|t| t.elapsed() >= SETTINGS_EVERY) {
+            on = enabled(app);
+            timing = Timing::from_settings(app);
+            settings_at = Some(Instant::now());
+        }
         if on != was_enabled {
             log::info!("Auto meeting: {}", if on { "on" } else { "off" });
             was_enabled = on;
@@ -547,7 +557,6 @@ fn run(app: &AppHandle) {
                 continue;
             }
         }
-        let timing = Timing::from_settings(app);
 
         // Listening in: the conversation is recorded into memory only, and
         // shown as a meeting once it held for `show_after_s`.
@@ -588,6 +597,16 @@ fn run(app: &AppHandle) {
             match check {
                 Some(c) if c.matched >= MIN_KNOWN_PIECES => {
                     let Some(t) = trial.take() else { continue };
+                    // The switch is cached for up to 250 ms: read it once
+                    // more, so a meeting never starts just after it went off.
+                    if !enabled(app) {
+                        on = false;
+                        settings_at = Some(Instant::now());
+                        log::info!(
+                            "Auto meeting: dropped a conversation after {in_s:.0} s (turned off); nothing kept"
+                        );
+                        continue;
+                    }
                     if let Some(l) = listening.take() {
                         close_listener(l);
                     }
@@ -748,10 +767,15 @@ struct Trial {
 
 /// The two durations the user can set (`meetings.auto_start_show_after_s`,
 /// `meetings.auto_start_min_talk_s`).
+#[derive(Default)]
 struct Timing {
     show_after_s: f64,
     min_talk_s: f64,
 }
+
+/// How often the listener reads the settings again: often enough that the
+/// microphone closes as quickly as before when the switch goes off.
+const SETTINGS_EVERY: Duration = Duration::from_millis(250);
 
 impl Timing {
     fn from_settings(app: &AppHandle) -> Self {

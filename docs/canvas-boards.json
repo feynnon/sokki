@@ -432,6 +432,15 @@
       "title": "3 Deine Modelle (8-GB-Mac)",
       "shots": ["setup/models-8gb.png"]
     },
+    "Setup-Models-Kostenlos.dc.html": {
+      "title": "3 Deine Modelle ohne Gemma und ohne Abo: kostenlos mit ChatGPT",
+      "intro": "8-GB- oder Intel-Mac ohne angemeldetes Claude: oben die Karte „Kostenlos, ohne Download“ mit GPT-6 Luna über ChatGPT Free, vorgewählt (Robin 17.12.). „Kostenlos einrichten“ installiert Codex und öffnet OpenAIs Anmeldung, wo man auch ein Konto anlegt; die Schritte haken sich in der Karte ab. Darunter bleibt Gemma sichtbar, „Nicht empfohlen für deinen Mac (8 GB)“ und „schwächere Notizen“ (Robin 18.12.); die Abo-Modelle liegen in einer eingeklappten Zeile. Ist Copilot CLI schon installiert, steht Copilot oben (rechts); dann ist kein Platz mehr, und Gemma steht in der eingeklappten Zeile.",
+      "shots": [
+        "setup/models-free.png",
+        "setup/models-free-done.png",
+        "setup/models-free-copilot.png"
+      ]
+    },
     "Setup-Sprachmodell.dc.html": {
       "title": "3 Sprachmodell nach Rechner",
       "intro": "Welches Sprachmodell empfohlen ist, hängt am Rechner, nicht an der Sprache (Robin 10.12. und 11.12.): Apple Silicon ab 16 GB oder eine Grafikkarte ab 6 GB bekommt Cohere Transcribe 2, auch für nur Englisch oder Englisch und Deutsch; alle anderen Parakeet. Das andere steht immer als zweite Karte da, mit seinem Pro und Contra. Links ein Mac mit 16 GB, rechts ein 8-GB-Mac.",
@@ -589,27 +598,40 @@
     },
     "Workflows.dc.html": {
       "title": "Workflows",
-      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): links nach Auslöser gruppiert, je Schritt ein Schalter: eingebaute Schritte (dieselben Einstellungen wie unter Einstellungen › Meetings), „Aufgaben abarbeiten lassen“ (Standard), eigene Hooks aus hooks.toml. Oben „Alle Workflows sind frei anpassbar“ (Prompt fürs eigene KI-Tool, Sokki CLI); ein Zahnrad an „Aufgaben abarbeiten lassen“ (Befehl mit Schaltern, Prompt mit Variablen) und an jedem eigenen Hook (sein Eintrag in hooks.toml); „2 prüfen › Aufgaben“ führt zu dem, was der Agent vorbereitet hat; geprüft wird an der Aufgabe (Robin 10.12.2026). „Neuer Workflow“ per Chat: der neue Hook steht gestrichelt als Entwurf im Ablauf, bis man ihn einschaltet. Ganz oben „Vor dem Meeting“ als Zeitleiste (Version A, Robin 3.12.2026): eigene Hooks auf calendar.upcoming nach ihrer Minute, dann die Erinnerung mit Beitreten (1, 3, 5 oder 10 Min., Standard 3), dann „Meeting beginnt“.",
+      "intro": "Was Sokki von selbst tut (Design E2, Robin 2.12.2026): nach Auslöser gruppiert, je Workflow der Titel, rechts der letzte Lauf (✓ oder ✗ mit Zeit), grau die Zeit („15 Min. vorher“) und der Schalter. Der Schritt nach jedem Meeting heißt „Zusammenfassung und Aufgaben schreiben“. Ein Klick auf eine Zeile öffnet rechts ihr Panel (Robin 17.12.2026, 1A 2A 3A+B): was sie tut, Verlauf mit Protokoll, „Löschen“ nur bei eigenen Hooks, darunter der Chat mit Claude Code über diesen Workflow; das Zahnrad ist weg. Bei „Aufgaben abarbeiten lassen“ stehen Agent und „Weiter in“ im Panel, Befehl und Prompt aufklappbar. Schlägt ein Workflow fehl, meldet Sokki das wie jeden Fehler; „Workflow öffnen“ öffnet sein Panel. „Neuer Workflow“ per Chat: der neue Hook steht gestrichelt als Entwurf, bis man ihn einschaltet. Daten erfunden.",
       "scale": 0.75,
       "shots": [
         "workflows/uebersicht.png",
+        "workflows/panel-aufgaben.png",
+        "workflows/panel-hook.png",
+        "workflows/fehler-hinweis.png",
         "workflows/vor-dem-meeting.png",
         "workflows/neu-ergebnis.png",
         "workflows/anpassen-aufgaben.png",
-        "workflows/anpassen-hook.png"
+        "workflows/anpassen-hook.png",
+        "workflows/weiter-in.png",
+        "workflows/loeschen.png",
+        "workflows/geloescht.png",
+        "workflows/antigravity.png"
       ]
     },
     "Aufgaben.dc.html": {
       "title": "Aufgaben",
-      "intro": "Alle Aufgaben aus allen Meetings in der Seitenleiste unter Meetings (Entwurf 1 + Standard A, Robin 10.12.2026; Runde zwei V1 „Ruhige Zeile + Neu anfangen“, 14.12.). Offen / Alle / Erledigt, je Meeting gruppiert, eine ruhige Zeile pro Aufgabe; Zeit und Zitat erst beim Zeigen, die Zeit springt ins Transkript. Abhaken schreibt den Haken in die Notiz. „Neu anfangen“ blendet alle offenen Aufgaben bisheriger Meetings aus, ohne Notizen zu ändern; „Wieder zeigen“ holt sie zurück. Oben rechts der Schalter „In der Seitenleiste“. „Neue Aufgaben ⌄“ ist derselbe Schalter wie Workflows › Aufgaben abarbeiten lassen. „Erledigen lassen“ gibt eine Aufgabe an Claude Code oder Codex und hakt sie ab; was vorbereitet ist, wartet an der Aufgabe. Daten erfunden.",
+      "intro": "Alle Aufgaben aus allen Meetings in der Seitenleiste unter Meetings (Entwurf 1 + Standard A, Robin 10.12.2026; Runde zwei V1 „Ruhige Zeile + Neu anfangen“, 14.12.). Offen / Alle / Erledigt, je Meeting gruppiert, eine ruhige Zeile pro Aufgabe; Zeit und Zitat erst beim Zeigen, die Zeit springt ins Transkript. Abhaken schreibt den Haken in die Notiz. „Neu anfangen“ blendet alle offenen Aufgaben bisheriger Meetings aus, ohne Notizen zu ändern; „Wieder zeigen“ holt sie zurück. Oben rechts der Schalter „In der Seitenleiste“. „Neue Aufgaben ⌄“ ist derselbe Schalter wie Workflows › Aufgaben abarbeiten lassen. „Erledigen lassen“ gibt eine Aufgabe an Claude Code oder Codex und hakt sie ab. Was der Agent in einer Sitzung vorbereitet hat, setzt ein „Weiter in Claude“ pro Meeting in dessen Überschrift fort; jede Aufgabe trägt nur „vorbereitet“ (Robin 17.12.2026, 4A). Ohne Sitzung wartet das Vorbereitete an der Aufgabe. Daten erfunden.",
       "scale": 0.75,
       "shots": [
         "tasks/liste.png",
         "tasks/zeigen.png",
         "tasks/neu-anfangen.png",
         "tasks/erledigen-lassen.png",
-        "tasks/vorbereitet.png"
+        "tasks/vorbereitet.png",
+        "tasks/weiter-in-claude.png"
       ]
+    },
+    "Meeting-Workflows.dc.html": {
+      "title": "Meeting › Vorbereitet",
+      "caption": "Lief für ein Meeting „Aufgaben abarbeiten lassen“, steht über seiner Notiz eine schmale Leiste: was der Agent vorbereitet hat und ein Klick „Weiter in Claude“ (oder Codex, OpenCode, T3 Code), der die Sitzung in der eigenen Agenten-App fortsetzt (Robin 17.12.2026, 4A; ersetzt den Tab „Workflows“). Auch bei ausgeblendeter Aufgaben-Seite erreichbar. Daten erfunden.",
+      "shots": ["meeting-workflows/leiste-de.png"]
     },
     "S-Person-hinzufuegen.dc.html": {
       "title": "Person hinzufügen",

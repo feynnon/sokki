@@ -23,6 +23,7 @@ import {
   CLI_INFO,
   CliSelected,
   isCli,
+  KnownIssue,
   useFoundClis,
 } from "./CliModels";
 import {
@@ -442,7 +443,10 @@ export const LanguageModels: React.FC = () => {
   ) => {
     const on = selected === o.value;
     const c = found?.find((x) => x.provider === o.provider);
-    const ready = c?.logged_in === true;
+    // OpenCode has no one sign-in to ask about (each provider has its
+    // own): found is ready.
+    const ready =
+      c?.logged_in === true || (c != null && o.provider === "opencode_cli");
     return (
       <React.Fragment key={o.value}>
         <NoteModelRow
@@ -478,6 +482,7 @@ export const LanguageModels: React.FC = () => {
             if (!on) setAsking(o.value);
           }}
         />
+        <KnownIssue provider={o.provider} />
         {!on && asking === o.value && (
           <AccountConsent
             provider={o.provider}
@@ -535,9 +540,29 @@ export const LanguageModels: React.FC = () => {
           priceKey: "notesPaths.priceNone",
         }
       : null;
+  // CLIs Sokki can't install (OpenCode, Antigravity): a row once found
+  // here, with the model set in the CLI itself.
+  const installedOnly = Object.entries(CLI_INFO)
+    .filter(
+      ([p, info]) =>
+        info.installed &&
+        found?.some((f) => f.provider === p) &&
+        `${p}|` !== extra?.value,
+    )
+    .map(([p, info]) => ({
+      value: `${p}|`,
+      provider: p,
+      model: "",
+      name: info.name,
+      // The model is the one set in the CLI; its name is the line.
+      via: "",
+      plan: info.account,
+      priceKey: "notesPaths.priceNone",
+    }));
   const ranked: { value: string; node: React.ReactNode }[] = [
     ...(extra ? [{ value: extra.value, node: accountRow(extra) }] : []),
     ...ACCOUNT_MODELS.map((o) => ({ value: o.value, node: accountRow(o) })),
+    ...installedOnly.map((o) => ({ value: o.value, node: accountRow(o) })),
     {
       value: BUILTIN_MODEL,
       node: (

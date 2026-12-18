@@ -420,6 +420,8 @@ fn state(app: &AppHandle) -> State {
             busy: false,
             downloading: None,
         },
+        // The app draws its own dictation overlay.
+        indicator: String::new(),
     }
 }
 

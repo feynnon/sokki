@@ -815,6 +815,12 @@ pub struct MeetingSettings {
     /// The same for Codex: its `--sandbox` and `-c` flags. Empty: Sokki's.
     #[serde(default)]
     pub tasks_flags_codex: String,
+    /// Where the person continues what "Aufgaben abarbeiten lassen"
+    /// prepared, after one click in the meeting: "" = the agent's own app
+    /// (Claude, Codex, …) with the run's session; "t3" = a new thread in
+    /// T3 Code in the meeting's workflow folder.
+    #[serde(default)]
+    pub tasks_continue_in: String,
     /// The Aufgaben page in the sidebar: every task from every meeting.
     /// Off: the entry is gone; notes still list their tasks, and
     /// `sokki tasks` still finds them. Its switch is on the page itself and
@@ -882,8 +888,11 @@ pub struct MeetingSettings {
     /// that provider under `post_process_api_keys`. Or a coding CLI the
     /// person already has, signed in to their own subscription:
     /// "claude_cli" (Claude Code), "codex_cli" (OpenAI Codex),
-    /// "copilot_cli" (GitHub Copilot CLI) or "opencode_cli" (OpenCode; no
-    /// row in the settings window yet). The
+    /// "copilot_cli" (GitHub Copilot CLI), "opencode_cli" (OpenCode) or
+    /// "agy_cli" (Google's Antigravity; it can hang, antigravity-cli#318);
+    /// OpenCode shows in the settings window once installed. Antigravity
+    /// is off for now: it keeps every conversation, so Sokki doesn't run it
+    /// (`cli_llm::AGY_FORGETS_VERIFIED`) and the built-in model writes. The
     /// transcript then goes to that vendor under their account; if
     /// the CLI fails, the built-in model takes over and a notice says so
     /// (`sokki_engine::llm::run_job`). Summaries, titles and answers use
@@ -1110,6 +1119,7 @@ impl Default for MeetingSettings {
             tasks_prompt_at_ms: 0,
             tasks_flags_claude: String::new(),
             tasks_flags_codex: String::new(),
+            tasks_continue_in: String::new(),
             tasks_page: true,
             tasks_since: 0,
             coach_week_prompt: String::new(),
@@ -1505,10 +1515,47 @@ fn default_post_process_enabled() -> bool {
     false
 }
 
+/// The OS language, read once. Every [`get_settings`] builds the defaults,
+/// and on the Mac reading the locale (`CFLocaleCopyPreferredLanguages`)
+/// leaves an autoreleased array of all preferred languages behind, which a
+/// Rust thread never frees. The auto-meeting listener read the settings for
+/// every audio chunk, ~140 times a second: the app grew 8.5 MB a minute, was
+/// at 6 GB after a night, and memguard quit it as a meeting stopped
+/// (18.12.2026).
 fn default_app_language() -> String {
-    tauri_plugin_os::locale()
-        .map(|l| l.replace('_', "-"))
-        .unwrap_or_else(|| "en".to_string())
+    // The Mac only: there the read leaks (above), so it is cached; a Mac
+    // language changed while Sokki runs counts from the next start. Elsewhere
+    // it still reaches the defaults at once.
+    #[cfg(target_os = "macos")]
+    {
+        static LANGUAGE: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+        if let Some(language) = LANGUAGE.get() {
+            return language.clone();
+        }
+        // Kept only once a read worked; a failed read is tried again.
+        match read_os_language() {
+            Some(language) => LANGUAGE.get_or_init(|| language).clone(),
+            None => "en".to_string(),
+        }
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        read_os_language().unwrap_or_else(|| "en".to_string())
+    }
+}
+
+/// The OS language, in an autorelease pool on the Mac so nothing the
+/// locale read leaves behind outlives the call, on any thread.
+fn read_os_language() -> Option<String> {
+    let read = || tauri_plugin_os::locale().map(|l| l.replace('_', "-"));
+    #[cfg(target_os = "macos")]
+    {
+        sokki_journal::mac::with_pool(read)
+    }
+    #[cfg(not(target_os = "macos"))]
+    {
+        read()
+    }
 }
 
 fn default_show_tray_icon() -> bool {
@@ -2493,6 +2540,82 @@ pub fn get_recording_retention_period(app: &AppHandle) -> RecordingRetentionPeri
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Building the defaults (every `get_settings` does) on a thread without
+    /// an autorelease pool leaves nothing behind. Until 18.12.2026 each build
+    /// read the Mac's locale and leaked ~1 KB of it; the auto-meeting
+    /// listener did that ~140 times a second and the app reached 6 GB.
+    ///
+    /// The footprint is the whole process's, so the measuring runs in a
+    /// process of its own: this test binary started again with only
+    /// [`defaults_leak_probe`], so tests running in parallel can't move it.
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn building_the_defaults_leaks_no_memory() {
+        let out = std::process::Command::new(std::env::current_exe().expect("test binary"))
+            .args([
+                "--exact",
+                "settings::tests::defaults_leak_probe",
+                "--ignored",
+                "--nocapture",
+                "--test-threads=1",
+            ])
+            .env("SOKKI_LEAK_PROBE", "1")
+            .output()
+            .expect("probe ran");
+        let stdout = String::from_utf8_lossy(&out.stdout);
+        let stderr = String::from_utf8_lossy(&out.stderr);
+        assert!(out.status.success(), "probe failed: {stdout}\n{stderr}");
+        let grew: u64 = stdout
+            .lines()
+            .find_map(|l| l.split("LEAK_PROBE_BYTES=").nth(1))
+            .and_then(|n| n.trim().parse().ok())
+            .unwrap_or_else(|| panic!("probe printed no result: {stdout}\n{stderr}"));
+        // Leaking, 20 000 builds grew it by ~20 MB.
+        assert!(
+            grew < 5 * 1024 * 1024,
+            "20 000 settings builds grew the process by {} MB",
+            grew / (1024 * 1024)
+        );
+    }
+
+    /// The measuring half of [`building_the_defaults_leaks_no_memory`]; runs
+    /// only when that test starts it.
+    #[cfg(target_os = "macos")]
+    #[test]
+    #[ignore]
+    fn defaults_leak_probe() {
+        if std::env::var_os("SOKKI_LEAK_PROBE").is_none() {
+            return;
+        }
+        fn footprint() -> u64 {
+            unsafe {
+                let mut info: libc::rusage_info_v4 = std::mem::zeroed();
+                let r = libc::proc_pid_rusage(
+                    std::process::id() as i32,
+                    libc::RUSAGE_INFO_V4,
+                    &mut info as *mut _ as *mut libc::rusage_info_t,
+                );
+                assert_eq!(r, 0, "footprint readable");
+                info.ri_phys_footprint
+            }
+        }
+        // A thread of its own, like the listener: no pool ever drains there.
+        let grew = std::thread::spawn(|| {
+            let _ = get_default_settings(); // first build: one-time setup
+            let before = footprint();
+            for _ in 0..20_000 {
+                std::hint::black_box(get_default_settings());
+                // The read itself, past the cache: its pool must free what
+                // the locale read leaves behind.
+                std::hint::black_box(read_os_language());
+            }
+            footprint().saturating_sub(before)
+        })
+        .join()
+        .expect("thread");
+        println!("LEAK_PROBE_BYTES={grew}");
+    }
 
     /// A store from 0.2.14 (schema 8, journal off, learning on).
     fn v8_store(keep: bool, learn: bool) -> (AppSettings, serde_json::Value) {

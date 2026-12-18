@@ -28,6 +28,8 @@ pub fn model(kind: CliKind) -> &'static str {
         // "Fast and affordable model for easier tasks" (Codex's model list).
         CliKind::Codex => "gpt-6-luna",
         CliKind::OpenCode => "google/gemini-4-neon",
+        // Antigravity's own default (its models depend on the account).
+        CliKind::Antigravity => "",
         // Copilot's own pick ("Auto"), the only model Copilot Free offers.
         CliKind::Copilot => "",
     }
@@ -88,6 +90,7 @@ impl Writer {
         for (c, part) in windows.chunks(PER_CALL).enumerate() {
             let prompt = prompt(heading, part);
             let answer = cli_llm::run(&CliRequest {
+                session: None,
                 kind: self.kind,
                 binary: &self.binary,
                 model: model(self.kind),

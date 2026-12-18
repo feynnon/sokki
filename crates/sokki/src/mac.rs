@@ -948,7 +948,10 @@ pub fn own_prompt(p: &OwnPrompt, set: bool, reset: bool, json: bool, full: bool)
 
 /// What "Aufgaben abarbeiten lassen" runs with, from the app's settings:
 /// the prompt template (the person's own, else Sokki's for the app
-/// language) and the agent's flags (empty: Sokki's).
+/// language) and the agent's flags (empty: Sokki's). Own flags exist for
+/// Claude Code and Codex only; OpenCode and Antigravity always run with
+/// Sokki's config (`cli_llm::default_agent_flags`), never with another
+/// CLI's flags.
 pub fn tasks_setup(kind: meeting_core::cli_llm::CliKind) -> (String, String) {
     let s = settings();
     let own = s["meetings"]["tasks_prompt"].as_str().unwrap_or("");
@@ -957,11 +960,10 @@ pub fn tasks_setup(kind: meeting_core::cli_llm::CliKind) -> (String, String) {
     } else {
         own.to_string()
     };
-    let key = match kind {
-        meeting_core::cli_llm::CliKind::Codex => "tasks_flags_codex",
-        _ => "tasks_flags_claude",
-    };
-    let flags = s["meetings"][key].as_str().unwrap_or("").to_string();
+    let flags = sokki_engine::workflows::tasks::flags_key(kind)
+        .and_then(|k| s["meetings"][k].as_str())
+        .unwrap_or("")
+        .to_string();
     (template, flags)
 }
 

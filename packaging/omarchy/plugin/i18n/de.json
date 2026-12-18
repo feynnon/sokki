@@ -20,7 +20,7 @@
   "stage.writing": "Notiz schreiben",
   "models.downloading": "Sprachmodelle werden geladen",
   "models.install": "Sprachmodelle laden",
-  "idle.title": "Meetings",
+  "idle.title": "Sokki",
   "idle.offline": "Sokki läuft nicht",
   "idle.record": "Jetzt aufnehmen",
   "tooltip.recording": "Aufnahme",
@@ -39,5 +39,12 @@
   "notify.open": "Öffnen",
   "speakers.header": "Wer hat gesprochen?",
   "speakers.hint": "Sokki erkennt sie beim nächsten Mal.",
-  "speakers.placeholder": "Name"
+  "speakers.placeholder": "Name",
+  "dictations.header": "Letzte Diktate",
+  "dictations.empty": "Alt + Leertaste, oder rechte Alt-Taste halten, und sprechen.",
+  "dictations.words": {
+    "one": "%1 Wort",
+    "other": "%1 Wörter"
+  },
+  "settings.open": "Einstellungen"
 }

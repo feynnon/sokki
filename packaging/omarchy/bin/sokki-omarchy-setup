@@ -199,7 +199,7 @@ menu_block() {
   "trigger.capture.meeting-stop": {"icon":"$stop","label":"Stop Meeting Recording","when":"[[ \$(omarchy-shell sokki.meetings status 2>/dev/null) == recording ]]","action":"sokki meeting stop"},
   "trigger.capture.meeting-notes": {"icon":"$notes","label":"Meeting Notes","when":"omarchy-cmd-present sokki","action":"omarchy-shell sokki.meetings open"},
   "setup.default.dictation.sokki": {"icon":"$mic","label":"Sokki","checked":"[[ \"\$(omarchy-default-dictation)\" == \"sokki\" ]]","action":"omarchy-default-dictation sokki"},
-  "setup.config.sokki": {"icon":"$mic","label":"Sokki","when":"omarchy-cmd-present sokki","action":"omarchy-launch-editor \"\$HOME/.config/sokki/sokki.toml\" && sokki reload"},
+  "setup.config.sokki": {"icon":"$mic","label":"Sokki","when":"omarchy-cmd-present sokki","action":"if omarchy-cmd-present omarchy-launch-tui; then omarchy-launch-tui --app-id=TUI.float --title=Sokki sokki settings; else omarchy-launch-editor \\"\$HOME/.config/sokki/sokki.toml\\" && sokki reload; fi"},
   "install.ai.desktop.sokki": {"icon":"$mic","label":"Sokki","disabled":"omarchy-cmd-present sokki","action":"omarchy-launch-floating-terminal-with-presentation 'curl -fsSL https://sokki.org/omarchy | bash'"},
   "remove.ai.desktop.sokki": {"icon":"$mic","label":"Sokki","when":"omarchy-cmd-present sokki","action":"omarchy-launch-floating-terminal-with-presentation omarchy-remove-ai-sokki"},
   // $end_marker

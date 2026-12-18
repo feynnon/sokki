@@ -32,17 +32,23 @@ pub(crate) fn test_on() -> bool {
 /// The app in front: (pid, bundle id), from NSWorkspace (no Accessibility call).
 #[cfg(target_os = "macos")]
 pub(crate) fn front_app() -> Option<(i32, String)> {
-    let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
-    let id = app.bundleIdentifier()?.to_string();
-    Some((app.processIdentifier(), id))
+    // Polled from the autocorrect thread: the pool frees what NSWorkspace
+    // autoreleases (`sokki_journal::mac::with_pool`).
+    sokki_journal::mac::with_pool(|| {
+        let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
+        let id = app.bundleIdentifier()?.to_string();
+        Some((app.processIdentifier(), id))
+    })
 }
 
 /// The name of the app in front ("Notes", "Mail"), for the dictation
 /// history.
 #[cfg(target_os = "macos")]
 pub(crate) fn front_app_name() -> Option<String> {
-    let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
-    Some(app.localizedName()?.to_string())
+    sokki_journal::mac::with_pool(|| {
+        let app = objc2_app_kit::NSWorkspace::sharedWorkspace().frontmostApplication()?;
+        Some(app.localizedName()?.to_string())
+    })
 }
 
 /// The app in front: (pid, file name), from the foreground window (no UI Automation call).

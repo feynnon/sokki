@@ -217,7 +217,7 @@ test("the chat row's gear lands at the choice and marks it", async ({
 
 test("workflows: the same choice, off by default", async ({ page }) => {
   await open(page, { lang: "de", theme: "dark", section: "workflows" });
-  const step = page.locator("[data-workflow=chat_notice]");
+  const step = page.locator("[data-workflow='sokki:chat_notice']");
   await expect(step.getByText("Nie", { exact: true })).toBeVisible();
   await step.getByText("Nie", { exact: true }).click();
   await page.getByText("Immer posten").click();

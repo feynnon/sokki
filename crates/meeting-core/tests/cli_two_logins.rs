@@ -62,6 +62,7 @@ impl Setup {
     }
     fn ask(&self) -> anyhow::Result<cli_llm::CliAnswer> {
         cli_llm::run(&CliRequest {
+            session: None,
             kind: CliKind::Claude,
             binary: &self.bin(),
             model: "sonnet",
@@ -142,6 +143,7 @@ fn the_second_subscription_writes_while_the_first_is_at_its_limit() {
     // 3. Dictation cleanup's process started ahead runs under the second
     //    login too.
     let req = CliRequest {
+        session: None,
         kind: CliKind::Claude,
         binary: &bin,
         model: "sonnet",

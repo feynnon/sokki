@@ -104,6 +104,9 @@ pub enum Fix {
     /// Sokki's window at the page where the choice is (a model, a
     /// microphone): from the overlay or the tray too.
     OpenSection { section: AppSection },
+    /// Workflows, with the panel of workflow `name` open (its hook's
+    /// name, `sokki-tasks` for Sokki's own): its history and log say why it failed.
+    OpenWorkflow { name: String },
 }
 
 impl Fix {
@@ -112,7 +115,7 @@ impl Fix {
     pub fn available(&self, app: &AppHandle) -> bool {
         match self {
             Self::SystemSettings { pane } => pane.url().is_some(),
-            Self::OpenSection { .. } => true,
+            Self::OpenSection { .. } | Self::OpenWorkflow { .. } => true,
             #[cfg(meetings)]
             Self::ReconnectGmail => crate::meeting::gmail_account::offered(app),
             #[cfg(meetings)]
@@ -134,6 +137,7 @@ impl Fix {
             Self::ReconnectGoogleCalendar { .. } => "reconnect_google_calendar",
             Self::SystemSettings { .. } => "system_settings",
             Self::OpenSection { .. } => "open_section",
+            Self::OpenWorkflow { .. } => "open_workflow",
         }
     }
 }
@@ -182,6 +186,13 @@ pub fn run(app: &AppHandle, fix: &Fix) -> Result<(), String> {
             app.emit("open-section", section.id())
                 .map_err(|e| e.to_string())
         }
+        Fix::OpenWorkflow { name } => {
+            use tauri::Emitter;
+            crate::show_main_window(app);
+            // App.tsx opens Workflows and the workflow's panel.
+            app.emit("open-workflow", name.as_str())
+                .map_err(|e| e.to_string())
+        }
         #[cfg(meetings)]
         Fix::ReconnectGmail => crate::meeting::gmail_account::connect(app).map(|_| ()),
         #[cfg(meetings)]
@@ -215,7 +226,10 @@ pub fn run(app: &AppHandle, fix: &Fix) -> Result<(), String> {
 /// A settings pane or a page proves nothing yet: its notice stays until
 /// the next try succeeds.
 pub fn after_fixed(app: &AppHandle, fix: &Fix) {
-    if matches!(fix, Fix::SystemSettings { .. } | Fix::OpenSection { .. }) {
+    if matches!(
+        fix,
+        Fix::SystemSettings { .. } | Fix::OpenSection { .. } | Fix::OpenWorkflow { .. }
+    ) {
         return;
     }
     crate::notices::clear_fixed(app, fix);

@@ -69,6 +69,7 @@ import {
   type NoteView,
 } from "./OwnNotes";
 import { SlackHuddles } from "./SlackHuddles";
+import { MeetingWorkflows, useMeetingRun } from "./MeetingWorkflows";
 import { RecordingStart, REMINDERS_ANCHOR } from "./RecordingStart";
 import { CHAT_NOTICE_ANCHOR, ChatNoticeSetting } from "./ChatNotice";
 import { CalendarSources } from "./CalendarSources";
@@ -379,6 +380,7 @@ const Warnings: React.FC<{ record: MeetingRecord }> = ({ record }) => {
   const { settings } = useSettings();
   const { found } = useFoundClis(waiting);
   const usesCli = isCli(settings?.meetings?.llm_provider ?? "");
+  // Claude Code or Codex only: `summarize_meeting_with` takes those two.
   const cli =
     waiting && !usesCli
       ? // Only measured models are offered (Copilot Auto has no score yet).
@@ -1018,6 +1020,7 @@ const NoteViews: React.FC<{
   const title = useShownTitle(record);
   const combined = parts.combined ?? "";
   const hasNotes = combined.trim() !== "";
+  const run = useMeetingRun(record.id);
   const views: NoteView[] = hasNotes
     ? ["notes", "combined", "summary", "transcript"]
     : ["notes", "summary", "transcript"];
@@ -1068,6 +1071,8 @@ const NoteViews: React.FC<{
   };
   return (
     <div className="mt-3 flex flex-col gap-4">
+      {/* What the agent prepared, over every view (Robin 17.12.2026, 4A). */}
+      {run && <MeetingWorkflows meetingId={record.id} run={run} />}
       <ViewSwitch
         value={view}
         views={views}

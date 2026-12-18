@@ -24,7 +24,7 @@ impl Fake {
         let _ = std::fs::remove_dir_all(&dir);
         std::fs::create_dir_all(&dir).unwrap();
         let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
-        for name in ["claude", "codex", "opencode", "copilot"] {
+        for name in ["claude", "codex", "opencode", "agy", "copilot"] {
             std::fs::copy(&script, dir.join(name)).unwrap();
         }
         std::fs::write(dir.join("fake-cli-mode"), mode).unwrap();
@@ -53,6 +53,12 @@ fn cli_error(e: &anyhow::Error) -> CliError {
         .find_map(|c| c.downcast_ref::<CliError>())
         .cloned()
         .unwrap_or_else(|| panic!("not a CLI error: {e:#}"))
+}
+
+/// Antigravity is off in Sokki until it can delete what it keeps
+/// (`cli_llm::AGY_FORGETS_VERIFIED`); these tests check how it would run.
+fn try_agy() {
+    std::env::set_var("SOKKI_TRY_AGY", "1");
 }
 
 fn failure(e: &anyhow::Error) -> CliFailure {
@@ -389,6 +395,7 @@ fn a_waiting_claude_answers_one_request_sent_later() {
     let fake = Fake::new("waiting", "ok");
     let bin = fake.bin(CliKind::Claude);
     let req = CliRequest {
+        session: None,
         kind: CliKind::Claude,
         binary: &bin,
         model: "sonnet",
@@ -424,6 +431,7 @@ fn a_waiting_claude_signed_out_is_a_logged_out_failure() {
     let fake = Fake::new("waiting-out", "logged_out");
     let bin = fake.bin(CliKind::Claude);
     let req = CliRequest {
+        session: None,
         kind: CliKind::Claude,
         binary: &bin,
         model: "",
@@ -439,4 +447,132 @@ fn a_waiting_claude_signed_out_is_a_logged_out_failure() {
         .ask("Hallo", Duration::from_secs(20))
         .unwrap_err();
     assert_eq!(failure(&e), CliFailure::LoggedOut);
+}
+
+/// Antigravity: the prompt on stdin as one stream-json message, Sokki's
+/// settings for this run only, every tool denied; signed out it prints a
+/// sign-in address and exits 0, which is a signed-out failure.
+#[test]
+fn antigravity_summarizes_with_every_tool_denied() {
+    try_agy();
+    let fake = Fake::new("agy-ok", "ok");
+    let sum = LlmSummarizer::new(fake.cfg(CliKind::Antigravity))
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap();
+    assert_eq!(sum.title, "Fake meeting about the test");
+    let calls = fake.calls();
+    for part in [
+        "agy -p --input-format stream-json --output-format stream-json",
+        "--disable-slash-commands",
+        "--sandbox",
+        "--settings",
+        "command(regex:.*)",
+        "read_url(*)",
+        "--model opus",
+        "--json-schema",
+    ] {
+        assert!(calls.contains(part), "missing {part} in {calls}");
+    }
+    assert!(
+        !calls.contains("Budget"),
+        "the transcript never goes on the command line"
+    );
+    let e = LlmSummarizer::new(Fake::new("agy-out", "logged_out").cfg(CliKind::Antigravity))
+        .summarize(&load_fixture("de_team_meeting.txt"))
+        .unwrap_err();
+    assert_eq!(failure(&e), CliFailure::LoggedOut, "{e:#}");
+    let fake = Fake::new("agy-status", "ok");
+    assert_eq!(
+        logged_in(CliKind::Antigravity, &fake.bin(CliKind::Antigravity)),
+        Some(true)
+    );
+    let fake = Fake::new("agy-status-out", "logged_out");
+    assert_eq!(
+        logged_in(CliKind::Antigravity, &fake.bin(CliKind::Antigravity)),
+        Some(false)
+    );
+}
+
+/// The hang of antigravity-cli#318 (the turn never ends): Sokki's timeout
+/// stops it and says so.
+#[test]
+fn a_hanging_antigravity_is_stopped_by_the_timeout() {
+    use meeting_core::cli_llm::{run, CliRequest};
+    try_agy();
+    let fake = Fake::new("agy-hang", "hang");
+    let bin = fake.bin(CliKind::Antigravity);
+    let started = Instant::now();
+    let e = run(&CliRequest {
+        kind: CliKind::Antigravity,
+        binary: &bin,
+        model: "",
+        system: "s",
+        prompt: "p",
+        schema: None,
+        timeout: Duration::from_secs(2),
+        background: false,
+        agent: None,
+        session: None,
+    })
+    .unwrap_err();
+    assert_eq!(failure(&e), CliFailure::Timeout);
+    assert!(started.elapsed() < Duration::from_secs(10));
+    assert_eq!(CliKind::Antigravity.known_issue(), Some("agy_hang"));
+}
+
+/// A kept session: each CLI runs so it can be resumed, and the answer says
+/// with which ID.
+#[test]
+fn a_kept_session_comes_back_with_its_id() {
+    use meeting_core::cli_llm::{run, CliRequest};
+    try_agy();
+    let id = "0b9f2c3e-6d1a-4c8e-9f7b-2a5d4e3c1b0a";
+    let fake = Fake::new("sessions", "ok");
+    for (kind, want, flag) in [
+        (
+            CliKind::Claude,
+            id.to_string(),
+            format!("--session-id {id}"),
+        ),
+        (
+            CliKind::Codex,
+            "00000000-fake".to_string(),
+            "exec --ignore-user-config".to_string(),
+        ),
+        (
+            CliKind::OpenCode,
+            "ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a".to_string(),
+            "--session ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a".to_string(),
+        ),
+        (
+            CliKind::Antigravity,
+            "fake-conversation-1".to_string(),
+            "agy -p".to_string(),
+        ),
+    ] {
+        let bin = fake.bin(kind);
+        let a = run(&CliRequest {
+            kind,
+            binary: &bin,
+            model: "",
+            system: "s",
+            prompt: "p",
+            schema: None,
+            timeout: Duration::from_secs(20),
+            background: false,
+            agent: None,
+            session: Some(id),
+        })
+        .unwrap_or_else(|e| panic!("{kind:?}: {e:#}"));
+        assert_eq!(a.session.as_deref(), Some(want.as_str()), "{kind:?}");
+        assert!(
+            fake.calls().contains(&flag),
+            "{kind:?}: {flag} in {}",
+            fake.calls()
+        );
+    }
+    let calls = fake.calls();
+    assert!(!calls.contains("--no-session-persistence"), "{calls}");
+    assert!(!calls.contains("--ephemeral"), "{calls}");
+    assert!(!calls.contains("--archived"), "{calls}");
 }

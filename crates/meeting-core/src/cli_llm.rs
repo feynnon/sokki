@@ -1,5 +1,5 @@
 //! A coding CLI the person already has (Claude Code's `claude`, OpenAI's
-//! `codex`, `opencode`, GitHub's `copilot`) as the language model: one headless call per request, run as a
+//! `codex`, `opencode`, Google's Antigravity `agy`, GitHub's `copilot`) as the language model: one headless call per request, run as a
 //! child process under the person's own login. Sokki never reads their
 //! credentials; the CLI signs in as it always does. One exception: a
 //! Copilot login kept in plain text (no keyring) is handed to that call's
@@ -32,6 +32,9 @@ pub enum CliKind {
     /// OpenCode (`opencode run`), signed in to whatever providers the
     /// person set up there (Google, OpenAI, OpenCode Zen, …).
     OpenCode,
+    /// Google's Antigravity CLI (`agy -p`), signed in to the person's Google
+    /// account. Has a known hang ([`CliKind::known_issue`]).
+    Antigravity,
     /// GitHub Copilot CLI (`copilot`, the prompt on stdin, never `-p`),
     /// signed in to the person's GitHub
     /// account with a Copilot plan (Copilot Free included).
@@ -45,7 +48,31 @@ impl CliKind {
             CliKind::Claude => "claude",
             CliKind::Codex => "codex",
             CliKind::OpenCode => "opencode",
+            CliKind::Antigravity => "agy",
             CliKind::Copilot => "copilot",
+        }
+    }
+
+    /// Every CLI Sokki knows, in the order it offers them.
+    pub const ALL: [CliKind; 5] = [
+        CliKind::Claude,
+        CliKind::Codex,
+        CliKind::OpenCode,
+        CliKind::Antigravity,
+        CliKind::Copilot,
+    ];
+
+    /// A known problem of this CLI that the person should hear about before
+    /// picking it, as a stable code the host turns into text. `agy_hang`:
+    /// `agy -p` can hang when another program starts it: the model answers,
+    /// but print mode never sees the turn end, so Sokki's timeout stops it
+    /// (google-antigravity/antigravity-cli#318,
+    /// https://github.com/google-antigravity/antigravity-cli/issues/318;
+    /// closed in Sep 2026, reported again for 1.2.3 and 1.4.10).
+    pub fn known_issue(self) -> Option<&'static str> {
+        match self {
+            CliKind::Antigravity => Some("agy_hang"),
+            _ => None,
         }
     }
 
@@ -69,6 +96,7 @@ impl CliKind {
             CliKind::Claude => "Claude Code",
             CliKind::Codex => "Codex",
             CliKind::OpenCode => "OpenCode",
+            CliKind::Antigravity => "Antigravity",
             CliKind::Copilot => "GitHub Copilot",
         }
     }
@@ -163,12 +191,21 @@ pub struct CliRequest<'a> {
     /// Agent mode (workflows): the CLI works in a folder with tools. `None`:
     /// no tools at all, in an empty scratch folder (summaries, answers).
     pub agent: Option<Agent<'a>>,
+    /// Keep the run as a session the person can open again in their own
+    /// agent app ([`resume_target`]). `None`: nothing is kept (Claude Code
+    /// `--no-session-persistence`, Codex `--ephemeral`, OpenCode
+    /// `--archived`). `Some(id)`: the ID the caller picked, a UUID. Claude
+    /// Code and OpenCode run under it (OpenCode as `ses_<uuid without
+    /// dashes>`, [`opencode_session_id`]); Codex and Antigravity pick their
+    /// own. The ID to resume with comes back in [`CliAnswer::session`].
+    pub session: Option<&'a str>,
 }
 
 /// What a CLI may do in agent mode: read and write files in `dir` (its
 /// working folder) and run the commands in `commands`, nothing else. No
 /// web, no MCP servers, none of the person's settings, hooks or skills.
-/// Claude Code and Codex only; OpenCode refuses agent mode.
+/// Claude Code, Codex and OpenCode; Antigravity refuses agent mode until a
+/// real run proves its limits hold ([`AGY_AGENT_VERIFIED`]).
 #[derive(Debug, Clone, Copy)]
 pub struct Agent<'a> {
     pub dir: &'a Path,
@@ -190,10 +227,19 @@ pub struct Agent<'a> {
 /// are relative: the agent runs in the meeting's folder, and Claude Code
 /// reads `./**` from there (checked 6 Dec 2026 with Claude Code: a read and
 /// a write outside the folder are refused).
+///
+/// OpenCode and Antigravity: none. Their limits are a config Sokki writes
+/// for each run ([`opencode_config`], [`agy_settings`]), not flags; flags
+/// the person adds go on the command line next to it and can't widen it.
 pub fn default_agent_flags(kind: CliKind, commands: &[&str]) -> String {
     match kind {
-        CliKind::Codex => "--sandbox workspace-write -c 'web_search=\"disabled\"'".into(),
-        _ => {
+        CliKind::Codex => format!(
+            "--sandbox workspace-write -c 'web_search=\"disabled\"' {}",
+            CODEX_NO_TMP.map(|c| format!("-c {c}")).join(" ")
+        ),
+        // Copilot never runs as an agent (`run` refuses it).
+        CliKind::OpenCode | CliKind::Antigravity | CliKind::Copilot => String::new(),
+        CliKind::Claude => {
             let mut allowed = vec!["Read(./**)".to_string(), "Edit(./**)".to_string()];
             for c in commands {
                 allowed.push(format!("Bash({c}:*)"));
@@ -205,6 +251,15 @@ pub fn default_agent_flags(kind: CliKind, commands: &[&str]) -> String {
         }
     }
 }
+
+/// Codex's `workspace-write` sandbox also lets the agent write to `$TMPDIR`
+/// and `/tmp` (found 14 Dec 2026: a file written outside the folder, in
+/// `$TMPDIR`); these switch that off, so it writes only in its folder.
+/// https://developers.openai.com/codex/config-reference
+pub const CODEX_NO_TMP: [&str; 2] = [
+    "sandbox_workspace_write.exclude_tmpdir_env_var=true",
+    "sandbox_workspace_write.exclude_slash_tmp=true",
+];
 
 /// Splits a line of flags the way a shell would: words apart at spaces,
 /// '…' and "…" keep spaces, a backslash keeps the next character. Errors on
@@ -295,12 +350,21 @@ pub struct CliAnswer {
     /// The model that answered, as the CLI reports it (may be empty).
     pub model: String,
     pub elapsed: Duration,
+    /// The session to resume the run with ([`resume_target`]), when the
+    /// request asked to keep one ([`CliRequest::session`]): Claude Code's
+    /// `session_id`, Codex's `thread_id`, OpenCode's `sessionID`,
+    /// Antigravity's `conversation_id`. `None` when none was kept.
+    pub session: Option<String>,
+    /// The Claude Code login that answered (its `CLAUDE_CONFIG_DIR`; `None`:
+    /// the default login, or another CLI). A kept session lives in that
+    /// login's folder, so it is resumed under it ([`resume_target`]).
+    pub account: Option<PathBuf>,
 }
 
 /// Environment variables a Claude Code session sets for its children.
 /// Removed, so a `claude` started by Sokki is a fresh run of its own even
 /// when Sokki itself was started from inside Claude Code (development).
-const CLAUDE_SESSION_VARS: &[&str] = &[
+pub const CLAUDE_SESSION_VARS: &[&str] = &[
     "CLAUDECODE",
     "CLAUDE_CODE_ENTRYPOINT",
     "CLAUDE_CODE_SESSION_ID",
@@ -341,6 +405,14 @@ pub fn extra_dirs(home: &Path) -> Vec<PathBuf> {
         dirs.push(appdata.join("npm"));
     }
     if let Some(local) = env_dir("LOCALAPPDATA") {
+        // Codex's PowerShell installer (`codex.exe`).
+        dirs.push(
+            local
+                .join("Programs")
+                .join("OpenAI")
+                .join("Codex")
+                .join("bin"),
+        );
         dirs.push(local.join("Microsoft").join("WinGet").join("Links"));
         dirs.push(local.join("Volta").join("bin"));
         dirs.push(local.join("pnpm"));
@@ -437,6 +509,63 @@ impl Drop for Scratch {
     }
 }
 
+/// The temp folder of one Codex agent run: inside its folder (the only
+/// place its sandbox writes), named after the run's scratch folder so two
+/// runs in one folder never share it.
+fn agent_tmp(dir: &Path, scratch: &Path) -> PathBuf {
+    let run = scratch
+        .file_name()
+        .map(|n| n.to_string_lossy().into_owned())
+        .filter(|n| !n.is_empty())
+        .unwrap_or_else(|| format!("sokki-cli-{}", std::process::id()));
+    dir.join(".sokki-tmp").join(run)
+}
+
+/// What no run uses any more in `<dir>/.sokki-tmp`: loose files (builds
+/// before 17.12.2026 wrote there directly) and run folders a week old (a
+/// run Sokki was quit during, or one whose kept session is that old).
+fn tidy_agent_tmp(dir: &Path) {
+    let Ok(old) = std::fs::read_dir(dir.join(".sokki-tmp")) else {
+        return;
+    };
+    let week = std::time::Duration::from_secs(7 * 24 * 3600);
+    for e in old.flatten() {
+        let Ok(m) = std::fs::symlink_metadata(e.path()) else {
+            continue;
+        };
+        if !m.is_dir() {
+            let _ = std::fs::remove_file(e.path());
+        } else if m
+            .modified()
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > week)
+        {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+}
+
+/// Removes a Codex agent run's temp folder ([`agent_tmp`]) when the run
+/// ends: what the agent wrote there (here-documents, drafts) doesn't stay
+/// in the meeting's folder for the next agent to read (second review
+/// 17.12.2026). The empty `.sokki-tmp` stays: removing it could pull it
+/// away from a run starting in the same folder.
+struct AgentTmp(Option<PathBuf>);
+
+impl Drop for AgentTmp {
+    fn drop(&mut self) {
+        // Only a run's own folder, never `.sokki-tmp` itself.
+        if let Some(t) = self.0.as_ref().filter(|t| {
+            t.parent()
+                .and_then(|p| p.file_name())
+                .is_some_and(|n| n == ".sokki-tmp")
+        }) {
+            let _ = std::fs::remove_dir_all(t);
+        }
+    }
+}
+
 /// The command line for one request. `scratch` is the empty working folder;
 /// `account` the Claude Code login it runs under ([`accounts`]).
 fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<Command> {
@@ -469,9 +598,18 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                 "",
                 "--settings",
                 r#"{"disableAllHooks":true}"#,
-                "--no-session-persistence",
                 "--disable-slash-commands",
             ]);
+            match req.session {
+                // Kept under the caller's ID, so `claude --resume <id>`
+                // opens it (tested 14 Dec 2026).
+                Some(id) => {
+                    cmd.args(["--session-id", id]);
+                }
+                None => {
+                    cmd.arg("--no-session-persistence");
+                }
+            }
             // Windows: from a file. A command line there holds 32K
             // characters, and only 8K through an npm `claude.cmd`.
             if cfg!(windows) {
@@ -489,9 +627,12 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
             }
         }
         CliKind::Codex => {
+            cmd.arg("exec");
+            // Kept: Codex names the thread itself (`thread.started`).
+            if req.session.is_none() {
+                cmd.arg("--ephemeral");
+            }
             cmd.args([
-                "exec",
-                "--ephemeral",
                 "--ignore-user-config",
                 "--ignore-rules",
                 "--skip-git-repo-check",
@@ -511,6 +652,11 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                         "-c",
                         "web_search=\"disabled\"",
                     ]);
+                    if req.agent.is_some() {
+                        for c in CODEX_NO_TMP {
+                            cmd.args(["-c", c]);
+                        }
+                    }
                 }
             }
             cmd.args([
@@ -522,6 +668,16 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                 "--cd",
             ]);
             cmd.arg(req.agent.as_ref().map_or(scratch, |a| a.dir));
+            if let Some(a) = &req.agent {
+                // $TMPDIR and /tmp are closed to it ([`CODEX_NO_TMP`]); a
+                // here-document, `mktemp` or a hook's own temp file go to a
+                // folder inside its own instead (second review 17.12.2026),
+                // one per run, removed after it ([`AgentTmp`]).
+                let tmp = agent_tmp(a.dir, scratch);
+                tidy_agent_tmp(a.dir);
+                std::fs::create_dir_all(&tmp)?;
+                cmd.env("TMPDIR", &tmp).env("TMPPREFIX", tmp.join("zsh"));
+            }
             if !req.model.trim().is_empty() {
                 cmd.args(["--model", req.model.trim()]);
             }
@@ -565,32 +721,25 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                 cmd.args(["--model", req.model.trim()]);
             }
         }
-        CliKind::OpenCode if req.agent.is_some() => {
-            return Err(err(
-                req.kind,
-                CliFailure::Failed,
-                "OpenCode can't run workflows; use Claude Code or Codex",
-            ));
-        }
         CliKind::OpenCode => {
             // OpenCode reads its config from $XDG_CONFIG_HOME/opencode. Sokki
-            // points that at a config of its own: every tool denied, no MCP
-            // servers, plugins or instructions of the person's, and an agent
-            // whose prompt replaces OpenCode's. Sign-ins live in the data
-            // folder, which stays the person's. `--standalone`: a private
-            // server, not the person's background one with their config.
+            // points that at a config of its own ([`opencode_config`]): its
+            // rules, no MCP servers, plugins or instructions of the
+            // person's, and an agent whose prompt replaces OpenCode's.
+            // Sign-ins and sessions live in the data folder, which stays the
+            // person's, so a kept session opens in their own `opencode`.
+            // `--standalone`: a private server, not the person's background
+            // one with their config.
             let xdg = scratch.join("xdg");
             std::fs::create_dir_all(xdg.join("opencode"))?;
             let mut model = req.model.trim().to_string();
             if model.is_empty() {
                 model = opencode_default_model().unwrap_or_default();
             }
-            let config = serde_json::json!({
-                "update": "disable",
-                "permissions": [{ "action": "*", "resource": "*", "effect": "deny" }],
-                "agents": { "sokki": { "mode": "primary", "system": opencode_system(req) } },
-            });
-            std::fs::write(xdg.join("opencode/opencode.json"), config.to_string())?;
+            std::fs::write(
+                xdg.join("opencode/opencode.json"),
+                opencode_config(req).to_string(),
+            )?;
             cmd.env("XDG_CONFIG_HOME", &xdg)
                 .env("OPENCODE_DISABLE_PROJECT_CONFIG", "1")
                 .env("OPENCODE_DISABLE_CLAUDE_CODE", "1")
@@ -598,13 +747,59 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                     "run",
                     "--standalone",
                     "--agent",
-                    "sokki",
+                    opencode_agent(req),
                     "--format",
                     "json",
-                    "--archived",
                 ]);
+            match req.session {
+                Some(id) => {
+                    cmd.args(["--session", &opencode_session_id(id)]);
+                }
+                None => {
+                    cmd.arg("--archived");
+                }
+            }
             if !model.is_empty() {
                 cmd.args(["--model", &model]);
+            }
+            if let Some(own) = req.agent.as_ref().and_then(|a| a.flags) {
+                cmd.args(own);
+            }
+        }
+        CliKind::Antigravity => {
+            if req.agent.is_some() && !AGY_AGENT_VERIFIED {
+                return Err(err(
+                    req.kind,
+                    CliFailure::Failed,
+                    "Antigravity can't run workflows yet; use Claude Code, Codex or OpenCode",
+                ));
+            }
+            // The prompt on stdin as one stream-json message (a prompt on
+            // the command line would show in `ps`); the answer is the
+            // `result` event. Settings for this run only (`--settings`,
+            // never saved): Sokki's rules ([`agy_settings`]); `--sandbox`:
+            // the terminal without network.
+            cmd.args([
+                "-p",
+                "--input-format",
+                "stream-json",
+                "--output-format",
+                "stream-json",
+                "--disable-slash-commands",
+                "--sandbox",
+                "--settings",
+            ]);
+            cmd.arg(agy_settings(req).to_string());
+            if !req.model.trim().is_empty() {
+                cmd.args(["--model", req.model.trim()]);
+            }
+            if let Some(s) = req.schema {
+                let f = scratch.join("schema.json");
+                std::fs::write(&f, s.to_string())?;
+                cmd.arg("--json-schema").arg(f);
+            }
+            if let Some(own) = req.agent.as_ref().and_then(|a| a.flags) {
+                cmd.args(own);
             }
         }
     }
@@ -618,8 +813,14 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
     if let Some(first) = req.agent.as_ref().and_then(|a| a.path_first) {
         path = join_path(&[first.display().to_string(), path]);
     }
+    let cwd = req.agent.as_ref().map_or(scratch, |a| a.dir);
+    // PWD too: OpenCode takes its project folder from it, not from the
+    // real working folder, so with Sokki's PWD its folder rules guarded the
+    // wrong folder (found 14 Dec 2026: the agent wrote into the folder
+    // Sokki was started from).
     cmd.env("PATH", path)
-        .current_dir(req.agent.as_ref().map_or(scratch, |a| a.dir))
+        .env("PWD", cwd)
+        .current_dir(cwd)
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
@@ -644,6 +845,155 @@ pub fn no_window(cmd: &mut Command) {
     }
     #[cfg(not(windows))]
     let _ = cmd;
+}
+
+/// Antigravity's agent mode is built ([`agy_settings`]) but off: `agy`
+/// couldn't be signed in on the test Mac (14 Dec 2026), so no real run has
+/// shown yet that a read, a write or a command outside the rules is
+/// refused. Turn on once one has, as for OpenCode
+/// (`docs/research/agent-handoff-2026-12.md`).
+pub const AGY_AGENT_VERIFIED: bool = false;
+
+/// Antigravity keeps every conversation, also one Sokki asks without a
+/// session (a summary, an answer): `agy` 1.5.30 has no switch against it,
+/// unlike Claude Code's `--no-session-persistence`, Codex's `--ephemeral`
+/// and OpenCode's `--archived`. `agy conversations clean --yes <id>` could
+/// delete it after the run, but `agy` keeps more next to it (`brain/<id>`,
+/// `history.jsonl`, `implicit/`), and with `agy` not signed in on the test
+/// Mac (17 Dec 2026) no real run has shown what is left. Until one has,
+/// Sokki doesn't use Antigravity ([`agy_allowed`]): no transcript ends up
+/// in the person's Antigravity history.
+pub const AGY_FORGETS_VERIFIED: bool = false;
+
+/// Whether Sokki may run Antigravity: once [`AGY_FORGETS_VERIFIED`], or
+/// for a developer checking it (`SOKKI_TRY_AGY=1`, fake-CLI tests and the
+/// real run that will turn it on).
+pub fn agy_allowed() -> bool {
+    AGY_FORGETS_VERIFIED || std::env::var_os("SOKKI_TRY_AGY").is_some_and(|v| v == "1")
+}
+
+/// OpenCode's name for a session Sokki keeps: OpenCode wants IDs that start
+/// with "ses" ("Expected a string starting with \"ses\"", 14 Dec 2026), so
+/// a UUID becomes `ses_<its hex>`. An ID that already starts with "ses"
+/// stays as it is.
+pub fn opencode_session_id(id: &str) -> String {
+    let id = id.trim();
+    if id.starts_with("ses") {
+        id.to_string()
+    } else {
+        format!("ses_{}", id.replace('-', ""))
+    }
+}
+
+/// The OpenCode agent Sokki runs as. A kept session runs as `build`, the
+/// agent every OpenCode has, with Sokki's prompt and rules put over it for
+/// this run: a session remembers its agent, and the person's own `opencode
+/// --session <id>` refuses one it doesn't know ("Agent not found:
+/// \"sokki\"", tested 14 Dec 2026).
+fn opencode_agent(req: &CliRequest) -> &'static str {
+    if req.session.is_some() {
+        "build"
+    } else {
+        "sokki"
+    }
+}
+
+/// OpenCode's permission rules for one run (OpenCode 2: `permissions`, the
+/// last matching rule wins). No tools: everything denied. Agent mode: read,
+/// edit, find and search in the working folder, `external_directory`
+/// denied (anything outside it), and the shell only for Sokki's command
+/// prefixes. The web, MCP servers, skills, sub-agents and questions stay
+/// denied by the first rule, and `policies` turn off MCP servers, plugins,
+/// skills and web search outright. Tested 14 Dec 2026 with OpenCode 2.4.1:
+/// a read and a write outside the folder (also as `../`), `ls /`,
+/// `date && cat …`, `date $(cat …)` and a web fetch are all refused; a read
+/// and a write in the folder and an allowed command run.
+pub fn opencode_permissions(agent: Option<&Agent>) -> Value {
+    let rule = |action: &str, resource: &str, effect: &str| serde_json::json!({ "action": action, "resource": resource, "effect": effect });
+    let mut rules = vec![rule("*", "*", "deny")];
+    if let Some(a) = agent {
+        for action in ["read", "edit", "glob", "grep"] {
+            rules.push(rule(action, "*", "allow"));
+        }
+        rules.push(rule("external_directory", "*", "deny"));
+        for c in a.commands {
+            // "sokki get *" also matches the bare "sokki get".
+            rules.push(rule("shell", &format!("{} *", c.trim()), "allow"));
+        }
+    }
+    Value::Array(rules)
+}
+
+/// Sokki's whole OpenCode config for one run ([`opencode_permissions`]).
+fn opencode_config(req: &CliRequest) -> Value {
+    let deny =
+        |action: &str| serde_json::json!({ "action": action, "resource": "*", "effect": "deny" });
+    let mut agents = serde_json::Map::new();
+    // The rules go on the agent too: a kept session runs as OpenCode's
+    // built-in `build`, whose own rules allow everything. OpenCode 2.4.1
+    // puts the top-level rules after them (last match wins), so they hold
+    // already (`opencode debug agents --standalone`, 17 Dec 2026); on the
+    // agent they hold also if a later OpenCode orders them the other way.
+    agents.insert(
+        opencode_agent(req).to_string(),
+        serde_json::json!({
+            "mode": "primary",
+            "system": opencode_system(req),
+            "permissions": opencode_permissions(req.agent.as_ref()),
+        }),
+    );
+    serde_json::json!({
+        "update": "disable",
+        "share": "disabled",
+        "websearch": false,
+        "permissions": opencode_permissions(req.agent.as_ref()),
+        "policies": [
+            deny("mcp.use"),
+            deny("plugin.use"),
+            deny("skill.use"),
+            deny("websearch.use"),
+        ],
+        "agents": agents,
+    })
+}
+
+/// Antigravity's settings for one run (`agy --settings`, never saved; keys
+/// of its settings.json, https://antigravity.google/docs/permissions/?tab=cli).
+/// "Deny > Ask > Allow", so a folder can't be allowed under a deny of all
+/// files: without tools every action is denied; in agent mode files in the
+/// working folder are allowed and everything outside it stays off
+/// (`allowNonWorkspaceAccess`), commands only with Sokki's prefixes, and the
+/// web and MCP denied. From the docs only, see [`AGY_AGENT_VERIFIED`].
+pub fn agy_settings(req: &CliRequest) -> Value {
+    let web = ["read_url(*)", "execute_url(*)", "download_url(*)", "mcp(*)"];
+    let mut deny: Vec<String> = web.iter().map(|s| s.to_string()).collect();
+    let mut allow: Vec<String> = Vec::new();
+    match &req.agent {
+        None => {
+            deny.extend(
+                // Paths are recursive; commands take a regex.
+                ["read_file(/)", "write_file(/)", "command(regex:.*)"]
+                    .iter()
+                    .map(|s| s.to_string()),
+            );
+        }
+        Some(a) => {
+            let dir = a.dir.to_string_lossy();
+            let dir = dir.trim_end_matches('/');
+            allow.push(format!("read_file({dir})"));
+            allow.push(format!("write_file({dir})"));
+            for c in a.commands {
+                allow.push(format!("command({})", c.trim()));
+            }
+        }
+    }
+    serde_json::json!({
+        "agentMode": "auto",
+        "toolPermission": "proceed-in-sandbox",
+        "enableTerminalSandbox": true,
+        "allowNonWorkspaceAccess": false,
+        "permissions": { "allow": allow, "deny": deny },
+    })
 }
 
 /// OpenCode's agent prompt: Sokki's, and the schema in words (`opencode
@@ -768,6 +1118,19 @@ fn opencode_default_model() -> Option<String> {
 fn stdin_text(req: &CliRequest) -> String {
     match req.kind {
         CliKind::Claude | CliKind::OpenCode => req.prompt.to_string(),
+        // One stream-json message; no separate system prompt either.
+        CliKind::Antigravity => {
+            let text = if req.agent.is_some() {
+                format!("{}\n\n{}", req.system, req.prompt)
+            } else {
+                format!(
+                    "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
+                    req.system, req.prompt
+                )
+            };
+            serde_json::json!({ "event": "user", "message": { "content": text } }).to_string()
+                + "\n"
+        }
         CliKind::Codex if req.agent.is_some() => format!("{}\n\n{}", req.system, req.prompt),
         CliKind::Codex => format!(
             "{}\n\nDo not run commands, read files or browse; answer from the text below only.\n\n{}",
@@ -805,6 +1168,20 @@ fn err(kind: CliKind, failure: CliFailure, detail: impl Into<String>) -> anyhow:
 }
 
 /// Sorts an error text from a CLI into a [`CliFailure`].
+pub fn classify_for(kind: CliKind, text: &str) -> CliFailure {
+    // Antigravity's own sign-in words. Only for it: in another CLI's error
+    // they can be a tool's output (a site answering 401 "authentication
+    // required"), not the CLI's login (second review 17.12.2026).
+    let t = text.to_lowercase();
+    if kind == CliKind::Antigravity
+        && (t.contains("authentication required") || t.contains("not signed in"))
+    {
+        return CliFailure::LoggedOut;
+    }
+    classify(text)
+}
+
+/// [`classify_for`] for any CLI: the words every CLI's errors share.
 pub fn classify(text: &str) -> CliFailure {
     let t = text.to_lowercase();
     if t.contains("not logged in")
@@ -1150,6 +1527,13 @@ pub fn reset_from_text(text: &str, now: chrono::DateTime<chrono::Local>) -> Opti
 /// holds ([`limited_until`]), it doesn't ask the CLI and returns that
 /// limit at once (`held`).
 pub fn run(req: &CliRequest) -> Result<CliAnswer> {
+    if req.kind == CliKind::Antigravity && !agy_allowed() {
+        return Err(err(
+            req.kind,
+            CliFailure::Failed,
+            "Antigravity keeps every conversation; Sokki doesn't use it until it can delete them",
+        ));
+    }
     if !req.binary.is_file() {
         return Err(err(
             req.kind,
@@ -1229,6 +1613,15 @@ pub fn run(req: &CliRequest) -> Result<CliAnswer> {
 fn run_as(req: &CliRequest, account: Option<&Path>) -> Result<CliAnswer> {
     let started = Instant::now();
     let scratch = Scratch::new()?;
+    // A run that keeps its session keeps its temp folder too: "Weiter in …"
+    // resumes a history that may name files there. [`tidy_agent_tmp`]
+    // removes it after a week.
+    let _tmp = AgentTmp(
+        req.agent
+            .as_ref()
+            .filter(|_| req.kind == CliKind::Codex && req.session.is_none())
+            .map(|a| agent_tmp(a.dir, &scratch.0)),
+    );
     let mut child = command(req, &scratch.0, account)?
         .spawn()
         .map_err(|e| err(req.kind, CliFailure::Missing, e.to_string()))?;
@@ -1286,6 +1679,7 @@ fn run_as(req: &CliRequest, account: Option<&Path>) -> Result<CliAnswer> {
         &errtext,
         &status.to_string(),
         req.schema.is_some(),
+        req.session,
         elapsed,
     )
 }
@@ -1301,12 +1695,14 @@ fn answer(
     errtext: &str,
     status: &str,
     structured: bool,
+    session: Option<&str>,
     elapsed: Duration,
 ) -> Result<CliAnswer> {
     let parsed = match kind {
         CliKind::Claude => parse_claude(out, structured),
         CliKind::Codex => parse_codex(out),
         CliKind::OpenCode => parse_opencode(out, structured),
+        CliKind::Antigravity => parse_agy(out, structured),
         CliKind::Copilot => parse_copilot(out, structured),
     };
     match parsed {
@@ -1320,6 +1716,8 @@ fn answer(
                     answered_by
                 },
                 elapsed,
+                session: session.and_then(|asked| session_id(kind, out, asked)),
+                account: account.map(Path::to_path_buf),
             })
         }
         Err(why) => {
@@ -1331,12 +1729,14 @@ fn answer(
             let all = format!("{detail}\n{errtext}");
             let event = match kind {
                 CliKind::Claude => claude_limit(out),
-                CliKind::Codex | CliKind::OpenCode | CliKind::Copilot => None,
+                CliKind::Codex | CliKind::OpenCode | CliKind::Antigravity | CliKind::Copilot => {
+                    None
+                }
             };
             let failure = if event.is_some() {
                 CliFailure::Limit
             } else {
-                classify(&all)
+                classify_for(kind, &all)
             };
             let mut e = CliError {
                 kind,
@@ -1468,6 +1868,7 @@ impl Waiting {
             timeout,
             background: false,
             agent: None,
+            session: None,
         };
         run(&req).map_err(|e| {
             // This login's limit was hit now: not one the host heard of.
@@ -1543,6 +1944,7 @@ impl Waiting {
             &errtext,
             &status.to_string(),
             false,
+            None,
             asked.elapsed(),
         )
     }
@@ -1712,6 +2114,89 @@ fn parse_opencode(out: &str, structured: bool) -> std::result::Result<(String, S
     Ok((a.to_string(), String::new()))
 }
 
+/// Antigravity's `-p --output-format stream-json` (or `json`): the answer
+/// is the `result` event's `response` (`structured_output` with a schema),
+/// a failure its `error` or a `status` other than SUCCESS
+/// (https://antigravity.google/docs/cli/headless). Signed out, `agy -p`
+/// prints a sign-in address in plain text and exits 0 (seen 14 Dec 2026):
+/// that text comes back as the error, which [`classify_for`] reads as signed
+/// out.
+fn parse_agy(out: &str, structured: bool) -> std::result::Result<(String, String), String> {
+    let objects: Vec<Value> = out
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l.trim()).ok())
+        .filter(|v| v.is_object())
+        .collect();
+    let is_result =
+        |v: &&Value| v["type"] == "result" || v["event"] == "result" || v.get("status").is_some();
+    let Some(v) = objects
+        .iter()
+        .rev()
+        .find(is_result)
+        .or_else(|| objects.last())
+    else {
+        return Err(first_line(out));
+    };
+    let error = match &v["error"] {
+        Value::String(e) => Some(e.clone()),
+        Value::Object(o) => Some(
+            o.get("message")
+                .and_then(Value::as_str)
+                .unwrap_or("error")
+                .to_string(),
+        ),
+        _ => None,
+    };
+    let status = v["status"].as_str().unwrap_or("SUCCESS");
+    if error.is_some() || status != "SUCCESS" {
+        return Err(error.unwrap_or_else(|| format!("status {status}")));
+    }
+    let model = v["model"].as_str().unwrap_or_default().to_string();
+    if structured {
+        if let Some(s) = v.get("structured_output").filter(|s| !s.is_null()) {
+            return Ok((s.to_string(), model));
+        }
+    }
+    let text = v["response"]
+        .as_str()
+        .or_else(|| v["result"].as_str())
+        .unwrap_or_default()
+        .trim();
+    if text.is_empty() {
+        return Err("empty answer".into());
+    }
+    Ok((text.to_string(), model))
+}
+
+/// The ID a kept run can be resumed with, from the CLI's output: Claude
+/// Code's `session_id` (else the one Sokki gave it), Codex's `thread_id`
+/// in `thread.started`, OpenCode's `sessionID` (else the one Sokki gave
+/// it), Antigravity's `conversation_id`.
+fn session_id(kind: CliKind, out: &str, asked: &str) -> Option<String> {
+    let field = match kind {
+        CliKind::Claude => "session_id",
+        CliKind::Codex => "thread_id",
+        CliKind::OpenCode => "sessionID",
+        CliKind::Antigravity => "conversation_id",
+        // Copilot runs only as a language model, never kept.
+        CliKind::Copilot => return None,
+    };
+    let found = out
+        .lines()
+        .filter_map(|l| serde_json::from_str::<Value>(l.trim()).ok())
+        .find_map(|v| {
+            v[field]
+                .as_str()
+                .filter(|s| !s.is_empty())
+                .map(str::to_string)
+        });
+    found.or_else(|| match kind {
+        CliKind::Claude => Some(asked.to_string()),
+        CliKind::OpenCode => Some(opencode_session_id(asked)),
+        CliKind::Codex | CliKind::Antigravity | CliKind::Copilot => None,
+    })
+}
+
 /// Copilot's `--output-format json`: one event per line. The answer is the
 /// main agent's last `assistant.message` (sub-agents carry an `agentId`);
 /// an error is a `session.error` (`errorType` "authentication", "quota",
@@ -1766,6 +2251,129 @@ fn first_line(s: &str) -> String {
         .to_string()
 }
 
+// ------------------------------------------------------- opening a session
+
+/// How the person opens a kept run again in their own agent app.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum ResumeTarget {
+    /// A link the agent's app opens (`codex://threads/<id>`).
+    Url(String),
+    /// A command to run in `cwd` with `env` set; `terminal`: in a terminal
+    /// window (the CLI is interactive there), else on its own (it opens the
+    /// agent's app).
+    Command {
+        program: PathBuf,
+        args: Vec<String>,
+        cwd: PathBuf,
+        env: Vec<(String, String)>,
+        terminal: bool,
+    },
+}
+
+/// How to open the session `session` ([`CliAnswer::session`]) that the CLI
+/// at `binary` kept for a run in `dir` (sessions are filed by folder, so
+/// the command runs there):
+///
+/// - Claude Code: `claude --resume <id> --desktop` (opens it in the Claude
+///   app) when the app is installed, else `claude --resume <id>` in a
+///   terminal. Claude has no link for a session. A run under another login
+///   than the default ([`CliAnswer::account`]) is resumed in a terminal
+///   with that login's `CLAUDE_CONFIG_DIR`: its session is filed there, and
+///   the Claude app reads only its own login's.
+/// - Codex: `codex://threads/<id>` when the Codex app is installed (today
+///   the ChatGPT app, bundle `com.openai.codex`, which registers `codex:`),
+///   else `codex resume <id>` in a terminal.
+/// - OpenCode: `opencode --session <id>` in a terminal. The OpenCode app
+///   registers `opencode:`, but no link for a session is documented (only
+///   `open-project` and `new-session`), and the app runs its own older CLI.
+/// - Antigravity: `agy --conversation <id>` in a terminal; no link either.
+///
+/// Facts and tests: `docs/research/agent-handoff-2026-12.md`.
+pub fn resume_target(
+    kind: CliKind,
+    binary: &Path,
+    session: &str,
+    dir: &Path,
+    account: Option<&Path>,
+) -> ResumeTarget {
+    resume_target_with(kind, binary, session, dir, account, &installed_app)
+}
+
+/// [`resume_target`] with the app check given (tests).
+fn resume_target_with(
+    kind: CliKind,
+    binary: &Path,
+    session: &str,
+    dir: &Path,
+    account: Option<&Path>,
+    has_app: &dyn Fn(AgentApp) -> bool,
+) -> ResumeTarget {
+    let session = session.trim().to_string();
+    let account = account.filter(|_| kind == CliKind::Claude);
+    let env: Vec<(String, String)> = account
+        .map(|a| ("CLAUDE_CONFIG_DIR".to_string(), a.display().to_string()))
+        .into_iter()
+        .collect();
+    let command = |args: Vec<String>, terminal: bool| ResumeTarget::Command {
+        program: binary.to_path_buf(),
+        args,
+        cwd: dir.to_path_buf(),
+        env: env.clone(),
+        terminal,
+    };
+    match kind {
+        CliKind::Claude if account.is_none() && has_app(AgentApp::Claude) => {
+            command(vec!["--resume".into(), session, "--desktop".into()], false)
+        }
+        CliKind::Claude => command(vec!["--resume".into(), session], true),
+        CliKind::Codex if has_app(AgentApp::Codex) => {
+            ResumeTarget::Url(format!("codex://threads/{session}"))
+        }
+        CliKind::Codex => command(vec!["resume".into(), session], true),
+        CliKind::OpenCode => command(
+            vec!["--session".into(), opencode_session_id(&session)],
+            true,
+        ),
+        CliKind::Antigravity => command(vec!["--conversation".into(), session], true),
+        // Never reached: Copilot runs no workflows, so no session is kept.
+        CliKind::Copilot => command(vec!["--resume".into(), session], true),
+    }
+}
+
+/// An agent's desktop app that can open a kept session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum AgentApp {
+    /// Claude (`claude --resume <id> --desktop` opens it there).
+    Claude,
+    /// The Codex app, or the ChatGPT app that took it in (`codex:` links).
+    Codex,
+}
+
+/// Whether the app is installed: in /Applications or ~/Applications, and
+/// for Codex one whose Info.plist names `codex` (its URL scheme or bundle
+/// ID; an older ChatGPT app has neither). macOS only.
+fn installed_app(app: AgentApp) -> bool {
+    if !cfg!(target_os = "macos") {
+        return false;
+    }
+    let names: &[&str] = match app {
+        AgentApp::Claude => &["Claude.app"],
+        AgentApp::Codex => &["Codex.app", "ChatGPT.app"],
+    };
+    let home = home_dir();
+    let roots = [PathBuf::from("/Applications"), home.join("Applications")];
+    roots.iter().any(|root| {
+        names.iter().any(|n| {
+            let app_dir = root.join(n);
+            match app {
+                AgentApp::Claude => app_dir.is_dir(),
+                AgentApp::Codex => std::fs::read(app_dir.join("Contents/Info.plist"))
+                    .is_ok_and(|b| b.windows(5).any(|w| w == b"codex")),
+            }
+        })
+    })
+}
+
 /// One login's state, as the CLI reports it without spending tokens.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AuthStatus {
@@ -1795,6 +2403,8 @@ pub fn auth_status(kind: CliKind, binary: &Path, account: Option<&Path>) -> Opti
         CliKind::Codex => cmd.args(["login", "status"]),
         // Many providers, each signed in its own way: no one answer.
         CliKind::OpenCode => return None,
+        // Exit 0 if signed in, 1 otherwise.
+        CliKind::Antigravity => cmd.args(["login", "--status"]),
         CliKind::Copilot => return copilot_auth(binary),
     };
     for v in CLAUDE_SESSION_VARS {
@@ -1848,7 +2458,7 @@ pub fn auth_status(kind: CliKind, binary: &Path, account: Option<&Path>) -> Opti
                 account: None,
             })
         }
-        CliKind::Codex => Some(AuthStatus {
+        CliKind::Codex | CliKind::Antigravity => Some(AuthStatus {
             logged_in: status.success(),
             ..Default::default()
         }),
@@ -2001,6 +2611,7 @@ mod tests {
             "anything not allowed is refused, never asked"
         );
         let req = CliRequest {
+            session: None,
             kind: CliKind::OpenCode,
             binary: Path::new("/bin/true"),
             model: "",
@@ -2011,9 +2622,381 @@ mod tests {
             background: false,
             agent: Some(a),
         };
+        let scratch = Scratch::new().unwrap();
         assert!(
-            command(&req, dir, None).is_err(),
-            "OpenCode has no agent mode"
+            command(&req, &scratch.0, None).is_ok(),
+            "OpenCode has an agent mode"
+        );
+        let agy = CliRequest {
+            kind: CliKind::Antigravity,
+            ..req
+        };
+        assert_eq!(
+            command(&agy, &scratch.0, None).is_err(),
+            !AGY_AGENT_VERIFIED,
+            "Antigravity's agent mode is off until a real run proves it"
+        );
+    }
+
+    fn req<'a>(kind: CliKind, session: Option<&'a str>) -> CliRequest<'a> {
+        CliRequest {
+            kind,
+            binary: Path::new("/bin/true"),
+            model: "",
+            system: "S",
+            prompt: "P",
+            schema: None,
+            timeout: Duration::from_secs(1),
+            background: false,
+            agent: None,
+            session,
+        }
+    }
+
+    const ID: &str = "0b9f2c3e-6d1a-4c8e-9f7b-2a5d4e3c1b0a";
+
+    #[test]
+    fn a_session_is_kept_only_when_asked() {
+        // Claude Code: under the caller's ID instead of no persistence.
+        let off = argv(&req(CliKind::Claude, None));
+        assert!(off.contains(&"--no-session-persistence".to_string()));
+        assert!(!off.contains(&"--session-id".to_string()));
+        let on = argv(&req(CliKind::Claude, Some(ID)));
+        assert!(!on.contains(&"--no-session-persistence".to_string()));
+        let i = on.iter().position(|a| a == "--session-id").unwrap();
+        assert_eq!(on[i + 1], ID);
+        // Everything else stays Sokki's.
+        for kept in ["--strict-mcp-config", "--disable-slash-commands"] {
+            assert!(on.contains(&kept.to_string()), "{kept}");
+        }
+        // Codex: not ephemeral; it names the thread itself.
+        assert!(argv(&req(CliKind::Codex, None)).contains(&"--ephemeral".to_string()));
+        let on = argv(&req(CliKind::Codex, Some(ID)));
+        assert!(!on.contains(&"--ephemeral".to_string()));
+        assert!(!on.iter().any(|a| a.contains(ID)));
+        assert!(on.contains(&"--ignore-user-config".to_string()));
+        // OpenCode: a `ses_` ID, not archived, as the agent every OpenCode has.
+        let off = argv(&req(CliKind::OpenCode, None));
+        assert!(off.contains(&"--archived".to_string()));
+        assert!(!off.contains(&"--session".to_string()));
+        assert_eq!(
+            off[off.iter().position(|a| a == "--agent").unwrap() + 1],
+            "sokki"
+        );
+        let on = argv(&req(CliKind::OpenCode, Some(ID)));
+        assert!(!on.contains(&"--archived".to_string()));
+        let i = on.iter().position(|a| a == "--session").unwrap();
+        assert_eq!(on[i + 1], "ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a");
+        assert_eq!(
+            on[on.iter().position(|a| a == "--agent").unwrap() + 1],
+            "build"
+        );
+    }
+
+    #[test]
+    fn opencode_session_ids_start_with_ses() {
+        assert_eq!(
+            opencode_session_id(ID),
+            "ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a"
+        );
+        assert_eq!(opencode_session_id("ses_abc"), "ses_abc");
+    }
+
+    #[test]
+    fn opencode_rules_keep_the_agent_in_its_folder() {
+        let rules = |a: Option<&Agent>| -> Vec<(String, String, String)> {
+            opencode_permissions(a)
+                .as_array()
+                .unwrap()
+                .iter()
+                .map(|r| {
+                    (
+                        r["action"].as_str().unwrap().to_string(),
+                        r["resource"].as_str().unwrap().to_string(),
+                        r["effect"].as_str().unwrap().to_string(),
+                    )
+                })
+                .collect()
+        };
+        let none = rules(None);
+        assert_eq!(none, [("*".into(), "*".into(), "deny".into())]);
+        let a = Agent {
+            dir: Path::new("/tmp/ws"),
+            commands: &["sokki get"],
+            path_first: None,
+            flags: None,
+        };
+        let r = rules(Some(&a));
+        // Deny everything first; the last matching rule wins.
+        assert_eq!(r[0], ("*".into(), "*".into(), "deny".into()));
+        let has = |act: &str, res: &str, eff: &str| {
+            r.iter().any(|x| x.0 == act && x.1 == res && x.2 == eff)
+        };
+        assert!(has("read", "*", "allow"));
+        assert!(has("edit", "*", "allow"));
+        assert!(has("external_directory", "*", "deny"));
+        assert!(has("shell", "sokki get *", "allow"));
+        assert!(!r.iter().any(|x| x.0 == "webfetch" || x.0 == "websearch"));
+        // The external_directory deny comes after the allows.
+        let ext = r.iter().position(|x| x.0 == "external_directory").unwrap();
+        let read = r.iter().position(|x| x.0 == "read").unwrap();
+        assert!(ext > read);
+        let mut q = req(CliKind::OpenCode, None);
+        q.agent = Some(a);
+        let cfg = opencode_config(&q);
+        let policies = cfg["policies"].as_array().unwrap();
+        for p in ["mcp.use", "plugin.use", "skill.use", "websearch.use"] {
+            assert!(
+                policies
+                    .iter()
+                    .any(|x| x["action"] == p && x["effect"] == "deny"),
+                "{p}"
+            );
+        }
+        assert_eq!(cfg["websearch"], false);
+        assert_eq!(cfg["agents"]["sokki"]["permissions"], cfg["permissions"]);
+        // A kept session runs as `build`: Sokki's rules go on it too.
+        let mut kept = req(CliKind::OpenCode, Some(ID));
+        kept.agent = Some(a);
+        let cfg = opencode_config(&kept);
+        assert!(cfg["agents"].get("sokki").is_none());
+        assert_eq!(cfg["agents"]["build"]["permissions"], cfg["permissions"]);
+        assert!(has("external_directory", "*", "deny"));
+    }
+
+    #[test]
+    fn antigravity_is_not_run_while_it_keeps_every_conversation() {
+        if agy_allowed() {
+            return; // SOKKI_TRY_AGY=1 in this shell
+        }
+        let e = run(&req(CliKind::Antigravity, None)).unwrap_err();
+        let e = e.downcast_ref::<CliError>().unwrap();
+        assert_eq!(e.failure, CliFailure::Failed);
+        assert!(e.to_string().contains("keeps every conversation"), "{e}");
+    }
+
+    #[test]
+    fn antigravity_reads_stdin_and_denies_every_tool_without_an_agent() {
+        let a = argv(&req(CliKind::Antigravity, None));
+        let c = {
+            let scratch = Scratch::new().unwrap();
+            let c = command(&req(CliKind::OpenCode, None), &scratch.0, None).unwrap();
+            let pwd = c
+                .get_envs()
+                .find(|(k, _)| *k == "PWD")
+                .and_then(|(_, v)| v.map(|v| v.to_os_string()));
+            assert_eq!(
+                pwd.as_deref(),
+                Some(scratch.0.as_os_str()),
+                "PWD is the run's folder"
+            );
+            c.get_current_dir().map(Path::to_path_buf)
+        };
+        assert!(c.is_some());
+        for f in [
+            "-p",
+            "--input-format",
+            "stream-json",
+            "--output-format",
+            "--disable-slash-commands",
+            "--sandbox",
+        ] {
+            assert!(a.contains(&f.to_string()), "{f}");
+        }
+        // The prompt never on the command line.
+        assert!(!a.contains(&"P".to_string()));
+        let settings: Value =
+            serde_json::from_str(&a[a.iter().position(|x| x == "--settings").unwrap() + 1])
+                .unwrap();
+        let deny: Vec<&str> = settings["permissions"]["deny"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        for d in [
+            "read_file(/)",
+            "write_file(/)",
+            "command(regex:.*)",
+            "read_url(*)",
+            "mcp(*)",
+        ] {
+            assert!(deny.contains(&d), "{d}");
+        }
+        assert_eq!(settings["allowNonWorkspaceAccess"], false);
+        let line: Value =
+            serde_json::from_str(stdin_text(&req(CliKind::Antigravity, None)).trim()).unwrap();
+        assert_eq!(line["event"], "user");
+        assert!(line["message"]["content"].as_str().unwrap().ends_with("P"));
+        // In agent mode the folder and Sokki's commands are allowed.
+        let mut q = req(CliKind::Antigravity, None);
+        q.agent = Some(Agent {
+            dir: Path::new("/tmp/ws/"),
+            commands: &["sokki get"],
+            path_first: None,
+            flags: None,
+        });
+        let s = agy_settings(&q);
+        let allow: Vec<&str> = s["permissions"]["allow"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|v| v.as_str().unwrap())
+            .collect();
+        assert_eq!(
+            allow,
+            [
+                "read_file(/tmp/ws)",
+                "write_file(/tmp/ws)",
+                "command(sokki get)"
+            ]
+        );
+        assert!(!s["permissions"]["deny"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v == "read_file(/)"));
+    }
+
+    #[test]
+    fn antigravity_json_gives_the_answer_or_the_failure() {
+        let ok = concat!(
+            r#"{"type":"init","conversation_id":"c-123"}"#,
+            "\n",
+            r#"{"type":"result","conversation_id":"c-123","status":"SUCCESS","response":"OK","num_turns":1}"#
+        );
+        assert_eq!(parse_agy(ok, false).unwrap().0, "OK");
+        assert_eq!(
+            session_id(CliKind::Antigravity, ok, ID).as_deref(),
+            Some("c-123")
+        );
+        // The plain json envelope, with a schema.
+        let structured = r#"{"conversation_id":"c-9","status":"SUCCESS","response":"{\"a\":1}","structured_output":{"a":1}}"#;
+        assert_eq!(parse_agy(structured, true).unwrap().0, r#"{"a":1}"#);
+        let failed = r#"{"conversation_id":"c-9","status":"ERROR","error":"unknown model: x"}"#;
+        assert_eq!(parse_agy(failed, false).unwrap_err(), "unknown model: x");
+        // Signed out: a sign-in address in plain text, exit 0.
+        let signed_out = "Authentication required. Please visit the URL to log in:\n  https://accounts.google.com/o/oauth2/auth?x\n";
+        let e = parse_agy(signed_out, false).unwrap_err();
+        assert_eq!(
+            classify_for(CliKind::Antigravity, &e),
+            CliFailure::LoggedOut
+        );
+        // The same words from another CLI's tool output are no sign-out.
+        let tool = "curl: (22) The requested URL returned error: 401 authentication required";
+        assert_ne!(classify_for(CliKind::Claude, tool), CliFailure::LoggedOut);
+        assert!(CliKind::Antigravity.known_issue().is_some());
+        assert!(CliKind::OpenCode.known_issue().is_none());
+    }
+
+    #[test]
+    fn the_session_id_comes_from_each_clis_output() {
+        let claude = r#"{"type":"result","subtype":"success","is_error":false,"result":"OK","session_id":"abc"}"#;
+        assert_eq!(
+            session_id(CliKind::Claude, claude, ID).as_deref(),
+            Some("abc")
+        );
+        assert_eq!(session_id(CliKind::Claude, "", ID).as_deref(), Some(ID));
+        let codex = "{\"type\":\"thread.started\",\"thread_id\":\"019b-thread\"}\n{\"type\":\"turn.completed\"}";
+        assert_eq!(
+            session_id(CliKind::Codex, codex, ID).as_deref(),
+            Some("019b-thread")
+        );
+        assert_eq!(session_id(CliKind::Codex, "", ID), None);
+        let oc = r#"{"type":"text","sessionID":"ses_xyz","part":{"text":"OK"}}"#;
+        assert_eq!(
+            session_id(CliKind::OpenCode, oc, ID).as_deref(),
+            Some("ses_xyz")
+        );
+        // Through `answer`: kept only when asked.
+        let bin = Path::new("/test/register/claude-session");
+        let kept = answer(
+            CliKind::Claude,
+            bin,
+            None,
+            "",
+            claude,
+            "",
+            "0",
+            false,
+            Some(ID),
+            Duration::ZERO,
+        )
+        .unwrap();
+        assert_eq!(kept.session.as_deref(), Some("abc"));
+        let not = answer(
+            CliKind::Claude,
+            bin,
+            None,
+            "",
+            claude,
+            "",
+            "0",
+            false,
+            None,
+            Duration::ZERO,
+        )
+        .unwrap();
+        assert_eq!(not.session, None);
+    }
+
+    #[test]
+    fn each_agent_opens_its_session_its_own_way() {
+        let bin = Path::new("/usr/local/bin/x");
+        let dir = Path::new("/tmp/meeting");
+        let cmd = |args: &[&str], terminal: bool| ResumeTarget::Command {
+            program: bin.to_path_buf(),
+            args: args.iter().map(|a| a.to_string()).collect(),
+            cwd: dir.to_path_buf(),
+            env: Vec::new(),
+            terminal,
+        };
+        let all = |_: AgentApp| true;
+        let none = |_: AgentApp| false;
+        let t = |k, has: &dyn Fn(AgentApp) -> bool| resume_target_with(k, bin, ID, dir, None, has);
+        assert_eq!(
+            t(CliKind::Claude, &all),
+            cmd(&["--resume", ID, "--desktop"], false)
+        );
+        assert_eq!(t(CliKind::Claude, &none), cmd(&["--resume", ID], true));
+        assert_eq!(
+            t(CliKind::Codex, &all),
+            ResumeTarget::Url(format!("codex://threads/{ID}"))
+        );
+        assert_eq!(t(CliKind::Codex, &none), cmd(&["resume", ID], true));
+        for has in [&all as &dyn Fn(AgentApp) -> bool, &none] {
+            assert_eq!(
+                t(CliKind::OpenCode, has),
+                cmd(&["--session", "ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a"], true)
+            );
+            assert_eq!(
+                t(CliKind::Antigravity, has),
+                cmd(&["--conversation", ID], true)
+            );
+        }
+        // Only the Claude app opens Claude, only the Codex app Codex.
+        let claude_only = |a: AgentApp| a == AgentApp::Claude;
+        assert_eq!(t(CliKind::Codex, &claude_only), cmd(&["resume", ID], true));
+        // A run under a second Claude login resumes under it, in a terminal:
+        // its session is filed in that login's folder.
+        let b = Path::new("/Users/x/.claude-b");
+        let ResumeTarget::Command { env, terminal, .. } =
+            resume_target_with(CliKind::Claude, bin, ID, dir, Some(b), &all)
+        else {
+            panic!("a command");
+        };
+        assert!(terminal);
+        assert_eq!(
+            env,
+            [(
+                "CLAUDE_CONFIG_DIR".to_string(),
+                "/Users/x/.claude-b".to_string()
+            )]
+        );
+        // Only Claude has logins.
+        assert_eq!(
+            resume_target_with(CliKind::OpenCode, bin, ID, dir, Some(b), &all),
+            cmd(&["--session", "ses_0b9f2c3e6d1a4c8e9f7b2a5d4e3c1b0a"], true)
         );
     }
 
@@ -2059,13 +3042,18 @@ mod tests {
                 "--sandbox",
                 "workspace-write",
                 "-c",
-                "web_search=\"disabled\""
+                "web_search=\"disabled\"",
+                "-c",
+                CODEX_NO_TMP[0],
+                "-c",
+                CODEX_NO_TMP[1],
             ]
         );
     }
 
     fn argv(req: &CliRequest) -> Vec<String> {
-        let c = command(req, Path::new("/tmp"), None).unwrap();
+        let scratch = Scratch::new().unwrap();
+        let c = command(req, &scratch.0, None).unwrap();
         c.get_args()
             .map(|a| a.to_string_lossy().into_owned())
             .collect()
@@ -2079,6 +3067,7 @@ mod tests {
         ];
         let dir = Path::new("/tmp/sokki-ws");
         let mut req = CliRequest {
+            session: None,
             kind: CliKind::Claude,
             binary: Path::new("/bin/true"),
             model: "sonnet",
@@ -2127,6 +3116,32 @@ mod tests {
         let a = argv(&req);
         assert!(a.contains(&"workspace-write".to_string()));
         assert!(a.contains(&"web_search=\"disabled\"".to_string()));
+        for c in CODEX_NO_TMP {
+            assert!(a.contains(&c.to_string()), "{c}");
+        }
+    }
+
+    /// A Codex agent run's temp folder is its own and goes with it.
+    #[test]
+    fn a_codex_runs_temp_folder_goes_with_it() {
+        let d = std::env::temp_dir().join(format!("sokki-agent-tmp-{}", std::process::id()));
+        let (one, two) = (Scratch::new().unwrap(), Scratch::new().unwrap());
+        let (a, b) = (agent_tmp(&d, &one.0), agent_tmp(&d, &two.0));
+        assert_ne!(a, b);
+        assert!(a.starts_with(d.join(".sokki-tmp")));
+        for t in [&a, &b] {
+            std::fs::create_dir_all(t).unwrap();
+            std::fs::write(t.join("draft"), "x").unwrap();
+        }
+        drop(AgentTmp(Some(a.clone())));
+        assert!(!a.exists() && b.exists());
+        drop(AgentTmp(Some(b.clone())));
+        assert!(!b.exists());
+        // An older build's loose file goes before the next run.
+        std::fs::write(d.join(".sokki-tmp/tmp.old"), "x").unwrap();
+        tidy_agent_tmp(&d);
+        assert!(!d.join(".sokki-tmp/tmp.old").exists());
+        let _ = std::fs::remove_dir_all(d);
     }
 
     #[test]
@@ -2327,6 +3342,7 @@ mod tests {
     #[test]
     fn a_missing_opencode_fails_cleanly() {
         let e = run(&CliRequest {
+            session: None,
             kind: CliKind::OpenCode,
             binary: Path::new("/nonexistent/opencode"),
             model: "google/gemini-4-neon",
@@ -2466,6 +3482,7 @@ mod tests {
             timeout: Duration::from_secs(5),
             background: false,
             agent: None,
+            session: None,
         };
         let cmd = command(&req, &scratch.0, None).unwrap();
         let args: Vec<String> = cmd

@@ -1,5 +1,5 @@
 #!/bin/sh
-# A stand-in for `claude`, `codex`, `opencode` and `copilot` that answers like them without a model
+# A stand-in for `claude`, `codex`, `opencode`, `agy` and `copilot` that answers like them without a model
 # or tokens, for Sokki's tests (crates/meeting-core/tests/cli_fake.rs,
 # crates/sokki-engine) and for trying the CLI provider in a test app.
 #
@@ -31,6 +31,10 @@
 # window's first words>" for every numbered window, from every CLI.
 # opencode: its system prompt is in the config Sokki writes to
 # $XDG_CONFIG_HOME/opencode/opencode.json; that config goes to the log too.
+# agy (Antigravity): reads one stream-json message on stdin and answers with
+# `init`/`result` events as its headless docs describe them
+# (https://antigravity.google/docs/cli/headless; not seen from a real run
+# yet). Signed out it prints a sign-in address and exits 0, as agy 1.5 does.
 # Every call's arguments go to $FAKE_CLI_LOG, else calls.log next to it,
 # with " @login=$CLAUDE_CONFIG_DIR" at the end when that is set.
 # `auth status` gives the address in $CLAUDE_CONFIG_DIR/fake-email, else
@@ -91,6 +95,9 @@ case "$*" in
   "login status"*)
     if [ "$mode" = logged_out ]; then echo "Not logged in"; exit 1; fi
     echo "Logged in using ChatGPT"; exit 0 ;;
+  "login --status"*)
+    if [ "$mode" = logged_out ]; then echo "Error: not signed in; run 'agy login' to sign in"; exit 1; fi
+    echo "Signed in"; exit 0 ;;
   # Signing in (sokki_engine::cli_install::sign_in): prints a sign-in
   # address like the real CLIs, "waits" a second for the browser, then is
   # signed in (mode ok). With $FAKE_CLI_LOGIN=fail it gives up instead.
@@ -146,6 +153,25 @@ if [ "$name" = opencode ]; then
   if [ "$context" = yes ]; then text=$(context_json); else text="$summary"; fi
   printf '%s' "$text" | python3 -I -c 'import json,sys; print(json.dumps({"type":"text","part":{"type":"text","text":"```json\n" + sys.stdin.read() + "\n```"}}))'
   echo '{"type":"step_finish","part":{"type":"step-finish","reason":"stop"}}'
+  exit 0
+fi
+
+if [ "$name" = agy ]; then
+  if [ "$mode" = logged_out ]; then
+    echo "Authentication required. Please visit the URL to log in:"
+    echo "  https://accounts.example.invalid/o/oauth2/auth?code_challenge=fake"
+    echo ""
+    echo "Waiting for authentication (timeout 30s)..."
+    echo "Error: authentication timed out."
+    exit 0
+  fi
+  echo '{"type":"init","conversation_id":"fake-conversation-1"}'
+  if [ "$context" = yes ]; then text=$(context_json); else text="$summary"; fi
+  if [ "$schema" = yes ] || [ "$context" = yes ]; then
+    printf '%s' "$text" | python3 -I -c 'import json,sys; t=sys.stdin.read(); print(json.dumps({"type":"result","conversation_id":"fake-conversation-1","status":"SUCCESS","response":t,"structured_output":json.loads(t),"num_turns":1}))'
+  else
+    echo '{"type":"result","conversation_id":"fake-conversation-1","status":"SUCCESS","response":"Fake meeting about the test","num_turns":1}'
+  fi
   exit 0
 fi
 

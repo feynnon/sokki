@@ -66,6 +66,8 @@
       "change": "Đổi",
       "gemmaLine": "Trên Mac này. Không gì rời khỏi máy.",
       "memory": "Cần khoảng {{needs}}. Mac của bạn có {{has}}.",
+      "notRecommended": "Not recommended for your Mac ({{has}})",
+      "weaker": "weaker notes",
       "cliLine": "Gói {{account}} của bạn, không cần tải. Nhanh khoảng gấp đôi.",
       "found": "Đã tìm thấy",
       "consent": "Bản ghi của bạn được gửi đến {{vendor}}, qua tài khoản {{account}} của bạn. {{vendor}} có giữ lại hay không tùy cài đặt của bạn ở đó. Bản thu âm vẫn ở trên Mac này; nếu {{account}} lỗi, Gemma sẽ viết ghi chú.",
@@ -74,7 +76,32 @@
       "searchAgain": "Tìm lại",
       "later": "Thiết lập ghi chú sau",
       "consentNoGemma": "Bản ghi lời của bạn được gửi tới {{vendor}}, bằng tài khoản {{account}} của bạn. {{vendor}} có giữ chúng hay không tùy vào cài đặt của bạn ở đó. Bản ghi âm vẫn ở trên máy Mac này.",
-      "consentNoGemmaClaude": "Bản ghi lời và nội dung đọc chính tả của bạn được gửi tới {{vendor}}, bằng tài khoản {{account}} của bạn. {{vendor}} có giữ chúng hay không tùy vào cài đặt của bạn ở đó. Bản ghi âm vẫn ở trên máy Mac này."
+      "consentNoGemmaClaude": "Bản ghi lời và nội dung đọc chính tả của bạn được gửi tới {{vendor}}, bằng tài khoản {{account}} của bạn. {{vendor}} có giữ chúng hay không tùy vào cài đặt của bạn ở đó. Bản ghi âm vẫn ở trên máy Mac này.",
+      "free": {
+        "title": "Free, no download",
+        "forThis": "Recommended for this computer",
+        "line": "A free ChatGPT account writes your notes. Sokki installs Codex and opens the sign-in, where you can also create an account with Google, Apple, Microsoft or email.",
+        "lineCopilot": "GitHub Copilot is already on this computer: just sign in with your GitHub account. Or use ChatGPT for free.",
+        "installed": "already installed",
+        "setUp": "Set up for free",
+        "signIn": "Sign in to {{account}}",
+        "others": "With a plan or on this computer: {{names}}",
+        "othersPlan": "With a plan: {{names}}",
+        "stepInstalled": "{{cli}} installed",
+        "stepSignIn": "Sign in on the page that just opened. No {{account}} account yet? You can create one there.",
+        "stepSignedIn": "Signed in with {{account}}",
+        "stepWrites": "{{model}} writes your notes.",
+        "stepNext": "You can go on already; Sokki finishes in the background.",
+        "reopen": "Open the page again",
+        "retry": "Try again",
+        "lineSignIn": "A free ChatGPT account writes your notes. {{cli}} is already here: Sokki only opens the sign-in, where you can also create an account.",
+        "lineReady": "Your {{account}} account writes your notes, for free.",
+        "notSignedIn": "Not signed in to {{account}} yet.",
+        "later": "Continue without meeting notes",
+        "linePick": "Your {{account}} account can write your notes for free. Pick it if the transcript may go to {{vendor}}.",
+        "noCopilotPlan": "Signed in, but Copilot Free isn't on yet.",
+        "turnOnCopilot": "Turn on Copilot Free"
+      }
     },
     "errors": {
       "selectModel": "Không thể chọn mô hình"
@@ -1100,7 +1127,7 @@
     "meetingStartFailed": "Sokki needs microphone access, and for calls on this Mac also system audio recording (macOS 14.2 or later). Allow them in System Settings > Privacy & Security, or switch on microphone-only mode.",
     "meetingStopFailedTitle": "Bản ghi cuộc họp chưa được lưu",
     "meetingStopFailed": "Đã dừng ghi âm, nhưng không thể lưu để xử lý.",
-    "hookFailedTitle": "Hook bị lỗi",
+    "hookFailedTitle": "Workflow bị lỗi",
     "hookFailed": "Hook đã lỗi hai lần liên tiếp. Nhật ký của nó ghi rõ lý do.",
     "hooksConfigInvalidTitle": "Đã tạm dừng hook",
     "hooksConfigInvalid": "hooks.toml có lỗi. Không hook nào chạy cho đến khi sửa xong.",
@@ -1397,7 +1424,14 @@
         "limitedLineNone": "{{name}} đã chạm giới hạn. Ghi chú chờ đến {{time}}.",
         "limitedLineAll": "Cả {{count}} gói Claude đều đã chạm giới hạn. Đến {{time}}, Gemma trên máy Mac này sẽ viết.",
         "limitedLineAllNone": "Cả {{count}} gói Claude đều đã chạm giới hạn. Ghi chú chờ đến {{time}}.",
-        "missingNone": "{{name}} không còn trên máy Mac này nên Sokki không viết ghi chú."
+        "missingNone": "{{name}} không còn trên máy Mac này nên Sokki không viết ghi chú.",
+        "opencodeVendor": "nhà cung cấp OpenCode của bạn",
+        "opencodeLine": "Các nhà cung cấp OpenCode của bạn. Gửi bản ghi đến nhà cung cấp được đặt ở đó.",
+        "agyLine": "Tài khoản Google của bạn. Gửi bản ghi đến Google.",
+        "knownIssue": {
+          "agy_hang": "Lỗi đã biết: Antigravity có thể bị treo khi một ứng dụng khác khởi chạy nó. Sokki dừng nó sau giới hạn thời gian và Gemma trên máy Mac này sẽ viết thay."
+        },
+        "knownIssueLink": "Báo cáo lỗi"
       }
     },
     "renameSpeaker": "Đổi tên người nói",
@@ -1659,6 +1693,12 @@
       "downloading": "Tóm tắt sẽ có khi mô hình ghi chú tải xong.",
       "tryNow": "Thử ngay",
       "withCli": "Viết bằng {{name}}"
+    },
+    "workflows": {
+      "continueIn": "Tiếp tục trong {{app}}",
+      "opening": "Đang mở…",
+      "cantContinue": "Không thể mở phiên này nữa.",
+      "continueFailed": "Không mở được {{app}}"
     },
     "processing": {
       "transcriptWaiting": "Bản ghi sẽ hiện ở đây ngay khi xong.",
@@ -2411,7 +2451,7 @@
   },
   "workflows": {
     "title": "Workflows",
-    "subtitle": "What Sokki does by itself. Your own hooks from hooks.toml are here too.",
+    "subtitle": "What Sokki does by itself. Click one for its settings and history.",
     "new": "New workflow",
     "hooksBroken": "hooks.toml has a mistake, so no hook runs until it's fixed: {{error}}",
     "afterMeeting": "After every meeting",
@@ -2424,8 +2464,32 @@
     "afterDictation": "After a dictation",
     "onSchedule": "On a schedule",
     "other": "Other events",
-    "noteReady": "Note ready",
+    "noteReady": "Write summary and tasks",
     "noteReadySub": "Summary, tasks, decisions, transcript",
+    "whenNoteReady": "As soon as summary and tasks are ready",
+    "whenRecorded": "As soon as the recording is saved",
+    "whenSpeakers": "As soon as the speakers are named",
+    "whenDictationStarted": "When a dictation starts",
+    "whenSchedule": "At set times: {{cron}}",
+    "whenUpcoming": "{{n}} min before every calendar meeting",
+    "noteReadyAfter": "Everything else under “After every meeting” runs once this is done.",
+    "tasksWhat": "Your agent prepares your open tasks. It sends nothing without your OK.",
+    "builtIn": "Sokki's own step",
+    "ownWorkflow": "Own workflow",
+    "history": "History",
+    "historyEmpty": "Hasn't run yet.",
+    "historyPrepared": "{{count}} prepared",
+    "runOk": "worked",
+    "byHand": "by hand",
+    "running": "running",
+    "failedAt": "failed {{when}}",
+    "showCommand": "Show command",
+    "commandAndPrompt": "Command and prompt",
+    "chatAbout": "What should change? …",
+    "suggestMine": "Only tasks that are mine",
+    "suggestMails": "Draft mails too",
+    "suggestWhy": "Why did it fail last time?",
+    "suggestExplain": "What exactly does it do?",
     "always": "always",
     "mail": "Mail everyone",
     "mailSub": "to everyone who spoke · from {{via}}",
@@ -2442,7 +2506,6 @@
     "chatNoticeSub": "that Sokki records, and that \"stop\" stops it",
     "ownHook": "own hook",
     "draft": "Draft",
-    "lastOk": "✓ {{when}}",
     "lastFailed": "last run failed",
     "fileHint": "Your workflows are plain text in",
     "ownToolTitle": "Rather in your own AI tool?",
@@ -2485,7 +2548,6 @@
     "sent": "Sent.",
     "onlyYouSend": "Only your click sends. A workflow only prepares.",
     "review": "Review {{count}}",
-    "gear": "Adjust {{name}}",
     "info": {
       "title": "Every workflow is yours to change",
       "text": "Copy the prompt into the AI tool of your choice that can work on your Mac, and tell it what you want.",
@@ -2508,6 +2570,7 @@
     "command": "Command",
     "commandWhere": "runs in the meeting's folder, with your subscription",
     "flagsLabel": "Flags for {{agent}}",
+    "flagsFixed": "{{agent}} runs with Sokki's own rules (only its folder, Sokki's commands, no web). Own flags are for Claude Code and Codex.",
     "flagsHint": "These flags keep the agent in the folder. Take them out and it may do what you may, start other agents too.",
     "flagsReset": "Restore Sokki's flags",
     "flagsBroken": "A quote isn't closed; the old flags are still saved.",
@@ -2524,9 +2587,15 @@
     "answerFormat": "Sokki adds the answer format, so “Review” can show what the agent prepared.",
     "inTerminal": "In the Terminal:",
     "hookFile": "As it stands in {{file}}",
-    "lastRun": "last: {{when}}",
     "log": "Log",
-    "reviewOnTasks": "Review {{count}} › Tasks"
+    "reviewOnTasks": "Review {{count}} › Tasks",
+    "remove": "Xóa",
+    "deleted": "Đã xóa “{{name}}”",
+    "undoDelete": "Hoàn tác",
+    "continueIn": "Tiếp tục trong",
+    "knownIssue": {
+      "agy_hang": "Lỗi đã biết: Antigravity đôi khi bị treo khi một ứng dụng khác khởi chạy nó."
+    }
   },
   "notesSpace": {
     "back": "Sokki",
@@ -2668,7 +2737,8 @@
     "failed": "Đăng nhập không thành công",
     "openModels": "Mở mô hình",
     "openSound": "Chọn micrô",
-    "openSettings": "Mở cài đặt"
+    "openSettings": "Mở cài đặt",
+    "openWorkflow": "Mở workflow"
   },
   "tasks": {
     "title": "Tasks",
@@ -2690,6 +2760,8 @@
     "running": "{{agent}} is on it …",
     "handOffFailed": "The agent couldn't prepare this task",
     "prepared": "Prepared by {{agent}} · waits for you",
+    "preparedBy": "{{agent}} prepared {{count}}",
+    "preparedMark": "prepared",
     "standard": {
       "label": "New tasks:",
       "nothing": "Do nothing",

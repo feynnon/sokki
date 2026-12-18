@@ -195,6 +195,149 @@ test("get it done: handed over counts as done, what it prepared waits at the tas
   ]);
 });
 
+test("what the agent prepared continues once per meeting, in the person's own agent app", async ({
+  page,
+}) => {
+  // Robin 2026-12-14: "Wir sind nur das Gateway": no review in Sokki when
+  // the run kept its session. Robin 17.12.2026, 4A: one agent session works
+  // through all of a meeting's tasks, so "Weiter in" is the meeting's; each
+  // task only says "vorbereitet".
+  await page.addInitScript(() => ((window as any).__continueIn = "Claude"));
+  await open(page, de);
+  const herbst = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Herbstaktion planen" });
+  await expect(herbst.getByTestId("tasks-group-prepared")).toHaveText(
+    // The mail keeps its own card with Senden, so it isn't counted here.
+    "Claude Code hat 1 vorbereitet",
+  );
+  const rows = herbst.getByTestId("task-row");
+  await expect(
+    rows
+      .filter({ hasText: "Budget-Übersicht für Lena" })
+      .getByTestId("prepared-mark"),
+  ).toHaveText("vorbereitet");
+  // A mail with a recipient keeps its card: Sokki sends it, the agent's
+  // session can't (second review 17.12.2026).
+  const angebot = rows.filter({ hasText: "Angebot für 500 Plakate" });
+  await expect(angebot.getByTestId("prepared-mark")).toHaveCount(0);
+  await expect(herbst.getByTestId("waiting-item")).toHaveCount(1);
+  await expect(angebot.getByRole("button", { name: "Senden" })).toBeVisible();
+  // One button per meeting, none at the tasks, none at a meeting without.
+  await expect(
+    page.getByRole("button", { name: /^Weiter in Claude/ }),
+  ).toHaveCount(1);
+  const web = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Wochenplanung Web-Team" });
+  await expect(web.getByTestId("tasks-group-prepared")).toHaveCount(0);
+  await page.mouse.move(10, 790);
+  await shot(page, "weiter-in-claude");
+  await herbst.getByRole("button", { name: /^Weiter in Claude/ }).click();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        ((window as any).__args as [string, any][]).some(
+          ([c, a]) => c === "workflows_continue" && a.meetingId === "m-herbst",
+        ),
+      ),
+    )
+    .toBe(true);
+});
+
+test("work prepared in a session can be settled here: Erledigt at the task, Senden on the mail", async ({
+  page,
+}) => {
+  // Second review 17.12.2026: without these the items waited for good,
+  // and the meeting kept its "Weiter in" and its place under "Offen".
+  await page.addInitScript(() => ((window as any).__continueIn = "Claude"));
+  await open(page, de);
+  const herbst = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Herbstaktion planen" });
+  const actions = () =>
+    page.evaluate(() => ((window as any).__wfActions ?? []) as string[]);
+  const budget = herbst
+    .getByTestId("task-row")
+    .filter({ hasText: "Budget-Übersicht für Lena" });
+  await budget.hover();
+  await budget.getByTestId("prepared-done").click();
+  await expect.poll(actions).toEqual(["done:2"]);
+  await expect(budget.getByTestId("prepared-mark")).toHaveCount(0);
+  await herbst.getByRole("button", { name: "Senden" }).click();
+  await expect.poll(actions).toEqual(["done:2", "send:1"]);
+  await expect(page.getByRole("button", { name: /^Weiter in/ })).toHaveCount(0);
+});
+
+test("ticking a task settles what was prepared for it in a session; Verwerfen at the task", async ({
+  page,
+}) => {
+  await page.addInitScript(() => ((window as any).__continueIn = "Claude"));
+  await open(page, de);
+  const herbst = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Herbstaktion planen" });
+  const actions = () =>
+    page.evaluate(() => ((window as any).__wfActions ?? []) as string[]);
+  const budget = herbst
+    .getByTestId("task-row")
+    .filter({ hasText: "Budget-Übersicht für Lena" });
+  await budget.getByRole("checkbox").check();
+  await expect.poll(actions).toEqual(["done:2"]);
+  await expect(budget.getByTestId("prepared-mark")).toHaveCount(0);
+  // Verwerfen at a task, on hover: the fake's Budget is gone, so on the
+  // mail's card.
+  await herbst
+    .getByTestId("waiting-item")
+    .getByRole("button", { name: "Verwerfen" })
+    .click();
+  await expect.poll(actions).toEqual(["done:2", "drop:1"]);
+});
+
+test("a meeting with only waiting work keeps the filter and the date order", async ({
+  page,
+}) => {
+  await page.addInitScript(() => ((window as any).__continueIn = "Claude"));
+  await open(page, de);
+  const titles = () =>
+    page
+      .getByTestId("tasks-group")
+      .evaluateAll((gs) =>
+        gs.map((g) => g.getAttribute("data-meeting-date") ?? ""),
+      );
+  // The page loads its lists after the first paint.
+  await expect.poll(async () => (await titles()).length).toBeGreaterThan(1);
+  const dates = await titles();
+  const times = dates.map((d) => Date.parse(d));
+  expect([...times].sort((a, b) => b - a)).toEqual(times);
+  // "Erledigt": waiting isn't done, so no heading for it there.
+  await page.getByTestId("tasks-filter-done").click();
+  const herbst = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Herbstaktion planen" });
+  if ((await herbst.count()) > 0)
+    await expect(herbst.getByTestId("task-row")).not.toHaveCount(0);
+});
+
+test("prepared work for a task the list doesn't show: at its meeting, and Erledigt is never blank", async ({
+  page,
+}) => {
+  // No tasks at all: both prepared items are strays.
+  await page.addInitScript(
+    () => ((window as Window & { __tasks?: unknown[] }).__tasks = []),
+  );
+  await open(page, de);
+  const herbst = page
+    .getByTestId("tasks-group")
+    .filter({ hasText: "Herbstaktion planen" });
+  await expect(herbst).toHaveCount(1);
+  await expect(page.getByTestId("tasks-empty")).toHaveCount(0);
+  // "Erledigt": nothing done, so it says so instead of a blank page.
+  await page.getByTestId("tasks-filter-done").click();
+  await expect(page.getByTestId("tasks-group")).toHaveCount(0);
+  await expect(page.getByTestId("tasks-empty")).toBeVisible();
+});
+
 test("the switch on top takes Aufgaben out of the sidebar; Settings brings it back", async ({
   page,
 }) => {
@@ -241,26 +384,6 @@ test("the switch on top takes Aufgaben out of the sidebar; Settings brings it ba
   await expect(nav.getByRole("button", { name: "Aufgaben" })).toBeVisible();
 });
 
-test("hidden page: Workflows' review still leads to prepared work, and its switch turns it back on", async ({
-  page,
-}) => {
-  await open(page, de);
-  const nav = page.getByRole("navigation", { name: "Sections" });
-  await page
-    .getByTestId("tasks-page-switch")
-    .getByRole("checkbox")
-    .click({ force: true });
-  await expect(nav.getByRole("button", { name: "Aufgaben" })).toHaveCount(0);
-  await nav.getByRole("button", { name: "Workflows" }).click();
-  await page.getByTestId("workflows-review").click();
-  await expect(page.getByTestId("waiting-item").first()).toBeVisible();
-  const toggle = page.getByTestId("tasks-page-switch").getByRole("checkbox");
-  await expect(toggle).not.toBeChecked();
-  await toggle.click({ force: true });
-  await expect(nav.getByRole("button", { name: "Aufgaben" })).toBeVisible();
-  expect((await meetingSettings(page)).at(-1).tasks_page).toBe(true);
-});
-
 test("Neu anfangen keeps the tasks of a meeting still recording or processing", async ({
   page,
 }) => {
@@ -290,12 +413,6 @@ test("Neu anfangen keeps the tasks of a meeting still recording or processing", 
   // Two prepared ones that wait, and the running meeting's task.
   await expect(rows).toHaveCount(3);
   await expect(rows.filter({ hasText: "Folien bis morgen" })).toHaveCount(1);
-});
-
-test("Workflows' review button leads to Aufgaben", async ({ page }) => {
-  await open(page, { ...de, section: "workflows" });
-  await page.getByTestId("workflows-review").click();
-  await expect(page.getByTestId("tasks-page")).toBeVisible();
 });
 
 test("a window left on Aufgaben opens Meetings once the page is switched off", async ({

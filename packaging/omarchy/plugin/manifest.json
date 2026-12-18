@@ -16,7 +16,7 @@
   },
   "barWidget": {
     "displayName": "Sokki",
-    "description": "Hidden until a call starts: then the record prompt, a recording dot with the time, and progress while the note is written.",
+    "description": "A microphone that is always there: the record prompt when a call starts, a recording dot with the time, progress while the note is written; the panel holds the last dictations, recent notes and the settings.",
     "category": "Audio",
     "allowMultiple": false,
     "defaultSection": "centerBegin"

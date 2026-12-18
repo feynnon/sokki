@@ -318,3 +318,75 @@ test("Intel Mac: no Gemma or Ollama, and nothing takes over when the CLI fails",
   await expect(page.getByText(/Gemma/)).toHaveCount(0);
   await page.screenshot({ path: `${SHOTS}/intel-zustimmung.png` });
 });
+
+test("OpenCode and Antigravity show once installed, Antigravity with its known hang", async ({
+  page,
+}) => {
+  const OPENCODE = {
+    provider: "opencode_cli",
+    path: "/opt/homebrew/bin/opencode",
+    logged_in: null,
+  };
+  const AGY = {
+    provider: "agy_cli",
+    path: "/Users/test/.local/bin/agy",
+    logged_in: true,
+  };
+  // Not installed: no rows.
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
+    extra: { find_llm_clis: [CLAUDE] },
+  });
+  await expect(page.locator('[data-note-model="agy_cli|"]')).toHaveCount(0);
+  await expect(page.locator('[data-note-model="opencode_cli|"]')).toHaveCount(
+    0,
+  );
+
+  await languageTab(page, {
+    meetingSettings: { summary_enabled: true, llm_provider: "builtin" },
+    extra: { find_llm_clis: [CLAUDE, CODEX, OPENCODE, AGY] },
+  });
+  await expect(page.locator("[data-note-models] b")).toHaveText([
+    "Claude Sonnet 5.5",
+    "GPT-6 Luna",
+    "Copilot Auto",
+    "OpenCode",
+    "Antigravity",
+    "Gemma 4 E4B",
+    "Qwen 3.5 9B",
+  ]);
+  // The bug is said before picking, with its report.
+  const note = page.locator('[data-known-issue="agy_hang"]');
+  await expect(note).toHaveCount(1);
+  await expect(note).toContainText(
+    "Bekannter Fehler: Antigravity kann hängen bleiben",
+  );
+  await expect(
+    note.getByRole("button", { name: "Fehlerbericht" }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/agy-opencode.png` });
+
+  // Antigravity: Google gets the transcript; signed in, so "Nutzen".
+  await page.locator('[data-note-model="agy_cli|"] b').click();
+  await expect(
+    page.getByText("Deine Transkripte gehen dann an Google"),
+  ).toBeVisible();
+  expect(await calls(page, "set_meeting_settings")).toHaveLength(0);
+  await page.getByRole("button", { name: /Antigravity nutzen/ }).click();
+  const saved = await calls(page, "set_meeting_settings");
+  expect(saved.at(-1)[1].settings).toMatchObject({
+    llm_provider: "agy_cli",
+    cli_model: "",
+    summary_enabled: true,
+  });
+
+  // OpenCode: no one sign-in to check; found is ready.
+  await page.locator('[data-note-model="opencode_cli|"] b').click();
+  await expect(
+    page.getByText("Deine Transkripte gehen dann an deinen OpenCode-Anbieter"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /OpenCode nutzen/ }),
+  ).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/opencode-zustimmung.png` });
+});

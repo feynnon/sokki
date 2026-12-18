@@ -42,9 +42,25 @@ impl PartialEq for FieldKey {
     }
 }
 
+/// Runs `f` inside an autorelease pool that is drained when it returns.
+///
+/// Objective-C hands most objects back autoreleased: they live until the
+/// thread's pool drains. A Rust thread that never ends (the journal, the
+/// autocorrect runner) has no pool of its own that ever drains, so without
+/// this every poll's objects stay for the life of the app. On 18.12.2026
+/// the app grew 8.5 MB a minute from objects left this way (most from the
+/// locale read in the app's `get_settings`, some NSRunningApplications),
+/// reached 6 GB after a night, and memguard quit it as a meeting stopped.
+pub fn with_pool<R>(f: impl FnOnce() -> R) -> R {
+    objc2::rc::autoreleasepool(|_| f())
+}
+
+/// The bundle id of process `pid`. Polled by the journal thread.
 fn bundle_id(pid: i32) -> Option<String> {
-    let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
-    app.bundleIdentifier().map(|s| s.to_string())
+    with_pool(|| {
+        let app = NSRunningApplication::runningApplicationWithProcessIdentifier(pid)?;
+        app.bundleIdentifier().map(|s| s.to_string())
+    })
 }
 
 fn is_text_field(e: &Element) -> bool {
@@ -209,6 +225,11 @@ pub fn spell_teach(word: &str, learn: bool) {
 /// The Mac's spell checker's guesses for `word` in each of `languages` (empty: the user's
 /// own languages), best first per language.
 pub fn spell_guesses(word: &str, languages: &[String]) -> Vec<String> {
+    // Polled from long-lived threads (word judge, dictionary): pooled.
+    with_pool(|| spell_guesses_unpooled(word, languages))
+}
+
+fn spell_guesses_unpooled(word: &str, languages: &[String]) -> Vec<String> {
     use objc2_app_kit::NSSpellChecker;
     use objc2_foundation::{NSRange, NSString};
     let checker = NSSpellChecker::sharedSpellChecker();
@@ -232,6 +253,11 @@ pub fn spell_guesses(word: &str, languages: &[String]) -> Vec<String> {
 /// Words the Mac's spell checker completes `start` to in each of `languages` (empty: the
 /// user's own languages), its own order first.
 pub fn spell_completions(start: &str, languages: &[String]) -> Vec<String> {
+    // Polled from long-lived threads (word judge, dictionary): pooled.
+    with_pool(|| spell_completions_unpooled(start, languages))
+}
+
+fn spell_completions_unpooled(start: &str, languages: &[String]) -> Vec<String> {
     use objc2_app_kit::NSSpellChecker;
     use objc2_foundation::{NSRange, NSString};
     let checker = NSSpellChecker::sharedSpellChecker();
@@ -258,6 +284,11 @@ pub fn spell_completions(start: &str, languages: &[String]) -> Vec<String> {
 /// ("de", "en", …; empty: the user's own languages). Names it doesn't know
 /// are what Sokki may learn.
 pub fn spell_known(word: &str, languages: &[String]) -> bool {
+    // Polled from long-lived threads (word judge, dictionary): pooled.
+    with_pool(|| spell_known_unpooled(word, languages))
+}
+
+fn spell_known_unpooled(word: &str, languages: &[String]) -> bool {
     use objc2_app_kit::NSSpellChecker;
     use objc2_foundation::NSString;
     let checker = NSSpellChecker::sharedSpellChecker();

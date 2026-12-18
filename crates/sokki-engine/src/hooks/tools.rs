@@ -206,7 +206,12 @@ pub fn run_once(
     if trigger == "test" {
         env.push(("SOKKI_HOOK_TEST".into(), "1".into()));
     }
-    let outcome = exec::run(&hook, &cfg.dir, &payload, &env, gate, &log);
+    // What a run by hand writes next to itself isn't a change to the hook:
+    // a workflow chat's agent tests or runs the hook it explains
+    // (`writes`). Runs on an event don't come here; they start at once.
+    let outcome = super::writes::around(&cfg.dir, || {
+        exec::run(&hook, &cfg.dir, &payload, &env, gate, &log)
+    });
     let error = (!outcome.is_ok()).then(|| outcome.describe(hook.timeout));
     store.end_run(run, outcome.status(), outcome.exit_code(), error.as_deref())?;
     Ok(Ran {

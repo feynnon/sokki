@@ -12,7 +12,7 @@ import "Model.js" as Model
 // of its own while idle.
 //
 // No `sokki` on PATH, or a daemon that is down, means a quiet state: the
-// widget shows nothing.
+// widget shows a dimmed microphone.
 Item {
   id: root
 
@@ -37,6 +37,8 @@ Item {
 
   property var notes: []
   property bool notesLoaded: false
+  // The newest dictations (`sokki history`), for the panel.
+  property var dictations: []
   // Speakers of the newest finished meeting who still have a placeholder
   // name and a voice sample: the panel asks who they were, once.
   property string speakersMeeting: ""
@@ -122,6 +124,31 @@ Item {
     notesProcess.running = true
   }
 
+  // A refresh asked for while one runs (a dictation ending as the panel
+  // opens) runs right after it, so the newest is never missed.
+  property bool dictationsStale: false
+  function refreshDictations() {
+    if (!connected) return
+    if (historyProcess.running) { dictationsStale = true; return }
+    dictationsStale = false
+    historyProcess.running = true
+  }
+
+  // A dictation from the panel goes to the clipboard, as Superwhisper's
+  // history does; Super + V pastes it.
+  function copyDictation(text) {
+    if (text) run(["sh", "-c", 'printf %s "$1" | wl-copy', "sokki-copy", String(text)])
+  }
+
+  // Sokki's settings window, floating as Omarchy's own TUIs (the app-id
+  // TUI.float has Omarchy's floating rule); an Omarchy without
+  // omarchy-launch-tui gets the file in its editor.
+  function openSettings() {
+    run(["sh", "-c", 'if command -v omarchy-launch-tui >/dev/null; then ' +
+      'exec omarchy-launch-tui --app-id=TUI.float --title=Sokki sokki settings; fi; ' +
+      'omarchy-launch-editor "$HOME/.config/sokki/sokki.toml" && sokki reload'])
+  }
+
   // Open the panel, or bring it forward if it is showing quietly. Bound to
   // a key, this is how the prompt is answered from the keyboard.
   function togglePanel() {
@@ -169,6 +196,7 @@ Item {
       if (!connected) {
         connected = true
         refreshNotes()
+        refreshDictations()
       }
       transition(was, event.state)
     } else if (event.kind === "offline") {
@@ -199,6 +227,8 @@ Item {
       askNotification = ""
     }
     if (was.processing && !next.processing) refreshNotes()
+    // A dictation was delivered (or dropped): the history has its newest.
+    if (was.dictation === "transcribing" && next.dictation !== "transcribing") refreshDictations()
   }
 
   function ask() {
@@ -295,6 +325,19 @@ Item {
   }
 
   Process {
+    id: historyProcess
+    command: ["sokki", "history", "-n", "3", "--json"]
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: {
+        var parsed = Model.parseDictations(text)
+        if (parsed !== null) root.dictations = parsed
+      }
+    }
+    onExited: if (root.dictationsStale) Qt.callLater(root.refreshDictations)
+  }
+
+  Process {
     id: speakersProcess
     property string meeting: ""
     stdout: StdioCollector {
@@ -320,11 +363,15 @@ Item {
     if (panelOpen) {
       now = Date.now()
       refreshNotes()
+      refreshDictations()
     } else {
       quietPanel = false
       lastError = ""
     }
   }
+
+  // The light along the bottom edge (or the pill) while dictating.
+  Glow { service: root }
 
   ShellIpc {
     target: root.pluginId

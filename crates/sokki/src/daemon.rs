@@ -29,8 +29,12 @@ enum Msg {
     Detect(MeetingEvent),
     WorkerLine(String, serde_json::Value),
     WorkerExit(String),
-    DictationAudio(Vec<f32>),
-    DictationDone(Result<String, String>),
+    /// A dictation's audio and its result carry the dictation's number:
+    /// one cancelled with Escape must not paste into the next one.
+    DictationAudio(u64, Vec<f32>),
+    DictationDone(u64, Result<Dictated, String>),
+    /// The text was pasted (or failed) and the history holds it.
+    DictationDelivered(u64, Result<(), String>),
     Download(Option<Download>),
     /// The speech models are on disk (or failed).
     SpeechReady(Result<(), String>),
@@ -72,6 +76,14 @@ const GATE_FREE: u8 = 0;
 const GATE_RECORDING: u8 = 1;
 const GATE_PROCESSING: u8 = 2;
 
+/// A dictation's text and how long getting it took.
+struct Dictated {
+    text: String,
+    audio_ms: u64,
+    /// The speech model's time for it.
+    asr_ms: u64,
+}
+
 struct Recording {
     id: String,
     mic: Capture,
@@ -96,7 +108,16 @@ struct Daemon {
     processing: Option<Processing>,
     dictation: DictationState,
     dictation_capture: Option<Capture>,
+    /// When the person stopped speaking, for the time to the text.
+    dictation_stopped: Option<Instant>,
+    /// Counts dictations; only the current one's text is delivered.
+    dictation_seq: u64,
     transcriber: Option<Arc<sokki_engine::asr::LocalTranscriber>>,
+    /// The current dictation's text is being pasted (off the loop).
+    delivering: bool,
+    /// The thread pasting it, waited for at shutdown so its hook event
+    /// isn't lost.
+    delivery: Option<std::thread::JoinHandle<()>>,
     models: ModelsState,
     downloading: bool,
     subscribers: Vec<UnixStream>,
@@ -104,6 +125,56 @@ struct Daemon {
     /// Recording or processing, for the hooks runner.
     gate: Arc<AtomicU8>,
     _watcher: Option<meeting_detect::Watcher>,
+}
+
+/// Tells the loop a dictation's text is out, also when the thread pasting
+/// it panics: dictation never stays stuck in "transcribing".
+struct Delivered {
+    tx: Sender<Msg>,
+    seq: u64,
+    result: Option<Result<(), String>>,
+}
+
+impl Delivered {
+    fn send(mut self, result: Result<(), String>) {
+        self.result = Some(result);
+    }
+}
+
+impl Drop for Delivered {
+    fn drop(&mut self) {
+        let result = self
+            .result
+            .take()
+            .unwrap_or_else(|| Err("Dictation: pasting stopped with an error".into()));
+        let _ = self.tx.send(Msg::DictationDelivered(self.seq, result));
+    }
+}
+
+/// The longest a dictation's text may take to arrive (typing a long one
+/// letter by letter included) before dictation is free again.
+const DELIVERY_LIMIT: Duration = Duration::from_secs(20);
+
+/// Pastes (or types) `text`, but gives up waiting after `limit`: a paste
+/// tool that hangs (a busy compositor, a dead Wayland socket) must not
+/// leave dictation stuck. The hung tool is left to finish on its own.
+fn deliver_within(text: &str, mode: &str, limit: Duration) -> Result<(), String> {
+    let (text, mode) = (text.to_string(), mode.to_string());
+    within(limit, move || crate::output::deliver_text(&text, &mode))
+}
+
+fn within(limit: Duration, job: impl FnOnce() -> Result<()> + Send + 'static) -> Result<(), String> {
+    let (done, wait) = mpsc::channel();
+    std::thread::spawn(move || {
+        let _ = done.send(job());
+    });
+    match wait.recv_timeout(limit) {
+        Ok(r) => r.map_err(|e| format!("Dictation: {e:#}")),
+        Err(_) => Err(format!(
+            "Dictation: the text didn't arrive within {} s; it may be on the clipboard",
+            limit.as_secs()
+        )),
+    }
 }
 
 fn now_ms() -> u64 {
@@ -117,6 +188,9 @@ pub fn main() -> Result<()> {
     // Handle SIGTERM/SIGINT in one thread (systemd stop, Ctrl-C), so a
     // running recording is closed cleanly instead of cut off.
     let signals = block_signals();
+    // Once per file, here and nowhere else: reading the settings never
+    // writes them.
+    crate::config::upgrade_file(&crate::paths::config_file());
     let cfg = Config::load(&crate::paths::config_file())?;
     let (tx, rx) = mpsc::channel();
     {
@@ -141,7 +215,11 @@ pub fn main() -> Result<()> {
         processing: None,
         dictation: DictationState::Idle,
         dictation_capture: None,
+        dictation_stopped: None,
+        dictation_seq: 0,
         transcriber: None,
+        delivering: false,
+        delivery: None,
         models: ModelsState {
             ready: crate::models::all_present(),
             busy: false,
@@ -153,6 +231,8 @@ pub fn main() -> Result<()> {
         gate: Arc::new(AtomicU8::new(GATE_FREE)),
         _watcher: None,
     };
+    // An Escape bind left by a run that ended without stopping (a crash).
+    crate::output::escape_cancels(false);
     start_hooks(&d.tx, d.gate.clone());
     start_clock(&d.tx, d.cfg.updates.check);
     d.recover();
@@ -392,26 +472,9 @@ impl Daemon {
                 }
             }
             Msg::WorkerExit(id) => self.worker_done(&id),
-            Msg::DictationAudio(samples) => self.transcribe_dictation(samples),
-            Msg::DictationDone(result) => {
-                self.dictation = DictationState::Idle;
-                match result {
-                    Ok(text) => {
-                        if let Err(e) = crate::output::deliver_text(&text, &self.cfg.dictation.output) {
-                            self.error(format!("Dictation: {e:#}"));
-                        }
-                        // No dictation history here: the id is the time.
-                        if !text.trim().is_empty() {
-                            sokki_engine::hooks::emit(sokki_engine::hooks::HookEvent::dictation(
-                                now_ms(),
-                                &text,
-                                Default::default(),
-                            ));
-                        }
-                    }
-                    Err(e) => self.error(format!("Dictation: {e}")),
-                }
-            }
+            Msg::DictationAudio(seq, samples) => self.transcribe_dictation(seq, samples),
+            Msg::DictationDone(seq, result) => self.dictation_done(seq, result),
+            Msg::DictationDelivered(seq, result) => self.dictation_delivered(seq, result),
             Msg::Download(d) => self.models.downloading = d,
             Msg::SpeechReady(result) => {
                 self.models.ready = crate::models::all_present();
@@ -560,10 +623,18 @@ impl Daemon {
             Request::Reload => match Config::load(&crate::paths::config_file()) {
                 Ok(cfg) => {
                     let detect_changed = cfg.meetings.detect_calls != self.cfg.meetings.detect_calls;
+                    let language_changed =
+                        cfg.dictation.language.trim() != self.cfg.dictation.language.trim();
+                    if self.cfg.dictation.escape_cancels && !cfg.dictation.escape_cancels {
+                        crate::output::escape_cancels(false);
+                    }
                     self.cfg = cfg;
                     if detect_changed {
                         self._watcher = None;
                         self.start_detection();
+                    }
+                    if language_changed {
+                        self.apply_language();
                     }
                     Reply::ok()
                 }
@@ -859,6 +930,16 @@ impl Daemon {
         if let Some(c) = self.dictation_capture.take() {
             let _ = c.stop();
         }
+        // A dictation being pasted finishes (its history row and hook
+        // event) before the hooks are flushed; at most a few seconds.
+        if let Some(t) = self.delivery.take() {
+            let until = Instant::now() + Duration::from_secs(3);
+            while !t.is_finished() && Instant::now() < until {
+                std::thread::sleep(Duration::from_millis(20));
+            }
+        }
+        // Waits: the process ends right after, with any queued request.
+        crate::output::escape_cancels_off_now();
         // Hook events still in memory run at the next start.
         sokki_engine::hooks::flush();
         let _ = std::fs::remove_file(crate::paths::socket());
@@ -899,12 +980,17 @@ impl Daemon {
         };
         let stdout = cap.take_stdout();
         let tx = self.tx.clone();
+        self.dictation_seq += 1;
+        let seq = self.dictation_seq;
         std::thread::spawn(move || {
             let samples = stdout.map(crate::audio::read_f32).unwrap_or_default();
-            let _ = tx.send(Msg::DictationAudio(samples));
+            let _ = tx.send(Msg::DictationAudio(seq, samples));
         });
         self.dictation_capture = Some(cap);
         self.dictation = DictationState::Listening;
+        if self.cfg.dictation.escape_cancels {
+            crate::output::escape_cancels(true);
+        }
         sokki_engine::hooks::emit(sokki_engine::hooks::HookEvent::dictation_started(
             Default::default(),
         ));
@@ -915,15 +1001,112 @@ impl Daemon {
 
     fn dictation_stop(&mut self, cancel: bool) -> Reply {
         let Some(cap) = self.dictation_capture.take() else {
+            // Escape while the text is still being worked out: it never
+            // arrives (`dictation_done` drops it). Once it is being pasted
+            // it is too late.
+            if cancel && self.dictation == DictationState::Transcribing && !self.delivering {
+                self.dictation = DictationState::Idle;
+                crate::output::escape_cancels(false);
+                log::info!("Dictation cancelled before its text came");
+            }
             return Reply::ok();
         };
         let _ = cap.stop();
+        self.dictation_stopped = Some(Instant::now());
         self.dictation = if cancel {
+            crate::output::escape_cancels(false);
+            log::info!("Dictation cancelled");
             DictationState::Idle
         } else {
             DictationState::Transcribing
         };
         Reply::ok()
+    }
+
+    fn dictation_done(&mut self, seq: u64, result: Result<Dictated, String>) {
+        if seq != self.dictation_seq || self.dictation != DictationState::Transcribing {
+            return; // cancelled meanwhile (and maybe a new one started)
+        }
+        crate::output::escape_cancels(false);
+        let d = match result {
+            Ok(d) if !d.text.trim().is_empty() => d,
+            Ok(d) => {
+                self.dictation = DictationState::Idle;
+                log::info!("Dictation: no words in {:.1} s of audio", d.audio_ms as f64 / 1000.0);
+                return;
+            }
+            Err(e) => {
+                self.dictation = DictationState::Idle;
+                return self.error(format!("Dictation: {e}"));
+            }
+        };
+        let ms_to_text = self
+            .dictation_stopped
+            .take()
+            .map(|t| t.elapsed().as_millis() as u64)
+            .unwrap_or(0);
+        // Pasting and the history run off this loop, so a meeting's start or
+        // stop never waits for them (CLAUDE.md, "Recording outranks
+        // everything"). The state stays "transcribing" until both are done:
+        // the bar's list of dictations then already holds this one.
+        let mode = self.cfg.dictation.output.clone();
+        let history = self.cfg.dictation.history;
+        let lang = Some(self.cfg.dictation.language.trim().to_string()).filter(|l| !l.is_empty());
+        let report = Delivered {
+            tx: self.tx.clone(),
+            seq,
+            result: None,
+        };
+        self.delivering = true;
+        self.delivery = Some(std::thread::spawn(move || {
+            // The whole guard lives in this thread, panics included.
+            let report = report;
+            let pasted = Instant::now();
+            let delivered = deliver_within(&d.text, &mode, DELIVERY_LIMIT);
+            let paste_ms = pasted.elapsed().as_millis() as u64;
+            // Every action logs how long it took (CLAUDE.md, "Every action
+            // feels instant").
+            log::info!(
+                "Dictation: {:.1} s of audio, text out {ms_to_text} ms after the stop \
+                 (speech model {} ms, {mode} {paste_ms} ms)",
+                d.audio_ms as f64 / 1000.0,
+                d.asr_ms,
+            );
+            let at_ms = now_ms();
+            let mut id = at_ms as i64;
+            if history {
+                match crate::history::add(
+                    &crate::history::path(),
+                    &d.text,
+                    at_ms as i64,
+                    d.audio_ms as i64,
+                    // What the person waited: up to the text in the window.
+                    (ms_to_text + paste_ms) as i64,
+                    lang.as_deref(),
+                ) {
+                    Ok(saved) => id = saved,
+                    Err(e) => log::warn!("Dictation history: {e:#}"),
+                }
+            }
+            sokki_engine::hooks::emit(sokki_engine::hooks::HookEvent::dictation(
+                id,
+                &d.text,
+                Default::default(),
+            ));
+            report.send(delivered);
+        }));
+    }
+
+    fn dictation_delivered(&mut self, seq: u64, result: Result<(), String>) {
+        if seq == self.dictation_seq {
+            self.delivering = false;
+            if self.dictation == DictationState::Transcribing {
+                self.dictation = DictationState::Idle;
+            }
+        }
+        if let Err(e) = result {
+            self.error(e);
+        }
     }
 
     fn load_transcriber(&mut self) {
@@ -933,29 +1116,60 @@ impl Daemon {
         let path = crate::models::path(&crate::models::PARAKEET);
         match sokki_engine::asr::LocalTranscriber::load(&path) {
             Ok(mut t) => {
-                let lang = self.cfg.dictation.language.trim();
-                if !lang.is_empty() {
-                    t.set_language(Some(lang.into()));
-                }
+                t.set_language(self.dictation_language());
                 self.transcriber = Some(Arc::new(t));
             }
             Err(e) => self.error(format!("Speech model: {e:#}")),
         }
     }
 
-    fn transcribe_dictation(&mut self, samples: Vec<f32>) {
-        if self.dictation != DictationState::Transcribing {
+    /// The language hint for dictations; None lets the model detect it.
+    fn dictation_language(&self) -> Option<String> {
+        Some(self.cfg.dictation.language.trim().to_string()).filter(|l| !l.is_empty())
+    }
+
+    /// A language changed in the settings counts from the next dictation,
+    /// without a restart. A dictation being transcribed right now holds the
+    /// model: then the next one loads it afresh with the new language.
+    fn apply_language(&mut self) {
+        let lang = self.dictation_language();
+        log::info!("Dictation language: {}", lang.as_deref().unwrap_or("automatic"));
+        match self.transcriber.as_mut().map(Arc::get_mut) {
+            Some(Some(t)) => t.set_language(lang),
+            Some(None) => {
+                self.transcriber = None;
+                // One listening now gets the model back before it stops.
+                if self.dictation != DictationState::Idle {
+                    self.load_transcriber();
+                }
+            }
+            None => {}
+        }
+    }
+
+    fn transcribe_dictation(&mut self, seq: u64, samples: Vec<f32>) {
+        if seq != self.dictation_seq || self.dictation != DictationState::Transcribing {
             return; // cancelled
         }
         let Some(t) = self.transcriber.clone() else {
+            // The model didn't load (its error was shown at the start).
             self.dictation = DictationState::Idle;
+            crate::output::escape_cancels(false);
             return;
         };
         let tx = self.tx.clone();
         std::thread::spawn(move || {
-            log::info!("Dictation: {:.1} s of audio", samples.len() as f64 / 16_000.0);
-            let r = t.transcribe_long(&samples).map_err(|e| format!("{e:#}"));
-            let _ = tx.send(Msg::DictationDone(r));
+            let audio_ms = samples.len() as u64 * 1000 / 16_000;
+            let began = Instant::now();
+            let r = t
+                .transcribe_long(&samples)
+                .map(|text| Dictated {
+                    text,
+                    audio_ms,
+                    asr_ms: began.elapsed().as_millis() as u64,
+                })
+                .map_err(|e| format!("{e:#}"));
+            let _ = tx.send(Msg::DictationDone(seq, r));
         });
     }
 
@@ -1036,6 +1250,7 @@ impl Daemon {
             queued: self.queue.len(),
             dictation: self.dictation,
             models: self.models.clone(),
+            indicator: self.cfg.dictation.indicator.clone(),
         }
     }
 
@@ -1108,5 +1323,128 @@ fn note_info(r: &crate::store::Record) -> NoteInfo {
         status: r.status.as_str().to_string(),
         path: r.note_path.clone(),
         app: r.source_app.clone(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_daemon() -> Daemon {
+        // Never the live session's Escape bind (cargo test inside Hyprland).
+        std::env::remove_var("HYPRLAND_INSTANCE_SIGNATURE");
+        let dir = std::env::temp_dir().join(format!("sokki-daemon-{}", std::process::id()));
+        let (tx, _rx) = mpsc::channel();
+        let mut cfg = Config::default();
+        cfg.dictation.history = false;
+        Daemon {
+            lifecycle: Lifecycle::new(Duration::from_secs(60)),
+            store: Store::new(dir),
+            tx,
+            cfg,
+            asked_at_ms: 0,
+            ask_notification: None,
+            recording: None,
+            apps: HashMap::new(),
+            queue: VecDeque::new(),
+            processing: None,
+            dictation: DictationState::Idle,
+            dictation_capture: None,
+            dictation_stopped: None,
+            dictation_seq: 0,
+            transcriber: None,
+            delivering: false,
+            delivery: None,
+            models: ModelsState {
+                ready: true,
+                busy: false,
+                downloading: None,
+            },
+            downloading: false,
+            subscribers: Vec::new(),
+            last_state: None,
+            gate: Arc::new(AtomicU8::new(GATE_FREE)),
+            _watcher: None,
+        }
+    }
+
+    fn said(text: &str) -> Result<Dictated, String> {
+        Ok(Dictated {
+            text: text.into(),
+            audio_ms: 1000,
+            asr_ms: 100,
+        })
+    }
+
+    /// Escape on dictation 1 while its text is worked out, then dictation 2
+    /// at once: 1's text, arriving late, is dropped; only 2's counts.
+    #[test]
+    fn a_cancelled_dictations_late_text_never_lands_in_the_next() {
+        let mut d = test_daemon();
+        d.dictation_seq = 1;
+        d.dictation = DictationState::Transcribing;
+        d.dictation_stop(true);
+        assert_eq!(d.dictation, DictationState::Idle);
+        // Dictation 2 is being transcribed when 1's result comes in.
+        d.dictation_seq = 2;
+        d.dictation = DictationState::Transcribing;
+        d.dictation_done(1, said("text of the cancelled one"));
+        assert_eq!(d.dictation, DictationState::Transcribing, "1's text was taken as 2's");
+        d.dictation_done(2, said(""));
+        assert_eq!(d.dictation, DictationState::Idle);
+    }
+
+    #[test]
+    fn a_dictation_is_done_once_its_text_was_pasted() {
+        let mut d = test_daemon();
+        d.dictation_seq = 2;
+        d.dictation = DictationState::Transcribing;
+        // A late report of dictation 1 doesn't end dictation 2.
+        d.handle(Msg::DictationDelivered(1, Ok(())));
+        assert_eq!(d.dictation, DictationState::Transcribing);
+        d.handle(Msg::DictationDelivered(2, Ok(())));
+        assert_eq!(d.dictation, DictationState::Idle);
+    }
+
+    #[test]
+    fn a_paste_that_hangs_frees_dictation_after_the_limit() {
+        let began = Instant::now();
+        let hung = within(Duration::from_millis(50), || {
+            std::thread::sleep(Duration::from_secs(5));
+            Ok(())
+        });
+        assert!(hung.unwrap_err().contains("didn't arrive"));
+        assert!(began.elapsed() < Duration::from_secs(1));
+        assert_eq!(within(Duration::from_secs(5), || Ok(())), Ok(()));
+        let failed = within(Duration::from_secs(5), || anyhow::bail!("wl-copy is not installed"));
+        assert_eq!(failed.unwrap_err(), "Dictation: wl-copy is not installed");
+    }
+
+    #[test]
+    fn a_paste_thread_that_panics_still_frees_dictation() {
+        let (tx, rx) = mpsc::channel();
+        let report = Delivered { tx, seq: 4, result: None };
+        let _ = std::thread::spawn(move || {
+            let _keep = report;
+            panic!("made-up failure");
+        })
+        .join();
+        match rx.recv_timeout(Duration::from_secs(1)) {
+            Ok(Msg::DictationDelivered(4, Err(e))) => assert!(e.contains("pasting stopped")),
+            _ => panic!("no report"),
+        }
+    }
+
+    #[test]
+    fn escape_while_the_text_is_pasted_changes_nothing() {
+        let mut d = test_daemon();
+        d.dictation_seq = 3;
+        d.dictation = DictationState::Transcribing;
+        d.delivering = true;
+        d.dictation_stop(true);
+        assert_eq!(d.dictation, DictationState::Transcribing);
+        d.handle(Msg::DictationDelivered(3, Ok(())));
+        assert_eq!(d.dictation, DictationState::Idle);
+        assert!(!d.delivering);
     }
 }

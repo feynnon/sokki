@@ -60,7 +60,7 @@ Facts as of release 0.2.169 (17 Dec 2026). Each fact names where it can be check
 | Claude, GPT or OpenRouter, with the user's own API key | That provider gets the transcript |
 | Claude Code, Codex or GitHub Copilot, signed in on the computer (OpenCode via `sokki config meetings.llm_provider opencode_cli`, no settings row yet) | That vendor gets the transcript, under the user's account; with several Claude Code logins (subscriptions) on the computer, a login at its usage limit hands the job to the next one (Sokki finds them itself; more via `meetings.cli_claude_config_dirs`); the built-in model takes over only if the CLI fails or every login is at its limit, until a limit resets. On Intel Macs the only choice for summaries; there the summary waits until the CLI works again |
 
-Setup and Settings › Models list each model with its quality score, best first. Each note starts with a TL;DR line. The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
+Setup and Settings › Models list each model with its quality score, best first. On a Mac with 8 GB or an Intel Mac, setup offers free notes with a free ChatGPT account: Sokki installs Codex and opens OpenAI's sign-in, where the account can also be created (GitHub Copilot comes first if it is already installed); on an 8 GB Mac the built-in Gemma stays offered, marked as not recommended there and weaker. Each note starts with a TL;DR line. The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
 
 ## Coach
 

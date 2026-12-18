@@ -1289,7 +1289,11 @@ export async function open(page: Page, s: Scenario) {
             setTimeout(() => {
               if (w.__setUpFails) {
                 emit("failed");
-                reject("the installer failed: connection reset");
+                reject(
+                  typeof w.__setUpFails === "string"
+                    ? w.__setUpFails
+                    : "the installer failed: connection reset",
+                );
                 return;
               }
               if (!c) {
@@ -1779,8 +1783,14 @@ export async function open(page: Page, s: Scenario) {
                 before_s: null,
                 run: "./notes-to-git.sh",
                 enabled: true,
-                last_status: "ok",
-                last_at: Date.now() - 2 * 3600e3,
+                // Its last run failed (yesterday 15:31): the row says so.
+                last_status: "failed",
+                last_at: (() => {
+                  const d = new Date();
+                  d.setDate(d.getDate() - 1);
+                  d.setHours(15, 31, 0, 0);
+                  return d.getTime();
+                })(),
                 toml: '[[hook]]\nname  = "notes-to-git"\non    = "meeting.note_ready"\nrun   = "./notes-to-git.sh"\nscope = ["summary", "tasks"]',
                 last_log: "/tmp/hooks/logs/notes-to-git.log",
               },
@@ -1849,11 +1859,25 @@ export async function open(page: Page, s: Scenario) {
             hooks: wf.hooks,
             hooks_error: null,
             hooks_file: "~/.config/sokki/hooks.toml",
-            waiting: wf.waiting,
-            agents: [
-              { id: "claude", label: "Claude Code", installed: true },
-              { id: "codex", label: "Codex", installed: false },
+            waiting: wf.waiting.map((x: any) => ({
+              continue_in: w.__continueIn ?? null,
+              ...x,
+            })),
+            agents: w.__agents ?? [
+              {
+                id: "claude",
+                label: "Claude Code",
+                installed: true,
+                known_issue: null,
+              },
+              {
+                id: "codex",
+                label: "Codex",
+                installed: false,
+                known_issue: null,
+              },
             ],
+            t3_installed: w.__t3 ?? true,
             slack_available: true,
             slack_connected: false,
             gmail: null,
@@ -2011,14 +2035,104 @@ export async function open(page: Page, s: Scenario) {
           return null;
         },
         workflows_open_log: (a) => {
-          (w.__wfLogs ??= []).push(a.name);
+          (w.__wfLogs ??= []).push(
+            a.run == null ? a.name : `${a.name}#${a.run}`,
+          );
           return null;
+        },
+        // A workflow's history (commands/workflows.rs `workflows_runs`):
+        // invented runs from the mock's last run, older ones fine.
+        workflows_runs: (a) => {
+          answers.workflows_view({});
+          if (w.__wfRuns?.[a.name]) return w.__wfRuns[a.name];
+          const at = (days: number, h: number, m: number) => {
+            const d = new Date();
+            d.setDate(d.getDate() - days);
+            d.setHours(h, m, 0, 0);
+            return d.getTime();
+          };
+          const run = (o: any) => ({
+            trigger: "event",
+            error: null,
+            last_line: null,
+            has_log: true,
+            prepared: null,
+            ...o,
+          });
+          if (a.name === "sokki-tasks")
+            return [
+              run({
+                id: 12,
+                started_ms: Date.now() - 3600e3,
+                status: "ok",
+                meeting: "Wochenplanung Produkt",
+                prepared: 3,
+              }),
+              run({
+                id: 9,
+                started_ms: at(1, 15, 33),
+                status: "ok",
+                meeting: "Kundengespräch Lieferzeiten",
+                prepared: 1,
+              }),
+            ];
+          if (a.name === "notes-to-git")
+            return [
+              run({
+                id: 11,
+                started_ms: at(1, 15, 31),
+                status: "failed",
+                meeting: "Kundengespräch Lieferzeiten",
+                error: "exited with 1",
+                last_line: "! [rejected] main -> main (fetch first)",
+              }),
+              run({
+                id: 7,
+                started_ms: at(3, 11, 42),
+                status: "ok",
+                meeting: "Wochenplanung Produkt",
+              }),
+              run({
+                id: 4,
+                started_ms: at(6, 9, 20),
+                status: "ok",
+                meeting: "1:1 mit Jonas",
+              }),
+            ];
+          const h = w.__wf.hooks.find((x: any) => x.name === a.name);
+          return h?.last_at
+            ? [
+                run({
+                  id: 3,
+                  started_ms: h.last_at,
+                  status: h.last_status,
+                  meeting: "Kundengespräch Lieferzeiten",
+                }),
+              ]
+            : [];
         },
         workflows_set_hook: (a) => {
           answers.workflows_view({});
           for (const h of w.__wf.hooks) if (h.name === a.name) h.enabled = a.on;
           return answers.workflows_view({});
         },
+        // Deleted at once; the entry comes back with "Undo".
+        workflows_remove_hook: (a) => {
+          answers.workflows_view({});
+          const gone = w.__wf.hooks.find((h: any) => h.name === a.name);
+          w.__wf.hooks = w.__wf.hooks.filter((h: any) => h.name !== a.name);
+          (w.__wfRemoved ??= {})[a.name] = gone;
+          return [answers.workflows_view({}), a.name];
+        },
+        workflows_restore_hook: (a) => {
+          answers.workflows_view({});
+          const back = (w.__wfRemoved ?? {})[a.entry];
+          if (back) w.__wf.hooks.push(back);
+          return answers.workflows_view({});
+        },
+        // Nothing ran for a meeting unless a test says so (extra).
+        workflows_meeting: () => null,
+        workflows_continue: () => null,
         workflows_set_tasks: (a) => {
           answers.workflows_view({});
           w.__wf.tasks = { ...w.__wf.tasks, on: a.on, agent: a.agent };
@@ -2038,6 +2152,7 @@ export async function open(page: Page, s: Scenario) {
           answers.workflows_view({});
           await new Promise((r) => setTimeout(r, 300));
           w.__wfChat = a.messages;
+          w.__wfChatAbout = a.about ?? null;
           if (!w.__wf.hooks.some((h: any) => h.name === "aufgaben-csv"))
             w.__wf.hooks.push({
               name: "aufgaben-csv",
@@ -2147,12 +2262,15 @@ export async function open(page: Page, s: Scenario) {
             w.__calls.push(cmd);
             w.__args.push([cmd, args]);
           }
-          // A test can slow every answer down (window.__delay, ms),
-          // change an answer while it runs (window.__override),
+          // A test can slow every answer down (window.__delay, ms), or
+          // one command (window.__slow: { [cmd]: ms }), change an answer
+          // while it runs (window.__override),
           // or fail a command (window.__fail): a string is the command's
           // error, "reject:…" a broken call.
           if (w.__delay)
             await new Promise((r) => setTimeout(r, Number(w.__delay)));
+          if (w.__slow && cmd in w.__slow)
+            await new Promise((r) => setTimeout(r, Number(w.__slow[cmd])));
           if (w.__fail && cmd in w.__fail) {
             const why = String(w.__fail[cmd]);
             if (why.startsWith("reject:")) throw new Error(why.slice(7));

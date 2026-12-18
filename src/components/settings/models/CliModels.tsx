@@ -1,8 +1,9 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { listen } from "@tauri-apps/api/event";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { AlertTriangle, CheckCircle2, Cloud, Cpu, Lock } from "lucide-react";
+import type { TFunction } from "i18next";
 import {
   commands,
   type ClaudeLogin,
@@ -17,15 +18,22 @@ import { useNoBuiltinModel } from "@/hooks/useSummaryModel";
 
 /** The coding CLIs Sokki can use as its language model, by provider id
  * (`CLI_PROVIDERS` in crates/sokki-engine/src/llm.rs). `models`: the
- * choices offered; "" is the CLI's own default. */
+ * choices offered; "" is the CLI's own default. `vendorKey`: who gets the
+ * transcript, when that isn't one company (OpenCode: whichever provider
+ * the person set up there). `knownIssue`: a known bug the person hears
+ * about before picking it (`CliKind::known_issue`). `installed`: offered
+ * only once found on this computer (Sokki can't install it). */
 export const CLI_INFO: Record<
   string,
   {
     name: string;
     account: string;
     vendor: string;
+    vendorKey?: string;
     lineKey: string;
     models: { value: string; labelKey: string }[];
+    knownIssue?: { code: string; url: string };
+    installed?: boolean;
   }
 > = {
   claude_cli: {
@@ -45,6 +53,27 @@ export const CLI_INFO: Record<
     lineKey: "meetings.lm.cli.codexLine",
     models: [{ value: "", labelKey: "meetings.lm.cli.default" }],
   },
+  opencode_cli: {
+    name: "OpenCode",
+    account: "OpenCode",
+    vendor: "OpenCode",
+    vendorKey: "meetings.lm.cli.opencodeVendor",
+    lineKey: "meetings.lm.cli.opencodeLine",
+    models: [{ value: "", labelKey: "meetings.lm.cli.default" }],
+    installed: true,
+  },
+  agy_cli: {
+    name: "Antigravity",
+    account: "Google",
+    vendor: "Google",
+    lineKey: "meetings.lm.cli.agyLine",
+    models: [{ value: "", labelKey: "meetings.lm.cli.default" }],
+    knownIssue: {
+      code: "agy_hang",
+      url: "https://github.com/google-antigravity/antigravity-cli/issues/318",
+    },
+    installed: true,
+  },
   // GitHub passes the text on to the model's maker; the consent names
   // GitHub, whose terms cover that (docs/research/copilot-provider-2026-12.md).
   copilot_cli: {
@@ -56,11 +85,49 @@ export const CLI_INFO: Record<
   },
 };
 
+/** Who gets the transcript from this CLI, for the consent and status. */
+export const cliVendor = (provider: string, t: TFunction) => {
+  const info = CLI_INFO[provider];
+  return info.vendorKey ? t(info.vendorKey) : info.vendor;
+};
+
 /** Sokki's default model per CLI (`default_cli_model`). */
 export const CLI_DEFAULT_MODEL: Record<string, string> = {
   claude_cli: "sonnet",
   codex_cli: "",
+  opencode_cli: "",
+  agy_cli: "",
   copilot_cli: "",
+};
+
+/** A CLI's known bug, said where the person picks it: one line and the
+ * bug report. */
+export const KnownIssue: React.FC<{ provider: string }> = ({ provider }) => {
+  const { t } = useTranslation();
+  const issue = CLI_INFO[provider]?.knownIssue;
+  if (!issue) return null;
+  return (
+    <p
+      className="ms-[46px] me-[14px] mt-[2px] mb-[8px] flex items-start gap-[8px] text-small text-warning"
+      data-known-issue={issue.code}
+    >
+      <AlertTriangle
+        size={14}
+        className="mt-[2px] shrink-0"
+        aria-hidden="true"
+      />
+      <span>
+        {t(`meetings.lm.cli.knownIssue.${issue.code}`)}{" "}
+        <button
+          type="button"
+          onClick={() => void openUrl(issue.url)}
+          className="cursor-pointer text-logo-primary hover:underline"
+        >
+          {t("meetings.lm.cli.knownIssueLink")}
+        </button>
+      </span>
+    </p>
+  );
 };
 
 export const isCli = (provider: string) => provider in CLI_INFO;
@@ -69,8 +136,9 @@ export const isCli = (provider: string) => provider in CLI_INFO;
 export function useFoundClis(enabled = true) {
   const [found, setFound] = useState<FoundLlmCli[] | null>(null);
   const refresh = useCallback(async () => {
-    const r = await commands.findLlmClis();
-    setFound(r.status === "ok" ? r.data : []);
+    // A thrown call counts as nothing found, so nobody waits on it forever.
+    const r = await commands.findLlmClis().catch(() => null);
+    setFound(r?.status === "ok" ? r.data : []);
   }, []);
   // `enabled`: looked for only when needed (a meeting card asks only while
   // its summary waits).
@@ -90,21 +158,78 @@ export type CliSetupState =
   | { step: "done"; cli: FoundLlmCli }
   | { step: "failed"; error: string };
 
+type SetUpResult =
+  | { ok: true; cli: FoundLlmCli }
+  | { ok: false; error: string };
+
+/** Set-ups still running, by provider: their last step and their end. A
+ * screen shown again (setup's Back, then forward) picks up where the
+ * sign-in stands and hears how it ends, instead of starting a second one. */
+const runningSteps = new Map<string, CliSetupState>();
+const runningResults = new Map<string, Promise<SetUpResult>>();
+
+/** CLIs a set-up signed in since the app started: their status may still
+ * read "unknown" (the check can time out right after a good login). */
+const signedInBySetUp = new Set<string>();
+
+/** Whether a set-up signed this CLI in since the app started. */
+export const cliSignedInBySetUp = (provider: string) =>
+  signedInBySetUp.has(provider);
+
+/** Whether Sokki is setting up this CLI right now. */
+export const cliSetUpRunning = (provider: string) =>
+  runningResults.has(provider);
+
+const stepOf = (p: LlmCliSetup): CliSetupState | null =>
+  p.step === "installing"
+    ? { step: "installing" }
+    : p.step === "signing_in"
+      ? { step: "signing_in", url: p.url ?? null }
+      : null;
+
+/** Copilot signed in to a GitHub account without a plan: the backend's
+ * sign-in ends with this error (`cli_install::sign_in`), or a status that
+ * still reads signed out. Shown as "turn on Copilot Free", not a failure. */
+export const copilotNoPlan = (s: CliSetupState) =>
+  (s.step === "failed" && s.error.includes("no GitHub Copilot plan")) ||
+  (s.step === "done" && s.cli.logged_in === false);
+
+const ended = (r: SetUpResult): CliSetupState =>
+  r.ok ? { step: "done", cli: r.cli } : { step: "failed", error: r.error };
+
 /** Sets up Claude Code, Codex or Copilot CLI in one click (`set_up_llm_cli`): installs
  * it with the vendor's installer if needed, then its own sign-in. The
  * state changes at once on the click; each step follows the backend's
- * `llm-cli-setup` event. */
+ * `llm-cli-setup` event. A set-up already running is joined, not started
+ * twice. */
 export function useCliSetup(provider: string) {
-  const [state, setState] = useState<CliSetupState>({ step: "idle" });
+  const [state, setState] = useState<CliSetupState>(
+    () => runningSteps.get(provider) ?? { step: "idle" },
+  );
+  // The provider shown now: a run's end shows only while it still is.
+  const current = useRef(provider);
+  // This provider's own state (another one may have been picked), and the
+  // end of a set-up that runs from before this screen.
+  useEffect(() => {
+    let gone = false;
+    current.current = provider;
+    setState(runningSteps.get(provider) ?? { step: "idle" });
+    void runningResults.get(provider)?.then((r) => {
+      if (!gone) setState(ended(r));
+    });
+    return () => {
+      gone = true;
+    };
+  }, [provider]);
   useEffect(() => {
     let off: (() => void) | undefined;
     let gone = false;
     void listen<LlmCliSetup>("llm-cli-setup", (e) => {
       const p = e.payload;
+      // Also a set-up started elsewhere (another window): its steps show.
       if (p.provider !== provider) return;
-      if (p.step === "installing") setState({ step: "installing" });
-      if (p.step === "signing_in")
-        setState({ step: "signing_in", url: p.url ?? null });
+      const next = stepOf(p);
+      if (next) setState(next);
     }).then((u) => {
       if (gone) u();
       else off = u;
@@ -118,14 +243,60 @@ export function useCliSetup(provider: string) {
    * default); `null`: only set up. */
   const start = useCallback(
     async (useModel: string | null = null) => {
-      setState({ step: "starting" });
-      const r = await commands.setUpLlmCli(provider, useModel);
-      if (r.status === "ok") {
-        setState({ step: "done", cli: r.data });
-        return r.data;
+      let run = runningResults.get(provider);
+      // Joining a run started without this model (setup only installs
+      // and signs in): switch the notes to it once that run is signed in.
+      if (run && useModel !== null)
+        run = run.then(async (r) => {
+          if (r.ok && r.cli.logged_in !== false) {
+            try {
+              const s = await commands.getAppSettings();
+              const m = s.status === "ok" ? s.data.meetings : undefined;
+              if (m)
+                await commands.setMeetingSettings({
+                  ...m,
+                  summary_enabled: true,
+                  llm_provider: provider,
+                  cli_model: useModel,
+                });
+            } catch {
+              // The set-up itself worked; the notes stay as they were.
+            }
+          }
+          return r;
+        });
+      if (!run) {
+        // The step is kept while no screen shows it (Back, then
+        // forward); the listener is in place before the first event.
+        run = (async (): Promise<SetUpResult> => {
+          let unlisten: (() => void) | undefined;
+          try {
+            unlisten = await listen<LlmCliSetup>("llm-cli-setup", (e) => {
+              const next = e.payload.provider === provider && stepOf(e.payload);
+              if (next) runningSteps.set(provider, next);
+            });
+            const r = await commands.setUpLlmCli(provider, useModel);
+            return r.status === "ok"
+              ? { ok: true, cli: r.data }
+              : { ok: false, error: r.error };
+          } catch (e) {
+            return { ok: false, error: String(e) };
+          } finally {
+            unlisten?.();
+          }
+        })();
+        runningResults.set(provider, run);
+        runningSteps.set(provider, { step: "starting" });
+        setState({ step: "starting" });
+        void run.then((r) => {
+          runningResults.delete(provider);
+          runningSteps.delete(provider);
+          if (r.ok && r.cli.logged_in !== false) signedInBySetUp.add(provider);
+        });
       }
-      setState({ step: "failed", error: r.error });
-      return null;
+      const r = await run;
+      if (current.current === provider) setState(ended(r));
+      return r.ok ? r.cli : null;
     },
     [provider],
   );
@@ -190,7 +361,9 @@ export const CliConsent: React.FC<{
       }}
     >
       <b className="mb-[8px] block font-[650]">
-        {t("meetings.lm.cli.consentTitle", { vendor: info.vendor })}
+        {t("meetings.lm.cli.consentTitle", {
+          vendor: cliVendor(provider, t),
+        })}
       </b>
       <CliConsentList provider={provider} />
       <div className="mt-[12px] flex items-center justify-end gap-[8px]">
@@ -234,7 +407,9 @@ export const AccountConsent: React.FC<{
       data-account-consent={provider}
     >
       <b className="mb-[8px] block font-[650]">
-        {t("meetings.lm.cli.consentTitle", { vendor: info.vendor })}
+        {t("meetings.lm.cli.consentTitle", {
+          vendor: cliVendor(provider, t),
+        })}
       </b>
       <CliConsentList provider={provider} />
       {!ready && (
@@ -279,26 +454,35 @@ export const AccountSetUp: React.FC<{
   const { state, start } = useCliSetup(provider);
   const info = CLI_INFO[provider];
   useEffect(() => {
-    void start(model).then((ok) => {
-      if (ok) onDone();
+    void start(model).then((cli) => {
+      if (cli && cli.logged_in !== false) onDone();
     });
     // Once per mount: the click that mounted it is the start.
   }, []);
+  // Set up, but the CLI doesn't say it is signed in (no plan yet): the
+  // notes stay as they were, and the row says why (shown like a failure).
+  const stuck =
+    state.step === "failed" ||
+    (state.step === "done" && state.cli.logged_in === false);
   const line =
-    state.step === "installing"
-      ? t("notesPaths.installing", { cli: info.name })
-      : state.step === "signing_in"
-        ? t("notesPaths.signingIn", { account: info.account })
-        : state.step === "failed"
-          ? t("notesPaths.failed", { cli: info.name })
-          : t("notesPaths.starting");
+    (state.step === "done" && stuck) || copilotNoPlan(state)
+      ? provider === "copilot_cli"
+        ? t("onboarding.models.free.noCopilotPlan")
+        : t("onboarding.models.free.notSignedIn", { account: info.account })
+      : state.step === "installing"
+        ? t("notesPaths.installing", { cli: info.name })
+        : state.step === "signing_in"
+          ? t("notesPaths.signingIn", { account: info.account })
+          : state.step === "failed"
+            ? t("notesPaths.failed", { cli: info.name })
+            : t("notesPaths.starting");
   return (
     <div
       role="status"
-      className={`ms-[46px] me-[14px] mt-[2px] mb-[10px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-small ${state.step === "failed" ? "text-warning" : "text-ink-2"}`}
+      className={`ms-[46px] me-[14px] mt-[2px] mb-[10px] flex flex-wrap items-center gap-x-[10px] gap-y-[4px] text-small ${stuck ? "text-warning" : "text-ink-2"}`}
       data-account-setup={state.step}
     >
-      {state.step !== "failed" && (
+      {!stuck && (
         <span className="size-[12px] animate-spin rounded-full border-[1.5px] border-ink-3 border-t-transparent" />
       )}
       <span>{line}</span>
@@ -311,14 +495,31 @@ export const AccountSetUp: React.FC<{
           {t("notesPaths.openLink")}
         </button>
       )}
-      {state.step === "failed" && (
+      {stuck && (
         <>
-          <span className="w-full text-ink-3" title={state.error}>
-            {state.error.split("\n")[0].slice(0, 160)}
-          </span>
+          {copilotNoPlan(state) && provider === "copilot_cli" && (
+            <button
+              type="button"
+              onClick={() =>
+                void openUrl("https://github.com/settings/copilot")
+              }
+              className="cursor-pointer text-logo-primary hover:underline"
+            >
+              {t("onboarding.models.free.turnOnCopilot")}
+            </button>
+          )}
+          {state.step === "failed" && !copilotNoPlan(state) && (
+            <span className="w-full text-ink-3" title={state.error}>
+              {state.error.split("\n")[0].slice(0, 160)}
+            </span>
+          )}
           <button
             type="button"
-            onClick={() => void start(model).then((ok) => ok && onDone())}
+            onClick={() =>
+              void start(model).then((cli) => {
+                if (cli && cli.logged_in !== false) onDone();
+              })
+            }
             className="cursor-pointer text-logo-primary hover:underline"
           >
             {t("notesPaths.retry")}
@@ -495,7 +696,7 @@ export const CliSelected: React.FC<{
       {state === "ready" && (
         <span className="flex items-center gap-2 text-moss">
           <CheckCircle2 width={15} height={15} />
-          {t("meetings.lm.cli.ready", { vendor: info.vendor })}
+          {t("meetings.lm.cli.ready", { vendor: cliVendor(provider, t) })}
         </span>
       )}
       {(state === "logged_out" ||

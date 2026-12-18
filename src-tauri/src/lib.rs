@@ -241,11 +241,19 @@ fn show_main_window_behind(app: &AppHandle) {
 /// Dock icon only when it will start hidden (setting, `--start-hidden`, or back
 /// after an update with the window closed) AND a tray icon is available
 /// (setting and not `--no-tray`). With no tray the Dock
-/// icon stays as the only way back into the app (#903). Headless one-shot
-/// runs are left alone.
+/// icon stays as the only way back into the app (#903).
+///
+/// Headless one-shot runs (`--transcribe-file`, `--list-devices`,
+/// `--list-models`) launch as Prohibited: no Dock icon, no app-switcher entry,
+/// and they can never take focus. Left at the default Regular, every
+/// `sokki transcribe` registered a second "Sokki" Foreground app for the
+/// length of the run, so parallel transcriptions made Dock icons come and go
+/// (18.12.2026; check: `scripts/check-headless-no-dock.sh`). The transcription worker and the speaker workers exit in
+/// `main` before Tauri or AppKit start, so they never register at all.
 #[cfg(target_os = "macos")]
 fn apply_startup_activation_policy(app: &mut tauri::App, headless_mode: bool) {
     if headless_mode {
+        app.set_activation_policy(tauri::ActivationPolicy::Prohibited);
         return;
     }
 
@@ -1230,9 +1238,14 @@ pub fn run(cli_args: CliArgs) {
             commands::ai_programs::ai_programs_reopen_claude,
             commands::workflows::workflows_view,
             commands::workflows::workflows_set_hook,
+            commands::workflows::workflows_remove_hook,
+            commands::workflows::workflows_restore_hook,
             commands::workflows::workflows_set_tasks,
             commands::workflows::workflows_open_log,
+            commands::workflows::workflows_runs,
             commands::workflows::workflows_item,
+            commands::workflows::workflows_meeting,
+            commands::workflows::workflows_continue,
             commands::workflows::workflows_chat,
             commands::workflows::workflows_install_skill,
             commands::tasks::tasks_list,
@@ -1302,6 +1315,8 @@ pub fn run(cli_args: CliArgs) {
     // note below), not forward to an already-running app.
     let headless_mode =
         cli_args.transcribe_file.is_some() || cli_args.list_devices || cli_args.list_models;
+    // `--debug` keeps every line in the file, headless too.
+    let headless_quiet = headless_mode && !cli_args.debug;
 
     #[allow(unused_mut)]
     let mut builder = tauri::Builder::default()
@@ -1360,9 +1375,17 @@ pub fn run(cli_args: CliArgs) {
                             file_name: Some("sokki".into()),
                         }
                     })
-                    .filter(|metadata| {
+                    // Headless one-shot runs (`sokki transcribe`) write only
+                    // warnings to the app's log, unless `--debug`: their
+                    // result goes to stdout.
+                    // A script transcribing in 2-minute pieces, three at a
+                    // time, wrote ~70 startup lines per piece there, rotated
+                    // the 2 MB file every 7 minutes and pushed the app's own
+                    // lines out within hours (18.12.2026).
+                    .filter(move |metadata| {
                         let file_level = FILE_LOG_LEVEL.load(Ordering::Relaxed);
                         metadata.level() <= level_filter_from_u8(file_level)
+                            && (!headless_quiet || metadata.level() <= log::Level::Warn)
                     }),
                     // Stream logs to the webview (via the `log://log` event) so the
                     // debug panel's live log viewer can show them in real time. Only

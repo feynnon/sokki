@@ -1,43 +1,35 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
-  ArrowUp,
   BellRing,
   Bot,
-  Lock,
-  Check,
-  ChevronDown,
-  ChevronUp,
-  Copy,
+  ChevronRight,
   FileText,
-  Inbox,
-  Loader2,
   Mail,
   MessageSquare,
-  Mic,
-  NotebookPen,
   Plus,
-  Settings,
-  Sparkles,
   SquareTerminal,
   X,
 } from "lucide-react";
 import {
   commands,
-  type ChatMsg,
-  type ChatReply,
   type HookRow,
   type MeetingSettings,
-  type WaitingItem,
   type WorkflowsView,
 } from "@/bindings";
 import { useSettings } from "@/hooks/useSettings";
 import { notify } from "@/stores/noticeStore";
 import { Button } from "../../ui/Button";
 import { Switch } from "../../ui/Switch";
-import { HookDetails, TasksDetails } from "./WorkflowDetails";
 import { ChatNoticeChoice } from "../meetings/ChatNotice";
 import { useOsType } from "@/hooks/useOsType";
+import { ChatPanel, SkillHint } from "./WorkflowChat";
+import { LastRun, WorkflowPanel, type BuiltIn } from "./WorkflowPanel";
+import {
+  OPEN_WORKFLOW_EVENT,
+  TASKS_ID,
+  takeRequestedWorkflow,
+} from "@/lib/openWorkflow";
 
 /** Workflows (card workflows-page, design E2, Robin 2026-12-02): on the
  * left everything Sokki does by itself, grouped by when, as a flow with a
@@ -45,16 +37,15 @@ import { useOsType } from "@/hooks/useOsType";
  * Settings › Meetings), "Aufgaben abarbeiten lassen", and the person's own
  * hooks from hooks.toml. On the right, a panel: "Neuer Workflow" (the
  * person's Claude Code or Codex writes a hook, switched off, and tests it;
- * the person switches it on) or what waits for approval.
+ * the person switches it on).
  *
- * Design G (Robin 3.12.2026, built 6.12.): a box on top says every workflow
- * is the person's to change and hands them a prompt for their own AI tool;
- * a gear on "Aufgaben abarbeiten lassen" and on every own hook opens it as
- * it stands (command, flags, prompt; or its hooks.toml entry). Sokki's
- * built-in steps have no gear. What the agent prepared opens from "2
- * prüfen" on the tasks row; the separate "Du gibst frei" row is gone. */
+ * Robin 17.12.2026 ("1A 2A 3A+B 4A"): a click on a row opens its panel
+ * (what it does, its history with the log, "Löschen" for an own hook, the
+ * chat about it); the gear is gone. Every row with runs shows its last one,
+ * ✓ or ✗ with the time. The built-in step after each meeting is called
+ * "Zusammenfassung und Aufgaben schreiben". */
 
-type Panel = { kind: "chat" } | null;
+type Panel = { kind: "chat" } | { kind: "workflow"; id: string } | null;
 
 const AFTER_MEETING = [
   "meeting.note_ready",
@@ -69,104 +60,101 @@ const DICTATION = ["dictation.started", "dictation.done"];
 
 const POLL_MS = 4000;
 
-/** A dot on the rail and the card next to it. */
+/** One workflow: its title, and on the right its last run, when it runs
+ * and its controls. A click on the row opens its panel; the controls work
+ * without it (Robin 17.12.2026, 2A). */
 const Step: React.FC<{
-  dot: "on" | "off" | "me" | "draft";
-  last?: boolean;
-  hero?: boolean;
   draft?: boolean;
   icon: React.ReactNode;
   title: React.ReactNode;
+  /** The row's name for assistive tech (the title as text). */
+  name: string;
   tag?: React.ReactNode;
-  sub: React.ReactNode;
+  /** A second line, only where it says something the title can't (an
+   * error, a missing app). */
+  sub?: React.ReactNode;
+  /** The last run: ✓ or ✗ and when (3A). */
+  last?: React.ReactNode;
   right?: React.ReactNode;
-  testId?: string;
-  /** Left of the rail: when it runs ("−3 Min."), before a meeting. */
+  testId: string;
+  /** When it runs ("15 Min. vorher", "montags 5:00"), grey, on the right. */
   time?: string;
-  /** Unfolded under the gear: shown inside the card, under its row. */
-  open?: boolean;
-  children?: React.ReactNode;
+  /** Its panel is open. */
+  open: boolean;
+  onOpen: (id: string) => void;
 }> = ({
-  dot,
-  last,
-  hero,
   draft,
   icon,
   title,
+  name,
   tag,
   sub,
+  last,
   right,
   testId,
   time,
   open,
-  children,
-}) => {
-  const dotClass =
-    dot === "on"
-      ? "bg-logo-primary border-logo-primary"
-      : dot === "me"
-        ? "bg-[#9fe0b4] border-[#9fe0b4]"
-        : dot === "draft"
-          ? "border-dashed border-logo-primary bg-transparent"
-          : "border-ink-3 bg-transparent";
-  return (
-    <div className="grid grid-cols-[22px_1fr] gap-3" data-workflow={testId}>
-      <div className="relative flex flex-col items-center">
+  onOpen,
+}) => (
+  <div className="pb-2 min-w-0" data-workflow={testId}>
+    <div
+      onClick={() => onOpen(testId)}
+      className={`group rounded-xl border cursor-pointer transition-colors ${
+        draft
+          ? "border-dashed border-logo-primary/70 bg-logo-primary/5"
+          : open
+            ? "border-logo-primary/70 bg-logo-primary/10"
+            : "border-line bg-wash hover:border-line-strong"
+      }`}
+    >
+      <div className="flex items-center gap-3 ps-3 pe-2 py-2 min-h-[44px]">
+        <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
+          {icon}
+        </span>
+        <button
+          type="button"
+          aria-label={name}
+          aria-expanded={open}
+          data-workflow-open
+          className="flex-1 min-w-0 text-start cursor-pointer focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded"
+        >
+          <span className="flex items-center gap-2 min-w-0">
+            <span className="text-[13.5px] font-semibold truncate">
+              {title}
+            </span>
+            {tag}
+          </span>
+          {sub && (
+            <span className="block text-[12px] text-ink-3 truncate">{sub}</span>
+          )}
+        </button>
+        {last}
         {time && (
           <span
-            className="absolute end-[26px] top-[14px] text-[11px] font-semibold text-ink-3 whitespace-nowrap tabular-nums"
+            className="text-[12px] text-ink-3 whitespace-nowrap tabular-nums"
             data-workflow-time
           >
             {time}
           </span>
         )}
-        <span
-          className={`mt-[19px] size-3 rounded-full border-2 shrink-0 ${dotClass}`}
+        {right && (
+          // The switch and the choices work without opening the panel.
+          <span
+            className="flex items-center gap-2 shrink-0 cursor-default"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {right}
+          </span>
+        )}
+        <ChevronRight
+          size={15}
+          aria-hidden="true"
+          className="shrink-0 text-ink-3 group-hover:text-text"
         />
-        {!last && <span className="flex-1 w-0.5 bg-line mt-1" />}
-      </div>
-      <div className="pb-2 min-w-0">
-        <div
-          className={`rounded-xl border ${
-            draft
-              ? "border-dashed border-logo-primary/70 bg-logo-primary/5"
-              : open
-                ? "border-logo-primary/70 bg-wash"
-                : hero
-                  ? "border-logo-primary/45 bg-logo-primary/10"
-                  : "border-line bg-wash"
-          }`}
-        >
-          <div className="flex items-center gap-3 px-3 py-2">
-            <span className="size-7 shrink-0 rounded-lg bg-wash grid place-items-center text-ink-2">
-              {icon}
-            </span>
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="text-[13.5px] font-semibold truncate">
-                  {title}
-                </span>
-                {tag}
-              </div>
-              <div className="text-[12px] text-ink-3 truncate">{sub}</div>
-            </div>
-            {right && (
-              <div className="flex items-center gap-2 shrink-0">{right}</div>
-            )}
-          </div>
-          {open && children && (
-            <div
-              className="border-t border-line ps-[52px] pe-3 pt-3 pb-3.5"
-              data-workflow-details
-            >
-              {children}
-            </div>
-          )}
-        </div>
       </div>
     </div>
-  );
-};
+  </div>
+);
 
 const Tag: React.FC<{ blue?: boolean; children: React.ReactNode }> = ({
   blue,
@@ -187,26 +175,6 @@ const GroupHead: React.FC<{ children: React.ReactNode }> = ({ children }) => (
   </div>
 );
 
-/** The gear that unfolds a workflow as it stands (design G). */
-const Gear: React.FC<{
-  open: boolean;
-  label: string;
-  onClick: () => void;
-}> = ({ open, label, onClick }) => (
-  <button
-    type="button"
-    aria-label={label}
-    aria-expanded={open}
-    onClick={onClick}
-    data-workflow-gear
-    className={`size-7 grid place-items-center rounded-lg cursor-pointer text-ink-2 hover:text-text hover:bg-line/60 focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary ${
-      open ? "border border-logo-primary/70 bg-logo-primary/10 text-text" : ""
-    }`}
-  >
-    <Settings size={15} />
-  </button>
-);
-
 export const WorkflowsPage: React.FC = () => {
   // The call-chat notice writes into the call app through macOS
   // Accessibility; Windows has no such row (yet).
@@ -218,9 +186,7 @@ export const WorkflowsPage: React.FC = () => {
   const [view, setView] = useState<WorkflowsView | null>(null);
   const [panel, setPanel] = useState<Panel>(null);
   const [draft, setDraft] = useState<string | null>(null);
-  // The workflow unfolded under its gear: "tasks" or a hook's name.
-  const [gear, setGear] = useState<string | null>(null);
-  const toggle = (id: string) => setGear((g) => (g === id ? null : id));
+  const openId = panel?.kind === "workflow" ? panel.id : null;
 
   const load = useCallback(async () => {
     const r = await commands.workflowsView();
@@ -231,6 +197,52 @@ export const WorkflowsPage: React.FC = () => {
     const id = window.setInterval(() => void load(), POLL_MS);
     return () => window.clearInterval(id);
   }, [load]);
+
+  // A failed workflow's notice opens its panel (Robin 17.12.2026, 3B).
+  useEffect(() => {
+    const show = () => {
+      const id = takeRequestedWorkflow();
+      if (id) setPanel({ kind: "workflow", id });
+    };
+    show();
+    window.addEventListener(OPEN_WORKFLOW_EVENT, show);
+    return () => window.removeEventListener(OPEN_WORKFLOW_EVENT, show);
+  }, []);
+
+  const openRow = (id: string) =>
+    setPanel((p) =>
+      p?.kind === "workflow" && p.id === id ? null : { kind: "workflow", id },
+    );
+  const close = useCallback(() => {
+    setPanel((p) => {
+      // Back to the row it came from.
+      if (p?.kind === "workflow")
+        window.setTimeout(() =>
+          document
+            .querySelector<HTMLButtonElement>(
+              `[data-workflow="${CSS.escape(p.id)}"] [data-workflow-open]`,
+            )
+            ?.focus(),
+        );
+      return null;
+    });
+  }, []);
+  useEffect(() => {
+    if (!panel) return;
+    // Not from a field: Esc there ends typing (an IME, a suggestion), and
+    // closing would lose the chat (second review 17.12.2026).
+    const esc = (e: KeyboardEvent) => {
+      const field =
+        e.target instanceof HTMLElement &&
+        e.target.closest(
+          "textarea, select, [contenteditable]:not([contenteditable=false]), input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=range])",
+        );
+      if (e.key === "Escape" && !e.defaultPrevented && !e.isComposing && !field)
+        close();
+    };
+    window.addEventListener("keydown", esc);
+    return () => window.removeEventListener("keydown", esc);
+  }, [panel, close]);
 
   const save = async (patch: Partial<MeetingSettings>) => {
     if (!ms) return;
@@ -262,6 +274,32 @@ export const WorkflowsPage: React.FC = () => {
     apply(await commands.workflowsSetHook(name, on));
   };
 
+  // Gone at once, no question; the toast's "Undo" brings it back
+  // (Robin 2026-12-14: "I cannot easily delete a workflow"). Only in its
+  // panel since 17.12.
+  const removeHook = async (name: string) => {
+    setPanel(null);
+    setView((v) =>
+      v ? { ...v, hooks: v.hooks.filter((h) => h.name !== name) } : v,
+    );
+    const r = await commands.workflowsRemoveHook(name);
+    if (r.status === "error") {
+      notify({ title: r.error, level: "error" });
+      void load();
+      return;
+    }
+    const [next, entry] = r.data;
+    setView(next);
+    notify({
+      title: t("workflows.deleted", { name }),
+      level: "warning",
+      action: {
+        label: t("workflows.undoDelete"),
+        onClick: () => void commands.workflowsRestoreHook(entry).then(apply),
+      },
+    });
+  };
+
   const setTasks = async (on: boolean, agent: string) => {
     setView((v) => (v ? { ...v, tasks: { ...v.tasks, on, agent } } : v));
     apply(await commands.workflowsSetTasks(on, agent));
@@ -279,11 +317,12 @@ export const WorkflowsPage: React.FC = () => {
 
   if (!view || !ms) return null;
 
-  const agentLabel =
-    view.agents.find((a) => a.id === view.tasks.agent)?.label ?? "Claude Code";
   const anyAgent = view.agents.some((a) => a.installed);
-  const company = view.tasks.agent === "codex" ? "OpenAI" : "Anthropic";
-  const waiting = view.waiting;
+  // Antigravity: Sokki says at once that it has a known bug (Robin
+  // 2026-12-14: "dann melden wir: bekannter Bug bei antigravity").
+  const chosenIssue = view.agents.find(
+    (a) => a.id === view.tasks.agent,
+  )?.known_issue;
 
   const minutes = (seconds: number) =>
     Number.isInteger(seconds / 60)
@@ -293,73 +332,133 @@ export const WorkflowsPage: React.FC = () => {
     t("workflows.minusMinutes", {
       n: minutes(seconds).toLocaleString(i18n.language),
     });
+  const beforeEvery = (seconds: number) =>
+    t("workflows.whenUpcoming", {
+      n: minutes(seconds).toLocaleString(i18n.language),
+    });
 
-  const hookRow = (h: HookRow, last: boolean) => {
+  /** When an own hook runs, in the person's words. */
+  const hookWhen = (h: HookRow): string => {
+    switch (h.on) {
+      case "meeting.note_ready":
+        return t("workflows.whenNoteReady");
+      case "meeting.recorded":
+        return t("workflows.whenRecorded");
+      case "meeting.speakers_named":
+        return t("workflows.whenSpeakers");
+      case "meeting.started":
+        return t("workflows.atStart");
+      case "calendar.upcoming":
+        return beforeEvery(h.before_s ?? 0);
+      case "dictation.started":
+        return t("workflows.whenDictationStarted");
+      case "dictation.done":
+        return t("workflows.afterDictation");
+      case "schedule":
+        return t("workflows.whenSchedule", { cron: h.cron ?? "" });
+      default:
+        return h.on;
+    }
+  };
+  const hookGroup = (h: HookRow): string =>
+    BEFORE_MEETING.includes(h.on)
+      ? t("workflows.beforeMeeting")
+      : AFTER_MEETING.includes(h.on)
+        ? t("workflows.afterMeeting")
+        : AT_START.includes(h.on)
+          ? t("workflows.atStart")
+          : DICTATION.includes(h.on)
+            ? t("workflows.afterDictation")
+            : h.on === "schedule"
+              ? t("workflows.onSchedule")
+              : t("workflows.other");
+
+  const lead = REMINDER_LEADS.includes(ms.reminder_lead_s)
+    ? ms.reminder_lead_s
+    : 180;
+  /** Sokki's own steps: what their panel says. Their ids start with
+   * "sokki:", which a hook's name can't hold, so an own hook named
+   * "reminder" keeps its own row and panel. */
+  const builtIns: Record<string, BuiltIn> = {
+    "sokki:reminder": {
+      id: "sokki:reminder",
+      title: t("workflows.reminder"),
+      when: beforeEvery(lead),
+      what: t("workflows.reminderSub"),
+    },
+    "sokki:chat_notice": {
+      id: "sokki:chat_notice",
+      title: t("workflows.chatNotice"),
+      when: t("workflows.atStart"),
+      what: t("workflows.chatNoticeSub"),
+    },
+    "sokki:note_ready": {
+      id: "sokki:note_ready",
+      title: t("workflows.noteReady"),
+      when: t("workflows.afterMeeting"),
+      what: t("workflows.noteReadySub"),
+      note: t("workflows.noteReadyAfter"),
+    },
+    "sokki:mail_notes": {
+      id: "sokki:mail_notes",
+      title: t("workflows.mail"),
+      when: t("workflows.whenNoteReady"),
+      what: t("workflows.mailSub", {
+        via: view.gmail ?? (mac ? "Apple Mail" : "Outlook"),
+      }),
+    },
+    "sokki:slack_huddle": {
+      id: "sokki:slack_huddle",
+      title: t("workflows.slack"),
+      when: t("workflows.whenNoteReady"),
+      what: t("workflows.slackSub"),
+    },
+  };
+  const ICONS: Record<string, React.ReactNode> = {
+    "sokki:reminder": <BellRing size={15} />,
+    "sokki:chat_notice": <MessageSquare size={15} />,
+    "sokki:note_ready": <FileText size={15} />,
+    "sokki:mail_notes": <Mail size={15} />,
+    "sokki:slack_huddle": <MessageSquare size={15} />,
+    [TASKS_ID]: <Bot size={15} />,
+  };
+  const row = { open: false, onOpen: openRow };
+  const rowOf = (id: string) => ({ ...row, open: openId === id });
+
+  const hookRow = (h: HookRow) => {
     const isDraft = draft === h.name && !h.enabled;
-    const when = h.on === "schedule" && h.cron ? `${h.cron} · ` : "";
-    const lastRun =
-      h.last_status && h.last_at
-        ? h.last_status === "ok"
-          ? t("workflows.lastOk", {
-              when: new Date(h.last_at).toLocaleString(i18n.language, {
-                day: "numeric",
-                month: "short",
-                hour: "2-digit",
-                minute: "2-digit",
-              }),
-            })
-          : t("workflows.lastFailed")
-        : null;
     return (
       <Step
         key={h.name}
+        {...rowOf(h.name)}
         testId={h.name}
-        time={h.before_s != null ? minusMinutes(h.before_s) : undefined}
-        dot={isDraft ? "draft" : h.enabled ? "on" : "off"}
+        name={h.name}
+        time={
+          h.before_s != null
+            ? minusMinutes(h.before_s)
+            : h.on === "schedule" && h.cron
+              ? h.cron
+              : undefined
+        }
         draft={isDraft}
-        last={last}
         icon={<SquareTerminal size={15} />}
         title={h.name}
-        tag={
-          <Tag blue={isDraft}>
-            {isDraft ? t("workflows.draft") : t("workflows.ownHook")}
-          </Tag>
-        }
-        sub={`${when}${h.run}`}
-        open={gear === h.name}
+        tag={isDraft ? <Tag blue>{t("workflows.draft")}</Tag> : undefined}
+        last={<LastRun status={h.last_status} at={h.last_at} />}
         right={
-          <>
-            {lastRun && (
-              <span
-                className={`text-[12px] ${h.last_status === "ok" ? "text-[#9fe0b4]" : "text-error"}`}
-              >
-                {lastRun}
-              </span>
-            )}
-            <Gear
-              open={gear === h.name}
-              label={t("workflows.gear", { name: h.name })}
-              onClick={() => toggle(h.name)}
-            />
-            <Switch
-              checked={h.enabled}
-              onChange={(v) => void setHook(h.name, v)}
-              ariaLabel={h.name}
-            />
-          </>
+          <Switch
+            checked={h.enabled}
+            onChange={(v) => void setHook(h.name, v)}
+            ariaLabel={h.name}
+          />
         }
-      >
-        <HookDetails hook={h} file={view.hooks_file} lastRun={lastRun} />
-      </Step>
+      />
     );
   };
 
   const beforeHooks = view.hooks
     .filter((h) => BEFORE_MEETING.includes(h.on))
     .sort((a, b) => (b.before_s ?? 0) - (a.before_s ?? 0));
-  const lead = REMINDER_LEADS.includes(ms.reminder_lead_s)
-    ? ms.reminder_lead_s
-    : 180;
   const meetingHooks = view.hooks.filter((h) => AFTER_MEETING.includes(h.on));
   const startHooks = view.hooks.filter((h) => AT_START.includes(h.on));
   const dictationHooks = view.hooks.filter((h) => DICTATION.includes(h.on));
@@ -374,6 +473,12 @@ export const WorkflowsPage: React.FC = () => {
         "schedule",
       ].includes(h.on),
   );
+  // A panel whose workflow is gone (deleted elsewhere) closes.
+  const shown =
+    openId === null ||
+    openId === TASKS_ID ||
+    openId in builtIns ||
+    view.hooks.some((h) => h.name === openId);
 
   return (
     <div className="flex-1 min-h-0 flex">
@@ -405,18 +510,14 @@ export const WorkflowsPage: React.FC = () => {
             </p>
           )}
 
-          <InfoBox view={view} />
-
           <GroupHead>{t("workflows.beforeMeeting")}</GroupHead>
-          {beforeHooks.map((h) => hookRow(h, false))}
+          {beforeHooks.map(hookRow)}
           <Step
-            testId="reminder"
-            time={minusMinutes(lead)}
-            dot={ms.reminders_enabled ? "on" : "off"}
-            last
-            icon={<BellRing size={15} />}
+            {...rowOf("sokki:reminder")}
+            testId="sokki:reminder"
+            name={t("workflows.reminder")}
+            icon={ICONS["sokki:reminder"]}
             title={t("workflows.reminder")}
-            sub={t("workflows.reminderSub")}
             right={
               <>
                 <select
@@ -443,26 +544,17 @@ export const WorkflowsPage: React.FC = () => {
               </>
             }
           />
-          <div
-            className="flex items-center gap-2.5 mt-3.5 -mb-1.5 text-[11.5px] text-ink-3"
-            data-workflow-meeting-starts
-          >
-            <span className="flex-1 h-px bg-line" />
-            {t("workflows.meetingStarts")}
-            <span className="flex-1 h-px bg-line" />
-          </div>
 
           {(mac || startHooks.length > 0) && (
             <GroupHead>{t("workflows.atStart")}</GroupHead>
           )}
           {mac && (
             <Step
-              testId="chat_notice"
-              dot={(ms.chat_notice ?? "never") !== "never" ? "on" : "off"}
-              last={startHooks.length === 0}
-              icon={<MessageSquare size={15} />}
+              {...rowOf("sokki:chat_notice")}
+              testId="sokki:chat_notice"
+              name={t("workflows.chatNotice")}
+              icon={ICONS["sokki:chat_notice"]}
               title={t("workflows.chatNotice")}
-              sub={t("workflows.chatNoticeSub")}
               right={
                 <ChatNoticeChoice
                   mode={ms.chat_notice ?? "never"}
@@ -471,32 +563,23 @@ export const WorkflowsPage: React.FC = () => {
               }
             />
           )}
-          {startHooks.map((h, i) => hookRow(h, i === startHooks.length - 1))}
+          {startHooks.map(hookRow)}
 
           <GroupHead>{t("workflows.afterMeeting")}</GroupHead>
           <Step
-            dot="on"
-            icon={<FileText size={15} />}
+            {...rowOf("sokki:note_ready")}
+            testId="sokki:note_ready"
+            name={t("workflows.noteReady")}
+            icon={ICONS["sokki:note_ready"]}
             title={t("workflows.noteReady")}
-            sub={t("workflows.noteReadySub")}
-            right={
-              <span className="text-[12px] text-ink-3">
-                {t("workflows.always")}
-              </span>
-            }
+            time={t("workflows.always")}
           />
           <Step
-            testId="mail_notes"
-            dot={ms.mail_notes_auto ? "on" : "off"}
-            icon={<Mail size={15} />}
+            {...rowOf("sokki:mail_notes")}
+            testId="sokki:mail_notes"
+            name={t("workflows.mail")}
+            icon={ICONS["sokki:mail_notes"]}
             title={t("workflows.mail")}
-            sub={t("workflows.mailSub", {
-              via: view.gmail
-                ? "Gmail"
-                : osType === "windows"
-                  ? "Outlook"
-                  : "Apple Mail",
-            })}
             right={
               <Switch
                 checked={ms.mail_notes_auto}
@@ -511,11 +594,11 @@ export const WorkflowsPage: React.FC = () => {
           />
           {view.slack_available && (
             <Step
-              testId="slack_huddle"
-              dot={view.slack_connected && ms.slack_post_huddles ? "on" : "off"}
-              icon={<MessageSquare size={15} />}
+              {...rowOf("sokki:slack_huddle")}
+              testId="sokki:slack_huddle"
+              name={t("workflows.slack")}
+              icon={ICONS["sokki:slack_huddle"]}
               title={t("workflows.slack")}
-              sub={t("workflows.slackSub")}
               right={
                 view.slack_connected ? (
                   <Switch
@@ -536,99 +619,51 @@ export const WorkflowsPage: React.FC = () => {
             />
           )}
           <Step
-            testId="tasks"
-            hero
-            dot={view.tasks.on ? "on" : "off"}
-            icon={<Bot size={15} />}
+            {...rowOf(TASKS_ID)}
+            testId={TASKS_ID}
+            name={t("workflows.tasks")}
+            icon={ICONS[TASKS_ID]}
             title={t("workflows.tasks")}
-            tag={<Tag blue>{t("workflows.default")}</Tag>}
             sub={
-              anyAgent
-                ? t("workflows.tasksSub", { agent: agentLabel, company })
-                : t("workflows.tasksNoAgent")
+              !anyAgent
+                ? t("workflows.tasksNoAgent")
+                : chosenIssue
+                  ? t(`workflows.knownIssue.${chosenIssue}`)
+                  : undefined
+            }
+            last={
+              <LastRun
+                status={view.tasks.last_status}
+                at={view.tasks.last_at}
+              />
             }
             right={
-              <>
-                {view.agents.filter((a) => a.installed).length > 1 && (
-                  <select
-                    aria-label={t("workflows.agent")}
-                    className="h-6 rounded-md bg-wash text-[12px] px-1.5 cursor-pointer"
-                    value={view.tasks.agent}
-                    onChange={(e) =>
-                      void setTasks(view.tasks.on, e.target.value)
-                    }
-                  >
-                    {view.agents
-                      .filter((a) => a.installed)
-                      .map((a) => (
-                        <option key={a.id} value={a.id}>
-                          {a.label}
-                        </option>
-                      ))}
-                  </select>
-                )}
-                {waiting.length > 0 && (
-                  <Button
-                    size="sm"
-                    // What waits is checked at its task on Aufgaben
-                    // (Robin 2026-12-10), not in a panel here.
-                    onClick={() =>
-                      window.dispatchEvent(
-                        new CustomEvent("sokki-open-section", {
-                          detail: "tasks",
-                        }),
-                      )
-                    }
-                    data-testid="workflows-review"
-                    className="!py-0 !px-2.5 h-[26px] !text-[12.5px] leading-none inline-flex items-center gap-1.5"
-                  >
-                    <Inbox size={13} aria-hidden="true" />
-                    {t("workflows.reviewOnTasks", { count: waiting.length })}
-                  </Button>
-                )}
-                <Gear
-                  open={gear === "tasks"}
-                  label={t("workflows.gear", { name: t("workflows.tasks") })}
-                  onClick={() => toggle("tasks")}
-                />
-                <Switch
-                  checked={view.tasks.on}
-                  disabled={!anyAgent}
-                  onChange={(v) => void setTasks(v, view.tasks.agent)}
-                  ariaLabel={t("workflows.tasks")}
-                />
-              </>
+              <Switch
+                checked={view.tasks.on}
+                disabled={!anyAgent}
+                onChange={(v) => void setTasks(v, view.tasks.agent)}
+                ariaLabel={t("workflows.tasks")}
+              />
             }
-            open={gear === "tasks"}
-          >
-            <TasksDetails view={view} />
-          </Step>
-          {meetingHooks.map((h, i) =>
-            hookRow(h, i === meetingHooks.length - 1),
-          )}
+          />
+          {meetingHooks.map(hookRow)}
 
           {dictationHooks.length > 0 && (
             <>
               <GroupHead>{t("workflows.afterDictation")}</GroupHead>
-              {dictationHooks.map((h, i) =>
-                hookRow(h, i === dictationHooks.length - 1),
-              )}
+              {dictationHooks.map(hookRow)}
             </>
           )}
           {scheduleHooks.length > 0 && (
             <>
               <GroupHead>{t("workflows.onSchedule")}</GroupHead>
-              {scheduleHooks.map((h, i) =>
-                hookRow(h, i === scheduleHooks.length - 1),
-              )}
+              {scheduleHooks.map(hookRow)}
             </>
           )}
           {otherHooks.length > 0 && (
             <>
               <GroupHead>{t("workflows.other")}</GroupHead>
-              {otherHooks.map((h, i) =>
-                hookRow(h, i === otherHooks.length - 1),
-              )}
+              {otherHooks.map(hookRow)}
             </>
           )}
 
@@ -644,7 +679,7 @@ export const WorkflowsPage: React.FC = () => {
           </div>
         </div>
       </div>
-      {panel && (
+      {panel?.kind === "chat" && (
         <aside
           className="w-[400px] shrink-0 border-s border-line flex flex-col"
           style={{ background: "var(--vb-sidebar)" }}
@@ -658,7 +693,7 @@ export const WorkflowsPage: React.FC = () => {
               type="button"
               aria-label={t("workflows.close")}
               className="size-6 grid place-items-center rounded-md text-ink-3 hover:text-text hover:bg-wash cursor-pointer"
-              onClick={() => setPanel(null)}
+              onClick={close}
             >
               <X size={14} />
             </button>
@@ -673,390 +708,25 @@ export const WorkflowsPage: React.FC = () => {
           />
         </aside>
       )}
-    </div>
-  );
-};
-
-/** The five commands "Mehr zur Sokki CLI" shows; the commands are not
- * translated (CLI.md). */
-const SOKKI = "sokki";
-const SOKKI_HELP = "sokki --help";
-const CLI_ROWS: [string, string][] = [
-  ["sokki hooks list", "cmdHooks"],
-  ["sokki prompt get|set tasks", "cmdPrompt"],
-  ["sokki hooks test notes-to-git", "cmdTest"],
-  ["sokki config get|set", "cmdConfig"],
-  ["sokki search", "cmdSearch"],
-];
-
-/** On top of the page, for every workflow (design G): they are all the
- * person's to change, through their own AI tool and the `sokki` command.
- * "Prompt kopieren" hands that tool what it needs to know. */
-const InfoBox: React.FC<{ view: WorkflowsView }> = ({ view }) => {
-  const { t } = useTranslation();
-  const [showPrompt, setShowPrompt] = useState(false);
-  const [cli, setCli] = useState(false);
-  const prompt = t("workflows.info.prompt", {
-    bin: view.sokki_bin ?? "sokki",
-    file: view.hooks_file,
-    interpolation: { escapeValue: false },
-  });
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(prompt);
-      notify({ title: t("workflows.info.copied") });
-    } catch (e) {
-      notify({ title: String(e), level: "error" });
-    }
-  };
-  const link =
-    "inline-flex items-center gap-1 text-logo-primary cursor-pointer hover:underline focus:outline-none focus-visible:ring-1 focus-visible:ring-logo-primary rounded";
-  const code =
-    "font-mono text-[12px] text-text bg-[var(--vb-sidebar)] border border-line rounded-[5px] px-1.5";
-  return (
-    <div
-      className="mt-4 rounded-xl border border-logo-primary/45 bg-logo-primary/10"
-      data-testid="workflows-info"
-    >
-      <div className="flex items-start gap-3 px-3.5 py-3">
-        <Sparkles
-          size={16}
-          className="shrink-0 mt-[3px] text-[#bcd3ff]"
-          aria-hidden="true"
-        />
-        <div className="flex-1 min-w-0">
-          <div className="text-[13.5px] font-semibold">
-            {t("workflows.info.title")}
-          </div>
-          <p className="text-[12.5px] leading-[18px] text-ink-2 mt-0.5">
-            {t("workflows.info.text")}
-          </p>
-          <button
-            type="button"
-            className={`${link} text-[12.5px] mt-1`}
-            aria-expanded={cli}
-            onClick={() => setCli((c) => !c)}
-            data-testid="workflows-cli-more"
-          >
-            {t("workflows.info.cliMore")}
-            {cli ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-        </div>
-        <div className="flex items-center gap-3 shrink-0 self-center">
-          <button
-            type="button"
-            className={`${link} text-[12.5px]`}
-            aria-expanded={showPrompt}
-            onClick={() => setShowPrompt((o) => !o)}
-            data-testid="workflows-prompt-show"
-          >
-            {showPrompt ? t("workflows.info.hide") : t("workflows.info.show")}
-            {showPrompt ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-          <Button
-            size="sm"
-            onClick={() => void copy()}
-            data-testid="workflows-prompt-copy"
-            className="!py-0 !px-2.5 h-[28px] !text-[12.5px] leading-none inline-flex items-center gap-1.5"
-          >
-            <Copy size={13} aria-hidden="true" />
-            {t("workflows.info.copy")}
-          </Button>
-        </div>
-      </div>
-      {showPrompt && (
-        <pre
-          className="mx-3.5 mb-3 ms-[42px] max-h-[260px] overflow-auto rounded-lg border border-line bg-[var(--vb-sidebar)] px-3 py-2 font-mono text-[11.5px] leading-[17px] whitespace-pre-wrap select-text"
-          data-testid="workflows-prompt-text"
-        >
-          {prompt}
-        </pre>
-      )}
-      {cli && (
-        <div
-          className="border-t border-logo-primary/30 ps-[42px] pe-3.5 pt-3 pb-3 flex flex-col gap-2 text-[12.5px] leading-[18px] text-ink-2"
-          data-testid="workflows-cli"
-        >
-          <p>
-            {t("workflows.info.cliBefore")}{" "}
-            <code className={code}>{SOKKI}</code> {t("workflows.info.cliAfter")}
-          </p>
-          <dl className="grid grid-cols-[minmax(0,240px)_1fr] gap-x-3 gap-y-1.5 items-center">
-            {CLI_ROWS.map(([cmd, what]) => (
-              <React.Fragment key={cmd}>
-                <dt>
-                  <code className={`${code} block py-0.5 truncate`}>
-                    {cmd === "sokki search"
-                      ? `sokki search "${t("workflows.info.cmdSearchExample")}"`
-                      : cmd}
-                  </code>
-                </dt>
-                <dd>{t(`workflows.info.${what}`)}</dd>
-              </React.Fragment>
-            ))}
-          </dl>
-          <p className="text-ink-3">
-            {t("workflows.info.cliFoot")}{" "}
-            <code className={code}>{SOKKI_HELP}</code>
-          </p>
-        </div>
-      )}
-    </div>
-  );
-};
-
-const SkillHint: React.FC = () => {
-  const { t } = useTranslation();
-  const [done, setDone] = useState(false);
-  const install = async () => {
-    const r = await commands.workflowsInstallSkill();
-    if (r.status === "ok") {
-      setDone(true);
-      notify({ title: t("workflows.skillDone") });
-    } else notify({ title: r.error, level: "error" });
-  };
-  return (
-    <p className="flex gap-2.5">
-      <Sparkles size={14} className="shrink-0 mt-0.5" />
-      <span>
-        <b className="text-text font-semibold">{t("workflows.ownToolTitle")}</b>{" "}
-        {t("workflows.ownTool")}{" "}
-        {done ? (
-          <span className="text-[#9fe0b4]">
-            {t("workflows.skillInstalled")}
-          </span>
-        ) : (
-          <button
-            type="button"
-            className="text-logo-primary hover:underline cursor-pointer"
-            onClick={() => void install()}
-            data-testid="workflows-skill"
-          >
-            {t("workflows.skillInstall")}
-          </button>
-        )}
-      </span>
-    </p>
-  );
-};
-
-const SUGGESTIONS = ["s1", "s2", "s3", "s4"] as const;
-
-const ChatPanel: React.FC<{
-  view: WorkflowsView;
-  onDraft: (name: string) => void;
-  onChanged: (v: WorkflowsView) => void;
-}> = ({ view, onDraft, onChanged }) => {
-  const { t } = useTranslation();
-  const installed = view.agents.filter((a) => a.installed);
-  const [agent, setAgent] = useState(
-    installed.find((a) => a.id === view.tasks.agent)?.id ??
-      installed[0]?.id ??
-      "claude",
-  );
-  const [msgs, setMsgs] = useState<(ChatMsg & { reply?: ChatReply })[]>([]);
-  const [text, setText] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [switchedOn, setSwitchedOn] = useState<string | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const label = installed.find((a) => a.id === agent)?.label ?? "Claude Code";
-
-  useEffect(() => {
-    endRef.current?.scrollIntoView({ block: "end" });
-  }, [msgs, busy]);
-
-  const send = async (what: string) => {
-    const q = what.trim();
-    if (!q || busy) return;
-    const next = [...msgs, { role: "user", text: q }];
-    setMsgs(next);
-    setText("");
-    setBusy(true);
-    const r = await commands.workflowsChat(
-      next.map(({ role, text }) => ({ role, text })),
-      agent,
-    );
-    setBusy(false);
-    if (r.status === "ok") {
-      setMsgs([...next, { role: "agent", text: r.data.text, reply: r.data }]);
-      if (r.data.card) onDraft(r.data.card.name);
-    } else {
-      setMsgs([
-        ...next,
-        { role: "agent", text: t("workflows.chatFailed", { error: r.error }) },
-      ]);
-    }
-  };
-
-  const switchOn = async (name: string) => {
-    const r = await commands.workflowsSetHook(name, true);
-    if (r.status === "ok") {
-      setSwitchedOn(name);
-      onChanged(r.data);
-    } else notify({ title: r.error, level: "error" });
-  };
-
-  if (installed.length === 0) {
-    return (
-      <div className="flex-1 px-[18px] py-4 text-[13px] text-ink-2 flex flex-col gap-3">
-        <p>{t("workflows.chatNoAgent")}</p>
-        <SkillHint />
-      </div>
-    );
-  }
-
-  return (
-    <>
-      <div className="flex-1 min-h-0 overflow-y-auto px-[18px] py-2 flex flex-col gap-3">
-        {msgs.length === 0 && (
-          <div className="flex flex-col gap-3 pt-6">
-            <h2 className="text-[18px] font-bold leading-6">
-              {t("workflows.chatEmptyTitle")}
-            </h2>
-            <p className="text-[13px] leading-[19px] text-ink-2">
-              {t("workflows.chatEmpty", { agent: label })}
-            </p>
-            <div className="flex flex-col gap-2">
-              {SUGGESTIONS.map((s) => (
-                <button
-                  key={s}
-                  type="button"
-                  className="text-start rounded-lg border border-line bg-wash px-3 py-2 text-[13px] hover:bg-line cursor-pointer"
-                  onClick={() => void send(t(`workflows.suggest.${s}`))}
-                >
-                  {t(`workflows.suggest.${s}`)}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {msgs.map((m, i) =>
-          m.role === "user" ? (
-            <div
-              key={i}
-              className="self-end max-w-[320px] rounded-[14px_14px_4px_14px] bg-logo-primary/35 px-3.5 py-2.5 text-[13.5px] leading-5 select-text"
-            >
-              {m.text}
-            </div>
-          ) : (
-            <div key={i} className="flex flex-col gap-2">
-              <div className="flex items-center gap-1.5 text-[12px] font-semibold text-ink-3">
-                <SquareTerminal size={13} />
-                {m.reply?.agent ?? label}
-              </div>
-              <p className="text-[13px] leading-[19px] text-ink-2 select-text">
-                {m.text}
-              </p>
-              {m.reply?.card && (
-                <div
-                  className="rounded-xl border border-line bg-wash p-3 flex flex-col gap-2.5"
-                  data-testid="workflow-card"
-                >
-                  <div className="flex items-center gap-2">
-                    <span className="flex-1 text-[13.5px] font-semibold">
-                      {m.reply.card.title}
-                    </span>
-                    {m.reply.card.tested && (
-                      <span className="h-[22px] px-2 rounded-full bg-[#50c878]/15 text-[#9fe0b4] text-[11.5px] inline-flex items-center gap-1">
-                        <Check size={11} />
-                        {t("workflows.tested", {
-                          s: Math.round(m.reply.seconds),
-                        })}
-                      </span>
-                    )}
-                  </div>
-                  <dl className="grid grid-cols-[86px_1fr] gap-x-3 gap-y-1.5 text-[12.5px] leading-[18px]">
-                    <dt className="text-ink-3">{t("workflows.when")}</dt>
-                    <dd>{m.reply.card.when}</dd>
-                    <dt className="text-ink-3">{t("workflows.then")}</dt>
-                    <dd>{m.reply.card.then}</dd>
-                    <dt className="text-ink-3">{t("workflows.test")}</dt>
-                    <dd>{m.reply.card.test_summary}</dd>
-                    <dt className="text-ink-3">{t("workflows.dataTo")}</dt>
-                    <dd>
-                      {m.reply.card.data_to.length
-                        ? m.reply.card.data_to.join(", ")
-                        : t("workflows.staysOnMac")}
-                    </dd>
-                  </dl>
-                  <div className="flex justify-end">
-                    {switchedOn === m.reply.card.name ? (
-                      <span className="text-[12.5px] text-[#9fe0b4] inline-flex items-center gap-1">
-                        <Check size={13} />
-                        {t("workflows.isOn")}
-                      </span>
-                    ) : (
-                      <Button
-                        size="sm"
-                        onClick={() => void switchOn(m.reply!.card!.name)}
-                      >
-                        {t("workflows.switchOn")}
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              )}
-            </div>
-          ),
-        )}
-        {busy && (
-          <div className="flex items-center gap-2 text-[12.5px] text-ink-3">
-            <Loader2 size={14} className="animate-spin" />
-            {t("workflows.building", { agent: label })}
-          </div>
-        )}
-        <div ref={endRef} />
-      </div>
-      <div className="px-[18px] pt-2.5 pb-4 flex flex-col gap-1.5">
-        <form
-          className="flex items-center gap-2 min-h-10 rounded-xl border border-line bg-wash ps-3.5 pe-2 py-1.5"
-          onSubmit={(e) => {
-            e.preventDefault();
-            void send(text);
+      {openId !== null && shown && (
+        <WorkflowPanel
+          id={openId}
+          view={view}
+          builtIn={builtIns[openId] ?? null}
+          icon={ICONS[openId] ?? <SquareTerminal size={15} />}
+          hookWhen={hookWhen}
+          hookGroup={hookGroup}
+          onClose={close}
+          onSetHook={(name, on) => void setHook(name, on)}
+          onSetTasks={(on, agent) => void setTasks(on, agent)}
+          onRemove={(name) => void removeHook(name)}
+          onDraft={(name) => {
+            setDraft(name);
+            void load();
           }}
-        >
-          <input
-            className="flex-1 bg-transparent text-[13.5px] outline-none placeholder:text-ink-3"
-            placeholder={
-              msgs.length
-                ? t("workflows.chatChange")
-                : t("workflows.chatPlaceholder")
-            }
-            value={text}
-            disabled={busy}
-            onChange={(e) => setText(e.target.value)}
-            data-testid="workflows-input"
-            aria-label={t("workflows.chatPlaceholder")}
-          />
-          <button
-            type="submit"
-            aria-label={t("workflows.send")}
-            disabled={busy || !text.trim()}
-            className="size-7 rounded-lg bg-[#3567cc] text-white grid place-items-center disabled:opacity-40 cursor-pointer"
-          >
-            <ArrowUp size={15} />
-          </button>
-        </form>
-        <div className="flex items-center gap-2 text-[11.5px] text-ink-3">
-          {installed.length > 1 ? (
-            <select
-              aria-label={t("workflows.agent")}
-              className="bg-transparent cursor-pointer"
-              value={agent}
-              onChange={(e) => setAgent(e.target.value)}
-            >
-              {installed.map((a) => (
-                <option key={a.id} value={a.id}>
-                  {a.label}
-                </option>
-              ))}
-            </select>
-          ) : (
-            <span>{label}</span>
-          )}
-          <span>· {t("workflows.yourSubscription")}</span>
-        </div>
-      </div>
-    </>
+          onChanged={setView}
+        />
+      )}
+    </div>
   );
 };

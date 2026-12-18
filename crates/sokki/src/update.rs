@@ -131,7 +131,8 @@ fn in_aur() -> bool {
 }
 
 fn have(cmd: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
+    std::env::var_os("PATH")
+        .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
 }
 
 fn interactive() -> bool {
@@ -177,11 +178,18 @@ pub fn run(force: bool) -> Result<()> {
 
 /// Installs the newest release here, in this terminal.
 fn install(force: bool) -> Result<()> {
-    if Command::new("pacman").arg("-Qq").arg("sokki-git").output().is_ok_and(|o| o.status.success()) {
+    if Command::new("pacman")
+        .arg("-Qq")
+        .arg("sokki-git")
+        .output()
+        .is_ok_and(|o| o.status.success())
+    {
         bail!("sokki-git is installed: update it from its source (cd sokki-git && makepkg -si)");
     }
     if from_repo() {
-        println!("Sokki comes from a package repository: omarchy update (or pacman -Syu) updates it.");
+        println!(
+            "Sokki comes from a package repository: omarchy update (or pacman -Syu) updates it."
+        );
         return Ok(());
     }
     let latest = latest()?.context("no release with Linux files found")?;
@@ -208,7 +216,9 @@ fn install(force: bool) -> Result<()> {
     // plugin's new code only after a restart (KNOWN_ISSUES OM12), which the
     // setup does here, right after the update the user asked for.
     if have("sokki-omarchy-setup") {
-        let _ = Command::new("sokki-omarchy-setup").arg("--after-update").status();
+        let _ = Command::new("sokki-omarchy-setup")
+            .arg("--after-update")
+            .status();
     }
     Ok(())
 }
@@ -234,11 +244,26 @@ fn build_release(version: &str) -> Result<()> {
         // has: inside `omarchy update` it asked a second time. A missing
         // dependency needs `-d` (pacman -U brings it), which prints a
         // warning, so only then.
-        let srcinfo = Command::new("makepkg").arg("--printsrcinfo").current_dir(&dir).output()?;
-        let depends = srcinfo_depends(&String::from_utf8_lossy(&srcinfo.stdout), std::env::consts::ARCH);
-        let missing = !Command::new("pacman").arg("-T").args(&depends).output()?.status.success();
+        let srcinfo = Command::new("makepkg")
+            .arg("--printsrcinfo")
+            .current_dir(&dir)
+            .output()?;
+        let depends = srcinfo_depends(
+            &String::from_utf8_lossy(&srcinfo.stdout),
+            std::env::consts::ARCH,
+        );
+        let missing = !Command::new("pacman")
+            .arg("-T")
+            .args(&depends)
+            .output()?
+            .status
+            .success();
         let ok = Command::new("makepkg")
-            .args(if missing { &["-d", "--noconfirm"][..] } else { &["--noconfirm"][..] })
+            .args(if missing {
+                &["-d", "--noconfirm"][..]
+            } else {
+                &["--noconfirm"][..]
+            })
             .current_dir(&dir)
             .status()
             .context("makepkg is missing (base-devel)")?
@@ -246,7 +271,10 @@ fn build_release(version: &str) -> Result<()> {
         if !ok {
             bail!("makepkg could not build Sokki {version}");
         }
-        let list = Command::new("makepkg").arg("--packagelist").current_dir(&dir).output()?;
+        let list = Command::new("makepkg")
+            .arg("--packagelist")
+            .current_dir(&dir)
+            .output()?;
         let packages = built_packages(&String::from_utf8_lossy(&list.stdout));
         if packages.is_empty() {
             bail!("makepkg built no package for Sokki {version}");
@@ -302,8 +330,7 @@ fn tempdir() -> Result<PathBuf> {
 /// The package replaced this binary since it started (the kernel then shows
 /// the running one as "(deleted)").
 pub fn binary_replaced() -> bool {
-    std::fs::read_link("/proc/self/exe")
-        .is_ok_and(|p| p.to_string_lossy().ends_with(" (deleted)"))
+    std::fs::read_link("/proc/self/exe").is_ok_and(|p| p.to_string_lossy().ends_with(" (deleted)"))
 }
 
 /// The release already offered, so each one is offered once, not at every
@@ -357,11 +384,18 @@ mod tests {
 
     #[test]
     fn reads_the_dependencies_for_this_architecture() {
-        let srcinfo = "pkgbase = sokki-bin\n\tpkgver = 0.2.155\n\tdepends = glibc\n\tdepends = wtype\n\
+        let srcinfo =
+            "pkgbase = sokki-bin\n\tpkgver = 0.2.155\n\tdepends = glibc\n\tdepends = wtype\n\
                        \tdepends_aarch64 = only-arm\n\tdepends_x86_64 = only-x86\n\
                        \toptdepends = ollama-vulkan: summaries\n\tmakedepends = nothing\n";
-        assert_eq!(srcinfo_depends(srcinfo, "aarch64"), ["glibc", "wtype", "only-arm"]);
-        assert_eq!(srcinfo_depends(srcinfo, "x86_64"), ["glibc", "wtype", "only-x86"]);
+        assert_eq!(
+            srcinfo_depends(srcinfo, "aarch64"),
+            ["glibc", "wtype", "only-arm"]
+        );
+        assert_eq!(
+            srcinfo_depends(srcinfo, "x86_64"),
+            ["glibc", "wtype", "only-x86"]
+        );
         assert!(srcinfo_depends("", "x86_64").is_empty());
     }
 

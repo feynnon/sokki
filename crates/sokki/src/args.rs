@@ -39,7 +39,9 @@ impl Args {
                             i += 1;
                             words
                                 .get(i)
-                                .with_context(|| format!("{name} needs a value (sokki {cmd} --help)"))?
+                                .with_context(|| {
+                                    format!("{name} needs a value (sokki {cmd} --help)")
+                                })?
                                 .to_string()
                         }
                     };
@@ -111,11 +113,19 @@ mod tests {
         assert_eq!(a.get("--since"), Some("14d"));
         assert_eq!(a.number("-n", 10).unwrap(), 3);
         assert!(a.on("--json"));
-        let e = Args::parse("search", &["x", "--persn", "anna"], &["--person"], &["--json"])
-            .err()
-            .unwrap()
-            .to_string();
-        assert!(e.contains("unknown flag --persn") && e.contains("--person"), "{e}");
+        let e = Args::parse(
+            "search",
+            &["x", "--persn", "anna"],
+            &["--person"],
+            &["--json"],
+        )
+        .err()
+        .unwrap()
+        .to_string();
+        assert!(
+            e.contains("unknown flag --persn") && e.contains("--person"),
+            "{e}"
+        );
         assert!(Args::parse("search", &["--since"], &["--since"], &[]).is_err());
         assert!(Args::parse("search", &["--json=1"], &[], &["--json"]).is_err());
     }

@@ -163,7 +163,10 @@ fn deliver_within(text: &str, mode: &str, limit: Duration) -> Result<(), String>
     within(limit, move || crate::output::deliver_text(&text, &mode))
 }
 
-fn within(limit: Duration, job: impl FnOnce() -> Result<()> + Send + 'static) -> Result<(), String> {
+fn within(
+    limit: Duration,
+    job: impl FnOnce() -> Result<()> + Send + 'static,
+) -> Result<(), String> {
     let (done, wait) = mpsc::channel();
     std::thread::spawn(move || {
         let _ = done.send(job());
@@ -571,7 +574,14 @@ impl Daemon {
                 }
             }
             Request::Notes { limit } => Reply {
-                notes: Some(self.store.list().iter().take(limit).map(note_info).collect()),
+                notes: Some(
+                    self.store
+                        .list()
+                        .iter()
+                        .take(limit)
+                        .map(note_info)
+                        .collect(),
+                ),
                 ..Reply::ok()
             },
             Request::MeetingDelete { meeting } => match self.store.get(&meeting) {
@@ -622,7 +632,8 @@ impl Daemon {
             }
             Request::Reload => match Config::load(&crate::paths::config_file()) {
                 Ok(cfg) => {
-                    let detect_changed = cfg.meetings.detect_calls != self.cfg.meetings.detect_calls;
+                    let detect_changed =
+                        cfg.meetings.detect_calls != self.cfg.meetings.detect_calls;
                     let language_changed =
                         cfg.dictation.language.trim() != self.cfg.dictation.language.trim();
                     if self.cfg.dictation.escape_cancels && !cfg.dictation.escape_cancels {
@@ -641,9 +652,7 @@ impl Daemon {
                 Err(e) => Reply::error(format!("{e:#}")),
             },
             // The coach runs in the Mac app only so far (KNOWN_ISSUES.md).
-            Request::CoachProfile { .. } => {
-                Reply::error("the coach is not on Linux yet")
-            }
+            Request::CoachProfile { .. } => Reply::error("the coach is not on Linux yet"),
         }
     }
 
@@ -768,7 +777,10 @@ impl Daemon {
         let started = self.store.get(&rec.id).ok().map(|r| r.started_at);
         let duration_s = started
             .and_then(|s| chrono::DateTime::parse_from_rfc3339(&s).ok())
-            .map(|t| (chrono::Local::now() - t.with_timezone(&chrono::Local)).num_milliseconds() as f64 / 1000.0)
+            .map(|t| {
+                (chrono::Local::now() - t.with_timezone(&chrono::Local)).num_milliseconds() as f64
+                    / 1000.0
+            })
             .unwrap_or(0.0);
         let _ = self.store.update(&rec.id, |r| {
             r.status = Status::Queued;
@@ -834,11 +846,7 @@ impl Daemon {
                 self.send(&Event::Note(info));
                 // The shell plugin announces notes itself.
                 if self.subscribers.is_empty() {
-                    crate::output::notify(
-                        "Meeting note ready",
-                        &title,
-                        &[("Open", &["open", id])],
-                    );
+                    crate::output::notify("Meeting note ready", &title, &[("Open", &["open", id])]);
                 }
             }
             Ok(r) => {
@@ -871,8 +879,7 @@ impl Daemon {
             Some(sokki_engine::speakers::NamedBy::User),
         )?;
         if remember {
-            let embedding =
-                embedding.context("This speaker has no voice sample to remember.")?;
+            let embedding = embedding.context("This speaker has no voice sample to remember.")?;
             diarize::VoiceProfiles::open(crate::paths::voice_profiles())?
                 .enroll(to.trim(), &embedding)?;
         }
@@ -1032,7 +1039,10 @@ impl Daemon {
             Ok(d) if !d.text.trim().is_empty() => d,
             Ok(d) => {
                 self.dictation = DictationState::Idle;
-                log::info!("Dictation: no words in {:.1} s of audio", d.audio_ms as f64 / 1000.0);
+                log::info!(
+                    "Dictation: no words in {:.1} s of audio",
+                    d.audio_ms as f64 / 1000.0
+                );
                 return;
             }
             Err(e) => {
@@ -1133,7 +1143,10 @@ impl Daemon {
     /// model: then the next one loads it afresh with the new language.
     fn apply_language(&mut self) {
         let lang = self.dictation_language();
-        log::info!("Dictation language: {}", lang.as_deref().unwrap_or("automatic"));
+        log::info!(
+            "Dictation language: {}",
+            lang.as_deref().unwrap_or("automatic")
+        );
         match self.transcriber.as_mut().map(Arc::get_mut) {
             Some(Some(t)) => t.set_language(lang),
             Some(None) => {
@@ -1207,7 +1220,9 @@ impl Daemon {
                 }
                 Ok(())
             })();
-            let _ = tx.send(Msg::SpeechReady(speech_result.map_err(|e| format!("{e:#}"))));
+            let _ = tx.send(Msg::SpeechReady(
+                speech_result.map_err(|e| format!("{e:#}")),
+            ));
             let llm_result = match with_llm.then(|| llm_to_pull(&cfg)).flatten() {
                 None => Ok(()),
                 Some(model) => sokki_engine::llm::pull_model(&cfg.llm, |p| {
@@ -1389,7 +1404,11 @@ mod tests {
         d.dictation_seq = 2;
         d.dictation = DictationState::Transcribing;
         d.dictation_done(1, said("text of the cancelled one"));
-        assert_eq!(d.dictation, DictationState::Transcribing, "1's text was taken as 2's");
+        assert_eq!(
+            d.dictation,
+            DictationState::Transcribing,
+            "1's text was taken as 2's"
+        );
         d.dictation_done(2, said(""));
         assert_eq!(d.dictation, DictationState::Idle);
     }
@@ -1416,14 +1435,20 @@ mod tests {
         assert!(hung.unwrap_err().contains("didn't arrive"));
         assert!(began.elapsed() < Duration::from_secs(1));
         assert_eq!(within(Duration::from_secs(5), || Ok(())), Ok(()));
-        let failed = within(Duration::from_secs(5), || anyhow::bail!("wl-copy is not installed"));
+        let failed = within(Duration::from_secs(5), || {
+            anyhow::bail!("wl-copy is not installed")
+        });
         assert_eq!(failed.unwrap_err(), "Dictation: wl-copy is not installed");
     }
 
     #[test]
     fn a_paste_thread_that_panics_still_frees_dictation() {
         let (tx, rx) = mpsc::channel();
-        let report = Delivered { tx, seq: 4, result: None };
+        let report = Delivered {
+            tx,
+            seq: 4,
+            result: None,
+        };
         let _ = std::thread::spawn(move || {
             let _keep = report;
             panic!("made-up failure");

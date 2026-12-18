@@ -112,6 +112,10 @@ pub struct LlmConfig {
     /// template ([`DEFAULT_PROMPT`] with its `{{…}}` fields). Empty:
     /// Sokki's, sent exactly as measured.
     pub prompt: String,
+    /// Check names while writing the summary ([`crate::name_check`]): only
+    /// for a meeting read in one pass. `None`: off (the built-in model,
+    /// Ollama, the setting off).
+    pub name_check: Option<crate::name_check::NameCheck>,
 }
 
 /// The whole prompt of a meeting read in one pass, as the person sees and
@@ -195,6 +199,7 @@ impl LlmConfig {
             background: false,
             speaker_turns: false,
             prompt: String::new(),
+            name_check: None,
         }
     }
 
@@ -257,6 +262,9 @@ pub struct SummaryStats {
     /// Requests repeated because the reply was not valid JSON.
     pub parse_retries: usize,
     pub elapsed: Duration,
+    /// What the names check found ([`crate::name_check::NameFix`]), as the
+    /// model reported it; empty without the check.
+    pub name_fixes: Vec<crate::name_check::NameFix>,
 }
 
 pub struct LlmSummarizer {
@@ -551,10 +559,20 @@ impl LlmSummarizer {
             } else {
                 text.clone()
             };
+            let mut system = self.system_prompt(lang, &speakers, Mode::Final);
+            if let Some(check) = &self.cfg.name_check {
+                let rule = crate::name_check::rule(check);
+                // Among the rules, before the answer's shape; at the end of
+                // a person's own prompt without one.
+                match system.find("\nAnswer with one JSON object") {
+                    Some(at) => system.insert_str(at, &format!("\n{}", rule.trim_end())),
+                    None => system.push_str(&format!("\n{rule}")),
+                }
+            }
             let msgs = vec![
                 Msg {
                     role: "system",
-                    content: self.system_prompt(lang, &speakers, Mode::Final),
+                    content: system,
                 },
                 Msg {
                     role: "user",
@@ -979,13 +997,21 @@ impl LlmSummarizer {
         stats: &mut SummaryStats,
         mode: Mode,
     ) -> Result<MeetingSummary> {
+        let checking = matches!(mode, Mode::Final) && self.cfg.name_check.is_some();
         let (schema, shape) = match mode {
+            Mode::Final if checking => (
+                crate::name_check::with_fixes(summary_schema_cited()),
+                JSON_SHAPE_CITED,
+            ),
             Mode::Final => (summary_schema_cited(), JSON_SHAPE_CITED),
             Mode::Reduce => (summary_schema_tldr(), JSON_SHAPE_TLDR),
             Mode::Map | Mode::ReduceIntermediate => (summary_schema(), JSON_SHAPE),
         };
         let reply = self.chat(msgs, stats, &schema)?;
         debug_reply(&reply);
+        if checking {
+            stats.name_fixes = crate::name_check::parse(&reply);
+        }
         match parse_summary_json(&reply) {
             Ok(s) => Ok(s),
             Err(first) => {
@@ -1000,6 +1026,9 @@ impl LlmSummarizer {
                 }
                 let reply2 = self.chat(&retry, stats, &schema)?;
                 debug_reply(&reply2);
+                if checking {
+                    stats.name_fixes = crate::name_check::parse(&reply2);
+                }
                 parse_summary_json(&reply2).map_err(|second| {
                     anyhow!(
                         "model did not return valid JSON after a retry: {second}; first error: {first}; reply: {}",
@@ -1058,6 +1087,13 @@ impl LlmSummarizer {
             background: self.cfg.background,
             agent: None,
             session: None,
+            // Only the summary's own request with the names check, never
+            // a title, own notes or a plain answer.
+            web_search: self.cfg.name_check.as_ref().is_some_and(|c| c.web)
+                && schema
+                    .get("properties")
+                    .is_some_and(|p| p.get("name_fixes").is_some())
+                && !plain,
         };
         let tokens = estimate_tokens(&prompt);
         match cli_llm::run(&req) {
@@ -1938,8 +1974,13 @@ mod tests {
                             speaker_turns: turns,
                             ..LlmConfig::ollama("m")
                         };
-                        let sokki = LlmSummarizer::new(cfg.clone()).system_prompt(lang, speakers, Mode::Final);
-                        let shown = LlmSummarizer::new(cfg).render_prompt(DEFAULT_PROMPT, lang, speakers);
+                        let sokki = LlmSummarizer::new(cfg.clone()).system_prompt(
+                            lang,
+                            speakers,
+                            Mode::Final,
+                        );
+                        let shown =
+                            LlmSummarizer::new(cfg).render_prompt(DEFAULT_PROMPT, lang, speakers);
                         assert_eq!(shown, sokki, "{lang:?} {speakers:?} {glossary:?} {turns}");
                     }
                 }
@@ -1950,14 +1991,17 @@ mod tests {
     #[test]
     fn own_prompt_is_used_with_its_fields_filled_in() {
         let cfg = LlmConfig {
-            prompt: "Schreib Notizen wie ein Pirat, in {{language}}.\n{{speakers}}\n{{glossary}}".into(),
+            prompt: "Schreib Notizen wie ein Pirat, in {{language}}.\n{{speakers}}\n{{glossary}}"
+                .into(),
             glossary: vec!["Sokki".into()],
             ..LlmConfig::ollama("m")
         };
         let p = LlmSummarizer::new(cfg).system_prompt(Language::German, &[], Mode::Final);
         assert!(p.starts_with("Schreib Notizen wie ein Pirat, in German. Schreibe alles auf Deutsch.\n- Names and terms, correctly spelled: Sokki."), "{p}");
         // No {{reply_shape}}: the shape goes at the end, so the reply parses.
-        assert!(p.ends_with(&format!("{JSON_SHAPE_CITED}\n\nReturn only the JSON object, no other text.")));
+        assert!(p.ends_with(&format!(
+            "{JSON_SHAPE_CITED}\n\nReturn only the JSON object, no other text."
+        )));
         // Parts of a long meeting keep Sokki's prompts.
         let cfg = LlmConfig {
             prompt: "Pirat".into(),

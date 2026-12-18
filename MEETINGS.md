@@ -955,6 +955,45 @@ time mark does ("Im Transkript zeigen" on hover), and the quote's button.
 - Tests: `cargo test -p meeting-core fix_word`, `cargo test --lib
   meeting::fix_word`, `tests/fix-word.spec.ts`, `tests/summary-cites.spec.ts`.
 
+## Names checked on the web (design A3, Robin 2026-12-18)
+
+With Claude Code or Codex writing the notes and "Namen im Web prüfen" on
+(Modelle › Sprachmodell, `meetings.name_check`, on by default), the summary
+call also checks names: company, product and place names the recognition
+misheard ("calendarly", "bright lane") are looked up on the web when the
+model isn't sure, and corrected in one go with the summary, about 5–10 s
+longer. The fixes apply by themselves, in the summary and the transcript.
+Under the summary a quiet line lists them: "calendarly → Calendly
+Rückgängig" per name, struck through with "Wiederherstellen" once taken
+back, and "Alle rückgängig". Never people's names: the person and the
+meeting's speakers are left out, and each search query is only the name
+plus at most "company", "software", "app", "startup" or "place". Other
+models (Gemma, Ollama, API keys, Copilot, OpenCode) check no names, and a
+long meeting summarised in parts is not checked. The calendar event's
+attendees count as people too.
+
+Learned for later: a heard form that is no word becomes an exact "heard
+as" rule for dictation (Wörterbuch, with the meeting it came from) and the
+name goes into the Wörterbuch. In later meetings every learned confusion,
+exact or not, goes to the summary's model as one to watch for: it changes
+nothing by itself, so every change shows under that meeting's summary to
+take back. A real word ("lantern" heard for Lanternly) is marked "nur
+Hinweis" and stays in the meeting's transcript. Taking a fix back in any
+meeting forgets what was learned; what the person removed in the
+Wörterbuch is never learned again.
+
+- Prompt rule, schema, parsing, applying, undo in the note:
+  `crates/meeting-core/src/name_check.rs`; web search flags:
+  `crates/meeting-core/src/cli_llm.rs` (`CliRequest::web_search`: Claude
+  `--tools WebSearch`, Codex `web_search="live"`); in the pipeline:
+  `crates/sokki-engine/src/process.rs`. Host (keeps, learns, undoes):
+  `src-tauri/src/meeting/name_check.rs`, command `set_name_fix_undone`.
+  UI: `src/components/settings/meetings/NameFixesLine.tsx`,
+  `src/components/settings/models/NameCheckSwitch.tsx`.
+- Measured: `docs/research/summary-name-check-2026-12.md`.
+- Tests: `cargo test -p meeting-core name_check`, `cargo test --lib
+  meeting::name_check`, `tests/name-check.spec.ts`.
+
 ## Aufgaben (Robin 2026-12-10, round two 2026-12-14)
 
 Sidebar "Aufgaben", under Meetings: every task from every meeting's note,

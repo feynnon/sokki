@@ -684,6 +684,7 @@ const KEYS: &[&str] = &[
     "meetings.notes_dir",
     "meetings.summary_enabled",
     "meetings.llm_provider",
+    "meetings.name_check",
     "meetings.cloud_model",
     "meetings.llm_base_url",
     "meetings.llm_model",
@@ -844,6 +845,14 @@ const CODE: &[(&str, &[&str])] = &[
             "src-tauri/src/meeting/process.rs",
             "crates/meeting-core/src/summary.rs",
             "crates/meeting-core/src/cli_llm.rs",
+        ],
+    ),
+    (
+        "name_check",
+        &[
+            "crates/meeting-core/src/name_check.rs",
+            "crates/meeting-core/src/cli_llm.rs",
+            "src-tauri/src/meeting/name_check.rs",
         ],
     ),
     (
@@ -1217,6 +1226,42 @@ impl<'a> Live<'a> {
             },
             setting: "meetings.llm_provider, meetings.summary_enabled",
             section: Some("Cloud language model"),
+        });
+        // Names check (meeting_core::name_check): only Claude Code and Codex
+        // can search the web while they summarise.
+        let searcher = match provider.as_str() {
+            "claude_cli" => Some("Anthropic's web search"),
+            "codex_cli" => Some("OpenAI's web search"),
+            _ => None,
+        };
+        let names_on = summaries && self.on("meetings.name_check") && searcher.is_some();
+        v.push(Flow {
+            id: "name_check",
+            name: "Names check (company, product and place names looked up on the web)",
+            on: names_on,
+            detail: match searcher {
+                None => format!(
+                    "{} can't search the web: no name is looked up.",
+                    provider_name(&provider)
+                ),
+                Some(_) if !names_on => "Off: no name is looked up on the web.".into(),
+                Some(w) => format!(
+                    "While writing the summary, {} looks up company, product and place names it \
+                     doesn't know; each search query (the name, plus at most \"company\", \
+                     \"software\", \"app\", \"startup\" or \"place\") goes to {w}. Never the \
+                     names of the person or the meeting's attendees and speakers, never transcript \
+                     text. So that they are never searched or changed, the names of the calendar event's \
+                     attendees go along with the summary request. A long meeting, summarised in parts, is \
+                     not checked. Corrected names are listed under the summary to take back.",
+                    provider_name(&provider)
+                ),
+            },
+            goes_to: match searcher {
+                Some(w) if names_on => w.to_string(),
+                _ => "nowhere".into(),
+            },
+            setting: "meetings.name_check",
+            section: None,
         });
         let coach_on = summaries && self.on("meetings.coach_enabled");
         let coach_model = self.text("meetings.coach_profile_model");
@@ -2329,6 +2374,10 @@ mod tests {
         assert!(get("meeting_notes").on);
         assert!(get("meeting_notes").detail.contains("Claude Code"));
         assert!(get("meeting_notes").goes_to.contains("Anthropic"));
+        // Names check: on by default with Claude Code, to Anthropic's search.
+        assert!(get("name_check").on);
+        assert!(get("name_check").goes_to.contains("Anthropic's web search"));
+        assert!(get("name_check").detail.contains("Never the names"));
         assert!(get("coach").on);
         assert!(get("learn_words_while_typing").on);
         assert!(get("dictation_cleanup").on);

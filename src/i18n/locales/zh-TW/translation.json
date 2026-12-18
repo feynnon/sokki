@@ -1432,6 +1432,10 @@
           "agy_hang": "已知問題：由其他 App 啟動時，Antigravity 可能會卡住。Sokki 會在逾時後停止它，並由這台 Mac 上的 Gemma 來寫。"
         },
         "knownIssueLink": "問題回報"
+      },
+      "nameCheck": {
+        "title": "在網路上核對名稱",
+        "description": "當語音辨識聽錯公司、產品或地點名稱時，{{name}} 會在摘要時查找並在摘要和逐字稿中更正。包含這些名稱的搜尋會傳送到 {{vendor}} 的網頁搜尋。Sokki 從不搜尋會議中人員的名字。大約多花 5–10 秒。"
       }
     },
     "renameSpeaker": "重新命名發言者",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "錯字",
       "judgedNew": "新詞",
       "judgedPhone": "手機",
-      "judgedUndo": "復原"
+      "judgedUndo": "復原",
+      "hintOnly": "僅提示",
+      "hintOnlyTitle": "這是真實的字詞：Sokki 不會取代它，摘要只會留意這種混淆。",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "您的資料",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "已自動更正名稱（逐字稿中也已更正）",
+    "undo": "復原",
+    "redo": "還原",
+    "undoAll": "全部復原",
+    "redoAll": "全部還原",
+    "searched": "已在網路上查找",
+    "failed": "無法變更筆記。請再試一次。"
   }
 }

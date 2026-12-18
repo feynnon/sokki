@@ -83,7 +83,8 @@ fn download(file: &File, tmp: &Path, progress: &mut impl FnMut(u64, u64)) -> Res
         .call()
         .with_context(|| format!("downloading {}", file.url))?;
     let mut reader = resp.body_mut().as_reader();
-    let mut out = std::fs::File::create(tmp).with_context(|| format!("creating {}", tmp.display()))?;
+    let mut out =
+        std::fs::File::create(tmp).with_context(|| format!("creating {}", tmp.display()))?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 1 << 16];
     let mut done = 0u64;

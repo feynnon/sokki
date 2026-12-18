@@ -956,6 +956,7 @@ impl Claude {
             timeout: CLI_STEP_TIMEOUT,
             background: false,
             agent: None,
+            web_search: false,
         })
     }
 

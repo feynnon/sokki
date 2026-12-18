@@ -112,6 +112,10 @@ pub struct MeetingRecord {
     /// it was recorded.
     #[serde(default)]
     pub summary_model: Option<String>,
+    /// Names the summary's model corrected in this meeting
+    /// (`meeting/name_check.rs`), for the line under the summary.
+    #[serde(default)]
+    pub name_fixes: Vec<super::name_check::NameFixRecord>,
     /// Sokki is bringing the summary along with a speaker named again
     /// (`meeting/summary_names.rs`). Never left set by a quit.
     #[serde(default)]
@@ -608,6 +612,7 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_model: None,
+            name_fixes: Vec::new(),
             summary_updating: false,
             mail_at: None,
             mail_held: false,

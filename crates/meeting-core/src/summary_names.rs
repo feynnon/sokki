@@ -196,7 +196,9 @@ fn section_lines(md: &str, labels: &[&str]) -> Vec<bool> {
             let summary_line = parts[i] == Some(Part::Summary);
             if summary_line && line.starts_with("## ") {
                 inside = is_ours(line);
-            } else if (!summary_line && parts[i].is_some()) || (!summary_line && line.starts_with("## ")) {
+            } else if (!summary_line && parts[i].is_some())
+                || (!summary_line && line.starts_with("## "))
+            {
                 // The transcript or the person's own notes: ours end here.
                 inside = false;
             }

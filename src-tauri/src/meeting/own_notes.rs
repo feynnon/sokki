@@ -93,6 +93,7 @@ pub fn new_note(store: &MeetingStore) -> Result<MeetingRecord> {
         mailed: None,
         note_only: true,
         summary_model: None,
+        name_fixes: Vec::new(),
         summary_updating: false,
         mail_at: None,
         mail_held: false,

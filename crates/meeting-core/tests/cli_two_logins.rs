@@ -72,6 +72,7 @@ impl Setup {
             timeout: Duration::from_secs(30),
             background: false,
             agent: None,
+            web_search: false,
         })
     }
 }
@@ -153,6 +154,7 @@ fn the_second_subscription_writes_while_the_first_is_at_its_limit() {
         timeout: Duration::from_secs(30),
         background: false,
         agent: None,
+        web_search: false,
     };
     let w = Waiting::start(&req).unwrap();
     assert!(w.ask("made-up words", Duration::from_secs(30)).is_ok());

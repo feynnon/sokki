@@ -99,9 +99,10 @@ fn run(id: &str) -> Result<()> {
     // backends (Vulkan if a GPU is there, else CPU).
     emit(serde_json::json!({ "stage": "preparing" }));
     let models = crate::paths::models_dir();
-    let mut transcriber = sokki_engine::asr::LocalTranscriber::load(
-        &crate::models::ensure(&crate::models::PARAKEET, |_, _| {})?,
-    )?;
+    let mut transcriber = sokki_engine::asr::LocalTranscriber::load(&crate::models::ensure(
+        &crate::models::PARAKEET,
+        |_, _| {},
+    )?)?;
     let lang = cfg.dictation.language.trim();
     if !lang.is_empty() {
         transcriber.set_language(Some(lang.to_string()));
@@ -161,6 +162,7 @@ fn run(id: &str) -> Result<()> {
             hold_summary: None,
             transcript_ready: None,
             own_notes_now: None,
+            is_word: None,
         },
         &cfg.engine(),
     )?;

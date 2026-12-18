@@ -1432,6 +1432,10 @@
           "agy_hang": "Známá chyba: Antigravity se může zaseknout, když ho spustí jiná aplikace. Sokki ho po časovém limitu zastaví a píše Gemma na tomto Macu."
         },
         "knownIssueLink": "Hlášení chyby"
+      },
+      "nameCheck": {
+        "title": "Ověřovat názvy na webu",
+        "description": "Když rozpoznávání řeči špatně uslyší firmy, produkty nebo místa, {{name}} je při shrnutí vyhledá a opraví ve shrnutí i přepisu. Dotazy s těmito názvy jdou do webového vyhledávání {{vendor}}. Sokki nikdy nevyhledává jména lidí ze schůzky. Trvá asi o 5–10 sekund déle."
       }
     },
     "renameSpeaker": "Přejmenovat mluvčího",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Překlep",
       "judgedNew": "Nové slovo",
       "judgedPhone": "telefon",
-      "judgedUndo": "Zpět"
+      "judgedUndo": "Zpět",
+      "hintOnly": "jen nápověda",
+      "hintOnlyTitle": "Skutečné slovo: Sokki ho nenahrazuje, shrnutí jen hlídá záměnu.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Tvoje data",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Názvy opraveny automaticky, i v přepisu",
+    "undo": "Zpět",
+    "redo": "Obnovit",
+    "undoAll": "Vše zpět",
+    "redoAll": "Obnovit vše",
+    "searched": "Vyhledáno na webu",
+    "failed": "Poznámku se nepodařilo změnit. Zkuste to znovu."
   }
 }

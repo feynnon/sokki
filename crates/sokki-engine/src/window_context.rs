@@ -100,6 +100,7 @@ impl Writer {
                 timeout: Duration::from_secs(300),
                 background: true,
                 agent: None,
+                web_search: false,
             })?;
             log::info!(
                 "Search by meaning: {} ({}) wrote context for {} windows in {:.1} s",

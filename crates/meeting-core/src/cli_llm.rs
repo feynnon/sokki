@@ -199,6 +199,12 @@ pub struct CliRequest<'a> {
     /// dashes>`, [`opencode_session_id`]); Codex and Antigravity pick their
     /// own. The ID to resume with comes back in [`CliAnswer::session`].
     pub session: Option<&'a str>,
+    /// The model may search the web, and nothing else: a summary's names
+    /// check ([`crate::summary`], `docs/research/summary-name-check-2026-12.md`).
+    /// Claude Code gets its WebSearch tool alone, Codex `web_search="live"`.
+    /// Ignored in agent mode and by the other CLIs, which can't allow
+    /// search alone.
+    pub web_search: bool,
 }
 
 /// What a CLI may do in agent mode: read and write files in `dir` (its
@@ -588,6 +594,9 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                 Some(a) => {
                     cmd.args(claude_agent_args(a));
                 }
+                None if req.web_search => {
+                    cmd.args(["--tools", "WebSearch", "--allowedTools", "WebSearch"]);
+                }
                 None => {
                     cmd.args(["--tools", ""]);
                 }
@@ -650,7 +659,11 @@ fn command(req: &CliRequest, scratch: &Path, account: Option<&Path>) -> Result<C
                             "read-only"
                         },
                         "-c",
-                        "web_search=\"disabled\"",
+                        if req.web_search && req.agent.is_none() {
+                            "web_search=\"live\""
+                        } else {
+                            "web_search=\"disabled\""
+                        },
                     ]);
                     if req.agent.is_some() {
                         for c in CODEX_NO_TMP {
@@ -1869,6 +1882,7 @@ impl Waiting {
             background: false,
             agent: None,
             session: None,
+            web_search: false,
         };
         run(&req).map_err(|e| {
             // This login's limit was hit now: not one the host heard of.
@@ -2621,6 +2635,7 @@ mod tests {
             timeout: Duration::from_secs(1),
             background: false,
             agent: Some(a),
+            web_search: false,
         };
         let scratch = Scratch::new().unwrap();
         assert!(
@@ -2650,6 +2665,7 @@ mod tests {
             background: false,
             agent: None,
             session,
+            web_search: false,
         }
     }
 
@@ -3082,6 +3098,7 @@ mod tests {
                 path_first: None,
                 flags: Some(&own),
             }),
+            web_search: false,
         };
         let a = argv(&req);
         assert!(a.contains(&"bypassPermissions".to_string()));
@@ -3352,6 +3369,7 @@ mod tests {
             timeout: Duration::from_secs(5),
             background: false,
             agent: None,
+            web_search: false,
         })
         .unwrap_err();
         let c = e.downcast_ref::<CliError>().unwrap();
@@ -3483,6 +3501,7 @@ mod tests {
             background: false,
             agent: None,
             session: None,
+            web_search: false,
         };
         let cmd = command(&req, &scratch.0, None).unwrap();
         let args: Vec<String> = cmd

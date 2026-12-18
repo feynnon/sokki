@@ -92,6 +92,7 @@ fn an_agent_stays_in_its_folder_and_its_session_can_be_resumed() {
             flags: None,
         }),
         session: Some(session),
+        web_search: false,
     })
     .unwrap_or_else(|e| panic!("{e:#}"));
     eprintln!(

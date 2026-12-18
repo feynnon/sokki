@@ -48,6 +48,7 @@ Most useful keys:
 | Notes folder | `meetings.notes_dir` (string path, `null` = `~/Documents/Sokki`; existing installs from before schema 5 keep `~/Documents/Handy Meetings`) |
 | Your name in transcripts | `meetings.user_name` |
 | Language model | `meetings.llm_provider` (`builtin`, `local`, `anthropic`, `openai`, `openrouter`, `claude_cli`, `codex_cli`, `copilot_cli`, `opencode_cli`, `agy_cli`), `meetings.llm_model` (local), `meetings.cloud_model`, `meetings.cli_model` |
+| Check names on the web (Claude Code, Codex) | `meetings.name_check` |
 | More Claude subscriptions | `meetings.cli_claude_config_dirs` (found by itself: `~/.claude`, T3 Code's Claude instances, `CLAUDE_CONFIG_DIR`) |
 | Keep audio | `meetings.keep_audio_days` |
 | Keep screen videos | `meetings.keep_video_days` (default `90`; `0` = forever) |
@@ -96,6 +97,7 @@ Most useful keys:
 | `meetings.summary_prompt` | `String` | `""` | The prompt for meeting notes, all of it (`{{…}}` fields Sokki fills in: language, speakers, dictionary, citations, the reply's shape). Empty: Sokki's own (`meeting_core::summary::DEFAULT_PROMPT`). |
 | `meetings.summary_prompt_by` | `String` | `""` | Who last changed `summary_prompt`: "app", or the name `sokki summary prompt` gives (`SOKKI_BY`, "Claude", "Terminal"). |
 | `meetings.summary_prompt_at_ms` | `i64` | `0` | When `summary_prompt` last changed (Unix ms); 0: never. |
+| `meetings.name_check` | `bool` | `true` | Check names while the summary is written: Claude Code and Codex look up company, product and place names they don't know on the web and correct misheard ones in the summary and the transcript; the meeting lists them to take back. Never for people's names, and the search query holds only the name (and at most "company", "software", "app", "startup" or "place"). Never the calendar event's attendees either. Other models don't check names. A long meeting, summarised in parts, is not checked. |
 | `meetings.footer_enabled` | `bool` | `true` | End every summary (note, app, phone, copy) with the Sokki line ("Summarized by AI. Local, free, open source. Dictation app and meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off; without a valid code the line stays even when this is false. |
 | `meetings.supporter_code` | `String` | `""` | Supporter code: proof of a supporter licence bought for Sokki (from €15), checked offline (`sokki_engine::supporter`). Empty: none. |
 | `meetings.supporter_credit` | `String` | `""` | Bounty credit: euros given as bounties on tickets that don't make a tier yet, as a signed code (`sokki_engine::supporter::credit`). It counts toward the tiers: once bounties reach a tier's price, Sokki swaps them for a supporter code by itself. Empty: none. |

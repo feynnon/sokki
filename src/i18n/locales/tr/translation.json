@@ -1432,6 +1432,10 @@
           "agy_hang": "Bilinen hata: Antigravity başka bir uygulama başlattığında takılabilir. Sokki süre sınırından sonra durdurur ve bu Mac’teki Gemma yazar."
         },
         "knownIssueLink": "Hata raporu"
+      },
+      "nameCheck": {
+        "title": "Adları web'de denetle",
+        "description": "Konuşma tanıma şirketleri, ürünleri veya yerleri yanlış duyduğunda {{name}} özet yazarken bunları arar ve özette ve dökümde düzeltir. Bu adları içeren aramalar {{vendor}} web aramasına gider. Sokki toplantıdaki kişilerin adlarını asla aramaz. Yaklaşık 5–10 saniye daha uzun sürer."
       }
     },
     "renameSpeaker": "Konuşmacıyı yeniden adlandır",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Yazım hatası",
       "judgedNew": "Yeni kelime",
       "judgedPhone": "telefon",
-      "judgedUndo": "Geri al"
+      "judgedUndo": "Geri al",
+      "hintOnly": "yalnızca ipucu",
+      "hintOnlyTitle": "Gerçek bir kelime: Sokki onu değiştirmez, özet yalnızca karışıklığa dikkat eder.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Verileriniz",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Adlar otomatik düzeltildi, dökümde de",
+    "undo": "Geri al",
+    "redo": "Geri yükle",
+    "undoAll": "Tümünü geri al",
+    "redoAll": "Tümünü geri yükle",
+    "searched": "Web'de arandı",
+    "failed": "Not değiştirilemedi. Tekrar deneyin."
   }
 }

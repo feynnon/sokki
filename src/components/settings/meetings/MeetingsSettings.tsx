@@ -21,6 +21,7 @@ import {
 import { useModelsTab } from "@/stores/modelsTabStore";
 import { SummaryActions } from "./SummaryActions";
 import { NotesModelLine } from "./NotesModelLine";
+import { NameFixesLine } from "./NameFixesLine";
 import {
   ReaderToolbar,
   SummaryView,
@@ -1101,6 +1102,7 @@ const NoteViews: React.FC<{
                   )
                 }
               />
+              {!record.sample && <NameFixesLine record={record} />}
               <NotesModelLine record={record} />
             </div>
           ) : (

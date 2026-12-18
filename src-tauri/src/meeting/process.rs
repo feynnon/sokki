@@ -143,6 +143,9 @@ pub fn engine_settings(all: &crate::settings::AppSettings) -> sokki_engine::Sett
             glossary.push(w.clone());
         }
     }
+    // Learned confusions go to the model as hints only (watch list): every
+    // change in a meeting then shows under its summary, to take back.
+    let name_watch = super::name_check::watch_pairs(&all.vocabulary_heard_as);
     sokki_engine::Settings {
         user_name: m.user_name.clone(),
         summary: m.summary_enabled,
@@ -153,6 +156,10 @@ pub fn engine_settings(all: &crate::settings::AppSettings) -> sokki_engine::Sett
         llm: llm_settings(m, &all.post_process_api_keys),
         language: None,
         summary_prompt: m.summary_prompt.clone(),
+        name_check: m.name_check,
+        name_watch,
+        heard_as: Vec::new(),
+        name_people: Vec::new(),
     }
 }
 
@@ -182,7 +189,19 @@ fn process(
     let record = store.get(id).context("meeting record missing")?;
     let all_settings = crate::settings::get_settings(app);
     let settings = all_settings.meetings.clone();
-    let engine = engine_settings(&all_settings);
+    #[allow(unused_mut)]
+    let mut engine = engine_settings(&all_settings);
+    // The names check never searches the calendar event's attendees.
+    #[cfg(meetings)]
+    if let Some(e) = super::voices::calendar_event(store, &record) {
+        engine.name_people = e
+            .organizer
+            .iter()
+            .chain(e.attendees.iter())
+            .filter_map(|a| a.name.clone())
+            .filter(|n| !n.trim().is_empty())
+            .collect();
+    }
     let dir = store.audio_dir(id);
 
     // Decode the tracks to 16 kHz mono ("mic.flac" / "system.flac" from a
@@ -307,6 +326,17 @@ fn process(
         }
         super::own_notes::for_processing(store, id)
     };
+    // The names check never replaces a word of the person's languages.
+    let languages = all_settings.spoken_languages.clone();
+    // Where the spell checker can't tell (no dictionary for a language,
+    // other systems), Sokki's own word lists decide.
+    #[cfg(meetings)]
+    let is_word = move |w: &str| super::fix_word::is_word(w, &languages);
+    #[cfg(not(meetings))]
+    let is_word = {
+        drop(languages);
+        |_: &str| true
+    };
     let out = match sokki_engine::run(
         sokki_engine::Input {
             tracks,
@@ -329,6 +359,7 @@ fn process(
             hold_summary: Some(&hold_summary),
             transcript_ready: Some(&transcript_ready),
             own_notes_now: Some(&own_notes_now),
+            is_word: Some(&is_word),
         },
         &engine,
     ) {
@@ -379,6 +410,19 @@ fn process(
         }
     }
     crate::video::apply_retention(app);
+    // Names the summary's model corrected: kept for the line under the
+    // summary, and learned for later meetings and dictation.
+    // Not from the sample meeting: its line is hidden, so nothing learned
+    // there could be taken back.
+    #[cfg(meetings)]
+    let (name_fixes, undo_again) = if record.sample {
+        (Vec::new(), Vec::new())
+    } else {
+        super::name_check::learn(app, &out.title, &out.name_fixes, &record.name_fixes)
+    };
+    #[cfg(not(meetings))]
+    let (name_fixes, undo_again): (Vec<super::name_check::NameFixRecord>, Vec<u32>) =
+        (Vec::new(), Vec::new());
 
     store
         .update(id, |r| {
@@ -391,6 +435,7 @@ fn process(
             r.warnings = out.warnings.clone();
             r.summary_missing = out.summary_missing.map(Into::into);
             r.summary_model = out.summary_model.clone();
+            r.name_fixes = name_fixes.clone();
             r.duration_s = out.duration_s;
             r.online = Some(out.online);
             if delete_audio {
@@ -408,6 +453,15 @@ fn process(
     if let Some(r) = store.get(id) {
         super::present::write_into_note(store, &r);
     }
+    // Fixes the person had taken back stay taken back after reprocessing.
+    #[cfg(meetings)]
+    for i in undo_again {
+        if let Err(e) = super::name_check::set_undone(app, id, Some(i), true) {
+            log::warn!("names check: taking fix {i} back again failed: {e}");
+        }
+    }
+    #[cfg(not(meetings))]
+    let _ = undo_again;
     if out.summary_missing.is_none() {
         if let Ok(md) = std::fs::read_to_string(&out.note_path) {
             sokki_engine::speakers::mark_summary(&dir, &md);
@@ -828,7 +882,13 @@ fn retry_summaries_once(app: &AppHandle, tries: &mut FailedTries) {
     }
     if local && !super::memguard::memory_to_spare() {
         if !waiting.is_empty() {
-            note_wait(app, &waiting, "memory", "", needed_bytes(&engine.llm.provider));
+            note_wait(
+                app,
+                &waiting,
+                "memory",
+                "",
+                needed_bytes(&engine.llm.provider),
+            );
         }
         return;
     }
@@ -1563,6 +1623,7 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_model: None,
+            name_fixes: Vec::new(),
             summary_updating: false,
             mail_at: None,
             mail_held: false,

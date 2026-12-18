@@ -54,15 +54,21 @@ impl Capture {
             // If the target goes away (a browser replacing its stream), stay
             // unlinked: falling back to the default would record the
             // microphone into the call track.
-            cmd.args(["--target", t])
-                .args(["-P", "node.dont-reconnect=true", "-P", "node.dont-fallback=true"]);
+            cmd.args(["--target", t]).args([
+                "-P",
+                "node.dont-reconnect=true",
+                "-P",
+                "node.dont-fallback=true",
+            ]);
         }
         cmd.arg(path)
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::piped());
         let started_us = now_us();
-        let child = cmd.spawn().context("starting pw-record (is PipeWire installed?)")?;
+        let child = cmd
+            .spawn()
+            .context("starting pw-record (is PipeWire installed?)")?;
         Ok(Capture { child, started_us })
     }
 
@@ -73,7 +79,15 @@ impl Capture {
         let child = Command::new("pw-record")
             // --raw: without it pw-record wraps stdout in Sun AU, with
             // big-endian floats (seen in the Omarchy VM).
-            .args(["--raw", "--rate", "16000", "--channels", "1", "--format", "f32"])
+            .args([
+                "--raw",
+                "--rate",
+                "16000",
+                "--channels",
+                "1",
+                "--format",
+                "f32",
+            ])
             .args(OUR_PROPS)
             .arg("-")
             .stdin(Stdio::null())
@@ -115,7 +129,11 @@ pub fn find_playback_stream(
     app_binary: &str,
     app_name: &str,
 ) -> Option<String> {
-    let binary = app_binary.rsplit('/').next().unwrap_or(app_binary).to_lowercase();
+    let binary = app_binary
+        .rsplit('/')
+        .next()
+        .unwrap_or(app_binary)
+        .to_lowercase();
     let name = app_name.to_lowercase();
     nodes.as_array()?.iter().find_map(|o| {
         let props = o.get("info")?.get("props")?;
@@ -181,7 +199,10 @@ mod tests {
 
     #[test]
     fn raw_samples() {
-        let bytes: Vec<u8> = [0.5f32, -0.25].iter().flat_map(|f| f.to_le_bytes()).collect();
+        let bytes: Vec<u8> = [0.5f32, -0.25]
+            .iter()
+            .flat_map(|f| f.to_le_bytes())
+            .collect();
         assert_eq!(read_f32(&bytes[..]), vec![0.5, -0.25]);
     }
 }

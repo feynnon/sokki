@@ -29,6 +29,7 @@ pub mod echo;
 pub mod fix_word;
 pub mod lang;
 pub mod live;
+pub mod name_check;
 pub mod note;
 pub mod own_notes;
 pub mod pipeline;

@@ -62,7 +62,11 @@ impl LocalTranscriber {
         self.run.language = lang;
     }
 
-    fn run(&self, samples: &[f32], opts: &transcribe_cpp::RunOptions) -> Result<transcribe_cpp::Transcript> {
+    fn run(
+        &self,
+        samples: &[f32],
+        opts: &transcribe_cpp::RunOptions,
+    ) -> Result<transcribe_cpp::Transcript> {
         let mut s = self.session.lock().unwrap_or_else(|e| e.into_inner());
         s.run(samples, opts).map_err(|e| anyhow!("transcribe: {e}"))
     }

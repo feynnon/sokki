@@ -1432,6 +1432,10 @@
           "agy_hang": "알려진 버그: 다른 앱이 Antigravity를 실행하면 멈출 수 있습니다. Sokki는 제한 시간이 지나면 중지하고, 이 Mac의 Gemma가 대신 작성합니다."
         },
         "knownIssueLink": "버그 보고서"
+      },
+      "nameCheck": {
+        "title": "웹에서 이름 확인",
+        "description": "음성 인식이 회사, 제품, 장소 이름을 잘못 들으면 {{name}}이(가) 요약하면서 찾아보고 요약과 녹취록에서 고칩니다. 이 이름이 담긴 검색어는 {{vendor}}의 웹 검색으로 전송됩니다. Sokki는 회의 참석자의 이름을 절대 검색하지 않습니다. 약 5–10초 더 걸립니다."
       }
     },
     "renameSpeaker": "화자 이름 변경",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "오타",
       "judgedNew": "새 단어",
       "judgedPhone": "휴대폰",
-      "judgedUndo": "실행 취소"
+      "judgedUndo": "실행 취소",
+      "hintOnly": "힌트만",
+      "hintOnlyTitle": "실제 단어라 Sokki가 바꾸지 않고, 요약이 혼동에만 주의합니다.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "내 데이터",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "이름을 자동으로 고쳤습니다(녹취록 포함)",
+    "undo": "실행 취소",
+    "redo": "복원",
+    "undoAll": "모두 실행 취소",
+    "redoAll": "모두 복원",
+    "searched": "웹에서 찾음",
+    "failed": "메모를 변경하지 못했습니다. 다시 시도하세요."
   }
 }

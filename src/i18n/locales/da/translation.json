@@ -1432,6 +1432,10 @@
           "agy_hang": "Kendt fejl: Antigravity kan hænge, når en anden app starter det. Sokki stopper det efter tidsgrænsen, og Gemma på denne Mac skriver."
         },
         "knownIssueLink": "Fejlrapport"
+      },
+      "nameCheck": {
+        "title": "Tjek navne på nettet",
+        "description": "Når talegenkendelsen hører forkert ved firmaer, produkter eller steder, slår {{name}} dem op under opsummeringen og retter dem i opsummering og transskription. Søgningerne med disse navne går til {{vendor}}s websøgning. Sokki søger aldrig efter navne på personer i mødet. Tager ca. 5–10 sekunder længere."
       }
     },
     "renameSpeaker": "Omdøb taler",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Tastefejl",
       "judgedNew": "Nyt ord",
       "judgedPhone": "telefon",
-      "judgedUndo": "Fortryd"
+      "judgedUndo": "Fortryd",
+      "hintOnly": "kun hint",
+      "hintOnlyTitle": "Et rigtigt ord: Sokki erstatter det ikke, opsummeringen holder kun øje med forvekslingen.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Dine data",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Navne rettet automatisk, også i transskriptionen",
+    "undo": "Fortryd",
+    "redo": "Gendan",
+    "undoAll": "Fortryd alle",
+    "redoAll": "Gendan alle",
+    "searched": "Slået op på nettet",
+    "failed": "Noten kunne ikke ændres. Prøv igen."
   }
 }

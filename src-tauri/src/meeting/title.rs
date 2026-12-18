@@ -221,6 +221,7 @@ mod tests {
             mailed: None,
             note_only: false,
             summary_model: None,
+            name_fixes: Vec::new(),
             summary_updating: false,
             mail_at: None,
             mail_held: false,

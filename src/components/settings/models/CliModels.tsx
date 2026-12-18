@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/Button";
 import { Kbd, useKeyNames } from "@/components/ui/Kbd";
 import { formatResetTime } from "@/lib/utils/format";
 import { useNoBuiltinModel } from "@/hooks/useSummaryModel";
+import { NAME_CHECK_CLIS, NameCheckSwitch } from "./NameCheckSwitch";
 
 /** The coding CLIs Sokki can use as its language model, by provider id
  * (`CLI_PROVIDERS` in crates/sokki-engine/src/llm.rs). `models`: the
@@ -698,6 +699,9 @@ export const CliSelected: React.FC<{
           <CheckCircle2 width={15} height={15} />
           {t("meetings.lm.cli.ready", { vendor: cliVendor(provider, t) })}
         </span>
+      )}
+      {NAME_CHECK_CLIS.includes(provider) && (
+        <NameCheckSwitch name={info.name} vendor={cliVendor(provider, t)} />
       )}
       {(state === "logged_out" ||
         state === "no_cli" ||

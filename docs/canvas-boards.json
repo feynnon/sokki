@@ -565,6 +565,18 @@
         "notes-paths/prompt-einstellungen.png"
       ]
     },
+    "Namen-im-Web.dc.html": {
+      "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",
+      "title": "Namen im Web prüfen: korrigiert, Rückgängig, Schalter, Wörterbuch",
+      "caption": "Namen im Web prüfen (A3): korrigierte Namen unter der Zusammenfassung, Schalter, Wörterbuch",
+      "intro": "Claude Code oder Codex korrigiert falsch gehörte Firmen-, Produkt- und Ortsnamen beim Zusammenfassen, auch im Transkript. 1) darunter je Name „gehört → richtig  Rückgängig“. 2) einer zurückgenommen: durchgestrichen, „Wiederherstellen“. 3) der Schalter unter Claude Code, standardmäßig an. 4) Wörterbuch: gelernt mit dem Meeting dahinter, echte Wörter „nur Hinweis“.",
+      "shots": [
+        "name-check/1-korrigiert.png",
+        "name-check/2-rueckgaengig.png",
+        "name-check/3-schalter.png",
+        "name-check/4-woerterbuch.png"
+      ]
+    },
     "Wort-korrigieren.dc.html": {
       "volatile": "the made-up meeting starts at the real clock, so its times differ each run; scripts/ui-check.sh flags it only above 5 %",
       "title": "Wort korrigieren, wo man liest",

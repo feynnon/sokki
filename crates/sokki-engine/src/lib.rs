@@ -25,8 +25,8 @@
 pub mod asr;
 pub mod cleanup;
 pub mod cli_install;
-pub mod download_link;
 pub mod coach;
+pub mod download_link;
 pub mod embed;
 pub mod feedback;
 pub mod hooks;
@@ -35,9 +35,9 @@ pub mod live;
 pub mod llm;
 pub mod process;
 pub mod profile;
-pub mod talk;
 pub mod speakers;
 pub mod supporter;
+pub mod talk;
 pub mod tracks;
 pub mod vocab;
 pub mod voices;
@@ -45,7 +45,7 @@ pub mod window_context;
 pub mod workflows;
 
 pub use process::{
-    provisional_title, rewrite_summary, run, summarize_note, Deps, Input, NoSpeech, Output, MIN_WORDS, OwnNotes, Settings,
-    Stage,
-    Summarized, SummaryMissing, SUMMARY_FAILED, SUMMARY_WAITING,
+    provisional_title, rewrite_summary, run, summarize_note, Deps, Input, NoSpeech, Output,
+    OwnNotes, Settings, Stage, Summarized, SummaryMissing, MIN_WORDS, SUMMARY_FAILED,
+    SUMMARY_WAITING,
 };

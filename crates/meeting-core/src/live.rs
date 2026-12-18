@@ -110,7 +110,6 @@ pub fn place_words(words: Vec<TimedWord>, piece_start_s: f64) -> Vec<TimedWord> 
         .collect()
 }
 
-
 /// Texts transcribed during the recording, by the exact audio they came
 /// from. The run at the end asks [`Cached`] instead of its transcriber; a
 /// slice it has already heard, sample for sample, gets the same text back

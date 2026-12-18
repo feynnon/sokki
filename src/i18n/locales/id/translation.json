@@ -1432,6 +1432,10 @@
           "agy_hang": "Bug yang diketahui: Antigravity bisa macet saat dijalankan oleh aplikasi lain. Sokki menghentikannya setelah batas waktu, dan Gemma di Mac ini yang menulis."
         },
         "knownIssueLink": "Laporan bug"
+      },
+      "nameCheck": {
+        "title": "Periksa nama di web",
+        "description": "Saat pengenalan suara salah dengar nama perusahaan, produk, atau tempat, {{name}} mencarinya saat meringkas dan memperbaikinya di ringkasan dan transkrip. Pencarian dengan nama-nama ini dikirim ke pencarian web {{vendor}}. Sokki tidak pernah mencari nama orang dalam rapat. Sekitar 5–10 detik lebih lama."
       }
     },
     "renameSpeaker": "Ganti nama pembicara",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Salah ketik",
       "judgedNew": "Kata baru",
       "judgedPhone": "ponsel",
-      "judgedUndo": "Urungkan"
+      "judgedUndo": "Urungkan",
+      "hintOnly": "hanya petunjuk",
+      "hintOnlyTitle": "Kata sungguhan: Sokki tidak menggantinya, ringkasan hanya mewaspadai kekeliruannya.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Data Anda",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Nama diperbaiki otomatis, juga di transkrip",
+    "undo": "Urungkan",
+    "redo": "Pulihkan",
+    "undoAll": "Urungkan semua",
+    "redoAll": "Pulihkan semua",
+    "searched": "Dicari di web",
+    "failed": "Catatan tidak dapat diubah. Coba lagi."
   }
 }

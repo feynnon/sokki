@@ -1084,11 +1084,14 @@ mod tests {
         let mut s = german_summary();
         s.tldr = "Wir fangen klein an und prüfen im März.".into();
         let md = render_markdown(&note(Some(s)));
-        assert!(md.contains(
-            "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\n- "
-        ) || md.contains(
-            "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\nWir"
-        ), "{md}");
+        assert!(
+            md.contains(
+                "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\n- "
+            ) || md.contains(
+                "## Zusammenfassung\n\n**TL;DR:** Wir fangen klein an und prüfen im März.\n\nWir"
+            ),
+            "{md}"
+        );
     }
 
     fn german_summary() -> MeetingSummary {
@@ -1428,7 +1431,9 @@ fn replace_whole(text: &str, from: &str, to: &str) -> String {
 fn participant_name(item: &str) -> String {
     let v = item.trim();
     if v.len() >= 2 && v.starts_with('"') && v.ends_with('"') {
-        v[1..v.len() - 1].replace("\\\"", "\"").replace("\\\\", "\\")
+        v[1..v.len() - 1]
+            .replace("\\\"", "\"")
+            .replace("\\\\", "\\")
     } else if v.len() >= 2 && v.starts_with('\'') && v.ends_with('\'') {
         v[1..v.len() - 1].replace("''", "'")
     } else {
@@ -1576,18 +1581,28 @@ mod rename_tests {
     fn a_silent_participant_is_added_and_removed_in_the_frontmatter_only() {
         let md = "---\ntype: meeting\nparticipants:\n  - Ich\n  - \"Lea Brandt\"\nsource_app: Zoom\ntags: [meeting]\n---\n\n# Sync\n\n## Transkript\n\n**[00:00] Ich:** Hallo.\n";
         let added = crate::note::add_participant_in_markdown(md, "Mia Sand");
-        assert!(added.contains("participants:\n  - Ich\n  - Lea Brandt\n  - Mia Sand\nsource_app: Zoom\n"));
+        assert!(added
+            .contains("participants:\n  - Ich\n  - Lea Brandt\n  - Mia Sand\nsource_app: Zoom\n"));
         assert!(added.ends_with("# Sync\n\n## Transkript\n\n**[00:00] Ich:** Hallo.\n"));
         // Twice is once.
-        assert_eq!(crate::note::add_participant_in_markdown(&added, "Mia Sand"), added);
+        assert_eq!(
+            crate::note::add_participant_in_markdown(&added, "Mia Sand"),
+            added
+        );
         let removed = crate::note::remove_participant_in_markdown(&added, "Mia Sand");
         assert!(removed.contains("participants:\n  - Ich\n  - Lea Brandt\nsource_app"));
         // An empty list stays valid YAML; a note without frontmatter stays.
         let empty = "---\ntype: meeting\nparticipants: []\ntags: [meeting]\n---\n\n# X\n";
         let one = crate::note::add_participant_in_markdown(empty, "Mia Sand");
         assert!(one.contains("participants:\n  - Mia Sand\ntags: [meeting]\n---"));
-        assert_eq!(crate::note::remove_participant_in_markdown(&one, "Mia Sand"), empty);
-        assert_eq!(crate::note::add_participant_in_markdown("# X\n", "Mia"), "# X\n");
+        assert_eq!(
+            crate::note::remove_participant_in_markdown(&one, "Mia Sand"),
+            empty
+        );
+        assert_eq!(
+            crate::note::add_participant_in_markdown("# X\n", "Mia"),
+            "# X\n"
+        );
     }
 
     #[test]

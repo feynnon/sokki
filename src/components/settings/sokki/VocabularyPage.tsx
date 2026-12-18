@@ -577,6 +577,19 @@ export const SokkiVocabularyPage: React.FC<{ crumbs?: React.ReactNode }> = ({
                 </span>
                 <span className="text-ink-3">→</span>
                 {h.word}
+                {h.source === "name_hint" && (
+                  <span
+                    className="ms-1 text-[11px] text-ink-3"
+                    title={t("sokki.vocabulary.hintOnlyTitle")}
+                  >
+                    {t("sokki.vocabulary.hintOnly")}
+                  </span>
+                )}
+                {h.meeting && (
+                  <span className="ms-1 max-w-[180px] truncate text-[11px] text-ink-3">
+                    {t("sokki.vocabulary.fromMeeting", { title: h.meeting })}
+                  </span>
+                )}
                 <button
                   type="button"
                   aria-label={t("sokki.vocabulary.remove", { word: h.heard })}

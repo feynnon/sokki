@@ -76,7 +76,10 @@ mod tests {
     /// Our inhibitor as `systemd-inhibit --list` shows it, or None when
     /// logind can't be asked (no systemd, e.g. in a build container).
     fn listed() -> Option<bool> {
-        let out = Command::new("systemd-inhibit").arg("--list").output().ok()?;
+        let out = Command::new("systemd-inhibit")
+            .arg("--list")
+            .output()
+            .ok()?;
         out.status
             .success()
             .then(|| String::from_utf8_lossy(&out.stdout).contains(REASON))
@@ -94,7 +97,10 @@ mod tests {
             std::thread::sleep(std::time::Duration::from_millis(100));
             listed() == Some(true)
         });
-        assert!(held, "systemd-inhibit --list should show the lock while held");
+        assert!(
+            held,
+            "systemd-inhibit --list should show the lock while held"
+        );
         drop(guard);
         assert_eq!(listed(), Some(false), "the lock should be gone after drop");
     }

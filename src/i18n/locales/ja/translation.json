@@ -1432,6 +1432,10 @@
           "agy_hang": "既知の不具合: 別のアプリから起動すると Antigravity が止まることがあります。Sokki は制限時間で停止し、この Mac の Gemma が代わりに書きます。"
         },
         "knownIssueLink": "不具合の報告"
+      },
+      "nameCheck": {
+        "title": "名前をウェブで確認",
+        "description": "音声認識が会社名・製品名・地名を聞き違えたとき、{{name}} が要約中に調べ、要約と文字起こしを修正します。これらの名前を含む検索は {{vendor}} のウェブ検索に送られます。Sokki は会議の参加者の名前を検索しません。約5〜10秒長くかかります。"
       }
     },
     "renameSpeaker": "話者の名前を変更",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "誤字",
       "judgedNew": "新しい単語",
       "judgedPhone": "スマホ",
-      "judgedUndo": "元に戻す"
+      "judgedUndo": "元に戻す",
+      "hintOnly": "ヒントのみ",
+      "hintOnlyTitle": "実在する単語のため Sokki は置き換えず、要約がこの取り違えに注意するだけです。",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "あなたのデータ",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "名前を自動で修正しました（文字起こしも）",
+    "undo": "元に戻す",
+    "redo": "復元",
+    "undoAll": "すべて元に戻す",
+    "redoAll": "すべて復元",
+    "searched": "ウェブで調べました",
+    "failed": "メモを変更できませんでした。もう一度お試しください。"
   }
 }

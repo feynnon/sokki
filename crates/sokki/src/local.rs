@@ -100,8 +100,7 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
         )
     } else {
         // A local Ollama that is installed but stopped is started first.
-        if sokki_engine::llm::check(&cfg.llm, &cfg.meetings.user_name, false).state
-            == "not_running"
+        if sokki_engine::llm::check(&cfg.llm, &cfg.meetings.user_name, false).state == "not_running"
         {
             let _ = sokki_engine::llm::start_ollama(&cfg.llm);
         }
@@ -122,8 +121,8 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
         .with_context(|| format!("no language model at {base}. Is Ollama running?"))?;
     let status = resp.status();
     let text = resp.body_mut().read_to_string()?;
-    let data: serde_json::Value = serde_json::from_str(&text)
-        .with_context(|| format!("unreadable answer from {url}"))?;
+    let data: serde_json::Value =
+        serde_json::from_str(&text).with_context(|| format!("unreadable answer from {url}"))?;
     if !status.is_success() {
         let why = data["error"]
             .as_str()

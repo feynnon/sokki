@@ -1432,6 +1432,10 @@
           "agy_hang": "באג ידוע: Antigravity עלול להיתקע כשאפליקציה אחרת מפעילה אותו. Sokki עוצר אותו אחרי מגבלת הזמן, ו-Gemma ב-Mac הזה כותב במקומו."
         },
         "knownIssueLink": "דיווח הבאג"
+      },
+      "nameCheck": {
+        "title": "בדיקת שמות ברשת",
+        "description": "כשזיהוי הדיבור שומע לא נכון חברות, מוצרים או מקומות, {{name}} מחפש אותם בזמן הסיכום ומתקן אותם בסיכום ובתמלול. החיפושים עם השמות האלה נשלחים לחיפוש הרשת של {{vendor}}. Sokki אף פעם לא מחפש שמות של אנשים מהפגישה. לוקח בערך 5–10 שניות יותר."
       }
     },
     "renameSpeaker": "שינוי שם הדובר",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "שגיאת הקלדה",
       "judgedNew": "מילה חדשה",
       "judgedPhone": "טלפון",
-      "judgedUndo": "בטל"
+      "judgedUndo": "בטל",
+      "hintOnly": "רמז בלבד",
+      "hintOnlyTitle": "מילה אמיתית: Sokki לא מחליף אותה, הסיכום רק שם לב לבלבול.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "הנתונים שלך",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "שמות תוקנו אוטומטית, גם בתמלול",
+    "undo": "ביטול",
+    "redo": "שחזור",
+    "undoAll": "ביטול הכול",
+    "redoAll": "שחזור הכול",
+    "searched": "נבדק ברשת",
+    "failed": "לא ניתן היה לשנות את הפתק. נסו שוב."
   }
 }

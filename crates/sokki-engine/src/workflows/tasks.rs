@@ -518,6 +518,7 @@ pub fn run(
             path_first: runner.sokki_dir,
             flags: Some(&flags),
         }),
+        web_search: false,
     })?;
     let prepared = from_answer(
         event,

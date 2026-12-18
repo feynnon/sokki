@@ -52,6 +52,21 @@ Status: open unless marked.
 | S14 | Reading the transcript, not loading the model, is most of a long summary's wait: 3.6 s for 1,000 words, 11.8 s for 3,000, 30.8 s for 6,000, 52 s for 9,000 (M1 Pro, 26.11.). Doing it during the meeting would need the prompt to start with the transcript as it was heard (speaker names and the speaker list come only after the stop) and GPU work during the call | – | summarise parts of a long meeting while it records, after a test meeting under that load shows no gaps in the call audio |
 | S15 | Measured 2026-12-10: the "TL;DR" line at the top of every summary adds no mix-ups (Gemma with/without it 1.71/1.64 R16 errors per summary in the same blind packets, 14 each) and makes the notes read better (3.1 against 2.9 of 5) | **closed** | `docs/research/summary-quality-2026-12.md` |
 
+## Names checked on the web (2026-12-18, MEETINGS.md "Names checked on the web")
+
+| # | Problem | Example | Fix idea |
+|---|---|---|---|
+| NC1 | Only the summary written right after processing checks names; one written later (held while another meeting recorded, CLI not ready or at its limit), "Neu" and the summary after a speaker rename don't | A meeting summarised after Claude Code's limit reset keeps "calendarly" | Run `with_name_check` in `summarize_note` and `rewrite_summary` too, and store their fixes |
+| NC2 | A long meeting, summarised in parts (map/reduce), isn't checked | A 2-hour meeting keeps misheard product names | Check names in the reduce step against the transcript's words |
+| NC3 | Undo places are counted when the meeting is processed; a later hand fix of the same name in that meeting (or a speaker renamed to it) moves them | After "Korrigieren" on another "Calendly", undo puts "calendarly" back at the wrong place | Store anchors (segment and offset) instead of counts, or recount after each edit |
+| NC5 | `sokki prompt get summary --full` shows the summary prompt without the names rule and the `name_fixes` schema, which are added only when a summary is written | — | Add them in `full_prompt` when the check would run |
+| NC6 | A fix taken back is forgotten, but the model may propose the same fix in a later meeting; it shows under that summary to take back | — | Keep a declined list only the names check reads and drop those fixes, or apply them as already taken back |
+| NC9 | When the model reports a heard form capitalised ("Calendarly"), lowercase occurrences mid-sentence ("calendarly") stay unchanged | — | Also match the lowercase form, with undo writing back each place's own spelling |
+| NC10 | The names rule, the watch list of learned confusions and the attendee list make every summary request longer; the watch list grows with each learned pair | — | Cap the watch list (newest or most used first) once a real prompt shows it matters |
+| NC7 | Renaming a meeting after its summary: the note's heading follows a fix's undo, the meeting's title in the list stays as renamed | — | Keep both in step once rename writes the note heading |
+| NC8 | A multi-word name split across two transcript segments (a line break between "Bright" and "Lane") isn't replaced in the transcript; the summary still has it right | — | Match across segment breaks |
+| NC4 | The website's privacy page and llms files don't name the web search yet (needs Robin's OK for website text) | — | Add the flow with `Website-OK` |
+
 ## Dictation cleanup (Gemma 4 E4B, 2026-11-24)
 
 Test set: 15 of Robin's dictations with his own ideal corrections (texts private, not in this repo); numbers in `reports/Dictation formatting with Qwen.md` (local).

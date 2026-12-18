@@ -143,6 +143,7 @@ pub async fn draft(app: &AppHandle, instruction: &str) -> anyhow::Result<String>
                     timeout: Duration::from_secs(90),
                     background: false,
                     agent: None,
+                    web_search: false,
                 };
                 meeting_core::cli_llm::run(&req).map(|a| a.text)
             }

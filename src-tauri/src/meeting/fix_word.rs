@@ -138,6 +138,15 @@ fn common_word(app: &AppHandle, word: &str) -> bool {
     word.split_whitespace().all(|w| spell_known(w, &langs))
 }
 
+/// Whether `word` is a word of the language, for the names check: the
+/// system's spell checker, or Sokki's own German and English word lists
+/// where it can't tell (no dictionary for a language, other systems).
+pub(crate) fn is_word(word: &str, languages: &[String]) -> bool {
+    use crate::audio_toolkit::text::Dictionary;
+    spell_known(word, languages)
+        || crate::word_lists::get().is_some_and(|d| !d.spellings(word).is_empty())
+}
+
 /// Whether the system's spell checker knows `word` in any of `languages`
 /// ("de", "en", …; empty: the user's own languages): NSSpellChecker on the
 /// Mac, Windows' spell checker (the one its text boxes use) on Windows.
@@ -491,6 +500,9 @@ fn learn(app: &AppHandle, heard: &[&str], to: &str) -> (Option<String>, Vec<Stri
     let mut heard_added = Vec::new();
     let mut rejected_dropped = Vec::new();
     for from in heard {
+        // A hand fix outranks a name check's hint for the same form.
+        s.vocabulary_heard_as
+            .retain(|h| !(h.source == "name_hint" && key(&h.heard) == key(from)));
         if key(from) == key(to)
             || s.vocabulary_heard_as
                 .iter()
@@ -502,6 +514,7 @@ fn learn(app: &AppHandle, heard: &[&str], to: &str) -> (Option<String>, Vec<Stri
             heard: from.to_string(),
             word: to.to_string(),
             source: "correction".into(),
+            meeting: None,
         });
         // A heard form the person once removed counts again: they just
         // fixed it by hand.

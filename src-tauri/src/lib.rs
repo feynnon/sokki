@@ -11,14 +11,16 @@ pub mod brand;
 mod catalog;
 mod chinese_script;
 pub mod cli;
+#[cfg(windows)]
+mod cli_path;
 mod clipboard;
 mod coach;
 mod commands;
 mod config_watch;
 mod dictation_cleanup;
 mod dictionary;
-mod feedback;
 pub mod engine_supervisor;
+mod feedback;
 mod fix;
 mod floating;
 mod helpers;
@@ -32,8 +34,6 @@ mod languages;
 mod learn_words;
 mod legacy_data;
 mod llm_client;
-#[cfg(windows)]
-mod cli_path;
 #[cfg(any(target_os = "macos", windows))]
 mod local_api;
 mod local_index;
@@ -1174,6 +1174,7 @@ pub fn run(cli_args: CliArgs) {
             commands::meeting::meeting_word_places,
             commands::meeting::fix_meeting_word,
             commands::meeting::undo_fix_meeting_word,
+            commands::meeting::set_name_fix_undone,
             commands::meeting::dictation_word_places,
             commands::meeting::fix_dictation_word,
             commands::meeting::set_meeting_title,

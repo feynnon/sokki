@@ -1432,6 +1432,10 @@
           "agy_hang": "Znany błąd: Antigravity może się zawiesić, gdy uruchamia go inna aplikacja. Sokki przerywa go po limicie czasu, a pisze Gemma na tym Macu."
         },
         "knownIssueLink": "Zgłoszenie błędu"
+      },
+      "nameCheck": {
+        "title": "Sprawdzaj nazwy w sieci",
+        "description": "Gdy rozpoznawanie mowy źle usłyszy firmy, produkty lub miejsca, {{name}} sprawdza je podczas podsumowania i poprawia w podsumowaniu i transkrypcji. Zapytania z tymi nazwami trafiają do wyszukiwarki {{vendor}}. Sokki nigdy nie wyszukuje imion osób ze spotkania. Trwa ok. 5–10 sekund dłużej."
       }
     },
     "renameSpeaker": "Zmień nazwę mówcy",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Literówka",
       "judgedNew": "Nowe słowo",
       "judgedPhone": "telefon",
-      "judgedUndo": "Cofnij"
+      "judgedUndo": "Cofnij",
+      "hintOnly": "tylko wskazówka",
+      "hintOnlyTitle": "Prawdziwe słowo: Sokki go nie zastępuje, podsumowanie tylko uważa na pomyłkę.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Twoje dane",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Nazwy poprawione automatycznie, także w transkrypcji",
+    "undo": "Cofnij",
+    "redo": "Przywróć",
+    "undoAll": "Cofnij wszystko",
+    "redoAll": "Przywróć wszystko",
+    "searched": "Sprawdzone w sieci",
+    "failed": "Nie udało się zmienić notatki. Spróbuj ponownie."
   }
 }

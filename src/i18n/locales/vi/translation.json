@@ -1432,6 +1432,10 @@
           "agy_hang": "Lỗi đã biết: Antigravity có thể bị treo khi một ứng dụng khác khởi chạy nó. Sokki dừng nó sau giới hạn thời gian và Gemma trên máy Mac này sẽ viết thay."
         },
         "knownIssueLink": "Báo cáo lỗi"
+      },
+      "nameCheck": {
+        "title": "Kiểm tra tên trên web",
+        "description": "Khi nhận dạng giọng nói nghe nhầm tên công ty, sản phẩm hay địa điểm, {{name}} tra cứu chúng lúc tóm tắt và sửa trong bản tóm tắt và bản ghi. Các truy vấn chứa những tên này được gửi tới công cụ tìm kiếm web của {{vendor}}. Sokki không bao giờ tìm tên người trong cuộc họp. Lâu hơn khoảng 5–10 giây."
       }
     },
     "renameSpeaker": "Đổi tên người nói",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Lỗi gõ",
       "judgedNew": "Từ mới",
       "judgedPhone": "điện thoại",
-      "judgedUndo": "Hoàn tác"
+      "judgedUndo": "Hoàn tác",
+      "hintOnly": "chỉ gợi ý",
+      "hintOnlyTitle": "Một từ thật: Sokki không thay nó, bản tóm tắt chỉ để ý sự nhầm lẫn.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Dữ liệu của bạn",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Đã tự động sửa tên, cả trong bản ghi",
+    "undo": "Hoàn tác",
+    "redo": "Khôi phục",
+    "undoAll": "Hoàn tác tất cả",
+    "redoAll": "Khôi phục tất cả",
+    "searched": "Đã tra trên web",
+    "failed": "Không thể thay đổi ghi chú. Hãy thử lại."
   }
 }

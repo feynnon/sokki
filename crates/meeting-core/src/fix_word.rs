@@ -167,6 +167,16 @@ pub fn count_in_note(md: &str, from: &str) -> (usize, usize, usize) {
     c
 }
 
+/// How often `from` stands in one part of the note `md`, every line
+/// counted (the title's heading and front matter separately).
+pub fn count_in_part(md: &str, from: &str, part: Part) -> usize {
+    md.split_inclusive('\n')
+        .zip(line_parts(md))
+        .filter(|(_, p)| *p == Some(part))
+        .map(|(line, _)| count(line, from))
+        .sum()
+}
+
 /// `md` with `from` replaced in the title, summary and transcript. With
 /// `only` (a part and the occurrence's index within that part, counted as
 /// [`count_in_note`] counts them), just that one. Returns the new text and

@@ -57,7 +57,9 @@ pub enum Effect {
     Ask(CallApp),
     /// Take the question away.
     CloseAsk,
-    StartRecording { app: Option<CallApp> },
+    StartRecording {
+        app: Option<CallApp>,
+    },
     /// Stop and hand the recording to processing.
     StopRecording,
 }
@@ -158,7 +160,13 @@ impl Lifecycle {
                 (Phase::Idle, vec![StopRecording])
             }
             // The recorded call ended: stop by itself.
-            (Phase::Recording { app: Some(app), since }, Input::CallEnded { id }) => {
+            (
+                Phase::Recording {
+                    app: Some(app),
+                    since,
+                },
+                Input::CallEnded { id },
+            ) => {
                 if app.id == id {
                     (Phase::Idle, vec![StopRecording])
                 } else {
@@ -214,13 +222,17 @@ mod tests {
         let e = l.handle(t, Input::CallStarted(meet()));
         assert_eq!(e, vec![Effect::Ask(meet())]);
         // Time passes, the call ends: never a recording.
-        assert!(!records(&l.handle(t + Duration::from_secs(30), Input::Tick)));
+        assert!(!records(
+            &l.handle(t + Duration::from_secs(30), Input::Tick)
+        ));
         let e = l.handle(t + Duration::from_secs(61), Input::Tick);
         assert_eq!(e, vec![Effect::CloseAsk]);
         assert_eq!(l.phase(), &Phase::Idle);
         assert!(!records(&l.handle(
             t + Duration::from_secs(90),
-            Input::CallEnded { id: "chrome".into() }
+            Input::CallEnded {
+                id: "chrome".into()
+            }
         )));
     }
 
@@ -237,7 +249,12 @@ mod tests {
             ]
         );
         assert!(l.next_deadline().is_none());
-        let e = l.handle(t, Input::CallEnded { id: "chrome".into() });
+        let e = l.handle(
+            t,
+            Input::CallEnded {
+                id: "chrome".into(),
+            },
+        );
         assert_eq!(e, vec![Effect::StopRecording]);
         assert_eq!(l.phase(), &Phase::Idle);
     }
@@ -249,7 +266,12 @@ mod tests {
         assert_eq!(l.handle(t, Input::No), vec![Effect::CloseAsk]);
         // The same call reported again (a helper restarted): no new question.
         assert!(l.handle(t, Input::CallStarted(meet())).is_empty());
-        l.handle(t, Input::CallEnded { id: "chrome".into() });
+        l.handle(
+            t,
+            Input::CallEnded {
+                id: "chrome".into(),
+            },
+        );
         // The next call is asked about again.
         assert_eq!(
             l.handle(t, Input::CallStarted(meet())),
@@ -266,7 +288,12 @@ mod tests {
         );
         assert!(l.handle(t, Input::CallStarted(meet())).is_empty());
         assert!(l
-            .handle(t, Input::CallEnded { id: "chrome".into() })
+            .handle(
+                t,
+                Input::CallEnded {
+                    id: "chrome".into()
+                }
+            )
             .is_empty());
         assert_eq!(l.handle(t, Input::Toggle), vec![Effect::StopRecording]);
     }
@@ -284,7 +311,9 @@ mod tests {
     fn another_app_ending_changes_nothing() {
         let (mut l, t) = lc();
         l.handle(t, Input::CallStarted(meet()));
-        assert!(l.handle(t, Input::CallEnded { id: "zoom".into() }).is_empty());
+        assert!(l
+            .handle(t, Input::CallEnded { id: "zoom".into() })
+            .is_empty());
         assert!(matches!(l.phase(), Phase::Asking { .. }));
     }
 }

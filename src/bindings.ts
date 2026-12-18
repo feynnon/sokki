@@ -2359,6 +2359,19 @@ async undoFixMeetingWord(undo: number) : Promise<Result<boolean, string>> {
 }
 },
 /**
+ * Takes back a name the summary's model corrected (`index` in the
+ * meeting's `name_fixes`; None: all), or makes it again (`undo` false).
+ * Returns the meeting's fixes as they are now.
+ */
+async setNameFixUndone(id: string, index: number | null, undo: boolean) : Promise<Result<NameFixRecord[], string>> {
+    try {
+    return { status: "ok", data: await TAURI_INVOKE("set_name_fix_undone", { id, index, undo }) };
+} catch (e) {
+    if(e instanceof Error) throw e;
+    else return { status: "error", error: e  as any };
+}
+},
+/**
  * Renames a speaker of a processed meeting in its note. With `remember`,
  * the voice is saved under the new name so later meetings recognise it.
  */
@@ -4150,6 +4163,57 @@ meetings: number;
  * For [`undo`].
  */
 undo: number }
+/**
+ * One corrected name, as the meeting keeps it.
+ */
+export type NameFixRecord = { 
+/**
+ * What the transcript said, e.g. "calendarly".
+ */
+heard: string; 
+/**
+ * The name written now, e.g. "Calendly".
+ */
+name: string; 
+/**
+ * "company", "product", "place", "public person" or "other".
+ */
+kind: string; 
+/**
+ * The model looked it up on the web.
+ */
+searched: boolean; 
+/**
+ * Places changed in the transcript (0 for a real word: the transcript
+ * keeps it, only the summary has the name).
+ */
+transcript: number; 
+/**
+ * Applied: the name's places in the note's transcript that Sokki
+ * wrote. Undone: the heard form's places the undo put back (indices
+ * as `fix_word::fix_note` counts them).
+ */
+at: number[]; 
+/**
+ * Taken back by the person.
+ */
+undone?: boolean; 
+/**
+ * Undone: the heard form's places in the summary the undo put back.
+ */
+summary_at?: number[]; 
+/**
+ * Undone: the undo put the heard form back into the title.
+ */
+title_undone?: boolean; 
+/**
+ * What Sokki learned from it: "exact", "hint" or "" (known already).
+ */
+learned?: string; 
+/**
+ * The name was added to the Wörterbuch by this fix.
+ */
+word_added?: boolean }
 export type HeardAs = { 
 /**
  * What the speech model writes, e.g. "Fassel".
@@ -4161,11 +4225,19 @@ heard: string;
 word: string; 
 /**
  * "hear_test" (Sokki spoke a learned word to itself), "dictionary" (the
- * same for a Wörterbuch word, also those the word judge added) or
- * "correction" (the user
- * fixed a dictation).
+ * same for a Wörterbuch word, also those the word judge added),
+ * "correction" (the user fixed a dictation), "name_check" (the
+ * summary's model corrected a name it isn't a word for, e.g.
+ * "calendarly" → "Calendly") or "name_hint" (the same for a real word,
+ * e.g. "lantern" → "Lanternly": never replaced, only named to the
+ * summary's model as a confusion to watch for).
  */
-source: string }
+source: string; 
+/**
+ * The meeting the pair was learned from (its title), for the
+ * Wörterbuch. None for the other sources.
+ */
+meeting?: string | null }
 export type HistoryEntry = { id: number; file_name: string; timestamp: number; saved: boolean; title: string; transcription_text: string; post_processed_text: string | null; post_process_prompt: string | null; post_process_requested: boolean; 
 /**
  * The name of the file this entry was transcribed from; `None` for a
@@ -4588,6 +4660,11 @@ note_only?: boolean;
  */
 summary_model?: string | null; 
 /**
+ * Names the summary's model corrected in this meeting
+ * (`meeting/name_check.rs`), for the line under the summary.
+ */
+name_fixes?: NameFixRecord[]; 
+/**
  * Sokki is bringing the summary along with a speaker named again
  * (`meeting/summary_names.rs`). Never left set by a quit.
  */
@@ -4785,6 +4862,17 @@ summary_prompt_by?: string;
  * When `summary_prompt` last changed (Unix ms); 0: never.
  */
 summary_prompt_at_ms?: number; 
+/**
+ * Check names while the summary is written: Claude Code and Codex look
+ * up company, product and place names they don't know on the web and
+ * correct misheard ones in the summary and the transcript; the
+ * meeting lists them to take back. Never for people's names, and the
+ * search query holds only the name (and at most "company", "software",
+ * "app", "startup" or "place"). Never the calendar event's attendees
+ * either. Other models don't check names.
+ * A long meeting, summarised in parts, is not checked.
+ */
+name_check: boolean; 
 /**
  * End every summary (note, app, phone, copy) with the Sokki line
  * ("Summarized by AI. Local, free, open source. Dictation app and

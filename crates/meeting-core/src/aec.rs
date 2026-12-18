@@ -133,8 +133,14 @@ pub fn cancel_echo_in_tracks(tracks: &mut [Track], from: usize) -> bool {
     if !echo_applies(tracks, from) {
         return false;
     }
-    let si = tracks.iter().position(|t| t.kind == TrackKind::System).expect("checked");
-    let mi = tracks.iter().position(|t| t.kind == TrackKind::Mic).expect("checked");
+    let si = tracks
+        .iter()
+        .position(|t| t.kind == TrackKind::System)
+        .expect("checked");
+    let mi = tracks
+        .iter()
+        .position(|t| t.kind == TrackKind::Mic)
+        .expect("checked");
     // Two disjoint borrows of the slice.
     let (mic, system) = if mi < si {
         let (a, b) = tracks.split_at_mut(si);

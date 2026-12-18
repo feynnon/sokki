@@ -1432,6 +1432,10 @@
           "agy_hang": "Error conegut: Antigravity es pot penjar quan una altra app l’inicia. Sokki l’atura després del límit de temps i Gemma escriu en aquest Mac."
         },
         "knownIssueLink": "Informe de l’error"
+      },
+      "nameCheck": {
+        "title": "Comprovar noms al web",
+        "description": "Quan el reconeixement de veu sent malament empreses, productes o llocs, {{name}} els cerca en resumir i els corregeix al resum i la transcripció. Les cerques amb aquests noms van a la cerca web de {{vendor}}. Sokki mai no cerca els noms de les persones de la reunió. Uns 5–10 segons més."
       }
     },
     "renameSpeaker": "Canvia el nom del parlant",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Errada",
       "judgedNew": "Paraula nova",
       "judgedPhone": "mòbil",
-      "judgedUndo": "Desfés"
+      "judgedUndo": "Desfés",
+      "hintOnly": "només pista",
+      "hintOnlyTitle": "Una paraula real: Sokki no la substitueix, el resum només vigila la confusió.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Les teves dades",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Noms corregits automàticament, també a la transcripció",
+    "undo": "Desfés",
+    "redo": "Restaura",
+    "undoAll": "Desfés-ho tot",
+    "redoAll": "Restaura-ho tot",
+    "searched": "Cercat al web",
+    "failed": "No s'ha pogut canviar la nota. Torna-ho a provar."
   }
 }

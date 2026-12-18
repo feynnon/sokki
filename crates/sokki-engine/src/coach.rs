@@ -60,7 +60,6 @@ pub fn turns(lines: &[TurnLine]) -> Vec<Turn> {
     out
 }
 
-
 /// Where in the turn the quote starts, if it is there word for word.
 pub(crate) fn quote_at(turn: &Turn, quote: &str) -> Option<i64> {
     let q = normalize(quote);
@@ -94,14 +93,12 @@ pub(crate) fn quote_at(turn: &Turn, quote: &str) -> Option<i64> {
     )
 }
 
-
 /// The tokens one request may use: the context minus room for the answer.
 pub fn budget(cfg: &meeting_core::summary::LlmConfig) -> usize {
     cfg.context_tokens
         .saturating_sub(cfg.max_output_tokens.min(cfg.context_tokens / 4))
         .max(2_000)
 }
-
 
 #[cfg(test)]
 mod tests {
@@ -132,7 +129,6 @@ mod tests {
             line(72_000, "Mara", "Was brauchst du von mir dafür?"),
         ]
     }
-
 
     #[test]
     fn turns_merge_one_speakers_segments() {

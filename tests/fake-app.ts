@@ -28,7 +28,12 @@ export type Scenario = {
   /** Words Sokki learned from the user's typing (vocabulary_learned). */
   learned?: string[];
   /** What the speech model writes for a word (vocabulary_heard_as). */
-  heardAs?: { heard: string; word: string }[];
+  heardAs?: {
+    heard: string;
+    word: string;
+    source?: string;
+    meeting?: string;
+  }[];
   /** Typos the user keeps typing (dictionary_repeated_typos). */
   typos?: { typed: string; fix: string; count: number; fixed: boolean }[];
   /** What the word judge learned (word_judge_learned), newest first. */
@@ -392,6 +397,7 @@ function fixtures(s: Scenario) {
         // Off by default (Robin, 2026-12-07; meeting/chat_notice.rs).
         chat_notice: "never",
         chat_notice_text: "",
+        name_check: true,
         footer_enabled: true,
         phone_link_enabled: false,
         call_names_enabled: true,
@@ -1124,6 +1130,17 @@ export async function open(page: Page, s: Scenario) {
         is_meeting_recording: () =>
           data.meetings.some((m: any) => m.status.kind === "recording"),
         get_meeting_note: () => data.note,
+        // Names check (meeting/name_check.rs): flips the fixes and answers
+        // with the list as it is now.
+        set_name_fix_undone: (a: any) => {
+          const pool = (s.extra as any)?.list_meetings ?? data.meetings;
+          const m = pool.find((x: any) => x.id === a.id);
+          const fixes = (m?.name_fixes ?? []).map((f: any, i: number) =>
+            a.index === null || a.index === i ? { ...f, undone: a.undo } : f,
+          );
+          if (m) m.name_fixes = fixes;
+          return JSON.parse(JSON.stringify(fixes));
+        },
         // Search: every word in the text, as a substring (the index also
         // folds accents and ranks; enough for the page).
         search_passages: (a) => {

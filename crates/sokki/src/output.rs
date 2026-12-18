@@ -6,7 +6,8 @@ use std::io::Write;
 use std::process::{Command, Stdio};
 
 fn have(cmd: &str) -> bool {
-    std::env::var_os("PATH").is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
+    std::env::var_os("PATH")
+        .is_some_and(|p| std::env::split_paths(&p).any(|d| d.join(cmd).is_file()))
 }
 
 /// Puts text into the focused window. `mode`: "paste" (clipboard, then
@@ -27,7 +28,11 @@ pub fn deliver_text(text: &str, mode: &str) -> Result<()> {
 /// and a notification says so.
 fn copy_and_tell(text: &str) -> Result<()> {
     copy(text)?;
-    notify("Dictation copied", "wtype is not installed, so the text is on the clipboard.", &[]);
+    notify(
+        "Dictation copied",
+        "wtype is not installed, so the text is on the clipboard.",
+        &[],
+    );
     Ok(())
 }
 
@@ -102,7 +107,11 @@ fn copy_primary(text: &str) -> Result<()> {
         .arg("--primary")
         .stdin(Stdio::piped())
         .spawn()?;
-    child.stdin.take().context("wl-copy stdin")?.write_all(text.as_bytes())?;
+    child
+        .stdin
+        .take()
+        .context("wl-copy stdin")?
+        .write_all(text.as_bytes())?;
     child.wait()?;
     Ok(())
 }
@@ -210,7 +219,9 @@ fn escape_taken_in(binds: &serde_json::Value) -> bool {
     binds.as_array().is_some_and(|all| {
         all.iter().any(|b| {
             b["modmask"].as_u64() == Some(0)
-                && b["key"].as_str().is_some_and(|k| k.eq_ignore_ascii_case("escape"))
+                && b["key"]
+                    .as_str()
+                    .is_some_and(|k| k.eq_ignore_ascii_case("escape"))
                 && b["submap"].as_str().unwrap_or("").is_empty()
                 && b["description"].as_str() != Some(ESCAPE_DESCRIPTION)
         })
@@ -232,7 +243,9 @@ fn lua_string(s: &str) -> String {
 }
 
 fn shell_quote(s: &str) -> String {
-    if s.chars().all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c)) {
+    if s.chars()
+        .all(|c| c.is_ascii_alphanumeric() || "/._-+".contains(c))
+    {
         s.to_string()
     } else {
         format!("'{}'", s.replace('\'', "'\\''"))
@@ -379,13 +392,17 @@ mod tests {
             "    --universal)\n      use_universal=true\n  hyprctl dispatch 'o.universal_paste'"
         ));
         // An older helper without the universal paste.
-        assert!(!helper_knows_universal("    --shift-insert)\n  wtype -M shift -k Insert"));
+        assert!(!helper_knows_universal(
+            "    --shift-insert)\n  wtype -M shift -k Insert"
+        ));
     }
 
     #[test]
     fn escape_is_bound_once_and_removed_by_its_handle() {
         let on = escape_lua(true, "/usr/bin/sokki");
-        assert!(on.starts_with("if not SOKKI_DICTATION_ESCAPE then SOKKI_DICTATION_ESCAPE = hl.bind(\"Escape\""));
+        assert!(on.starts_with(
+            "if not SOKKI_DICTATION_ESCAPE then SOKKI_DICTATION_ESCAPE = hl.bind(\"Escape\""
+        ));
         assert!(on.contains("hl.dsp.exec_cmd(\"/usr/bin/sokki dictation cancel\")"));
         assert!(on.contains("non_consuming = true"));
         assert_eq!(
@@ -394,7 +411,10 @@ mod tests {
         );
         // A path with a quote stays one shell word inside one Lua string.
         let odd = escape_lua(true, "/opt/it's/sokki");
-        assert!(odd.contains(r#"exec_cmd("'/opt/it'\\''s/sokki' dictation cancel")"#), "{odd}");
+        assert!(
+            odd.contains(r#"exec_cmd("'/opt/it'\\''s/sokki' dictation cancel")"#),
+            "{odd}"
+        );
     }
 
     #[test]
@@ -403,12 +423,20 @@ mod tests {
         let own = serde_json::json!({"modmask": 0, "key": "Escape", "submap": "", "description": "Cancel dictation (Sokki)"});
         assert!(!binds(own));
         // The person's own Escape that merely names Sokki is theirs.
-        assert!(binds(serde_json::json!({"modmask": 0, "key": "Escape", "submap": "", "description": "Close Sokki panel"})));
-        assert!(binds(serde_json::json!({"modmask": 0, "key": "escape", "submap": "", "description": ""})));
+        assert!(binds(
+            serde_json::json!({"modmask": 0, "key": "Escape", "submap": "", "description": "Close Sokki panel"})
+        ));
+        assert!(binds(
+            serde_json::json!({"modmask": 0, "key": "escape", "submap": "", "description": ""})
+        ));
         // An Escape inside a mode (here: resize) works only there.
-        assert!(!binds(serde_json::json!({"modmask": 0, "key": "Escape", "submap": "resize", "description": ""})));
+        assert!(!binds(
+            serde_json::json!({"modmask": 0, "key": "Escape", "submap": "resize", "description": ""})
+        ));
         // Super + Escape is another key.
-        assert!(!binds(serde_json::json!({"modmask": 64, "key": "Escape", "submap": ""})));
+        assert!(!binds(
+            serde_json::json!({"modmask": 64, "key": "Escape", "submap": ""})
+        ));
     }
 
     #[test]

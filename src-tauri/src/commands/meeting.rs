@@ -1414,6 +1414,25 @@ pub async fn fix_meeting_word(
         .map_err(|e| e.to_string())?
 }
 
+/// Takes back a name the summary's model corrected (`index` in the
+/// meeting's `name_fixes`; None: all), or makes it again (`undo` false).
+/// Returns the meeting's fixes as they are now.
+#[cfg(meetings)]
+#[tauri::command]
+#[specta::specta]
+pub async fn set_name_fix_undone(
+    app: AppHandle,
+    id: String,
+    index: Option<u32>,
+    undo: bool,
+) -> Result<Vec<meeting::name_check::NameFixRecord>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        meeting::name_check::set_undone(&app, &id, index, undo)
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Where a word stands in one dictation, for the correction card.
 #[cfg(meetings)]
 #[tauri::command]

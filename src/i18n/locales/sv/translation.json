@@ -1432,6 +1432,10 @@
           "agy_hang": "Känd bugg: Antigravity kan hänga sig när en annan app startar det. Sokki stoppar det efter tidsgränsen och Gemma på den här Macen skriver."
         },
         "knownIssueLink": "Buggrapport"
+      },
+      "nameCheck": {
+        "title": "Kontrollera namn på webben",
+        "description": "När taligenkänningen hör fel på företag, produkter eller platser slår {{name}} upp dem under sammanfattningen och rättar dem i sammanfattning och transkript. Sökningarna med dessa namn går till {{vendor}}s webbsökning. Sokki söker aldrig efter namn på personer i mötet. Tar ungefär 5–10 sekunder längre."
       }
     },
     "renameSpeaker": "Byt namn på talare",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Stavfel",
       "judgedNew": "Nytt ord",
       "judgedPhone": "telefon",
-      "judgedUndo": "Ångra"
+      "judgedUndo": "Ångra",
+      "hintOnly": "bara ledtråd",
+      "hintOnlyTitle": "Ett riktigt ord: Sokki ersätter det inte, sammanfattningen håller bara utkik efter förväxlingen.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Dina data",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Namn rättade automatiskt, även i transkriptet",
+    "undo": "Ångra",
+    "redo": "Återställ",
+    "undoAll": "Ångra alla",
+    "redoAll": "Återställ alla",
+    "searched": "Uppslaget på webben",
+    "failed": "Anteckningen kunde inte ändras. Försök igen."
   }
 }

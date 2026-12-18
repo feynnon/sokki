@@ -866,6 +866,15 @@ pub struct MeetingSettings {
     /// When `summary_prompt` last changed (Unix ms); 0: never.
     #[serde(default)]
     pub summary_prompt_at_ms: i64,
+    /// Check names while the summary is written: Claude Code and Codex look
+    /// up company, product and place names they don't know on the web and
+    /// correct misheard ones in the summary and the transcript; the
+    /// meeting lists them to take back. Never for people's names, and the
+    /// search query holds only the name (and at most "company", "software",
+    /// "app", "startup" or "place"). Never the calendar event's attendees
+    /// either. Other models don't check names.
+    /// A long meeting, summarised in parts, is not checked.
+    pub name_check: bool,
     /// End every summary (note, app, phone, copy) with the Sokki line
     /// ("Summarized by AI. Local, free, open source. Dictation app and
     /// meeting notetaker: sokki.org"). Only a supporter (`supporter_code`) can turn it off;
@@ -1130,6 +1139,7 @@ impl Default for MeetingSettings {
             summary_prompt: String::new(),
             summary_prompt_by: String::new(),
             summary_prompt_at_ms: 0,
+            name_check: true,
             footer_enabled: true,
             supporter_code: String::new(),
             supporter_credit: String::new(),
@@ -1348,8 +1358,16 @@ pub struct HeardAs {
     pub word: String,
     /// "hear_test" (Sokki spoke a learned word to itself), "dictionary" (the
     /// same for a Wörterbuch word, also those the word judge added) or
-    /// "correction" (the user fixed a dictation).
+    /// "correction" (the user fixed a dictation), "name_check" (the
+    /// summary's model corrected a name it isn't a word for, e.g.
+    /// "calendarly" → "Calendly") or "name_hint" (the same for a real word,
+    /// e.g. "lantern" → "Lanternly": never replaced, only named to the
+    /// summary's model as a confusion to watch for).
     pub source: String,
+    /// The meeting the pair was learned from (its title), for the
+    /// Wörterbuch. None for the other sources.
+    #[serde(default)]
+    pub meeting: Option<String>,
 }
 
 impl AppSettings {
@@ -1363,6 +1381,7 @@ impl AppSettings {
     pub fn heard_as_pairs(&self) -> Vec<(String, String)> {
         self.vocabulary_heard_as
             .iter()
+            .filter(|h| h.source != "name_hint")
             .map(|h| (h.heard.clone(), h.word.clone()))
             .collect()
     }

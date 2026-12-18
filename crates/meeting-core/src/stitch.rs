@@ -131,7 +131,11 @@ impl Stitcher {
                 speaker: id.clone(),
                 embedding: None,
             });
-            let g = self.speakers.iter_mut().find(|g| g.id == id).expect("mapped");
+            let g = self
+                .speakers
+                .iter_mut()
+                .find(|g| g.id == id)
+                .expect("mapped");
             g.speech_s += b - a;
         }
         // Each window speaker's embedding adds to its global speaker, by
@@ -163,7 +167,11 @@ impl Stitcher {
     }
 
     /// Global id for each window speaker.
-    fn match_speakers(&mut self, local: &[SpeakerTurn], window_start_s: f64) -> HashMap<String, String> {
+    fn match_speakers(
+        &mut self,
+        local: &[SpeakerTurn],
+        window_start_s: f64,
+    ) -> HashMap<String, String> {
         let (lo, hi) = (window_start_s, self.committed_s);
         let mut ids: Vec<&str> = Vec::new();
         for t in local {
@@ -427,7 +435,9 @@ mod tests {
                 st.add_window(s, e, diarize(s, e), false);
             }
         }
-        let s = st.last_end_s().map_or(0.0, |e| (e - cfg.overlap_s).max(0.0));
+        let s = st
+            .last_end_s()
+            .map_or(0.0, |e| (e - cfg.overlap_s).max(0.0));
         st.add_window(s, total_s, diarize(s, total_s), true);
         st.turns()
     }
@@ -493,16 +503,40 @@ mod tests {
     fn a_voice_back_after_a_silent_overlap_is_recognised() {
         // A speaks at the start, then only B for a while, then A again.
         let mut st = Stitcher::new(StitchConfig::default());
-        st.add_window(0.0, 300.0, vec![t(0.0, 100.0, "S1", Some(voice("A"))), t(110.0, 300.0, "S2", Some(voice("B")))], false);
+        st.add_window(
+            0.0,
+            300.0,
+            vec![
+                t(0.0, 100.0, "S1", Some(voice("A"))),
+                t(110.0, 300.0, "S2", Some(voice("B"))),
+            ],
+            false,
+        );
         // Second window: B first (in the overlap), then A again after it.
-        st.add_window(240.0, 600.0, vec![t(0.0, 200.0, "S1", Some(voice("B"))), t(210.0, 360.0, "S2", Some(voice("A")))], false);
+        st.add_window(
+            240.0,
+            600.0,
+            vec![
+                t(0.0, 200.0, "S1", Some(voice("B"))),
+                t(210.0, 360.0, "S2", Some(voice("A"))),
+            ],
+            false,
+        );
         let turns = st.turns();
         let ids: Vec<&str> = turns.iter().map(|t| t.speaker.as_str()).collect();
         let a1 = &turns[0].speaker;
         let a2 = &turns.iter().find(|t| t.start_s >= 450.0).unwrap().speaker;
         assert_eq!(a1, a2, "{ids:?}");
         // A new voice not heard before gets its own speaker.
-        st.add_window(540.0, 900.0, vec![t(0.0, 60.0, "S1", Some(voice("A"))), t(100.0, 360.0, "S2", Some(voice("C")))], true);
+        st.add_window(
+            540.0,
+            900.0,
+            vec![
+                t(0.0, 60.0, "S1", Some(voice("A"))),
+                t(100.0, 360.0, "S2", Some(voice("C"))),
+            ],
+            true,
+        );
         let mut speakers: Vec<String> = st.turns().iter().map(|t| t.speaker.clone()).collect();
         speakers.sort();
         speakers.dedup();

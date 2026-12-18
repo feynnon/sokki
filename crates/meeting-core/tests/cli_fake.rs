@@ -405,6 +405,7 @@ fn a_waiting_claude_answers_one_request_sent_later() {
         timeout: Duration::from_secs(20),
         background: false,
         agent: None,
+        web_search: false,
     };
     let waiting = Waiting::start(&req).unwrap();
     std::thread::sleep(Duration::from_millis(200));
@@ -441,6 +442,7 @@ fn a_waiting_claude_signed_out_is_a_logged_out_failure() {
         timeout: Duration::from_secs(20),
         background: false,
         agent: None,
+        web_search: false,
     };
     let e = Waiting::start(&req)
         .unwrap()
@@ -513,6 +515,7 @@ fn a_hanging_antigravity_is_stopped_by_the_timeout() {
         background: false,
         agent: None,
         session: None,
+        web_search: false,
     })
     .unwrap_err();
     assert_eq!(failure(&e), CliFailure::Timeout);
@@ -562,6 +565,7 @@ fn a_kept_session_comes_back_with_its_id() {
             background: false,
             agent: None,
             session: Some(id),
+            web_search: false,
         })
         .unwrap_or_else(|e| panic!("{kind:?}: {e:#}"));
         assert_eq!(a.session.as_deref(), Some(want.as_str()), "{kind:?}");

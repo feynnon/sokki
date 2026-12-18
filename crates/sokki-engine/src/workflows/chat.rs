@@ -226,6 +226,7 @@ pub fn turn(hooks_dir: &Path, msgs: &[Msg], b: &Builder) -> Result<Reply> {
             path_first: b.sokki_dir,
             flags: None,
         }),
+        web_search: false,
     });
     if b.about == Some(TASKS_HOOK) {
         let _ = std::fs::remove_file(hooks_dir.join(TASKS_PROMPT_FILE));

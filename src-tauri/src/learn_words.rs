@@ -257,6 +257,7 @@ fn run(app: &AppHandle) -> Result<Outcome> {
             heard: p.heard,
             word: p.word,
             source: "correction".into(),
+            meeting: None,
         });
     }
 
@@ -291,6 +292,7 @@ fn run(app: &AppHandle) -> Result<Outcome> {
                             heard: h,
                             word: w.clone(),
                             source: "dictionary".into(),
+                            meeting: None,
                         });
                     }
                 }
@@ -353,6 +355,7 @@ fn run(app: &AppHandle) -> Result<Outcome> {
                                         heard: h,
                                         word: c.word.clone(),
                                         source: "hear_test".into(),
+                                        meeting: None,
                                     });
                                 }
                             }
@@ -401,6 +404,9 @@ fn run(app: &AppHandle) -> Result<Outcome> {
         }
     }
     for p in pairs {
+        // A learned pair outranks a name check's hint for the same form.
+        now.vocabulary_heard_as
+            .retain(|h| !(h.source == "name_hint" && key(&h.heard) == key(&p.heard)));
         if !now
             .vocabulary_heard_as
             .iter()

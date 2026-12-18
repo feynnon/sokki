@@ -1432,6 +1432,10 @@
           "agy_hang": "Bekende fout: Antigravity kan vastlopen als een andere app het start. Sokki stopt het na de tijdslimiet en Gemma op deze Mac schrijft."
         },
         "knownIssueLink": "Foutmelding"
+      },
+      "nameCheck": {
+        "title": "Namen op het web controleren",
+        "description": "Als de spraakherkenning bedrijven, producten of plaatsen verkeerd hoort, zoekt {{name}} ze op tijdens het samenvatten en verbetert ze in samenvatting en transcript. De zoekopdrachten met deze namen gaan naar de webzoekfunctie van {{vendor}}. Sokki zoekt nooit naar namen van mensen uit de vergadering. Duurt ongeveer 5–10 seconden langer."
       }
     },
     "renameSpeaker": "Spreker hernoemen",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Typfout",
       "judgedNew": "Nieuw woord",
       "judgedPhone": "telefoon",
-      "judgedUndo": "Ongedaan maken"
+      "judgedUndo": "Ongedaan maken",
+      "hintOnly": "alleen hint",
+      "hintOnlyTitle": "Een echt woord: Sokki vervangt het niet, de samenvatting let alleen op de verwarring.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Je gegevens",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Tasks page",
     "settingDescription": "Every task from every meeting, in the sidebar.",
     "turnBackOn": "Show again"
+  },
+  "nameFixes": {
+    "header": "Namen automatisch verbeterd, ook in het transcript",
+    "undo": "Ongedaan maken",
+    "redo": "Herstellen",
+    "undoAll": "Alles ongedaan maken",
+    "redoAll": "Alles herstellen",
+    "searched": "Op het web opgezocht",
+    "failed": "De notitie kon niet worden gewijzigd. Probeer het opnieuw."
   }
 }

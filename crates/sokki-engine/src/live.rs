@@ -2299,6 +2299,7 @@ mod tests {
                     hold_summary: None,
                     transcript_ready: None,
                     own_notes_now: None,
+                    is_word: None,
                 },
                 &settings,
             )

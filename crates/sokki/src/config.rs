@@ -185,7 +185,9 @@ impl Config {
                 format!("{HEADER}config_version = {FORMAT}\n\n{body}")
             }
             // Unreadable is not missing: never write defaults over it.
-            Err(e) => return Err(e).with_context(|| format!("reading {}; not saved", path.display())),
+            Err(e) => {
+                return Err(e).with_context(|| format!("reading {}; not saved", path.display()))
+            }
             // A file broken by hand meanwhile is never replaced: the edits
             // in it would be lost.
             Ok(file) => edited(&file, base, &body)
@@ -211,6 +213,8 @@ impl Config {
             } else {
                 meeting_core::lang::Language::English
             }),
+            // Linux: no settings for it yet.
+            ..Default::default()
         }
     }
 }
@@ -252,7 +256,10 @@ fn upgraded(text: &str) -> Option<String> {
     if doc.contains_key("config_version") {
         return None;
     }
-    if let Some(d) = doc.get_mut("dictation").and_then(toml_edit::Item::as_table_like_mut) {
+    if let Some(d) = doc
+        .get_mut("dictation")
+        .and_then(toml_edit::Item::as_table_like_mut)
+    {
         if let Some(toml_edit::Item::Value(v)) = d.get_mut("output") {
             if v.as_str() == Some("type") {
                 set_keeping_decor(v, "paste".into());
@@ -272,7 +279,11 @@ fn write_whole(path: &Path, text: &str) -> Result<()> {
     let target = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
     // Its own name for each writer: two at once never share a file.
     let mut tmp = target.clone().into_os_string();
-    tmp.push(format!(".{}.{}.new", std::process::id(), NEXT.fetch_add(1, Ordering::Relaxed)));
+    tmp.push(format!(
+        ".{}.{}.new",
+        std::process::id(),
+        NEXT.fetch_add(1, Ordering::Relaxed)
+    ));
     let tmp = std::path::PathBuf::from(tmp);
     std::fs::write(&tmp, text).with_context(|| format!("writing {}", tmp.display()))?;
     if let Ok(meta) = std::fs::metadata(&target) {
@@ -364,9 +375,15 @@ mod tests {
         upgrade_file(&path);
         let cfg = Config::load(&path).unwrap();
         assert_eq!(cfg.dictation.output, "paste");
-        assert!(std::fs::read_to_string(&path).unwrap().contains("config_version = 1"));
+        assert!(std::fs::read_to_string(&path)
+            .unwrap()
+            .contains("config_version = 1"));
         // A choice made since then stays.
-        std::fs::write(&path, "config_version = 1\n[dictation]\noutput = \"type\"\n").unwrap();
+        std::fs::write(
+            &path,
+            "config_version = 1\n[dictation]\noutput = \"type\"\n",
+        )
+        .unwrap();
         upgrade_file(&path);
         assert_eq!(Config::load(&path).unwrap().dictation.output, "type");
         // Also when the settings window writes nothing but that one line
@@ -434,17 +451,27 @@ mod tests {
         let now = Config::load(&path).unwrap();
         assert_eq!(now.dictation.language, "de");
         assert!(!now.dictation.escape_cancels);
-        let left: Vec<_> = std::fs::read_dir(&dir).unwrap().filter_map(|e| e.ok()).map(|e| e.file_name()).collect();
+        let left: Vec<_> = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|e| e.ok())
+            .map(|e| e.file_name())
+            .collect();
         assert_eq!(left, ["sokki.toml"], "temporary files left");
         // A symlinked file (dotfiles) stays a symlink.
         let link = dir.join("link.toml");
         std::os::unix::fs::symlink(&path, &link).unwrap();
         now.save(&link).unwrap();
-        assert!(std::fs::symlink_metadata(&link).unwrap().file_type().is_symlink());
+        assert!(std::fs::symlink_metadata(&link)
+            .unwrap()
+            .file_type()
+            .is_symlink());
         // A file broken by hand meanwhile stays as it is.
         std::fs::write(&path, "[dictation\nlanguage = \"de\"\n").unwrap();
         assert!(shown.save_changes(&path, &base).is_err());
-        assert_eq!(std::fs::read_to_string(&path).unwrap(), "[dictation\nlanguage = \"de\"\n");
+        assert_eq!(
+            std::fs::read_to_string(&path).unwrap(),
+            "[dictation\nlanguage = \"de\"\n"
+        );
         let _ = std::fs::remove_dir_all(dir);
     }
 }

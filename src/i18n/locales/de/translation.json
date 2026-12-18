@@ -1432,6 +1432,10 @@
           "agy_hang": "Bekannter Fehler: Antigravity kann hängen bleiben, wenn eine andere App es startet. Sokki bricht dann nach dem Zeitlimit ab, und Gemma auf diesem Mac schreibt."
         },
         "knownIssueLink": "Fehlerbericht"
+      },
+      "nameCheck": {
+        "title": "Namen im Web prüfen",
+        "description": "Firmen, Produkte und Orte, die die Spracherkennung falsch hört, schlägt {{name}} beim Zusammenfassen nach und korrigiert sie in Zusammenfassung und Transkript. Die Suchanfragen mit diesen Namen gehen an die Websuche von {{vendor}}. Namen von Personen aus dem Meeting sucht Sokki nie. Etwa 5–10 Sekunden länger."
       }
     },
     "renameSpeaker": "Sprecher umbenennen",
@@ -1830,7 +1834,10 @@
       "judgedTypo": "Tippfehler",
       "judgedNew": "Neues Wort",
       "judgedPhone": "Handy",
-      "judgedUndo": "Rückgängig"
+      "judgedUndo": "Rückgängig",
+      "hintOnly": "nur Hinweis",
+      "hintOnlyTitle": "Ein echtes Wort: Sokki ersetzt es nicht, die Zusammenfassung achtet nur auf die Verwechslung.",
+      "fromMeeting": "· {{title}}"
     },
     "voice": {
       "title": "Deine Daten",
@@ -2783,5 +2790,14 @@
     "settingLabel": "Aufgaben-Seite",
     "settingDescription": "Alle Aufgaben aus allen Meetings, in der Seitenleiste.",
     "turnBackOn": "Wieder einblenden"
+  },
+  "nameFixes": {
+    "header": "Namen automatisch korrigiert, auch im Transkript",
+    "undo": "Rückgängig",
+    "redo": "Wiederherstellen",
+    "undoAll": "Alle rückgängig",
+    "redoAll": "Alle wiederherstellen",
+    "searched": "Im Web nachgeschlagen",
+    "failed": "Die Notiz ließ sich nicht ändern. Versuch es noch einmal."
   }
 }

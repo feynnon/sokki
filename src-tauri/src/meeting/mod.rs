@@ -41,6 +41,7 @@ pub mod live;
 pub mod mail;
 pub mod memguard;
 pub mod mic;
+pub mod name_check;
 #[cfg(target_os = "macos")]
 pub(crate) mod notify_macos;
 #[cfg(target_os = "windows")]
@@ -459,6 +460,7 @@ pub(crate) fn start_meeting_as(
         mailed: None,
         note_only: false,
         summary_model: None,
+        name_fixes: Vec::new(),
         summary_updating: false,
         mail_at: None,
         mail_held: false,
@@ -777,6 +779,7 @@ mod resume_tests {
             mailed: None,
             note_only: false,
             summary_model: None,
+            name_fixes: Vec::new(),
             summary_updating: false,
             mail_at: None,
             mail_held: false,

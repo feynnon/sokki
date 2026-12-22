@@ -69,6 +69,7 @@ fn mcp(app: &AppHandle, args: &[&str]) -> Option<Command> {
     }
     let mut command = Command::new(sokki_bin(app)?);
     command.arg("mcp").args(args);
+    meeting_core::cli_llm::no_window(&mut command);
     Some(command)
 }
 

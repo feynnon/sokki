@@ -235,14 +235,15 @@ pub async fn task_hand_off(
     log::info!("Tasks: one task handed to {agent}");
     std::thread::spawn(move || {
         let result = (|| -> Result<(), String> {
-            let mut child = Command::new(&bin)
+            let mut command = Command::new(&bin);
+            command
                 .args(["workflow", "tasks", "--agent", &agent])
                 .envs(env)
                 .stdin(Stdio::piped())
                 .stdout(Stdio::piped())
-                .stderr(Stdio::piped())
-                .spawn()
-                .map_err(|e| format!("{bin}: {e}"))?;
+                .stderr(Stdio::piped());
+            meeting_core::cli_llm::no_window(&mut command);
+            let mut child = command.spawn().map_err(|e| format!("{bin}: {e}"))?;
             if let Some(mut s) = child.stdin.take() {
                 let _ = s.write_all(input.as_bytes());
             }

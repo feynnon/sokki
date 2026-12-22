@@ -131,11 +131,13 @@ Audio, transcripts, notes and named voices stay on your computer. Meeting audio 
 
 | What | When | To |
 |---|---|---|
-| Model downloads | Once per model you pick | Hugging Face, Handy's mirror (`blob.handy.computer`) |
+| Model downloads | Once per model you pick; asked for through sokki.org, which counts the file name only | Hugging Face, Handy's mirror (`blob.handy.computer`) |
 | Sokki's own code | Only when you or a connected AI program asks to read it (`sokki docs source`): this version's public code, nothing sent | GitHub |
-| Update check | At start; switch off under **Check for Updates** | GitHub |
+| Update check | A minute after start, on wake and every hour; carries nothing about you; switch off under **Check for Updates** | sokki.org, or GitHub if it doesn't answer |
 | Sokki's message | Every 6 hours and when you open Settings: downloads one message, sends nothing | Sokki's counter on Cloudflare |
 | Cloud model | Only if you pick one with your own key: the transcript or dictated text | That provider |
+| Claude Code, Codex, GitHub Copilot or OpenCode | Only if one writes your notes (setup picks Claude Code or Codex if signed in, and says so): the transcript | That tool's provider, under your account |
+| Names check | Only with Claude Code or Codex writing your notes; on, switch off in **Models → Language model**: company, product and place names the model doesn't know | Anthropic's or OpenAI's web search |
 | Phone link | Off. When on, helps a paired phone find this computer; end-to-end encrypted | n0's public relays ([iroh](https://www.iroh.computer)) |
 | Send error reports | Off. When on, once a day: crashes, errors and how fast Sokki is, computer model and system version, under a random ID | Sokki's counter |
 | Share usage | Off. When on, once a day: usage counts, hours per language, computer model and system version, under a random ID | Sokki's counter |

@@ -19,7 +19,7 @@ details: `packaging/omarchy/README.md`; the host: `crates/sokki`
 | Notifications | sent as "Sokki" with its icon, so Do Not Disturb holds them back and the history keeps them (unnamed, Omarchy files a card as its own confirmation, which breaks through and is dropped when silenced) |
 | Settings | `sokki settings`: a window in the terminal with tabs Settings, Vocabulary, History and Usage, opened from the bar's panel and Setup > Config > Sokki; it saves to `~/.config/sokki/sokki.toml` (only the values you change; your comments stay), which still takes hand edits (`sokki reload`) |
 | Updates | `omarchy update` updates Sokki as well (Omarchy's post-update hook runs `sokki update --with-omarchy`). The service also checks GitHub once a day and offers a new release in a notification; "Update" runs `sokki update` in Omarchy's floating terminal. The service restarts onto the new binary once idle. From a package repository (Omarchy's, once Sokki is in it) pacman alone updates it; from the AUR, `omarchy update`'s AUR step |
-| Not on Omarchy | autocorrect, dictation cleanup (Müsli), the calendar (H15), the coach's pages (CO2), own notes (H2, H3), mail and Slack sending |
+| Not on Omarchy | autocorrect, dictation cleanup, the calendar (H15), the coach's pages (CO2), own notes (H2, H3), mail and Slack sending |
 
 ## Release
 

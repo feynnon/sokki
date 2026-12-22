@@ -65,7 +65,7 @@ Status: open unless marked.
 | NC10 | The names rule, the watch list of learned confusions and the attendee list make every summary request longer; the watch list grows with each learned pair | — | Cap the watch list (newest or most used first) once a real prompt shows it matters |
 | NC7 | Renaming a meeting after its summary: the note's heading follows a fix's undo, the meeting's title in the list stays as renamed | — | Keep both in step once rename writes the note heading |
 | NC8 | A multi-word name split across two transcript segments (a line break between "Bright" and "Lane") isn't replaced in the transcript; the summary still has it right | — | Match across segment breaks |
-| NC4 | The website's privacy page and llms files don't name the web search yet (needs Robin's OK for website text) | — | Add the flow with `Website-OK` |
+| NC4 | The website's privacy page doesn't name the web search yet (llms files and README do since 2026-12-22) | — | Branch `claude-r/website-privacy-2026-12-22`, waits for Robin's OK |
 
 ## Dictation cleanup (Gemma 4 E4B, 2026-11-24)
 

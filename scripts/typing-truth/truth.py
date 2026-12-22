@@ -103,13 +103,16 @@ def merge(path, answers):
         return
     got = {}
     for line in open(answers):
-        a = json.loads(line)
-        got[a["id"]] = a
+        try:
+            a = json.loads(line)
+        except ValueError:
+            continue  # torn: a run was stopped while writing
+        got[a["id"], a["raw"]] = a
     segs = [json.loads(line) for line in open(path)]
     with open(path, "w") as f:
         for s in segs:
-            a = got.get(s["id"])
-            if a and "truth" not in s and a.get("raw") == s["raw"]:
+            a = got.get((s["id"], s["raw"]))
+            if a and "truth" not in s:
                 s["truth"], s["truth_model"], s["truth_at"] = a["truth"], a["truth_model"], a["truth_at"]
             f.write(json.dumps(s, ensure_ascii=False) + "\n")
 

@@ -3,9 +3,10 @@
 Reads $SOKKI_EVALS/typing-truth/data/segments.jsonl (build.py + truth.py). Aligns raw -> truth
 word by word, keeps only words typed key by key, and sorts every difference into a kind
 (classify). For each kind: how many, how many autocorrect fixed right, changed wrong or left.
-Prints counts; the pairs go to $SOKKI_EVALS/runs/typing-truth/<date>-pairs.tsv (private).
+Prints counts; the pairs (private) go to --pairs, by default
+$SOKKI_EVALS/runs/typing-truth/<date>-pairs.tsv; weekly.sh puts them in its weekly-<date>/ folder.
 
-    python3 scripts/typing-truth/analyse.py [--since YYYY-MM-DD] [--model <sokki-typos binary>]
+    python3 scripts/typing-truth/analyse.py [--since YYYY-MM-DD] [--model <sokki-typos binary>] [--pairs FILE]
 
 With --model, the Mac model also runs over every raw paragraph (as if each word were typed with
 its sentence before it): what the model would do, apart from what reached the app (KNOWN_ISSUES
@@ -149,6 +150,8 @@ def model_fixes(binary, segs):
 
 def main():
     since = sys.argv[sys.argv.index("--since") + 1] if "--since" in sys.argv else ""
+    out = (sys.argv[sys.argv.index("--pairs") + 1] if "--pairs" in sys.argv
+           else evals.runs("typing-truth", time.strftime("%Y-%m-%d") + "-pairs.tsv"))
     segs = [json.loads(line) for line in open(evals.path("typing-truth", "segments.jsonl"))]
     segs = [s for s in segs if "truth" in s and s["date"] >= since]
     model = model_fixes(sys.argv[sys.argv.index("--model") + 1], segs) if "--model" in sys.argv else None
@@ -216,7 +219,6 @@ def main():
     print(f"autocorrect changed a right word\t{fate['autocorrect changed a right word']}")
     if model is not None:
         print(f"model changed a right word\t{mfate['model changed a right word']}")
-    out = evals.runs("typing-truth", time.strftime("%Y-%m-%d") + "-pairs.tsv")
     with open(out, "w") as f:
         for p in pairs:
             f.write("\t".join(p) + "\n")

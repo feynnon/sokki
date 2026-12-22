@@ -72,6 +72,15 @@ const IRGEND: [&str; 21] = [
 /// An own word (`Typos::own_word`) has no dictionary word at least this common one slip away.
 const OWN_WORD_NEAR_ZIPF: f64 = 4.0;
 const NEAR_COMMON_GAP: f64 = 1.5;
+/// `Rules::double_letter`: how common (zipf) the dictionary word with the letter doubled must be,
+/// and how much commoner than the typed form. Measured 22.12.2026
+/// (docs/research/typing-truth-2026-12.md).
+const DOUBLE_ZIPF: f64 = 4.5;
+const DOUBLE_GAP: f64 = 1.5;
+/// Shorter forms have too many words one letter away (küs).
+const DOUBLE_MIN_LEN: usize = 4;
+/// So common a word wins over an English stem with a German ending: kanst is kannst, not kan-st.
+const DOUBLE_SURE: f64 = 5.5;
 const OOV_PER_LETTER: f64 = 0.25;
 const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzäöü";
 const QWERTZ: [&str; 3] = ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"];
@@ -131,6 +140,7 @@ struct Slips {
     near: f64,
     far: f64,
     missing: f64,
+    missing_double: f64, // one of a double letter: wolen
     double: f64,
     extra_near: f64,
     extra_far: f64,
@@ -145,6 +155,7 @@ fn slips() -> Slips {
         near: ln10(0.00308 / 4.2),
         far: ln10(0.00118 / 21.0),
         missing: ln10(0.00171),
+        missing_double: ln10(0.00171) + ln10(5.0),
         double: ln10(0.00017),
         extra_near: ln10(0.00032 / 8.4),
         extra_far: ln10(0.00068 / 24.0),
@@ -178,6 +189,11 @@ fn lower_first(w: &str) -> String {
 
 fn first_upper(w: &str) -> bool {
     w.chars().next().is_some_and(|c| c.is_uppercase())
+}
+
+/// A capital in mid-sentence. Without the word before it (`last` None) the sentence may start here.
+fn may_be_name(typed: &str, last: Option<&str>) -> bool {
+    first_upper(typed) && last.is_some_and(|l| l != BOS)
 }
 
 fn first_lower(w: &str) -> bool {
@@ -515,8 +531,8 @@ pub struct Rules {
     pub boundary: bool,
     /// German "irgend" short forms (iwas, iwie, iwo, iwelche) are words, never changed.
     pub irgend: bool,
-    /// A non-word one letter short of a very common word at its end: fü -> für, getipp ->
-    /// getippt ([`Typos::last_letter`]). Weekly review 9.12.2026: the commonest slip left.
+    /// A non-word ending in ä, ö or ü that is one letter short of a very common word: fü -> für
+    /// ([`Typos::last_letter`]). The commonest single slip left (weekly review 22.12.2026).
     pub last_letter: bool,
     /// [`Typos::boundary_slip`] takes a letter only from a word that isn't one: "abou the"
     /// stays, not "about he" (weekly review 9.12.2026).
@@ -528,6 +544,12 @@ pub struct Rules {
     /// A non-word the web never writes takes the best common word one slip away with a smaller
     /// share (`BOLD_TAU`): shok -> shock (10.12.2026).
     pub bold_nonword: bool,
+    /// One letter of a double left out (wolen, solte, bischen) is a likelier slip than any other
+    /// missing letter, and a form no dictionary has that is a common word with one letter doubled
+    /// is a typo of it, also when the web or a German ending makes it look like a word
+    /// ([`Typos::double_letter`]; weekly review 22.12.2026). Not for a word with a capital in
+    /// mid-sentence: it may be a name, so German nouns there (Komunikation) gain nothing from it.
+    pub double_letter: bool,
 }
 
 impl Default for Rules {
@@ -538,12 +560,12 @@ impl Default for Rules {
             near_common: true,
             boundary: true,
             irgend: true,
-            // off: on all typing it also changed clipped colloquial forms the writer means
-            // (nich, kanns, meh, seh); 9.12.2026, docs/research/typing-truth-2026-12.md
-            last_letter: false,
+            // on since 22.12.2026, only after an umlaut (docs/research/typing-truth-2026-12.md)
+            last_letter: true,
             boundary_giver: true,
             sentence_spelling: true,
             bold_nonword: true,
+            double_letter: true,
         }
     }
 }
@@ -688,7 +710,7 @@ impl Typos {
     /// the word after, if known.
     pub fn correction(&self, typed: &str, prevs: &[&str], next: Option<&str>) -> Option<String> {
         let fix = self.correction_inner(typed, prevs, next);
-        if fix.is_none() && self.rules.last_letter {
+        if fix.is_none() && self.rules.last_letter && !may_be_name(typed, prevs.last().copied()) {
             return self.last_letter(typed);
         }
         fix
@@ -718,6 +740,9 @@ impl Typos {
         let mut valid = self.lexicon.langs(typed);
         let last = prevs.last().copied();
         let at_start = |l: Option<&str>| l.is_none() || l == Some(BOS);
+        // a capital in mid-sentence may be a name (Frau Kanst is not "Kannst", Frau Hamer not
+        // "Hammer"): the double-letter rule leaves it alone
+        let name = may_be_name(typed, last);
         let slip_set: HashSet<String> = one_slip(&t).into_iter().collect();
         // the keyboard's suggestions: the dictionary spelling of the typed word and of every word
         // one slip away, and the user's own words one slip away; first with this folded form
@@ -909,7 +934,7 @@ impl Typos {
                     && table.zipf(c) >= zt + EN_IN_GERMAN_GAP
                 {
                     scored.push((
-                        self.lm(c, table.zipf(c), Some(&p0)) + self.channel(&t, c),
+                        self.lm(c, table.zipf(c), Some(&p0)) + self.channel(&t, c, name),
                         c.clone(),
                     ));
                 }
@@ -942,12 +967,22 @@ impl Typos {
             return None;
         }
         let zt = table.zipf(&t);
+        // the only words that may replace a form that passes for a word but for `double_letter`
+        let mut only: Option<Vec<String>> = None;
         if cap.is_none()
             && self.known(typed)
             && !self.web_typo(&t, zt)
             && !(self.rules.near_common && self.near_common(&t, zt, &slip_set))
         {
-            return truecase();
+            let doubled = if self.rules.double_letter && !name {
+                self.double_letter(&t, zt)
+            } else {
+                Vec::new()
+            };
+            if doubled.is_empty() {
+                return truecase();
+            }
+            only = Some(doubled);
         }
         let p: Option<String> = last.map(|l| if l == BOS { BOS.to_string() } else { fold(l) });
         let tn = t.chars().count();
@@ -966,7 +1001,7 @@ impl Typos {
             if t.chars().zip(u.chars()).filter(|(a, b)| a != b).count() >= 2 && table.candidate(&u)
             {
                 scored.push((
-                    self.lm(&u, table.zipf(&u), p.as_deref()) + self.channel(&t, &u),
+                    self.lm(&u, table.zipf(&u), p.as_deref()) + self.channel(&t, &u, name),
                     u,
                 ));
             }
@@ -988,7 +1023,7 @@ impl Typos {
                 continue; // ncith is nicht, not the web's nciht
             }
             if zc >= CAND_ZIPF {
-                let s = self.lm(&c, zc, p.as_deref()) + self.channel(&t, &c);
+                let s = self.lm(&c, zc, p.as_deref()) + self.channel(&t, &c, name);
                 scored.push((s, c));
             }
         }
@@ -1011,7 +1046,7 @@ impl Typos {
                 }
                 let zc = table.zipf(&c);
                 if zc >= COMMON {
-                    let s = self.lm(&c, zc, p.as_deref()) + self.channel(&t, &c);
+                    let s = self.lm(&c, zc, p.as_deref()) + self.channel(&t, &c, name);
                     two_slips.insert(c.clone());
                     scored.push((s, c));
                 }
@@ -1035,6 +1070,9 @@ impl Typos {
             TAU
         };
         let sure = 1.0 / total >= tau;
+        if only.is_some_and(|o| !sure || !o.contains(&word)) {
+            return truecase(); // a word after all, as without the rule
+        }
         if word != t && sure {
             let forms = self.lexicon.forms(&word);
             // the spelling of the sentence's language: million in English, Million in German.
@@ -1061,7 +1099,7 @@ impl Typos {
             return Some(as_typed(typed, &spelling.unwrap_or(word.clone())));
         }
         if word == t && zt == 0.0 && tn >= COMPOUND_MIN && sentence() != "en" {
-            if let Some(fix) = self.compound_fix(&t) {
+            if let Some(fix) = self.compound_fix(&t, name) {
                 return Some(as_typed(typed, &fix));
             }
         }
@@ -1094,12 +1132,19 @@ impl Typos {
     }
 
     /// log10 P(typed | word), both folded: the likeliest slips (weighted Damerau-Levenshtein).
-    fn channel(&self, typed: &str, word: &str) -> f64 {
+    /// `name`: typed like a name, so a letter missing from a double is no likelier than another.
+    fn channel(&self, typed: &str, word: &str, name: bool) -> f64 {
         let w: Vec<char> = word.chars().collect();
         let ty: Vec<char> = typed.chars().collect();
         let (n, m) = (w.len(), ty.len());
         let neg = -1e9;
         let mut d = vec![vec![neg; m + 1]; n + 1];
+        // the letters of the word that are one of exactly two in a row
+        let run = |i: usize| {
+            w[..i].iter().rev().take_while(|c| **c == w[i]).count()
+                + w[i..].iter().take_while(|c| **c == w[i]).count()
+        };
+        let pair: Vec<bool> = (0..n).map(|i| run(i) == 2).collect();
         d[0][0] = 0.0;
         let s = &self.s;
         for i in 0..=n {
@@ -1125,7 +1170,14 @@ impl Typos {
                     };
                 }
                 if i > 0 {
-                    best = best.max(d[i - 1][j] + s.missing + first);
+                    let of_double =
+                        self.rules.double_letter && !name && m >= DOUBLE_MIN_LEN && pair[i - 1];
+                    let missing = if of_double {
+                        s.missing_double
+                    } else {
+                        s.missing
+                    };
+                    best = best.max(d[i - 1][j] + missing + first);
                 }
                 if j > 0 {
                     let ch = ty[j - 1];
@@ -1269,6 +1321,36 @@ impl Typos {
         })
     }
 
+    /// A form no dictionary has that is a much commoner dictionary word with one letter doubled:
+    /// bischen, solte, kanst. The web writes some of them and German endings build others,
+    /// so `known` took them for words. English verbs in German form stay (shipen is no "Shippen").
+    /// The result: every such word, folded.
+    fn double_letter(&self, t: &str, z: f64) -> Vec<String> {
+        let c = chars(t);
+        let n = c.len();
+        if n < DOUBLE_MIN_LEN
+            || !self.lexicon.forms(t).is_empty()
+            || self.lexicon.target(t)
+            || self.lexicon.personal_by_fold.contains_key(t)
+        {
+            return Vec::new();
+        }
+        let least = if self.english_form(t) {
+            DOUBLE_SURE
+        } else {
+            DOUBLE_ZIPF
+        };
+        (0..n)
+            // never three in a row: a stretched word (seeehr) is not one letter short of another
+            .filter(|&i| (i == 0 || c[i - 1] != c[i]) && (i + 1 == n || c[i + 1] != c[i]))
+            .map(|i| format!("{}{}", sub(&c, 0, i + 1), sub(&c, i, n)))
+            .filter(|w| {
+                let zw = self.table.zipf(w);
+                zw >= least && zw >= z + DOUBLE_GAP && !self.lexicon.forms(w).is_empty()
+            })
+            .collect()
+    }
+
     /// The word as meant when Shift was held one letter too long (LErnbar, UNterschrift) or hit
     /// on the second letter (lEute): the first letter's case kept, the rest lower case. None for
     /// anything else, and for abbreviations in the plural (VCs, IDs: one lower-case letter) and
@@ -1336,17 +1418,20 @@ impl Typos {
         })
     }
 
-    /// `Rules::last_letter`: a word no dictionary spells (web forms like "pleas" and built forms
-    /// like "mindesten" count as typed slips; the user's own words never) that is one letter
-    /// short of a very common word, much commoner than it and than any other such word: fü -> für, getipp -> getippt,
-    /// mindesten -> mindestens. Never for acronyms or words with a capital inside.
+    /// `Rules::last_letter`: a non-word that ends in ä, ö or ü (hardly any German word does, so
+    /// the last letter is missing) and is one letter short of a very common word, much commoner
+    /// than it and than any other such word: fü -> für. For any ending the rule also took short
+    /// forms and names the writer means (nich, seh, kla, Muc). A form the web writes often or
+    /// German builds from parts is a word here on purpose ([`Typos::is_word`]), and so are the
+    /// user's own words, in any case (kü, Kü).
     pub fn last_letter(&self, typed: &str) -> Option<String> {
         let c = chars(typed);
         if c.len() < 2
             || !c.iter().all(|x| x.is_alphabetic())
             || c[1..].iter().any(|x| x.is_uppercase())
-            || !self.lexicon.spellings(typed).is_empty()
-            || self.lexicon.personal.contains(typed)
+            || !typed.to_lowercase().ends_with(['ä', 'ö', 'ü'])
+            || self.is_word(typed)
+            || self.lexicon.personal_by_fold.contains_key(&fold(typed))
             || self.lexicon.target(&fold(typed))
         {
             return None;
@@ -1639,7 +1724,7 @@ impl Typos {
         })
     }
 
-    fn compound_fix(&self, t: &str) -> Option<String> {
+    fn compound_fix(&self, t: &str, name: bool) -> Option<String> {
         let tb = &self.table;
         let common = |w: &str, left: bool| {
             let n = w.chars().count();
@@ -1678,7 +1763,7 @@ impl Typos {
                         } else {
                             tb.zipf(cand.strip_suffix('s').unwrap_or(&cand))
                         };
-                        let s = self.channel(typed_part, &cand) + z;
+                        let s = self.channel(typed_part, &cand, name) + z;
                         match found.iter_mut().find(|(k, _)| *k == w) {
                             Some(e) => e.1 = e.1.max(s),
                             None => found.push((w, s.max(-99.0))),

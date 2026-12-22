@@ -15,7 +15,9 @@ Measured then: about 150 of 47,494 words of Robin's text, 17 of 4,000 in typing3
 Also Rust only since the evening of 26 Nov 2026: British -ise spellings count as English words, and
 a word with no candidate one slip away gets the dictionary's common words two slips away. With the
 phone's QWERTZ (the default; the Mac sets its own keys with `set_keyboard`): 152 of 47,494, 22 and
-31 of 4,000. Until the Python twin gets them too, read a difference here against that list.
+31 of 4,000. Rust only since 22 Dec 2026: one letter of a double left out (solte, kanst) and words
+cut off after an umlaut (fü), `Rules::double_letter` and `Rules::last_letter`
+(docs/research/typing-truth-2026-12.md). Until the Python twin gets them too, read a difference here against that list.
 SPDX-License-Identifier: GPL-3.0-only
 """
 import json

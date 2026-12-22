@@ -142,6 +142,7 @@ measures at most 3 rules, adds a row here and hands the branch to the release ma
 |---|---|---|---|---|---|
 | to 3 Dec 2026 (all so far) | 90,482 | 2,370 | noun lower case (46 %) | 83 of 222 | first run |
 | 2–9 Dec 2026 (Mac journal) | 47,199 | 1,234 | noun lower case (37 %) | 80 of 162 (+17 of 55 at the end) | missing letters up 12 → 18 %; giver rule on |
+| 15–22 Dec 2026 (Mac journal; 13 days since the last run, the 14 Dec one failed) | 28,522 | 944 | noun lower case (41 %) | 133 of 193 (+20 of 32 at the end) | app fixes 59 % of all slips, 40 % on 2–9 Dec; double-letter and umlaut-end rules on |
 
 ### 9 Dec 2026
 
@@ -173,3 +174,63 @@ The last-letter rule fixes 18 more but also takes clipped colloquial forms the w
 needs a way to tell those apart (they recur, a slip rarely does the same way twice) before it can
 go on.
 
+### 22 Dec 2026
+
+Task: the weekly review (`weekly.sh`, truth by Claude Opus, 90 calls, 0 failed). The run of
+14 Dec failed, so this one covers 13 days; the week row is its last 8. All typing now 176,745
+words, 4,827 slips. Numbers corrected on 23 Dec after a second review (below).
+
+**The data set was losing slips (fixed).** The app keeps only the last 256 KB of its fix log
+(now back to 11 Dec). `build.py` rebuilt every paragraph from that log, so a slip autocorrect had
+fixed before then counted as typed right, and its truth no longer matched. The raw text of
+earlier builds was still in `truth-answers.jsonl`: 814 paragraphs with 1,484 fixes are back, 366
+of them already lost on 9 Dec (that row and the 10 Dec baseline count too few slips). An earlier
+raw text counts only if every word it changes is a known fix of that app: from the log, or from
+the pairs of the runs of 3 and 9 Dec (`fix-pairs-old.tsv`). The first try took every raw text that
+differed more, and brought back about 200 false slips from before M11 was fixed ("as" for "Das");
+the second review caught it. Fixes of two words ("wi rhaben") before 11 Dec have no such evidence
+and stay lost (about 14 on 2–9 Dec). Each build now keeps the fix log (`fixes.jsonl`), and
+`truth.py` matches answers by id and raw text. Not recoverable: 9 Dec evening to 11 Dec 21:12.
+
+Same measure on the corrected data (kinds grouped; case variants counted with their kind):
+
+| | 2–9 Dec | 12–15 Dec | 15–22 Dec |
+|---|---|---|---|
+| Typed words | 49,155 | 14,651 | 28,522 |
+| Slips (per 1,000 words) | 1,447 (29.4) | 518 (35.4) | 944 (33.1) |
+| **App fixed, all slips** | **40 %** | **59 %** | **59 %** |
+| Noun in lower case: share / app fixed | 40 % / 52 % | 40 % / 64 % | 41 % / 61 % |
+| Swap: share / app fixed | 19 % / 52 % | 23 % / 69 % | 25 % / 70 % |
+| Letter missing: share / app fixed | 17 % / 28 % | 15 % / 49 % | 13 % / 54 % |
+| Umlaut or ß left out: share / app fixed | 4 % / 27 % | 1 % / 57 % | 2 % / 73 % |
+
+- **Grew:** swaps 19 → 25 %. **Fell:** a letter missing 17 → 13 %, umlauts 4 → 2 %.
+- **Autocorrect leaves most:** nouns in lower case (150), swaps (56), a letter missing at the end
+  (24). In all typing the commonest letter slip the model leaves is fü (13 times).
+- **Right words changed:** 409. 288 only in case (Call, Agent, Thread: the truth is unsure there),
+  121 in letters, about 100 of them abbreviations written out on purpose (eig, wsl, vllt, evtl).
+- **M10, the 10 Dec fix works:** fixes known but not applied fell from 23 to 15 % in T3 Code and
+  from 20 to 14 % in all apps (12–22 Dec). What the model fixes and the app doesn't: nouns 282 vs
+  228, swaps 178 vs 153. Letters missing inside a word: 37 and 37, no gap left.
+
+Rules tried (default rules plus the new one):
+
+| Rule (general form) | Slips fixed right (truth) | Fixed wrong | Right words changed in letters | Kept? |
+|---|---|---|---|---|
+| Before (10 Dec rules) | 2,812 of 4,493 | 47 | 152 of 171,527 | — |
+| **One letter of a double left out** (`Rules::double_letter`): five times likelier than another missing letter; a form no dictionary has that is a common word with one letter doubled is a typo of it (solte, kanst, bischen, wolen). From 4 letters on, never for stretched words (seeehr); a form that passes for a word is only ever replaced by its doubled word, and nothing with a capital in mid-sentence is touched (names) | 2,828 (+16) | 47 | 152 | **yes, on** |
+| … **and a non-word that ends in ä, ö, ü is cut off** (`Rules::last_letter`, 9 of 205,912 words in the German list end so): fü → für | 2,840 (+12) | 47 | 152 | **yes, on** |
+| The same for non-words with any ending (before the data was corrected) | +13 | +3 | +7 (short forms, abbreviations: kla, Muc) | no |
+| Noun after an article when the word is also a verb ("die kosten"), probe before the data was corrected | 14 after der/die/das | — | 198 ("das machen", "die haben") | no: needs the word after it |
+
+- Public English sets (5,000 typos each): typing37k 1,913 → 1,914 right, 87 → 88 wrong; 136m
+  2,170 → 2,172, 88 → 88. Right words changed: 2 and 3, as before.
+- `replay.py`: 375 → 396 right, 11 wrong as before, "real word changed" 65 → 66. The one is
+  Kanste → Kannste, which the word judge had labelled a word; the truth has it as a slip.
+- The rules were tuned on the same typing they are measured on; the next week is the first test on
+  new typing. "fü" alone is 12 of the 28 new right fixes.
+- Words with a letter three times in a row: 134 meant and left, 34 slips (23 fixed), 1 meant and
+  changed. No rule needed.
+- German nouns with a capital in mid-sentence gain nothing from the double-letter rule: it can't
+  tell them from names.
+- The phone keyboard (`Typos.kt`) has neither rule (KNOWN_ISSUES M8).

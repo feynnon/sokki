@@ -19,10 +19,9 @@ fi
 python3 scripts/typing-truth/build.py | tee "$OUT/build.txt"
 WORKERS=4 python3 scripts/typing-truth/truth.py claude:opus | tail -2 | tee "$OUT/truth.txt"
 SINCE=$(date -v-7d +%F)
-python3 scripts/typing-truth/analyse.py --since "$SINCE" --model "$BIN" > "$OUT/week.tsv"
-python3 scripts/typing-truth/analyse.py --model "$BIN" > "$OUT/all.tsv"
+python3 scripts/typing-truth/analyse.py --since "$SINCE" --model "$BIN" --pairs "$OUT/week-pairs.tsv" > "$OUT/week.tsv"
+python3 scripts/typing-truth/analyse.py --model "$BIN" --pairs "$OUT/pairs.tsv" > "$OUT/all.tsv" # pairs.tsv: all typing
 python3 scripts/typing-truth/rules_probe.py "$BIN" > "$OUT/probe.tsv"
-cp "$(ls -t "$EVALS"/runs/typing-truth/*-pairs.tsv | head -1)" "$OUT/pairs.tsv"
 cp "$(ls -t "$EVALS"/runs/typing-truth/*-probe.tsv | head -1)" "$OUT/probe-examples.tsv"
 head -1 "$OUT/week.tsv"
 echo "outputs: $OUT"

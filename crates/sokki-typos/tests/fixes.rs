@@ -280,14 +280,24 @@ fn the_typed_word_itself_is_no_fix() {
 }
 
 #[test]
-fn a_missing_last_letter_comes_back_behind_its_switch() {
+fn a_word_cut_off_after_its_umlaut_is_finished() {
     let mut t = typos();
-    t.rules.last_letter = true;
     let got = fixed(&t, "Das ist fü dich.");
     assert!(got.contains(&("fü".into(), "für".into())), "{got:?}");
     // a word stays a word, and so do the user's own
     assert_eq!(t.last_letter("Das"), None);
-    assert_eq!(t.last_letter("pleas"), None);
+    assert_eq!(t.last_letter("Menü"), None);
+    // nor a name in mid-sentence
+    assert!(fixed(&t, "Ich treffe Frau Fü morgen.").is_empty());
+    // short forms and names without an umlaut at the end stay
+    for w in ["nich", "seh", "kla", "Muc", "pleas"] {
+        assert_eq!(t.last_letter(w), None, "{w}");
+    }
+    // the user's own word stays, also with a capital where a sentence starts
+    t.lexicon.set_personal(["fü".to_string()]);
+    assert!(fixed(&t, "Das ist fü dich.").is_empty());
+    assert!(fixed(&t, "Fü dich ist das.").is_empty());
+    t.lexicon.set_personal([]);
     t.rules.last_letter = false;
     assert!(fixed(&t, "Das ist fü dich.").is_empty());
 }
@@ -344,6 +354,91 @@ fn a_non_word_the_web_never_writes_is_fixed_more_boldly() {
     assert!(got.contains(&("adust".into(), "adjust".into())), "{got:?}");
     assert!(fixed(&t, "Qwen and Ollama run locally.").is_empty());
     t.rules.bold_nonword = false;
+    t.rules.double_letter = false; // it fixes "proceses" too
     let before = fixed(&t, text);
     assert!(!before.iter().any(|f| f.0 == "proceses"), "{before:?}");
+}
+
+/// One letter of a double left out (`Rules::double_letter`), also where the web or an ending makes
+/// the form look like a word; stretched words, short words and real words stay.
+#[test]
+fn a_letter_missing_from_a_double_comes_back() {
+    let mut t = typos();
+    let text = "Das solte ein bischen helfen. Du kanst gehen.";
+    let want = [
+        ("solte", "sollte"),
+        ("bischen", "bisschen"),
+        ("kanst", "kannst"),
+    ];
+    let got = fixed(&t, text);
+    for (a, b) in want {
+        assert!(got.contains(&(a.into(), b.into())), "{a}: {got:?}");
+    }
+    for text in [
+        "Das ist seeehr gut.",
+        "Wir wollen den Plan mergen und shippen.",
+        "Das ist küs und fertig.",
+        "Ich habe Frau Kanst gestern gesehen.", // a name, not "Kannst"
+        "Ich treffe Frau Hamer morgen.",
+        "Der Hase und die Rose waren im Hof.",
+    ] {
+        assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
+    }
+    // the user's own word stays, in any case
+    t.lexicon.set_personal(["Kanst".to_string()]);
+    assert!(fixed(&t, "Du kanst gehen.").is_empty());
+    t.lexicon.set_personal([]);
+    // the last letter counts too
+    let end = fixed(&t, "Das wird irgendwan fertig.");
+    assert!(
+        end.contains(&("irgendwan".into(), "irgendwann".into())),
+        "{end:?}"
+    );
+    t.rules.double_letter = false;
+    let before = fixed(&t, text);
+    for (a, _) in want {
+        assert!(!before.iter().any(|f| f.0 == a), "{a}: {before:?}");
+    }
+}
+
+/// A form that passes for a word (the web or a German ending makes it look like one) is only ever
+/// replaced by the word with its letter doubled, never by another word one slip away.
+#[test]
+fn a_known_form_only_gets_its_letter_doubled() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let on = typos();
+    let mut off = typos();
+    off.rules.double_letter = false;
+    let mut tried = 0;
+    for list in ["data/lexicon-de.txt", "data/lexicon-en.txt"] {
+        for word in std::fs::read_to_string(root.join(list)).unwrap().lines() {
+            let c: Vec<char> = sokki_typos::fold(word).chars().collect();
+            if on.zipf(word) < 4.5 {
+                continue;
+            }
+            for i in (1..c.len()).filter(|&i| c[i] == c[i - 1]) {
+                let form: String = [&c[..i], &c[i + 1..]].concat().iter().collect();
+                if !on.is_word(&form) {
+                    continue;
+                }
+                tried += 1;
+                // after "eine", "groses" is likelier "grosse" than "grosses": it stays
+                let (a, b) = (
+                    on.correction(&form, &["eine"], None),
+                    off.correction(&form, &["eine"], None),
+                );
+                if a == b {
+                    continue;
+                }
+                let got = sokki_typos::fold(a.as_deref().unwrap_or(&form));
+                let undoubled = (1..got.chars().count()).any(|j| {
+                    let g: Vec<char> = got.chars().collect();
+                    g[j] == g[j - 1]
+                        && [&g[..j], &g[j + 1..]].concat().iter().collect::<String>() == form
+                });
+                assert!(undoubled, "{form}: {a:?}, without the rule {b:?}");
+            }
+        }
+    }
+    assert!(tried > 100, "{tried}");
 }

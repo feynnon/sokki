@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki가 캘린더를 읽을 수 없습니다. 허용한 뒤 다시 보내세요.",
     "slackNotPosted": "Slack에서 로그아웃되었습니다. 다시 로그인하면 Sokki가 올립니다.",
     "chatNoticeNotPostedTitle": "녹음 알림을 게시하지 못함",
-    "chatNoticeNotPosted": "Sokki가 {{app}} 채팅에 알림을 게시하지 못했습니다. 다른 참가자에게 녹음 중임을 알려 주세요."
+    "chatNoticeNotPosted": "Sokki가 {{app}} 채팅에 알림을 게시하지 못했습니다. 다른 참가자에게 녹음 중임을 알려 주세요.",
+    "updateFailedTitle": "업데이트가 설치되지 않음",
+    "updateFailed": "Sokki가 {{version}}을(를) 설치하지 못해 현재 버전으로 계속 실행됩니다. 내일 다시 시도합니다."
   },
   "notices": {
     "errorOne": "오류 {{n}}개",

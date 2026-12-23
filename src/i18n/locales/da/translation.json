@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki må ikke læse kalenderen. Tillad det, og send igen.",
     "slackNotPosted": "Slack er logget ud. Log ind igen, så slår Sokki dem op.",
     "chatNoticeNotPostedTitle": "Optagelsesbesked ikke sendt",
-    "chatNoticeNotPosted": "Sokki kunne ikke sende beskeden i {{app}}-chatten. Fortæl de andre, at du optager."
+    "chatNoticeNotPosted": "Sokki kunne ikke sende beskeden i {{app}}-chatten. Fortæl de andre, at du optager.",
+    "updateFailedTitle": "Opdateringen blev ikke installeret",
+    "updateFailed": "Sokki kunne ikke installere {{version}} og kører videre med din nuværende version. Den prøver igen i morgen."
   },
   "notices": {
     "errorOne": "{{n}} fejl",

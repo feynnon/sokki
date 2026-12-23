@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki får inte läsa kalendern. Tillåt det och skicka igen.",
     "slackNotPosted": "Slack är utloggat. Logga in igen så publicerar Sokki dem.",
     "chatNoticeNotPostedTitle": "Inspelningsmeddelandet publicerades inte",
-    "chatNoticeNotPosted": "Sokki kunde inte publicera meddelandet i {{app}}-chatten. Säg till de andra att du spelar in."
+    "chatNoticeNotPosted": "Sokki kunde inte publicera meddelandet i {{app}}-chatten. Säg till de andra att du spelar in.",
+    "updateFailedTitle": "Uppdateringen installerades inte",
+    "updateFailed": "Sokki kunde inte installera {{version}} och fortsätter med din nuvarande version. Sokki försöker igen i morgon."
   },
   "notices": {
     "errorOne": "{{n}} fel",

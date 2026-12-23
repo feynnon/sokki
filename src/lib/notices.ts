@@ -142,6 +142,12 @@ const NOTICE_DISPLAY: Record<NoticeCode, NoticeDisplay> = {
     explanation: (t, notice) =>
       t("errors.chatNoticeNotPosted", { app: notice?.detail ?? "" }),
   },
+  // The detail is the version that didn't install.
+  UpdateFailed: {
+    title: "errors.updateFailedTitle",
+    explanation: (t, notice) =>
+      t("errors.updateFailed", { version: notice?.detail ?? "" }),
+  },
 };
 
 export const noticeDisplay = (code: NoticeCode) => NOTICE_DISPLAY[code];

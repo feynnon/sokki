@@ -735,6 +735,8 @@ pub async fn workflows_continue(app: AppHandle, meeting_id: String) -> Result<()
                     for v in meeting_core::cli_llm::CLAUDE_SESSION_VARS {
                         cmd.env_remove(v);
                     }
+                    // Windows: no console window flashing for the agent CLI.
+                    meeting_core::cli_llm::no_window(&mut cmd);
                     let mut child = cmd
                         .args(&args)
                         .env_remove("CLAUDE_CONFIG_DIR")

@@ -5936,7 +5936,7 @@ fix: Fix | null }
 /**
  * The frontend maps each code to its text in `src/lib/notices.ts`.
  */
-export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "PasteUnconfirmed" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting" | "ScreenNotRecorded" | "NotesNotSent" | "SlackNotPosted" | "ChatNoticeNotPosted"
+export type NoticeCode = "TranscriptionFailed" | "PasteFailed" | "PasteBlockedElevated" | "PasteUnconfirmed" | "NoMicrophone" | "MicrophoneSilent" | "MicPermissionDenied" | "RecordingFailed" | "ModelLoadFailed" | "NoModelSelected" | "PostProcessFailed" | "FileTranscriptionFailed" | "FilePostProcessFailed" | "MeetingStartFailed" | "MeetingStopFailed" | "HookFailed" | "HooksConfigInvalid" | "CliSignedOut" | "CliLimitReached" | "CliFailed" | "SummaryWaiting" | "ScreenNotRecorded" | "NotesNotSent" | "SlackNotPosted" | "ChatNoticeNotPosted" | "UpdateFailed"
 export type StepState = "waiting" | "running" | "done" | "skipped"
 export type NoticeLevel = 
 /**
@@ -5952,7 +5952,7 @@ export type NoticeLevel =
  * overlay: a file job finishes while the user is doing something else, and
  * `Model` is a switch the user made in Settings or the tray.
  */
-export type NoticeSource = "dictation" | "file" | "model" | "meeting" | "hooks" | "screen" | "mail" | "slack" | "chat"
+export type NoticeSource = "dictation" | "file" | "model" | "meeting" | "hooks" | "screen" | "mail" | "slack" | "chat" | "update"
 export type NoticesChanged = { 
 /**
  * Every active notice, newest first.

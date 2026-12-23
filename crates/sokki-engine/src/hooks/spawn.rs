@@ -300,6 +300,15 @@ mod imp {
             use std::os::unix::process::CommandExt;
             cmd.process_group(0);
         }
+        // Windows: the hook's shell (Git Bash, a console program) gets no
+        // console window of its own; Sokki is a window app with none to
+        // share, so each hook would flash one.
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+            cmd.creation_flags(CREATE_NO_WINDOW);
+        }
         let mut child = cmd.spawn()?;
         let stdin = child
             .stdin

@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki takvimi okuyamıyor. İzin verin, sonra yeniden gönderin.",
     "slackNotPosted": "Slack oturumu kapandı. Yeniden giriş yapın, Sokki paylaşır.",
     "chatNoticeNotPostedTitle": "Kayıt bildirimi gönderilmedi",
-    "chatNoticeNotPosted": "Sokki bildirimi {{app}} sohbetine gönderemedi. Diğerlerine kayıt yaptığınızı söyleyin."
+    "chatNoticeNotPosted": "Sokki bildirimi {{app}} sohbetine gönderemedi. Diğerlerine kayıt yaptığınızı söyleyin.",
+    "updateFailedTitle": "Güncelleme yüklenmedi",
+    "updateFailed": "Sokki {{version}} sürümünü yükleyemedi ve mevcut sürümle çalışmaya devam ediyor. Yarın yeniden deneyecek."
   },
   "notices": {
     "errorOne": "{{n}} hata",

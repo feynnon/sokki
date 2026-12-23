@@ -38,12 +38,19 @@ pub async fn apply(app: &AppHandle, text: String) -> String {
 }
 
 async fn run(hook: &Path, text: &str) -> anyhow::Result<String> {
-    let mut child = Command::new(hook)
-        .stdin(Stdio::piped())
+    let mut cmd = Command::new(hook);
+    cmd.stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .kill_on_drop(true)
-        .spawn()?;
+        .kill_on_drop(true);
+    // Windows: a .cmd/.bat hook gets no console window of its own (Sokki
+    // has none to share, so each dictation would flash one).
+    #[cfg(windows)]
+    {
+        const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    let mut child = cmd.spawn()?;
 
     // Write input while reading output so neither side blocks on a full pipe.
     // Write errors are ignored: a hook may exit without reading its input.

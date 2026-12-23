@@ -141,9 +141,11 @@ pub fn open_microphone_privacy_settings() -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
         use std::process::Command;
-        Command::new("cmd")
-            .args(["/C", "start", "", "ms-settings:privacy-microphone"])
-            .spawn()
+        let mut cmd = Command::new("cmd");
+        cmd.args(["/C", "start", "", "ms-settings:privacy-microphone"]);
+        // No console window flashing before Settings opens.
+        meeting_core::cli_llm::no_window(&mut cmd);
+        cmd.spawn()
             .map_err(|e| format!("Failed to open Windows microphone privacy settings: {}", e))?;
         return Ok(());
     }

@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki may not read the calendar. Allow it, then send again.",
     "slackNotPosted": "Slack is signed out. Sign in again and Sokki posts them.",
     "chatNoticeNotPostedTitle": "Recording Notice Not Posted",
-    "chatNoticeNotPosted": "Sokki couldn't post the notice in the {{app}} chat. Let the others know you're recording."
+    "chatNoticeNotPosted": "Sokki couldn't post the notice in the {{app}} chat. Let the others know you're recording.",
+    "updateFailedTitle": "Update Didn't Install",
+    "updateFailed": "Sokki couldn't install {{version}} and keeps running the version you have. It tries again tomorrow."
   },
   "notices": {
     "errorOne": "{{n}} error",

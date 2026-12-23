@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki không được đọc lịch. Hãy cho phép rồi gửi lại.",
     "slackNotPosted": "Slack đã đăng xuất. Đăng nhập lại và Sokki sẽ đăng.",
     "chatNoticeNotPostedTitle": "Chưa đăng thông báo ghi âm",
-    "chatNoticeNotPosted": "Sokki không thể đăng thông báo trong cuộc trò chuyện {{app}}. Hãy cho mọi người biết bạn đang ghi âm."
+    "chatNoticeNotPosted": "Sokki không thể đăng thông báo trong cuộc trò chuyện {{app}}. Hãy cho mọi người biết bạn đang ghi âm.",
+    "updateFailedTitle": "Bản cập nhật chưa được cài",
+    "updateFailed": "Sokki không cài được {{version}} và vẫn chạy phiên bản hiện tại. Sokki sẽ thử lại vào ngày mai."
   },
   "notices": {
     "errorOne": "{{n}} lỗi",

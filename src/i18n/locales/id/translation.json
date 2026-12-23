@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki tidak boleh membaca kalender. Izinkan, lalu kirim lagi.",
     "slackNotPosted": "Slack sudah keluar. Masuk lagi dan Sokki akan mempostingnya.",
     "chatNoticeNotPostedTitle": "Pemberitahuan rekaman tidak terkirim",
-    "chatNoticeNotPosted": "Sokki tidak dapat mengirim pemberitahuan di chat {{app}}. Beri tahu yang lain bahwa Anda sedang merekam."
+    "chatNoticeNotPosted": "Sokki tidak dapat mengirim pemberitahuan di chat {{app}}. Beri tahu yang lain bahwa Anda sedang merekam.",
+    "updateFailedTitle": "Pembaruan tidak terpasang",
+    "updateFailed": "Sokki tidak dapat memasang {{version}} dan tetap berjalan dengan versi Anda saat ini. Sokki mencoba lagi besok."
   },
   "notices": {
     "errorOne": "{{n}} kesalahan",

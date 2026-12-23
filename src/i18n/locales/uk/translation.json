@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki не може читати календар. Дозвольте й надішліть знову.",
     "slackNotPosted": "Slack вийшов із системи. Увійдіть знову, і Sokki їх опублікує.",
     "chatNoticeNotPostedTitle": "Сповіщення про запис не надіслано",
-    "chatNoticeNotPosted": "Sokki не вдалося надіслати сповіщення в чат {{app}}. Повідомте іншим, що ви записуєте."
+    "chatNoticeNotPosted": "Sokki не вдалося надіслати сповіщення в чат {{app}}. Повідомте іншим, що ви записуєте.",
+    "updateFailedTitle": "Оновлення не встановлено",
+    "updateFailed": "Sokki не зміг установити {{version}} і працює далі в поточній версії. Спробує знову завтра."
   },
   "notices": {
     "errorOne": "{{n}} помилка",

@@ -49,6 +49,8 @@ pub enum NoticeSource {
     /// The recording notice in a call's chat (`meeting::chat_notice`). Its
     /// own slot, so the meeting's start and stop don't clear it.
     Chat,
+    /// Sokki's own update (`auto_update`).
+    Update,
 }
 
 /// The frontend maps each code to its text in `src/lib/notices.ts`.
@@ -95,6 +97,10 @@ pub enum NoticeCode {
     /// The recording notice didn't go into the call's chat
     /// (`meeting::chat_notice`); detail: the call app ("Google Meet").
     ChatNoticeNotPosted,
+    /// Sokki quit for its update, but the installer failed and Sokki came
+    /// back as the old version (`auto_update`, Windows); detail: the
+    /// version that didn't install.
+    UpdateFailed,
 }
 
 impl NoticeCode {
@@ -130,7 +136,9 @@ impl NoticeCode {
             // The note is there; its summary isn't yet.
             | Self::SummaryWaiting
             // The meeting is there; its screen video isn't.
-            | Self::ScreenNotRecorded => NoticeLevel::Warning,
+            | Self::ScreenNotRecorded
+            // Sokki runs on, as the version it was.
+            | Self::UpdateFailed => NoticeLevel::Warning,
         }
     }
 
@@ -188,6 +196,7 @@ impl NoticeCode {
             Self::NotesNotSent => &strings.notes_not_sent_title,
             Self::SlackNotPosted => &strings.slack_not_posted_title,
             Self::ChatNoticeNotPosted => &strings.chat_notice_not_posted_title,
+            Self::UpdateFailed => &strings.update_failed_title,
         }
     }
 }

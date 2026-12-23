@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "لا يُسمح لـ Sokki بقراءة التقويم. اسمح بذلك ثم أعد الإرسال.",
     "slackNotPosted": "تم تسجيل الخروج من Slack. سجّل الدخول مجددًا وسينشرها Sokki.",
     "chatNoticeNotPostedTitle": "لم يُنشر إشعار التسجيل",
-    "chatNoticeNotPosted": "تعذّر على Sokki نشر الإشعار في دردشة {{app}}. أخبر الآخرين أنك تسجّل."
+    "chatNoticeNotPosted": "تعذّر على Sokki نشر الإشعار في دردشة {{app}}. أخبر الآخرين أنك تسجّل.",
+    "updateFailedTitle": "لم يتم تثبيت التحديث",
+    "updateFailed": "تعذّر على Sokki تثبيت {{version}} ويواصل العمل بالإصدار الحالي. سيحاول مجددًا غدًا."
   },
   "notices": {
     "errorOne": "{{n}} خطأ",

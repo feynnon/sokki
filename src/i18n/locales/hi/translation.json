@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki को कैलेंडर पढ़ने की अनुमति नहीं है। अनुमति दें, फिर से भेजें।",
     "slackNotPosted": "Slack से साइन आउट हो गया। फिर से साइन इन करें, Sokki उन्हें पोस्ट कर देगा।",
     "chatNoticeNotPostedTitle": "रिकॉर्डिंग की सूचना पोस्ट नहीं हुई",
-    "chatNoticeNotPosted": "Sokki {{app}} चैट में सूचना पोस्ट नहीं कर सका। दूसरों को बताएँ कि आप रिकॉर्ड कर रहे हैं।"
+    "chatNoticeNotPosted": "Sokki {{app}} चैट में सूचना पोस्ट नहीं कर सका। दूसरों को बताएँ कि आप रिकॉर्ड कर रहे हैं।",
+    "updateFailedTitle": "अपडेट इंस्टॉल नहीं हुआ",
+    "updateFailed": "Sokki {{version}} इंस्टॉल नहीं कर सका और आपके मौजूदा संस्करण पर चलता रहेगा। कल फिर कोशिश करेगा।"
   },
   "notices": {
     "errorOne": "{{n}} त्रुटि",

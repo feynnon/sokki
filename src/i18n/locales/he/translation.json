@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "ל-Sokki אסור לקרוא את היומן. אשר זאת ושלח שוב.",
     "slackNotPosted": "Slack התנתק. התחבר שוב ו-Sokki יפרסם אותן.",
     "chatNoticeNotPostedTitle": "הודעת ההקלטה לא פורסמה",
-    "chatNoticeNotPosted": "Sokki לא הצליח לפרסם את ההודעה בצ'אט של {{app}}. ספרו לאחרים שאתם מקליטים."
+    "chatNoticeNotPosted": "Sokki לא הצליח לפרסם את ההודעה בצ'אט של {{app}}. ספרו לאחרים שאתם מקליטים.",
+    "updateFailedTitle": "העדכון לא הותקן",
+    "updateFailed": "Sokki לא הצליח להתקין את {{version}} וממשיך לפעול בגרסה הנוכחית. ינסה שוב מחר."
   },
   "notices": {
     "errorOne": "{{n}} שגיאה",

@@ -1,8 +1,11 @@
 # Sokki on Windows: build, install, transcribe a made-up recording, start the
 # app and photograph its window, then meetings end to end
-# (scripts/windows/e2e-meetings.ps1). Runs on a tree snapshot of the windows-port
-# branch (no history). Unsigned, no updater artifacts: the installer's update
-# signature is made on the Mac (scripts/windows/build-release.sh). A snapshot
+# (scripts/windows/e2e-meetings.ps1), then Sokki updates itself
+# (scripts/windows/e2e-update.ps1, test builds only). Runs on a tree snapshot
+# of the windows-port branch (no history). Unsigned, no updater artifacts: a
+# release installer's update signature is made on the Mac
+# (scripts/windows/build-release.sh); a test build trusts a throwaway key
+# made on the runner for e2e-update.ps1. A snapshot
 # with windows-release.txt (a version) builds that version with the release
 # profile, as scripts/release.sh does on the Mac.
 name: Windows app
@@ -21,6 +24,9 @@ jobs:
       # (KNOWN_ISSUES W13). Repository secrets of the probe repo.
       SOKKI_GOOGLE_CLIENT_ID: ${{ secrets.SOKKI_GOOGLE_CLIENT_ID }}
       SOKKI_GOOGLE_CLIENT_SECRET: ${{ secrets.SOKKI_GOOGLE_CLIENT_SECRET }}
+      # The tests never update from the real feed; e2e-update.ps1 turns it
+      # back on against its own feed.
+      SOKKI_DISABLE_UPDATER: "1"
     steps:
       - name: Enable long paths
         shell: pwsh
@@ -92,8 +98,19 @@ jobs:
           # sherpa-onnx-c-api.lib there after a cache restore (10 Dec 2026), so
           # it always downloads them anew.
           rm -rf src-tauri/target/sherpa-onnx-prebuilt
+          # A test build trusts a throwaway update key and plain http and
+          # asks its own feed on 127.0.0.1, so e2e-update.ps1 can serve it an
+          # update; the app has no run-time override. A release build keeps
+          # Sokki's key, feed and https only.
+          extra=""
+          if [ ! -f windows-release.txt ]; then
+            key="$(cygpath -m "$RUNNER_TEMP")/update-test.key"
+            CI=true bun run tauri signer generate --ci -p "" -w "$key" >/dev/null
+            echo "UPDATE_TEST_KEY=$key" >> "$GITHUB_ENV"
+            extra=",\"plugins\":{\"updater\":{\"pubkey\":\"$(tr -d '[:space:]' < "$key.pub")\",\"dangerousInsecureTransportProtocol\":true,\"endpoints\":[\"http://127.0.0.1:8765/latest.json\"]}}"
+          fi
           echo "Building Sokki $version ($profile)"
-          bun run tauri build --bundles nsis --config src-tauri/brands/sokki/tauri.conf.json --config "{\"version\":\"$version\",\"bundle\":{\"createUpdaterArtifacts\":false,\"windows\":{\"signCommand\":null}}}" -- --profile $profile 2>&1 | tee out/build.log | grep -E "^(error|warning: unused)|-->|Finished|Built application|nsis" | head -300
+          bun run tauri build --bundles nsis --config src-tauri/brands/sokki/tauri.conf.json --config "{\"version\":\"$version\",\"bundle\":{\"createUpdaterArtifacts\":false,\"windows\":{\"signCommand\":null}}$extra}" -- --profile $profile 2>&1 | tee out/build.log | grep -E "^(error|warning: unused)|-->|Finished|Built application|nsis" | head -300
       - name: Error summary
         if: failure()
         shell: bash
@@ -184,6 +201,20 @@ jobs:
         if: always() && env.SOKKI_EXE != ''
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\e2e-meetings.ps1 -Exe $env:SOKKI_EXE -Out out -Audio probe-audio -Hf "$env:RUNNER_TEMP\hf-de" -Llm "$env:APPDATA\org.sokki.app\meeting-models\llm"
+      - name: The test update (the installer as 99.0.0, signed with the test key)
+        if: always() && env.SOKKI_EXE != '' && env.UPDATE_TEST_KEY != ''
+        shell: bash
+        run: |
+          feed="$(cygpath -m "$RUNNER_TEMP")/update-feed"
+          mkdir -p "$feed"
+          cp src-tauri/target/$PROFILE/bundle/nsis/*.exe "$feed/Sokki-99.0.0-x64-setup.exe"
+          bun run tauri signer sign -f "$UPDATE_TEST_KEY" -p "" "$feed/Sokki-99.0.0-x64-setup.exe" >/dev/null
+          ls -la "$feed"
+          echo "UPDATE_FEED=$(cygpath -w "$feed")" >> "$GITHUB_ENV"
+      - name: Sokki updates itself (feed on 127.0.0.1, quiet NSIS install, restart)
+        if: always() && env.UPDATE_FEED != ''
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\e2e-update.ps1 -Exe $env:SOKKI_EXE -Out out -Feed $env:UPDATE_FEED
       - name: What the runner has for screen recording (Media Foundation, desktop duplication)
         if: always()
         continue-on-error: true

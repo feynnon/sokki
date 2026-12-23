@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "O Sokki não pode ler o calendário. Permita e envie de novo.",
     "slackNotPosted": "O Slack foi desconectado. Entre de novo e o Sokki as publica.",
     "chatNoticeNotPostedTitle": "Aviso de gravação não publicado",
-    "chatNoticeNotPosted": "O Sokki não conseguiu publicar o aviso no chat do {{app}}. Avise os outros de que você está gravando."
+    "chatNoticeNotPosted": "O Sokki não conseguiu publicar o aviso no chat do {{app}}. Avise os outros de que você está gravando.",
+    "updateFailedTitle": "A atualização não foi instalada",
+    "updateFailed": "O Sokki não conseguiu instalar {{version}} e continua com a versão atual. Tentará de novo amanhã."
   },
   "notices": {
     "errorOne": "{{n}} erro",

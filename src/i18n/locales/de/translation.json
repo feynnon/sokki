@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki darf den Kalender nicht lesen. Erlaube es, dann sende noch einmal.",
     "slackNotPosted": "Slack ist abgemeldet. Melde dich neu an, dann postet Sokki sie.",
     "chatNoticeNotPostedTitle": "Hinweis nicht im Chat",
-    "chatNoticeNotPosted": "Der Hinweis im {{app}}-Chat ging nicht. Sag den anderen, dass du aufnimmst."
+    "chatNoticeNotPosted": "Der Hinweis im {{app}}-Chat ging nicht. Sag den anderen, dass du aufnimmst.",
+    "updateFailedTitle": "Update nicht installiert",
+    "updateFailed": "Sokki konnte {{version}} nicht installieren und läuft mit der bisherigen Version weiter. Morgen versucht es Sokki erneut."
   },
   "notices": {
     "errorOne": "{{n}} Fehler",

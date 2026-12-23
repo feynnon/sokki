@@ -1,6 +1,6 @@
 {
   "productName": "Sokki",
-  "version": "0.2.173",
+  "version": "0.2.174",
   "bundle": {
     "icon": [
       "brands/sokki/icons/32x32.png",
@@ -16,7 +16,10 @@
       "endpoints": [
         "https://sokki.org/update/latest.json",
         "https://github.com/feynnon/sokki/releases/latest/download/latest.json"
-      ]
+      ],
+      "windows": {
+        "installMode": "quiet"
+      }
     }
   }
 }

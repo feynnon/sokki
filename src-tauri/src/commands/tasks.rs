@@ -233,7 +233,9 @@ pub async fn task_hand_off(
     }
     let ticked = ticked.ok().flatten();
     log::info!("Tasks: one task handed to {agent}");
+    let running = HandOff::start();
     std::thread::spawn(move || {
+        let _running = running;
         let result = (|| -> Result<(), String> {
             let mut command = Command::new(&bin);
             command
@@ -288,4 +290,29 @@ pub async fn task_hand_off(
         );
     });
     Ok(())
+}
+
+/// Hand-offs whose `sokki workflow tasks` still runs: an update waits for
+/// them (`auto_update::held_by_running_work`).
+static HANDING_OFF: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+
+/// Whether a task hand-off's `sokki workflow tasks` still runs.
+pub fn handing_off() -> bool {
+    HANDING_OFF.load(std::sync::atomic::Ordering::SeqCst) > 0
+}
+
+/// Counts one running hand-off until dropped.
+struct HandOff;
+
+impl HandOff {
+    fn start() -> Self {
+        HANDING_OFF.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        HandOff
+    }
+}
+
+impl Drop for HandOff {
+    fn drop(&mut self) {
+        HANDING_OFF.fetch_sub(1, std::sync::atomic::Ordering::SeqCst);
+    }
 }

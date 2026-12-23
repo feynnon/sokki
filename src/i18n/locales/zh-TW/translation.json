@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki 無權讀取行事曆。請允許後重新傳送。",
     "slackNotPosted": "Slack 已登出。重新登入後，Sokki 會發佈它們。",
     "chatNoticeNotPostedTitle": "未發布錄音通知",
-    "chatNoticeNotPosted": "Sokki 無法在 {{app}} 聊天中發布通知。請告訴其他人你正在錄音。"
+    "chatNoticeNotPosted": "Sokki 無法在 {{app}} 聊天中發布通知。請告訴其他人你正在錄音。",
+    "updateFailedTitle": "更新未安裝",
+    "updateFailed": "Sokki 無法安裝 {{version}}，將繼續使用目前的版本。明天會再試一次。"
   },
   "notices": {
     "errorOne": "{{n}} 個錯誤",

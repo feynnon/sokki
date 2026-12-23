@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki ne peut pas lire le calendrier. Autorisez-le, puis renvoyez.",
     "slackNotPosted": "Slack est déconnecté. Reconnectez-vous et Sokki les publie.",
     "chatNoticeNotPostedTitle": "Avis d'enregistrement non publié",
-    "chatNoticeNotPosted": "Sokki n'a pas pu publier l'avis dans le chat {{app}}. Prévenez les autres que vous enregistrez."
+    "chatNoticeNotPosted": "Sokki n'a pas pu publier l'avis dans le chat {{app}}. Prévenez les autres que vous enregistrez.",
+    "updateFailedTitle": "Mise à jour non installée",
+    "updateFailed": "Sokki n'a pas pu installer {{version}} et continue avec la version actuelle. Nouvel essai demain."
   },
   "notices": {
     "errorOne": "{{n}} erreur",

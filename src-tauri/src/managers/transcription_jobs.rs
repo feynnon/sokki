@@ -109,6 +109,12 @@ impl TranscriptionJobManager {
         manager
     }
 
+    /// Whether a file is being transcribed or waits to be: an update would
+    /// end it (on Windows the installer also ends its worker).
+    pub fn is_busy(&self) -> bool {
+        !self.lock().is_idle()
+    }
+
     fn lock(&self) -> MutexGuard<'_, Jobs> {
         self.jobs
             .lock()

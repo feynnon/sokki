@@ -174,8 +174,14 @@ pub fn restore(app: &AppHandle, window: &WebviewWindow, min: (f64, f64)) {
 
 const AT_QUIT_FILE: &str = "window-at-quit.json";
 /// A new version starting this soon after the old one quit is an update
-/// restarting Sokki (the install itself takes seconds).
+/// restarting Sokki (the install itself takes seconds on the Mac).
 const RESTART_WITHIN_S: u64 = 120;
+/// The same after a quit for Sokki's own update on Windows
+/// ([`AtQuit::for_update`]): the installer runs in between, ends Sokki's
+/// processes, copies the files and a virus scanner reads them.
+/// Longer than the watchdog's longest path (`auto_update::WATCHDOG`: 3
+/// minutes for the installer to start, 45 for it to end).
+const UPDATE_RESTART_WITHIN_S: u64 = 55 * 60;
 
 /// What the main window was like when Sokki last quit.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -187,6 +193,12 @@ pub struct AtQuit {
     pub open: bool,
     /// Sokki was the app in front.
     pub front: bool,
+    /// Sokki quit to let its own update's installer run (Windows).
+    #[serde(default)]
+    pub for_update: bool,
+    /// The version that installer was to put in place.
+    #[serde(default)]
+    pub updating_to: Option<String>,
 }
 
 /// How the main window comes up at this start.
@@ -205,7 +217,15 @@ pub enum Comeback {
 
 pub fn comeback_after(saved: Option<&AtQuit>, version: &str, now: u64) -> Comeback {
     match saved {
-        Some(q) if q.version != version && now.saturating_sub(q.at) <= RESTART_WITHIN_S => {
+        Some(q)
+            if q.version != version
+                && now.saturating_sub(q.at)
+                    <= if q.for_update {
+                        UPDATE_RESTART_WITHIN_S
+                    } else {
+                        RESTART_WITHIN_S
+                    } =>
+        {
             match (q.open, q.front) {
                 (false, _) => Comeback::Closed,
                 (true, false) => Comeback::Behind,
@@ -224,14 +244,24 @@ fn unix_s() -> u64 {
 }
 
 /// Whether Sokki is the app in front. Main thread.
-fn in_front() -> bool {
+fn in_front(app: &AppHandle) -> bool {
     #[cfg(target_os = "macos")]
     {
+        let _ = app;
         objc2::MainThreadMarker::new()
             .is_some_and(|mtm| objc2_app_kit::NSApplication::sharedApplication(mtm).isActive())
     }
-    #[cfg(not(target_os = "macos"))]
+    // Windows has no app in front, only a window: Sokki's main window has
+    // the focus (an "Update now" click, for one).
+    #[cfg(target_os = "windows")]
     {
+        app.get_webview_window("main")
+            .is_some_and(|w| w.is_focused().unwrap_or(false))
+    }
+    // Linux: as before, never in front again after an update.
+    #[cfg(not(any(target_os = "macos", target_os = "windows")))]
+    {
+        let _ = app;
         false
     }
 }
@@ -239,6 +269,77 @@ fn in_front() -> bool {
 /// Notes the window's state for the next start. Call at quit, on the main
 /// thread.
 pub fn note_at_quit(app: &AppHandle) {
+    note_quit(app, None);
+}
+
+/// [`note_at_quit`] when Sokki quits for its own update's installer, which
+/// is to install `to`.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+pub fn note_at_quit_for_update(app: &AppHandle, to: &str) {
+    note_quit(app, Some(to));
+}
+
+/// The version an update failed to install, when this start is Sokki back
+/// as the same version after quitting for it, however it was started (the
+/// watchdog, the person, the installer). The installer's mark alone is no
+/// success: a quiet NSIS run may skip a locked file and still finish, and
+/// without a hold Sokki would quit for the same update every hour. Only
+/// running the version it went for counts.
+pub fn failed_update_after(saved: Option<&AtQuit>, version: &str, now: u64) -> Option<String> {
+    let q = saved?;
+    (q.for_update
+        && q.version == version
+        && q.updating_to.as_deref() != Some(version)
+        && now.saturating_sub(q.at) <= UPDATE_RESTART_WITHIN_S)
+        .then(|| q.updating_to.clone().unwrap_or_default())
+}
+
+/// How this start brings the window up, and the version an update failed
+/// to install, if one did. After a quit for an update, only a start by the
+/// update itself (the installer, which left its mark: `installed`; the
+/// watchdog, whose environment Sokki inherits: `by_watchdog`) brings the
+/// window back as it was. A start by the person in between shows it as
+/// usual: they clicked, so something must appear.
+pub fn comeback_for(
+    saved: Option<&AtQuit>,
+    version: &str,
+    now: u64,
+    installed: bool,
+    by_watchdog: bool,
+) -> (Comeback, Option<String>) {
+    let failed_to = failed_update_after(saved, version, now);
+    let back = match saved {
+        Some(q) if q.for_update && !installed && !by_watchdog => Comeback::Normal,
+        Some(q) if failed_to.is_some() => comeback_after_failed(q),
+        _ => comeback_after(saved, version, now),
+    };
+    (back, failed_to)
+}
+
+/// How the window comes back after a failed update: never in front, since
+/// nobody asked for this start either.
+pub fn comeback_after_failed(q: &AtQuit) -> Comeback {
+    if q.open {
+        Comeback::Behind
+    } else {
+        Comeback::Closed
+    }
+}
+
+fn failed() -> &'static OnceLock<Option<String>> {
+    static FAILED: OnceLock<Option<String>> = OnceLock::new();
+    &FAILED
+}
+
+/// At this start: the version whose install just failed, if one did
+/// ([`failed_update_after`]). Read after [`comeback`].
+pub fn failed_update(app: &AppHandle) -> Option<String> {
+    let _ = comeback(app);
+    failed().get().cloned().flatten()
+}
+
+fn note_quit(app: &AppHandle, updating_to: Option<&str>) {
+    let for_update = updating_to.is_some();
     let Ok(p) = crate::portable::resolve_app_data(app, AT_QUIT_FILE) else {
         return;
     };
@@ -249,7 +350,9 @@ pub fn note_at_quit(app: &AppHandle) {
         version: app.package_info().version.to_string(),
         at: unix_s(),
         open,
-        front: open && in_front(),
+        front: open && in_front(app),
+        for_update,
+        updating_to: updating_to.map(str::to_string),
     };
     log::info!(
         "Main window at quit: open {}, in front {}",
@@ -276,12 +379,50 @@ pub fn comeback(app: &AppHandle) -> Comeback {
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok());
         let _ = std::fs::remove_file(&p);
-        comeback_after(
-            saved.as_ref(),
-            &app.package_info().version.to_string(),
-            unix_s(),
-        )
+        let version = app.package_info().version.to_string();
+        let now = unix_s();
+        let installed = take_installed_mark();
+        let by_watchdog = std::env::var_os("SOKKI_WATCHDOG_VERSION").is_some();
+        // Read once: Sokki's own children (hooks, the sokki command, a later
+        // restart) must not look started by the watchdog.
+        #[cfg(target_os = "windows")]
+        for var in [
+            "SOKKI_WATCHDOG_EXE",
+            "SOKKI_WATCHDOG_ARGS",
+            "SOKKI_WATCHDOG_VERSION",
+        ] {
+            std::env::remove_var(var);
+        }
+        let (back, mut failed_to) =
+            comeback_for(saved.as_ref(), &version, now, installed, by_watchdog);
+        // Started by hand while the installer still runs: not failed (yet);
+        // the installer ends this Sokki and starts the new one.
+        if failed_to
+            .as_deref()
+            .is_some_and(crate::auto_update::installer_running)
+        {
+            failed_to = None;
+        }
+        let _ = failed().set(failed_to);
+        back
     })
+}
+
+/// Whether an update's installer finished since the last start: it leaves
+/// `update-installed` next to sokki.exe (src-tauri/nsis/installer.nsi,
+/// `.onInstSuccess`). Taken away here, so it counts once.
+fn take_installed_mark() -> bool {
+    let Some(mark) = std::env::current_exe()
+        .ok()
+        .and_then(|exe| exe.parent().map(|d| d.join("update-installed")))
+    else {
+        return false;
+    };
+    let found = mark.exists();
+    if found {
+        let _ = std::fs::remove_file(&mark);
+    }
+    found
 }
 
 static GENERATION: AtomicU64 = AtomicU64::new(0);
@@ -371,7 +512,97 @@ mod tests {
             at: 1_000,
             open,
             front,
+            for_update: false,
+            updating_to: None,
         }
+    }
+
+    #[test]
+    fn a_failed_update_comes_back_behind_and_names_the_version() {
+        let open_front = AtQuit {
+            for_update: true,
+            updating_to: Some("0.2.2".into()),
+            ..quit(true, true)
+        };
+        // Back as 0.2.1, the version that quit, without the installer's mark:
+        // started by the watchdog or by hand.
+        assert_eq!(
+            failed_update_after(Some(&open_front), "0.2.1", 1_060).as_deref(),
+            Some("0.2.2")
+        );
+        assert_eq!(comeback_after_failed(&open_front), Comeback::Behind);
+        let closed = AtQuit {
+            open: false,
+            front: false,
+            ..open_front.clone()
+        };
+        assert_eq!(comeback_after_failed(&closed), Comeback::Closed);
+        // The watchdog's longest path (3 + 45 min) still counts.
+        assert!(failed_update_after(Some(&open_front), "0.2.1", 1_000 + 49 * 60).is_some());
+        // Updated: no failure.
+        assert_eq!(failed_update_after(Some(&open_front), "0.2.2", 1_060), None);
+        // Still 0.2.1 although the installer finished (a skipped locked
+        // file): failed all the same, so the version is held back.
+        assert_eq!(
+            failed_update_after(Some(&open_front), "0.2.1", 1_060).as_deref(),
+            Some("0.2.2")
+        );
+        assert_eq!(
+            comeback_for(Some(&open_front), "0.2.1", 1_060, true, false),
+            (Comeback::Behind, Some("0.2.2".into()))
+        );
+        // A quit that wasn't for an update, opened again: no failure.
+        assert_eq!(
+            failed_update_after(Some(&quit(true, true)), "0.2.1", 1_060),
+            None
+        );
+    }
+
+    #[test]
+    fn only_the_update_itself_brings_the_window_back_as_it_was() {
+        let closed = AtQuit {
+            for_update: true,
+            updating_to: Some("0.2.2".into()),
+            ..quit(false, false)
+        };
+        // The installer restarted the new version: closed stays closed.
+        assert_eq!(
+            comeback_for(Some(&closed), "0.2.2", 1_060, true, false),
+            (Comeback::Closed, None)
+        );
+        // The watchdog brought the old version back: closed, failure named.
+        assert_eq!(
+            comeback_for(Some(&closed), "0.2.1", 1_060, false, true),
+            (Comeback::Closed, Some("0.2.2".into()))
+        );
+        // The person started it by hand meanwhile: the window shows, and
+        // the failure is still named.
+        assert_eq!(
+            comeback_for(Some(&closed), "0.2.1", 1_060, false, false),
+            (Comeback::Normal, Some("0.2.2".into()))
+        );
+    }
+
+    #[test]
+    fn a_windows_install_may_take_minutes_only_when_sokki_quit_for_it() {
+        let closed = quit(false, false);
+        // 5 minutes: a person installed by hand.
+        assert_eq!(
+            comeback_after(Some(&closed), "0.2.2", 1_300),
+            Comeback::Normal
+        );
+        let by_update = AtQuit {
+            for_update: true,
+            ..closed
+        };
+        assert_eq!(
+            comeback_after(Some(&by_update), "0.2.2", 1_300),
+            Comeback::Closed
+        );
+        assert_eq!(
+            comeback_after(Some(&by_update), "0.2.2", 1_000 + 56 * 60),
+            Comeback::Normal
+        );
     }
 
     #[test]

@@ -221,6 +221,36 @@ fn show_main_window_behind(app: &AppHandle) {
             }
         }
     }
+    // Windows: shown without taking the focus from what the person is
+    // doing (an update nobody asked for restarts Sokki). Through tao, so its
+    // own visible state stays right (closing hides it again); the window is
+    // built unfocused (W8), so tao shows it with SW_SHOWNOACTIVATE.
+    #[cfg(target_os = "windows")]
+    if !test_mic::active() {
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.show();
+            // Showing puts a window on top; send it to the back, as the Mac
+            // orders it back, without activating it.
+            if let Ok(hwnd) = w.hwnd() {
+                use windows::Win32::UI::WindowsAndMessaging::{
+                    SetWindowPos, HWND_BOTTOM, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+                };
+                // SAFETY: the live main window's handle, on the main thread.
+                let _ = unsafe {
+                    SetWindowPos(
+                        hwnd,
+                        Some(HWND_BOTTOM),
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+                    )
+                };
+            }
+            return;
+        }
+    }
     show_main_window(app);
 }
 

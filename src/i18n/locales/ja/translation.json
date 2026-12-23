@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokkiはカレンダーを読めません。許可してから、もう一度送信してください。",
     "slackNotPosted": "Slackからサインアウトしています。もう一度サインインすると、Sokkiが投稿します。",
     "chatNoticeNotPostedTitle": "録音の通知を投稿できませんでした",
-    "chatNoticeNotPosted": "Sokkiは{{app}}のチャットに通知を投稿できませんでした。録音していることを他の参加者に伝えてください。"
+    "chatNoticeNotPosted": "Sokkiは{{app}}のチャットに通知を投稿できませんでした。録音していることを他の参加者に伝えてください。",
+    "updateFailedTitle": "アップデートをインストールできませんでした",
+    "updateFailed": "Sokki は {{version}} をインストールできず、現在のバージョンのまま動作しています。明日もう一度試します。"
   },
   "notices": {
     "errorOne": "エラー {{n}} 件",

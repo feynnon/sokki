@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki nesmí číst kalendář. Povolte to a odešlete znovu.",
     "slackNotPosted": "Slack je odhlášený. Přihlaste se znovu a Sokki je zveřejní.",
     "chatNoticeNotPostedTitle": "Upozornění na nahrávání nebylo odesláno",
-    "chatNoticeNotPosted": "Sokki nemohl odeslat upozornění do chatu {{app}}. Řekněte ostatním, že nahráváte."
+    "chatNoticeNotPosted": "Sokki nemohl odeslat upozornění do chatu {{app}}. Řekněte ostatním, že nahráváte.",
+    "updateFailedTitle": "Aktualizace se nenainstalovala",
+    "updateFailed": "Sokki nemohl nainstalovat {{version}} a běží dál ve stávající verzi. Zítra to zkusí znovu."
   },
   "notices": {
     "errorOne": "{{n}} chyba",

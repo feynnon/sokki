@@ -10,6 +10,17 @@
 #
 # Only tags and a manual start run it: no pushes, no pull requests, so a
 # fork's pull request never sees the repository secrets below.
+#
+# Check mode (manual start with `ref`): builds and checks a branch of this
+# repository (never a commit or pull request ref: a fork's code would run
+# with the secrets), as version `version` (required), to see that it
+# compiles and installs on Windows before a release, without a v* tag (a v* tag also starts linux-release.yml, which
+# makes a GitHub release marked Latest and so changes the update feed; that
+# happened on 22 Dec 2026). Check mode leaves only the test results
+# (artifact windows-check-results), never the artifact "installer", so
+# build-release.sh can't take it for a release; this workflow never writes
+# to a GitHub release in either mode.
+#   gh workflow run windows-release.yml -R feynnon/sokki -f ref=<branch> -f version=0.2.173
 name: Windows release
 
 on:
@@ -18,14 +29,23 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: "Release tag to build (e.g. v0.2.153)"
-        required: true
+        description: "Release tag to build (e.g. v0.2.153); leave empty in check mode"
+        required: false
+        default: ""
+      ref:
+        description: "Check mode: a branch of this repository to build and check (nothing for a release)"
+        required: false
+        default: ""
+      version:
+        description: "Check mode (needed there): the version to build as, e.g. 0.2.173"
+        required: false
+        default: ""
 
 permissions:
   contents: read
 
 concurrency:
-  group: windows-release-${{ github.event.inputs.tag || github.ref_name }}
+  group: windows-release-${{ github.event.inputs.ref || github.event.inputs.tag || github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -34,6 +54,9 @@ jobs:
     timeout-minutes: 150
     env:
       TAG: ${{ github.event.inputs.tag || github.ref_name }}
+      # Check mode: a branch or commit instead of a release tag.
+      CHECK_REF: ${{ github.event.inputs.ref }}
+      CHECK_VERSION: ${{ github.event.inputs.version }}
       CARGO_INCREMENTAL: "0"
       # Sokki's Google sign-in (Gmail, Google Calendar), built in by
       # src-tauri/build.rs; on the Mac it comes from ~/.config/sokki/google-oauth.env
@@ -45,6 +68,18 @@ jobs:
         shell: bash
         run: |
           [ -n "$SOKKI_GOOGLE_CLIENT_ID" ] && [ -n "$SOKKI_GOOGLE_CLIENT_SECRET" ] || { echo "::error::repository secrets SOKKI_GOOGLE_CLIENT_ID/SECRET are missing"; exit 1; }
+      - name: A release needs a version tag (check mode needs a ref)
+        shell: bash
+        run: |
+          [ -n "$CHECK_REF" ] || [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::give -f tag=v0.2.X for a release or -f ref=<branch> for a check, not '$TAG'"; exit 1; }
+          # Check mode builds this repository's own branches: a fork's pull
+          # request (refs/pull/...) would run with the secrets above.
+          if [ -n "$CHECK_REF" ]; then
+            # Only a branch of this repository: a bare commit could be a
+            # fork's (GitHub keeps pull request commits here too).
+            git ls-remote --exit-code --heads "https://github.com/$GITHUB_REPOSITORY" "refs/heads/$CHECK_REF" >/dev/null || { echo "::error::check mode builds only a branch of this repository, not '$CHECK_REF'"; exit 1; }
+            [[ "$CHECK_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::check mode needs -f version=0.2.X (the version to build as)"; exit 1; }
+          fi
       - name: Enable long paths
         shell: pwsh
         run: |
@@ -52,7 +87,7 @@ jobs:
           git config --system core.longpaths true
       - uses: actions/checkout@v4
         with:
-          ref: ${{ env.TAG }}
+          ref: ${{ env.CHECK_REF || env.TAG }}
       - uses: oven-sh/setup-bun@v2
       - uses: dtolnay/rust-toolchain@stable
       - uses: swatinem/rust-cache@v2
@@ -60,6 +95,9 @@ jobs:
           workspaces: "./src-tauri -> target"
           shared-key: windows-release
           cache-on-failure: true
+          # A check of an unreviewed branch reads the release cache but never
+          # writes it, so nothing of it reaches a release build.
+          save-if: ${{ env.CHECK_REF == '' }}
       - uses: humbletim/install-vulkan-sdk@v1.2
         with:
           version: 1.4.309.0
@@ -106,6 +144,11 @@ jobs:
           # Sokki's brand config, like the Mac release; never upstream's
           # Azure signing (signCommand) and no updater key on GitHub.
           version="${TAG#v}"
+          if [ -n "$CHECK_REF" ]; then
+            version="$CHECK_VERSION"
+            echo "Check mode: $CHECK_REF as $version; no installer artifact"
+          fi
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: $version"; exit 1; }
           # sherpa-onnx-sys downloads its static libraries into
           # target/sherpa-onnx-prebuilt; after a cache restore it once found
           # no sherpa-onnx-c-api.lib there (10 Dec 2026), so always anew.
@@ -160,11 +203,12 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: windows-release-results
+          name: ${{ env.CHECK_REF && 'windows-check-results' || 'windows-release-results' }}
           path: out/
           retention-days: 14
+      # Never in check mode: build-release.sh takes "installer" for a release.
       - uses: actions/upload-artifact@v4
-        if: success()
+        if: success() && env.CHECK_REF == ''
         with:
           name: installer
           path: src-tauri/target/release/bundle/nsis/*.exe

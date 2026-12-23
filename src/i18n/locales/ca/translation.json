@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki no pot llegir el calendari. Permet-ho i torna a enviar.",
     "slackNotPosted": "Slack ha tancat la sessió. Torna a entrar i Sokki les publica.",
     "chatNoticeNotPostedTitle": "Avís de gravació no publicat",
-    "chatNoticeNotPosted": "Sokki no ha pogut publicar l'avís al xat de {{app}}. Avisa els altres que estàs gravant."
+    "chatNoticeNotPosted": "Sokki no ha pogut publicar l'avís al xat de {{app}}. Avisa els altres que estàs gravant.",
+    "updateFailedTitle": "L'actualització no s'ha instal·lat",
+    "updateFailed": "Sokki no ha pogut instal·lar {{version}} i continua amb la versió que tens. Ho tornarà a provar demà."
   },
   "notices": {
     "errorOne": "{{n}} error",

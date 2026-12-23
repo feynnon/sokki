@@ -843,6 +843,15 @@ Section Install
 SectionEnd
 
 Function .onInstSuccess
+  ; --- SOKKI --- An update that installed leaves this mark; Sokki deletes it
+  ; at its next start. Without it, Sokki back on its old version after
+  ; quitting for an update knows the update failed (auto_update.rs).
+  ClearErrors
+  ${GetOptions} $CMDLINE "/UPDATE" $R0
+  ${IfNot} ${Errors}
+    FileOpen $R1 "$INSTDIR\update-installed" w
+    FileClose $R1
+  ${EndIf}
   ; Check for `/R` flag only in silent and passive installers because
   ; GUI installer has a toggle for the user to (re)start the app
   ${If} $PassiveMode = 1
@@ -915,6 +924,7 @@ Section Uninstall
 
   ; Delete uninstaller
   Delete "$INSTDIR\uninstall.exe"
+  Delete "$INSTDIR\update-installed"
 
   {{#each resources_ancestors}}
   RMDir /REBOOTOK "$INSTDIR\\{{this}}"

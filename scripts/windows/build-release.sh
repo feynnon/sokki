@@ -10,6 +10,12 @@
 #       repo with the whole end-to-end test instead (costs Actions minutes:
 #       ask the release manager first)
 #
+# To only check that a branch compiles and installs on Windows, without a
+# release and without a v* tag (which also starts linux-release.yml and
+# makes a GitHub release marked Latest), start the public workflow in check
+# mode; it leaves no "installer" artifact and writes to no release:
+#   gh workflow run windows-release.yml -R feynnon/sokki -f ref=<branch> -f version=0.2.173
+#
 # The release chain starts it when the release begins: it waits until the
 # tag exists (finish-release.sh creates it with the GitHub release), then for
 # the run (~1 h cold), and leaves in OUT_DIR (default

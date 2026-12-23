@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki nie może czytać kalendarza. Zezwól na to i wyślij ponownie.",
     "slackNotPosted": "Slack jest wylogowany. Zaloguj się ponownie, a Sokki je opublikuje.",
     "chatNoticeNotPostedTitle": "Nie opublikowano informacji o nagrywaniu",
-    "chatNoticeNotPosted": "Sokki nie mógł opublikować informacji na czacie {{app}}. Powiedz innym, że nagrywasz."
+    "chatNoticeNotPosted": "Sokki nie mógł opublikować informacji na czacie {{app}}. Powiedz innym, że nagrywasz.",
+    "updateFailedTitle": "Aktualizacja nie została zainstalowana",
+    "updateFailed": "Sokki nie mógł zainstalować {{version}} i działa dalej w obecnej wersji. Spróbuje ponownie jutro."
   },
   "notices": {
     "errorOne": "{{n}} błąd",

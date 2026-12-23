@@ -116,6 +116,59 @@ signature verifies against the updater key in `brands/sokki/tauri.conf.json`.
 The installer has no Authenticode signature yet, so SmartScreen warns on
 first start.
 
+## Updates
+
+Sokki on Windows updates itself like the Mac app (`src-tauri/src/auto_update.rs`,
+CONFIG.md `update_checks_enabled`): it reads `windows-x86_64` from the feed,
+downloads `Sokki-<version>-x64-setup.exe` in the background and checks its
+signature. When nothing records or is processed and the window has been left
+alone for 10 minutes, tauri-plugin-updater starts that installer with
+`/S /R /UPDATE` (`plugins.updater.windows.installMode` "quiet" in
+`brands/sokki/tauri.conf.json`: no window, and a per-user install needs no
+admin) and Sokki quits; the installer replaces the files and starts Sokki
+again (`.onInstSuccess` in `src-tauri/nsis/installer.nsi`). Sources:
+tauri-plugin-updater 2.10.1 `src/updater.rs` (`install_inner` for Windows:
+`ShellExecuteW`, then `std::process::exit(0)`) and `src/config.rs`
+(`nsis_args`: quiet is `/S /R`, passive `/P /R`);
+https://v2.tauri.app/plugin/updater/#installmode-on-windows ("quiet" works for per-user installs, Sokki's NSIS default `currentUser`). A portable copy
+is updated by hand: the installer would install it into the normal folder.
+So is a copy whose folder the person can't write to (installed for all
+users in Program Files): the quiet installer can't ask for an admin.
+Until 22 Dec 2026 (0.2.172 and older) Windows never updated itself
+(feynnon/sokki#2): those copies need one update by hand.
+
+Security: Sokki installs only a file whose minisign signature matches the
+public key built into the app; the feed only says which signed file to
+fetch, and its bytes are checked again (SHA-256) when read back from disk
+before installing. No path, argument or command comes from the feed, and
+release builds have no run-time override of the feed. Sokki starts the
+installer only once its watchdog runs (below); if PowerShell can't start, the
+update waits and Sokki keeps running. If the quiet installer
+fails, a hidden PowerShell watchdog (a fixed script; Sokki's path and
+arguments reach it as environment variables) starts Sokki again once the
+installer has ended (it waits up to 3 minutes for it to start and 45 for
+it to finish; a still-running installer is never killed and restarts Sokki
+itself; after a working install it gives the installer's own restart 5
+minutes, so Sokki isn't started twice; Sokki's workers, also `sokki.exe`,
+don't count as Sokki running). A finished installer leaves `update-installed`
+next to `sokki.exe` (so its own restart brings the window back as it was),
+but only running the new version counts as success: Sokki back as the old
+version (started by the watchdog, the installer or by hand, once the
+installer has ended) knows the update failed: its window
+stays behind (a start by hand shows it as usual), it shows
+"Update didn't install", and it leaves that version alone for a day, across
+restarts (`update-failed.json` in the app's data folder). An update
+nobody asked for waits up to an hour while the `sokki` command or a task
+hand-off runs: the installer ends every running `sokki.exe`.
+
+`scripts/windows/e2e-update.ps1` tests it on the runner (test builds only):
+the build trusts a throwaway update key and plain http and asks a feed on
+127.0.0.1. The feed first offers an installer changed by one byte with the
+real installer's signature (Sokki must refuse it and keep running), then the
+same installer as 99.0.0, and the test checks that Sokki downloads it,
+quits, the files are replaced and Sokki comes back by itself. That build is
+the old version again, so Sokki must also call the update failed and hold it.
+
 ## Machine check
 
 Built (10 Dec 2026) for the speech model: `machine_profile`

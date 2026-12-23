@@ -1151,7 +1151,9 @@
     "notesNotSentCalendar": "Sokki mag de agenda niet lezen. Sta het toe en verstuur opnieuw.",
     "slackNotPosted": "Slack is afgemeld. Meld je opnieuw aan en Sokki plaatst ze.",
     "chatNoticeNotPostedTitle": "Opnamemelding niet geplaatst",
-    "chatNoticeNotPosted": "Sokki kon de melding niet in de {{app}}-chat plaatsen. Laat de anderen weten dat je opneemt."
+    "chatNoticeNotPosted": "Sokki kon de melding niet in de {{app}}-chat plaatsen. Laat de anderen weten dat je opneemt.",
+    "updateFailedTitle": "Update niet geïnstalleerd",
+    "updateFailed": "Sokki kon {{version}} niet installeren en draait verder met je huidige versie. Morgen probeert Sokki het opnieuw."
   },
   "notices": {
     "errorOne": "{{n}} fout",

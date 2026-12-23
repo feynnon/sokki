@@ -22,7 +22,7 @@
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::OnceLock;
+use std::sync::{Mutex, OnceLock};
 use std::time::Duration;
 use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, WebviewWindow};
 
@@ -284,15 +284,21 @@ pub fn note_at_quit_for_update(app: &AppHandle, to: &str) {
 /// watchdog, the person, the installer). The installer's mark alone is no
 /// success: a quiet NSIS run may skip a locked file and still finish, and
 /// without a hold Sokki would quit for the same update every hour. Only
-/// running the version it went for counts.
+/// running the version it went for counts. Up to a day after the quit,
+/// however late Sokki comes back (the same version proves the update didn't
+/// land); older records are stale (a crash left one behind).
 pub fn failed_update_after(saved: Option<&AtQuit>, version: &str, now: u64) -> Option<String> {
     let q = saved?;
     (q.for_update
         && q.version == version
         && q.updating_to.as_deref() != Some(version)
-        && now.saturating_sub(q.at) <= UPDATE_RESTART_WITHIN_S)
+        && now.saturating_sub(q.at) <= FAILED_UPDATE_WITHIN_S)
         .then(|| q.updating_to.clone().unwrap_or_default())
 }
+
+/// How long after a quit for an update a same-version start still counts
+/// as the update having failed.
+const FAILED_UPDATE_WITHIN_S: u64 = 24 * 60 * 60;
 
 /// How this start brings the window up, and the version an update failed
 /// to install, if one did. After a quit for an update, only a start by the
@@ -309,8 +315,15 @@ pub fn comeback_for(
 ) -> (Comeback, Option<String>) {
     let failed_to = failed_update_after(saved, version, now);
     let back = match saved {
+        // Neither the installer's mark nor the watchdog: the person
+        // started it, so the window shows as usual.
         Some(q) if q.for_update && !installed && !by_watchdog => Comeback::Normal,
-        Some(q) if failed_to.is_some() => comeback_after_failed(q),
+        // The update's own start soon after the quit stays out of the way;
+        // a late one (the failure still counts for a day) shows as usual.
+        Some(q) if failed_to.is_some() && now.saturating_sub(q.at) <= UPDATE_RESTART_WITHIN_S => {
+            comeback_after_failed(q)
+        }
+        Some(_) if failed_to.is_some() => Comeback::Normal,
         _ => comeback_after(saved, version, now),
     };
     (back, failed_to)
@@ -326,16 +339,48 @@ pub fn comeback_after_failed(q: &AtQuit) -> Comeback {
     }
 }
 
-fn failed() -> &'static OnceLock<Option<String>> {
-    static FAILED: OnceLock<Option<String>> = OnceLock::new();
-    &FAILED
+/// The failed update this start found (its version and when Sokki quit for
+/// it), until the update loop settles it ([`settle_verdict`]); the quit
+/// record stays until then.
+fn pending() -> &'static Mutex<Option<(String, u64)>> {
+    static PENDING: OnceLock<Mutex<Option<(String, u64)>>> = OnceLock::new();
+    PENDING.get_or_init(|| Mutex::new(None))
 }
 
-/// At this start: the version whose install just failed, if one did
-/// ([`failed_update_after`]). Read after [`comeback`].
-pub fn failed_update(app: &AppHandle) -> Option<String> {
-    let _ = comeback(app);
-    failed().get().cloned().flatten()
+fn lock_pending() -> std::sync::MutexGuard<'static, Option<(String, u64)>> {
+    pending().lock().unwrap_or_else(|e| e.into_inner())
+}
+
+/// Whether a failed update's verdict still waits.
+pub fn verdict_pending() -> bool {
+    lock_pending().is_some()
+}
+
+/// How long after the quit a failed-update verdict waits at least: the
+/// installer may start late (the watchdog waits up to 3 minutes for it).
+const VERDICT_AFTER_S: u64 = 4 * 60;
+
+/// Whether a failed-update verdict can fall: no installer of Sokki runs and
+/// the installer had time to start.
+pub fn verdict_due(quit_at: u64, now: u64, installing: bool) -> bool {
+    !installing && now.saturating_sub(quit_at) >= VERDICT_AFTER_S
+}
+
+/// Called by the update loop each minute, off the main thread, with whether
+/// an installer of Sokki runs. When the verdict is due, this Sokki, the old
+/// version, still runs: the update failed. Returns its version, once, and
+/// uses up the record.
+pub fn settle_verdict(app: &AppHandle, installing: bool) -> Option<String> {
+    let mut pending = lock_pending();
+    let (_, at) = pending.as_ref()?;
+    if !verdict_due(*at, unix_s(), installing) {
+        return None;
+    }
+    let (version, _) = pending.take()?;
+    if let Ok(p) = crate::portable::resolve_app_data(app, AT_QUIT_FILE) {
+        let _ = std::fs::remove_file(p);
+    }
+    Some(version)
 }
 
 fn note_quit(app: &AppHandle, updating_to: Option<&str>) {
@@ -346,13 +391,32 @@ fn note_quit(app: &AppHandle, updating_to: Option<&str>) {
     let open = app
         .get_webview_window("main")
         .is_some_and(|w| w.is_visible().unwrap_or(false) && !w.is_minimized().unwrap_or(false));
-    let state = AtQuit {
-        version: app.package_info().version.to_string(),
-        at: unix_s(),
-        open,
-        front: open && in_front(app),
-        for_update,
-        updating_to: updating_to.map(str::to_string),
+    // A verdict still waits (no update can start meanwhile): the record of
+    // the quit for that update stays, only the window's state is new, so
+    // the next start can still call it failed.
+    // Held to the end, so settle_verdict can't remove the file between
+    // this read and the write.
+    let pending = lock_pending();
+    let kept = pending.is_some().then(|| {
+        std::fs::read_to_string(&p)
+            .ok()
+            .and_then(|text| serde_json::from_str::<AtQuit>(&text).ok())
+    });
+    let state = if let Some(Some(q)) = kept {
+        AtQuit {
+            open,
+            front: open && in_front(app),
+            ..q
+        }
+    } else {
+        AtQuit {
+            version: app.package_info().version.to_string(),
+            at: unix_s(),
+            open,
+            front: open && in_front(app),
+            for_update,
+            updating_to: updating_to.map(str::to_string),
+        }
     };
     log::info!(
         "Main window at quit: open {}, in front {}",
@@ -368,7 +432,9 @@ fn note_quit(app: &AppHandle, updating_to: Option<&str>) {
 }
 
 /// How this start brings the window up. Reads the note from the last quit
-/// once and removes it, so it counts for one start only.
+/// once and removes it, so it counts for one start only; a note that names
+/// a failed update stays until the update loop has settled it
+/// ([`settle_verdict`]): no process scan here, on the main thread.
 pub fn comeback(app: &AppHandle) -> Comeback {
     static THIS_START: OnceLock<Comeback> = OnceLock::new();
     *THIS_START.get_or_init(|| {
@@ -378,7 +444,6 @@ pub fn comeback(app: &AppHandle) -> Comeback {
         let saved: Option<AtQuit> = std::fs::read_to_string(&p)
             .ok()
             .and_then(|text| serde_json::from_str(&text).ok());
-        let _ = std::fs::remove_file(&p);
         let version = app.package_info().version.to_string();
         let now = unix_s();
         let installed = take_installed_mark();
@@ -393,17 +458,13 @@ pub fn comeback(app: &AppHandle) -> Comeback {
         ] {
             std::env::remove_var(var);
         }
-        let (back, mut failed_to) =
-            comeback_for(saved.as_ref(), &version, now, installed, by_watchdog);
-        // Started by hand while the installer still runs: not failed (yet);
-        // the installer ends this Sokki and starts the new one.
-        if failed_to
-            .as_deref()
-            .is_some_and(crate::auto_update::installer_running)
-        {
-            failed_to = None;
+        let (back, failed_to) = comeback_for(saved.as_ref(), &version, now, installed, by_watchdog);
+        match (failed_to, saved.as_ref()) {
+            (Some(v), Some(q)) => *lock_pending() = Some((v, q.at)),
+            _ => {
+                let _ = std::fs::remove_file(&p);
+            }
         }
-        let _ = failed().set(failed_to);
         back
     })
 }
@@ -537,8 +598,16 @@ mod tests {
             ..open_front.clone()
         };
         assert_eq!(comeback_after_failed(&closed), Comeback::Closed);
-        // The watchdog's longest path (3 + 45 min) still counts.
-        assert!(failed_update_after(Some(&open_front), "0.2.1", 1_000 + 49 * 60).is_some());
+        // However late it comes back (a day), it still counts.
+        assert_eq!(
+            comeback_for(Some(&open_front), "0.2.1", 1_000 + 86_400, false, true),
+            (Comeback::Normal, Some("0.2.2".into()))
+        );
+        // Two days later the record is stale (a crash left it): no failure.
+        assert_eq!(
+            comeback_for(Some(&open_front), "0.2.1", 1_000 + 2 * 86_400, false, true).1,
+            None
+        );
         // Updated: no failure.
         assert_eq!(failed_update_after(Some(&open_front), "0.2.2", 1_060), None);
         // Still 0.2.1 although the installer finished (a skipped locked
@@ -575,12 +644,28 @@ mod tests {
             comeback_for(Some(&closed), "0.2.1", 1_060, false, true),
             (Comeback::Closed, Some("0.2.2".into()))
         );
+        // The new version, neither mark nor watchdog: a start by hand (or
+        // an installer that couldn't write its mark): shown as usual.
+        assert_eq!(
+            comeback_for(Some(&closed), "0.2.2", 1_060, false, false),
+            (Comeback::Normal, None)
+        );
         // The person started it by hand meanwhile: the window shows, and
         // the failure is still named.
         assert_eq!(
             comeback_for(Some(&closed), "0.2.1", 1_060, false, false),
             (Comeback::Normal, Some("0.2.2".into()))
         );
+    }
+
+    #[test]
+    fn a_failed_update_is_called_once_no_installer_runs_and_it_had_time() {
+        // Right after the quit: the installer may still be starting.
+        assert!(!verdict_due(1_000, 1_060, false));
+        // An installer runs: never, however long.
+        assert!(!verdict_due(1_000, 1_000 + 86_400, true));
+        // Later, none running: now.
+        assert!(verdict_due(1_000, 1_000 + 4 * 60, false));
     }
 
     #[test]

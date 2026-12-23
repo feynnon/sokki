@@ -22,7 +22,7 @@ EXTRA = {
     "sound_theme": "`marimba`, `pop` or `custom`.",
     "start_hidden": "Start without showing the settings window.",
     "autostart_enabled": "Start at login (applied when changed in the app; after editing the file, restart once).",
-    "update_checks_enabled": "Sokki downloads a new release in the background, offers “Update now” in the footer, and installs it by itself as soon as nothing is recording, processing or transcribing a file and its window has been left alone for 10 minutes; a task being handed off (and on Windows a running `sokki` command) holds it up to an hour (Windows: the installer runs without a window and starts Sokki again). Off: update by hand (Mac: install.sh; Windows: the installer from sokki.org).",
+    "update_checks_enabled": "Sokki downloads a new release in the background, offers “Update now” in the footer, and installs it by itself as soon as nothing is recording, processing or transcribing a file and its window has been left alone for 10 minutes; a task being handed off (and on Windows a running `sokki` command) holds it up to an hour; “Update now” installs at once, also during a file transcription, which it ends (Windows: the installer runs without a window and starts Sokki again). Off: update by hand (Mac: install.sh; Windows: the installer from sokki.org).",
     "show_whats_new_on_update": "Show release notes after an update.",
     "selected_model": "Speech model for dictation and meetings, by id (e.g. `parakeet-tdt-0.6b-v3`) or Hugging Face path; see the Models page.",
     "onboarding_completed": "First-run setup finished.",

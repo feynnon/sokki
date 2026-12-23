@@ -115,18 +115,26 @@ pub struct ReadyUpdate {
 
 pub fn start(app: &AppHandle) {
     load_failed_install(app);
-    if let Some(version) = crate::window_frame::failed_update(app) {
-        note_failed_install(app, version);
-    }
+    // The verdict on a failed update falls in the loop below.
+    let _ = crate::window_frame::comeback(app);
     // Downloads from earlier runs: nothing is ready yet in this one.
     if let Ok(dir) = app.path().app_cache_dir() {
         let _ = std::fs::remove_dir_all(dir.join("updates"));
+    }
+    #[cfg(target_os = "windows")]
+    {
+        let name = app.package_info().name.clone();
+        std::thread::spawn(move || remove_installer_copies(&name));
     }
     let a = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(FIRST_CHECK).await;
         let mut minute: u64 = 0;
         let mut last_tick = std::time::SystemTime::now();
+        // The last scan's answer, and how many scans in a row found no
+        // installer: one empty scan (a process it couldn't open) is no end.
+        let mut installing = false;
+        let mut empty_scans: u32 = 0;
         loop {
             // The loop's sleep stops while the Mac sleeps, the wall clock
             // doesn't: a gap means it just woke up, so ask the feed now
@@ -140,7 +148,31 @@ pub fn start(app: &AppHandle) {
             if window_in_front(&a) {
                 note_window_used();
             }
-            if enabled(&a) {
+            // One rule: while any of Sokki's installers runs, or the verdict
+            // on the last one waits, nothing is fetched or installed, so two
+            // never run at once and a failed version isn't fetched again
+            // before it is held. Scanned only when it matters.
+            let pending = crate::window_frame::verdict_pending();
+            let on = enabled(&a);
+            // While one ran at the last scan, every minute, so the hold
+            // clears soon after it ends.
+            if pending || installing || (on && (lock_ready().is_some() || check_due(minute))) {
+                let name = a.package_info().name.clone();
+                let scan = tauri::async_runtime::spawn_blocking(move || installer_running(&name))
+                    .await
+                    .ok()
+                    .flatten();
+                if scan.is_none() {
+                    log::warn!("Update: no installer scan this minute; the hold stays");
+                }
+                (installing, empty_scans) = after_scan(installing, empty_scans, scan);
+            }
+            if let Some(version) = crate::window_frame::settle_verdict(&a, empty_scans < 3) {
+                note_failed_install(&a, version);
+            }
+            let held = installing || crate::window_frame::verdict_pending();
+            INSTALL_HELD.store(held, std::sync::atomic::Ordering::Relaxed);
+            if on && !held {
                 if check_due(minute) {
                     if let Err(e) = fetch(&a).await {
                         log::warn!("Update: {e:#}");
@@ -148,9 +180,20 @@ pub fn start(app: &AppHandle) {
                 }
                 let ready = lock_ready().as_ref().map(|r| r.update.version.clone());
                 if let Some(version) = ready {
-                    // Every tick, so its clock resets whenever no such work runs.
-                    let work = held_by_running_work(&a);
+                    // Every tick, so its clock resets whenever no such work
+                    // runs; once a tick, off the async workers (the Windows
+                    // process scan blocks). A failed scan counts as work,
+                    // with the same hour's cap.
+                    let b = a.clone();
+                    let what = tauri::async_runtime::spawn_blocking(move || running_work(&b))
+                        .await
+                        .unwrap_or_else(|e| {
+                            log::warn!("Update: process scan failed: {e}");
+                            Some("the process scan failed")
+                        });
+                    let work = held_by_running_work(what);
                     let waits = busy(&a)
+                        .or_else(|| transcribing(&a))
                         .or_else(|| {
                             window_recently_used(lock_window_used().map(|t| t.elapsed()))
                                 .then_some("Sokki's window is in use")
@@ -281,7 +324,13 @@ async fn fetch(app: &AppHandle) -> anyhow::Result<bool> {
 #[tauri::command]
 #[specta::specta]
 pub fn get_ready_update(app: AppHandle) -> Option<ReadyUpdate> {
-    if busy(&app).is_some() {
+    if busy(&app).is_some() || install_held() {
+        return None;
+    }
+    if lock_ready()
+        .as_ref()
+        .is_some_and(|r| failed_recently(&r.update.version).is_some())
+    {
         return None;
     }
     lock_ready().as_ref().map(|r| ReadyUpdate {
@@ -358,17 +407,16 @@ fn install_and_restart(app: &AppHandle, asked: bool) -> anyhow::Result<()> {
     if asked {
         return install_now(app);
     }
-    // The process scan stays off the main thread: Sokki's window shares it.
-    let work = held_by_running_work(app);
     let a = app.clone();
     app.run_on_main_thread(move || {
-        // Something may have started since the loop looked.
+        // Something may have started since the loop looked. Running work
+        // outside the window the loop scanned this tick already.
         let waits = busy(&a)
+            .or_else(|| transcribing(&a))
             .or_else(|| {
                 window_recently_used(lock_window_used().map(|t| t.elapsed()))
                     .then_some("Sokki's window is in use")
             })
-            .or(work)
             .or_else(|| {
                 let version = lock_ready().as_ref().map(|r| r.update.version.clone());
                 version.and_then(|v| failed_recently(&v))
@@ -389,6 +437,11 @@ fn install_and_restart(app: &AppHandle, asked: bool) -> anyhow::Result<()> {
 /// installer isn't retried every minute.
 #[cfg(target_os = "windows")]
 fn install_now(app: &AppHandle) -> anyhow::Result<()> {
+    // Never a second installer while one runs ("Update now" included);
+    // the loop's scan of this minute, so no scan on the main thread.
+    if install_held() {
+        anyhow::bail!("an installer of Sokki may still run, or its verdict waits");
+    }
     let Some(r) = lock_ready().take() else {
         anyhow::bail!("no update downloaded");
     };
@@ -533,16 +586,85 @@ if (-not (Running)) {
 }
 "#;
 
-/// Whether the installer for `version` is still running (Windows; elsewhere
-/// there is none): a start by hand meanwhile is no failed update yet.
-pub fn installer_running(version: &str) -> bool {
+/// Set by the update loop each minute: an installer of Sokki ran at its
+/// last scan, or the verdict on a failed update still waits. Nothing
+/// installs meanwhile, "Update now" included.
+static INSTALL_HELD: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+fn install_held() -> bool {
+    INSTALL_HELD.load(std::sync::atomic::Ordering::Relaxed)
+}
+
+/// Whether any of this app's update installers runs (Windows; elsewhere
+/// there is none). The plugin names them `<app>-<version>-installer.exe`.
+/// None: the process list couldn't be read.
+pub fn installer_running(app_name: &str) -> Option<bool> {
     #[cfg(target_os = "windows")]
-    return win::installer_runs(version);
+    return win::installer_runs(app_name);
     #[cfg(not(target_os = "windows"))]
     {
-        let _ = version;
-        false
+        let _ = app_name;
+        Some(false)
     }
+}
+
+/// The loop's installer state after one scan (`None`: it failed): whether
+/// an installer runs, and how many scans in a row found none. Only a scan
+/// that worked and found none counts toward a verdict; a failed one starts
+/// the count again and keeps the last answer.
+fn after_scan(installing: bool, empty_scans: u32, scan: Option<bool>) -> (bool, u32) {
+    match scan {
+        Some(true) => (true, 0),
+        Some(false) => (false, empty_scans.saturating_add(1)),
+        None => (installing, 0),
+    }
+}
+
+/// Whether a program's path is one of this app's update installers.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn is_installer_image(path: &str, app_name: &str) -> bool {
+    let file = path
+        .rsplit(['\\', '/'])
+        .next()
+        .unwrap_or(path)
+        .to_lowercase();
+    file.strip_prefix(&format!("{}-", app_name.to_lowercase()))
+        .is_some_and(|rest| rest.ends_with("-installer.exe"))
+}
+
+/// The plugin's copies of earlier installers: it writes each into a kept
+/// `%TEMP%\<app>-<version>-updater-*` folder and the process ends right
+/// after starting it, so nothing removes it (tauri-plugin-updater 2.10.1,
+/// `make_temp_dir` keeps the folder, `write_to_temp`). One still running
+/// (the installer that just restarted Sokki) is locked and stays; one
+/// younger than an hour may be an installer that hasn't started yet (a
+/// virus scan) and stays too. Off the setup thread: %TEMP% can be large.
+#[cfg(target_os = "windows")]
+fn remove_installer_copies(app_name: &str) {
+    let Ok(entries) = std::fs::read_dir(std::env::temp_dir()) else {
+        return;
+    };
+    for e in entries.flatten() {
+        let name = e.file_name().to_string_lossy().into_owned();
+        let old = e
+            .metadata()
+            .and_then(|m| m.modified())
+            .ok()
+            .and_then(|t| t.elapsed().ok())
+            .is_some_and(|age| age > Duration::from_secs(60 * 60));
+        if old && is_installer_copy(&name, app_name) && e.path().is_dir() {
+            let _ = std::fs::remove_dir_all(e.path());
+        }
+    }
+}
+
+/// Whether a %TEMP% folder name is the plugin's for this app.
+#[cfg_attr(not(target_os = "windows"), allow(dead_code))]
+fn is_installer_copy(name: &str, app_name: &str) -> bool {
+    name.to_lowercase()
+        .strip_prefix(&app_name.to_lowercase())
+        .and_then(|rest| rest.strip_prefix('-'))
+        .is_some_and(|rest| rest.contains("-updater-"))
 }
 
 /// The version being installed, for [`before_installer`].
@@ -623,9 +745,13 @@ fn busy(app: &AppHandle) -> Option<&'static str> {
             MeetingStatus::Recording | MeetingStatus::Processing { .. }
         )
     });
-    if processing {
-        return Some("a meeting is being processed");
-    }
+    processing.then_some("a meeting is being processed")
+}
+
+/// What holds only an update nobody asked for: "Update now" may end a file
+/// transcription, the person chose (on Windows the installer also ends its
+/// worker).
+fn transcribing(app: &AppHandle) -> Option<&'static str> {
     app.state::<Arc<crate::managers::transcription_jobs::TranscriptionJobManager>>()
         .is_busy()
         .then_some("a file is being transcribed")
@@ -674,6 +800,15 @@ fn load_failed_install(app: &AppHandle) {
 /// `version` didn't install: say so, and hold it back for a day.
 fn note_failed_install(app: &AppHandle, version: String) {
     log::warn!("Update: {version} didn't install; Sokki runs on as it was");
+    // A download of that version isn't offered for the day either.
+    {
+        let mut ready = lock_ready();
+        if ready.as_ref().is_some_and(|r| r.update.version == version) {
+            if let Some(r) = ready.take() {
+                let _ = std::fs::remove_file(&r.file);
+            }
+        }
+    }
     crate::notices::raise(
         app,
         crate::notices::Notice::new(
@@ -723,8 +858,7 @@ fn work_seen() -> &'static Mutex<Option<std::time::Instant>> {
 }
 
 /// What keeps a ready update from installing by itself, within `WORK_WAIT`.
-fn held_by_running_work(app: &AppHandle) -> Option<&'static str> {
-    let what = running_work(app);
+fn held_by_running_work(what: Option<&'static str>) -> Option<&'static str> {
     let mut seen = work_seen().lock().unwrap_or_else(|e| e.into_inner());
     let Some(what) = what else {
         *seen = None;
@@ -767,20 +901,20 @@ mod win {
     }
 
     /// Whether a process runs the program at `exe`.
+    /// Unreadable process list: taken as running (the hold has its cap).
     pub fn runs(exe: &Path) -> bool {
         let want = plain(&exe.to_string_lossy());
-        any_image(|p| plain(p) == want)
+        any_image(|p| plain(p) == want).unwrap_or(true)
     }
 
-    /// Whether the plugin's installer for `version` runs
-    /// (`<app>-<version>-installer.exe` in a temp folder).
-    pub fn installer_runs(version: &str) -> bool {
-        let end = format!("-{version}-installer.exe").to_lowercase();
-        any_image(|p| p.to_lowercase().ends_with(&end))
+    /// Whether one of this app's update installers runs.
+    pub fn installer_runs(app_name: &str) -> Option<bool> {
+        any_image(|p| super::is_installer_image(p, app_name))
     }
 
-    /// Whether any running program's path passes `pred`.
-    fn any_image(pred: impl Fn(&str) -> bool) -> bool {
+    /// Whether any running program's path passes `pred`; None if the
+    /// process list can't be read.
+    fn any_image(pred: impl Fn(&str) -> bool) -> Option<bool> {
         let mut pids = vec![0u32; 4096];
         let mut bytes = 0u32;
         // A full buffer may have cut the list short: try a bigger one.
@@ -788,7 +922,8 @@ mod win {
             let size = (pids.len() * std::mem::size_of::<u32>()) as u32;
             // SAFETY: the buffer is local and its size in bytes is passed.
             if unsafe { EnumProcesses(pids.as_mut_ptr(), size, &mut bytes) }.is_err() {
-                return false;
+                log::warn!("Update: the process list can't be read");
+                return None;
             }
             if bytes < size || pids.len() >= 1 << 20 {
                 break;
@@ -796,7 +931,7 @@ mod win {
             pids = vec![0u32; pids.len() * 2];
         }
         pids.truncate(bytes as usize / std::mem::size_of::<u32>());
-        pids.iter().any(|&pid| image(pid).is_some_and(|p| pred(&p)))
+        Some(pids.iter().any(|&pid| image(pid).is_some_and(|p| pred(&p))))
     }
 
     fn image(pid: u32) -> Option<String> {
@@ -837,10 +972,50 @@ fn writable(dir: &std::path::Path) -> bool {
 #[cfg(test)]
 mod tests {
     use super::{
-        check_due, check_file, download_name, encoded, holds, holds_failed, plain_exe_path,
-        restart_script, sha256, window_recently_used, woke_up, WATCHDOG,
+        after_scan, check_due, check_file, download_name, encoded, holds, holds_failed,
+        is_installer_copy, is_installer_image, plain_exe_path, restart_script, sha256,
+        window_recently_used, woke_up, WATCHDOG,
     };
     use std::time::Duration;
+
+    #[test]
+    fn only_scans_that_worked_and_found_no_installer_count() {
+        // Two empty scans, then one that failed: the count starts again.
+        let (i, n) = after_scan(true, 0, Some(false));
+        let (i, n) = after_scan(i, n, Some(false));
+        assert_eq!((i, n), (false, 2));
+        assert_eq!(after_scan(i, n, None), (false, 0));
+        // A failed scan while an installer ran keeps it running.
+        assert_eq!(after_scan(true, 0, None), (true, 0));
+        assert_eq!(after_scan(false, 2, Some(true)), (true, 0));
+        assert_eq!(after_scan(false, 2, Some(false)), (false, 3));
+    }
+
+    #[test]
+    fn any_of_sokkis_installers_counts_as_installing() {
+        let tmp = r"C:\Users\a\AppData\Local\Temp\Sokki-0.2.175-updater-x1";
+        assert!(is_installer_image(
+            &format!(r"{tmp}\Sokki-0.2.175-installer.exe"),
+            "Sokki"
+        ));
+        assert!(is_installer_image(
+            &format!(r"{tmp}\sokki-0.2.180-installer.exe"),
+            "Sokki"
+        ));
+        assert!(!is_installer_image(r"C:\Program\Sokki\sokki.exe", "Sokki"));
+        assert!(!is_installer_image(
+            &format!(r"{tmp}\Other-1-installer.exe"),
+            "Sokki"
+        ));
+    }
+
+    #[test]
+    fn only_the_plugins_installer_folders_are_cleaned() {
+        assert!(is_installer_copy("Sokki-0.2.174-updater-a1B2c3", "Sokki"));
+        assert!(!is_installer_copy("Sokki-notes", "Sokki"));
+        assert!(!is_installer_copy("SokkiX-0.2.174-updater-a1", "Sokki"));
+        assert!(!is_installer_copy("Other-0.2.174-updater-a1", "Sokki"));
+    }
 
     #[test]
     fn the_watchdog_takes_its_data_from_the_environment_only() {

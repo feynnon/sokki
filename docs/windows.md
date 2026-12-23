@@ -153,13 +153,18 @@ minutes, so Sokki isn't started twice; Sokki's workers, also `sokki.exe`,
 don't count as Sokki running). A finished installer leaves `update-installed`
 next to `sokki.exe` (so its own restart brings the window back as it was),
 but only running the new version counts as success: Sokki back as the old
-version (started by the watchdog, the installer or by hand, once the
-installer has ended) knows the update failed: its window
+version (started by the watchdog, the installer or by hand) knows the
+update failed, decided once no installer of Sokki runs any more and at
+least 4 minutes after the quit: its window
 stays behind (a start by hand shows it as usual), it shows
 "Update didn't install", and it leaves that version alone for a day, across
 restarts (`update-failed.json` in the app's data folder). An update
 nobody asked for waits up to an hour while the `sokki` command or a task
-hand-off runs: the installer ends every running `sokki.exe`.
+hand-off runs (the installer ends every running `sokki.exe`), and for a
+file transcription to finish; "Update now" doesn't wait. The plugin's
+copies of earlier installers in `%TEMP%` older than an hour are removed at start. While any
+of Sokki's installers runs, Sokki fetches and installs nothing and doesn't
+offer "Update now", so two installers never run at once.
 
 `scripts/windows/e2e-update.ps1` tests it on the runner (test builds only):
 the build trusts a throwaway update key and plain http and asks a feed on

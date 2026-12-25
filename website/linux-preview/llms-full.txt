@@ -3,7 +3,7 @@
 > Sokki: everything you say or type. A free, open-source app for Mac, Windows and Omarchy (Linux) for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.171 (18 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.175 (23 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -63,7 +63,7 @@ Facts as of release 0.2.171 (18 Dec 2026). Each fact names where it can be check
 
 Setup and Settings › Models list each model with its quality score, best first. On a Mac with 8 GB or an Intel Mac, setup offers free notes with a free ChatGPT account: Sokki installs Codex and opens OpenAI's sign-in, where the account can also be created (GitHub Copilot comes first if it is already installed); on an 8 GB Mac the built-in Gemma stays offered, marked as not recommended there and weaker. Each note starts with a TL;DR line.
 
-Names check (since 0.2.171, on by default, only with Claude Code or Codex as the summary model): while it writes the summary, the model corrects company, product and place names the speech recognition misheard, in the summary and the transcript, and looks up names it doesn't know with its own web search. Every fix is listed under the summary as "heard → name" and can be taken back with one click; Sokki remembers it for later meetings and for dictation. It adds about 5–10 seconds. Not checked: a long meeting that is summarised in parts. Off: Models › Language model, or `sokki config meetings.name_check false`.
+Names check (since 0.2.171, on by default, only with Claude Code or Codex as the summary model): while it writes the summary, the model corrects names of companies, products, software, organisations, places and public figures the speech recognition misheard, in the summary and the transcript, and looks up names it doesn't know with its own web search. Every fix is listed under the summary as "heard → name" and can be taken back with one click; Sokki remembers it for later meetings and for dictation. It adds about 5–10 seconds. Not checked: a long meeting that is summarised in parts. Off: Models › Language model, or `sokki config meetings.name_check false`.
 
 The summary prompt can be replaced in Settings › Prompts or with `sokki prompt set summary`. Source: https://github.com/feynnon/sokki/blob/main/CONFIG.md, https://github.com/feynnon/sokki/blob/main/CLI.md
 
@@ -83,8 +83,8 @@ Audio, transcripts, notes and named voices stay on the computer. For client meet
 - Update check through sokki.org (GitHub if it doesn't answer), a minute after start, after the computer wakes and every hour; it carries nothing about the user or the computer; can be switched off.
 - One message download from Sokki's counter every 6 hours; sends nothing.
 - A cloud language model or Claude Code / Codex / OpenCode, only if the user picks one. With a coding CLI picked, it also gets each meeting's transcript in parts to write context lines for search. The coach uses the same model. With "Learn words and typos while typing" on (the default), paragraphs with a word the computer does not know go to that model too.
-- Names check, only with Claude Code or Codex as the summary model (on by default there): names the model doesn't know go to Anthropic's or OpenAI's web search. The model is told to put only the name, plus at most one of "company", "software", "app", "startup" or "place", into a query and never to search for people in the meeting; so that it knows them, the names of the calendar event's guests go along with the summary request.
-- Feedback, only when the user presses Send: their words and the lines Sokki gathered and showed them first, under a new random ID; never transcripts, dictations, notes, meeting titles, names or audio; deleted after 90 days.
+- Names check, only with Claude Code or Codex as the summary model (on by default there): names the model doesn't know go to Anthropic's or OpenAI's web search. The model is told to put only the name, plus at most one of "company", "software", "app", "startup" or "place", into a query and never to search for people in the meeting or private persons; a public figure's name can be searched. So that it knows who was there, the user's name, the speakers' names and the names of the calendar event's guests go along with the summary request.
+- Feedback, only when the user presses Send: their words and the lines Sokki gathered and showed them first, under a new random ID; never transcripts, dictations, notes, meeting titles, names or audio; deleted after 90 days. A voluntary bounty is paid through Paddle and links the ticket's number to the order, so that ticket is no longer anonymous.
 - Clean up with Claude: dictated text goes to Anthropic through the user's Claude Code, only if turned on.
 - Error reports, usage reports, Share my texts (text only), Share the sound of my dictations (never meetings), Share my typos (single word pairs, typo → fix, never a sentence), phone link: all off unless the user turns them on. Sokki sells no data.
 - The coach's page, when opened, loads layout scripts and fonts from jsDelivr, cdnjs, unpkg and Google Fonts.

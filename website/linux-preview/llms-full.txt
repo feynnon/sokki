@@ -97,6 +97,7 @@ Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install
 | Command | What it does |
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model (needs `ffmpeg`). |
+| `sokki cleanup [--local\|--web] < TEXT` | Raw transcript in, readable text out; `--web` lets your Claude Code look up misheard names on the web. |
 | `sokki ask [--think] "PROMPT"` | Answer from the local language model Sokki uses for summaries. Piped text is appended. Add `< /dev/null` when not piping. |
 | `sokki search QUERY [--person P] [--since 14d] [--json]` | Search meetings, summaries, decisions, tasks, own notes and dictations. Works while the app is closed. |
 | `sokki get CITE` | The transcript around a search result, e.g. `m:<meeting>@01:05`. |

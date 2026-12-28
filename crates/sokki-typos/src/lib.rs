@@ -82,6 +82,20 @@ const DOUBLE_MIN_LEN: usize = 4;
 /// So common a word wins over an English stem with a German ending: kanst is kannst, not kan-st.
 const DOUBLE_SURE: f64 = 5.5;
 const OOV_PER_LETTER: f64 = 0.25;
+/// `Rules::name_guard`: the longest typed form it protects. A longer word one slip from another is
+/// that word, not a name that happens to look like it.
+const NAME_LEN: usize = 6;
+/// `Rules::rare_swap`: how rare (zipf) the typed form must be, how common the swapped word, how
+/// much commoner than the typed form (3.0 = 1,000 times), and the share it needs. Measured
+/// 28.12.2026 (docs/research/typing-truth-2026-12.md).
+const SWAP_RARE: f64 = 3.0;
+const SWAP_ZIPF: f64 = 4.0;
+const SWAP_GAP: f64 = 3.0;
+const SWAP_TAU: f64 = 0.7;
+/// A typed form no dictionary has gets by with `SWAP_TAU` only if the swapped word is this common
+/// (zipf) and this much more common: hwo is how, but uint is no unit and lto no lot.
+const SWAP_SURE: f64 = 5.5;
+const SWAP_SURE_GAP: f64 = 4.0;
 const LETTERS: &str = "abcdefghijklmnopqrstuvwxyzäöü";
 const QWERTZ: [&str; 3] = ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"];
 const DENGLISH_ENDINGS: [&str; 5] = ["en", "st", "et", "te", "ten"];
@@ -550,6 +564,18 @@ pub struct Rules {
     /// ([`Typos::double_letter`]; weekly review 22.12.2026). Not for a word with a capital in
     /// mid-sentence: it may be a name, so German nouns there (Komunikation) gain nothing from it.
     pub double_letter: bool,
+    /// A rare form that is a much commoner word with two neighbouring letters swapped is a typo of
+    /// it, also when a dictionary of the other language or German word building has it (doer ->
+    /// oder, weider -> wieder, anziegen -> anzeigen; [`Typos::rare_swap`]; weekly review
+    /// 28.12.2026).
+    pub rare_swap: bool,
+    /// A word with a capital in mid-sentence is a noun or a name, so it only ever becomes a word
+    /// that has a capital there too: a short surname one slip from a verb or an adjective stays
+    /// (`NAME_LEN`, [`Typos::takes_capital`]; weekly review 28.12.2026).
+    pub name_guard: bool,
+    /// A word only the English dictionary has gets no German noun capital: "the call" and "der
+    /// call" stay as typed. Off until the maintainer picks it (weekly review 28.12.2026).
+    pub english_lower: bool,
 }
 
 impl Default for Rules {
@@ -566,6 +592,9 @@ impl Default for Rules {
             sentence_spelling: true,
             bold_nonword: true,
             double_letter: true,
+            rare_swap: true,
+            name_guard: true,
+            english_lower: false,
         }
     }
 }
@@ -867,6 +896,13 @@ impl Typos {
             && t.starts_with(['a', 'e', 'i', 'o', 'u'])
             && table.common_in('e', &t);
         let sentence = || self.sentence_lang(prevs, next);
+        // a surname, not the adjective or verb one slip away (`Rules::name_guard`)
+        let guarded = |w: &str| {
+            self.rules.name_guard
+                && name
+                && t.chars().count() <= NAME_LEN
+                && !self.takes_capital(w, sentence())
+        };
         let truecase = || -> Option<String> {
             if let Some(l) = last {
                 if is_lower(typed)
@@ -885,7 +921,7 @@ impl Typos {
             if PRONOUNS.contains(&fl.as_str()) || sentence() != "de" {
                 return None;
             }
-            if english_an {
+            if english_an || (self.rules.english_lower && self.english_only(&own)) {
                 return None;
             }
             if table.common_in('e', &t)
@@ -902,6 +938,18 @@ impl Typos {
                 _ => upper_first(typed),
             })
         };
+        if self.rules.rare_swap && !name {
+            if let Some(word) = self.rare_swap(&t, &valid, &slip_set, last, &|| {
+                self.sentence_lean(prevs, next)
+            }) {
+                let spelling = if self.rules.sentence_spelling {
+                    self.spelling(typed, &word, sentence())
+                } else {
+                    spelled(&word).unwrap_or(word)
+                };
+                return Some(as_typed(typed, &spelling));
+            }
+        }
         // A word only English (or the history) has, whose umlaut twin is 100x more common German,
         // is that twin in a German sentence: fur -> für
         if !valid.is_empty()
@@ -910,7 +958,7 @@ impl Typos {
             && self.lean(Some(typed)) != Some('d')
         {
             if let Some(twin) = self.umlaut_form(&t) {
-                if table.zipf(&twin) >= table.zipf(&t) + 2.0 {
+                if table.zipf(&twin) >= table.zipf(&t) + 2.0 && !guarded(&twin) {
                     return Some(as_typed(typed, &spelled(&twin).unwrap_or(twin.clone())));
                 }
             }
@@ -941,6 +989,7 @@ impl Typos {
             }
             let (top, word) = best_of(&scored);
             if word != t
+                && !guarded(&word)
                 && 1.0 / scored.iter().map(|(s, _)| 10f64.powf(s - top)).sum::<f64>() >= TAU
             {
                 return Some(as_typed(typed, &spelled(&word).unwrap_or(word.clone())));
@@ -1074,29 +1123,15 @@ impl Typos {
             return truecase(); // a word after all, as without the rule
         }
         if word != t && sure {
-            let forms = self.lexicon.forms(&word);
-            // the spelling of the sentence's language: million in English, Million in German.
-            // With `Rules::sentence_spelling` also for a word one slip away (chacne -> "chance" in
-            // an English sentence, not the German "Chance": Robin, 10.12.2026), and a word typed
-            // in lower case takes a lower-case form when there is one: English lists names too
-            // (Chance, More), and "omore" became "More".
+            if guarded(&word) {
+                return truecase();
+            }
             let spelling = if two_slips.contains(&word) || self.rules.sentence_spelling {
-                let lang = sentence();
-                let of_lang: Vec<&(String, &str)> = forms.iter().filter(|f| f.1 == lang).collect();
-                let pool: Vec<&(String, &str)> = if of_lang.is_empty() {
-                    forms.iter().collect()
-                } else {
-                    of_lang
-                };
-                pool.iter()
-                    .find(|f| self.rules.sentence_spelling && is_lower(typed) && is_lower(&f.0))
-                    .or(pool.first())
-                    .map(|f| f.0.clone())
-                    .or_else(|| spelled(&word))
+                self.spelling(typed, &word, sentence())
             } else {
-                spelled(&word)
+                spelled(&word).unwrap_or(word.clone())
             };
-            return Some(as_typed(typed, &spelling.unwrap_or(word.clone())));
+            return Some(as_typed(typed, &spelling));
         }
         if word == t && zt == 0.0 && tn >= COMPOUND_MIN && sentence() != "en" {
             if let Some(fix) = self.compound_fix(&t, name) {
@@ -1114,6 +1149,302 @@ impl Typos {
             return None;
         }
         Some(c)
+    }
+
+    /// How the dictionaries spell the folded `word` that replaces `typed`, in the language of the
+    /// sentence: million in English, Million in German. With `Rules::sentence_spelling` a word
+    /// typed in lower case takes a lower-case form when there is one: English lists names too
+    /// (Chance, More), and "omore" became "More" (10.12.2026).
+    fn spelling(&self, typed: &str, word: &str, lang: &str) -> String {
+        let forms = self.lexicon.forms(word);
+        let of_lang: Vec<&(String, &str)> = forms.iter().filter(|f| f.1 == lang).collect();
+        let pool: Vec<&(String, &str)> = if of_lang.is_empty() {
+            forms.iter().collect()
+        } else {
+            of_lang
+        };
+        pool.iter()
+            .find(|f| self.rules.sentence_spelling && is_lower(typed) && is_lower(&f.0))
+            .or(pool.first())
+            .map(|f| f.0.clone())
+            // the user's own word no dictionary has, as they spell it: zenrtix -> Zentrix
+            .or_else(|| {
+                let own = self.lexicon.personal_by_fold.get(word)?;
+                own.first().cloned()
+            })
+            .unwrap_or_else(|| word.to_string())
+    }
+
+    /// `Rules::rare_swap`: the much commoner word that folded `t` is with two neighbouring letters
+    /// swapped, or None. A swap is the likeliest slip, so the usual 95 % is not asked for
+    /// (`SWAP_TAU`). Never for the user's own words, for a word the dictionary of the sentence's
+    /// language has ("a doer" in an English sentence stays, and where the language isn't clear), nor for an English verb in German
+    /// form. A form no dictionary has may be an abbreviation or an identifier: it needs the usual
+    /// 95 % unless the swapped word is among the commonest (`SWAP_SURE`, `SWAP_SURE_GAP`).
+    fn rare_swap(
+        &self,
+        t: &str,
+        valid: &HashSet<&'static str>,
+        slips: &HashSet<String>,
+        last: Option<&str>,
+        lean: &dyn Fn() -> f64,
+    ) -> Option<String> {
+        let table = &self.table;
+        let zt = table.zipf(t);
+        if zt >= SWAP_RARE {
+            return None; // nearly every word: nothing else is looked up on the key path
+        }
+        let forms = self.lexicon.forms(t);
+        if valid.contains("user")
+            // in any case (a German noun typed in lower case is that noun), and when nothing says
+            // yet which language the sentence is in ("Doer ...")
+            || (!forms.is_empty() && {
+                let lean = lean();
+                let lang = if lean < 0.0 { "en" } else { "de" };
+                lean == 0.0 || forms.iter().any(|(_, l)| *l == lang)
+            })
+            || (valid.is_empty() && self.english_form(t))
+            || self.lexicon.target(t)
+            || self.lexicon.personal_by_fold.contains_key(t)
+        {
+            return None;
+        }
+        let c = chars(t);
+        let swaps: Vec<String> = (1..c.len())
+            .filter(|&i| c[i - 1] != c[i])
+            .map(|i| {
+                let mut w = c.clone();
+                w.swap(i - 1, i);
+                w.into_iter().collect::<String>()
+            })
+            .filter(|w| {
+                let z = table.zipf(w);
+                z >= SWAP_ZIPF && z >= zt + SWAP_GAP && !self.lexicon.forms(w).is_empty()
+            })
+            .collect();
+        if swaps.is_empty() {
+            return None;
+        }
+        let p = last.map(|l| if l == BOS { BOS.to_string() } else { fold(l) });
+        // the typed form scores as the word it may be (doer), or as a non-word (dne)
+        let typed = if valid.is_empty() && !self.known(t) {
+            OOV - OOV_PER_LETTER * c.len().saturating_sub(4) as f64
+        } else {
+            self.lm(t, zt, p.as_deref())
+        };
+        let mut scored = vec![(typed + c.len() as f64 * self.s.matched, t.to_string())];
+        for w in slip_set_sorted(slips) {
+            let mut z = if table.candidate(&w) {
+                table.zipf(&w)
+            } else {
+                0.0
+            };
+            // as in `correction`: the user's own words compete too
+            if self.lexicon.target(&w) {
+                z = z.max(TARGET_ZIPF);
+            } else if z >= COMMON && self.web_typo(&w, z) {
+                continue;
+            }
+            if z >= CAND_ZIPF {
+                scored.push((self.lm(&w, z, p.as_deref()) + self.channel(t, &w, false), w));
+            }
+        }
+        let (top, word) = best_of(&scored);
+        let share = 1.0 / scored.iter().map(|(s, _)| 10f64.powf(s - top)).sum::<f64>();
+        if !swaps.contains(&word) {
+            return None;
+        }
+        // no dictionary has the form: it may be an abbreviation or an identifier (uint, odg)
+        let z = table.zipf(&word);
+        let tau = if forms.is_empty() && (z < SWAP_SURE || z < zt + SWAP_SURE_GAP) {
+            TAU
+        } else {
+            SWAP_TAU
+        };
+        (share >= tau).then_some(word)
+    }
+
+    /// A folded word German spells with a capital (a noun), or the user does (their own word). In an
+    /// English sentence also one English only has with a capital (Monday), never a word that is a
+    /// name besides: English lists More and Will, and "Mork" is no "More".
+    fn takes_capital(&self, word: &str, lang: &str) -> bool {
+        let own = self.lexicon.personal_by_fold.get(word);
+        let forms = self.lexicon.forms(word);
+        self.table.noun(word)
+            || own.is_some_and(|v| v.iter().any(|w| first_upper(w)))
+            || forms.iter().any(|(w, l)| *l == "de" && first_upper(w))
+            || (lang == "en" && !forms.is_empty() && forms.iter().all(|(w, _)| first_upper(w)))
+    }
+
+    /// Only the English dictionary has the word (its `forms`), as no name: lead, thread, there.
+    fn english_only(&self, forms: &[(String, &'static str)]) -> bool {
+        !forms.is_empty() && forms.iter().all(|(w, l)| *l == "en" && first_lower(w))
+    }
+
+    /// The words that compete with a typed word in `correction`'s main loop, for measurements
+    /// only (a language model rescoring them: docs/research/word-judge-distill-2026-12.md). Each:
+    /// the word as the dictionary spells it, log10 P(typed | word) (the slip model) and
+    /// log10 P(word | previous word) (the pair model). The typed word comes first, with the slip
+    /// score of typing it right and the pair score `correction` gives it. Same gates and pool as
+    /// that loop: empty where `correction` never gets there (a word the dictionaries or the
+    /// history know as typed, too short, mixed case, an irgend- form, a Shift slip, or a word
+    /// German builds that no double-letter rule doubts); for such a doubted word only the doubled
+    /// forms compete. Else the umlaut form when two or more umlauts are missing, the words one
+    /// slip away that are common enough (or the user's own), web typos left out, and only when
+    /// none of these: common words two slips away. No fix across a space and none of
+    /// `correction`'s rules before the loop (ae for ä, ss for ß, `Rules::rare_swap`): those keep
+    /// the model's answer. `Rules::name_guard` isn't applied to the pool.
+    pub fn candidates(&self, typed: &str, prevs: &[&str]) -> Vec<(String, f64, f64)> {
+        let tc: Vec<char> = typed.chars().collect();
+        // the words `correction` never rescores: too short, not letters, mixed case (iPhone),
+        // a colloquial irgend- form, a Shift slip (fixed by its own rule)
+        if tc.len() < MIN_LEN
+            || !tc.iter().all(|c| c.is_alphabetic())
+            || tc[1..].iter().any(|c| c.is_uppercase())
+            || (self.rules.irgend && irgend_form(typed))
+            || (self.rules.shift_slip && self.shift_slip(typed).is_some())
+        {
+            return Vec::new();
+        }
+        let table = &self.table;
+        let t = fold(typed);
+        let zt = table.zipf(&t);
+        let last = prevs.last().copied();
+        let name = may_be_name(typed, last);
+        let t0 = tc[0];
+        // `correction`'s gates: the dictionary's own spelling of the word (`cap` there) ...
+        let own = self.lexicon.forms(&t);
+        let cap: Option<(String, &'static str)> = own
+            .iter()
+            .find(|(c, lang)| {
+                let cf = c.chars().next();
+                c != typed
+                    && !c.chars().skip(1).any(|x| x.is_uppercase())
+                    && (*lang == "de" || cf == Some(t0))
+                    && (cf == Some(t0)
+                        || (t0.is_lowercase() && cf.is_some_and(|x| x.is_uppercase())))
+            })
+            .map(|(c, l)| (c.clone(), *l))
+            .or_else(|| {
+                if !t0.is_uppercase() {
+                    return None;
+                }
+                own.iter()
+                    .find(|(c, lang)| first_lower(c) && upper_first(c) != typed && *lang == "de")
+                    .map(|(c, l)| (upper_first(c), *l))
+            });
+        // ... a word a dictionary or the history knows as typed is never changed (a noun the
+        // history learned in lower case is) ...
+        let valid = self.lexicon.langs(typed);
+        let lower_noun = valid.len() == 1
+            && valid.contains("user")
+            && is_lower(typed)
+            && cap
+                .as_ref()
+                .is_some_and(|(c, l)| first_upper(c) && *l == "de");
+        if !valid.is_empty() && !lower_noun {
+            return Vec::new();
+        }
+        let slip_set: HashSet<String> = one_slip(&t).into_iter().collect();
+        // ... and a word German builds only competes with its doubled forms, if a rule doubts it
+        let mut only: Option<Vec<String>> = None;
+        if cap.is_none()
+            && self.known(typed)
+            && !self.web_typo(&t, zt)
+            && !(self.rules.near_common && self.near_common(&t, zt, &slip_set))
+        {
+            let doubled = if self.rules.double_letter && !name {
+                self.double_letter(&t, zt)
+            } else {
+                Vec::new()
+            };
+            if doubled.is_empty() {
+                return Vec::new();
+            }
+            only = Some(doubled);
+        }
+        let p: Option<String> = last.map(|l| if l == BOS { BOS.to_string() } else { fold(l) });
+        let keep_first = t0.is_uppercase() && p.as_deref() != Some(BOS);
+        let tf = t.chars().next().unwrap_or(' ');
+        let spell = |c: &str| {
+            self.lexicon
+                .forms(c)
+                .first()
+                .map(|f| f.0.clone())
+                .or_else(|| {
+                    self.lexicon
+                        .personal_by_fold
+                        .get(c)
+                        .and_then(|v| v.first().cloned())
+                })
+                .unwrap_or_else(|| c.to_string())
+        };
+        let tn = t.chars().count();
+        // the typed word's pair score as `correction` gives it: a non-word's OOV score unless
+        // the web knows it and a dictionary has another spelling of it
+        let oov = OOV - OOV_PER_LETTER * (tn.saturating_sub(4)) as f64;
+        let lit = if zt == 0.0 || cap.is_none() {
+            oov
+        } else {
+            self.lm(&t, zt, p.as_deref())
+        };
+        let mut out = vec![(typed.to_string(), tn as f64 * self.s.matched, lit)];
+        // a non-word missing two or more umlauts: Geschaftsfuhrer -> Geschäftsführer
+        if let Some(u) = self.umlaut_form(&t) {
+            if t.chars().zip(u.chars()).filter(|(a, b)| a != b).count() >= 2 && table.candidate(&u)
+            {
+                let s = self.lm(&u, table.zipf(&u), p.as_deref());
+                out.push((as_typed(typed, &spell(&u)), self.channel(&t, &u, name), s));
+            }
+        }
+        for c in slip_set_sorted(&slip_set) {
+            let cf = c.chars().next().unwrap_or(' ');
+            if c == t || keep_first && base(cf).unwrap_or(cf) != tf {
+                continue;
+            }
+            let mut zc = if table.candidate(&c) {
+                table.zipf(&c)
+            } else {
+                0.0
+            };
+            if self.lexicon.target(&c) {
+                zc = zc.max(TARGET_ZIPF);
+            } else if zc >= COMMON && self.web_typo(&c, zc) {
+                continue; // ncith is nicht, not the web's nciht (as in `correction`)
+            }
+            if zc >= CAND_ZIPF {
+                let s = self.lm(&c, zc, p.as_deref());
+                out.push((as_typed(typed, &spell(&c)), self.channel(&t, &c, name), s));
+            }
+        }
+        if out.len() == 1 {
+            let bag = letter_bag(&t);
+            for c in self.lexicon.near_words(&t, 2) {
+                let cf = c.chars().next().unwrap_or(' ');
+                if bag_distance(&bag, &c) > 2
+                    || (keep_first && base(cf).unwrap_or(cf) != tf)
+                    || !table.candidate(&c)
+                    || slip_set.contains(&c)
+                {
+                    continue;
+                }
+                let zc = table.zipf(&c);
+                if zc >= COMMON {
+                    let s = self.lm(&c, zc, p.as_deref());
+                    out.push((as_typed(typed, &spell(&c)), self.channel(&t, &c, name), s));
+                }
+            }
+        }
+        if let Some(o) = only {
+            // `correction` keeps the word unless one of these wins
+            let o: HashSet<String> = o.into_iter().collect();
+            let mut k = 0;
+            out.retain(|(w, _, _)| {
+                k += 1;
+                k == 1 || o.contains(&fold(w))
+            });
+        }
+        out
     }
 
     /// log10 P(w | prev): the pair's bucket middle, else 0.4 x P(w); P(w) from zipf `zw`.
@@ -1220,6 +1551,15 @@ impl Typos {
     /// "de" or "en" for the sentence so far: the last three words count 1, 1/2, 1/4, the next
     /// word 1/2. German wins ties: it is the user's first language.
     fn sentence_lang(&self, prevs: &[&str], next: Option<&str>) -> &'static str {
+        if self.sentence_lean(prevs, next) < 0.0 {
+            "en"
+        } else {
+            "de"
+        }
+    }
+
+    /// The count behind [`Typos::sentence_lang`]: above 0 German, below 0 English, 0 not known.
+    fn sentence_lean(&self, prevs: &[&str], next: Option<&str>) -> f64 {
         let mut score = 0.0;
         let mut weight = 1.0;
         let sign = |l: Option<char>| match l {
@@ -1249,12 +1589,7 @@ impl Typos {
             score += weight * s;
             weight /= 2.0;
         }
-        score += 0.5 * sign(self.lean(next));
-        if score < 0.0 {
-            "en"
-        } else {
-            "de"
-        }
+        score + 0.5 * sign(self.lean(next))
     }
 
     fn umlaut_variants(&self, t: &str) -> Vec<String> {

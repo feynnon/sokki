@@ -495,7 +495,8 @@ impl Autocorrect {
         let (pressed, owed_before) = prev
             .as_ref()
             .map_or((0, 0), |p| (keys_at_read.saturating_sub(p.keys), p.owed));
-        let allowed = pressed + owed_before + u64::from(pressed > 0);
+        let counted = pressed + owed_before;
+        let allowed = counted + u64::from(pressed > 0);
         let mut edit = prev
             .as_ref()
             .and_then(|p| edit_at_cursor(&p.text, p.cursor, &text, cursor))
@@ -506,16 +507,32 @@ impl Autocorrect {
         // and the simulation fixed 305 of 1,440 typos. When all that changed is characters added
         // exactly at the last read's cursor, the cursor is after them, wherever it shows.
         // A space typed at the end counts too: the edit check lets whitespace at the end come and
-        // go, so it "fits" with nothing added and the cursor before the space.
+        // go, so it "fits" with fewer characters added than the text grew by (a letter and the
+        // space between two looks), and the cursor before the space.
+        let shown = cursor;
         let mut cursor = cursor;
-        if pressed + owed_before > 0 {
+        if pressed + owed_before > 0 && sel == 0 {
             let late = prev.as_ref().and_then(|p| {
-                let grew = u16_len(&text) > u16_len(&p.text);
-                if !edit.is_none_or(|(_, added)| added == 0 && grew) {
+                let grown = u16_len(&text).saturating_sub(u16_len(&p.text));
+                if !edit.is_none_or(|(_, added)| added < grown) {
                     return None;
                 }
-                let k = inserted_exactly_at(&p.text, p.cursor, &text)?;
-                (k as u64 <= allowed && cursor < p.cursor + k && cursor + CURSOR_LATE >= p.cursor)
+                let mut k = inserted_exactly_at(&p.text, p.cursor, &text)?;
+                // more than was typed, and the text now ends in a line break: the empty last line
+                // the editor adds (Claude's composer). The cursor is before it.
+                if k as u64 > counted
+                    && p.cursor + k == u16_len(&text)
+                    && at_line_break(&text, p.cursor + k - 1)
+                {
+                    k -= 1;
+                }
+                // a letter and more after it: only as many as keys were pressed, or an empty last
+                // line the editor adds (Claude's composer) would end the word
+                let typed = edit.is_none_or(|(_, added)| added == 0) || k as u64 <= counted;
+                (typed
+                    && k as u64 <= allowed
+                    && cursor < p.cursor + k
+                    && cursor + CURSOR_LATE >= p.cursor)
                     .then_some((p.cursor, k))
             });
             if let Some((at, k)) = late {
@@ -524,19 +541,46 @@ impl Autocorrect {
                 edit = Some((at, k));
             }
         }
+        // The last read's cursor was behind too (a paste, a click, a read that went wrong): the
+        // new characters stand a little after it, and as long as the cursor shows late no later
+        // read fits either, so whole messages went without a fix (27 Dec 2026). Where they were
+        // added says where the cursor is; the typed run starts with them.
+        let mut restarted = None;
+        if edit.is_none() && pressed + owed_before > 0 && sel == 0 {
+            if let Some((at, k)) = prev.as_ref().and_then(|p| {
+                let (at, k) = inserted_somewhere(&p.text, &text)?;
+                (k as u64 <= counted
+                    && at > p.cursor
+                    && at <= p.cursor + CURSOR_LATE
+                    && cursor >= p.cursor
+                    && cursor < at + k)
+                    .then_some((at, k))
+            }) {
+                log::debug!(
+                    "autocorrect: the cursor was behind, now {}",
+                    at + k - cursor
+                );
+                cursor = at + k;
+                restarted = Some(k);
+            }
+        }
         let edit_from = edit.map(|(from, _)| from);
         // keys still to show up, at most a few (a key that typed nothing must not open the
         // door to a paste later)
-        let owed = edit.map_or(0, |(_, added)| {
-            (pressed + owed_before)
-                .saturating_sub(added as u64)
-                .min(MAX_OWED)
-        });
+        let owed = edit
+            .map(|(_, added)| added)
+            .or(restarted)
+            .map_or(0, |added| {
+                (pressed + owed_before)
+                    .saturating_sub(added as u64)
+                    .min(MAX_OWED)
+            });
         let run = match (&prev, edit_from) {
             // the first character in an empty field (a new message, a sent one cleared): first,
             // as the old text may begin with the same letter. Without this the first word of a
             // message was never fixed.
             _ if cursor == 1 && u16_len(&text) == 1 => 1,
+            _ if restarted.is_some() => restarted.unwrap_or(0),
             // the run keeps its start, or starts where the edit did if that was before it
             (Some(p), Some(from)) => cursor - from.min(p.cursor - p.run),
             // a run starts with one typed character: the last read's text plus that character
@@ -553,7 +597,7 @@ impl Autocorrect {
         };
         // A typed run broke although keys were pressed: say how, in numbers only (no text), to
         // find the cases autocorrect still loses (the Claude app, 26 Nov 2026).
-        if let (Some(p), None) = (&prev, edit_from) {
+        if let (Some(p), None, None) = (&prev, edit_from, restarted) {
             if keys_at_read > p.keys && p.run > 1 && changed {
                 let (a, b): (Vec<u16>, Vec<u16>) = (
                     p.text.encode_utf16().collect(),
@@ -574,7 +618,7 @@ impl Autocorrect {
                     a.len(),
                     b.len(),
                     p.cursor,
-                    cursor,
+                    shown,
                     keys_at_read - p.keys
                 );
             }
@@ -1243,6 +1287,26 @@ fn inserted_exactly_at(old: &str, at: usize, new: &str) -> Option<usize> {
     let ok = a[..at].iter().zip(&b[..at]).all(|(x, y)| same(x, y))
         && a[at..].iter().zip(&b[at + k..]).all(|(x, y)| same(x, y));
     ok.then_some(k)
+}
+
+/// Where `new` has characters `old` doesn't, and how many, if that is the only change and there
+/// is only one such place (a letter typed next to the same letter leaves two).
+fn inserted_somewhere(old: &str, new: &str) -> Option<(usize, usize)> {
+    let a: Vec<u16> = old.encode_utf16().collect();
+    let b: Vec<u16> = new.encode_utf16().collect();
+    if b.len() <= a.len() {
+        return None;
+    }
+    let space = |u: u16| u == 0x20 || u == 0xa0;
+    let same = |x: &u16, y: &u16| x == y || (space(*x) && space(*y));
+    let at = a.iter().zip(&b).take_while(|(x, y)| same(x, y)).count();
+    let end = a
+        .iter()
+        .rev()
+        .zip(b.iter().rev())
+        .take_while(|(x, y)| same(x, y))
+        .count();
+    (at + end == a.len()).then_some((at, b.len() - a.len()))
 }
 
 /// Puts the cursor at `at` with nothing selected, before held keys go on, so none of them

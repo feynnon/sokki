@@ -137,12 +137,12 @@ Audio, transcripts, notes and named voices stay on your computer. Meeting audio 
 | Sokki's message | Every 6 hours and when you open Settings: downloads one message, sends nothing | Sokki's counter on Cloudflare |
 | Cloud model | Only if you pick one with your own key: the transcript or dictated text | That provider |
 | Claude Code, Codex, GitHub Copilot or OpenCode | Only if one writes your notes (setup picks Claude Code or Codex if signed in, and says so): the transcript | That tool's provider, under your account |
-| Names check | Only with Claude Code or Codex writing your notes; on, switch off in **Models → Language model**: company, product and place names the model doesn't know | Anthropic's or OpenAI's web search |
+| Names check | Only with Claude Code or Codex writing your notes; on, switch off in **Models → Language model**: names of companies, products, software, organisations, places and public figures the model doesn't know; so that it doesn't search for them, the names of everyone in the meeting go along with the transcript | Anthropic's or OpenAI's web search |
 | Phone link | Off. When on, helps a paired phone find this computer; end-to-end encrypted | n0's public relays ([iroh](https://www.iroh.computer)) |
 | Send error reports | Off. When on, once a day: crashes, errors and how fast Sokki is, computer model and system version, under a random ID | Sokki's counter |
 | Share usage | Off. When on, once a day: usage counts, hours per language, computer model and system version, under a random ID | Sokki's counter |
 | One error report | Only when you press **Send** on an error or crash: that one report, under a new random ID | Sokki's counter |
-| Feedback | Only when you press **Send** under **Feedback**: your words and the lines Sokki showed you first (computer, setup, switches, log warnings blanked, usage), under a new random ID; deleted after 90 days | Sokki's counter |
+| Feedback | Only when you press **Send** under **Feedback**: your words and the lines Sokki showed you first (computer, setup, switches, log warnings blanked, usage), under a new random ID; deleted after 90 days. A bounty is paid through Paddle, which ties the ticket's number to the order | Sokki's counter; for a bounty Paddle and sokki.org |
 | Share my texts | Off. When on, uploads the text of your dictations and your parts in meetings, never audio, only to improve Sokki; never sold | Sokki's counter |
 | Share the sound of my dictations | Off. When on (setup offers it only after "Share my texts"), uploads your dictations' audio, compressed, with their text; never audio from meetings; only to test and improve Sokki; never sold | Sokki's counter |
 

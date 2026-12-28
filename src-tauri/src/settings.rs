@@ -867,12 +867,14 @@ pub struct MeetingSettings {
     #[serde(default)]
     pub summary_prompt_at_ms: i64,
     /// Check names while the summary is written: Claude Code and Codex look
-    /// up company, product and place names they don't know on the web and
-    /// correct misheard ones in the summary and the transcript; the
-    /// meeting lists them to take back. Never for people's names, and the
+    /// up names of companies, products, software, organisations, places and
+    /// public figures they don't know on the web and correct misheard ones in the summary and the transcript; the
+    /// meeting lists them to take back. Never for people in the
+    /// meeting (their names go along so that they know them) or private
+    /// persons, and the
     /// search query holds only the name (and at most "company", "software",
-    /// "app", "startup" or "place"). Never the calendar event's attendees
-    /// either. Other models don't check names.
+    /// "app", "startup" or "place"). The calendar event's attendees are never
+    /// searched either. Other models don't check names.
     /// A long meeting, summarised in parts, is not checked.
     pub name_check: bool,
     /// End every summary (note, app, phone, copy) with the Sokki line

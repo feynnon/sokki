@@ -959,14 +959,15 @@ time mark does ("Im Transkript zeigen" on hover), and the quote's button.
 
 With Claude Code or Codex writing the notes and "Namen im Web prüfen" on
 (Modelle › Sprachmodell, `meetings.name_check`, on by default), the summary
-call also checks names: company, product and place names the recognition
-misheard ("calendarly", "bright lane") are looked up on the web when the
+call also checks names: names of companies, products, software,
+organisations, places and public figures the recognition misheard ("calendarly", "bright lane") are looked up on the web when the
 model isn't sure, and corrected in one go with the summary, about 5–10 s
 longer. The fixes apply by themselves, in the summary and the transcript.
 Under the summary a quiet line lists them: "calendarly → Calendly
 Rückgängig" per name, struck through with "Wiederherstellen" once taken
-back, and "Alle rückgängig". Never people's names: the person and the
-meeting's speakers are left out, and each search query is only the name
+back, and "Alle rückgängig". Never the names of people in the meeting or
+private persons: the person's and the speakers' names go along so that the
+model leaves them out, and each search query is only the name
 plus at most "company", "software", "app", "startup" or "place". Other
 models (Gemma, Ollama, API keys, Copilot, OpenCode) check no names, and a
 long meeting summarised in parts is not checked. The calendar event's

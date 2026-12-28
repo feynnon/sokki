@@ -14,6 +14,9 @@ fn install_then_sign_in_then_summarise() {
     let dir = std::env::temp_dir().join(format!("sokki-cli-install-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&dir);
     let scripts = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts");
+    // A login folder from the shell that runs the test (an agent session, the
+    // night run) would be passed on to the fake CLIs and show up in calls.log.
+    std::env::remove_var("CLAUDE_CONFIG_DIR");
     std::env::set_var("SOKKI_CLI_DIRS", &dir);
     std::env::set_var("SOKKI_CLI_INSTALL_SCRIPT", scripts.join("fake-cli-install"));
 

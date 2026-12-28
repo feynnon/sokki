@@ -1671,6 +1671,145 @@ pub fn run_job<T>(
     out.map(|v| (v, true))
 }
 
+/// Answers one free prompt with the person's language model, the same way
+/// a summary asks it ([`run_job`]): their CLI (with the built-in model
+/// taking over when it fails), the built-in model, Ollama or a cloud API,
+/// whichever `s` names. `think` lets an Ollama model think first. Returns
+/// the answer and, when the built-in model stood in for the CLI, what to do
+/// about the CLI ([`cli_fix`]). When the stand-in fails too, the error says
+/// both.
+pub fn ask(
+    s: &LlmSettings,
+    user_name: &str,
+    prompt: &str,
+    think: bool,
+) -> Result<(String, Option<String>)> {
+    let cli_failed = std::sync::Mutex::new(None::<meeting_core::cli_llm::CliError>);
+    // run_job tries the built-in model after a failed CLI only when it is
+    // downloaded.
+    let stands_in = builtin_fallback(s).is_some();
+    let out = run_job(s, user_name, false, |m| {
+        let mut cfg = m.config();
+        let cli = match cfg.backend {
+            Backend::Cli(kind) => Some(kind),
+            _ => None,
+        };
+        // An answer may be long and slow (summaries cap both lower): a
+        // model on this computer gets half its context for the answer
+        // (cloud APIs refuse more than their model's own output limit),
+        // and every one ten minutes at least.
+        if matches!(cfg.backend, Backend::Ollama | Backend::OpenAiCompatible)
+            && (s.provider.trim() == BUILTIN || on_this_computer(&cfg.base_url))
+        {
+            cfg.max_output_tokens = cfg.max_output_tokens.max(cfg.context_tokens / 2);
+        }
+        cfg.timeout = cfg.timeout.max(Duration::from_secs(600));
+        let r = meeting_core::summary::LlmSummarizer::new(cfg)
+            .think(think)
+            .chat_text(prompt)
+            .and_then(|a| {
+                if a.is_empty() {
+                    bail!("the model gave an empty answer (cut off by its length limit?)");
+                }
+                Ok(a)
+            });
+        if let (Some(kind), Err(e)) = (cli, &r) {
+            // Any failure on the CLI's path sends the job to the built-in
+            // model ([`run_job`]), so every one is reported.
+            let c = e
+                .chain()
+                .find_map(|c| c.downcast_ref::<meeting_core::cli_llm::CliError>())
+                .cloned()
+                .unwrap_or_else(|| meeting_core::cli_llm::CliError {
+                    kind,
+                    failure: meeting_core::cli_llm::CliFailure::Failed,
+                    detail: format!("{e:#}"),
+                    resets_at: None,
+                    held: false,
+                });
+            *cli_failed.lock().unwrap_or_else(|p| p.into_inner()) = Some(c);
+        }
+        r
+    });
+    let cli_failed = cli_failed.into_inner().unwrap_or_else(|p| p.into_inner());
+    match out {
+        Ok((answer, fell_back)) => Ok((
+            answer,
+            fell_back.then(|| cli_failed.map(|c| cli_fix(&c))).flatten(),
+        )),
+        Err(e) => match cli_failed {
+            Some(c)
+                if stands_in && !e.chain().any(|x| x.is::<meeting_core::cli_llm::CliError>()) =>
+            {
+                Err(e.context(format!(
+                    "{}; the built-in model couldn't answer instead",
+                    cli_fix(&c)
+                )))
+            }
+            _ => Err(e),
+        },
+    }
+}
+
+/// Whether a server address is this computer: localhost or a loopback IP.
+pub fn on_this_computer(base_url: &str) -> bool {
+    let t = base_url.trim();
+    let rest = t.split_once("://").map_or(t, |(_, r)| r);
+    let host = rest.split(['/', '?']).next().unwrap_or_default();
+    let host = match host.strip_prefix('[') {
+        Some(v6) => v6.split(']').next().unwrap_or_default(),
+        None => host.rsplit_once(':').map_or(host, |(h, _)| h),
+    };
+    let host = host.rsplit_once('@').map_or(host, |(_, h)| h);
+    host.eq_ignore_ascii_case("localhost")
+        || host == "0.0.0.0"
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// What the person does about a failed CLI, in one line for a terminal:
+/// install it, sign in, wait for the limit, or try again.
+pub fn cli_fix(e: &meeting_core::cli_llm::CliError) -> String {
+    use meeting_core::cli_llm::CliFailure;
+    let name = e.kind.label();
+    let sign_in = match e.kind {
+        CliKind::Claude => "run `claude` and type /login",
+        CliKind::Codex => "run `codex login`",
+        CliKind::OpenCode => "run `opencode auth login`",
+        CliKind::Antigravity => "run `agy` and sign in",
+        CliKind::Copilot => "run `copilot` and type /login",
+    };
+    match e.failure {
+        CliFailure::Missing => format!(
+            "{name} isn't installed. Install it, or pick another language model ({}), or ask with --local",
+            if cfg!(target_os = "linux") {
+                "[llm] provider in ~/.config/sokki/sokki.toml"
+            } else {
+                "Sokki › Settings › Language model"
+            }
+        ),
+        CliFailure::LoggedOut => format!("{name} isn't signed in: {sign_in}"),
+        CliFailure::Limit => {
+            let when = e
+                .resets_at
+                .and_then(|t| chrono::DateTime::from_timestamp(t, 0))
+                .map(|t| {
+                    let t = t.with_timezone(&chrono::Local);
+                    let today = t.date_naive() == chrono::Local::now().date_naive();
+                    format!(
+                        " until {}",
+                        t.format(if today { "%H:%M" } else { "%d.%m. %H:%M" })
+                    )
+                })
+                .unwrap_or_default();
+            format!("{name} has used up its usage limit{when}; ask with --local meanwhile")
+        }
+        CliFailure::Timeout => format!("{name} gave no answer in time; try again"),
+        CliFailure::Failed => format!("{name} failed: {}", e.detail),
+    }
+}
+
 /// How long loading the built-in model may take.
 const SERVER_START_TIMEOUT: Duration = Duration::from_secs(180);
 
@@ -2456,5 +2595,24 @@ mod tests {
         assert!(found.to_string_lossy().contains("/2.1.10/"), "{found:?}");
         assert!(app_bundled_cli(CliKind::Claude, &home.join("nothing")).is_none());
         let _ = std::fs::remove_dir_all(home);
+    }
+
+    #[test]
+    fn only_loopback_counts_as_this_computer() {
+        for yes in [
+            "http://0.0.0.0:11434",
+            "http://localhost:11434",
+            "http://127.0.0.1:8080/v1",
+            "http://[::1]:11434/",
+        ] {
+            assert!(on_this_computer(yes), "{yes}");
+        }
+        for no in [
+            "https://127.0.0.1.example.com/v1",
+            "http://192.168.1.5:11434",
+            "https://api.example.com/v1",
+        ] {
+            assert!(!on_this_computer(no), "{no}");
+        }
     }
 }

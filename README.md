@@ -105,7 +105,8 @@ The `sokki` command runs on your computer. On a Mac, `install.sh` puts it in `~/
 
 ```bash
 sokki transcribe call.m4a                  # any audio or video file to text
-sokki ask "Three bullets:" < notes.md      # the local model, nothing leaves the computer
+sokki transcribe call.m4a | sokki cleanup  # the same, readable: no fillers, paragraphs, lists (--web: misheard names looked up)
+sokki ask --local "Three bullets:" < notes.md   # the built-in model, nothing leaves the computer
 sokki search "budget" --since 30d --json   # meetings, decisions, tasks, dictations
 sokki sql "SELECT title, started_at FROM meetings ORDER BY started_ms DESC LIMIT 5"
 sokki config meetings.keep_audio_days 7    # any setting

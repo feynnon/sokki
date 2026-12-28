@@ -65,8 +65,8 @@ No hook starts while a meeting records; one running is paused until it's done.
 
 A prompt as a hook (the note goes to the model's company):
   run = "claude -p "$(cat brief.md)""
-A local model, nothing leaves the Mac:
-  run = "jq -r .content.summary | sokki ask "Three follow-up questions""
+The built-in model, nothing leaves the Mac (plain `sokki ask` uses the summaries' model):
+  run = "jq -r .content.summary | sokki ask --local "Three follow-up questions""
 
 Sokki's own workflow "Aufgaben abarbeiten lassen" is the hook sokki-tasks; switch it in the app.
 Its prompt: sokki prompt get tasks [--full] · sokki prompt set tasks < FILE · sokki prompt reset tasks

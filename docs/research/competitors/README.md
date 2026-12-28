@@ -35,6 +35,9 @@ once, TechCrunch 24 Mar 2026), [Daisy](https://mydaisy.io) (Apache-2.0, meetings
 Apple silicon, free beta), [HushScribe](https://hushscribe.app) (MIT, local meeting
 transcription, small).
 
+**Hands-on (28 Dec 2026):** 11 of these apps used as a normal user would, with a ranked list of
+10 ideas for Sokki: [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md).
+
 ## Feature matrix
 
 ✓ yes · Pro = paid tier only · ~ partly · β beta · – no · ? not found. Details and sources are in

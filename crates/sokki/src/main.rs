@@ -51,7 +51,7 @@ use sokki_api as api;
 // No `\` after the opening quote: it would eat the first line's indent.
 #[cfg(target_os = "linux")]
 const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any audio or video file to text
-  sokki ask [--think] [PROMPT]               Ask the local language model (stdin is appended)
+  sokki ask [--local] [--think] [PROMPT]     Ask the model Sokki summarizes with (stdin is appended; --local: Ollama only)
   sokki models install                       Download the speech models
   sokki models list                          The model files (path under ~/.local/share/sokki/models, bytes)
   sokki settings                             Settings, vocabulary, dictation history and usage
@@ -66,7 +66,9 @@ const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any au
 
 #[cfg(app_host)]
 const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any audio or video file to text (waits while a meeting runs)
-  sokki ask [--think] [PROMPT]               Ask the local language model (stdin is appended)
+  sokki cleanup [--local|--web] < TEXT       Raw transcript in, readable text out: no fillers, paragraphs, lists
+                     [--names LIST] [--json]     (--web: Claude Code looks up misheard names on the web)
+  sokki ask [--local] [--think] [PROMPT]     Ask the model Sokki summarizes with (stdin is appended; --local: built-in only)
   sokki config [KEY [VALUE]]                 List, show or change a setting (CONFIG.md)
 ";
 
@@ -269,7 +271,7 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(target_os = "linux")]
         ["transcribe", file] => local::transcribe(file, json),
         #[cfg(target_os = "linux")]
-        ["ask", rest @ ..] => local::ask(rest, flag(words, "--think")),
+        ["ask", rest @ ..] => local::ask(rest, flag(words, "--think"), flag(words, "--local")),
         #[cfg(target_os = "linux")]
         ["history"] | ["history", "-n", _] => {
             let limit = match plain.as_slice() {
@@ -307,14 +309,27 @@ fn run(words: &[&str]) -> Result<()> {
         #[cfg(app_host)]
         ["transcribe", file] => mac::transcribe(file, json),
         #[cfg(app_host)]
+        ["cleanup", ..] => {
+            // `sokki --json cleanup` works, too.
+            let flags: Vec<&str> = words
+                .iter()
+                .copied()
+                .skip_while(|w| *w != "cleanup")
+                .skip(1)
+                .chain(words.iter().copied().take_while(|w| *w != "cleanup"))
+                .collect();
+            mac::cleanup(&flags)
+        }
+        #[cfg(app_host)]
         ["ask", ..] => {
-            // The prompt keeps words that start with "--" except --think.
+            // The prompt keeps words that start with "--" except --think
+            // and --local.
             let prompt: Vec<&str> = words[1..]
                 .iter()
                 .copied()
-                .filter(|w| *w != "--think")
+                .filter(|w| *w != "--think" && *w != "--local")
                 .collect();
-            mac::ask(&prompt, flag(words, "--think"))
+            mac::ask(&prompt, flag(words, "--think"), flag(words, "--local"))
         }
         #[cfg(app_host)]
         ["config", ..] => mac::config(&words[1..]),

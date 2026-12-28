@@ -1,6 +1,8 @@
 # Muesli
 Checked 5 Dec 2026. Vendor: Muesli-HQ (privacy contact at muesli.works; no company or country named in the privacy policy, footer "© 2026 Muesli"). Website: https://muesli.works.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** native Mac app for dictation and botless meeting transcription, local by default, with a long tail of experimental extras (screen history, voice rewriting, autocomplete, voice-controlled settings). Closest to Sokki in scope.
 
 **Platforms:** Mac yes (Apple Silicon only, macOS 14.2+; some models need macOS 15 or 26) · Windows no · Linux no · iOS partial (v0.8.0 notes mention syncing "with the iPhone companion app"; the website lists "muesli for iPhone" as "Coming soon") · Android no · web no.

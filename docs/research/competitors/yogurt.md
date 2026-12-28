@@ -1,6 +1,8 @@
 # Yogurt
 Checked 5 Dec 2026. Vendor: Frigade Inc. (Windows installer "signed by Frigade Inc."; site says backed by Y Combinator; country not stated). Website: https://yogurt.so.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** free, fully local meeting notes for Mac, Windows and Linux: records mic + call audio, transcribes and summarises on the computer, names speakers from Zoom/Teams/Meet, answers questions across meetings. No dictation. Launched mid-November 2026 and ships several releases a day.
 
 **Platforms:** Mac yes (Apple Silicon, macOS 14.4+) · Windows yes (10 v2004+, x64) · Linux yes (x64 AppImage, Ubuntu 22.04+) · iOS beta (source in `ios/`, "no App Store version yet", install yourself from Xcode, iOS 26+) · Android no · web no. All need 8 GB RAM.

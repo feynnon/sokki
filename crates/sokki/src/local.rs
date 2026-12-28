@@ -66,11 +66,13 @@ pub fn transcribe(file: &str, json: bool) -> Result<()> {
     Ok(())
 }
 
-/// Asks the language model Sokki uses for summaries. The prompt is the
-/// arguments, with stdin appended after a blank line. Same call as the
-/// summaries: Ollama's /api/chat (thinking off unless `think`, the model's
-/// own temperature), or /chat/completions for a base URL ending in /v1.
-pub fn ask(words: &[&str], think: bool) -> Result<()> {
+/// Asks the language model Sokki uses for summaries, through the same call
+/// ([`sokki_engine::llm::ask`]): Ollama (thinking off unless `think`), an
+/// OpenAI-style server, a cloud API or a coding CLI, as set in sokki.toml.
+/// `local`: the local server (Ollama) even when a CLI or cloud API is set,
+/// so nothing leaves the computer. The prompt is the arguments, with stdin
+/// appended after a blank line.
+pub fn ask(words: &[&str], think: bool, local: bool) -> Result<()> {
     let mut prompt = words.join(" ");
     if !std::io::stdin().is_terminal() {
         let mut input = String::new();
@@ -84,57 +86,64 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
         }
     }
     if prompt.trim().is_empty() {
-        bail!("usage: sokki ask PROMPT   (or pipe text in)");
+        bail!("usage: sokki ask [--local] PROMPT   (or pipe text in)");
     }
     let cfg = Config::load(&crate::paths::config_file())?;
-    let base = cfg.llm.base_url.trim().trim_end_matches('/').to_string();
-    let model = std::env::var("SOKKI_MODEL")
+    let mut llm = cfg.llm.clone();
+    if local && sokki_engine::llm::leaves_device(&llm.provider) {
+        llm.provider = "local".into();
+    }
+    if local && !sokki_engine::llm::on_this_computer(&llm.base_url) {
+        bail!(
+            "--local needs the language model on this computer, but base_url is {}",
+            llm.base_url
+        );
+    }
+    if let Some(model) = std::env::var("SOKKI_MODEL")
         .ok()
         .filter(|m| !m.trim().is_empty())
-        .unwrap_or_else(|| cfg.llm.model.trim().to_string());
-    let messages = serde_json::json!([{ "role": "user", "content": prompt }]);
-    let (url, body) = if base.ends_with("/v1") {
-        (
-            format!("{base}/chat/completions"),
-            serde_json::json!({ "model": model, "messages": messages, "stream": false }),
-        )
-    } else {
-        // A local Ollama that is installed but stopped is started first.
-        if sokki_engine::llm::check(&cfg.llm, &cfg.meetings.user_name, false).state == "not_running"
-        {
-            let _ = sokki_engine::llm::start_ollama(&cfg.llm);
-        }
-        (
-            format!("{base}/api/chat"),
-            serde_json::json!({ "model": model, "messages": messages, "stream": false, "think": think }),
-        )
-    };
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(std::time::Duration::from_secs(600)))
-        .http_status_as_error(false)
-        .build()
-        .into();
-    let mut resp = agent
-        .post(&url)
-        .header("Content-Type", "application/json")
-        .send(body.to_string())
-        .with_context(|| format!("no language model at {base}. Is Ollama running?"))?;
-    let status = resp.status();
-    let text = resp.body_mut().read_to_string()?;
-    let data: serde_json::Value =
-        serde_json::from_str(&text).with_context(|| format!("unreadable answer from {url}"))?;
-    if !status.is_success() {
-        let why = data["error"]
-            .as_str()
-            .map(str::to_string)
-            .or_else(|| data["error"]["message"].as_str().map(str::to_string))
-            .unwrap_or_else(|| status.to_string());
-        bail!("{why}");
+    {
+        llm.provider = "local".into();
+        llm.model = model.trim().to_string();
     }
-    let answer = data["choices"][0]["message"]["content"]
-        .as_str()
-        .or_else(|| data["message"]["content"].as_str())
-        .unwrap_or_default();
-    println!("{}", answer.trim());
-    Ok(())
+    if think
+        && (llm.provider != "local"
+            || !sokki_engine::llm::is_ollama(llm.base_url.trim().trim_end_matches('/')))
+    {
+        eprintln!("sokki: --think works with Ollama models only; asking without it");
+    }
+    if llm.provider == "local"
+        && sokki_engine::llm::is_ollama(llm.base_url.trim().trim_end_matches('/'))
+        && sokki_engine::llm::check(&llm, &cfg.meetings.user_name, false).state == "not_running"
+    {
+        // A local Ollama that is installed but stopped is started first.
+        let _ = sokki_engine::llm::start_ollama(&llm);
+    }
+    match sokki_engine::llm::ask(&llm, &cfg.meetings.user_name, &prompt, think) {
+        Ok((answer, cli_fix)) => {
+            if let Some(fix) = cli_fix {
+                eprintln!("sokki: {fix}; the built-in model answered instead");
+            }
+            println!("{answer}");
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(cli) = e
+                .chain()
+                .find_map(|c| c.downcast_ref::<meeting_core::cli_llm::CliError>())
+            {
+                bail!("{}", sokki_engine::llm::cli_fix(cli));
+            }
+            if llm.provider == "local"
+                && sokki_engine::llm::is_ollama(llm.base_url.trim().trim_end_matches('/'))
+            {
+                let base = llm.base_url.trim().trim_end_matches('/');
+                return Err(e.context(format!(
+                    "the language model at {base} didn't answer (is Ollama running, with model {}?)",
+                    llm.model
+                )));
+            }
+            Err(e)
+        }
+    }
 }

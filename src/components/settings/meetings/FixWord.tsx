@@ -46,8 +46,13 @@ const isWordChar = (c: string | undefined) => !!c && /[\p{L}\p{N}_]/u.test(c);
 
 /** Whole-word occurrences of `word` in `text`, as the backend counts them
  * (`meeting_core::fix_word`): as written, and with a capital at a sentence
- * start for a word in small letters. */
-export function countWord(text: string, word: string): number {
+ * start for a word in small letters. With `before`, only those that start
+ * before that place. */
+export function countWord(
+  text: string,
+  word: string,
+  before = text.length,
+): number {
   const forms = [word];
   const first = word.charAt(0);
   if (first && first !== first.toUpperCase())
@@ -56,7 +61,11 @@ export function countWord(text: string, word: string): number {
   for (const f of forms) {
     let i = text.indexOf(f);
     while (i !== -1) {
-      if (!isWordChar(text[i - 1]) && !isWordChar(text[i + f.length]))
+      if (
+        i < before &&
+        !isWordChar(text[i - 1]) &&
+        !isWordChar(text[i + f.length])
+      )
         at.add(i);
       i = text.indexOf(f, i + 1);
     }
@@ -122,7 +131,9 @@ function pickFromRange(
   let index = -1;
   if (withIndex) {
     const lead = raw.length - raw.trimStart().length;
-    index = countWord(textBefore(box, range) + raw.slice(0, lead), word);
+    // With the word itself, for a place that runs into it ("ja ja ja").
+    const text = textBefore(box, range) + raw.slice(0, lead);
+    index = countWord(text + word, word, text.length);
     const line = box.dataset.fixLine;
     if (line !== undefined && transcript !== undefined) {
       const lines = transcript.split("\n");

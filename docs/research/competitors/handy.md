@@ -1,6 +1,8 @@
 # Handy
 Checked 5 Dec 2026. Vendor: CJ Pais and contributors (open source; Windows builds signed by YNYNG LLC, per the FAQ). Country: not stated. Website: https://handy.computer.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** free, offline push-to-talk dictation: press a shortcut, speak, and the text is pasted into the focused app. Sokki is a fork of it.
 
 **Platforms:** Mac yes (Apple Silicon and Intel .dmg) · Windows yes · Linux yes (.deb, AppImage; Wayland support "limited") · iOS no · Android no (asked for in discussion #195) · web no.

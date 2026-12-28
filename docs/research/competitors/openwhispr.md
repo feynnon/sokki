@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: Gizmo Labs Inc. (named as the macOS signer; country not stated). Website: https://openwhispr.com.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Open-source desktop app for dictation, meeting notes, a voice/chat AI agent and notes, local or cloud, with a paid cloud tier and an iOS app.
 
 **Platforms:** Mac yes (Apple Silicon and Intel, macOS 12+; system audio in meetings needs 14.2+; on Intel no live speaker ID, voice fingerprints or semantic search) · Windows yes · Linux yes (AppImage, deb, rpm, tar.gz; Wayland incl. Hyprland, KDE, GNOME 48+) · iOS yes (iPhone and iPad, iOS 17+, App Store) · Android no ("Not yet — but it's actively being built"; source can be built locally, not released) · web: only shared notes at notes.openwhispr.com, no web app found.

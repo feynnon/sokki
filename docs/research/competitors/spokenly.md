@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: not stated as a company; App Store seller is an individual developer; country not stated. Contact admin@spokenly.app. Website: https://spokenly.app.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Dictation app on every platform with free unlimited local models, bring-your-own API keys, AI modes, and basic botless meeting recording on the Mac.
 
 **Platforms:** Mac yes (macOS 13+; Intel supported, Whisper Intel crash fixes in changelog) · Windows yes (incl. native ARM64 since 2 Dec 2026) · Linux yes (deb, rpm, AppImage; X11 and Wayland) · iOS yes (custom keyboard, iPad, Apple Watch) · Android yes (since 12 Nov 2026; floating "Spokenly button", Wear OS) · web partial (Chrome extension).

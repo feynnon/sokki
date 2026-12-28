@@ -60,7 +60,9 @@ fn capitalize(s: &str) -> String {
     }
 }
 
-/// How often `from` stands as a whole word in `text`.
+/// How often `from` stands as a whole word in `text`: every place, also
+/// those that overlap ("ja ja" twice in "ja ja ja"), as `countWord` in
+/// FixWord.tsx counts them, so a place's index means the same in both.
 pub fn count(text: &str, from: &str) -> usize {
     matches(text, from, "").len()
 }
@@ -86,7 +88,8 @@ fn replace_where(
     let mut last = 0;
     let mut n = 0;
     for (i, (a, b, t)) in matches(text, from, to).into_iter().enumerate() {
-        if !take(i) {
+        // Of places that overlap, the first is replaced.
+        if !take(i) || a < last {
             continue;
         }
         out.push_str(&text[last..a]);
@@ -235,6 +238,20 @@ mod tests {
             "not inside a longer word"
         );
         assert!(new.contains("- Colibrie anrufen"), "own notes stay");
+    }
+
+    #[test]
+    fn overlapping_places_keep_their_index_and_are_replaced_once() {
+        // The same numbers as `countWord` (tests/fix-word.spec.ts).
+        let text = "ja ja ja ja ja";
+        assert_eq!(count(text, "ja ja"), 4);
+        assert_eq!(count("Ja ja ja", "ja ja"), 2);
+        assert_eq!(
+            replace_nth(text, "ja ja", "na gut", 2),
+            ("ja ja na gut ja".into(), 1)
+        );
+        let (new, n) = replace("Lied Lied Lied Lied.", "Lied Lied Lied", "Lead Lead Lead");
+        assert_eq!((new.as_str(), n), ("Lead Lead Lead Lied.", 1));
     }
 
     #[test]

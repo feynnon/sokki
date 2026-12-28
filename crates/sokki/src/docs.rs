@@ -1332,7 +1332,8 @@ impl<'a> Live<'a> {
             setting: "autocorrect_add_words",
             section: Some("Cloud language model"),
         });
-        let claude_cleanup = self.on("dictation_cleanup_cli");
+        let claude_cleanup =
+            self.on("dictation_cleanup_cli") && self.on("dictation_cleanup_enabled");
         let pp = self.on("post_process_enabled");
         let pp_provider = self.text("post_process_provider_id");
         let pp_local = pp_provider == "apple_intelligence";
@@ -1343,19 +1344,28 @@ impl<'a> Live<'a> {
             detail: {
                 let mut d = if claude_cleanup {
                     format!(
-                        "\"Clean up with Claude\" is on: the text of each dictation goes to Anthropic \
+                        "\"Clean up with Claude\" is on: the text of each dictation, and text piped into \
+                         `sokki cleanup` without --local, goes to Anthropic \
                          through the person's Claude Code (model {}), under their Claude account; \
-                         offline or at the plan's limit, the Mac cleans up.",
+                         offline or at the plan's limit, {} cleans up.",
                         match self.text("dictation_cleanup_cli_model").as_str() {
                             "" => "Sonnet".to_string(),
                             m => m.to_string(),
-                        }
+                        },
+                        this_computer!()
                     )
                 } else if self.on("dictation_cleanup_enabled") {
                     concat!("Dictations are cleaned up by the built-in model on ", this_computer!(), "; nothing leaves.").into()
                 } else {
                     "Dictations are pasted as transcribed; nothing leaves.".into()
                 };
+                if cfg!(app_host) {
+                    d.push_str(
+                        " `sokki cleanup --web`, only when somebody runs it, sends its text to Anthropic through \
+                         the person's Claude Code, which looks up names of companies, products, software, \
+                         organisations, places and public figures on the web.",
+                    );
+                }
                 if pp {
                     d.push_str(&format!(
                         " The second shortcut's AI cleanup (Advanced) is on with provider {pp_provider:?}{}.",

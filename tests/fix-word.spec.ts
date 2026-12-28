@@ -181,6 +181,37 @@ const fixArgs = (page: Page) =>
       .map((a: any) => a[1].fix),
   );
 
+test("the app and the backend number a word's places alike", async ({
+  page,
+}) => {
+  // The same numbers as `overlapping_places_keep_their_index_and_are_replaced_once`
+  // (crates/meeting-core/src/fix_word.rs): the index of a picked place is
+  // what the backend replaces.
+  await meeting(page);
+  const counts = await page.evaluate(async () => {
+    const m = await import("/src/components/settings/meetings/FixWord.tsx");
+    return [
+      m.countWord("ja ja ja ja ja", "ja ja"),
+      m.countWord("Ja ja ja", "ja ja"),
+    ];
+  });
+  expect(counts).toEqual([4, 2]);
+});
+
+test("of places that overlap, the selected one is changed", async ({
+  page,
+}) => {
+  const n = note("ja ja ja");
+  await meeting(page, true, n);
+  await select(page, "summary", "ja ja", 1);
+  await page.keyboard.press("Meta+e");
+  const card = page.locator("[data-fix-card]");
+  await card.getByRole("textbox").fill("na gut");
+  await page.keyboard.press("Enter");
+  const args = (await fixArgs(page))[0];
+  expect(args.only).toEqual({ part: "summary", index: 1 });
+});
+
 test("a word under the mouse shows it can be fixed", async ({ page }) => {
   await meeting(page);
   const at = await wordAt(page, SUMMARY, "Colibrie");

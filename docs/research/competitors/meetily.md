@@ -1,6 +1,8 @@
 # Meetily
 Checked 5 Dec 2026. Vendor: Zackriya Solutions (country not stated on the pages fetched). Website: https://meetily.ai.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** local meeting recorder and note taker (mic + system audio, no bot) with live transcription and summaries; free MIT Community edition plus a paid Pro licence. No dictation.
 
 **Platforms:** Mac yes (Apple Silicon .dmg only; no Intel build listed) · Windows yes (x64, AVX2 CPU, Vulkan build) · Linux yes since v0.5.0 (14 Nov 2026; x86_64 .deb/AppImage, glibc 2.35+; Pro on Linux is "coming soon" with a waitlist) · iOS no · Android no · web no.

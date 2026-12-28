@@ -237,6 +237,8 @@ friends. Promises: `scripts/check-website-facts.ts` and the week's
 | 9 Dec | same | Gemma, picked (`NOTES=gemma`) | 37.6 s (one more click) | 93.5 s | 0 / 264 | 0 / 307 | 620 s: Gemma on disk ~8 min after it started (it waits 56 s for the speech model), then 1 min waiting for memory (pressure 1), summary 14.4 s |
 | 14 Dec | meetings 59bbab6 (0.2.156+) | Claude Code (preselected) | 30.4 s | **238.7 s (fails < 3 min)** | 0 / 264 | 0 / 307 | 416 s (Claude Code, 6.2 s) |
 | 14 Dec | same | Gemma, picked (`NOTES=gemma`), memory pressure 2, so without `WAIT_SUMMARY` | 31.0 s | **203.5 s (fails)** | 0 / 264 | 0 / 307 | not waited for |
+| 28 Dec | meetings b533102 (0.2.175+) | Claude Code (preselected) | 31.6 s | **204.4 s (fails)** | 0 / 264 | 0 / 307 | 399 s (Claude Code, 11.3 s) |
+| 28 Dec | same | Gemma, picked (`NOTES=gemma`), memory pressure 2, so without `WAIT_SUMMARY` | 31.1 s | **208.3 s (fails)** | 0 / 264 | 0 / 307 | not waited for |
 
 - First time the whole Gemma path reached its summary in one run (on
   4 Dec it never came within 30 min: memory pressure 2).
@@ -270,3 +272,22 @@ friends. Promises: `scripts/check-website-facts.ts` and the week's
   tray icon, Windows "Keep what I write" off, 500 ms clipboard on
   Windows, own meeting clips 30 days) contradict nothing on the site.
 - Playwright (setup, summary-wait, meeting-setup, main-window): 79 passed.
+
+28 Dec:
+
+- First dictation still over 3 min on both paths (FR10, open since
+  14 Dec): Cohere Transcribe 2 on disk 195 s after the start; Try it waits
+  for it. Setup 31 s, at the limit as before (one more click on the
+  Gemma path).
+- New since 14 Dec: on an 8 GB or Intel Mac without a Claude plan the
+  notes step leads with "Kostenlos, ohne Download" (a free ChatGPT account
+  through Codex, 17 Dec), Gemma below it marked "Nicht empfohlen für
+  deinen Mac (8 GB)" (18 Dec); Copilot CLI is a row too. Screenshots
+  `models-free*.png`, `models-8gb.png`: no new friction seen. This Mac
+  (signed in to Claude Code) doesn't reach that card; the harness covers
+  it only in Playwright.
+- Still open: FR11 ("Alles bereit" names the menu bar, the icon is off
+  by default) and "Three permissions" over four rows.
+- Website: 13 of 13 claims match; the week's new defaults (names check
+  on, tasks page on) are on the site (llms-full.txt, privacy page).
+- Playwright (setup, summary-wait, meeting-setup, main-window): 103 passed.

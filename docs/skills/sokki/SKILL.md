@@ -1,6 +1,6 @@
 ---
 name: sokki
-description: Search the user's meetings, meeting tasks and decisions, own notes and dictations that Sokki recorded on this computer; transcribe an audio or video file; or ask a local language model, all with the `sokki` command. Use when a task needs what was said or decided in a meeting, the user's dictations, speech-to-text from a file, or a language-model answer that must not leave the machine. Also for questions about Sokki itself — privacy and data protection (what leaves the computer, what is stored where and for how long, how to delete it, whether audio leaves), settings, files, models — which `sokki docs` answers for this computer's setup.
+description: Search the user's meetings, meeting tasks and decisions, own notes and dictations that Sokki recorded on this computer; transcribe an audio or video file; or ask a language model (the one Sokki writes summaries with; `sokki ask --local` keeps the text on this computer), all with the `sokki` command. Use when a task needs what was said or decided in a meeting, the user's dictations, speech-to-text from a file, or a language-model answer that must not leave the machine (then always `sokki ask --local`). Also for questions about Sokki itself — privacy and data protection (what leaves the computer, what is stored where and for how long, how to delete it, whether audio leaves), settings, files, models — which `sokki docs` answers for this computer's setup.
 ---
 
 # Sokki: meetings, dictations, transcription and a local model
@@ -98,16 +98,22 @@ sokki item add m:<id> --kind custom:NAME --text "the item" --quote "words said" 
 ```bash
 sokki transcribe FILE            # any audio or video format → plain text on stdout
 sokki transcribe FILE --json     # adds audio length, timing and model
-sokki ask "PROMPT"               # answer from the local model (Ollama)
+sokki transcribe FILE | sokki cleanup   # the same, readable: fillers out, paragraphs, lists (--local: always the built-in model)
+sokki cleanup --web --json < raw.txt    # Claude Code puts misheard words right, names looked up on the web: {text, fixes, maybe}
+sokki ask "PROMPT"               # answer from the model Sokki writes summaries with
+sokki ask --local "PROMPT"       # always the built-in model: nothing leaves the computer
 cat notes.md | sokki ask "Summarise in three bullets:"   # stdin is appended to the prompt
 sokki ask --think "PROMPT"       # with the model's reasoning turned on
 ```
 
 - `ask` reads stdin whenever it is not a terminal and waits for it to close; when not piping text in, add `< /dev/null`.
-- `ask` uses the model Sokki uses for meeting summaries: the built-in Gemma 4 E4B by default, loaded for each
-  call and stopped after (about 5 s), or the Ollama model set in Sokki. `SOKKI_MODEL=… sokki ask …` picks an
-  installed Ollama model. `--think` works with Ollama models.
-- `transcribe` and `ask` wait while Sokki records or processes a meeting.
+- `ask` uses the model Sokki uses for meeting summaries, the same way: the built-in Gemma 4 E4B by default,
+  loaded for each call and stopped after (about 5 s), the person's Claude Code, Codex, GitHub Copilot or other
+  coding CLI (their subscription; if it fails, the built-in model answers), or the Ollama model or cloud API set
+  in Sokki. Text that must not leave the computer (other people's messages, private notes): `--local`, always
+  the built-in model, never the CLI. `SOKKI_MODEL=… sokki ask …` picks an installed Ollama model. `--think`
+  works with Ollama models. Errors go to stderr with the fix (CLI not installed, not signed in, limit).
+- `transcribe`, `cleanup` and `ask` wait while Sokki records or processes a meeting.
 - Transcripts of files have no speaker labels.
 
 If `sokki` is missing, or says "unknown command" for `search` or `sql`: on the Mac, Sokki's `install.sh` links it

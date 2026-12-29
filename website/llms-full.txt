@@ -92,13 +92,13 @@ Audio, transcripts, notes and named voices stay on the computer. For client meet
 
 ## For AI agents
 
-Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install.sh` links it into `~/.local/bin`; on Windows the app puts `sokki.exe` on the PATH. Every command runs on the computer. Full reference: https://github.com/feynnon/sokki/blob/main/CLI.md
+Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install.sh` links it into `~/.local/bin`; on Windows the app puts `sokki.exe` on the PATH. Every command runs on the computer, except that `sokki ask` uses the model picked for summaries and `sokki cleanup` the one picked for dictation cleanup: if that is Claude Code, Codex, GitHub Copilot or a cloud model, the text goes there. `--local` keeps it on the computer. Full reference: https://github.com/feynnon/sokki/blob/main/CLI.md
 
 | Command | What it does |
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model (needs `ffmpeg`). |
 | `sokki cleanup [--local\|--web] < TEXT` | Raw transcript in, readable text out; `--web` lets your Claude Code look up misheard names on the web. |
-| `sokki ask [--think] "PROMPT"` | Answer from the local language model Sokki uses for summaries. Piped text is appended. Add `< /dev/null` when not piping. |
+| `sokki ask [--local] [--think] "PROMPT"` | Answer from the language model Sokki uses for summaries: the built-in model, or your Claude Code, Codex or GitHub Copilot. `--local` always uses the built-in model, so the text never leaves the computer. Piped text is appended. Add `< /dev/null` when not piping. |
 | `sokki search QUERY [--person P] [--since 14d] [--json]` | Search meetings, summaries, decisions, tasks, own notes and dictations. Works while the app is closed. |
 | `sokki get CITE` | The transcript around a search result, e.g. `m:<meeting>@01:05`. |
 | `sokki meetings`, `sokki tasks`, `sokki decisions`, `sokki people` | Lists, each with `--json`. |

@@ -32,7 +32,7 @@ Facts as of release 0.2.177 (28 Dec 2026). Everything below describes the curren
 - [Full facts for agents](https://sokki.org/llms-full.txt): capabilities, requirements, privacy, comparison, CLI
 - [README](https://github.com/feynnon/sokki/blob/main/README.md): what Sokki does, how it works, every network connection
 - [Command line](https://github.com/feynnon/sokki/blob/main/CLI.md): every `sokki` command and flag
-- [Claude Code skill](https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md): lets an agent search meetings, transcribe files and ask the local model
+- [Claude Code skill](https://github.com/feynnon/sokki/blob/main/docs/skills/sokki/SKILL.md): lets an agent search meetings, transcribe files and ask the model Sokki writes summaries with (`--local`: the built-in one)
 - [Settings](https://github.com/feynnon/sokki/blob/main/CONFIG.md): every setting, changeable with `sokki config`
 - [Privacy](https://sokki.org/privacy/): every network request Sokki makes
 - `sokki docs privacy`: on a computer with Sokki, what leaves that computer and what is kept where, how long and how to delete it, for its current settings; `sokki docs source`: Sokki's open-source code of that very version and which file does what; `sokki docs` lists the other topics (files, models, settings, cli, hooks)

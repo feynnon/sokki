@@ -32,6 +32,7 @@ final class StripView: UIView {
             b.titleLabel?.adjustsFontSizeToFitWidth = true
             b.titleLabel?.minimumScaleFactor = 0.7
             b.addTarget(self, action: #selector(picked), for: .touchUpInside)
+            b.accessibilityIdentifier = "sokki word"
             words.addArrangedSubview(b)
         }
         for v in [message, words, dots, mic] {

@@ -41,6 +41,9 @@ The kitchen needs a new table, four chairs and a brighter lamp above the sink. [
 For the holidays everybody would like to travel to the sea for at least two weeks. [[slnc 900]] \
 The car has to go to the garage on Monday for new tires and an oil change."
 
+# The page for test3_fixesFastTypingInCodeMirror (it fetches the editor itself).
+python3 -m http.server 8765 --bind 127.0.0.1 --directory Tests >/dev/null 2>&1 &
+trap "kill $! 2>/dev/null || true" EXIT
 rm -rf build/result.xcresult build/shots
 STATUS=0
 xcodebuild test-without-building -project Sokki.xcodeproj -scheme Sokki \

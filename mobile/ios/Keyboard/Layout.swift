@@ -30,6 +30,8 @@ struct Layout {
         ?? (Locale.preferredLanguages.first?.hasPrefix("de") == true ? "QWERTZ-German" : "QWERTY")
 
     static let german = name != "QWERTY" || Locale.preferredLanguages.contains { $0.hasPrefix("de") }
+    /// Signs and address endings go with the layout, as on Apple's.
+    private static let euro = name != "QWERTY"
     static let letters = switch name {
     case "QWERTZ-German": ["qwertzuiopü", "asdfghjklöä", "yxcvbnm"]
     case "QWERTZ": ["qwertzuiop", "asdfghjkl", "yxcvbnm"]
@@ -53,10 +55,10 @@ struct Layout {
             rows = [keys(letters[0], letter), keys(letters[1], letter)]
             rows.append([(.shift, 1.3), (.empty, gap)] + keys(letters[2], letter) + [(.empty, gap), (.delete, 1.3)])
         case .numbers:
-            rows = [keys("1234567890"), keys(german ? "-/:;()€&@\"" : "-/:;()$&@\"")]
+            rows = [keys("1234567890"), keys(euro ? "-/:;()€&@\"" : "-/:;()$&@\"")]
             rows.append([(.page(.symbols), 1.3), (.empty, 0.2)] + keys(".,?!'", 1.4) + [(.empty, 0.2), (.delete, 1.3)])
         case .symbols:
-            rows = [keys("[]{}#%^*+="), keys(german ? "_\\|~<>$£¥•" : "_\\|~<>€£¥•")]
+            rows = [keys("[]{}#%^*+="), keys(euro ? "_\\|~<>$£¥•" : "_\\|~<>€£¥•")]
             rows.append([(.page(.numbers), 1.3), (.empty, 0.2)] + keys(".,?!'", 1.4) + [(.empty, 0.2), (.delete, 1.3)])
         }
         let other = Key.page(page == .letters ? .numbers : .letters)
@@ -65,7 +67,7 @@ struct Layout {
         case .plain: bottom += [(.space, 5)]
         case .email: bottom += [(.space, 2.5), (.text("@"), 1.25), (.text("."), 1.25)]
         case .search: bottom += [(.space, 3.75), (.text("."), 1.25)]
-        case .url: bottom += [".", "/", german ? ".de" : ".com"].map { (.text($0), 5.0 / 3) }
+        case .url: bottom += [".", "/", euro ? ".de" : ".com"].map { (.text($0), 5.0 / 3) }
         }
         bottom.append((.enter, 2.5))
         return Layout(rows: rows + [bottom])

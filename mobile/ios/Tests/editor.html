@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>CodeMirror</title>
+<style>
+  body {
+    margin: 8px;
+    font: 17px system-ui;
+  }
+  .cm-content {
+    min-height: 160px;
+  }
+</style>
+<!-- An editor that rewrites the text itself, for test3_fixesFastTypingInCodeMirror. -->
+<div id="editor"></div>
+<script type="module">
+  import { EditorView, minimalSetup } from "https://esm.sh/codemirror@6.0.1";
+  new EditorView({
+    parent: document.getElementById("editor"),
+    extensions: [
+      minimalSetup,
+      EditorView.lineWrapping,
+      EditorView.contentAttributes.of({
+        "aria-label": "editor",
+        autocorrect: "on",
+        autocapitalize: "sentences",
+      }),
+    ],
+  });
+</script>

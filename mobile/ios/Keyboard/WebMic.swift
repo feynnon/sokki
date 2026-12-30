@@ -9,7 +9,8 @@
 //
 // The page and the ways it can get stuck are taken from Parakeet Keyboard
 // (https://github.com/tgrozier25/parakeet-keyboard, MIT, © 2026 Timothy
-// Grozier; the technique is from Hex). Licence text: THIRD_PARTY.md.
+// Grozier), which has the technique from Hex (https://github.com/anomalyco/hex,
+// MIT, © 2026 Christopher Langton). Licence texts: THIRD_PARTY.md.
 // SPDX-License-Identifier: GPL-3.0-only
 
 import AVFAudio

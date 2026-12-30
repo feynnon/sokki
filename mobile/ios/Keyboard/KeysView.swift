@@ -36,7 +36,7 @@ final class KeysView: UIView {
 
     weak var delegate: KeysDelegate?
     var theme = Theme.light { didSet { restyle() } }
-    var shift = Shift.off { didSet { if shift != oldValue { restyle() } } }
+    var shift = Shift.off { didSet { if shift != oldValue { shiftChanged(from: oldValue) } } }
     var enterTitle = "return" { didSet { if enterTitle != oldValue { restyle() } } }
     /// iOS's own button for "next keyboard" (held: the list of keyboards).
     let globe = UIButton(type: .system)
@@ -115,7 +115,22 @@ final class KeysView: UIView {
         return ""
     }
 
-    private func restyle() {
+    /// While typing: the letters when they change, and the shift key. All keys
+    /// anew at every capital would cost time between two fast taps.
+    private func shiftChanged(from old: Shift) {
+        let same = (old == .off) == (shift == .off)
+        restyle(caps.filter {
+            switch $0.key {
+            case .shift: true
+            case .text(let s): !same && s.first!.isLetter
+            default: false
+            }
+        })
+    }
+
+    private func restyle() { restyle(caps) }
+
+    private func restyle(_ caps: [Cap]) {
         for cap in caps {
             let v = cap.view
             v.theme(theme, function: false)
@@ -253,7 +268,21 @@ final class KeysView: UIView {
     }
 
     override func touchesCancelled(_ touches: Set<UITouch>, with _: UIEvent?) {
-        touches.forEach(forget)
+        // iOS took the touch away, for a gesture at the edge of the screen for
+        // example. A finger that stayed on its key was still typing.
+        for t in order where touches.contains(t) {
+            if let press = presses[t], popup == nil, !press.moved {
+                let p = t.location(in: self)
+                let still = hypot(p.x - press.start.x, p.y - press.start.y) < 10
+                if still, caps.indices.contains(press.cap) {
+                    switch caps[press.cap].key {
+                    case .text, .space: finish(t)
+                    default: break
+                    }
+                }
+            }
+            forget(t)
+        }
     }
 
     /// Types the key of this touch, once.

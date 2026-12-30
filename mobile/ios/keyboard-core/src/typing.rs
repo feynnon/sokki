@@ -26,8 +26,10 @@ pub fn load(folder: &Path, rows: &str) -> Result<(), String> {
 /// The text up to the cursor. iOS may tell the keyboard about it late:
 /// after quick taps the last letters may be missing, and some editors give
 /// nothing at all. `run`, what was typed here key by key, fills that in.
-/// `None`: the text doesn't end the way it was typed (the app changed it).
+/// `None`: the last word isn't the one typed (the app changed it).
 fn up_to_cursor(before: &str, run: &str) -> Option<String> {
+    // Web pages put a no-break space where a space was typed.
+    let before = &before.replace('\u{a0}', " ");
     if before.is_empty() {
         return Some(run.to_string());
     }
@@ -40,6 +42,16 @@ fn up_to_cursor(before: &str, run: &str) -> Option<String> {
         .rev()
         .find(|&i| i > 0 && (before.ends_with(&run[..i]) || run[..i].ends_with(before)))
         .map(|i| format!("{before}{}", &run[i..]))
+        // Markdown editors hide what was typed around a word (`**`, `- `).
+        .or_else(|| {
+            let word = run.rsplit(char::is_whitespace).next()?;
+            let rest = before.strip_suffix(word)?;
+            let whole = rest
+                .chars()
+                .next_back()
+                .is_none_or(|c| !c.is_alphanumeric());
+            (!word.is_empty() && whole).then(|| before.to_string())
+        })
 }
 
 /// The fix for the word that just ended, as (typed, fixed). Only for what was
@@ -173,7 +185,11 @@ mod tests {
         assert_eq!(fix("ist nci", "bis morgen das ist nciht"), nicht);
         // An editor that says nothing.
         assert_eq!(fix("", "das ist nciht"), nicht);
+        // Obsidian hides the ** of bold text; web pages change the space.
+        assert_eq!(fix("das ist nciht", "das **ist** nciht"), nicht);
+        assert_eq!(fix("das\u{a0}ist\u{a0}nciht", "das ist nciht"), nicht);
         // Pasted, or changed by the app: left alone.
+        assert_eq!(fix("das ist xnciht", "* nciht"), None);
         assert_eq!(fix("das ist nciht", ""), None);
         assert_eq!(fix("das ist nciht", "ht"), None);
         assert_eq!(fix("etwas anderes!", "nciht"), None);

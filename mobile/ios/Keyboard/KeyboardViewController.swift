@@ -65,6 +65,9 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
+        // iOS holds touches near the edges back, in case they become one of its
+        // gestures: q, a and p would come late, after the next key.
+        view.window?.gestureRecognizers?.forEach { $0.delaysTouchesBegan = false }
         let voice = Voice.shared
         voice.field = { [weak self] in self?.textDocumentProxy }
         voice.onState = { [weak self] in self?.strip.show($0) }
@@ -211,8 +214,11 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         spaceBefore = false
         undo = nil
         if let fix = correction() {
-            for _ in 0..<fix.typed.count { textDocumentProxy.deleteBackward() }
-            textDocumentProxy.insertText(fix.fixed + s)
+            // Only from the first wrong letter on: the less is taken out, the
+            // less an editor can mix up with the next tap.
+            let same = zip(fix.typed, fix.fixed).prefix { $0 == $1 }.count
+            for _ in 0..<(fix.typed.count - same) { textDocumentProxy.deleteBackward() }
+            textDocumentProxy.insertText(fix.fixed.dropFirst(same) + s)
             undo = (fix.typed, fix.fixed, s)
             run = run.dropLast(fix.typed.count) + fix.fixed
         } else {

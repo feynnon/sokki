@@ -26,7 +26,8 @@ clean() {
 }
 
 if [[ "$WHAT" == app ]]; then
-  (cd "$MOBILE" && { [[ -d node_modules ]] || clean bun install --frozen-lockfile; } && clean bun run build)
+  (cd "$MOBILE" && { [[ -d node_modules ]] || clean bun install --frozen-lockfile; } &&
+    clean bun scripts/licenses.ts "$TARGET" && clean bun run build)
   CRATE="$MOBILE/src-tauri"; LIB=libmobile_lib.a
   # custom-protocol: the page from the app, not from a dev server.
   FEATURES=(--features tauri/custom-protocol)

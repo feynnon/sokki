@@ -28,7 +28,7 @@ Sokki doesn't.
 
 ## Words of the typo fixer
 
-The same tables as in the Android keyboard (`../README.md`, License), derived from
+The same tables as in the Android keyboard, derived from
 [wordfreq](https://github.com/rspeer/wordfreq) by Robyn Speer and contributors
 ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)), the German and English
 [Wikipedia dumps](https://dumps.wikimedia.org/) ([CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)) and sentences from

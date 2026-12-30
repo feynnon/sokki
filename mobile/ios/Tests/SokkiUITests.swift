@@ -56,6 +56,20 @@ final class SokkiUITests: XCTestCase {
         shot("recorded")
     }
 
+    func test1_showsTheLicenses() {
+        app.launch()
+        tab("Dictate")
+        let open = app.buttons["Licenses"]
+        XCTAssert(open.waitForExistence(timeout: 10))
+        open.tap()
+        // From the file every build makes (scripts/licenses.ts).
+        XCTAssert(app.staticTexts["Libraries"].waitForExistence(timeout: 10))
+        XCTAssert(app.links["Hex"].exists)
+        shot("licenses")
+        app.buttons["‹ Back"].tap()
+        XCTAssert(open.waitForExistence(timeout: 10))
+    }
+
     /// Settings › Apps › Sokki › Keyboards: Sokki and Full Access on.
     func test2_turnsOnTheKeyboard() {
         app.launch()

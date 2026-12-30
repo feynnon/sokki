@@ -5,6 +5,7 @@ import { DictateView } from "./DictateView";
 import { KeyboardSetup } from "./KeyboardSetup";
 import { GetComputerCard } from "./GetComputerCard";
 import { JournalView, journalAvailable } from "./JournalView";
+import { LicensesView } from "./LicensesView";
 import { isIos, iosState, leftRecordings, NativeRecorder } from "./ios";
 
 /** "https://sokki.org/p#sokki1:…" or "sokki1:…" → the ticket. */
@@ -101,6 +102,7 @@ type View =
   | { name: "list" }
   | { name: "setup"; link?: number }
   | { name: "detail"; id: string }
+  | { name: "licenses" }
   | { name: "journal" };
 
 function clock(s: number) {
@@ -667,6 +669,10 @@ export default function App() {
     );
   }
 
+  if (view.name === "licenses") {
+    return <LicensesView onBack={() => setView({ name: "list" })} />;
+  }
+
   if (view.name === "journal") {
     return <JournalView pairing={pairing} onBack={() => setView({ name: "list" })} />;
   }
@@ -798,6 +804,14 @@ export default function App() {
             ))}
           </section>
         </>
+      )}
+      {isIos() && (
+        <button
+          className="link dev-link"
+          onClick={() => setView({ name: "licenses" })}
+        >
+          Licenses
+        </button>
       )}
     </main>
   );

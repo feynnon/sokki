@@ -61,4 +61,6 @@ the keyboard.
 - The Quick Settings tile; the Action button and Siri do it instead.
 
 License: GPL-3.0 like the rest of `mobile/`; other people's work in
-[THIRD_PARTY.md](THIRD_PARTY.md).
+[THIRD_PARTY.md](THIRD_PARTY.md). The app shows it at the bottom ("Licenses"),
+with the license of every library inside, which `../scripts/licenses.ts`
+collects in each build.

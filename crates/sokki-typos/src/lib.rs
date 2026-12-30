@@ -574,7 +574,8 @@ pub struct Rules {
     /// (`NAME_LEN`, [`Typos::takes_capital`]; weekly review 28.12.2026).
     pub name_guard: bool,
     /// A word only the English dictionary has gets no German noun capital: "the call" and "der
-    /// call" stay as typed. Off until the maintainer picks it (weekly review 28.12.2026).
+    /// call" stay as typed. A word the German dictionary has too (Team, Meeting) keeps its capital.
+    /// On since 29.12.2026: the maintainer types such words in lower case himself.
     pub english_lower: bool,
 }
 
@@ -594,7 +595,7 @@ impl Default for Rules {
             double_letter: true,
             rare_swap: true,
             name_guard: true,
-            english_lower: false,
+            english_lower: true,
         }
     }
 }

@@ -280,7 +280,7 @@ Rules tried (default rules plus the new one; truth on all typing; public sets 5,
 | Before (22 Dec rules) | 2,995 of 4,725 | 50 | 158 of 176,630 | 1,914 / 88 | 2,172 / 88 | — |
 | **A rare form that is a 1,000× commoner word with two letters swapped** (`Rules::rare_swap`): doer → oder, weider → wieder, ncihts → nichts, dne → den. Also when the other language's dictionary or German word building has the form; needs 70 % of the probability instead of 95 %. Never for own words, words of the sentence's language ("a doer"; also a German noun typed in lower case), English verbs in German form, or listed names. A form **no dictionary has** may be an abbreviation or identifier (uint, lto): it needs 95 % as before, unless the swapped word is among the commonest (zipf 5.5) and 10,000× commoner | 3,038 (+43) | 52 | 157 (−1) | 1,918 / 90 | 2,179 / 89 | **yes, on** |
 | **… and a short word (up to 6 letters) with a capital in mid-sentence never becomes a word without one** (`Rules::name_guard`): surnames, "Auth", "Eval", "Devs" stay. Only German capitals and the user's own words count as "with a capital", and in an English sentence words English only has with a capital (Monday); not the names the English dictionary lists beside a word (Mork is no More) | both rules: 3,036 (+41) | 51 | **151 (−7)** | 1,914 / 85 | 2,178 / 84 | **yes, on** |
-| **A word only the English dictionary has gets no German capital** (`Rules::english_lower`: lead, thread, flow, but also there, please) | −3 | 0 | 0; 368 of 2,067 wrong capitals gone | — | — | built, **off**: the maintainer decides |
+| **A word only the English dictionary has gets no German capital** (`Rules::english_lower`: lead, thread, flow, but also there, please) | −3 | 0 | 0; 368 of 2,067 wrong capitals gone | — | — | **yes, on** since 29 Dec (the maintainer's pick) |
 
 - **Abbreviations and identifiers (the review before the merge):** the first version asked 70 % for
   every form and changed uint → unit. On 7,249 names of commands, packages, modules and keywords,
@@ -308,6 +308,13 @@ Rules tried (default rules plus the new one; truth on all typing; public sets 5,
   The English sets were not tuned on: as many right or more (0, +6), fewer wrong (−3, −4).
 - **English words in German sentences:** the maintainer types their capital himself 20 % of the time,
   against 62 % for German nouns, but has not taken back one of Sokki's ~120 such capitals either.
+  **29 Dec: his pick is lower case; the rule is on.** Words the German dictionary has too (User, Link,
+  Agent, Meeting) still get the capital. Tried: lower case also for words English uses 3× more often
+  than German (wordfreq): 626 of 1,030 wrong capitals gone for 38 right ones lost, but it would hit
+  German nouns the set hardly has (See, Held, Hang, Front, Patient). Not built.
+- **After the release (0.2.176, 28 Dec, about 13:30; checked 29 Dec):** the app fixed 55 % of 418 slips
+  on 28–29 Dec (46 % on 23–27 Dec; 28 Dec holds half a day of the old version), the model alone would
+  fix 67 %. Known fixes not applied: 25 % → **11 %** (40 of 362), 9 % since 0.2.177.
 - The 22 Dec rules on new typing: all 5 letters missing from a double were fixed, no right word lost.
 - **Names after ":" or a line break (M13, asked for on 23 Dec):** in all typing the model changed
   no right word after a line break and one after ":" (a misspelling the truth kept). No rule needed.

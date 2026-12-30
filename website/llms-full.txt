@@ -3,7 +3,7 @@
 > Sokki: everything you say or type. A free, open-source app for Mac and Windows for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.177 (28 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.178 (30 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -105,6 +105,7 @@ Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install
 | `sokki sql "SELECT …"`, `sokki db path`, `sokki db schema` | Read-only SQL on the SQLite index (views: meetings, turns, tasks, decisions, own_notes, dictations, people). |
 | `sokki note append`, `sokki item add` | Write back into a meeting's note (for hooks). |
 | `sokki config [KEY [VALUE]]` | Read or change any setting; the running app applies it. |
+| `sokki doctor [--json]` | Says what keeps Sokki from working (its own microphone, Accessibility and Screen Recording permissions, models, shortcut, disk space, version) and the command that fixes each; exits 0 once Sokki is ready. The app keeps the same list, codes only, in `readiness.json` in its data folder. |
 | `sokki prompt list\|get\|set\|reset [NAME]` | The prompts the user can replace: summary, coach, coach-week, tasks. |
 | `sokki coach profile [--week] [--again]` | The coach's page "Who you are" (`--week`: "This week"). |
 | `sokki status`, `sokki events` | What Sokki is doing; `events` streams JSON lines. |

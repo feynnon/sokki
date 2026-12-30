@@ -653,6 +653,10 @@ impl Daemon {
             },
             // The coach runs in the Mac app only so far (KNOWN_ISSUES.md).
             Request::CoachProfile { .. } => Reply::error("the coach is not on Linux yet"),
+            // On Linux `sokki doctor` checks the setup itself.
+            Request::Readiness | Request::Fix { .. } => {
+                Reply::error("on Linux, sokki doctor checks the setup itself")
+            }
         }
     }
 

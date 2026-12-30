@@ -56,6 +56,8 @@ pub mod portable;
 mod primary_selection;
 #[cfg(target_os = "macos")]
 mod quit;
+#[cfg(any(target_os = "macos", windows))]
+mod readiness;
 mod secrets;
 mod secure_input;
 mod settings;
@@ -454,6 +456,9 @@ fn initialize_core_logic(app_handle: &AppHandle) {
         // searches brought up to date in the background.
         #[cfg(any(target_os = "macos", windows))]
         local_api::start(app_handle);
+        // What keeps Sokki from working: readiness.json, `sokki doctor`.
+        #[cfg(any(target_os = "macos", windows))]
+        readiness::start(app_handle);
         #[cfg(windows)]
         cli_path::ensure(app_handle);
         local_index::refresh(app_handle);

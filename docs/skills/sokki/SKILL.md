@@ -84,6 +84,19 @@ general privacy page. Name the setting that changes an answer. It reads settings
 answer in the code, `sokki docs source` names the files behind each flow, and `sokki docs source --download` puts this
 version's code in a folder (Sokki downloads it itself, no git or browser needed) to read and search.
 
+## Is Sokki ready: `sokki doctor`
+
+```bash
+sokki doctor              # what keeps Sokki from working, each with the command that fixes it
+sokki doctor --json       # {"running","ready","problems":[{"code","level","fix"}]}; exit 1 while an error is left
+sokki doctor --fix CODE   # Sokki does that fix: the exact settings pane, macOS's question, its own page
+```
+
+The app checks itself, so the permissions are Sokki.app's own, not the terminal's: never grant them to the
+terminal instead. The person clicks the switch macOS shows; run `sokki doctor` again afterwards. The same list,
+codes only, is in `readiness.json` in Sokki's data folder, also while Sokki is closed. Never start Sokki's binary
+from a shell; the doctor's fix for "not running" is `open -g -a Sokki`.
+
 ## Write back (hooks)
 
 ```bash
@@ -96,7 +109,7 @@ sokki item add m:<id> --kind custom:NAME --text "the item" --quote "words said" 
 ## Transcribe and ask
 
 ```bash
-sokki transcribe FILE            # any audio or video format → plain text on stdout
+sokki transcribe FILE            # an audio or video file (m4a, mp3, ogg/opus, wav, mp4, …) → plain text on stdout
 sokki transcribe FILE --json     # adds audio length, timing and model
 sokki transcribe FILE | sokki cleanup   # the same, readable: fillers out, paragraphs, lists (--local: always the built-in model)
 sokki cleanup --web --json < raw.txt    # Claude Code puts misheard words right, names looked up on the web: {text, fixes, maybe}

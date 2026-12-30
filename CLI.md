@@ -30,11 +30,12 @@ Gyan.FFmpeg`).
 
 | Command | What it does |
 |---|---|
-| `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
+| `sokki transcribe FILE [--json]` | An audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`, which reads only the file itself, as an audio or video container (m4a, mp4, mov, 3gp, mp3, ogg, opus, wav, mkv, webm, flac, aac, aiff, caf, amr, wma, avi, ts/mts, mpg, flv, dv, mxf, rm, wv, ape, mpc, au, ac3, dts, truehd, tta, dsf, qcp, nut); playlists and lists of other files are refused with a message naming these formats. On macOS ffmpeg runs sandboxed (it reads only the file and its own libraries, writes only its temporary folder, no network); on Linux under Landlock where the kernel has it. An ffmpeg that is a launcher (a version manager's shim, snap) runs without the sandbox, with the same format and file limits, and says so. |
 | `sokki cleanup [--local\|--web] [--names LIST] [--json] < TEXT` | Raw speech-to-text in, readable text out: the dictation cleanup (no fillers or false starts, paragraphs, lists, your dictionary, misheard words the sentence makes clear) for any transcript, e.g. `sokki transcribe call.m4a \| sokki cleanup`. Runs where your dictations are cleaned: the built-in model, or your Claude Code if you turned that on. `--local` always uses the built-in one, so the text stays on the computer. `--web` always uses your Claude Code, which first finds the words that were misheard and looks up names of companies, products, places and public figures on the web, as after a meeting. `--names "Lea, Jonas"`: people in the text, spelled right; never searched for. Words put right are listed on stderr; `--json` gives `{text, fixes, maybe}` (`maybe`: not sure, left as heard), plus `web_error` if the search for misheard words stopped before the end: what it didn't get to stays as heard, the rest of the cleanup is done; and `incomplete`, with exit code 1, if the text itself ends early. About 3 s to load plus 2–3 s per 60 words, with `--web` 8–20 s for a voice message; long text comes out part by part, about 280 words at a time. macOS and Windows. |
 | `sokki ask [--local] [--think] [PROMPT]` | Asks the language model Sokki uses for summaries, the same way: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), your Claude Code, Codex, GitHub Copilot or other coding CLI (your subscription; if it fails, the built-in model answers, as for a summary), the Ollama model or the cloud API set in Sokki. `--local` always uses the built-in model (on Linux: the Ollama server on this computer), so the text never leaves the computer. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
 | `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`, `source` (the code of this version, and which file does each thing). See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS and Windows; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
+| `sokki doctor [--json]`, `sokki doctor --fix CODE` | What keeps Sokki from working, each with the command that fixes it: running, microphone, Accessibility and Screen Recording (Sokki.app's own, not your terminal's), speech and summary model, shortcut, disk space, version. `--fix` has Sokki do that fix. Exit status 1 while something is an error. See [Is Sokki ready](#is-sokki-ready-sokki-doctor). Linux has its own (below). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
 | `sokki meeting record\|stop\|toggle\|dismiss` | Record a meeting, or answer the "record this call?" question. |
 | `sokki meeting ask APP` | Asks "record this call?" as if APP had started a call (macOS and Windows; for scripts and `scripts/night/test-meeting-row.sh`). The answer starts a plain meeting. |
@@ -489,6 +490,61 @@ auth login`). Why and how: `docs/research/claude-two-subscriptions-2026-12.md`.
   the running app picks the change up by itself
   (`src-tauri/src/config_watch.rs`). With Sokki closed, it applies at the
   next start.
+
+### Is Sokki ready: `sokki doctor`
+
+On the Mac and on Windows the app checks itself and the doctor asks it, so the
+permissions it reports are Sokki.app's own, never those of the terminal the
+command runs in.
+
+```text
+$ sokki doctor          # a test app, never asked for anything yet
+Sokki 0.2.176
+  ok    Sokki is running
+  todo  Microphone: macOS hasn't asked yet whether Sokki may use the microphone.
+        Fix: sokki doctor --fix microphone_not_asked   (macOS asks now: click Allow)
+  todo  Accessibility: Sokki.app has no Accessibility: it can't paste dictations or hear its shortcut. (This is Sokki's own permission, not your terminal's.)
+        Fix: sokki doctor --fix accessibility   (macOS asks: Open System Settings, then switch Sokki on)
+  note  Screen Recording: Screen Recording is off for Sokki. Only "Meeting with screen" needs it; everything else works.
+        Fix: sokki doctor --fix screen_recording   (opens System Settings › Privacy & Security › Screen & System Audio Recording: switch Sokki on)
+  ok    Speech model
+  ok    Summary model
+  todo  Shortcut: The dictation shortcut isn't registered, so pressing it does nothing.
+        Fix: sokki doctor --fix shortcut   (opens Sokki's Settings page, where the shortcut is set)
+  ok    Disk space
+  ok    Version
+```
+
+- Checks: Sokki is running and its socket answers; microphone; Accessibility
+  and Screen Recording (macOS; only "Meeting with screen" needs Screen
+  Recording, so it is a note, not an error); the chosen speech model is
+  downloaded; meeting summaries' language model can be used (when summaries
+  are on); the dictation shortcut is registered; at least 5 GB free; a newer
+  version that is downloaded and waits.
+- `sokki doctor --fix CODE` has the app do the fix a notice's button does:
+  the exact System Settings pane, macOS's own question, Sokki's Models or
+  Settings page, or installing the waiting update. Sokki not running: the fix
+  is `open -g -a Sokki` (Windows: `Start-Process` with the app's path).
+- `--json` for agents: `{"running", "version", "checked_at", "ready",
+  "problems": [{"code", "level", "fix", …}]}`. `ready` and exit status 0
+  when nothing is an `error` (a `warning` is fine), so an agent setting Sokki
+  up for someone can fix and run it again until it passes.
+- **`readiness.json`.** The app writes the same list at every start and
+  whenever it changes, to its data folder
+  (`~/Library/Application Support/org.sokki.app/readiness.json`,
+  `%APPDATA%\org.sokki.app\readiness.json`); its `checked_at` is when the
+  list last changed. Problems only, as codes: an
+  empty list means ready; never text, transcripts, names or keys. Read it
+  while Sokki is closed; `sokki doctor` shows it then too. The feedback
+  button's setup part names the same codes. Codes: `microphone`,
+  `microphone_not_asked`, `accessibility`, `screen_recording`,
+  `speech_model`, `speech_model_downloading`, `summary_model` (with `state`),
+  `shortcut`, `disk_low` (with `free_bytes`), `update_available` (with
+  `newest`); the doctor adds `not_running` and `app_too_old`
+  (`crates/sokki-api`, `problem`).
+
+On Linux `sokki doctor` checks the service, PipeWire, typing and clipboard
+tools, the models, Ollama and updates itself (below).
 
 ### Environment
 

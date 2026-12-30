@@ -105,16 +105,23 @@ pub enum Request {
     /// top right, answered by a click, the meeting key or `MeetingRecord` /
     /// `MeetingDismiss`. For scripts and the night test of that row
     /// (`scripts/night/test-meeting-row.sh`). macOS only.
-    MeetingAsk { app: String },
+    MeetingAsk {
+        app: String,
+    },
     /// A word typed key by key that autocorrect left as it is, with the
     /// paragraph up to it, as autocorrect reports it: it goes to the word
     /// judge (`src-tauri/src/word_judge.rs`) if no dictionary knows it. Only
     /// in test mode, for `scripts/test-word-judge.sh` (typing needs a
     /// keyboard). macOS only.
-    WordTyped { word: String, context: String },
+    WordTyped {
+        word: String,
+        context: String,
+    },
     /// Delete a meeting: its record and audio, as the app's Delete does. The
     /// note stays in the notes folder. Refused while it records or processes.
-    MeetingDelete { meeting: String },
+    MeetingDelete {
+        meeting: String,
+    },
     /// Someone who was in the meeting but said nothing: into the note's
     /// participants and the notes mail, not a speaker. `emails` are kept
     /// on the person (macOS).
@@ -125,7 +132,10 @@ pub enum Request {
         emails: Vec<String>,
     },
     /// Takes someone added with `MeetingAddPerson` out again (macOS).
-    MeetingRemovePerson { meeting: String, name: String },
+    MeetingRemovePerson {
+        meeting: String,
+        name: String,
+    },
     DictationStart,
     DictationStop,
     DictationToggle,
@@ -137,7 +147,9 @@ pub enum Request {
         limit: usize,
     },
     /// The speakers of one meeting, for naming them.
-    Speakers { meeting: String },
+    Speakers {
+        meeting: String,
+    },
     /// Give a speaker a name. With `remember`, the voice is recognised in
     /// later meetings. The note is rewritten with the name.
     NameSpeaker {
@@ -160,6 +172,16 @@ pub enum Request {
         /// "who" ("Wer du bist", the default) or "week" ("Diese Woche").
         #[serde(default, skip_serializing_if = "Option::is_none")]
         page: Option<String>,
+    },
+    /// What keeps Sokki from working right now ([`Readiness`]), as the app
+    /// itself sees it: its own permissions, not the terminal's (macOS,
+    /// Windows; `sokki doctor`).
+    Readiness,
+    /// Does the one-click fix of the problem with this [`Problem::code`]
+    /// (`sokki doctor --fix CODE`): opens the exact settings pane or
+    /// Sokki's page for it, or installs the update.
+    Fix {
+        problem: String,
     },
 }
 
@@ -185,6 +207,91 @@ pub struct Reply {
     pub speakers: Option<Vec<SpeakerInfo>>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub profile: Option<ProfileReport>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub readiness: Option<Readiness>,
+}
+
+/// What keeps Sokki from working, as the app writes it to
+/// `<app data>/readiness.json` at every start and on every change, and
+/// answers [`Request::Readiness`]. Problems only: an empty list means
+/// ready. Never text, transcripts, names or keys, so the feedback button
+/// may attach it and an agent may read it to set Sokki up for someone.
+///
+/// ```json
+/// {"v":1,"version":"0.2.176","checked_at":"2026-12-25T22:41:07+01:00",
+///  "problems":[{"code":"accessibility","level":"error",
+///               "fix":"sokki doctor --fix accessibility"}]}
+/// ```
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Readiness {
+    /// The file's format, 1.
+    pub v: u32,
+    /// The running Sokki's version.
+    pub version: String,
+    /// RFC 3339, local time: in the socket's answer, now; in the file, when
+    /// the problems last changed (the app checks every few seconds and
+    /// rewrites it only then).
+    pub checked_at: String,
+    pub problems: Vec<Problem>,
+}
+
+/// One thing that keeps Sokki from working ([`Readiness`]).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Problem {
+    /// One of [`problem`]'s codes.
+    pub code: String,
+    /// "error": a part of Sokki can't work; "warning": it works, but not
+    /// as set up (a newer version, an optional permission).
+    pub level: String,
+    /// The command that fixes it, when there is one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub fix: Option<String>,
+    /// For `disk_low`: the bytes free where Sokki keeps its recordings,
+    /// rounded down to whole GB.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub free_bytes: Option<u64>,
+    /// For `update_available`: the newest version.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub newest: Option<String>,
+    /// For `summary_model`: its state ("no_cli", "logged_out", "limited",
+    /// "no_key", "no_ollama", "not_running", "model_missing", "error").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub state: Option<String>,
+}
+
+/// The codes of [`Problem::code`]. The app and `sokki doctor` share them;
+/// the doctor says each one in words.
+pub mod problem {
+    /// Sokki isn't running (only `sokki doctor` says this).
+    pub const NOT_RUNNING: &str = "not_running";
+    /// The running Sokki is older than `sokki doctor` and can't check
+    /// itself (only `sokki doctor` says this).
+    pub const APP_TOO_OLD: &str = "app_too_old";
+    /// The microphone is denied to Sokki (dictation and meetings).
+    pub const MICROPHONE: &str = "microphone";
+    /// macOS hasn't asked about the microphone yet.
+    pub const MICROPHONE_NOT_ASKED: &str = "microphone_not_asked";
+    /// Accessibility (macOS): pasting dictations, the keyboard shortcuts.
+    pub const ACCESSIBILITY: &str = "accessibility";
+    /// Screen Recording (macOS): only "Meeting with screen" needs it.
+    pub const SCREEN_RECORDING: &str = "screen_recording";
+    /// The chosen speech model isn't on disk (or none is chosen).
+    pub const SPEECH_MODEL: &str = "speech_model";
+    /// The speech model is being downloaded.
+    pub const SPEECH_MODEL_DOWNLOADING: &str = "speech_model_downloading";
+    /// Meeting summaries are on, but the language model can't be used.
+    pub const SUMMARY_MODEL: &str = "summary_model";
+    /// The dictation shortcut isn't registered.
+    pub const SHORTCUT: &str = "shortcut";
+    /// Little disk space left for recordings and models.
+    pub const DISK_LOW: &str = "disk_low";
+    /// A newer Sokki is out.
+    pub const UPDATE_AVAILABLE: &str = "update_available";
+}
+
+/// The command that fixes `code` through the app.
+pub fn fix_command(code: &str) -> String {
+    format!("sokki doctor --fix {code}")
 }
 
 /// The coach's profile ([`Request::CoachProfile`]).
@@ -217,6 +324,7 @@ impl Reply {
             notes: None,
             speakers: None,
             profile: None,
+            readiness: None,
         }
     }
 

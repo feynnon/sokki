@@ -918,6 +918,18 @@ fn setup_lines(app: &AppHandle) -> Vec<String> {
             }
         }),
     ];
+    // What readiness.json lists (codes only, `readiness`): what keeps Sokki
+    // from working, as `sokki doctor` says it.
+    #[cfg(any(target_os = "macos", windows))]
+    out.push(format!("Not ready: {}", {
+        let r = crate::readiness::current(app);
+        let codes: Vec<&str> = r.problems.iter().map(|p| p.code.as_str()).collect();
+        if codes.is_empty() {
+            "nothing (ready)".to_string()
+        } else {
+            codes.join(", ")
+        }
+    }));
     out.retain(|l| !l.ends_with(": "));
     out
 }

@@ -493,6 +493,16 @@ pub fn init_shortcuts(app: &AppHandle) -> Result<(), String> {
     Ok(())
 }
 
+/// Whether the keyboard hook runs, so the shortcuts work (readiness).
+pub fn hook_running(app: &AppHandle) -> bool {
+    app.try_state::<NativeKeysState>().is_some_and(|s| {
+        s.thread_handle
+            .lock()
+            .map(|h| h.as_ref().is_some_and(|h| !h.is_finished()))
+            .unwrap_or(false)
+    })
+}
+
 /// Removes the keyboard hook, e.g. when Accessibility is switched off.
 pub fn suspend_hook(app: &AppHandle) {
     if let Some(state) = app.try_state::<NativeKeysState>() {

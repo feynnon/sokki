@@ -11,7 +11,7 @@ use uds_windows::UnixStream;
 
 use crate::api::{Event, Reply, Request};
 
-fn connect() -> Result<UnixStream> {
+pub fn connect() -> Result<UnixStream> {
     let path = crate::paths::socket();
     UnixStream::connect(&path).with_context(|| {
         if cfg!(target_os = "macos") {

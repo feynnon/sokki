@@ -313,6 +313,14 @@ fn handle(app: &AppHandle, req: Request) -> Reply {
         // The app applies settings_store.json changes within a second
         // (config_watch.rs).
         Request::Reload => Reply::ok(),
+        Request::Readiness => Reply {
+            readiness: Some(crate::readiness::current(app)),
+            ..Reply::ok()
+        },
+        Request::Fix { problem } => match crate::readiness::fix(app, &problem) {
+            Ok(()) => Reply::ok(),
+            Err(e) => Reply::error(e),
+        },
         Request::CoachProfile { again, page } => {
             match sokki_engine::profile::Kind::parse(page.as_deref().unwrap_or("who"))
                 .ok_or_else(|| anyhow::anyhow!("no such page {page:?}: who or week"))

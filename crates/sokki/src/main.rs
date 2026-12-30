@@ -8,6 +8,8 @@
 mod args;
 mod client;
 mod docs;
+// ffmpeg on outside files: allowlists everywhere, a sandbox on macOS/Linux.
+mod ffmpeg;
 mod hooks;
 mod mcp;
 mod memory;
@@ -18,6 +20,8 @@ mod store;
 mod workflow;
 
 // The app's side (macOS and Windows): its files, settings and binaries.
+#[cfg(app_host)]
+mod doctor;
 #[cfg(app_host)]
 mod mac;
 
@@ -50,7 +54,7 @@ use sokki_api as api;
 
 // No `\` after the opening quote: it would eat the first line's indent.
 #[cfg(target_os = "linux")]
-const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any audio or video file to text
+const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             An audio or video file (m4a, mp3, ogg, mp4, …) to text
   sokki ask [--local] [--think] [PROMPT]     Ask the model Sokki summarizes with (stdin is appended; --local: Ollama only)
   sokki models install                       Download the speech models
   sokki models list                          The model files (path under ~/.local/share/sokki/models, bytes)
@@ -65,11 +69,13 @@ const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any au
 ";
 
 #[cfg(app_host)]
-const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             Any audio or video file to text (waits while a meeting runs)
+const PLATFORM_HELP: &str = "  sokki transcribe FILE [--json]             An audio or video file (m4a, mp3, ogg, mp4, …) to text (waits while a meeting runs)
   sokki cleanup [--local|--web] < TEXT       Raw transcript in, readable text out: no fillers, paragraphs, lists
                      [--names LIST] [--json]     (--web: Claude Code looks up misheard names on the web)
   sokki ask [--local] [--think] [PROMPT]     Ask the model Sokki summarizes with (stdin is appended; --local: built-in only)
   sokki config [KEY [VALUE]]                 List, show or change a setting (CONFIG.md)
+  sokki doctor [--json]                      What keeps Sokki from working, and the fix for each
+  sokki doctor --fix CODE                    Have Sokki do that fix (the exact settings pane or page)
 ";
 
 const HELP: &str = "\
@@ -333,6 +339,14 @@ fn run(words: &[&str]) -> Result<()> {
         }
         #[cfg(app_host)]
         ["config", ..] => mac::config(&words[1..]),
+        #[cfg(app_host)]
+        ["doctor"] if flag(words, "--fix") => {
+            bail!("sokki doctor --fix CODE (the codes: sokki doctor --json)")
+        }
+        #[cfg(app_host)]
+        ["doctor"] => doctor::run(json),
+        #[cfg(app_host)]
+        ["doctor", code] if flag(words, "--fix") => doctor::fix(code),
         #[cfg(app_host)]
         ["coach", "prompt"] => mac::own_prompt(
             if flag(words, "--week") {

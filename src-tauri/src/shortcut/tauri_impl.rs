@@ -37,6 +37,13 @@ pub fn init_shortcuts(app: &AppHandle) {
     }
 }
 
+/// Whether `binding`'s shortcut is registered (readiness). None: no binding.
+pub fn is_registered(app: &AppHandle, binding: Option<&ShortcutBinding>) -> bool {
+    binding
+        .and_then(|b| b.current_binding.parse::<Shortcut>().ok())
+        .is_some_and(|s| app.global_shortcut().is_registered(s))
+}
+
 /// Validate a shortcut string for the Tauri global-shortcut implementation.
 /// Tauri requires at least one non-modifier key and doesn't support the fn key.
 pub fn validate_shortcut(raw: &str) -> Result<(), String> {

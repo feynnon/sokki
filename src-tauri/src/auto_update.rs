@@ -320,6 +320,18 @@ async fn fetch(app: &AppHandle) -> anyhow::Result<bool> {
     Ok(true)
 }
 
+/// The newer version that is downloaded and may be installed (readiness):
+/// none while an installer may still run or this version failed lately.
+pub fn ready_version() -> Option<String> {
+    if install_held() {
+        return None;
+    }
+    lock_ready()
+        .as_ref()
+        .filter(|r| failed_recently(&r.update.version).is_none())
+        .map(|r| r.update.version.clone())
+}
+
 /// The update the footer offers, while nothing keeps it from installing.
 #[tauri::command]
 #[specta::specta]
@@ -337,6 +349,32 @@ pub fn get_ready_update(app: AppHandle) -> Option<ReadyUpdate> {
         version: r.update.version.clone(),
         seconds: DOWNTIME_SECONDS,
     })
+}
+
+/// "Update now" from `sokki doctor --fix`: says at once whether it can
+/// install, then installs a moment later, so the doctor gets its answer
+/// before the app quits.
+pub fn update_soon(app: AppHandle) -> Result<(), String> {
+    if let Some(what) = busy(&app) {
+        return Err(format!("not now: {what}"));
+    }
+    if install_held() {
+        return Err("not now: an installer of Sokki may still run".into());
+    }
+    let version = lock_ready().as_ref().map(|r| r.update.version.clone());
+    let Some(version) = version else {
+        return Err("no update is downloaded".into());
+    };
+    if let Some(why) = failed_recently(&version) {
+        return Err(format!("not now: {why}"));
+    }
+    std::thread::spawn(move || {
+        std::thread::sleep(Duration::from_millis(500));
+        if let Err(e) = update_now(app) {
+            log::warn!("Update from the doctor: {e}");
+        }
+    });
+    Ok(())
 }
 
 /// "Update now": installs the downloaded update and restarts into it.

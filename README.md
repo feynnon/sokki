@@ -104,14 +104,17 @@ Models download once, then run offline. Measurements behind these choices: [KNOW
 The `sokki` command runs on your computer. On a Mac, `install.sh` puts it in `~/.local/bin`; on Windows, the app puts `sokki.exe` on your PATH (open a new terminal after installing).
 
 ```bash
-sokki transcribe call.m4a                  # any audio or video file to text
+sokki transcribe call.m4a                  # an audio or video file (m4a, mp3, ogg, mp4, …) to text
 sokki transcribe call.m4a | sokki cleanup  # the same, readable: no fillers, paragraphs, lists (--web: misheard names looked up)
 sokki ask --local "Three bullets:" < notes.md   # the built-in model, nothing leaves the computer
 sokki search "budget" --since 30d --json   # meetings, decisions, tasks, dictations
 sokki sql "SELECT title, started_at FROM meetings ORDER BY started_ms DESC LIMIT 5"
 sokki config meetings.keep_audio_days 7    # any setting
 sokki mcp connect all                      # Claude Desktop, Claude Code, Codex, Cursor
+sokki doctor --json                        # what keeps Sokki from working, with the fix for each
 ```
+
+Setting Sokki up for someone? `sokki doctor` says what is missing (Sokki's own permissions, not your terminal's; models; shortcut; disk; version) with the command that fixes each, and exits 0 once Sokki is ready. The app keeps the same list, codes only, in `readiness.json` in its data folder ([CLI.md](CLI.md#is-sokki-ready-sokki-doctor)).
 
 Every command: [CLI.md](CLI.md). For Claude Code, add the skill:
 

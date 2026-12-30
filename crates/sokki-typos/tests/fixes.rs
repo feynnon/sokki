@@ -584,16 +584,17 @@ fn a_short_name_never_becomes_a_word_without_a_capital() {
     assert!(fixed(&t, "Nihct heute").contains(&("Nihct".into(), "Nicht".into())));
 }
 
-/// A word only the English dictionary has gets no German capital with `Rules::english_lower` (off).
+/// A word only the English dictionary has gets no German capital (`Rules::english_lower`).
 #[test]
-fn english_words_keep_lower_case_in_german_with_the_rule() {
+fn english_words_keep_lower_case_in_german() {
     let mut t = typos();
     let text = "Das ist der thread mit dem flow";
-    let caps = fixed(&t, text);
-    t.rules.english_lower = true;
-    assert!(caps.len() > fixed(&t, text).len(), "{caps:?}");
-    assert!(fixed(&t, text).is_empty());
-    assert!(!fixed(&t, "Das ist die nachricht").is_empty());
+    assert!(fixed(&t, text).is_empty(), "{:?}", fixed(&t, text));
+    // a German noun still gets its capital
+    let got = fixed(&t, "Das ist die nachricht");
+    assert_eq!(got, [("nachricht".to_string(), "Nachricht".to_string())]);
+    t.rules.english_lower = false;
+    assert!(!fixed(&t, text).is_empty());
 }
 
 /// The user's own word keeps its capitals when a typo in lower case becomes it.

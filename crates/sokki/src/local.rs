@@ -4,29 +4,31 @@
 
 use anyhow::{bail, Context, Result};
 use std::io::{IsTerminal, Read};
-use std::process::{Command, Stdio};
+
 use std::time::Instant;
 
 use crate::config::Config;
 
-/// Any audio or video file to text: ffmpeg to 16 kHz mono, then Parakeet.
+/// Any audio or video file to text: ffmpeg to 16 kHz mono (file protocol
+/// and audio/video containers only, under Landlock: [`crate::ffmpeg`]),
+/// then Parakeet.
 /// `json` prints `{"text", "audio_secs", "model", "load_ms", ...}` like the
 /// Mac command.
 pub fn transcribe(file: &str, json: bool) -> Result<()> {
     if !std::path::Path::new(file).is_file() {
         bail!("no such file: {file}");
     }
-    let out = Command::new("ffmpeg")
-        .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-i", file])
+    let ffmpeg = crate::ffmpeg::find("ffmpeg").context("needs ffmpeg (sudo pacman -S ffmpeg)")?;
+    let input = std::path::Path::new(file);
+    // Only the file itself, as a real audio or video container, under
+    // Landlock where the kernel has it (crate::ffmpeg).
+    let out = crate::ffmpeg::command(&ffmpeg, input)
+        .context("preparing ffmpeg")?
         .args(["-vn", "-ac", "1", "-ar", "16000", "-f", "f32le", "-"])
-        .stdin(Stdio::null())
         .output()
-        .context("needs ffmpeg (sudo pacman -S ffmpeg)")?;
+        .context("running ffmpeg")?;
     if !out.status.success() {
-        bail!(
-            "could not read audio from {file}: {}",
-            String::from_utf8_lossy(&out.stderr).trim()
-        );
+        return Err(crate::ffmpeg::failure(file, &out.stderr));
     }
     let samples = crate::audio::read_f32(&out.stdout[..]);
     let audio_secs = samples.len() as f64 / 16_000.0;

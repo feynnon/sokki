@@ -1,0 +1,19 @@
+# Bench of TinyASR (github.com/dkaraush/tinyasr) for scripts/asr-bench/.
+# Not part of Sokki. `run-tinyasr.sh` links `vendor/tinyasr` to the checkout in
+# $SOKKI_EVALS/models/asr/tinyasr before it builds.
+[package]
+name = "tinyasr-bench"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+tinyasr = { path = "vendor/tinyasr" }
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1
+
+[workspace]

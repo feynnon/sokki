@@ -124,7 +124,7 @@ pub fn settings_file() -> PathBuf {
 }
 
 #[cfg(target_os = "macos")]
-fn app_bin() -> PathBuf {
+pub(crate) fn app_bin() -> PathBuf {
     env_path("SOKKI_APP_BIN").unwrap_or_else(|| {
         let exe = plist("CFBundleExecutable").unwrap_or_else(|| "sokki".into());
         PathBuf::from("/Applications/Sokki.app/Contents/MacOS").join(exe)
@@ -134,7 +134,7 @@ fn app_bin() -> PathBuf {
 /// Windows: the app next to this binary's `resources\bin`, else where the
 /// installer puts it.
 #[cfg(windows)]
-fn app_bin() -> PathBuf {
+pub(crate) fn app_bin() -> PathBuf {
     env_path("SOKKI_APP_BIN").unwrap_or_else(|| {
         let beside = std::env::current_exe().ok().and_then(|me| {
             let install = me.parent()?.parent()?.parent()?.to_path_buf();
@@ -311,8 +311,10 @@ pub fn wait_for_meeting() {
     );
 }
 
-/// Any audio or video file to text with Sokki's speech model: ffmpeg to a
-/// 16 kHz mono WAV, then the installed app's headless `--transcribe-file`.
+/// Any audio or video file to text with Sokki's speech model: ffmpeg
+/// (sandboxed on macOS, file protocol and audio/video containers only,
+/// [`crate::ffmpeg`]) to a 16 kHz mono WAV, then the installed app's
+/// headless `--transcribe-file`.
 pub fn transcribe(file: &str, json: bool) -> Result<()> {
     if !Path::new(file).is_file() {
         bail!("no such file: {file}");
@@ -323,29 +325,44 @@ pub fn transcribe(file: &str, json: bool) -> Result<()> {
     }
     #[cfg(target_os = "macos")]
     let (ffmpeg, get) = (
-        which("ffmpeg").unwrap_or_else(|| PathBuf::from("/opt/homebrew/bin/ffmpeg")),
+        crate::ffmpeg::find("ffmpeg").unwrap_or_else(|| PathBuf::from("/opt/homebrew/bin/ffmpeg")),
         "brew install ffmpeg",
     );
     #[cfg(windows)]
     let (ffmpeg, get) = (
-        which("ffmpeg.exe").unwrap_or_default(),
+        crate::ffmpeg::find("ffmpeg.exe").unwrap_or_default(),
         "winget install Gyan.FFmpeg",
     );
     if !ffmpeg.is_file() {
         bail!("needs ffmpeg: {get}");
     }
     let tmp = std::env::temp_dir().join(format!("sokki-transcribe-{}", std::process::id()));
+    // A folder left by an earlier run with the same process id starts empty.
+    let _ = std::fs::remove_dir_all(&tmp);
     std::fs::create_dir_all(&tmp)?;
     let wav = tmp.join("audio.wav");
     let result = (|| -> Result<()> {
-        let st = Command::new(&ffmpeg)
-            .args(["-nostdin", "-hide_banner", "-loglevel", "error", "-i", file])
-            .args(["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le"])
+        // Only the file itself, as a real audio or video container; on
+        // macOS in a sandbox that reads the file and writes only into tmp.
+        #[cfg(target_os = "macos")]
+        let mut ff =
+            crate::ffmpeg::command(&ffmpeg, Path::new(file), &tmp).context("preparing ffmpeg")?;
+        #[cfg(windows)]
+        let mut ff = {
+            let mut c = Command::new(&ffmpeg);
+            c.args(["-nostdin", "-hide_banner", "-loglevel", "error"])
+                .args(crate::ffmpeg::input_args(Path::new(file)))
+                .stdin(Stdio::null());
+            c
+        };
+        let st = ff
+            .args(["-vn", "-ac", "1", "-ar", "16000", "-c:a", "pcm_s16le", "-y"])
             .arg(&wav)
-            .status()
+            .stdout(Stdio::null())
+            .output()
             .context("running ffmpeg")?;
-        if !st.success() {
-            bail!("could not read audio from {file}");
+        if !st.status.success() {
+            return Err(crate::ffmpeg::failure(file, &st.stderr));
         }
         wait_for_meeting();
         let out = Command::new(&bin)
@@ -375,14 +392,6 @@ pub fn transcribe(file: &str, json: bool) -> Result<()> {
     })();
     let _ = std::fs::remove_dir_all(&tmp);
     result
-}
-
-fn which(cmd: &str) -> Option<PathBuf> {
-    std::env::var_os("PATH").and_then(|p| {
-        std::env::split_paths(&p)
-            .map(|d| d.join(cmd))
-            .find(|f| f.is_file())
-    })
 }
 
 /// Asks the language model Sokki uses for summaries, through the same

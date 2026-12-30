@@ -53,6 +53,11 @@ const PARTS: &str = "\u{0}parts:";
 /// brings the cleaned text, swapped in where it changed.
 const DRAFT: &str = "\u{0}draft:";
 
+/// The model still has to load, or is loading, and the audio waits for it;
+/// then "\0ready". Only the iPhone's keyboard shows it so far.
+const LOADING: &str = "\u{0}loading";
+const READY: &str = "\u{0}ready";
+
 const RATE: usize = 16_000;
 enum Msg {
     Audio(Vec<f32>),
@@ -174,6 +179,12 @@ pub fn warm_up(path: &str) {
 /// (`pieces.rs`) and hands the keyboard the text whenever it changes.
 fn transcribe(mine: usize, path: &str, rx: Receiver<Msg>, started: Instant) {
     use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
+    // Held by whoever loads it, empty before.
+    let waits = !SESSION.try_lock().is_ok_and(|s| s.is_some());
+    if waits {
+        send(mine, LOADING.to_string());
+    }
+    let loading = Instant::now();
     let s = match session(path) {
         Ok(s) => s,
         Err(e) => {
@@ -182,6 +193,13 @@ fn transcribe(mine: usize, path: &str, rx: Receiver<Msg>, started: Instant) {
             return;
         }
     };
+    if waits {
+        log(&format!(
+            "the dictation waited {} ms for the model",
+            loading.elapsed().as_millis()
+        ));
+        send(mine, READY.to_string());
+    }
     let mut guard = s.lock().unwrap();
     let mut live = Live::default();
     let (mut shown, mut first, mut slowest, mut reads) = (String::new(), None, 0u128, 0usize);

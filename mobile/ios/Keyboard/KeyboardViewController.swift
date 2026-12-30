@@ -80,6 +80,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         let voice = Voice.shared
         voice.field = { [weak self] in self?.textDocumentProxy }
         voice.onState = { [weak self] in self?.strip.show($0) }
+        voice.onLoading = { [weak self] in self?.strip.loading = $0 }
         voice.onLevel = { [weak self] in self?.strip.level($0) }
         voice.onError = { [weak self] in self?.strip.say($0) }
         voice.onTyped = { [weak self] in

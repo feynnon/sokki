@@ -11,6 +11,9 @@ final class StripView: UIView {
     private let message = UILabel()
     /// Words to pick (a switch in the app, off by default).
     private let words = UIStackView()
+    /// The first dictation after iOS ended the keyboard: the model loads again,
+    /// and without a word it looks broken.
+    var loading = false { didSet { if loading != oldValue { show(Voice.shared.state) } } }
     var onPick: ((String) -> Void)?
     private var link: UIView?
     private var hide: Task<Void, Never>?
@@ -93,6 +96,13 @@ final class StripView: UIView {
         mic.accessibilityLabel = listening ? "Stop dictating" : "Dictate"
         dots.state = state
         if state != .idle { clear() }
+        if loading, state != .idle {
+            dots.isHidden = true
+            message.text = listening
+                ? "The speech model is loading. Keep talking, nothing gets lost."
+                : "The speech model is loading. Your text comes right after."
+            if listening { UIAccessibility.post(notification: .announcement, argument: message.text) }
+        }
     }
 
     func level(_ l: Float) { dots.level = CGFloat(l) }

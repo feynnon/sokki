@@ -14,6 +14,8 @@ final class Voice {
 
     private(set) var state = State.idle { didSet { onState?(state) } }
     var onState: ((State) -> Void)?
+    /// The speech model is still loading; what is said meanwhile waits.
+    var onLoading: ((Bool) -> Void)?
     /// Loudness, 0 to 1.
     var onLevel: ((Float) -> Void)?
     var onError: ((String) -> Void)?
@@ -86,6 +88,7 @@ final class Voice {
         lead = nil
         typed = 0
         lastText = ""
+        onLoading?(false)
         state = .listening // at once, on the tap
         let path = model.path
         rust.async { sokki_voice_start(path) }
@@ -159,6 +162,8 @@ final class Voice {
             switch kind {
             case "done": return done(nil)
             case "error": return done(text)
+            case "loading": onLoading?(true)
+            case "ready": onLoading?(false)
             case "live": showLive(text)
             case "text": show(text, stable: text.lastIndex(of: " ").map { text.distance(from: text.startIndex, to: $0) } ?? 0)
             case "parts":
@@ -186,6 +191,7 @@ final class Voice {
             Shared.settings?.set((Shared.settings?.integer(forKey: Shared.Key.dictations) ?? 0) + 1, forKey: Shared.Key.dictations)
         }
         warmed = Date()
+        onLoading?(false)
         let wasDrafted = drafted
         drafted = false
         state = .idle

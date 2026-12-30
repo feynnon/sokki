@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: one developer, "Pax" (country not stated). Website: https://tryvoiceink.com.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Native Mac dictation app with local speech models, per-app "Modes" and optional AI cleanup. No meeting recording.
 
 **Platforms:** Mac yes (macOS 15+; "Local models work best on Apple Silicon", Intel Macs advised to use cloud transcription). iPhone/iPad yes (separate App Store app, iOS/iPadOS 17+, "Free during beta. One-time purchase after"; a Mac licence doesn't cover it). Windows no. Linux no. Android no. Web no.

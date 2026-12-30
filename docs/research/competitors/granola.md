@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: Granola, Inc. (footer: "Made with ♥ in Shoreditch", London). Website: https://www.granola.ai/.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Botless AI meeting notepad in the cloud: you type rough notes, Granola merges them with a live transcript into "enhanced" notes, plus chat over your meetings and (new) free voice typing.
 
 **Platforms:** Mac yes (macOS 14.2 or later; Apple Silicon/Intel not stated by the vendor). Windows yes (Windows 10 or later). Linux no (not listed). iOS yes (iOS 18+, plus Apple Watch since 28 Jul 2026). Android yes (since 1 Jul 2026). Web partial: notes.granola.ai views and edits notes, no recording ("The web app can only view and edit notes").

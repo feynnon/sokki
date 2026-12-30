@@ -22,6 +22,21 @@ Sokki</a>
 <p class="eyebrow">Changelog</p>
 <h1 class="display">What changed.</h1>
 
+<h2 class="title" id="v0.2.177">0.2.177</h2>
+<p class="caption">28 Dec 2026</p>
+<ul>
+<li><strong><code>sokki ask</code> uses your summary model.</strong> If Sokki writes your notes with Claude Code, Codex or Copilot, <code>sokki ask</code> now answers through it too. Add <code>--local</code> to keep the text on your computer.</li>
+<li><strong>New: <code>sokki cleanup</code>.</strong> Turns any raw transcript into readable text with paragraphs and lists, the same way Sokki cleans up a dictation. <code>--local</code> keeps it on your computer.</li>
+<li><strong>Fixing a repeated word.</strong> When the same word appears several times in a row, fixing one of them no longer changes another.</li>
+</ul>
+
+<h2 class="title" id="v0.2.176">0.2.176</h2>
+<p class="caption">28 Dec 2026</p>
+<ul>
+<li><strong>Autocorrect keeps up with slow apps.</strong> When an app showed the cursor late, a correction Sokki had found could get lost. It now lands.</li>
+<li><strong>Swapped letters in common words.</strong> Autocorrect now fixes them too (doer → oder, hwo → how), and leaves short names in the middle of a sentence alone.</li>
+</ul>
+
 <h2 class="title" id="v0.2.175">0.2.175</h2>
 <p class="caption">23 Dec 2026</p>
 <ul>

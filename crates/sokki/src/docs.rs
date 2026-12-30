@@ -733,11 +733,14 @@ const SECTIONS: &[&str] = &[
     "Updates",
     "Messages from Sokki",
     "Send error reports and Share usage",
+    "Feedback",
     "Share my texts",
     "Share the sound of my dictations",
     "Share my typos",
     "Phone link",
     "Cloud language model",
+    "Names check",
+    "Notice in the meeting chat",
     "AI programs you connect",
     "Gmail",
     "Apple Mail",
@@ -1237,7 +1240,7 @@ impl<'a> Live<'a> {
         let names_on = summaries && self.on("meetings.name_check") && searcher.is_some();
         v.push(Flow {
             id: "name_check",
-            name: "Names check (company, product and place names looked up on the web)",
+            name: "Names check (names of companies, products, software, organisations, places and public figures looked up on the web)",
             on: names_on,
             detail: match searcher {
                 None => format!(
@@ -1246,12 +1249,12 @@ impl<'a> Live<'a> {
                 ),
                 Some(_) if !names_on => "Off: no name is looked up on the web.".into(),
                 Some(w) => format!(
-                    "While writing the summary, {} looks up company, product and place names it \
-                     doesn't know; each search query (the name, plus at most \"company\", \
-                     \"software\", \"app\", \"startup\" or \"place\") goes to {w}. Never the \
-                     names of the person or the meeting's attendees and speakers, never transcript \
-                     text. So that they are never searched or changed, the names of the calendar event's \
-                     attendees go along with the summary request. A long meeting, summarised in parts, is \
+                    "While writing the summary, {} looks up names of companies, products, software, \
+                     organisations, places and public figures it doesn't know; each search query (the name, plus at most \"company\", \
+                     \"software\", \"app\", \"startup\" or \"place\") goes to {w}. Sokki \
+                     tells it never to search for the person or the meeting's attendees and \
+                     speakers, and never to put transcript text in a query. So that they are never searched or changed, the person's name, the speakers' \
+                     names and the names of the calendar event's attendees go along with the summary request. A long meeting, summarised in parts, is \
                      not checked. Corrected names are listed under the summary to take back.",
                     provider_name(&provider)
                 ),
@@ -1261,7 +1264,7 @@ impl<'a> Live<'a> {
                 _ => "nowhere".into(),
             },
             setting: "meetings.name_check",
-            section: None,
+            section: Some("Names check"),
         });
         let coach_on = summaries && self.on("meetings.coach_enabled");
         let coach_model = self.text("meetings.coach_profile_model");
@@ -1329,7 +1332,8 @@ impl<'a> Live<'a> {
             setting: "autocorrect_add_words",
             section: Some("Cloud language model"),
         });
-        let claude_cleanup = self.on("dictation_cleanup_cli");
+        let claude_cleanup =
+            self.on("dictation_cleanup_cli") && self.on("dictation_cleanup_enabled");
         let pp = self.on("post_process_enabled");
         let pp_provider = self.text("post_process_provider_id");
         let pp_local = pp_provider == "apple_intelligence";
@@ -1340,19 +1344,28 @@ impl<'a> Live<'a> {
             detail: {
                 let mut d = if claude_cleanup {
                     format!(
-                        "\"Clean up with Claude\" is on: the text of each dictation goes to Anthropic \
+                        "\"Clean up with Claude\" is on: the text of each dictation, and text piped into \
+                         `sokki cleanup` without --local, goes to Anthropic \
                          through the person's Claude Code (model {}), under their Claude account; \
-                         offline or at the plan's limit, the Mac cleans up.",
+                         offline or at the plan's limit, {} cleans up.",
                         match self.text("dictation_cleanup_cli_model").as_str() {
                             "" => "Sonnet".to_string(),
                             m => m.to_string(),
-                        }
+                        },
+                        this_computer!()
                     )
                 } else if self.on("dictation_cleanup_enabled") {
                     concat!("Dictations are cleaned up by the built-in model on ", this_computer!(), "; nothing leaves.").into()
                 } else {
                     "Dictations are pasted as transcribed; nothing leaves.".into()
                 };
+                if cfg!(app_host) {
+                    d.push_str(
+                        " `sokki cleanup --web`, only when somebody runs it, sends its text to Anthropic through \
+                         the person's Claude Code, which looks up names of companies, products, software, \
+                         organisations, places and public figures on the web.",
+                    );
+                }
                 if pp {
                     d.push_str(&format!(
                         " The second shortcut's AI cleanup (Advanced) is on with provider {pp_provider:?}{}.",
@@ -1469,6 +1482,17 @@ impl<'a> Live<'a> {
             .flatten()
             .filter_map(|a| a.as_str().map(str::to_string))
             .collect();
+        // Guests become the speakers' names, and the names check gets them all.
+        let names_out = match &receiver {
+            Some(r) if summaries && names_on => format!(
+                ", except the guests' names: they go to {r}, as speakers' names in the transcript \
+                 and all of them with the names check"
+            ),
+            Some(r) if summaries => {
+                format!(", except the names of guests who spoke: they go to {r} in the transcript")
+            }
+            _ => String::new(),
+        };
         v.push(Flow {
             id: "google_calendar",
             name: "Google Calendar",
@@ -1481,7 +1505,7 @@ impl<'a> Live<'a> {
                 format!(
                     "Connected for {}: every five minutes Sokki asks Google for the events from six hours \
                      ago to tomorrow night (read only). The request goes to Google; events stay on this \
-                     computer. If the account allowed Sokki to see Google Meet calls when it was \
+                     computer{names_out}. If the account allowed Sokki to see Google Meet calls when it was \
                      connected, Sokki also asks Google once, when it processes a recorded Meet call, \
                      who joined that call (names); the list stays in the meeting's folder \
                      (call_participants.json).",
@@ -1519,7 +1543,7 @@ impl<'a> Live<'a> {
                 _ => "nowhere".into(),
             },
             setting: "meetings.chat_notice",
-            section: None,
+            section: Some("Notice in the meeting chat"),
         });
         let phone = self.on("meetings.phone_link_enabled");
         v.push(Flow {
@@ -1646,13 +1670,18 @@ impl<'a> Live<'a> {
             detail: "Only when the person writes a problem or wish under Feedback and presses Send: their \
                      words and the lines Sokki gathered and showed them first (computer, setup, settings as \
                      switches only, notices, log warnings with quoted words and the home folder blanked, \
-                     meetings of the last week without titles, how much Sokki is used, the supporter tier). \
+                     meetings of the last week without titles, how much Sokki is used, the app's language, the supporter \
+                     tier and its first month, the name of the model that wrote the report). \
                      A problem's report is written by a model on this computer. Under a new random ID each \
-                     time; deleted after 90 days. Never transcripts, dictations, notes, titles, names or audio."
+                     time; deleted after 90 days. Never transcripts, dictations, notes, titles, names or audio. A bounty \
+                     on the ticket is paid through Paddle and ties the ticket's number to that order; the \
+                     bounty's code and the supporter code go to sokki.org to add them up."
                 .into(),
-            goes_to: "Sokki's counter (Cloudflare, EU storage; not passed on), only when sent".into(),
+            goes_to: "Sokki's counter (Cloudflare, EU storage; not passed on), only when sent; for a bounty \
+                      Paddle and sokki.org"
+                .into(),
             setting: "(pressing Send)",
-            section: None,
+            section: Some("Feedback"),
         });
         v.push(Flow {
             id: "model_downloads",
@@ -2355,6 +2384,25 @@ mod tests {
     }
 
     #[test]
+    fn google_guests_leave_only_with_a_cloud_model() {
+        let detail = |meetings: Value| {
+            let m = machine(json!({ "meetings": meetings }), json!({}));
+            let flows = Live::read(&m).flows(&m);
+            let f = flows.iter().find(|f| f.id == "google_calendar").unwrap();
+            f.detail.clone()
+        };
+        let cal = json!(["me@example.com"]);
+        let local = detail(json!({ "google_calendars": cal }));
+        assert!(local.contains("events stay on this computer."), "{local}");
+        let claude = json!({ "google_calendars": cal, "llm_provider": "claude_cli" });
+        assert!(detail(claude).contains("all of them with the names check"));
+        let off = detail(json!({
+            "google_calendars": cal, "llm_provider": "claude_cli", "name_check": false
+        }));
+        assert!(off.contains("guests who spoke") && !off.contains("names check"));
+    }
+
+    #[test]
     fn a_cloud_setup_says_where_transcripts_go() {
         let m = machine(
             json!({
@@ -2377,7 +2425,9 @@ mod tests {
         // Names check: on by default with Claude Code, to Anthropic's search.
         assert!(get("name_check").on);
         assert!(get("name_check").goes_to.contains("Anthropic's web search"));
-        assert!(get("name_check").detail.contains("Never the names"));
+        assert!(get("name_check")
+            .detail
+            .contains("never to search for the person"));
         assert!(get("coach").on);
         assert!(get("learn_words_while_typing").on);
         assert!(get("dictation_cleanup").on);

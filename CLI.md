@@ -31,7 +31,8 @@ Gyan.FFmpeg`).
 | Command | What it does |
 |---|---|
 | `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model; `--json` for JSON. Needs `ffmpeg`. |
-| `sokki ask [--think] [PROMPT]` | Asks the local language model Sokki uses for summaries: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), or the Ollama model set in Sokki. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
+| `sokki cleanup [--local\|--web] [--names LIST] [--json] < TEXT` | Raw speech-to-text in, readable text out: the dictation cleanup (no fillers or false starts, paragraphs, lists, your dictionary, misheard words the sentence makes clear) for any transcript, e.g. `sokki transcribe call.m4a \| sokki cleanup`. Runs where your dictations are cleaned: the built-in model, or your Claude Code if you turned that on. `--local` always uses the built-in one, so the text stays on the computer. `--web` always uses your Claude Code, which first finds the words that were misheard and looks up names of companies, products, places and public figures on the web, as after a meeting. `--names "Lea, Jonas"`: people in the text, spelled right; never searched for. Words put right are listed on stderr; `--json` gives `{text, fixes, maybe}` (`maybe`: not sure, left as heard), plus `web_error` if the search for misheard words stopped before the end: what it didn't get to stays as heard, the rest of the cleanup is done; and `incomplete`, with exit code 1, if the text itself ends early. About 3 s to load plus 2–3 s per 60 words, with `--web` 8–20 s for a voice message; long text comes out part by part, about 280 words at a time. macOS and Windows. |
+| `sokki ask [--local] [--think] [PROMPT]` | Asks the language model Sokki uses for summaries, the same way: the built-in Gemma 4 E4B (default; started for the answer, stopped after, about 5 s), your Claude Code, Codex, GitHub Copilot or other coding CLI (your subscription; if it fails, the built-in model answers, as for a summary), the Ollama model or the cloud API set in Sokki. `--local` always uses the built-in model (on Linux: the Ollama server on this computer), so the text never leaves the computer. Text piped in is appended: `cat notes.md \| sokki ask "Summarise"`. `--think` is for Ollama models. |
 | `sokki docs [TOPIC] [--json]` | Sokki's own documentation, for people and AI agents: `privacy` (what leaves this computer and when, what is kept where and how long, how to delete it, first for this computer's settings now), `files`, `models`, `settings`, `cli`, `hooks`, `source` (the code of this version, and which file does each thing). See [Sokki's documentation](#sokkis-documentation-sokki-docs). |
 | `sokki config [KEY [VALUE]]` | Lists every setting, shows one, or changes one (macOS and Windows; Linux edits `sokki.toml`), e.g. `sokki config meetings.keep_video_days 90` (`0` keeps screen videos forever). |
 | `sokki status [--json]`, `sokki events` | What Sokki is doing; `events` streams it, and every hook event, as JSON lines. Needs Sokki running. |
@@ -55,7 +56,7 @@ Gyan.FFmpeg`).
 | `sokki prompt list\|get\|set\|reset [NAME]` | Every prompt the person can replace (`summary`, `coach`, `coach-week`, `tasks`), whose it is and who changed it last; `get NAME [--full]`, `set NAME < FILE`, `reset NAME` (below). macOS and Windows. |
 | `sokki help` | The list. |
 
-`transcribe` and `ask` wait while Sokki records or processes a meeting, so
+`transcribe`, `cleanup` and `ask` wait while Sokki records or processes a meeting, so
 the meeting keeps the computer (a transcription during a call once cost a
 meeting its call audio).
 
@@ -500,7 +501,7 @@ auth login`). Why and how: `docs/research/claude-two-subscriptions-2026-12.md`.
 | `SOKKI_HOOK` | `cli` | who added an item or a section |
 | `SOKKI_MCP_HOME` | none: your home folder | `mcp status/connect/disconnect`: look for the programs and their settings only under this folder (tests) |
 | `SOKKI_BY` | `Claude` in a Claude Code session, else `Terminal` | who changed a prompt (`sokki prompt set`, `coach prompt --set`) |
-| `SOKKI_MODEL` | none: the built-in model, or `meetings.llm_model` when `meetings.llm_provider` is `local` | `ask`: this Ollama model instead |
+| `SOKKI_MODEL` | none: the model set in `meetings.llm_provider` | `ask`: this Ollama model instead |
 | `SOKKI_APP_BIN` | the installed app's binary | `transcribe` |
 | `SOKKI_MEETINGS_INDEX` | the app's `meetings/index.json` | waiting during meetings (tests) |
 | `SOKKI_WAIT_EVERY_S` | `10` | how often the wait checks |

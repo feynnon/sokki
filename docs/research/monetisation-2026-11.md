@@ -387,3 +387,50 @@ Robin (3 Dec 2026): "Mega, alles festhalten. Sollten wir zeitnah so angehen!!" A
 - **Fixed-price remote setup (~€490)** for practices and firms. Board card `einrichtung-festpreis`.
 - **Training and AI-workflow consulting** with Sokki as the door opener (card `schulungen`); **voluntary company tier** (card `firmenstufe`); **partner links** (card `partner-links`).
 - Stays as decided: MIT licence, trademark once usage is clear; supporter tiers €15/€29/€59 via Paddle; no ads, no data sale, no voice-data programme, no grants.
+
+## Update, 25 Dec 2026: open base, paid application; ranking after Windows
+
+**Task:** Robin (25 Dec 2026): which open source models fit Sokki and still earn money? His idea: the base stays open source, money only comes from certain applications, such as lawyers. Two research agents (open core with a paid vertical; which professions pay), key pages re-read. Nothing decided yet.
+
+**Result**
+- **The idea fits, lawyers are not the best first test.** Judgement, 1–5 each for duty to write, confidentiality, buys alone, weak tools, spend: psychotherapists 22, expert witnesses (Sachverständige, new) 22, lawyers 19, municipal councils 18, professional guardians 18, insurance brokers 18. Therapists and experts share one feature: dictate, get a structured report as a Word file, offline.
+- **Dictation alone no longer sells.** Claude's desktop app dictates into other apps on Mac, Windows and Linux, Free plan included (beta, 17 Dec) [159]; Google AI Edge Eloquent is free, offline and knows German [160]. For lawyers, Linguatec Voice Pro Dictate runs offline on Windows with legal vocabulary for €499 once [161]; Weesper costs €45 a year or €99 once [162].
+- **Correction:** "38.9% of firms not using AI name data protection" [79] is about 14 people (99 German respondents, 63.3% already use AI). It can't carry a market size; the 65,000 "concerned lawyers" of 3 Dec is not supported.
+- **Therapists:** AI add-ons cost €39 a month (Smarty) [163], and Epikur includes its AI package free until the end of 2027 [164], so prices are falling. The BPtK asks for no extra encryption or anonymisation on on-premise AI [103].
+- **Experts:** car assessors pay €99 a month plus €30 per extra user (autoiXpert) [165]; courts reimburse typing at €0.90–1.50 per started 1,000 keystrokes [166]. The IHK guidance allows AI only for subordinate help and warns against confidential data in browser AI [167]: sell dictation and structure, not judgement.
+- **Dragon Legal Anywhere:** a reseller gives end of sale 31 Dec 2026 and end of life 31 Dec 2027, on-premise included [168]. No notice from the vendor found.
+- **Precedents:** j-lawyer.org, German open source law-firm software, is free and sells hosting (€60 per lawyer, €40 per staff member a month), setup and templates [169]; revenue not public. No open source speech app was found that publishes income from a vertical edition; Meetily sells lawyers its normal Pro plan [170]. WZ-IT offers law firms an optional €990 setup package [171].
+
+**What the licence allows** (GPL FAQ [123]; not legal advice)
+
+| Option | Allowed? |
+|---|---|
+| Data packs (vocabulary, templates) under own terms | yes, if plain data and own work; check where the lexicons come from |
+| Separate closed program or server over CLI, HTTP or MCP | yes, at arm's length |
+| Closed module linked into the app | no, while `sokki-typos` / `sokki-autocorrect` (GPL-3.0) are linked, on Windows as well |
+| Paid signed build | yes, but buyers may pass it on |
+| Setup, support, warranty | yes (GPLv3 § 4) |
+
+`crates/sokki-engine` and `crates/sokki` link no GPL crate. `LICENSE` names only the Mac app as GPL-3.0; the Windows app links the same crates.
+
+**Recommendation (Robin decides):**
+1. Report pack with care: app stays free, setup €490 once, care about €360 a year (templates kept current, tested updates, one contact). Prices are guesses to pre-sell. sokki.org/facts promises "no paid tier": sell the service, not the app.
+2. A half-day training as a quick test of willingness to pay.
+3. A server for the whole firm only after three deposits.
+
+**Correction to the pre-sale goal:** Y Combinator's funnel turns 10 demos into 2 customers [172], so five pre-sales need about 25 conversations, not 10. Stop if 25 conversations per group bring fewer than three paying customers.
+
+159. https://claude.com/changelog/dictate-with-quick-write
+160. https://apps.apple.com/app/id6756505519
+161. https://www.linguatec.de/spracherkennung/voice-pro-dictate-diktiersoftware/
+162. https://weesperneonflow.ai/de/diktat-fuer-anwaelte/
+163. https://smarty-online.de/wp-content/uploads/Preisliste_Psychotherapie_online.pdf
+164. https://www.epikur.de/e-therapie-online/
+165. https://www.autoixpert.de/preise
+166. https://www.gesetze-im-internet.de/jveg/__12.html
+167. https://svv.ihk.de/blueprint/servlet/resource/blob/7105236/abccc01de9938b8bb0f1211ec892b43b/ki-handreichung-data.pdf
+168. https://www.thax.de/dragon-anywhere-abkuendigung/
+169. https://j-lawyer.cloud/preise/j-lawyer-cloud-saas/
+170. https://meetily.ai/use-cases/legal
+171. https://wz-it.com/ki/ai-platform/law-firms/
+172. https://www.youtube.com/watch?v=hyYCn_kAngI&t=850s

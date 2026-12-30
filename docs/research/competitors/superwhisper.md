@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: Superwhisper; company and country not stated on the site. Website: https://superwhisper.com.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Mac-first dictation app with local or cloud models and AI "modes", plus botless meeting notes on the Mac (since 3.0, Oct 2026).
 
 **Platforms:** Mac yes (separate Apple Silicon and Intel downloads since 3.3.0; "Offline models only run really well on Apple Silicon macs") · Windows yes (Windows 10/11) · Linux ? (named in the site footer, no Linux doc or download found) · iOS yes (keyboard, Action Button) · Android yes (floating bubble, not a keyboard; phones only) · web no.

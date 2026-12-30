@@ -474,6 +474,9 @@ const PARALLEL_MAX: usize = 5;
 /// The step logic of one dictation's cleanup.
 pub struct Live {
     system: String,
+    /// Cleaned text before this one ([`Live::after`]): context, never in the
+    /// result.
+    before: String,
     /// Final paragraphs.
     committed: Vec<String>,
     /// The paragraph still open: cleaned once, cleaned again with the next
@@ -502,6 +505,7 @@ impl Live {
     pub fn new(words: &[String]) -> Self {
         Self {
             system: system_prompt(words),
+            before: String::new(),
             committed: Vec::new(),
             open: String::new(),
             consumed: Vec::new(),
@@ -510,6 +514,23 @@ impl Live {
             snaps: Vec::new(),
             piece_words: LIVE_PIECE_WORDS,
         }
+    }
+
+    /// This text goes on where `cleaned` ends: a long transcript that is
+    /// cleaned part by part (`sokki cleanup`).
+    pub fn after(mut self, cleaned: &str) -> Self {
+        self.before = cleaned.trim().to_string();
+        self
+    }
+
+    /// The final text a step sees as context.
+    fn context(&self) -> String {
+        std::iter::once(&self.before)
+            .chain(&self.committed)
+            .filter(|p| !p.is_empty())
+            .map(String::as_str)
+            .collect::<Vec<_>>()
+            .join("\n\n")
     }
 
     /// The system prompt every step runs under.
@@ -592,7 +613,8 @@ impl Live {
         } else {
             format!("{}\n\n{piece}", self.open)
         };
-        let user = user_message(&text, &self.committed.join("\n\n"));
+        let context = self.context();
+        let user = user_message(&text, &context);
         let reply = match model.clean(&self.system, &user) {
             Ok(r) => r,
             Err(e) => {
@@ -607,22 +629,44 @@ impl Live {
         if bl.is_empty() {
             bail!("the model wrote nothing");
         }
-        // Where two pieces meet, a list's heading was once written again
-        // (1 of 15 test dictations): the heading was final, its list still
-        // open, and the next step began with the heading once more.
-        if let Some(prev) = self.committed.last() {
-            let first_line = prev.lines().next().unwrap_or("").trim();
-            if bl.len() > 1 && bl[0].trim() == first_line {
-                log::info!("Dictation cleanup: dropped a repeated heading");
-                bl.remove(0);
-            }
-        }
+        self.drop_repeated_heading(&mut bl);
         let keep = if last { 0 } else { 1 };
         let open = bl.split_off(bl.len() - keep);
         self.committed.extend(bl);
         self.open = open.join("\n\n");
         self.cleaned_keys.extend(keys(piece));
         Ok(())
+    }
+
+    /// Where two pieces meet, a list's heading was once written again (1 of
+    /// 15 test dictations): the heading was final, its list still open, and
+    /// the next step began with the heading once more. Before this text
+    /// (`after`) only a heading counts, also above its list: a short
+    /// paragraph may well be said twice.
+    fn drop_repeated_heading(&self, bl: &mut Vec<String>) {
+        let before = self
+            .before
+            .rsplit("\n\n")
+            .find(|p| !p.starts_with("- "))
+            .filter(|p| {
+                p.lines()
+                    .next()
+                    .is_some_and(|l| l.trim_end().ends_with(':'))
+            });
+        if let Some(prev) = self.committed.last().map(String::as_str).or(before) {
+            let first_line = prev.lines().next().unwrap_or("").trim();
+            if bl.len() > 1 && bl[0].trim() == first_line {
+                log::info!("Dictation cleanup: dropped a repeated heading");
+                bl.remove(0);
+            } else if let Some((head, list)) = bl[0].split_once('\n') {
+                // Heading and list without a blank line between them; not in
+                // a dictation, where no recording has shown it.
+                let after = self.committed.is_empty();
+                if after && head.trim() == first_line && first_line.ends_with(':') {
+                    bl[0] = list.to_string();
+                }
+            }
+        }
     }
 
     /// Goes back to the last step before the first word where `text` differs
@@ -773,7 +817,7 @@ impl Live {
         groups: &[String],
         progress: &mut dyn FnMut(String),
     ) -> Result<String> {
-        let committed = self.committed.join("\n\n");
+        let committed = self.context();
         let mut before = String::new();
         let mut users = Vec::new();
         for (i, g) in groups.iter().enumerate() {
@@ -803,9 +847,14 @@ impl Live {
         let replies: Result<Vec<String>> =
             model.clean_many(&self.system, &users).into_iter().collect();
         let replies = replies?;
-        let joined = join_groups(&replies);
+        let mut joined = join_groups(&replies);
         if joined.is_empty() {
             bail!("the model wrote nothing");
+        }
+        // Only against the text before this one (`after`): in a dictation, a
+        // paragraph said twice stays.
+        if self.committed.is_empty() {
+            self.drop_repeated_heading(&mut joined);
         }
         log::info!(
             "Dictation cleanup: the last step in {} parallel parts, {:.2} s",
@@ -1910,6 +1959,33 @@ mod tests {
     }
 
     #[test]
+    fn a_part_sees_what_was_cleaned_before_it_and_returns_only_itself() {
+        let model = Fake::new(|u| match part(u) {
+            "und Käse." => "Einkaufen:\n\n- Käse".to_string(),
+            "und Eier." => "Einkaufen:\n- Eier".to_string(),
+            t => t.to_string(),
+        });
+        // With and without a blank line between the heading and its list.
+        for before in [
+            "Hallo.\n\nEinkaufen:\n\n- Brot",
+            "Hallo.\n\nEinkaufen:\n- Brot\n",
+        ] {
+            model.calls.borrow_mut().clear();
+            let text = Live::new(&[])
+                .after(before)
+                .finish(&model, "und Käse.")
+                .unwrap();
+            assert_eq!(text, "- Käse", "the heading is not written again");
+            let text = Live::new(&[])
+                .after(before)
+                .finish(&model, "und Eier.")
+                .unwrap();
+            assert_eq!(text, "- Eier");
+        }
+        assert!(model.calls.borrow()[0].contains("Einkaufen:\n- Brot\n\"\"\""));
+    }
+
+    #[test]
     fn a_repeated_heading_where_pieces_meet_is_dropped() {
         // First step: heading + list; the list stays open. Second step:
         // the model writes the heading again before the list.
@@ -2111,6 +2187,32 @@ mod tests {
         );
         // The fake writes prose, so the parts join into one paragraph.
         assert!(!out.contains("\n\n"), "{out}");
+    }
+
+    #[test]
+    fn a_parallel_model_repeats_no_heading_either() {
+        struct Heads;
+        impl Model for Heads {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                Ok(match part(user).starts_with("a0q") {
+                    true => "Einkaufen:\n\n- Käse".into(),
+                    false => "- Eier".into(),
+                })
+            }
+            fn parallel(&self) -> bool {
+                true
+            }
+        }
+        let text = [sentence("a", 60), sentence("b", 60), sentence("c", 60)].join(" ");
+        let mut live = Live::new(&[]).after("Einkaufen:\n\n- Brot");
+        let out = live.finish(&Heads, &text).unwrap();
+        assert!(live.steps > 1, "sent in parallel");
+        assert!(out.starts_with("- Käse"), "{out}");
+        // In a dictation, what is said twice stays twice.
+        let mut live = Live::new(&[]);
+        live.committed.push("Einkaufen:".into());
+        let out = live.finish(&Heads, &text).unwrap();
+        assert_eq!(out.matches("Einkaufen:").count(), 2, "{out}");
     }
 
     #[test]

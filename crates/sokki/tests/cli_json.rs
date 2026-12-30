@@ -511,3 +511,175 @@ fn config_keeps_types_and_hides_secrets() {
     );
     let _ = std::fs::remove_dir_all(&root);
 }
+
+#[test]
+fn cleanup_says_what_is_missing() {
+    let root = dir("cleanup");
+    let r = sokki(&root, &["cleanup"], Some("  \n"));
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("usage: sokki cleanup"), "{}", r.err);
+
+    // No model in this data folder: the text must not come back as if clean.
+    let r = sokki(&root, &["cleanup"], Some("also ähm hallo"));
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("isn't downloaded yet"), "{}", r.err);
+    assert_eq!(r.out, "");
+
+    // A misspelled --local must not pass as "send it where dictations go".
+    let r = sokki(&root, &["cleanup", "--lokal"], Some("also ähm hallo"));
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("unknown flag --lokal"), "{}", r.err);
+    let r = sokki(
+        &root,
+        &["cleanup", "--local", "--web"],
+        Some("also ähm hallo"),
+    );
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("pick one"), "{}", r.err);
+    let r = sokki(&root, &["cleanup", "--help"], None);
+    assert_eq!(r.code, 0);
+    assert!(r.out.contains("--web"), "{}", r.out);
+
+    // Dictations go to Claude Code; --local must not, not even as a fallback.
+    std::fs::write(
+        root.join("settings_store.json"),
+        r#"{"settings":{"dictation_cleanup_cli":true}}"#,
+    )
+    .unwrap();
+    let r = sokki(&root, &["cleanup", "--local"], Some("also ähm hallo"));
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("isn't downloaded yet"), "{}", r.err);
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+/// A stand-in `claude` (scripts/fake-llm-cli, a shell script) in
+/// `root/bin`, its calls logged to `root/bin/calls.log`.
+#[cfg(unix)]
+fn fake_claude(root: &Path, mode: &str) -> PathBuf {
+    let bin = root.join("bin");
+    std::fs::create_dir_all(&bin).unwrap();
+    let script = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../scripts/fake-llm-cli");
+    std::fs::copy(script, bin.join("claude")).unwrap();
+    std::fs::write(bin.join("fake-cli-mode"), mode).unwrap();
+    bin.join("claude")
+}
+
+#[cfg(unix)]
+fn ask_with(root: &Path, args: &[&str], cli: &Path) -> Run {
+    with_cli(root, args, cli, None)
+}
+
+/// Runs `sokki` with the stand-in as its only CLI; `input`: a file in
+/// `root` for stdin.
+#[cfg(unix)]
+fn with_cli(root: &Path, args: &[&str], cli: &Path, input: Option<&str>) -> Run {
+    let settings = serde_json::json!({"settings": {"meetings": {
+        "llm_provider": "claude_cli",
+        "cli_path": cli.to_string_lossy(),
+        // An Ollama that isn't there: asking it must not happen.
+        "llm_base_url": "http://127.0.0.1:9",
+    }}});
+    std::fs::write(root.join("settings_store.json"), settings.to_string()).unwrap();
+    let mut c = Command::new(env!("CARGO_BIN_EXE_sokki"));
+    c.args(args)
+        .env("SOKKI_DATA_DIR", root)
+        .env("SOKKI_SETTINGS", root.join("settings_store.json"))
+        .env("SOKKI_SOCKET", root.join("no.sock"))
+        .env("SOKKI_CLI_DIRS", cli.parent().unwrap())
+        // No real `claude` anywhere this test looks.
+        .env("HOME", root)
+        .env("PATH", "/usr/bin:/bin")
+        .env("SOKKI_APP_BIN", root.join("no-app/Contents/MacOS/sokki"))
+        .env_remove("SOKKI_MODEL")
+        .env_remove("CLAUDE_CONFIG_DIR")
+        .env_remove("SOKKI_APP_DATA")
+        .stdin(match input {
+            Some(f) => std::fs::File::open(root.join(f)).unwrap().into(),
+            None => Stdio::null(),
+        });
+    let o = c.output().unwrap();
+    Run {
+        code: o.status.code().unwrap_or(-1),
+        out: String::from_utf8_lossy(&o.stdout).into(),
+        err: String::from_utf8_lossy(&o.stderr).into(),
+    }
+}
+
+#[cfg(unix)]
+#[test]
+fn cleanup_goes_on_when_the_search_for_misheard_words_fails() {
+    // The stand-in answers the search with a summary, not a list of fixes.
+    let root = dir("cleanup-web");
+    let cli = fake_claude(&root, "ok");
+    std::fs::write(root.join("in.txt"), "also ähm hallo Jonas").unwrap();
+    let r = with_cli(&root, &["cleanup", "--web", "--json"], &cli, Some("in.txt"));
+    assert_eq!(r.code, 0, "stderr: {}", r.err);
+    assert!(r.err.contains("stay as heard"), "{}", r.err);
+    let v: serde_json::Value = serde_json::from_str(&r.out).unwrap();
+    assert!(v["web_error"]
+        .as_str()
+        .unwrap()
+        .contains("no list of fixes"));
+    assert_eq!(v["text"], "[cleaned] also ähm hallo Jonas");
+    let _ = std::fs::remove_dir_all(&root);
+}
+
+#[cfg(unix)]
+#[test]
+fn ask_uses_the_model_set_for_summaries() {
+    // Sokki writes summaries with Claude Code: `sokki ask` asks it too,
+    // not Ollama (it said "model 'qwen3.5:9b' not found" before).
+    let root = dir("ask-cli");
+    let cli = fake_claude(&root, "ok");
+    let r = ask_with(&root, &["ask", "Wie", "heißt", "das", "Testprojekt?"], &cli);
+    assert_eq!(r.code, 0, "stderr: {}", r.err);
+    assert_eq!(r.out.trim(), "Fake meeting about the test");
+    let calls = std::fs::read_to_string(cli.with_file_name("calls.log")).unwrap();
+    assert!(calls.starts_with("claude "), "{calls}");
+
+    // --local: the built-in model only, never the CLI, not even as a
+    // fallback (here it isn't downloaded, so that is the error).
+    std::fs::remove_file(cli.with_file_name("calls.log")).unwrap();
+    let r = ask_with(&root, &["ask", "--local", "Hallo"], &cli);
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("isn't downloaded yet"), "{}", r.err);
+    assert_eq!(r.out, "");
+    assert!(!cli.with_file_name("calls.log").exists());
+
+    // Signed out, no built-in model to stand in: a plain fix, non-zero exit.
+    std::fs::write(cli.with_file_name("fake-cli-mode"), "logged_out").unwrap();
+    let r = ask_with(&root, &["ask", "Hallo"], &cli);
+    assert_eq!(r.code, 1);
+    assert!(
+        r.err
+            .contains("Claude Code isn't signed in: run `claude` and type /login"),
+        "{}",
+        r.err
+    );
+    assert_eq!(r.out, "");
+
+    // The built-in model is there to stand in, but its server isn't (no
+    // app here): the error names both, the CLI's fix first.
+    let llm_dir = root.join("meeting-models/llm");
+    std::fs::create_dir_all(&llm_dir).unwrap();
+    for f in sokki_engine::llm::BUILTIN_MODEL.files() {
+        std::fs::File::create(llm_dir.join(f.file))
+            .unwrap()
+            .set_len(f.size)
+            .unwrap();
+    }
+    let r = ask_with(&root, &["ask", "Hallo"], &cli);
+    assert_eq!(r.code, 1);
+    assert!(
+        r.err.contains("Claude Code isn't signed in: run `claude` and type /login; the built-in model couldn't answer instead"),
+        "{}",
+        r.err
+    );
+    std::fs::remove_dir_all(root.join("meeting-models")).unwrap();
+
+    // Not installed at the saved path, none elsewhere.
+    let r = ask_with(&root, &["ask", "Hallo"], &root.join("nowhere/claude"));
+    assert_eq!(r.code, 1);
+    assert!(r.err.contains("Claude Code isn't installed"), "{}", r.err);
+    let _ = std::fs::remove_dir_all(&root);
+}

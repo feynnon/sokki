@@ -35,6 +35,10 @@ struct Fake {
     /// a key already counted that the app shows only after the text read, before the cursor
     /// read
     shown_in_selection_read: RefCell<Option<char>>,
+    /// the first cursor read after a key shows the cursor this many characters behind the text
+    cursor_behind: Cell<usize>,
+    /// a key came since the last cursor read
+    fresh_key: Cell<bool>,
 }
 
 impl Fake {
@@ -51,6 +55,8 @@ impl Fake {
             in_value_read: RefCell::new(None),
             in_selection_read: RefCell::new(None),
             shown_in_selection_read: RefCell::new(None),
+            cursor_behind: Cell::new(0),
+            fresh_key: Cell::new(false),
         }
     }
 
@@ -68,6 +74,7 @@ impl Fake {
     /// The user presses a key: the field changes, the hook counts it.
     fn key(&self, c: char) {
         self.keys.set(self.keys.get() + 1);
+        self.fresh_key.set(true);
         if c == '\u{8}' {
             let (at, _) = self.sel.get();
             self.sel.set((at - 1, 1));
@@ -94,6 +101,10 @@ impl Field for Fake {
         }
         if let Some(c) = self.shown_in_selection_read.borrow_mut().take() {
             self.put(&c.to_string());
+        }
+        if self.fresh_key.replace(false) {
+            let (at, len) = self.sel.get();
+            return Some((at.saturating_sub(self.cursor_behind.get()), len));
         }
         Some(self.sel.get())
     }
@@ -1051,4 +1062,137 @@ fn own_words_on_a_big_journal() {
         often.len(),
         t2.elapsed()
     );
+}
+
+/// T3 Code shows the cursor one character behind the text at the first look after a key. When a
+/// letter and the space after it came between two looks, the text grew by two and the cursor by
+/// one, and Sokki took the cursor before the space for the real one: from then on no read fitted,
+/// and no word was fixed until the cursor caught up (Robin's Mac, 27 Dec 2026: 25 known fixes left
+/// and 2 made in an hour).
+#[test]
+fn two_keys_between_looks_with_the_cursor_behind_keep_the_word_typed() {
+    let f = Fake::new("com.t3tools.t3code");
+    let mut ac = Autocorrect::new(typos(), None);
+    f.cursor_behind.set(1);
+    assert!(type_in(&mut ac, &f, "das ging").is_empty());
+    f.key('t'); // no look between these two
+    assert!(type_in(&mut ac, &f, " ").is_empty());
+    let got = type_in(&mut ac, &f, "nihct mehr ");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(matches!(&got[0], Outcome::Fixed { typed, .. } if typed == "nihct"));
+    assert_eq!(*f.text.borrow(), "das gingt nicht mehr ");
+}
+
+/// However the read went wrong, the next typed word is seen as typed again while the cursor
+/// still shows late: here the user pasted a text, and the first read after it was late.
+#[test]
+fn a_lost_run_starts_again_while_the_cursor_still_shows_behind() {
+    let f = Fake::new("com.t3tools.t3code");
+    let mut ac = Autocorrect::new(typos(), None);
+    f.cursor_behind.set(1);
+    // a paste: nothing typed yet, and its cursor is read one behind
+    f.put("ein Text ausm Netz");
+    f.fresh_key.set(true);
+    ac.on_key(&f, &|| f.keys.get());
+    let got = type_in(&mut ac, &f, " und nihct mehr ");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(matches!(&got[0], Outcome::Fixed { typed, .. } if typed == "nihct"));
+}
+
+/// The same with a paste in one key: text that came at once is never taken for typed.
+#[test]
+fn a_paste_with_the_cursor_behind_is_no_typing() {
+    let f = Fake::new("com.t3tools.t3code");
+    let mut ac = Autocorrect::new(typos(), None);
+    f.cursor_behind.set(1);
+    type_in(&mut ac, &f, "hier ");
+    f.keys.set(f.keys.get() + 1);
+    f.put("steht nihct ");
+    f.fresh_key.set(true);
+    let o = ac.on_key(&f, &|| f.keys.get());
+    assert!(!matches!(o, Outcome::Fixed { .. }), "{o:?}");
+    let got = type_in(&mut ac, &f, "viel ");
+    assert!(
+        !got.iter().any(|o| matches!(o, Outcome::Fixed { .. })),
+        "{got:?}"
+    );
+    assert_eq!(*f.text.borrow(), "hier steht nihct viel ");
+}
+
+/// An empty last line the editor adds with a typed letter (Claude's composer) doesn't end the word.
+#[test]
+fn a_line_the_editor_adds_with_a_letter_does_not_end_the_word() {
+    let f = Fake::new("com.anthropic.claudefordesktop");
+    let mut ac = Autocorrect::new(typos(), None);
+    type_in(&mut ac, &f, "das nih");
+    f.key('c');
+    let end = f.sel.get();
+    f.put("\n");
+    f.sel.set(end);
+    let o = ac.on_key(&f, &|| f.keys.get());
+    assert_eq!(o, Outcome::Nothing);
+    let got = type_in(&mut ac, &f, "t ");
+    assert!(
+        !got.iter().any(|o| matches!(o, Outcome::Missed { .. })),
+        "{got:?}"
+    );
+}
+
+/// The same line while the cursor still shows before the letter: the cursor is after the letter,
+/// not after the line the editor added.
+#[test]
+fn a_line_the_editor_adds_while_the_cursor_shows_behind_does_not_end_the_word() {
+    let f = Fake::new("com.anthropic.claudefordesktop");
+    let mut ac = Autocorrect::new(typos(), None);
+    type_in(&mut ac, &f, "das nih");
+    f.cursor_behind.set(1);
+    f.key('c');
+    let end = f.sel.get();
+    f.put("\n");
+    f.sel.set(end);
+    assert_eq!(ac.on_key(&f, &|| f.keys.get()), Outcome::Nothing);
+    f.cursor_behind.set(0);
+    let got = type_in(&mut ac, &f, "t ");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(matches!(&got[0], Outcome::Fixed { typed, .. } if typed == "nihct"));
+    assert_eq!(*f.text.borrow(), "das nicht \n");
+}
+
+/// The space that ends the word and the editor's empty line in one look, the cursor before both.
+#[test]
+fn a_space_and_a_line_the_editor_adds_end_the_word_at_the_space() {
+    let f = Fake::new("com.anthropic.claudefordesktop");
+    let mut ac = Autocorrect::new(typos(), None);
+    type_in(&mut ac, &f, "das nihct");
+    f.cursor_behind.set(1);
+    f.key(' ');
+    let end = f.sel.get();
+    f.put("\n");
+    f.sel.set(end);
+    let o = ac.on_key(&f, &|| f.keys.get());
+    assert!(
+        matches!(&o, Outcome::Fixed { typed, .. } if typed == "nihct"),
+        "{o:?}"
+    );
+    assert_eq!(*f.text.borrow(), "das nicht \n");
+}
+
+/// After such a restart, keys the app doesn't show yet may still come at the next look.
+#[test]
+fn a_restarted_run_waits_for_keys_the_app_does_not_show_yet() {
+    let f = Fake::new("com.t3tools.t3code");
+    let mut ac = Autocorrect::new(typos(), None);
+    f.cursor_behind.set(1);
+    f.put("ein Text ausm Netz ");
+    f.fresh_key.set(true);
+    ac.on_key(&f, &|| f.keys.get());
+    f.key('n'); // shown; the two after it are counted, but not shown yet
+    f.keys.set(f.keys.get() + 2);
+    ac.on_key(&f, &|| f.keys.get());
+    f.put("ih"); // now they are, with the next key
+    f.key('c');
+    ac.on_key(&f, &|| f.keys.get());
+    let got = type_in(&mut ac, &f, "t ");
+    assert_eq!(got.len(), 1, "{got:?}");
+    assert!(matches!(&got[0], Outcome::Fixed { typed, .. } if typed == "nihct"));
 }

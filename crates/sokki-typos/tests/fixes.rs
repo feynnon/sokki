@@ -233,6 +233,7 @@ fn a_built_typo_of_a_much_more_common_word_is_fixed() {
     );
     let mut off = typos();
     off.rules.near_common = false;
+    off.rules.rare_swap = false; // it fixes "erwratet" too
     assert!(fixed(&off, "Das habe ich nicht erwratet.").is_empty());
 }
 
@@ -441,4 +442,182 @@ fn a_known_form_only_gets_its_letter_doubled() {
         }
     }
     assert!(tried > 100, "{tried}");
+}
+
+#[test]
+fn candidates_list_the_typed_word_first_and_never_rescore_a_known_word() {
+    let t = typos();
+    let c = t.candidates("chacne", &["<s>", "What", "a"]);
+    assert_eq!(c.first().map(|x| x.0.as_str()), Some("chacne"), "{c:?}");
+    assert!(c.iter().any(|x| x.0.to_lowercase() == "chance"), "{c:?}");
+    // the slip of typing it right is likelier than any slip to another word
+    assert!(c[1..].iter().all(|x| x.1 < c[0].1), "{c:?}");
+    assert!(t.candidates("Zeit", &["<s>", "keine"]).is_empty());
+    assert!(t.candidates("an", &["<s>"]).is_empty());
+}
+
+#[test]
+fn candidates_skip_the_words_correction_never_rescores() {
+    let t = typos();
+    // mixed case (a brand) and a colloquial irgend- form are left alone by `correction`
+    assert!(t.candidates("iPhnoe", &["<s>", "mein"]).is_empty());
+    assert!(t.candidates("iwas", &["<s>", "noch"]).is_empty());
+    // the web's misspelling of a word one slip away is no candidate
+    let c = t.candidates("ncith", &["<s>", "das"]);
+    assert!(!c.iter().any(|x| x.0 == "nciht"), "{c:?}");
+    assert!(c.iter().any(|x| x.0 == "nicht"), "{c:?}");
+}
+
+#[test]
+fn candidates_follow_correction_for_own_words_and_missing_umlauts() {
+    let mut t = typos();
+    // a word the history knows as typed is never changed, so it has no candidates
+    t.lexicon.set_personal(["Zentrax".to_string()]);
+    assert!(t.candidates("Zentrax", &["<s>", "mit"]).is_empty());
+    t.lexicon.set_personal([]);
+    // two missing umlauts: the umlaut form competes, as in `correction`
+    let c = t.candidates("Geschaftsfuhrer", &["<s>", "der"]);
+    assert!(c.iter().any(|x| x.0 == "Geschäftsführer"), "{c:?}");
+    // and every candidate `correction` would pick is in the pool
+    for (w, p) in [
+        ("chacne", vec!["<s>", "What", "a"]),
+        ("ncith", vec!["<s>", "das"]),
+    ] {
+        let fix = t.correction(w, &p, None).unwrap();
+        let c = t.candidates(w, &p);
+        assert!(
+            c.iter().any(|x| x.0.to_lowercase() == fix.to_lowercase()),
+            "{w} {c:?}"
+        );
+    }
+}
+
+/// A rare form that is a much commoner word with two letters swapped (`Rules::rare_swap`), also
+/// when the other language's dictionary or German word building has it.
+#[test]
+fn a_rare_form_becomes_the_common_word_with_two_letters_swapped() {
+    let mut t = typos();
+    let texts = [
+        ("Kommst du heute doer morgen", "doer", "oder"),
+        ("Das geht jetzt weider", "weider", "wieder"),
+        ("Da steht ncihts drin", "ncihts", "nichts"),
+        ("Er hat dne Termin", "dne", "den"),
+    ];
+    for (text, typed, fix) in texts {
+        let got = fixed(&t, text);
+        assert!(got.contains(&(typed.into(), fix.into())), "{text}: {got:?}");
+    }
+    // a word of the sentence's language, an English verb in German form, a name the dictionary
+    // lists: as typed
+    for text in [
+        "She is a real doer and a maker",
+        "Kannst du das bitte signen",
+        "Michale kommt morgen",
+        "Doer of things",
+        // nothing says which language this is
+        "Zentrix doer",
+    ] {
+        let got = fixed(&t, text);
+        assert!(
+            !got.iter()
+                .any(|(a, _)| ["doer", "Doer", "signen", "Michale"].contains(&a.as_str())),
+            "{text}: {got:?}"
+        );
+    }
+    t.rules.rare_swap = false;
+    assert!(fixed(&t, "Kommst du heute doer morgen").is_empty());
+    // the user's own word is never changed
+    let mut t = typos();
+    t.lexicon.set_personal(["ncihts".to_string()]);
+    assert!(fixed(&t, "Da steht ncihts drin").is_empty());
+}
+
+/// A form no dictionary has may be an abbreviation or an identifier: it is swapped only for one of
+/// the commonest words (`SWAP_SURE`), never for unit, lot or dog.
+#[test]
+fn abbreviations_and_identifiers_are_no_swapped_letters() {
+    let t = typos();
+    for word in ["aws", "uint", "lto", "odg", "ipcs", "froms"] {
+        for before in ["Ich hab das auf", "Das ist ein", "We should run"] {
+            let text = format!("{before} {word} deployed");
+            let got = fixed(&t, &text);
+            assert!(!got.iter().any(|(a, _)| a == word), "{text}: {got:?}");
+        }
+    }
+    // the commonest words still win
+    let got = fixed(&t, "I know hwo it works");
+    assert!(got.contains(&("hwo".into(), "how".into())), "{got:?}");
+}
+
+/// `Rules::name_guard`: what counts as a word with a capital.
+#[test]
+fn the_name_guard_counts_only_german_capitals_and_own_words() {
+    let mut t = typos();
+    // English lists the name More: no reason to take Mork for it
+    for text in ["Ich habe Mork getroffen", "Das hat Mork gesagt"] {
+        assert!(fixed(&t, text).is_empty(), "{text}: {:?}", fixed(&t, text));
+    }
+    // a word English only has with a capital, in an English sentence
+    let got = fixed(&t, "I will see you on Mnoday");
+    assert_eq!(got, [("Mnoday".to_string(), "Monday".to_string())]);
+    // nor does a short name become a word through its umlaut
+    let text = "Ich habe Fur getroffen";
+    assert!(fixed(&t, text).is_empty(), "{:?}", fixed(&t, text));
+    // the user's own name still wins
+    t.lexicon.set_personal(["Zentra".to_string()]);
+    t.lexicon.set_targets(["Zentra".to_string()]);
+    let got = fixed(&t, "Das hat Zenrta gesagt");
+    assert_eq!(got, [("Zenrta".to_string(), "Zentra".to_string())]);
+}
+
+/// A short word with a capital in mid-sentence is a name or a noun (`Rules::name_guard`).
+#[test]
+fn a_short_name_never_becomes_a_word_without_a_capital() {
+    let mut t = typos();
+    let text = "Ich habe Egall getroffen";
+    assert!(fixed(&t, text).is_empty(), "{:?}", fixed(&t, text));
+    t.rules.name_guard = false;
+    assert_eq!(fixed(&t, text), [("Egall".to_string(), "Egal".to_string())]);
+    // a noun still gets its letters back, and a sentence start is no name
+    let t = typos();
+    assert!(fixed(&t, "Das ist eine gute Saceh").contains(&("Saceh".into(), "Sache".into())));
+    assert!(fixed(&t, "Nihct heute").contains(&("Nihct".into(), "Nicht".into())));
+}
+
+/// A word only the English dictionary has gets no German capital with `Rules::english_lower` (off).
+#[test]
+fn english_words_keep_lower_case_in_german_with_the_rule() {
+    let mut t = typos();
+    let text = "Das ist der thread mit dem flow";
+    let caps = fixed(&t, text);
+    t.rules.english_lower = true;
+    assert!(caps.len() > fixed(&t, text).len(), "{caps:?}");
+    assert!(fixed(&t, text).is_empty());
+    assert!(!fixed(&t, "Das ist die nachricht").is_empty());
+}
+
+/// The user's own word keeps its capitals when a typo in lower case becomes it.
+#[test]
+fn a_typo_in_lower_case_takes_the_own_words_capitals() {
+    let mut t = typos();
+    t.lexicon.set_personal(["Zentrix".to_string()]);
+    t.lexicon.set_targets(["Zentrix".to_string()]);
+    let got = fixed(&t, "Das ist zenrtix heute");
+    assert!(
+        got.contains(&("zenrtix".into(), "Zentrix".into())),
+        "{got:?}"
+    );
+}
+
+/// The user's own word one slip away competes with the commoner word two swapped letters give
+/// (`Rules::rare_swap`).
+#[test]
+fn an_own_word_competes_with_a_swapped_one() {
+    let mut t = typos();
+    let text = "Das geht jetzt bildre";
+    let bilder = ("bildre".to_string(), "Bilder".to_string());
+    assert_eq!(fixed(&t, text), [bilder]);
+    t.lexicon.set_personal(["Bildrex".to_string()]);
+    t.lexicon.set_targets(["Bildrex".to_string()]);
+    assert!(fixed(&t, text).is_empty(), "{:?}", fixed(&t, text));
 }

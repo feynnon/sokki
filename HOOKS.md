@@ -210,8 +210,9 @@ anything installed. Some patterns:
 # (the note goes to Anthropic):
 run = "claude -p \"$(cat brief.md)\""
 
-# A local model, nothing leaves the computer:
-run = "jq -r .content.summary | sokki ask \"Three follow-up questions\""
+# The built-in model, nothing leaves the computer (without --local,
+# `sokki ask` uses the model your summaries use, which can be Claude Code):
+run = "jq -r .content.summary | sokki ask --local \"Three follow-up questions\""
 
 # A script in any language the Mac has:
 run = "python3 crm.py"
@@ -244,7 +245,7 @@ process group.
 
 - **Data leaves the computer only through your hook.** A hook that pipes the
   note to a cloud agent (`claude -p`, an API, a webhook, `git push`) sends
-  your meeting there. Run local models with `sokki ask`.
+  your meeting there. Run the built-in model with `sokki ask --local`.
 - **Whoever can write hooks.toml can run code as you**, as with your shell's
   startup files. Keep the folder as trusted as your dotfiles; put it in git
   to see every change.

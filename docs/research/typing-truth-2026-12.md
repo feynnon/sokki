@@ -143,6 +143,7 @@ measures at most 3 rules, adds a row here and hands the branch to the release ma
 | to 3 Dec 2026 (all so far) | 90,482 | 2,370 | noun lower case (46 %) | 83 of 222 | first run |
 | 2–9 Dec 2026 (Mac journal) | 47,199 | 1,234 | noun lower case (37 %) | 80 of 162 (+17 of 55 at the end) | missing letters up 12 → 18 %; giver rule on |
 | 15–22 Dec 2026 (Mac journal; 13 days since the last run, the 14 Dec one failed) | 28,522 | 944 | noun lower case (41 %) | 133 of 193 (+20 of 32 at the end) | app fixes 59 % of all slips, 40 % on 2–9 Dec; double-letter and umlaut-end rules on |
+| 23–27 Dec 2026 (Mac journal, only the days since the last run) | 5,363 | 244 | noun lower case (45 %) | 33 of 54 | app fixes 46 % of all slips, down from 55 % by the same count: the cursor bug (M10), cause found and fixed; rare-swap and name rules on |
 
 ### 9 Dec 2026
 
@@ -233,4 +234,82 @@ Rules tried (default rules plus the new one):
   changed. No rule needed.
 - German nouns with a capital in mid-sentence gain nothing from the double-letter rule: it can't
   tell them from names.
+- The phone keyboard (`Typos.kt`) has neither rule (KNOWN_ISSUES M8).
+
+### 28 Dec 2026
+
+Task: the weekly review (`weekly.sh`, truth by Claude Opus, 10 calls, 0 failed). A quiet week, so
+the table counts only 23–27 Dec, the days no earlier run had; `weekly.sh` itself takes seven days
+(12,338 words, 462 slips, 48 % fixed) and overlaps the last run. Both columns below are counted the same way from
+`analyse.py` (fixed = exactly the truth); the 22 Dec table counted a little looser (59 %). All typing now 182,108 words, 5,071
+slips.
+
+| | 15–22 Dec | 23–27 Dec |
+|---|---|---|
+| Typed words | 28,522 | 5,363 |
+| Slips (per 1,000 words) | 944 (33.1) | 244 (45.5) |
+| **App fixed, all slips** | **55 %** | **46 %** |
+| Model alone would fix | 65 % | 64 % |
+| Noun in lower case: share / app fixed | 41 % / 59 % | 45 % / 46 % |
+| Swap: share / app fixed | 25 % / 68 % | 22 % / 61 % |
+| Letter missing: share / app fixed | 13 % / 52 % | 12 % / 53 % |
+
+- **Grew:** nouns in lower case 41 → 45 %; slips per 1,000 words 33 → 46. Small numbers: 244 slips.
+- **Autocorrect leaves most:** nouns in lower case (54), swaps (18), a letter missing (13).
+- **Right words changed:** 80: 61 only in case, 49 of them words the English dictionary has too
+  (below); 14 abbreviations written out on purpose.
+- **The model didn't get worse, the app delivered less (M10).** Known fixes not applied: 14 % on
+  17–22 Dec, 25 % on 23–27 Dec (the same word reported again within 10 s counted once), 27 % in T3
+  Code. It comes in blocks: 2 fixes made and 25 left between 16:00 and 17:00 on 27 Dec.
+
+**Cause and fix.** T3 Code shows the cursor one character behind the text at the first look after a
+key; Sokki corrects for that since 10 Dec. But when a letter and the space after it both came between
+two looks, the text had grown by two and the cursor by one, and the check that ignores spaces at the
+end took that as a fitting read. Sokki then kept a cursor one too far left, and as long as the cursor
+kept showing late, no later read fitted: every word was "not seen typed". `on_key` now corrects the
+cursor in that case too, and when a read still doesn't fit but the new characters stand in one clear
+place just after the old cursor, the typed run starts again there. Tests (`tests/typing.rs`): both
+patterns failed before and pass now, and a paste is still never taken for typing. Simulation
+(`a_cursor_that_shows_after_the_text_still_fixes`): 1,390 → **1,440 of 1,440** typos fixed, 0 wrong;
+the other two simulations unchanged. The real check is the share of `missed` after the release.
+
+Rules tried (default rules plus the new one; truth on all typing; public sets 5,000 typos each):
+
+| Rule (general form) | Slips fixed right (truth) | Fixed wrong | Right words changed in letters | typing37k right / wrong | 136m right / wrong | Kept? |
+|---|---|---|---|---|---|---|
+| Before (22 Dec rules) | 2,995 of 4,725 | 50 | 158 of 176,630 | 1,914 / 88 | 2,172 / 88 | — |
+| **A rare form that is a 1,000× commoner word with two letters swapped** (`Rules::rare_swap`): doer → oder, weider → wieder, ncihts → nichts, dne → den. Also when the other language's dictionary or German word building has the form; needs 70 % of the probability instead of 95 %. Never for own words, words of the sentence's language ("a doer"; also a German noun typed in lower case), English verbs in German form, or listed names. A form **no dictionary has** may be an abbreviation or identifier (uint, lto): it needs 95 % as before, unless the swapped word is among the commonest (zipf 5.5) and 10,000× commoner | 3,038 (+43) | 52 | 157 (−1) | 1,918 / 90 | 2,179 / 89 | **yes, on** |
+| **… and a short word (up to 6 letters) with a capital in mid-sentence never becomes a word without one** (`Rules::name_guard`): surnames, "Auth", "Eval", "Devs" stay. Only German capitals and the user's own words count as "with a capital", and in an English sentence words English only has with a capital (Monday); not the names the English dictionary lists beside a word (Mork is no More) | both rules: 3,036 (+41) | 51 | **151 (−7)** | 1,914 / 85 | 2,178 / 84 | **yes, on** |
+| **A word only the English dictionary has gets no German capital** (`Rules::english_lower`: lead, thread, flow, but also there, please) | −3 | 0 | 0; 368 of 2,067 wrong capitals gone | — | — | built, **off**: the maintainer decides |
+
+- **Abbreviations and identifiers (the review before the merge):** the first version asked 70 % for
+  every form and changed uint → unit. On 7,249 names of commands, packages, modules and keywords,
+  after "ich hab das auf", it changed 8 more than without the rule (ipcs → pics, lto → lot, odg →
+  dog …); now 3, two of them typos anyway (dne, ncihts), the third ise → sie. aws was never hit: it
+  is common enough (zipf 3.25). Price: 12 fixes fewer (schua, sned, 2 of 5 weider), 2 fewer wrong,
+  1 right word more kept. Swapping only forms a dictionary has would leave 8 of the 41 extra fixes,
+  95 % for all others 17. After "the", uint → unit still comes from the main rule, as before.
+- The name rule alone: 6 right words kept, 2 fixes lost. In English it leaves a few more misspelled
+  first names as typed (typing37k: 4 fixes fewer).
+- Thresholds (first version): a share of 60 % fixes 16 more at 2 more wrong, 80 % 5 fewer at 4 fewer
+  wrong. Forms up to zipf 4 give 4 more right (ide → die, asl → als), but common names and short
+  forms live there.
+- `replay.py`: 402 → 428 right, 11 wrong before and after, "real word changed" 66 before and after.
+- All 366,000 dictionary words, in lower case after "ich habe": the swap rule changes 26, all rare
+  English ones (hirer, nuder), none German.
+- A second review (`merge-gate.sh` with `REVIEW=1`) found four cases before the merge, all fixed and
+  tested: own words losing their capitals, an empty last line ending a word, German nouns typed in
+  lower case, and an English first word of a message. A third found the abbreviations and names above
+  and a space typed together with the empty line Claude's composer adds: the word wasn't fixed. A fourth: Mnoday stayed in English sentences, own words
+  didn't compete with a swapped one, "Fur" became "Für" despite its capital, and a run started
+  again after a late cursor forgot the keys still to show. A fifth: "doer" after words that don't say
+  which language the sentence is in; now it stays. No change to any number here.
+- Tuned on the same typing it is measured on; on 23–27 Dec alone it fixes 4 more and breaks none.
+  The English sets were not tuned on: as many right or more (0, +6), fewer wrong (−3, −4).
+- **English words in German sentences:** the maintainer types their capital himself 20 % of the time,
+  against 62 % for German nouns, but has not taken back one of Sokki's ~120 such capitals either.
+- The 22 Dec rules on new typing: all 5 letters missing from a double were fixed, no right word lost.
+- **Names after ":" or a line break (M13, asked for on 23 Dec):** in all typing the model changed
+  no right word after a line break and one after ":" (a misspelling the truth kept). No rule needed.
+- **Not worth a rule:** two-letter swaps (ot → to, fo → of). "fo" was "of" 6 times and "for" 3 times.
 - The phone keyboard (`Typos.kt`) has neither rule (KNOWN_ISSUES M8).

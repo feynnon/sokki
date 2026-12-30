@@ -288,6 +288,8 @@ pub struct LlmSummarizer {
     ollama_format: AtomicU8,
     /// CLI: 0 ask for the summary's JSON schema, 1 plain text.
     cli_plain: AtomicU8,
+    /// Ollama: let a thinking model think ([`LlmSummarizer::think`]).
+    ollama_think: bool,
 }
 
 #[derive(Debug, Clone)]
@@ -453,7 +455,32 @@ impl LlmSummarizer {
             ollama_no_think: AtomicU8::new(0),
             ollama_format: AtomicU8::new(0),
             cli_plain: AtomicU8::new(0),
+            ollama_think: false,
         }
+    }
+
+    /// Lets an Ollama model think before it answers (`sokki ask --think`).
+    /// Off by default: summaries are faster and no worse without it.
+    pub fn think(mut self, on: bool) -> Self {
+        self.ollama_think = on;
+        self
+    }
+
+    /// The answer to one free prompt, as the model wrote it: no system
+    /// prompt, no schema, only `<think>` blocks removed (code fences stay,
+    /// unlike [`Self::chat_plain`]). Used by `sokki ask`.
+    pub fn chat_text(&self, prompt: &str) -> Result<String> {
+        self.ollama_format.store(2, Ordering::Relaxed);
+        self.oa_mode.store(2, Ordering::Relaxed);
+        self.anth_format.store(1, Ordering::Relaxed);
+        self.cli_plain.store(1, Ordering::Relaxed);
+        let msgs = vec![Msg {
+            role: "user",
+            content: prompt.to_string(),
+        }];
+        let mut stats = SummaryStats::default();
+        let reply = self.chat(&msgs, &mut stats, &summary_schema())?;
+        Ok(strip_think(&reply).trim().to_string())
     }
 
     /// A client for free-form answers (no summary schema), used by the
@@ -1205,7 +1232,7 @@ impl LlmSummarizer {
             }
             let think = self.ollama_no_think.load(Ordering::Relaxed) == 0;
             if think {
-                body["think"] = json!(false);
+                body["think"] = json!(self.ollama_think);
             }
             let format = self.ollama_format.load(Ordering::Relaxed);
             match format {

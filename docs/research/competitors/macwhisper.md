@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: Good Snooze (Jordi Bruin), Netherlands. Website: https://macwhisper.com.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** A Mac app for local file transcription that also does system-wide dictation and
 records meetings without a bot. It is strongest at files.
 

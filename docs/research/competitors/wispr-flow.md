@@ -2,6 +2,8 @@
 
 Checked 5 Dec 2026. Vendor: Wispr (also "Wispr Flow"); country not stated on the site. Website: https://wisprflow.ai.
 
+**Hands-on (28 Dec 2026):** used as a normal user would (black box), see [`../competitors-hands-on-2026-12.md`](../competitors-hands-on-2026-12.md#per-app).
+
 **One line:** Cloud dictation app that types into any app, plus a botless meeting notetaker (since Aug 2026).
 
 **Platforms:** Mac yes · Windows yes · Linux no (not listed) · iOS yes (iPhone/iPad keyboard; Notetaker on iPhone) · Android yes (dictation; Notetaker "coming to Android phones in 2027") · web no. Apple Silicon/Intel: not stated.

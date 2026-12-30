@@ -77,6 +77,9 @@ pub struct AppliedFix {
     pub title_undone: bool,
 }
 
+/// What may go into a web search, for every check that searches names.
+pub(crate) const QUERY_RULE: &str = "one query per name, made of the name as heard plus at most one of these words: company, software, app, startup, place. Nothing else goes into a query: no topic, no other word from the";
+
 /// The rule added to the summary's prompt.
 pub fn rule(check: &NameCheck) -> String {
     let people = if check.people.is_empty() {
@@ -86,7 +89,7 @@ pub fn rule(check: &NameCheck) -> String {
     };
     let lookup = if check.web {
         format!(
-            " A name in the dictionary (if the prompt has one), or one you know for certain, needs no search. Every other one you must look up with web search before you write the notes: one query per name, made of the name as heard plus at most one of these words: company, software, app, startup, place. Nothing else goes into a query: no topic, no other word from the meeting. Search only for companies, products, software, organisations, places and public figures. Never search for the people in this meeting{people} or for anyone who sounds like a private person."
+            " A name in the dictionary (if the prompt has one), or one you know for certain, needs no search. Every other one you must look up with web search before you write the notes: {QUERY_RULE} meeting. Search only for companies, products, software, organisations, places and public figures. Never search for the people in this meeting{people} or for anyone who sounds like a private person."
         )
     } else {
         format!(" Never change the names of the people in this meeting{people} or of anyone who sounds like a private person.")

@@ -9,7 +9,7 @@
 
 use anyhow::{bail, Context, Result};
 use serde_json::Value;
-use std::io::{IsTerminal, Read};
+use std::io::{IsTerminal, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::{Duration, Instant};
@@ -385,11 +385,14 @@ fn which(cmd: &str) -> Option<PathBuf> {
     })
 }
 
-/// Asks the language model Sokki uses for summaries: Ollama's /api/chat
-/// (thinking off unless `think`, the model's own temperature), or
-/// /chat/completions for a base URL ending in /v1. The prompt is the
-/// arguments, with stdin appended after a blank line.
-pub fn ask(words: &[&str], think: bool) -> Result<()> {
+/// Asks the language model Sokki uses for summaries, through the same
+/// call ([`sokki_engine::llm::ask`]): the person's Claude Code, Codex or
+/// other CLI (the built-in model takes over when it fails, as for a
+/// summary), the built-in model, Ollama or a cloud API, as set in Sokki.
+/// `local`: always the built-in model, so nothing leaves the computer.
+/// `think` lets an Ollama model think first. The prompt is the arguments,
+/// with stdin appended after a blank line.
+pub fn ask(words: &[&str], think: bool, local: bool) -> Result<()> {
     let mut prompt = words.join(" ");
     if !std::io::stdin().is_terminal() {
         let mut input = String::new();
@@ -403,102 +406,501 @@ pub fn ask(words: &[&str], think: bool) -> Result<()> {
         }
     }
     if prompt.trim().is_empty() {
-        bail!("usage: sokki ask PROMPT   (or pipe text in)");
+        bail!("usage: sokki ask [--local] PROMPT   (or pipe text in)");
     }
     let s = settings();
-    let base = meeting_setting(&s, "llm_base_url", "http://localhost:11434");
-    let base = base.trim_end_matches('/').to_string();
     let chosen = std::env::var("SOKKI_MODEL")
         .ok()
         .filter(|m| !m.trim().is_empty());
-    let model = chosen
-        .clone()
-        .unwrap_or_else(|| meeting_setting(&s, "llm_model", "qwen3.5:9b"));
+    let llm = ask_settings(&s, local, chosen.as_deref());
+    use sokki_engine::llm;
+    // The built-in model (asked, or standing in for a failed CLI) runs in
+    // llama-server from the app bundle for this one answer and stops with
+    // this process.
+    llm::set_builtin_paths(llm::BuiltinPaths {
+        server: llama_server().ok(),
+        models_dir: Some(data_dir().join("meeting-models")),
+    });
+    if llm.provider == llm::BUILTIN && !llm::model_present(&llm::BUILTIN_MODEL) {
+        bail!(
+            "the built-in language model isn't downloaded yet: Sokki › Models › Language model{}",
+            if local {
+                ""
+            } else {
+                " (or set SOKKI_MODEL to an Ollama model)"
+            }
+        );
+    }
+    if think && (llm.provider != "local" || !llm::is_ollama(llm.base_url.trim_end_matches('/'))) {
+        eprintln!("sokki: --think works with Ollama models only; asking without it");
+    }
     wait_for_meeting();
-    let messages = serde_json::json!([{ "role": "user", "content": prompt }]);
-    // The built-in model (the default since 0.2) runs in llama-server from
-    // the app bundle for this one answer and stops with this process. An
-    // Ollama model named in SOKKI_MODEL still goes to Ollama.
-    let provider = meeting_setting(&s, "llm_provider", sokki_engine::llm::DEFAULT_PROVIDER);
-    let builtin = (provider == sokki_engine::llm::BUILTIN && chosen.is_none())
-        .then(open_builtin)
-        .transpose()?;
-    let (url, body, key) = if let Some(llm) = &builtin {
-        let cfg = llm.config();
-        (
-            format!("{}/chat/completions", cfg.base_url),
-            serde_json::json!({ "model": cfg.model, "messages": messages, "stream": false }),
-            cfg.api_key,
-        )
-    } else if base.ends_with("/v1") {
-        (
-            format!("{base}/chat/completions"),
-            serde_json::json!({ "model": model, "messages": messages, "stream": false }),
-            None,
-        )
-    } else {
-        (
-            format!("{base}/api/chat"),
-            serde_json::json!({ "model": model, "messages": messages, "stream": false, "think": think }),
-            None,
-        )
-    };
-    let agent: ureq::Agent = ureq::Agent::config_builder()
-        .timeout_global(Some(Duration::from_secs(600)))
-        .http_status_as_error(false)
-        .build()
-        .into();
-    let mut req = agent.post(&url).header("Content-Type", "application/json");
-    if let Some(key) = &key {
-        req = req.header("Authorization", format!("Bearer {key}"));
-    }
-    let mut resp = req.send(body.to_string()).with_context(|| {
-        if builtin.is_some() {
-            "the built-in language model stopped".to_string()
-        } else {
-            format!("no language model at {base}. Is Ollama running?")
+    let user = meeting_setting(&s, "user_name", "Ich");
+    match llm::ask(&llm, &user, &prompt, think) {
+        Ok((answer, cli_fix)) => {
+            if let Some(fix) = cli_fix {
+                eprintln!("sokki: {fix}; the built-in model answered instead");
+            }
+            println!("{answer}");
+            Ok(())
         }
-    })?;
-    let status = resp.status();
-    let text = resp.body_mut().read_to_string()?;
-    let data: Value =
-        serde_json::from_str(&text).with_context(|| format!("unreadable answer from {url}"))?;
-    if !status.is_success() {
-        let why = data["error"]
-            .as_str()
-            .map(str::to_string)
-            .or_else(|| data["error"]["message"].as_str().map(str::to_string))
-            .unwrap_or_else(|| status.to_string());
-        bail!("{why}");
+        Err(e) => {
+            if let Some(cli) = e
+                .chain()
+                .find_map(|c| c.downcast_ref::<meeting_core::cli_llm::CliError>())
+            {
+                bail!("{}", llm::cli_fix(cli));
+            }
+            if llm.provider == "local" && llm::is_ollama(llm.base_url.trim_end_matches('/')) {
+                let base = llm.base_url.trim_end_matches('/');
+                return Err(e.context(format!(
+                    "the language model at {base} didn't answer (is Ollama running, \
+                     with model {}?)",
+                    llm.model
+                )));
+            }
+            Err(e)
+        }
     }
-    let answer = data["choices"][0]["message"]["content"]
-        .as_str()
-        .or_else(|| data["message"]["content"].as_str())
-        .unwrap_or_default();
-    println!("{}", answer.trim());
-    Ok(())
 }
 
-/// Starts the built-in model (Gemma 4 E4B in the app's llama-server, model
-/// files where the app downloaded them). It stops when the returned value
-/// drops, so no model is left holding memory after `ask`.
-fn open_builtin() -> Result<sokki_engine::llm::Llm> {
+/// The language-model settings `sokki ask` uses: Sokki's own (as the
+/// summaries use them), the built-in model with `local`, or the Ollama
+/// model named in SOKKI_MODEL.
+fn ask_settings(s: &Value, local: bool, chosen: Option<&str>) -> sokki_engine::llm::LlmSettings {
     use sokki_engine::llm;
-    llm::set_builtin_paths(llm::BuiltinPaths {
+    let m = &s["meetings"];
+    let text = |key: &str| m[key].as_str().unwrap_or_default().trim().to_string();
+    let defaults = llm::LlmSettings::default();
+    let mut out = llm::LlmSettings {
+        provider: meeting_setting(s, "llm_provider", llm::DEFAULT_PROVIDER),
+        cloud_model: text("cloud_model"),
+        base_url: meeting_setting(s, "llm_base_url", &defaults.base_url),
+        model: meeting_setting(s, "llm_model", &defaults.model),
+        keys: s["post_process_api_keys"]
+            .as_object()
+            .map(|o| {
+                o.iter()
+                    .filter_map(|(k, v)| Some((k.clone(), v.as_str()?.to_string())))
+                    .collect()
+            })
+            .unwrap_or_default(),
+        cli_model: text("cli_model"),
+        cli_path: text("cli_path"),
+        claude_config_dirs: m["cli_claude_config_dirs"]
+            .as_array()
+            .map(|a| {
+                a.iter()
+                    .filter_map(|v| v.as_str().map(str::to_string))
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    if local {
+        out.provider = llm::BUILTIN.into();
+    } else if let Some(model) = chosen {
+        out.provider = "local".into();
+        out.model = model.trim().to_string();
+    }
+    out
+}
+
+/// Tells the engine where the app's llama-server and the models are.
+fn find_builtin() -> Result<()> {
+    sokki_engine::llm::set_builtin_paths(sokki_engine::llm::BuiltinPaths {
         server: Some(llama_server()?),
         models_dir: Some(data_dir().join("meeting-models")),
     });
-    if !llm::model_present(&llm::BUILTIN_MODEL) {
+    Ok(())
+}
+
+/// Longest one part of `cleanup` may take, the model's start included.
+const CLEANUP_PART_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// Longest part of a transcript cleaned in one go, in characters: about 280
+/// words, or 1,800 Chinese characters. Its reply fits the model's output
+/// limit even without a single full stop, and a part usually takes about
+/// 10 s, after which a meeting that has started gets the computer.
+const CLEANUP_PART_CHARS: usize = 1_800;
+
+/// `text` in parts of at most `max` characters: cut after the last sentence
+/// that fits, else at the last space, else anywhere. With each part, what
+/// stands between it and the next one; `None` for the last.
+fn parts(text: &str, max: usize) -> Vec<(&str, Option<&'static str>)> {
+    let mut out = Vec::new();
+    let mut rest = text.trim();
+    while let Some((limit, _)) = rest.char_indices().nth(max) {
+        // With the character after the limit, so a sentence may end there.
+        let window: Vec<(usize, char)> = rest.char_indices().take(max + 1).collect();
+        // As the cleanup itself cuts: "3. Mai" and "Warte... ja" stay whole;
+        // and so does "Dr. Krause", with every full stop after a short word:
+        // the sentence before does as well.
+        let long = |end: usize| {
+            let word = rest[..end].rsplit(char::is_whitespace).next();
+            word.is_some_and(|w| w.chars().count() > 3)
+        };
+        let sentence = window.windows(3).rev().find_map(|w| {
+            let (before, mark, after) = (w[0].1, w[1].1, w[2]);
+            let ends = matches!(mark, '。' | '！' | '？')
+                || (matches!(mark, '.' | '!' | '?' | '…')
+                    && after.1.is_whitespace()
+                    && !before.is_ascii_digit()
+                    && before != '.'
+                    && (mark != '.' || long(w[1].0)));
+            ends.then_some((after.0, "\n\n"))
+        });
+        let space = || {
+            let at = window.iter().rev().find(|(_, c)| c.is_whitespace())?.0;
+            Some((at, " "))
+        };
+        let (at, gap) = sentence.or_else(space).unwrap_or((limit, ""));
+        out.push((rest[..at].trim_end(), Some(gap)));
+        rest = rest[at..].trim_start();
+    }
+    if !rest.is_empty() {
+        out.push((rest, None));
+    }
+    out
+}
+
+/// The person's Claude Code, with the model that cleans dictations.
+fn claude_code(s: &Value) -> Option<sokki_engine::cleanup::CliCleanup> {
+    use sokki_engine::llm;
+    let binary = llm::find_cli(
+        meeting_core::cli_llm::CliKind::Claude,
+        s["meetings"]["cli_path"].as_str().unwrap_or(""),
+    )?;
+    // Its other logins too, so a used-up subscription hands over.
+    llm::sync_claude_dirs(&ask_settings(s, false, None));
+    let model = match s["dictation_cleanup_cli_model"].as_str().map(str::trim) {
+        None | Some("") => "sonnet",
+        Some(m) => m,
+    };
+    Some(sokki_engine::cleanup::CliCleanup {
+        binary,
+        model: model.to_string(),
+    })
+}
+
+fn strings(v: &Value) -> Vec<String> {
+    v.as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|w| w.as_str().map(str::to_string))
+        .collect()
+}
+
+/// The built-in cleanup model, ready to start.
+fn cleanup_engine() -> Result<std::sync::Arc<sokki_engine::cleanup::Engine>> {
+    use sokki_engine::llm;
+    find_builtin()?;
+    if !llm::model_present(&llm::CLEANUP_MODEL) {
+        bail!("the built-in language model isn't downloaded yet: Sokki › Models › Language model");
+    }
+    if !llm::builtin_server_available() {
         bail!(
-            "the built-in language model isn't downloaded yet: Sokki › Models › Language model \
-             (or set SOKKI_MODEL to an Ollama model)"
+            "this computer can't run the built-in language model; \"Clean up with Claude\" \
+             (Sokki › Models, needs Claude Code) works without it"
         );
     }
-    let settings = llm::LlmSettings {
-        provider: llm::BUILTIN.into(),
-        ..Default::default()
+    Ok(sokki_engine::cleanup::Engine::new(
+        llm::CLEANUP_MODEL,
+        Duration::from_secs(60),
+    ))
+}
+
+/// Longest text `--web` checks in one request, in characters (about seven
+/// minutes of speech), and how long that may take: a search adds 5–8 s
+/// (docs/research/summary-name-check-2026-12.md).
+const WEB_PART_CHARS: usize = 6_000;
+const WEB_TIMEOUT: Duration = Duration::from_secs(180);
+
+/// The misheard words in `part`, found by Claude Code, which looks up names
+/// on the web ([`meeting_core::misheard`]).
+fn misheard_in(
+    part: &str,
+    claude: &sokki_engine::cleanup::CliCleanup,
+    system: &str,
+) -> Result<Vec<meeting_core::misheard::Misheard>> {
+    use meeting_core::{cli_llm, misheard};
+    let answer = cli_llm::run(&cli_llm::CliRequest {
+        kind: cli_llm::CliKind::Claude,
+        binary: &claude.binary,
+        model: &claude.model,
+        system,
+        prompt: part,
+        schema: Some(&misheard::schema()),
+        timeout: WEB_TIMEOUT,
+        background: false,
+        agent: None,
+        session: None,
+        web_search: true,
+    })?;
+    misheard::parse(&answer.text)
+}
+
+/// `text` with the misheard words `find` names put right, part by part.
+/// From a part that fails on, everything stays as heard, and the error
+/// comes along: an hour of transcript isn't lost to one slow search.
+fn put_right(
+    text: &str,
+    people: &[String],
+    mut find: impl FnMut(&str) -> Result<Vec<meeting_core::misheard::Misheard>>,
+) -> (meeting_core::misheard::Checked, Option<anyhow::Error>) {
+    let mut all = meeting_core::misheard::Checked::default();
+    let (mut done, mut error) = (0, None);
+    for (part, _) in parts(text, WEB_PART_CHARS) {
+        let found = match find(part) {
+            Ok(f) => f,
+            Err(e) => {
+                error = Some(e);
+                break;
+            }
+        };
+        let checked = meeting_core::misheard::apply(part, &found, people);
+        // What stands between two parts stays as it is.
+        let start = part.as_ptr() as usize - text.as_ptr() as usize;
+        all.text.push_str(&text[done..start]);
+        all.text.push_str(&checked.text);
+        done = start + part.len();
+        for (list, new) in [
+            (&mut all.fixes, checked.fixes),
+            (&mut all.maybe, checked.maybe),
+        ] {
+            for f in new {
+                if !list.contains(&f) {
+                    list.push(f);
+                }
+            }
+        }
+    }
+    all.text.push_str(&text[done..]);
+    (all, error)
+}
+
+/// `cleaned` goes on in the middle of a sentence: its first word in small
+/// letters again, if `raw` has it only so and `cleaned` has it so elsewhere:
+/// a name or a German noun keeps its capital.
+fn small_start(raw: &str, cleaned: &str) -> String {
+    let words = |s: &str| -> Vec<String> {
+        s.split(|c: char| !c.is_alphanumeric())
+            .filter(|w| !w.is_empty())
+            .map(str::to_string)
+            .collect()
     };
-    llm::open(&settings, "")
+    let mut rest = cleaned.chars();
+    let small: String = match rest.next() {
+        Some(c) => c.to_lowercase().chain(rest).collect(),
+        None => return String::new(),
+    };
+    let (raw, all) = (words(raw), words(cleaned));
+    let first = words(&small).into_iter().next().unwrap_or_default();
+    match raw.contains(&first) && all.contains(&first) && !raw.contains(&all[0]) {
+        true => small,
+        false => cleaned.to_string(),
+    }
+}
+
+const CLEANUP_HELP: &str =
+    "usage: sokki cleanup [--local | --web] [--names \"A, B\"] [--json] < transcript.txt
+  Raw speech-to-text in, readable text out: no fillers, paragraphs, lists, misheard words
+  put right where the sentence makes them clear. Without a flag it runs where your
+  dictations are cleaned up: on this computer, or in Claude Code if you turned that on.
+  --local   always on this computer
+  --web     your Claude Code first finds the words that were misheard and looks up names
+            on the web, as after a meeting; what it isn't sure of stays as heard
+  --names   people the text is from, to or about, spelled right; never searched for
+  --json    {\"text\", \"fixes\": [{\"heard\", \"meant\", \"kind\", \"searched\"}], \"maybe\": [...]},
+            and \"web_error\" if the search for misheard words stopped before the end,
+            \"incomplete\" (and exit code 1) if the text ends early because the rest failed
+  Words put right are listed on stderr (heard, then meant); \"maybe\": not sure, not changed.";
+
+/// Raw speech-to-text on stdin, readable text on stdout: the dictation
+/// cleanup (same prompt, dictionary and steps) for text from anywhere, such
+/// as `sokki transcribe`. It goes to the model dictations go to: the built-in
+/// one, or the person's Claude Code (`dictation_cleanup_cli`), with the
+/// built-in one going on where Claude fails. `--local`: always the built-in
+/// one, for text that must stay on this computer. `--web`: Claude Code, which
+/// first puts misheard words right ([`put_right`]).
+///
+/// Part by part, each printed when it is done: a long transcript never waits
+/// for one long run, and between parts a meeting gets the computer.
+pub fn cleanup(words: &[&str]) -> Result<()> {
+    use sokki_engine::cleanup::{Claude, Engine, Live};
+    if words.contains(&"--help") || words.contains(&"-h") {
+        println!("{CLEANUP_HELP}");
+        return Ok(());
+    }
+    // Strict, so a misspelled --local can't send the text to Claude.
+    let args = crate::args::Args::parse(
+        "cleanup",
+        words,
+        &["--names"],
+        &["--local", "--web", "--json"],
+    )?;
+    let (local, web, json) = (args.on("--local"), args.on("--web"), args.on("--json"));
+    if local && web {
+        bail!("--local keeps the text on this computer, --web sends it to Claude Code: pick one");
+    }
+    let mut text = String::new();
+    if !std::io::stdin().is_terminal() {
+        std::io::stdin().read_to_string(&mut text)?;
+    }
+    if text.trim().is_empty() || !args.pos.is_empty() {
+        bail!("{CLEANUP_HELP}");
+    }
+    let s = settings();
+    let people: Vec<String> = args
+        .get("--names")
+        .unwrap_or("")
+        .split(',')
+        .map(|n| n.trim().to_string())
+        .filter(|n| !n.is_empty())
+        .collect();
+    let mut dictionary = match s["custom_words"].is_array() {
+        true => strings(&s["custom_words"]),
+        // What the app starts with.
+        false => vec!["Sokki".to_string()],
+    };
+    let failed = |e: &anyhow::Error| {
+        eprintln!("sokki: Claude Code failed ({e:#}); the built-in model goes on")
+    };
+    // With the cleanup off, no dictation goes to Claude either.
+    let dictations_there = s["dictation_cleanup_cli"].as_bool() == Some(true)
+        && s["dictation_cleanup_enabled"].as_bool() != Some(false);
+    let cli = (web || (dictations_there && !local))
+        .then(|| claude_code(&s))
+        .flatten();
+    let mut checked = meeting_core::misheard::Checked::default();
+    let mut web_error = None;
+    match &cli {
+        Some(cli) if web => {
+            let system = meeting_core::misheard::system(&people, &dictionary);
+            (checked, web_error) =
+                put_right(&text, &people, |part| misheard_in(part, cli, &system));
+            text = std::mem::take(&mut checked.text);
+            if let Some(e) = &web_error {
+                eprintln!(
+                    "sokki: the search for misheard words stopped ({e:#}); \
+                     the words it didn't get to stay as heard"
+                );
+            }
+        }
+        None if web => bail!("--web needs Claude Code, and Sokki doesn't find it"),
+        None if dictations_there && !local => eprintln!(
+            "sokki: \"Clean up with Claude\" is on, but Sokki doesn't find Claude Code; \
+             the built-in model cleans"
+        ),
+        _ => {}
+    }
+    dictionary.extend(people);
+    // One Claude for all parts; dropped at the end, with its waiting processes.
+    let mut claude = cli.and_then(|cli| {
+        Claude::new(cli, Live::new(&dictionary).system())
+            .inspect_err(failed)
+            .ok()
+    });
+    let mut engine: Option<std::sync::Arc<Engine>> = None;
+    let (mut all, mut before, mut gap) = (String::new(), String::new(), "");
+    let mut incomplete = None;
+    for (part, next_gap) in parts(&text, CLEANUP_PART_CHARS) {
+        if meeting_busy() {
+            // Frees the model's memory; this part starts it again.
+            if let Some(e) = &engine {
+                e.stop();
+            }
+            wait_for_meeting();
+        }
+        let live = || Live::new(&dictionary).after(&before);
+        let by_claude = claude.as_ref().map(|c| live().finish(c, part));
+        let cleaned = match by_claude {
+            Some(Ok(t)) => t,
+            other => {
+                if let Some(Err(e)) = other {
+                    failed(&e);
+                    claude = None;
+                }
+                let by_builtin = match &mut engine {
+                    Some(e) => Ok(&*e),
+                    none => cleanup_engine().map(|e| &*none.insert(e)),
+                }
+                .and_then(|e| {
+                    e.begin_with(live(), "sokki cleanup", || {})
+                        .finish(part, CLEANUP_PART_TIMEOUT)
+                });
+                match by_builtin {
+                    Ok(t) => t,
+                    Err(e) if all.is_empty() => return Err(e),
+                    Err(e) => {
+                        incomplete = Some(e);
+                        break;
+                    }
+                }
+            }
+        };
+        let mut cleaned = cleaned.trim().to_string();
+        // Cut in a sentence: it goes on from the part before …
+        let marks = ['.', '…', '。'];
+        if !all.is_empty() && gap != "\n\n" && !all.ends_with(marks) && !all.ends_with(['!', '?']) {
+            cleaned = small_start(part, &cleaned);
+        }
+        // … and in the next one; only a question or an exclamation is over.
+        if matches!(next_gap, Some("" | " ")) && !part.ends_with(marks) {
+            cleaned.truncate(cleaned.trim_end_matches(marks).len());
+        }
+        // A list starts on its own line, also after a cut.
+        let piece = match cleaned.starts_with("- ") && !all.is_empty() {
+            true => format!("\n\n{cleaned}"),
+            false => format!("{gap}{cleaned}"),
+        };
+        if !json {
+            print!("{piece}");
+            std::io::stdout().flush()?;
+        }
+        for (heard, meant) in meeting_core::misheard::replaced(part, &cleaned) {
+            let fixed = meeting_core::misheard::Fixed {
+                heard,
+                meant,
+                kind: "word".into(),
+                searched: false,
+            };
+            if !checked.fixes.contains(&fixed) {
+                checked.fixes.push(fixed);
+            }
+        }
+        all.push_str(&piece);
+        before = cleaned;
+        gap = next_gap.unwrap_or("");
+    }
+    // Left out or put right by the cleanup: nothing to decide any more.
+    checked
+        .maybe
+        .retain(|m| meeting_core::fix_word::count(&all, &m.heard) > 0);
+    let done = |e: Option<anyhow::Error>| match e {
+        Some(e) => Err(e.context("the text is NOT complete, the rest failed")),
+        None => Ok(()),
+    };
+    if json {
+        let mut out =
+            serde_json::json!({ "text": all, "fixes": checked.fixes, "maybe": checked.maybe });
+        if let Some(e) = &web_error {
+            out["web_error"] = format!("{e:#}").into();
+        }
+        if let Some(e) = &incomplete {
+            out["incomplete"] = format!("{e:#}").into();
+        }
+        println!("{out}");
+        return done(incomplete);
+    }
+    println!();
+    for f in &checked.fixes {
+        let how = if f.searched { " (looked up)" } else { "" };
+        eprintln!("put right: {} → {}{how}", f.heard, f.meant);
+    }
+    for f in &checked.maybe {
+        eprintln!("not sure, left as heard: {} → {}?", f.heard, f.meant);
+    }
+    done(incomplete)
 }
 
 fn secret(key: &str) -> bool {
@@ -1014,4 +1416,106 @@ pub fn open_path(path: &str) -> Result<()> {
         .status()
         .context("opening the note")?;
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_search_that_stops_keeps_what_it_found_and_the_rest_as_heard() {
+        use meeting_core::misheard::Misheard;
+        let line = "Das Lied kostet  zu viel. ";
+        let text = line.repeat(WEB_PART_CHARS * 2 / line.len());
+        let fix = || Misheard {
+            quote: "Das Lied kostet".into(),
+            heard: "Lied".into(),
+            meant: "Lead".into(),
+            kind: "word".into(),
+            searched: false,
+            sure: true,
+        };
+        let (all, e) = put_right(&text, &[], |_| Ok(vec![fix()]));
+        assert!(e.is_none());
+        assert_eq!(all.text, text.replace("Lied", "Lead"), "spaces stay");
+        assert_eq!(all.fixes.len(), 1, "once, not per part");
+
+        let mut calls = 0;
+        let (all, e) = put_right(&text, &[], |_| {
+            calls += 1;
+            match calls {
+                1 => Ok(vec![fix()]),
+                _ => bail!("too slow"),
+            }
+        });
+        assert_eq!((calls, e.unwrap().to_string().as_str()), (2, "too slow"));
+        assert_eq!(all.text.replace("Lead", "Lied"), text, "nothing is lost");
+        assert!(
+            all.text.starts_with("Das Lead")
+                && all.text.trim_end().ends_with("Lied kostet  zu viel.")
+        );
+    }
+
+    #[test]
+    fn a_part_that_goes_on_in_a_sentence_starts_small() {
+        assert_eq!(
+            small_start(
+                "ähm wir gehen wenn wir da sind",
+                "Wir gehen, wenn wir da sind."
+            ),
+            "wir gehen, wenn wir da sind."
+        );
+        assert_eq!(small_start("Lea kommt", "Lea kommt"), "Lea kommt");
+        assert_eq!(small_start("- a", "- a"), "- a");
+        assert_eq!(small_start("a", ""), "");
+        // All in small letters: a name is one all the same.
+        assert_eq!(
+            small_start("thorben meinte das", "Thorben meinte das."),
+            "Thorben meinte das."
+        );
+    }
+
+    #[test]
+    fn a_transcript_is_cut_at_sentences_then_spaces_and_loses_nothing() {
+        const P: Option<&str> = Some("\n\n");
+        assert_eq!(parts("  Kurz. ", 100), [("Kurz.", None)]);
+        assert!(parts(" \n ", 100).is_empty());
+        // The sentence that ends exactly at the limit still fits.
+        assert_eq!(
+            parts("Eins zwei. Drei vier fünf.", 10),
+            [("Eins zwei.", P), ("Drei vier", Some(" ")), ("fünf.", None)]
+        );
+        assert_eq!(
+            parts("Ja genau. Am 3. Mai.", 16),
+            [("Ja genau.", P), ("Am 3. Mai.", None)]
+        );
+        assert_eq!(
+            parts("Ja genau. Bei Dr. Krause.", 19),
+            [("Ja genau.", P), ("Bei Dr. Krause.", None)]
+        );
+        // Speech models without punctuation, and text without spaces.
+        assert_eq!(
+            parts("eins zwei drei vier", 9),
+            [("eins zwei", Some(" ")), ("drei vier", None)]
+        );
+        assert_eq!(
+            parts("你好。今天很好。", 5),
+            [("你好。", P), ("今天很好。", None)]
+        );
+        assert_eq!(
+            parts("äöüäöüäö", 3),
+            [("äöü", Some("")), ("äöü", Some("")), ("äö", None)]
+        );
+
+        let long = "Das ist ein Satz, der nie aufhört und ".repeat(400);
+        let cut = parts(&long, CLEANUP_PART_CHARS);
+        assert!(cut
+            .iter()
+            .all(|(p, _)| p.chars().count() <= CLEANUP_PART_CHARS));
+        let whole: String = cut
+            .iter()
+            .map(|(p, gap)| format!("{p}{}", gap.unwrap_or("")))
+            .collect();
+        assert_eq!(whole, long.trim());
+    }
 }

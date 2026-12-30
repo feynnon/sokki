@@ -133,3 +133,18 @@ pub unsafe extern "C" fn sokki_typing_fix(
     let (before, run, kept) = unsafe { (text(before), text(run), text(kept)) };
     give(typing::fix_typed(&before, &run, &kept).map(|(t, f)| format!("{t}\u{1}{f}")))
 }
+
+/// Words to offer for the one being typed (arguments as above):
+/// `<typed>\u{1}<word>\u{1}<word>…`, at most three; null for none.
+///
+/// # Safety
+/// C strings.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn sokki_typing_suggest(
+    before: *const c_char,
+    run: *const c_char,
+    kept: *const c_char,
+) -> *mut c_char {
+    let (before, run, kept) = unsafe { (text(before), text(run), text(kept)) };
+    give(typing::suggest(&before, &run, &kept).map(|w| w.join("\u{1}")))
+}

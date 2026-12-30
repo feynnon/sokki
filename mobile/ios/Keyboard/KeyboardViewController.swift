@@ -22,6 +22,11 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     private var run = ""
     /// The fix just made, for one tap on delete.
     private var undo: (typed: String, fixed: String, end: String)?
+    /// Words above the keys: on or off, the newest question to the word
+    /// lists, and whether the last space came with a picked word.
+    private var suggesting = false
+    private var asked = 0
+    private var pickedSpace = false
     /// After a dictation the next word gets a space.
     private var spaceBefore = false
 
@@ -51,6 +56,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         keys.delegate = self
         keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
         strip.mic.addTarget(self, action: #selector(micTapped), for: .touchUpInside)
+        strip.onPick = { [weak self] in self?.pick($0) }
         loadTypos()
     }
 
@@ -60,6 +66,9 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         run = ""
         undo = nil
         spaceBefore = false
+        pickedSpace = false
+        suggesting = Shared.settings?.bool(forKey: Shared.Key.suggestions) == true
+        strip.offer(words: [])
         update()
     }
 
@@ -181,6 +190,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
             update()
         case .globe, .empty: break
         }
+        suggest()
     }
 
     private func type(_ s: String) {
@@ -200,6 +210,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
 
     private func insert(_ s: String) {
         undo = nil
+        pickedSpace = false
         textDocumentProxy.insertText(s)
         typed(s)
         if keys.shift == .on {
@@ -213,6 +224,12 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     private func end(with s: String) {
         spaceBefore = false
         undo = nil
+        // "Hallo ." after a picked word: the point goes where the space is.
+        if pickedSpace, s != " ", run.last == " " {
+            textDocumentProxy.deleteBackward()
+            run.removeLast()
+        }
+        pickedSpace = false
         if let fix = correction() {
             // Only from the first wrong letter on: the less is taken out, the
             // less an editor can mix up with the next tap.
@@ -236,10 +253,50 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     /// Enough for a word and the ones before it.
     private func typed(_ s: String) { run = String((run + s).suffix(200)) }
 
+    /// Whether this field takes fixes and suggestions, and a word was typed.
+    private var helps: Bool {
+        Self.typosReady && run.count > 1 && textDocumentProxy.autocorrectionType != .no
+            && textDocumentProxy.isSecureTextEntry != true
+            && ![.emailAddress, .URL, .webSearch].contains(textDocumentProxy.keyboardType ?? .default)
+    }
+
+    /// Off the main thread, so no key waits for it.
+    private func suggest() {
+        guard suggesting else { return }
+        asked += 1
+        guard helps, run.last?.isWhitespace == false else { return strip.offer(words: []) }
+        let (question, run) = (asked, self.run)
+        let before = textDocumentProxy.documentContextBeforeInput ?? ""
+        let kept = self.kept.joined(separator: "\n")
+        Self.typos.async { [weak self] in
+            var words: [String] = []
+            if let p = sokki_typing_suggest(before, run, kept) {
+                words = String(cString: p).split(separator: "\u{1}").dropFirst().map(String.init)
+                sokki_free(p)
+            }
+            DispatchQueue.main.async {
+                guard let self, self.asked == question else { return }
+                self.strip.offer(words: words)
+            }
+        }
+    }
+
+    /// The picked word takes the place of the one being typed, with a space.
+    private func pick(_ word: String) {
+        let typed = run.reversed().prefix { $0.isLetter }.count
+        guard typed > 0 else { return strip.offer(words: []) }
+        for _ in 0..<typed { textDocumentProxy.deleteBackward() }
+        textDocumentProxy.insertText(word + " ")
+        run = run.dropLast(typed) + word + " "
+        undo = nil
+        pickedSpace = true
+        shiftByHand = false
+        updateShift()
+        suggest()
+    }
+
     private func correction() -> (typed: String, fixed: String)? {
-        guard Self.typosReady, run.count > 1, textDocumentProxy.autocorrectionType != .no,
-              textDocumentProxy.isSecureTextEntry != true,
-              ![.emailAddress, .URL, .webSearch].contains(textDocumentProxy.keyboardType ?? .default),
+        guard helps,
               let p = sokki_typing_fix(textDocumentProxy.documentContextBeforeInput ?? "", run,
                                        kept.joined(separator: "\n")) else { return nil }
         defer { sokki_free(p) }
@@ -250,6 +307,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
 
     private func delete() {
         spaceBefore = false
+        pickedSpace = false
         if let u = undo {
             // Right after a fix: back to what was typed, and it stays that way.
             undo = nil
@@ -286,6 +344,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     func moveCursor(_ by: Int) {
         run = ""
         undo = nil
+        suggest()
         textDocumentProxy.adjustTextPosition(byCharacterOffset: by)
     }
 

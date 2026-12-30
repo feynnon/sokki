@@ -9,6 +9,9 @@ final class StripView: UIView {
     let mic = UIButton(type: .system)
     private let dots = DotsView()
     private let message = UILabel()
+    /// Words to pick (a switch in the app, off by default).
+    private let words = UIStackView()
+    var onPick: ((String) -> Void)?
     private var link: UIView?
     private var hide: Task<Void, Never>?
     private var theme = Theme.light
@@ -19,7 +22,16 @@ final class StripView: UIView {
         message.numberOfLines = 2
         message.adjustsFontSizeToFitWidth = true
         message.minimumScaleFactor = 0.8
-        for v in [message, dots, mic] {
+        words.distribution = .fillEqually
+        for _ in 0..<3 {
+            let b = UIButton(type: .system)
+            b.titleLabel?.font = .systemFont(ofSize: 17)
+            b.titleLabel?.adjustsFontSizeToFitWidth = true
+            b.titleLabel?.minimumScaleFactor = 0.7
+            b.addTarget(self, action: #selector(picked), for: .touchUpInside)
+            words.addArrangedSubview(b)
+        }
+        for v in [message, words, dots, mic] {
             v.translatesAutoresizingMaskIntoConstraints = false
             addSubview(v)
         }
@@ -28,6 +40,10 @@ final class StripView: UIView {
             mic.topAnchor.constraint(equalTo: topAnchor),
             mic.bottomAnchor.constraint(equalTo: bottomAnchor),
             mic.widthAnchor.constraint(equalToConstant: 52),
+            words.leadingAnchor.constraint(equalTo: leadingAnchor, constant: 4),
+            words.trailingAnchor.constraint(equalTo: mic.leadingAnchor),
+            words.topAnchor.constraint(equalTo: topAnchor),
+            words.bottomAnchor.constraint(equalTo: bottomAnchor),
             dots.centerXAnchor.constraint(equalTo: centerXAnchor),
             dots.topAnchor.constraint(equalTo: topAnchor),
             dots.bottomAnchor.constraint(equalTo: bottomAnchor),
@@ -40,8 +56,28 @@ final class StripView: UIView {
     }
     required init?(coder _: NSCoder) { fatalError("not from a storyboard") }
 
+    @objc private func picked(_ b: UIButton) {
+        if let word = b.title(for: .normal), !word.isEmpty { onPick?(word) }
+    }
+
+    /// At most three words; none while a dictation or a message is there.
+    func offer(words list: [String]) {
+        let free = Voice.shared.state == .idle && message.text == nil && link == nil
+        UIView.performWithoutAnimation {
+            for (i, v) in words.arrangedSubviews.enumerated() {
+                guard let b = v as? UIButton else { continue }
+                let word = free && i < list.count ? list[i] : nil
+                b.setTitle(word, for: .normal)
+                b.isEnabled = word != nil
+                b.isAccessibilityElement = word != nil
+                b.layoutIfNeeded()
+            }
+        }
+    }
+
     func theme(_ t: Theme) {
         theme = t
+        words.arrangedSubviews.forEach { $0.tintColor = t.text }
         message.textColor = t.text
         dots.color = t.text
         show(Voice.shared.state)
@@ -64,6 +100,7 @@ final class StripView: UIView {
     func clear() {
         hide?.cancel()
         message.text = nil
+        offer(words: [])
         link?.removeFromSuperview()
         link = nil
     }

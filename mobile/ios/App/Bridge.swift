@@ -37,6 +37,9 @@ final class Bridge: @unchecked Sendable {
                 UIApplication.shared.open(url)
             }
         case "allowMic": return askForMic()
+        case "suggestions":
+            Shared.settings?.set(args["on"] as? Bool ?? false, forKey: Shared.Key.suggestions)
+            emitState()
 
         case "recordStart":
             guard askForMic() else { return ["error": Self.noMic] }
@@ -79,6 +82,7 @@ final class Bridge: @unchecked Sendable {
             "keyboard": keyboard(),
             "micAllowed": mic,
             "keyboardDictations": Shared.settings?.integer(forKey: Shared.Key.dictations) ?? 0,
+            "suggestions": Shared.settings?.bool(forKey: Shared.Key.suggestions) ?? false,
             "silenced": MeetingRecorder.shared.isSilenced,
             "recording": MeetingRecorder.shared.isRecording,
         ]

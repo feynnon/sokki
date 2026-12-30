@@ -26,6 +26,8 @@ void sokki_voice_stop(void);
 char *sokki_voice_poll(void);
 bool sokki_typing_load(const char *folder, const char *rows);
 char *sokki_typing_fix(const char *before, const char *run, const char *kept);
+// `<typed>\1<word>\1<word>…`: words to offer for the one being typed.
+char *_Nullable sokki_typing_suggest(const char *before, const char *run, const char *kept);
 #else
 typedef char *(*SokkiCall)(const char *name, const char *args);
 

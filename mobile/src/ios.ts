@@ -14,6 +14,8 @@ interface State {
   keyboard: "off" | "on" | "active";
   micAllowed: boolean;
   keyboardDictations: number;
+  /** Words to pick above the keys. */
+  suggestions: boolean;
   silenced: boolean;
   recording: boolean;
 }
@@ -153,6 +155,7 @@ export async function startNativeMic(): Promise<() => Promise<void>> {
 export const keyboard = {
   openSettings: () => tell("openSettings"),
   allowMic: () => tell("allowMic"),
+  suggest: (on: boolean) => tell("suggestions", { on }),
 };
 
 /** Puts the `window.Sokki…` objects in place, before the page starts. */

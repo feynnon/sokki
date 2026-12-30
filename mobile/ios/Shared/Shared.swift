@@ -28,6 +28,9 @@ enum Shared {
         /// Set by the app: the keyboard can't ask iOS for the app's permission.
         static let micAllowed = "mic_allowed"
         static let dictations = "keyboard_dictations"
+        /// Set in the app: words to pick above the keys. Off by default, as
+        /// on Android.
+        static let suggestions = "keyboard_suggestions"
     }
 
     /// The speech engine for Rust (`speech.rs`).

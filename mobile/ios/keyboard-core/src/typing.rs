@@ -63,6 +63,44 @@ pub fn fix_typed(before: &str, run: &str, kept: &str) -> Option<(String, String)
     run.ends_with(&typed).then_some((typed, fixed))
 }
 
+/// Words to offer while one is typed: the letters typed so far, then at most
+/// three words. First what the fixer would make of them, then the most common
+/// words that go on from them.
+pub fn suggest(before: &str, run: &str, kept: &str) -> Option<Vec<String>> {
+    let text = up_to_cursor(before, run)?;
+    let u = Utf16::new(&text);
+    let (_, word, prevs) = word_before(&u, u16_len(&text))?;
+    if !run.ends_with(&word) || word.chars().count() < 2 {
+        return None;
+    }
+    let slot = TYPOS.lock().unwrap();
+    let typos = slot.as_ref()?;
+    let first = word_fix(typos, &text, kept).map(|(_, w)| w);
+    let prev = prevs.last().map(String::as_str);
+    let mut words: Vec<String> = Vec::new();
+    // A fix across the space would replace more than this word.
+    let first = first.filter(|w| !w.contains(' '));
+    for w in first.into_iter().chain(typos.completions(&word, prev, 4)) {
+        let w = match word.chars().next() {
+            Some(c) if c.is_uppercase() => capital(&w),
+            _ => w,
+        };
+        if w != word && !words.contains(&w) {
+            words.push(w);
+        }
+    }
+    words.truncate(3);
+    (!words.is_empty()).then(|| [vec![word], words].concat())
+}
+
+fn capital(w: &str) -> String {
+    let mut chars = w.chars();
+    chars
+        .next()
+        .map(|c| c.to_uppercase().chain(chars).collect())
+        .unwrap_or_default()
+}
+
 /// The fix for the word at the end of `before`: how many UTF-16 units to
 /// replace, and with what. `kept`: words the person put back (undid a fix),
 /// one per line; they stay as typed.
@@ -193,5 +231,19 @@ mod tests {
         assert_eq!(fix("das ist nciht", ""), None);
         assert_eq!(fix("das ist nciht", "ht"), None);
         assert_eq!(fix("etwas anderes!", "nciht"), None);
+    }
+
+    #[test]
+    fn offers_words() {
+        ready();
+        let offer = |t: &str| suggest(t, t, "").unwrap_or_default();
+        assert_eq!(offer("ich ha")[..2], ["ha", "habe"]);
+        assert_eq!(offer("see yo")[..2], ["yo", "you"]);
+        assert!(offer("Mee").contains(&"Meeting".into()) || offer("Mee").contains(&"Meet".into()));
+        // What a space would make of it comes first.
+        assert_eq!(offer("das ist nciht")[..2], ["nciht", "nicht"]);
+        // One letter, or a word that wasn't typed here: nothing.
+        assert!(offer("ich h").is_empty());
+        assert_eq!(suggest("ich hab", "ab", ""), None);
     }
 }

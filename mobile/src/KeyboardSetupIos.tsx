@@ -37,6 +37,18 @@ export function KeyboardSetupIos() {
             Keyboard settings
           </button>
         </p>
+        <label className="switch-row">
+          <span>Suggest words while typing</span>
+          <input
+            type="checkbox"
+            checked={s.suggestions}
+            onChange={(e) => {
+              const suggestions = e.target.checked;
+              setS({ ...s, suggestions });
+              keyboard.suggest(suggestions);
+            }}
+          />
+        </label>
         {field}
       </section>
     );

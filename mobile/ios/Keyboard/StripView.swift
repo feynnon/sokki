@@ -105,7 +105,7 @@ final class StripView: UIView {
         case .listening where hearing == nil || (loading && hearing == false):
             "The microphone is starting. One moment."
         case .listening where loading: "The speech model is loading. Keep talking, nothing gets lost."
-        case .processing where loading: "The speech model is loading. Your text comes right after."
+        case .processing where loading && hearing == true: "The speech model is loading. Your text comes right after."
         default: nil
         }
         guard let notice else { return }

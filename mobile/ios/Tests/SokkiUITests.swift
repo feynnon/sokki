@@ -387,9 +387,12 @@ final class SokkiUITests: XCTestCase {
         try FastTaps.tap(stop ? [at, at] : [at], every: 0.5)
         shot("right after the taps")
         let loading = settings.staticTexts.matching(NSPredicate(format: "label BEGINSWITH 'The speech model is loading'")).firstMatch
-        guard loading.waitForExistence(timeout: 3) else { throw XCTSkip("the model was there already") }
+        // A quick Mac may have the model before the test has looked.
+        guard loading.waitForExistence(timeout: 3), let seen = try? loading.snapshot() else {
+            throw XCTSkip("the model was there already")
+        }
         shot(stop ? "loading, stopped" : "loading")
-        XCTAssert(loading.frame.maxX <= mic.frame.minX, "the notice runs into the mic")
+        XCTAssert(seen.frame.maxX <= mic.frame.minX, "the notice runs into the mic")
         XCTAssert(loading.waitForNonExistence(timeout: 60))
         if stop {
             let end = Date(timeIntervalSinceNow: 60)

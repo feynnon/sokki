@@ -52,7 +52,9 @@ the keyboard.
 ## Not ported from Android
 
 - The keyboard is written new in Swift (HeliBoard is Android only): German
-  and English letters, numbers, symbols, autocorrect with undo. New here:
+  and English letters, numbers, symbols, autocorrect with undo. The keys are
+  where Apple's keyboard has them, in the layout chosen there (QWERTY, QWERTZ,
+  QWERTZ with ü ö ä); two taps on space make a full stop. New here:
   words to pick above the keys, off until switched on in the Dictate tab. No swipe
   typing, no emoji page (the globe key goes to Apple's), no clipboard page.
 - The word judge and the typing journal.

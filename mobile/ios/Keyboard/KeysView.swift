@@ -93,14 +93,17 @@ final class KeysView: UIView {
         guard let layout, bounds.width > 0 else { return }
         let side: CGFloat = 3
         let unit = (bounds.width - side * 2) / 10
-        let height = bounds.height / CGFloat(layout.rows.count)
-        let gapX: CGFloat = bounds.width > 600 ? 5 : 2.75
-        let gapY: CGFloat = height > 46 ? 5 : 3
+        // As high up the screen as Apple's: 54 points a row on an iPhone. The
+        // last row's gap ends 2.5 points below the keyboard.
+        let top: CGFloat = 4.5
+        let height = (bounds.height - top + 2.5) / CGFloat(layout.rows.count)
+        let gapX: CGFloat = bounds.width > 600 ? 5 : 3
+        let gapY: CGFloat = height > 46 ? 5.5 : 3
         var i = 0
         for (r, row) in layout.rows.enumerated() {
             var x = side + (10 - row.reduce(0) { $0 + $1.width }) * unit / 2
             for k in row {
-                let touch = CGRect(x: x, y: CGFloat(r) * height, width: k.width * unit, height: height)
+                let touch = CGRect(x: x, y: top + CGFloat(r) * height, width: k.width * unit, height: height)
                 caps[i] = Cap(key: k.key, touch: touch, view: caps[i].view)
                 caps[i].view.frame = touch.insetBy(dx: gapX, dy: gapY)
                 if k.key == .globe { globe.frame = touch }
@@ -111,7 +114,7 @@ final class KeysView: UIView {
     }
 
     private func title(_ key: Key) -> String {
-        if case .text(let s) = key { return shift == .off ? s : s.uppercased() }
+        if case .text(let s) = key { return shift == .off || s.count > 1 ? s : s.uppercased() }
         return ""
     }
 
@@ -138,7 +141,7 @@ final class KeysView: UIView {
             v.accessibilityTraits = .keyboardKey
             switch cap.key {
             case .text(let s):
-                v.set(text: s.count == 1 && s.first!.isLetter ? title(cap.key) : s, size: 23)
+                v.set(text: s.count == 1 && s.first!.isLetter ? title(cap.key) : s, size: s.count > 1 ? 16 : 23)
                 v.accessibilityLabel = title(cap.key)
             case .space:
                 v.set(text: "Sokki", size: 13, color: theme.hint)

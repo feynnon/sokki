@@ -27,6 +27,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     private var suggesting = false
     private var asked = 0
     private var pickedSpace = false
+    private var lastSpace = Date.distantPast
     /// After a dictation the next word gets a space.
     private var spaceBefore = false
 
@@ -35,6 +36,9 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     override func viewDidLoad() {
         super.viewDidLoad()
         guard let view = inputView else { return }
+        // iOS hands a keyboard only touches on something it can see: taps
+        // between two keys were lost, 35 of 79 in a sweep over the letters.
+        view.backgroundColor = UIColor(white: 0.5, alpha: 0.01)
         for v in [strip, keys] {
             v.translatesAutoresizingMaskIntoConstraints = false
             view.addSubview(v)
@@ -51,7 +55,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
             keys.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             keys.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             keys.topAnchor.constraint(equalTo: strip.bottomAnchor),
-            keys.bottomAnchor.constraint(equalTo: view.bottomAnchor, constant: -3),
+            keys.bottomAnchor.constraint(equalTo: view.bottomAnchor),
         ])
         keys.delegate = self
         keys.globe.addTarget(self, action: #selector(handleInputModeList(from:with:)), for: .allTouchEvents)
@@ -105,7 +109,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         super.viewWillLayoutSubviews()
         let screen = view.window?.windowScene?.screen.bounds ?? UIScreen.main.bounds
         let wanted: CGFloat = traitCollection.userInterfaceIdiom == .pad ? 320
-            : screen.width > screen.height ? 200 : 262
+            : screen.width > screen.height ? 200 : 260
         if height?.constant != wanted { height?.constant = wanted }
         update()
     }
@@ -135,9 +139,10 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
             case .numberPad, .asciiCapableNumberPad: keys.show(.digits(globe: globe, corner: nil))
             case .decimalPad: keys.show(.digits(globe: globe, corner: Locale.current.decimalSeparator ?? "."))
             case .phonePad: keys.show(.digits(globe: globe, corner: "+"))
-            case .emailAddress: keys.show(.full(page, globe: globe, extra: ["@"]))
-            case .URL, .webSearch: keys.show(.full(page, globe: globe, extra: ["/"]))
-            default: keys.show(.full(page, globe: globe, extra: [","]))
+            case .emailAddress: keys.show(.full(page, globe: globe, field: .email))
+            case .URL: keys.show(.full(page, globe: globe, field: .url))
+            case .webSearch: keys.show(.full(page, globe: globe, field: .search))
+            default: keys.show(.full(page, globe: globe, field: .plain))
             }
         }
         keys.enterTitle = switch textDocumentProxy.returnKeyType ?? .default {
@@ -225,6 +230,7 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
     private func end(with s: String) {
         spaceBefore = false
         undo = nil
+        if s == " ", fullStop() { return }
         // "Hallo ." after a picked word: the point goes where the space is.
         if pickedSpace, s != " ", run.last == " " {
             textDocumentProxy.deleteBackward()
@@ -249,6 +255,23 @@ final class KeyboardViewController: UIInputViewController, KeysDelegate {
         }
         shiftByHand = false
         updateShift()
+    }
+
+    /// Two quick taps on space after a word: a full stop, as on Apple's
+    /// keyboard. The letters page has no key for one.
+    private func fullStop() -> Bool {
+        let quick = Date().timeIntervalSince(lastSpace) < 0.7
+        lastSpace = Date()
+        guard quick, run.last == " ", let end = run.dropLast().last, end.isLetter || end.isNumber,
+              textDocumentProxy.isSecureTextEntry != true else { return false }
+        lastSpace = .distantPast
+        textDocumentProxy.deleteBackward()
+        textDocumentProxy.insertText(". ")
+        run = run.dropLast() + ". "
+        pickedSpace = false
+        shiftByHand = false
+        updateShift()
+        return true
     }
 
     /// Enough for a word and the ones before it.

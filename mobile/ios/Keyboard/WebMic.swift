@@ -35,6 +35,9 @@ final class WebMic: NSObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessag
     private var attempt = 0
     private var beat: Timer?
     private var watchdog: Task<Void, Never>?
+    /// The speech model is being prepared, which keeps the phone busy: the
+    /// page gets more time before a fresh one starts all over.
+    var patient = false
     private var stopped: CheckedContinuation<Void, Never>?
 
     private var rate = 48_000.0
@@ -96,14 +99,15 @@ final class WebMic: NSObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessag
         arm()
     }
 
-    /// No sound in 2.5 s (the page hangs, or another app holds the audio):
+    /// No sound in 2.5 s, or 7 s while the model loads (the page hangs, or another app holds the audio):
     /// once more with a fresh page, then give up.
     private func arm() {
         watchdog?.cancel()
         watchdog = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(2500))
+            if self?.patient == true { try? await Task.sleep(for: .milliseconds(4500)) }
             guard let self, !Task.isCancelled, wanted, !heard else { return }
-            again("no audio in 2.5 s")
+            again("no audio in \(patient ? 7 : 2.5) s")
         }
     }
 

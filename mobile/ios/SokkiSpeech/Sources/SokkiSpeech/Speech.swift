@@ -20,6 +20,7 @@ public enum Speech {
             // Else FluidAudio deletes a model that doesn't load and fetches all
             // of it again, unasked, maybe over mobile data.
             ModelHub.offlineMode = true
+            Speech.dropOldCopies()
             #if targetEnvironment(simulator)
             let units: [MLComputeUnits] = [.cpuOnly]
             #else
@@ -59,6 +60,24 @@ public enum Speech {
     }
 
     private static let engine = Engine()
+
+    /// Core ML prepares the model for each installed version anew and leaves
+    /// the last one's files behind, 37 MB for the app and as much for the
+    /// keyboard, more after a load that was cut off: 1 GB on the first
+    /// tester's iPhone after a week. The app's and the keyboard's are separate, so
+    /// each clears its own, once per version and before it loads the model.
+    private static func dropOldCopies() {
+        let key = "speech_prepared_for"
+        let version = Bundle.main.bundlePath // iOS gives every install a new one
+        guard UserDefaults.standard.string(forKey: key) != version,
+              let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return }
+        let old = caches.appendingPathComponent(Bundle.main.bundleIdentifier ?? "")
+            .appendingPathComponent("com.apple.e5rt.e5bundlecache")
+        if FileManager.default.fileExists(atPath: old.path) {
+            do { try FileManager.default.removeItem(at: old) } catch { return } // again next time
+        }
+        UserDefaults.standard.set(version, forKey: key)
+    }
 
     private final class Box<T>: @unchecked Sendable { var value: T? }
 

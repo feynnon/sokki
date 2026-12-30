@@ -16,6 +16,10 @@ final class Voice {
     var onState: ((State) -> Void)?
     /// The speech model is still loading; what is said meanwhile waits.
     var onLoading: ((Bool) -> Void)?
+    /// Whether the microphone hears yet; nil once it takes long to start.
+    /// After an update that was 4 s, and what is said before is lost.
+    var onHearing: ((Bool?) -> Void)?
+    private var hearing = false
     /// Loudness, 0 to 1.
     var onLevel: ((Float) -> Void)?
     var onError: ((String) -> Void)?
@@ -89,6 +93,8 @@ final class Voice {
         typed = 0
         lastText = ""
         onLoading?(false)
+        hearing = false
+        onHearing?(false)
         state = .listening // at once, on the tap
         let path = model.path
         rust.async { sokki_voice_start(path) }
@@ -97,6 +103,10 @@ final class Voice {
         #else
         mic.start(in: view)
         #endif
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(800))
+            if let self, state == .listening, !hearing { onHearing?(nil) }
+        }
         poll?.invalidate()
         poll = Timer.scheduledTimer(withTimeInterval: 0.04, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.read() }
@@ -122,6 +132,10 @@ final class Voice {
 
     private func heard(_ samples: [Int16]) {
         guard state != .idle else { return }
+        if !hearing {
+            hearing = true
+            onHearing?(true)
+        }
         // -50 dB (quiet room) to -8 dB (loud voice), so syllables show.
         let power = samples.reduce(0.0) { $0 + Double($1) * Double($1) } / Double(max(1, samples.count))
         let db = 20 * log10(max(power.squareRoot() / 32768, 1e-5))
@@ -162,8 +176,12 @@ final class Voice {
             switch kind {
             case "done": return done(nil)
             case "error": return done(text)
-            case "loading": onLoading?(true)
-            case "ready": onLoading?(false)
+            case "loading":
+                mic.patient = true
+                onLoading?(true)
+            case "ready":
+                mic.patient = false
+                onLoading?(false)
             case "live": showLive(text)
             case "text": show(text, stable: text.lastIndex(of: " ").map { text.distance(from: text.startIndex, to: $0) } ?? 0)
             case "parts":
@@ -191,6 +209,7 @@ final class Voice {
             Shared.settings?.set((Shared.settings?.integer(forKey: Shared.Key.dictations) ?? 0) + 1, forKey: Shared.Key.dictations)
         }
         warmed = Date()
+        mic.patient = false
         onLoading?(false)
         let wasDrafted = drafted
         drafted = false

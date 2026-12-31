@@ -86,7 +86,14 @@ pub struct InstantPaste {
 impl InstantPaste {
     /// An instant paste for the dictation that stopped at `stop`, if Sokki can edit the
     /// focused field afterwards; `None` means paste once, as before.
-    pub fn at_stop(app: &AppHandle, stop: Instant) -> Option<InstantPaste> {
+    pub fn at_stop(
+        app: &AppHandle,
+        stop: Instant,
+        paste_field: &PasteField,
+    ) -> Option<InstantPaste> {
+        // the draft's paste follows at once, and the eligibility reads the focused field:
+        // after the focus is back
+        paste_field.refocus(app, stop);
         let mode = match eligible(app) {
             Ok(mode) => mode,
             Err(why) => {
@@ -425,6 +432,212 @@ pub fn wake() {
     }
 }
 
+/// What one dictation keeps from its start for its stop, written by a thread that may finish
+/// late: a value from an older dictation, or after the stop, is dropped.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+struct ForThisDictation<T> {
+    /// Counts starts and stops.
+    generation: std::sync::atomic::AtomicU64,
+    slot: Mutex<Option<T>>,
+}
+
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+impl<T> ForThisDictation<T> {
+    const fn new() -> Self {
+        Self {
+            generation: std::sync::atomic::AtomicU64::new(0),
+            slot: Mutex::new(None),
+        }
+    }
+
+    /// A dictation starts: what an older one kept goes; returns its generation.
+    fn start(&self) -> u64 {
+        let mut slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        *slot = None;
+        self.generation
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst)
+            + 1
+    }
+
+    /// Whether `generation` is still the dictation running.
+    fn current(&self, generation: u64) -> bool {
+        self.generation.load(std::sync::atomic::Ordering::SeqCst) == generation
+    }
+
+    /// Keeps `value` for the dictation `generation`, if it still runs; false when too late.
+    fn put(&self, generation: u64, value: T) -> bool {
+        let mut slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        // checked under the lock: a newer dictation, or this one's stop, wins
+        let ok = self.current(generation);
+        if ok {
+            *slot = Some(value);
+        }
+        ok
+    }
+
+    /// The dictation stops: what it kept, and nothing written later.
+    fn stop(&self) -> Option<T> {
+        let mut slot = self.slot.lock().unwrap_or_else(|e| e.into_inner());
+        self.generation
+            .fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+        slot.take()
+    }
+}
+
+/// The text field in front when the dictation started (`remember_field`), for `PasteField`.
+#[cfg(target_os = "macos")]
+static FIELD_AT_START: ForThisDictation<sokki_autocorrect::mac::FocusAtStart> =
+    ForThisDictation::new();
+
+/// How long the start may wait for an app to show its fields: Chrome and Electron show none
+/// until asked, about 2 s the first time.
+#[cfg(target_os = "macos")]
+const SHOW_FIELDS: Duration = Duration::from_millis(2500);
+
+/// Keeps the text field in front as the dictation starts, on a thread of its own (the start
+/// never waits for another app). Called when any dictation starts. Chrome and Electron are
+/// asked to show their fields only where Sokki asks them anyway: autocorrect or the cleanup on
+/// (their screen-reader mode, KNOWN_ISSUES M1).
+pub fn remember_field(app: &AppHandle) {
+    #[cfg(target_os = "macos")]
+    {
+        let generation = FIELD_AT_START.start();
+        if logged_only() || !crate::accessibility::trusted() {
+            return;
+        }
+        let app = app.clone();
+        let _ = std::thread::Builder::new()
+            .name("paste-field".into())
+            .spawn(move || {
+                let Some(at_start) = front() else { return };
+                // as the instant paste: never in a terminal or code editor
+                if terminal_or_code(&at_start.1) {
+                    return;
+                }
+                let s = crate::settings::get_settings(&app);
+                let ask = s.autocorrect_enabled || s.dictation_cleanup_enabled;
+                let pid = at_start.0;
+                let bundle = at_start.1.clone();
+                let field = sokki_autocorrect::mac::FocusAtStart::wait_for(
+                    at_start,
+                    ask,
+                    Instant::now() + SHOW_FIELDS,
+                    &|| FIELD_AT_START.current(generation),
+                );
+                // found by a later try: only if the user is still in that app
+                let still_front = front().map(|f| f.0) == Some(pid);
+                match field {
+                    Some(field) if still_front => {
+                        let role = field.role().to_string();
+                        if FIELD_AT_START.put(generation, field) {
+                            info!("Paste field: kept the {role} at the start");
+                        } else {
+                            info!("Paste field: found the {role} after the stop; not kept");
+                        }
+                    }
+                    Some(_) => info!("Paste field: found, but another app is in front now"),
+                    // roles only, never text (night run 31 Dec 2026: none kept, cause unseen)
+                    None if !sokki_autocorrect::mac::FocusAtStart::may_touch(&bundle) => {
+                        info!("Paste field: none kept at the start (not looked at: secure input or Sokki)")
+                    }
+                    None if !FIELD_AT_START.current(generation) => {
+                        info!("Paste field: none kept at the start (the dictation had stopped)")
+                    }
+                    None => info!(
+                        "Paste field: none kept at the start (focused {:?})",
+                        sokki_autocorrect::mac::focused_role(pid)
+                    ),
+                }
+            });
+    }
+    #[cfg(not(target_os = "macos"))]
+    let _ = app;
+}
+
+/// The field one dictation started in, taken at its stop (`PasteField::at_stop`), so a
+/// dictation started while this one is still transcribed keeps its own. Shared by the
+/// dictation's paste paths: `InstantPaste::at_stop` (before its check, the draft follows) and
+/// the one paste use it (`PasteField::refocus`).
+#[derive(Clone)]
+pub struct PasteField {
+    #[cfg(target_os = "macos")]
+    field: Arc<Mutex<Option<sokki_autocorrect::mac::FocusAtStart>>>,
+}
+
+impl PasteField {
+    /// At the stop (`TranscribeAction::stop`): this dictation's field; a start thread still
+    /// looking for it is too late now.
+    pub fn at_stop() -> PasteField {
+        PasteField {
+            #[cfg(target_os = "macos")]
+            field: Arc::new(Mutex::new(FIELD_AT_START.stop())),
+        }
+    }
+
+    /// Right before a paste: if the app the dictation started in is still in front but its
+    /// focus has moved off every text field in the same window and page (29 Dec 2026, T3
+    /// Code: the focus was on another element after a two-minute dictation, the paste went
+    /// nowhere), the field gets the focus back, so the text lands where the user was writing.
+    /// Another app, window, tab, field or editor is the user's choice and stays. Takes at most
+    /// about 150 ms (`mac::RESTORE_BUDGET`, then it leaves the focus alone). Called in
+    /// `InstantPaste::at_stop` (before its check; the draft follows) and again before the one
+    /// paste; only for the paste methods that send
+    /// keys into the app in front.
+    pub fn refocus(&self, app: &AppHandle, stop: Instant) {
+        #[cfg(target_os = "macos")]
+        {
+            use crate::settings::PasteMethod;
+            let keys = matches!(
+                crate::settings::get_settings(app).paste_method,
+                PasteMethod::CtrlV
+                    | PasteMethod::Direct
+                    | PasteMethod::ShiftInsert
+                    | PasteMethod::CtrlShiftV
+            );
+            let field = self.field.lock().unwrap_or_else(|e| e.into_inner());
+            if let (true, Some(field)) = (keys, field.as_ref()) {
+                refocus_now(field, stop);
+            }
+        }
+        #[cfg(not(target_os = "macos"))]
+        let _ = (app, stop);
+    }
+}
+
+#[cfg(target_os = "macos")]
+fn refocus_now(field: &sokki_autocorrect::mac::FocusAtStart, stop: Instant) {
+    if front().map(|f| f.0) != Some(field.pid()) {
+        info!("Paste field: another app in front than at the start; not refocused");
+        return;
+    }
+    let t = Instant::now();
+    use sokki_autocorrect::mac::Refocus;
+    let r = field.restore();
+    let took = format!(
+        "{} ms, done {} ms after the stop",
+        t.elapsed().as_millis(),
+        stop.elapsed().as_millis()
+    );
+    match r {
+        Refocus::Kept => {}
+        Refocus::OtherField(role) => {
+            info!("Paste field: another field ({role}) has the focus; it stays")
+        }
+        Refocus::OtherPlace(role) => {
+            info!("Paste field: the focus ({role}) is in another window or tab; it stays")
+        }
+        Refocus::NoAnswer => info!("Paste field: the app didn't answer ({took}); left as it is"),
+        Refocus::Restored(role) => info!(
+            "Paste field: the focus had moved to {role}; back on the {} ({took})",
+            field.role()
+        ),
+        Refocus::Failed(role) => info!(
+            "Paste field: the focus had moved to {role}; the {} didn't take it back ({took})",
+            field.role()
+        ),
+    }
+}
+
 /// Test mode without a real paste: the pastes and edits are logged, not made.
 fn logged_only() -> bool {
     crate::test_mic::active() && !crate::test_mic::real_paste()
@@ -523,6 +736,34 @@ fn blind_ok(front: Option<&(i32, String)>) -> Result<(), &'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn a_late_field_never_lands_in_the_wrong_dictation() {
+        let kept: ForThisDictation<&str> = ForThisDictation::new();
+        let first = kept.start();
+        let second = kept.start();
+        // the first dictation's thread answers after the second started
+        assert!(!kept.put(first, "first"));
+        assert!(kept.put(second, "second"));
+        assert_eq!(kept.stop(), Some("second"));
+        // and after the stop, nothing more
+        assert!(!kept.put(second, "late"));
+        assert_eq!(kept.stop(), None);
+        // two dictations back to back: each stop takes its own field, even when the next
+        // dictation starts while the first is still transcribed (30 Dec 2026 review)
+        let a = kept.start();
+        assert!(kept.put(a, "a"));
+        let field_a = kept.stop();
+        let b = kept.start();
+        assert!(kept.put(b, "b"));
+        assert_eq!(field_a, Some("a"));
+        assert_eq!(kept.stop(), Some("b"));
+        // a start clears what an earlier one kept and never stopped
+        let third = kept.start();
+        assert!(kept.put(third, "third"));
+        kept.start();
+        assert_eq!(kept.stop(), None);
+    }
 
     #[test]
     fn terminals_never_get_the_instant_paste() {

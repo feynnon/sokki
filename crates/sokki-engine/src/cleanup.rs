@@ -167,6 +167,15 @@ fn ends_sentence(s: &str) -> bool {
     s.trim_end().ends_with(['.', '!', '?', '…'])
 }
 
+/// Whether `s` ends a sentence as [`sentences`] counts it: '.', '!' or
+/// '?', with no digit or dot before it ("am 3.", "..." end none), and no
+/// '…' (ninth review).
+fn ends_sentence_strict(s: &str) -> bool {
+    let mut back = s.trim_end().chars().rev();
+    matches!(back.next(), Some('.' | '!' | '?'))
+        && back.next().is_some_and(|b| !b.is_ascii_digit() && b != '.')
+}
+
 /// The whole sentences at the start of the live text's still-changing part
 /// that the last two previews (`before`, `now`) agree on, not counting
 /// either preview's last sentence: settled enough to clean. On 33 of Robin's
@@ -320,11 +329,16 @@ impl View {
 /// `max(3, 3 %)` changed, added or missing words. Returns where in `text`
 /// the prefix ends and how many words differ.
 fn after_prefix_close(text: &str, prefix: &[String]) -> Option<(usize, usize)> {
+    after_prefix_within(text, prefix, (prefix.len() * 3 / 100).max(3))
+}
+
+/// Like [`after_prefix_close`], with `allowed` changed, added or missing
+/// words.
+fn after_prefix_within(text: &str, prefix: &[String], allowed: usize) -> Option<(usize, usize)> {
     if let Some(at) = after_prefix(text, prefix) {
         return Some((at, 0));
     }
     let n = prefix.len();
-    let allowed = (n * 3 / 100).max(3);
     // The words of `text` with where each one ends.
     let mut words: Vec<(String, usize)> = Vec::new();
     for w in text.split_whitespace() {
@@ -405,7 +419,244 @@ pub trait Model {
     fn clean_many(&self, system: &str, users: &[String]) -> Vec<Result<String>> {
         users.iter().map(|u| self.clean(system, u)).collect()
     }
+
+    /// Whether [`go_on`](Self::go_on) writes on after a given start of the
+    /// reply (llama-server's assistant prefill) instead of the whole reply.
+    fn goes_on(&self) -> bool {
+        false
+    }
+
+    /// What the model writes after `start`, the beginning of its reply
+    /// given to it: only the new words, not `start` again.
+    fn go_on(&self, system: &str, user: &str, start: &str) -> Result<String> {
+        let _ = (system, user, start);
+        bail!("this model can't go on from a given start")
+    }
+
+    /// Like [`clean`](Self::clean), and ends early with [`Cancelled`] once
+    /// `stop` turns true while the model writes.
+    fn clean_until(&self, system: &str, user: &str, stop: &dyn Fn() -> bool) -> Result<String> {
+        let _ = stop;
+        self.clean(system, user)
+    }
+
+    /// Like [`go_on`](Self::go_on), and ends early with [`Cancelled`] once
+    /// `stop` turns true while the model writes.
+    fn go_on_until(
+        &self,
+        system: &str,
+        user: &str,
+        start: &str,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<String> {
+        let _ = stop;
+        self.go_on(system, user, start)
+    }
 }
+
+/// A step ended early because its result was no longer wanted
+/// ([`Model::go_on_until`]).
+#[derive(Debug)]
+pub struct Cancelled;
+
+impl std::fmt::Display for Cancelled {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str("cancelled")
+    }
+}
+
+impl std::error::Error for Cancelled {}
+
+/// The server has no endpoint for going on (404 or 501): every later step
+/// of the dictation cleans whole. Any other failure is taken as passing,
+/// and only that step cleans whole.
+#[derive(Debug)]
+pub struct Unsupported(pub u16);
+
+impl std::fmt::Display for Unsupported {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "the cleanup model can't go on (it answered {})", self.0)
+    }
+}
+
+impl std::error::Error for Unsupported {}
+
+/// Whether `piece` starts with a correction of what came before ("Nein,
+/// am Dienstag."): going on keeps the open paragraph as it is, so such a
+/// piece is cleaned whole with it, as before going on (second review,
+/// 31.12.2026, KNOWN_ISSUES C22). Leading fillers don't count. The words
+/// are not measured on recordings; a wrong hit only costs the whole step.
+fn corrects(piece: &str) -> bool {
+    const FILLERS: &[&str] = &["äh", "ähm", "öh", "öhm", "hm", "ehm", "uh", "um"];
+    const ONE: &[&str] = &[
+        "nein",
+        "moment",
+        "korrektur",
+        "beziehungsweise",
+        "bzw",
+        "sorry",
+        "no",
+        "wait",
+        "actually",
+    ];
+    const TWO: &[[&str; 2]] = &[
+        ["ich", "meine"],
+        ["ich", "mein"],
+        ["i", "mean"],
+        ["oder", "besser"],
+    ];
+    let k: Vec<String> = keys(piece)
+        .into_iter()
+        .skip_while(|w| FILLERS.contains(&w.as_str()))
+        .take(2)
+        .collect();
+    let first = k.first().map(String::as_str).unwrap_or("");
+    ONE.contains(&first) || (k.len() == 2 && TWO.iter().any(|t| t[0] == k[0] && t[1] == k[1]))
+}
+
+/// Whether `e` is a timeout (the request's own or a read).
+fn timed_out(e: &anyhow::Error) -> bool {
+    e.chain().any(|c| {
+        matches!(
+            c.downcast_ref::<ureq::Error>(),
+            Some(ureq::Error::Timeout(_))
+        ) || c
+            .downcast_ref::<std::io::Error>()
+            .is_some_and(|io| io.kind() == std::io::ErrorKind::TimedOut)
+    })
+}
+
+/// The error for a reply with `status` from `path`.
+fn answered(path: &str, status: u16, error: &serde_json::Value) -> anyhow::Error {
+    if path != "/chat/completions" && matches!(status, 404 | 501) {
+        return anyhow::Error::new(Unsupported(status));
+    }
+    anyhow::anyhow!("the cleanup model answered {status}: {error}")
+}
+
+/// `start` and what the model wrote after it, as one reply. A continuation
+/// that begins with a word gets a space; one that begins with a line break
+/// or punctuation goes on directly. A model that wrote `start` once more
+/// anyway has it taken out.
+fn joined_reply(start: &str, more: &str, piece: &str) -> String {
+    let start = start.trim_end();
+    let more = without_start(start, more, piece);
+    match more.chars().next() {
+        None => start.to_string(),
+        Some(c) if c.is_whitespace() || ",.;:!?…)".contains(c) => format!("{start}{more}"),
+        Some(_) => format!("{start} {more}"),
+    }
+}
+
+/// `more` without a copy of `start` at its beginning (a model that wrote
+/// the start once more).
+///
+/// Compared by words, so a copy with another comma or case is taken off
+/// too, and one with a few words changed (at most a quarter: none in a
+/// start of up to three words), as the model cleans it again. When the
+/// piece itself begins with the start's words ("Ja." open, "Ja, das machen
+/// wir morgen." said), only taken off when `more` is then closer in length
+/// to `start` and `piece` together than to `piece` alone (fourth review,
+/// 30.12.2026).
+fn without_start<'a>(start: &str, more: &'a str, piece: &str) -> &'a str {
+    let more = more.trim_end();
+    let Some(at) = after_copy(start, more) else {
+        return more;
+    };
+    // A piece that doesn't itself begin with the start's words: an exact
+    // copy is one, however long the rest (a piece shrinks by its fillers,
+    // eleventh review). One with words changed may be the speaker saying
+    // it again corrected ("Dienstag" for "Montag"): judged by length
+    // (twelfth review).
+    let want = keys(start);
+    if after_prefix(piece, &want).is_none() {
+        if let Some(exact) = after_prefix(more, &want) {
+            return &more[exact..];
+        }
+    }
+    let (m, o, p) = (keys(more).len(), keys(start).len(), keys(piece).len());
+    if m.abs_diff(o + p) < m.abs_diff(p) {
+        &more[at..]
+    } else {
+        more
+    }
+}
+
+/// Where a copy of `start` at the beginning of `more` ends, if there is one
+/// (by words, at most a quarter of them changed), and whether it ends as
+/// `start` does: a start that ends a sentence, copied as "passt so.", is
+/// no copy to cut after "passt" (eighth review).
+fn copy_in(start: &str, more: &str) -> Option<(usize, bool)> {
+    let want = keys(start);
+    if want.is_empty() {
+        return None;
+    }
+    let (at, _) = after_prefix_within(more, &want, want.len() / 4)?;
+    Some((at, ends_sentence(start) == ends_sentence(&more[..at])))
+}
+
+/// Where a copy of `start` that can be cut off ends ([`copy_in`]).
+fn after_copy(start: &str, more: &str) -> Option<usize> {
+    copy_in(start, more).and_then(|(at, fits)| fits.then_some(at))
+}
+
+/// Whether the continuation `more` of `start` fits `piece`: [`holds`] for
+/// what [`without_start`] keeps, and, when `more` begins with a copy of
+/// `start`, also for what follows that copy. A model that wrote only the
+/// start again would otherwise pass for the piece and lose it (sixth
+/// review); a piece that itself begins with the start's words still passes.
+/// With no copy found, a reply closer in length to start and piece together
+/// than to the piece is taken as the start reworded and the piece (eighth
+/// review) and cleaned whole too; so is a copy that can't be cut cleanly
+/// and is that long.
+fn continues(start: &str, more: &str, piece: &str) -> bool {
+    let more = more.trim_end();
+    if !holds(without_start(start, more, piece), piece) {
+        return false;
+    }
+    // Only the open paragraph's last sentence written again (thirteenth
+    // review): no copy of the whole start, so nothing would cut it.
+    let ss = sentences(start);
+    if ss.len() >= 2 {
+        let last = keys(ss[ss.len() - 1]);
+        if last.len() >= 3 && after_prefix_within(more, &last, last.len() / 4).is_some() {
+            return false;
+        }
+    }
+    match copy_in(start, more) {
+        Some((at, true)) => holds(&more[at..], piece),
+        // No copy, or one that can't be cut cleanly ("Ja," after "Ja."):
+        // by length, the piece alone or start and piece again.
+        _ => {
+            let (m, o, p) = (keys(more).len(), keys(start).len(), keys(piece).len());
+            m.abs_diff(o + p) >= m.abs_diff(p)
+        }
+    }
+}
+
+/// Whether a continuation (without a repeated start) fits `piece`: about
+/// as many words, since the cleanup only takes fillers and repetitions out.
+/// A model that ends its reply early would drop words of the piece: an
+/// empty continuation never holds, nor one with under 40 % of the piece's
+/// words (unless it has under 4). That guard only costs a second request
+/// when it fires; dropped words could not be cleaned again, since the
+/// piece counts as cleaned. Its 40 % is not measured: the cleanup takes
+/// fillers and repetitions out, which on Robin's dictations never removed
+/// more than half (86–100 % of words the same, 29.12.2026). The upper bound
+/// ([`UPPER_BOUND`]) is off: no recording has shown it is needed.
+fn holds(more: &str, piece: &str) -> bool {
+    let (m, p) = (
+        more.split_whitespace().count(),
+        piece.split_whitespace().count(),
+    );
+    m > 0 && (p < 4 || m * 5 >= p * 2) && (!UPPER_BOUND || m <= p * 2 + 10)
+}
+
+/// Whether [`holds`] also turns down a continuation far longer than the
+/// piece (more than twice plus 10 words: made up, or the text written
+/// again). Off: not measured on any recording (second review, 30.12.2026,
+/// AGENTS.md "As few rules as possible").
+const UPPER_BOUND: bool = false;
 
 /// The last step cut for parallel requests: sentence groups of at least `words` words, a last
 /// group under 10 words joined to the one before, at most `max` groups (larger groups then).
@@ -472,6 +723,7 @@ const PARALLEL_WORDS: usize = 25;
 const PARALLEL_MAX: usize = 5;
 
 /// The step logic of one dictation's cleanup.
+#[derive(Clone)]
 pub struct Live {
     system: String,
     /// Cleaned text before this one ([`Live::after`]): context, never in the
@@ -492,9 +744,78 @@ pub struct Live {
     snaps: Vec<Snap>,
     /// Words per live piece ([`LIVE_PIECE_WORDS`]).
     piece_words: usize,
+    /// The live text's unsettled end, cleaned ahead ([`Live::guess`]).
+    guess: Option<Box<Guess>>,
+    /// Whether the end is cleaned ahead in a pause (off by default,
+    /// [`with_guess`](Self::with_guess)).
+    guess_ahead: bool,
+    /// Set when the server can't go on ([`Unsupported`]), or by default
+    /// (see [`going_on`](Self::going_on)): every step cleans whole.
+    go_on_off: bool,
+    /// The cleaned words and end of a guess that failed (not one that was
+    /// stopped, which may run again): not tried again on the next preview
+    /// with the same text.
+    guess_failed: Option<(Vec<String>, Vec<String>)>,
+}
+
+/// The unsettled end of the live text, cleaned while it was spoken: the
+/// state [`Live`] would have after one more step with it, and what it was
+/// cleaned from. The final transcript takes it when it starts with the same
+/// words after the same cleaned part ([`Live::finish_until`]).
+#[derive(Clone)]
+struct Guess {
+    /// The words cleaned before the guess ([`Live::cleaned_keys`]).
+    base: Vec<String>,
+    /// The words of the end that was cleaned ahead.
+    tail: Vec<String>,
+    after: Live,
+}
+
+/// The longest end cleaned ahead, in words, when [`GUESS_LIMIT`] is on:
+/// above every end left at the stop on 10 dictations (14–73 words,
+/// 29.12.2026), so it costs none of them.
+const GUESS_MAX_WORDS: usize = 120;
+/// On: without it, a dictation that never settles into pieces cleans its
+/// whole growing text again in every pause, on a GPU the live text keeps
+/// busy already (C20; fifth review, 30.12.2026).
+const GUESS_LIMIT: bool = true;
+
+/// Whether `text` (a final transcript), after the words `consumed`, starts
+/// with the words `tail`: an end cleaned ahead from `tail` would be taken
+/// ([`Live::take_guess`]).
+fn ends_with_tail(text: &str, consumed: &[String], tail: &[String]) -> bool {
+    let rest = match after_prefix_close(text, consumed) {
+        Some((at, _)) => &text[at..],
+        None => return false,
+    };
+    after_tail(rest, tail).is_some()
+}
+
+/// Where in `rest` the words `tail` end, when `rest` starts with them and
+/// they end a sentence there too: a guess cleaned "Wir treffen uns
+/// morgen." does not fit "Wir treffen uns morgen um zehn Uhr." (sixth
+/// review).
+fn after_tail(rest: &str, tail: &[String]) -> Option<usize> {
+    let mut at = after_prefix(rest, tail)?;
+    if ends_sentence_strict(&rest[..at]) {
+        return Some(at);
+    }
+    // A mark standing on its own after the last word ("morgen !") belongs
+    // to it.
+    for w in rest[at..].split_whitespace() {
+        if !key(w).is_empty() {
+            break;
+        }
+        at = w.as_ptr() as usize - rest.as_ptr() as usize + w.len();
+        if ends_sentence_strict(&rest[..at]) {
+            return Some(at);
+        }
+    }
+    None
 }
 
 /// What [`Live`] looked like before one step.
+#[derive(Clone)]
 struct Snap {
     words: usize,
     committed: usize,
@@ -513,6 +834,10 @@ impl Live {
             cleaned_keys: Vec::new(),
             snaps: Vec::new(),
             piece_words: LIVE_PIECE_WORDS,
+            guess: None,
+            guess_ahead: false,
+            go_on_off: true,
+            guess_failed: None,
         }
     }
 
@@ -544,6 +869,29 @@ impl Live {
         self
     }
 
+    /// Lets steps go on from the open paragraph, and clean the end ahead,
+    /// where the model can ([`Model::goes_on`]). For dictations, where it
+    /// was measured (29.12.2026); `sokki cleanup` cleans whole (fourth
+    /// review, 30.12.2026).
+    pub fn going_on(mut self) -> Self {
+        self.go_on_off = false;
+        self
+    }
+
+    /// Cleans the end ahead in a pause ([`guess`](Self::guess)); off by
+    /// default: on 10 dictations (31.12.2026) it brought nothing measurable
+    /// on top of going on, and Robin took going on alone.
+    pub fn with_guess(mut self) -> Self {
+        self.guess_ahead = true;
+        self
+    }
+
+    /// Cleans no end ahead (the default).
+    pub fn without_guess(mut self) -> Self {
+        self.guess_ahead = false;
+        self
+    }
+
     /// Steps run so far.
     pub fn steps(&self) -> usize {
         self.steps
@@ -572,6 +920,11 @@ impl Live {
     /// [`LIVE_PIECE_WORDS`] words. A rest that is shorter, or a sentence not yet
     /// ended, waits. The pieces returned count as taken.
     pub fn ready(&mut self, text: &str) -> Vec<String> {
+        // Nothing final yet is no change to what was cleaned: rolling back
+        // to it would throw all of it away.
+        if text.trim().is_empty() {
+            return Vec::new();
+        }
         if after_prefix_close(text, &self.consumed).is_none() {
             let again = self.roll_back(text);
             log::info!("Dictation cleanup: the live text changed; {again} words are cleaned again");
@@ -600,9 +953,169 @@ impl Live {
         out
     }
 
+    /// The end of `whole` (the live text with its still-changing part) not
+    /// taken by any piece yet, when it is worth cleaning ahead
+    /// ([`guess`](Self::guess)): it ends a sentence, is new since the last
+    /// guess and has at most [`GUESS_MAX_WORDS`] words.
+    pub fn tail<'a>(&self, whole: &'a str) -> Option<&'a str> {
+        // The checks of [`guess`](Self::guess) that need no model, so no
+        // model is asked for when nothing would run.
+        if !self.guess_ahead || self.go_on_off || self.consumed.len() != self.cleaned_keys.len() {
+            return None;
+        }
+        let (at, _) = after_prefix_close(whole, &self.consumed)?;
+        let tail = whole[at..].trim();
+        let n = keys(tail).len();
+        if n == 0 || (GUESS_LIMIT && n > GUESS_MAX_WORDS) || !ends_sentence_strict(tail) {
+            return None;
+        }
+        let k = keys(tail);
+        let same = self
+            .guess
+            .as_ref()
+            .is_some_and(|g| g.base == self.cleaned_keys && g.tail == k)
+            || self
+                .guess_failed
+                .as_ref()
+                .is_some_and(|(base, t)| *base == self.cleaned_keys && *t == k);
+        (!same).then_some(tail)
+    }
+
+    /// Cleans `tail` ahead, as one more step would, and keeps the result
+    /// for the stop: there the last sentences, which never settle while
+    /// they are spoken, were left for the last step (14–73 words on 10 of
+    /// Robin's dictations, 29.12.2026), the most of the wait. Robin
+    /// (29.12.2026): "fertig formatiert innerhalb von 0,5–0,8 s". Only for a
+    /// model that goes on from the open paragraph (the built-in one), and
+    /// only after the pieces handed out are cleaned.
+    /// Whether it was cleaned ahead. `finished` gives the final transcript
+    /// once the dictation stopped: when it no longer ends with `tail`, the
+    /// result would be thrown away, so the model stops writing at once
+    /// ([`Cancelled`]) and the stop's own step starts. An empty one: the
+    /// cleanup was skipped or given up, stop at once.
+    pub fn guess(
+        &mut self,
+        model: &dyn Model,
+        tail: &str,
+        finished: &dyn Fn() -> Option<String>,
+    ) -> Result<bool> {
+        if !model.goes_on() || self.go_on_off || self.consumed.len() != self.cleaned_keys.len() {
+            return Ok(false);
+        }
+        let (consumed, want) = (self.consumed.clone(), keys(tail));
+        // Decided once, when the final transcript is in: not on every part
+        // of the streamed reply.
+        let decided = std::cell::Cell::new(None::<bool>);
+        let unwanted = || {
+            let text = finished();
+            // Skipped, past the deadline or dropped: nothing is wanted.
+            if text.as_deref() == Some("") {
+                return true;
+            }
+            if let Some(v) = decided.get() {
+                return v;
+            }
+            let v = text.map(|text| !ends_with_tail(&text, &consumed, &want));
+            decided.set(v);
+            v.unwrap_or(false)
+        };
+        // Not wanted any more before it starts: no request at all.
+        if unwanted() {
+            return Ok(false);
+        }
+        let mut after = self.clone();
+        after.guess = None;
+        let r = after.step_until(model, tail, false, &unwanted);
+        // A failed going on stays off, also when this guess is not taken.
+        self.go_on_off |= after.go_on_off;
+        // A failed end is not tried again; a stopped one may be, when the
+        // same words come back (the preview wobbled).
+        if r.as_ref()
+            .is_err_and(|e| e.downcast_ref::<Cancelled>().is_none())
+        {
+            self.guess_failed = Some((self.cleaned_keys.clone(), keys(tail)));
+        }
+        r?;
+        after.consumed.extend(keys(tail));
+        self.guess = Some(Box::new(Guess {
+            base: self.cleaned_keys.clone(),
+            tail: keys(tail),
+            after,
+        }));
+        Ok(true)
+    }
+
+    /// Takes the guess when `rest` (the final transcript after the cleaned
+    /// part) starts with the very words it was cleaned from: `self` becomes
+    /// the state after it. Returns what of `rest` is left after the guess.
+    /// One word different is not taken: the guess was cleaned from the live
+    /// text, and the final transcript's word is the better one ("zwei", not
+    /// the live "drei").
+    fn take_guess<'a>(&mut self, rest: &'a str) -> Option<&'a str> {
+        let g = self.guess.take()?;
+        if g.base != self.cleaned_keys {
+            log::info!(
+                "Dictation cleanup: the end cleaned ahead was from before a live step; not taken"
+            );
+            return None;
+        }
+        let at = match after_tail(rest, &g.tail) {
+            Some(at) => at,
+            None => {
+                log::info!(
+                    "Dictation cleanup: the end cleaned ahead ({} words) differs from the final transcript; not taken",
+                    g.tail.len()
+                );
+                return None;
+            }
+        };
+        let left = rest[at..].trim();
+        log::info!(
+            "Dictation cleanup: took the end cleaned ahead ({} words, {} words after it)",
+            g.tail.len(),
+            left.split_whitespace().count()
+        );
+        let mut after = g.after;
+        after.guess = None;
+        // What was learnt since the guess stays: a server that can't go on,
+        // an end that failed.
+        after.go_on_off |= self.go_on_off;
+        after.guess_failed = self.guess_failed.take();
+        *self = after;
+        Some(left)
+    }
+
     /// Cleans the open paragraph plus `piece`. `last`: everything is final
     /// afterwards.
     pub fn step(&mut self, model: &dyn Model, piece: &str, last: bool) -> Result<()> {
+        self.step_with(model, piece, last, None)
+    }
+
+    /// Like [`step`](Self::step); a step that goes on ends early with
+    /// [`Cancelled`] once `stop` turns true.
+    fn step_until(
+        &mut self,
+        model: &dyn Model,
+        piece: &str,
+        last: bool,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<()> {
+        self.step_with(model, piece, last, Some(stop))
+    }
+
+    /// One step; with `stop` (cleaning ahead) it can end early, without it
+    /// (live steps, the stop's steps) a whole cleaning is the plain request,
+    /// as before going on: a reply the stream would turn down must not fail
+    /// the dictation (twelfth review).
+    fn step_with(
+        &mut self,
+        model: &dyn Model,
+        piece: &str,
+        last: bool,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<()> {
+        let stoppable = stop.is_some();
+        let stop: &dyn Fn() -> bool = stop.unwrap_or(&|| false);
         self.snaps.push(Snap {
             words: self.cleaned_keys.len(),
             committed: self.committed.len(),
@@ -615,7 +1128,21 @@ impl Live {
         };
         let context = self.context();
         let user = user_message(&text, &context);
-        let reply = match model.clean(&self.system, &user) {
+        // Plain only when going on was off before this step: a guess that
+        // finds the server can't go on still stops (ninth review).
+        let plain = self.go_on_off || !stoppable;
+        let reply = match self.go_on(model, &user, piece, stop) {
+            Ok(Some(r)) => Ok(r),
+            // Stopped meanwhile: no whole request after the continuation.
+            Ok(None) if stop() => Err(anyhow::Error::new(Cancelled)),
+            // Without going on (`sokki cleanup`, a server that can't),
+            // nothing cleans ahead to be stopped: the plain request, as
+            // before (eighth review).
+            Ok(None) if plain => model.clean(&self.system, &user),
+            Ok(None) => model.clean_until(&self.system, &user, stop),
+            Err(e) => Err(e),
+        };
+        let reply = match reply {
             Ok(r) => r,
             Err(e) => {
                 // Nothing changed: the same step may run again with
@@ -624,11 +1151,12 @@ impl Live {
                 return Err(e);
             }
         };
-        self.steps += 1;
         let mut bl = blocks(&reply);
         if bl.is_empty() {
+            self.snaps.pop();
             bail!("the model wrote nothing");
         }
+        self.steps += 1;
         self.drop_repeated_heading(&mut bl);
         let keep = if last { 0 } else { 1 };
         let open = bl.split_off(bl.len() - keep);
@@ -636,6 +1164,62 @@ impl Live {
         self.open = open.join("\n\n");
         self.cleaned_keys.extend(keys(piece));
         Ok(())
+    }
+
+    /// The reply when the model can go on from the open paragraph: it was
+    /// cleaned once already, so it is given as the start of the reply and
+    /// the model writes only the piece after it, going on in the same
+    /// paragraph or starting a new one. Before, every step wrote the open
+    /// paragraph again: at the stop that was most of the wait (Robin,
+    /// 29.12.2026: "fertig formatiert innerhalb von 0,5–0,8 s"). `None`:
+    /// clean the whole text as before (no open paragraph, a model that can't,
+    /// a failed or too short continuation).
+    /// A server without the endpoint ([`Unsupported`]) turns going on off
+    /// for the rest of the dictation; any other failure cleans only this
+    /// step whole; a [`Cancelled`] step is passed on. Only for a [`Live`]
+    /// made [`going_on`](Live::going_on).
+    fn go_on(
+        &mut self,
+        model: &dyn Model,
+        user: &str,
+        piece: &str,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<Option<String>> {
+        if self.open.is_empty() || !model.goes_on() || self.go_on_off {
+            return Ok(None);
+        }
+        if corrects(piece) {
+            log::info!("Dictation cleanup: the piece starts with a correction; cleaning it whole with the open paragraph");
+            return Ok(None);
+        }
+        match model.go_on_until(&self.system, user, &self.open, stop) {
+            Ok(more) if continues(&self.open, &more, piece) => {
+                Ok(Some(joined_reply(&self.open, &more, piece)))
+            }
+            Ok(more) => {
+                log::info!(
+                    "Dictation cleanup: the model went on with {} words for a piece of {}; cleaning it whole",
+                    more.split_whitespace().count(),
+                    piece.split_whitespace().count()
+                );
+                Ok(None)
+            }
+            Err(e) if e.downcast_ref::<Cancelled>().is_some() => Err(e),
+            Err(e) if e.downcast_ref::<Unsupported>().is_some() => {
+                log::warn!(
+                    "Dictation cleanup: {e:#}; cleaning whole for the rest of this dictation"
+                );
+                self.go_on_off = true;
+                Ok(None)
+            }
+            // A stalled server: a whole request would wait its full timeout
+            // as well (twelfth review).
+            Err(e) if timed_out(&e) => Err(e),
+            Err(e) => {
+                log::warn!("Dictation cleanup: going on failed ({e:#}); cleaning this step whole");
+                Ok(None)
+            }
+        }
     }
 
     /// Where two pieces meet, a list's heading was once written again (1 of
@@ -742,9 +1326,16 @@ impl Live {
         if after_prefix_close(text, &self.consumed).is_none() {
             again = self.roll_back(text);
         }
-        let (rest, differ) = match after_prefix_close(text, &self.consumed) {
+        let (mut rest, differ) = match after_prefix_close(text, &self.consumed) {
             Some((at, d)) => (text[at..].trim().to_string(), d),
             None => (text.trim().to_string(), 0),
+        };
+        let guessed = match self.take_guess(&rest) {
+            Some(left) => {
+                rest = left.to_string();
+                true
+            }
+            None => false,
         };
         if differ > 0 {
             log::info!(
@@ -769,11 +1360,12 @@ impl Live {
         on_draft(draft);
         let ps = pieces(&rest, PIECE_WORDS);
         log::info!(
-            "Dictation cleanup at the stop: {} words left in {} steps, after {} live steps ({} words){}",
+            "Dictation cleanup at the stop: {} words left in {} steps, after {} live steps ({} words){}{}",
             rest.split_whitespace().count(),
             ps.len(),
             live_steps,
             live_words,
+            if guessed { ", the end cleaned ahead" } else { "" },
             if again > 0 {
                 format!(", {again} cleaned words again")
             } else {
@@ -908,39 +1500,121 @@ impl Chat {
 
 impl Model for Chat {
     fn clean(&self, system: &str, user: &str) -> Result<String> {
+        Ok(self.ask(system, user, None, None)?.trim().to_string())
+    }
+
+    fn goes_on(&self) -> bool {
+        true
+    }
+
+    fn go_on(&self, system: &str, user: &str, start: &str) -> Result<String> {
+        self.ask(system, user, Some(start), Some(&|| false))
+    }
+
+    fn go_on_until(
+        &self,
+        system: &str,
+        user: &str,
+        start: &str,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<String> {
+        self.ask(system, user, Some(start), Some(stop))
+    }
+
+    /// The whole reply streamed, so it can be stopped: an empty start
+    /// after the applied template.
+    fn clean_until(&self, system: &str, user: &str, stop: &dyn Fn() -> bool) -> Result<String> {
+        Ok(self.ask(system, user, None, Some(stop))?.trim().to_string())
+    }
+}
+
+impl Chat {
+    /// One request. With `start`, the model writes on after it: the chat
+    /// template is applied by the server (`/apply-template`), `start` goes
+    /// after it, and `/completion` writes the rest, so only the new words
+    /// cost time. The chat endpoint's own prefill does not do this for
+    /// Gemma 4: it wrote the start again and then the piece uncleaned
+    /// (probe 29.12.2026, `docs/research/dictation-cleanup-fast-2026-12.md`).
+    /// The answer is only what comes after `start`, leading space and line
+    /// breaks kept. With `stop` the answer is streamed (going on always is),
+    /// so it ends with [`Cancelled`] as soon as `stop` turns true; closing
+    /// the connection ends the server's task. A whole cleaning stays on
+    /// `/chat/completions`, so it still works where going on does not.
+    fn ask(
+        &self,
+        system: &str,
+        user: &str,
+        start: Option<&str>,
+        stop: Option<&dyn Fn() -> bool>,
+    ) -> Result<String> {
+        let messages = serde_json::json!([
+            {"role": "system", "content": system},
+            {"role": "user", "content": user},
+        ]);
+        let t0 = Instant::now();
+        let stopped = || stop.is_some_and(|stop| stop());
+        if stopped() {
+            return Err(anyhow::Error::new(Cancelled));
+        }
         // No sampling values: the server runs with the model's own
         // (`BuiltinModel::sampling`).
-        let body = serde_json::json!({
-            "model": self.model,
-            "messages": [
-                {"role": "system", "content": system},
-                {"role": "user", "content": user},
-            ],
-            "max_tokens": MAX_TOKENS,
-        });
-        let t0 = Instant::now();
-        let mut resp = self
-            .agent
-            .post(&format!("{}/chat/completions", self.base_url))
-            .header("Authorization", &format!("Bearer {}", self.key))
-            .send_json(&body)
-            .context("asking the cleanup model")?;
-        let status = resp.status().as_u16();
-        let v: serde_json::Value = resp
-            .body_mut()
-            .read_json()
-            .context("reading the cleanup model's reply")?;
-        if status != 200 {
-            bail!("the cleanup model answered {status}: {}", v["error"]);
+        let v = match start {
+            None => match stop {
+                None => self.post(
+                    "/chat/completions",
+                    &serde_json::json!({
+                        "model": self.model,
+                        "messages": messages,
+                        "max_tokens": MAX_TOKENS,
+                    }),
+                )?,
+                Some(stop) => self.stream(
+                    "/chat/completions",
+                    &serde_json::json!({
+                        "model": self.model,
+                        "messages": messages,
+                        "max_tokens": MAX_TOKENS,
+                        "stream": true,
+                    }),
+                    stop,
+                )?,
+            },
+            Some(start) => {
+                let t = self.post(
+                    "/apply-template",
+                    &serde_json::json!({"messages": messages}),
+                )?;
+                let prompt = t["prompt"]
+                    .as_str()
+                    .context("the cleanup model's template gave no prompt")?;
+                if stopped() {
+                    return Err(anyhow::Error::new(Cancelled));
+                }
+                self.stream(
+                    "/completion",
+                    &serde_json::json!({
+                        "prompt": format!("{prompt}{start}"),
+                        "n_predict": MAX_TOKENS,
+                        "stream": true,
+                    }),
+                    stop.unwrap_or(&|| false),
+                )?
+            }
+        };
+        let text = match (start, stop) {
+            (None, None) => v["choices"][0]["message"]["content"].as_str(),
+            _ => v["content"].as_str(),
         }
-        let text = v["choices"][0]["message"]["content"]
-            .as_str()
-            .context("the cleanup model's reply has no text")?
-            .trim()
-            .to_string();
+        .context("the cleanup model's reply has no text")?
+        .to_string();
         let t = &v["timings"];
         log::info!(
-            "Dictation cleanup step: {:.2} s, {} tokens read, {} written ({:.0}/s), {}/{} drafted accepted",
+            "Dictation cleanup step{}: {:.2} s, {} tokens read, {} written ({:.0}/s), {}/{} drafted accepted",
+            match (start, stop) {
+                (Some(_), _) => " (going on)",
+                (None, Some(_)) => " (whole, streamed)",
+                (None, None) => "",
+            },
             t0.elapsed().as_secs_f64(),
             t["prompt_n"],
             t["predicted_n"],
@@ -949,6 +1623,109 @@ impl Model for Chat {
             t["draft_n"],
         );
         Ok(text)
+    }
+
+    /// POSTs `body` (with `"stream": true`) to `path` (as [`post`](Self::post))
+    /// and reads the answer as it is written: the text of all its parts as
+    /// `content`, the last part's `timings`. [`Cancelled`] once `stop` turns
+    /// true between two parts.
+    fn stream(
+        &self,
+        path: &str,
+        body: &serde_json::Value,
+        stop: &dyn Fn() -> bool,
+    ) -> Result<serde_json::Value> {
+        use std::io::BufRead;
+        let base = if path == "/chat/completions" {
+            self.base_url.as_str()
+        } else {
+            self.base_url.trim_end_matches("/v1")
+        };
+        let mut resp = self
+            .agent
+            .post(&format!("{base}{path}"))
+            .header("Authorization", &format!("Bearer {}", self.key))
+            .send_json(body)
+            .context("asking the cleanup model")?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            let v: serde_json::Value = resp.body_mut().read_json().unwrap_or_default();
+            return Err(answered(path, status, &v["error"]));
+        }
+        let mut text = String::new();
+        let mut timings = serde_json::Value::Null;
+        let mut done = false;
+        let reader = std::io::BufReader::new(resp.body_mut().as_reader());
+        for line in reader.lines() {
+            if stop() {
+                return Err(anyhow::Error::new(Cancelled));
+            }
+            let line = line.context("reading the cleanup model's reply")?;
+            if let Some(e) = line.strip_prefix("error: ") {
+                bail!("the cleanup model failed while writing: {e}");
+            }
+            let Some(data) = line.strip_prefix("data: ") else {
+                continue;
+            };
+            if data.trim() == "[DONE]" {
+                done = true;
+                break;
+            }
+            let part: serde_json::Value =
+                serde_json::from_str(data).context("reading the cleanup model's reply")?;
+            if !part["error"].is_null() {
+                bail!("the cleanup model failed while writing: {}", part["error"]);
+            }
+            // `/completion` parts have `content`, chat parts a delta.
+            let piece = part["content"]
+                .as_str()
+                .or_else(|| part["choices"][0]["delta"]["content"].as_str());
+            text.push_str(piece.unwrap_or(""));
+            if !part["timings"].is_null() {
+                timings = part["timings"].clone();
+            }
+            // A reply ended by the token limit is not the whole piece.
+            if part["stop_type"] == "limit" || part["choices"][0]["finish_reason"] == "length" {
+                bail!("the cleanup model's reply hit the token limit");
+            }
+            let chat_end = part["choices"][0]["finish_reason"].is_string();
+            if part["stop"].as_bool() == Some(true) || chat_end {
+                done = true;
+                break;
+            }
+        }
+        // A reply that ends without its last part was cut off (the server
+        // stopped for a meeting): its words are not the whole piece.
+        if !done {
+            bail!("the cleanup model's reply was cut off");
+        }
+        Ok(serde_json::json!({"content": text, "timings": timings}))
+    }
+
+    /// POSTs `body` to the server's `path` (`/chat/completions` under
+    /// `/v1`; `/apply-template` and `/completion` at its root).
+    fn post(&self, path: &str, body: &serde_json::Value) -> Result<serde_json::Value> {
+        let base = if path == "/chat/completions" {
+            self.base_url.as_str()
+        } else {
+            self.base_url.trim_end_matches("/v1")
+        };
+        let mut resp = self
+            .agent
+            .post(&format!("{base}{path}"))
+            .header("Authorization", &format!("Bearer {}", self.key))
+            .send_json(body)
+            .context("asking the cleanup model")?;
+        let status = resp.status().as_u16();
+        if status != 200 {
+            let v: serde_json::Value = resp.body_mut().read_json().unwrap_or_default();
+            return Err(answered(path, status, &v["error"]));
+        }
+        let v: serde_json::Value = resp
+            .body_mut()
+            .read_json()
+            .context("reading the cleanup model's reply")?;
+        Ok(v)
     }
 }
 
@@ -1309,7 +2086,11 @@ impl Engine {
         words: &[String],
         on_change: impl Fn() + Send + 'static,
     ) -> Session {
-        self.begin_with(Live::new(words), "a dictation started", on_change)
+        self.begin_with(
+            Live::new(words).going_on(),
+            "a dictation started",
+            on_change,
+        )
     }
 
     /// Like [`begin`](Self::begin), with the step logic set up by the caller
@@ -1341,7 +2122,9 @@ impl Engine {
 }
 
 enum Msg {
-    Text(String),
+    /// The final part so far, and the whole live text with its
+    /// still-changing end, when known.
+    Text(String, Option<String>),
     Finish(
         String,
         mpsc::Sender<Result<String>>,
@@ -1359,6 +2142,46 @@ pub struct Session {
     /// The whole text as far as the last step cleaned it, once the final
     /// transcript is in ([`Live::finish_until`]).
     progress: Arc<Mutex<Option<String>>>,
+    /// The final transcript, once the dictation stopped: an end being
+    /// cleaned ahead that it doesn't end with is stopped ([`Live::guess`]).
+    finishing: Arc<Ahead>,
+}
+
+/// What a step cleaning the end ahead watches, to stop once its result is
+/// no longer wanted ([`Session::guess`]).
+#[derive(Default)]
+struct Ahead {
+    /// The final transcript, once the dictation stopped.
+    finished: Mutex<Option<String>>,
+    /// The live text of the newest preview: when it differs from the one
+    /// the step started on, the speaker went on.
+    /// (By words, stored once per preview.)
+    latest: Mutex<Vec<String>>,
+}
+
+impl Ahead {
+    /// What a step cleaning ahead from the live text `whole` gets as the
+    /// final transcript ([`Live::guess`]): `None` while speaking, the
+    /// transcript once stopped, and an empty one (stop at once) when `quit`
+    /// is set (skipped, or the stop's deadline passed) or the speaker went
+    /// on. A guess the final transcript still ends with runs on: the stop's
+    /// own step would clean the same words, and later.
+    fn final_text(&self, quit: bool, whole: &[String]) -> Option<String> {
+        if quit {
+            return Some(String::new());
+        }
+        // Once stopped, only the final transcript decides (ninth review).
+        if let Some(text) = self
+            .finished
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .clone()
+        {
+            return Some(text);
+        }
+        // By words: a preview that changed only a comma is no new speech.
+        (*self.latest.lock().unwrap_or_else(|e| e.into_inner()) != whole).then(String::new)
+    }
 }
 
 /// How [`Session::finish_by`] ended.
@@ -1389,7 +2212,9 @@ impl Session {
         let shared = Arc::clone(&view);
         let stop = Arc::new(AtomicBool::new(false));
         let progress = Arc::new(Mutex::new(None));
+        let finishing = Arc::new(Ahead::default());
         let (stop_t, progress_t) = (Arc::clone(&stop), Arc::clone(&progress));
+        let finishing_t = Arc::clone(&finishing);
         engine.hold();
         let spawned = std::thread::Builder::new()
             .name("dictation-cleanup".into())
@@ -1402,31 +2227,51 @@ impl Session {
                 if cli.is_some() {
                     let _ = Self::model(&engine, &mut model, &mut cli, live.system());
                 }
+                // The live text of the last preview: the end is cleaned
+                // ahead when the next preview brings the very same text, a
+                // pause of one preview (~0.5–0.9 s), never while words come.
+                // A fixed 0.7 s wait was shorter than the gap between
+                // previews on a busy GPU, so cleaning ahead ran mid-speech
+                // (second review, 30.12.2026); before that, cleaning ahead on
+                // every preview held Robin's GPU at 99–100 % and made the Mac
+                // lag (29.12.2026).
+                // By words: a preview that changed only a comma is a pause.
+                let mut last_whole: Option<Vec<String>> = None;
                 for msg in rx {
                     match msg {
-                        Msg::Text(text) => {
+                        Msg::Text(text, whole) => {
                             if failed.is_some() || stop_t.load(Ordering::SeqCst) {
                                 continue;
                             }
-                            let pieces = live.ready(&text);
-                            *shared.lock().unwrap_or_else(|e| e.into_inner()) = live.view();
-                            for piece in pieces {
-                                let mut r =
-                                    Self::model(&engine, &mut model, &mut cli, live.system())
-                                        .and_then(|m| live.step(m, &piece, false));
-                                if r.is_err() && Self::fall_back(&engine, &mut model, &mut cli, &r)
-                                {
-                                    r = Self::model(&engine, &mut model, &mut cli, live.system())
-                                        .and_then(|m| live.step(m, &piece, false));
-                                }
-                                if let Err(e) = r {
-                                    log::warn!("Dictation cleanup: a live step failed: {e:#}");
-                                    failed = Some(e);
-                                    break;
-                                }
-                                *shared.lock().unwrap_or_else(|e| e.into_inner()) = live.view();
-                                on_change();
+                            failed = Self::steps(
+                                &engine, &mut model, &mut cli, &mut live, &shared, &on_change,
+                                &text,
+                            );
+                            let Some(whole) = whole.filter(|w| !w.trim().is_empty()) else {
+                                continue;
+                            };
+                            // Once stopped, previews still queued before the
+                            // stop clean nothing ahead.
+                            let stopped = finishing_t
+                                .finished
+                                .lock()
+                                .unwrap_or_else(|e| e.into_inner())
+                                .is_some();
+                            if failed.is_none()
+                                && !stopped
+                                && last_whole.as_ref() == Some(&keys(&whole))
+                            {
+                                Self::guess(
+                                    &engine,
+                                    &mut model,
+                                    &mut cli,
+                                    &mut live,
+                                    &whole,
+                                    &finishing_t,
+                                    &stop_t,
+                                );
                             }
+                            last_whole = Some(keys(&whole));
                         }
                         Msg::Finish(text, reply, on_draft) => {
                             let mut on_draft = on_draft;
@@ -1457,11 +2302,16 @@ impl Session {
                             let r = match failed.take() {
                                 Some(e) => Err(e),
                                 None => {
+                                    // The state before the stop's steps: a retry
+                                    // with the other model starts from it, not
+                                    // from pieces half cleaned (second review).
+                                    let before = live.clone();
                                     let mut r = finish(&mut model, &mut cli, &mut live);
                                     if r.is_err()
                                         && !stop_t.load(Ordering::SeqCst)
                                         && Self::fall_back(&engine, &mut model, &mut cli, &r)
                                     {
+                                        live = before;
                                         r = finish(&mut model, &mut cli, &mut live);
                                     }
                                     r
@@ -1480,6 +2330,7 @@ impl Session {
                 view,
                 stop,
                 progress,
+                finishing,
             },
             Err(e) => {
                 log::error!("Dictation cleanup: no thread: {e}");
@@ -1488,8 +2339,89 @@ impl Session {
                     view,
                     stop,
                     progress,
+                    finishing,
                 }
             }
+        }
+    }
+
+    /// Cleans the pieces of `text` that are ready ([`Live::ready`]), and
+    /// redraws the panel after each. A failure ends the live steps.
+    fn steps(
+        engine: &Arc<Engine>,
+        model: &mut Option<StepModel>,
+        cli: &mut Option<CliCleanup>,
+        live: &mut Live,
+        shared: &Mutex<View>,
+        on_change: &dyn Fn(),
+        text: &str,
+    ) -> Option<anyhow::Error> {
+        let pieces = live.ready(text);
+        *shared.lock().unwrap_or_else(|e| e.into_inner()) = live.view();
+        for piece in pieces {
+            let mut r = Self::model(engine, model, cli, live.system())
+                .and_then(|m| live.step(m, &piece, false));
+            if r.is_err() && Self::fall_back(engine, model, cli, &r) {
+                r = Self::model(engine, model, cli, live.system())
+                    .and_then(|m| live.step(m, &piece, false));
+            }
+            if let Err(e) = r {
+                log::warn!("Dictation cleanup: a live step failed: {e:#}");
+                return Some(e);
+            }
+            *shared.lock().unwrap_or_else(|e| e.into_inner()) = live.view();
+            on_change();
+        }
+        None
+    }
+
+    /// Cleans the unsettled end of `whole` ahead ([`Live::guess`]), when
+    /// there is one worth it.
+    fn guess(
+        engine: &Arc<Engine>,
+        model: &mut Option<StepModel>,
+        cli: &mut Option<CliCleanup>,
+        live: &mut Live,
+        whole: &str,
+        ahead: &Ahead,
+        quit: &AtomicBool,
+    ) {
+        // Claude Code can't go on: nothing to clean ahead, no process asked.
+        if cli.is_some() {
+            return;
+        }
+        let Some(tail) = live.tail(whole).map(str::to_string) else {
+            return;
+        };
+        let t0 = Instant::now();
+        // An empty final transcript tells the step to stop at once: skipped,
+        // given up, run too long after the stop, or the speaker went on.
+        let whole_keys = keys(whole);
+        let finished = || ahead.final_text(quit.load(Ordering::SeqCst), &whole_keys);
+        // A guess never waits for the model to load: the stop must not wait
+        // behind it. Loading, the next preview tries again.
+        if model.is_none() {
+            match engine.connect(Duration::ZERO) {
+                Ok(chat) => *model = Some(StepModel::Local(chat)),
+                Err(_) => return,
+            }
+        }
+        let Some(m) = model.as_ref() else {
+            return;
+        };
+        let r = live.guess(m.get(), &tail, &finished);
+        match r {
+            Ok(false) => {}
+            Ok(true) => log::info!(
+                "Dictation cleanup: cleaned the end ahead ({} words) in {:.2} s",
+                tail.split_whitespace().count(),
+                t0.elapsed().as_secs_f64()
+            ),
+            Err(e) if e.downcast_ref::<Cancelled>().is_some() => log::info!(
+                "Dictation cleanup: stopped cleaning the end ahead after {:.2} s: not wanted any more",
+                t0.elapsed().as_secs_f64()
+            ),
+            Err(e) => log::info!("Dictation cleanup: cleaning the end ahead failed: {e:#}"),
         }
     }
 
@@ -1548,6 +2480,16 @@ impl Session {
         true
     }
 
+    /// Hands the final transcript to a step cleaning the end ahead, so it
+    /// stops at once when its result won't be taken.
+    fn finished(&self, text: &str) {
+        *self
+            .finishing
+            .finished
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = Some(text.to_string());
+    }
+
     /// What is cleaned so far ([`Live::view`]), for the live panel.
     pub fn view(&self) -> View {
         self.view.lock().unwrap_or_else(|e| e.into_inner()).clone()
@@ -1556,7 +2498,23 @@ impl Session {
     /// The transcript as final as it is so far (the whole of it, each time).
     pub fn text(&self, text: &str) {
         if let Some(tx) = &self.tx {
-            let _ = tx.send(Msg::Text(text.to_string()));
+            let _ = tx.send(Msg::Text(text.to_string(), None));
+        }
+    }
+
+    /// Like [`text`](Self::text), with `whole`, the live text including its
+    /// still-changing end: when nothing else waits, that end is cleaned
+    /// ahead for the stop ([`Live::guess`]).
+    pub fn live(&self, text: &str, whole: &str) {
+        // Outside the lock: a guess reads it on every part of its reply.
+        let words = keys(whole);
+        *self
+            .finishing
+            .latest
+            .lock()
+            .unwrap_or_else(|e| e.into_inner()) = words;
+        if let Some(tx) = &self.tx {
+            let _ = tx.send(Msg::Text(text.to_string(), Some(whole.to_string())));
         }
     }
 
@@ -1576,6 +2534,7 @@ impl Session {
         on_draft: Option<Box<dyn FnOnce(Draft) + Send>>,
     ) -> Result<String> {
         let tx = self.tx.take().context("the cleanup did not start")?;
+        self.finished(text);
         let (reply_tx, reply_rx) = mpsc::channel();
         tx.send(Msg::Finish(text.to_string(), reply_tx, on_draft))
             .ok()
@@ -1604,6 +2563,7 @@ impl Session {
         let Some(tx) = self.tx.take() else {
             return Finished::Failed(anyhow::anyhow!("the cleanup did not start"));
         };
+        self.finished(text);
         let (reply_tx, reply_rx) = mpsc::channel();
         if tx
             .send(Msg::Finish(text.to_string(), reply_tx, on_draft))
@@ -1620,14 +2580,12 @@ impl Session {
             let now = Instant::now();
             if now >= until {
                 self.stop.store(true, Ordering::SeqCst);
-                let so_far = self
+                let progress = self
                     .progress
                     .lock()
                     .unwrap_or_else(|e| e.into_inner())
-                    .clone()
-                    .filter(|t| !t.trim().is_empty())
-                    .unwrap_or_else(|| text.trim().to_string());
-                return Finished::Late(so_far);
+                    .clone();
+                return Finished::Late(late_text(progress, &self.view(), text));
             }
             match reply_rx.recv_timeout((until - now).min(Duration::from_millis(20))) {
                 Ok(Ok(cleaned)) => return Finished::Cleaned(cleaned),
@@ -1639,6 +2597,16 @@ impl Session {
             }
         }
     }
+}
+
+/// What a stop past its deadline pastes ([`Finished::Late`]).
+/// What the stop's own steps cleaned so far, else the paragraphs cleaned
+/// live with the rest as transcribed: a guess may still have run when the
+/// deadline came, before the stop's steps began (sixth review).
+fn late_text(progress: Option<String>, view: &View, text: &str) -> String {
+    progress
+        .filter(|t| !t.trim().is_empty())
+        .unwrap_or_else(|| view.draft(text).text())
 }
 
 impl Drop for Session {
@@ -1698,7 +2666,7 @@ mod tests {
                 Ok(user.to_uppercase())
             }
         }
-        let mut live = Live::new(&[]).with_piece_words(3);
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(3);
         let spoken = "Eins zwei drei vier. Fünf sechs sieben acht.";
         for p in live.ready(spoken) {
             live.step(&Upper, &p, false).unwrap();
@@ -1782,10 +2750,1144 @@ mod tests {
         assert_eq!(settled("", now), "");
     }
 
+    /// Goes on from the open paragraph with `more(piece)`; records the starts
+    /// it was given and every whole clean.
+    struct GoesOn<F: Fn(&str) -> String> {
+        more: F,
+        starts: RefCell<Vec<String>>,
+        whole: RefCell<usize>,
+    }
+
+    impl<F: Fn(&str) -> String> GoesOn<F> {
+        fn new(more: F) -> Self {
+            Self {
+                more,
+                starts: RefCell::new(Vec::new()),
+                whole: RefCell::new(0),
+            }
+        }
+    }
+
+    impl<F: Fn(&str) -> String> Model for GoesOn<F> {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            *self.whole.borrow_mut() += 1;
+            Ok(format!("W[{}]", part(user).replace("\n\n", " ")))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, user: &str, start: &str) -> Result<String> {
+            self.starts.borrow_mut().push(start.to_string());
+            let piece = part(user).strip_prefix(start).unwrap().trim();
+            Ok((self.more)(piece))
+        }
+    }
+
+    #[test]
+    fn the_open_paragraph_is_given_as_the_start_and_only_the_piece_is_written() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2, s3) = (sentence("a", 10), sentence("b", 10), sentence("c", 3));
+        for p in live.ready(&format!("{s1} {s2} {s3} not yet")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        // The first step had nothing open: cleaned whole. The second went on.
+        assert_eq!(*model.whole.borrow(), 1);
+        assert_eq!(model.starts.borrow().as_slice(), [format!("W[{s1}]")]);
+        let out = live.finish(&model, &format!("{s1} {s2} {s3}")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[{s2}] G[{s3}]"));
+        assert_eq!(*model.whole.borrow(), 1);
+    }
+
+    /// Model calls so far: continuations and whole cleanings.
+    fn calls<F: Fn(&str) -> String>(m: &GoesOn<F>) -> usize {
+        m.starts.borrow().len() + *m.whole.borrow()
+    }
+
+    #[test]
+    fn the_end_cleaned_ahead_is_taken_when_the_final_transcript_ends_the_same() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 6));
+        for p in live.ready(&format!("{s1} {s2}")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let tail = live.tail(&format!("{s1} {s2}")).unwrap().to_string();
+        assert_eq!(tail, s2);
+        live.guess(&model, &tail, &|| None).unwrap();
+        // The same end again is not cleaned twice.
+        assert_eq!(live.tail(&format!("{s1} {s2}")), None);
+        let before = calls(&model);
+        let out = live.finish(&model, &format!("{s1} {s2}")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[{s2}]"));
+        assert_eq!(calls(&model), before, "no step at the stop");
+    }
+
+    #[test]
+    fn what_was_said_after_the_end_cleaned_ahead_is_one_short_step() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2, s3) = (sentence("a", 10), sentence("b", 6), sentence("c", 4));
+        for p in live.ready(&format!("{s1} {s2}")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.guess(&model, &s2, &|| None).unwrap();
+        let before = calls(&model);
+        let out = live.finish(&model, &format!("{s1} {s2} {s3}")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[{s2}] G[{s3}]"));
+        assert_eq!(calls(&model), before + 1);
+        assert_eq!(
+            model.starts.borrow().last().unwrap(),
+            &format!("W[{s1}] G[{s2}]")
+        );
+    }
+
+    #[test]
+    fn an_end_that_came_out_different_is_cleaned_at_the_stop() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} heard one two three four five.")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.guess(&model, "heard one two three four five.", &|| None)
+            .unwrap();
+        // Two words came out different in the final transcript.
+        let out = live
+            .finish(&model, &format!("{s1} heard one too tree four five."))
+            .unwrap();
+        assert_eq!(out, format!("W[{s1}] G[heard one too tree four five.]"));
+        // One word different is not the same end either: the final
+        // transcript's word wins over the live one (second review, 30.12.).
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        for p in live.ready(&format!("{s1} meet at three.")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.guess(&model, "meet at three.", &|| None).unwrap();
+        let out = live.finish(&model, &format!("{s1} meet at two.")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[meet at two.]"));
+    }
+
+    #[test]
+    fn an_end_cleaned_ahead_before_a_live_step_is_not_taken() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2, s3) = (sentence("a", 10), sentence("b", 10), sentence("c", 3));
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.guess(&model, &s2, &|| None).unwrap();
+        // s2 settled and was cleaned live after the guess.
+        for p in live.ready(&format!("{s1} {s2} {s3}")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let out = live.finish(&model, &format!("{s1} {s2} {s3}")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[{s2}] G[{s3}]"));
+    }
+
+    #[test]
+    fn only_an_end_that_finishes_a_sentence_is_cleaned_ahead() {
+        let live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        assert_eq!(live.tail("still speaking and"), None);
+        assert_eq!(live.tail(""), None);
+        assert_eq!(live.tail("Done now."), Some("Done now."));
+        let long = sentence("w", GUESS_MAX_WORDS + 1);
+        assert_eq!(live.tail(&long).is_some(), !GUESS_LIMIT);
+        // Claude Code (no going on) cleans nothing ahead.
+        let mut live = Live::new(&[]).going_on().with_guess();
+        let fake = Fake::new(|u: &str| part(u).to_string());
+        live.guess(&fake, "Done now.", &|| None).unwrap();
+        assert!(live.guess.is_none());
+    }
+
+    #[test]
+    fn a_preview_with_nothing_final_keeps_what_was_cleaned() {
+        // Nothing final yet in one preview (its settled sentences changed):
+        // that is no reason to clean everything again (second review).
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert!(live.ready("").is_empty());
+        assert_eq!(live.view().cleaned, format!("W[{s1}]"));
+        let before = calls(&model);
+        let out = live.finish(&model, &s1).unwrap();
+        assert_eq!(out, format!("W[{s1}]"));
+        assert_eq!(calls(&model), before, "nothing cleaned again");
+    }
+
+    #[test]
+    fn an_empty_continuation_of_a_short_piece_is_cleaned_whole() {
+        // "Bis morgen dann." would be lost when the model ends at once.
+        let model = GoesOn::new(|_| String::new());
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let out = live
+            .finish(&model, &format!("{s1} Bis morgen dann."))
+            .unwrap();
+        assert!(out.contains("Bis morgen dann."), "{out}");
+        assert_eq!(*model.whole.borrow(), 2);
+    }
+
+    #[test]
+    fn a_repeated_open_paragraph_is_taken_off_before_the_continuation_is_judged() {
+        // The model writes the 30-word open paragraph again, then the piece:
+        // still one request, not a second whole cleaning.
+        let model = GoesOn::new(|piece| format!("W[{}] G[{piece}]", sentence("a", 30)));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(30);
+        let (s1, s2) = (sentence("a", 30), sentence("b", 5));
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let out = live.finish(&model, &format!("{s1} {s2}")).unwrap();
+        assert_eq!(out, format!("W[{s1}] G[{s2}]"));
+        assert_eq!(*model.whole.borrow(), 1);
+    }
+
+    /// A model that can't go on (an older server): `go_on` fails.
+    struct NoGoingOn {
+        tries: RefCell<usize>,
+        whole: RefCell<usize>,
+    }
+
+    impl Model for NoGoingOn {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            *self.whole.borrow_mut() += 1;
+            Ok(format!("W[{}]", part(user).replace("\n\n", " ")))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, _: &str, _: &str) -> Result<String> {
+            *self.tries.borrow_mut() += 1;
+            Err(anyhow::Error::new(Unsupported(404)))
+        }
+    }
+
+    #[test]
+    fn going_on_that_failed_once_is_not_tried_again_in_that_dictation() {
+        let model = NoGoingOn {
+            tries: RefCell::new(0),
+            whole: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2, s3) = (sentence("a", 10), sentence("b", 10), sentence("c", 10));
+        for p in live.ready(&format!("{s1} {s2} {s3} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.finish(&model, &format!("{s1} {s2} {s3} {}", sentence("d", 3)))
+            .unwrap();
+        assert_eq!(*model.tries.borrow(), 1);
+        assert_eq!(*model.whole.borrow(), 4);
+        // Nor is anything cleaned ahead with it.
+        assert!(!live.guess(&model, "Done now.", &|| None).unwrap());
+    }
+
+    /// A model that writes until `stop` says so, checking it like the
+    /// streamed reply does between two parts.
+    struct Watching {
+        stopped: RefCell<bool>,
+    }
+
+    impl Model for Watching {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            Ok(format!("W[{}]", part(user)))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, user: &str, start: &str) -> Result<String> {
+            Ok(format!(
+                " G[{}]",
+                part(user).strip_prefix(start).unwrap().trim()
+            ))
+        }
+        fn go_on_until(
+            &self,
+            system: &str,
+            user: &str,
+            start: &str,
+            stop: &dyn Fn() -> bool,
+        ) -> Result<String> {
+            if stop() {
+                *self.stopped.borrow_mut() = true;
+                return Err(anyhow::Error::new(Cancelled));
+            }
+            self.go_on(system, user, start)
+        }
+        fn clean_until(&self, system: &str, user: &str, stop: &dyn Fn() -> bool) -> Result<String> {
+            if stop() {
+                *self.stopped.borrow_mut() = true;
+                return Err(anyhow::Error::new(Cancelled));
+            }
+            self.clean(system, user)
+        }
+    }
+
+    /// `finished` for a stop that comes while the model writes: nothing
+    /// final at the first look, `text` from then on.
+    fn stops_with(text: String) -> impl Fn() -> Option<String> {
+        stops_after(1, text)
+    }
+
+    /// Like [`stops_with`], after `looks` looks.
+    fn stops_after(looks: usize, text: String) -> impl Fn() -> Option<String> {
+        let n = std::cell::Cell::new(0);
+        move || {
+            n.set(n.get() + 1);
+            (n.get() > looks).then(|| text.clone())
+        }
+    }
+
+    #[test]
+    fn cleaning_ahead_stops_once_the_final_transcript_ends_otherwise() {
+        let model = Watching {
+            stopped: RefCell::new(false),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        // Stopped while it writes, and the final transcript ends otherwise:
+        // no waiting.
+        let r = live.guess(
+            &model,
+            "meet at three.",
+            &stops_with(format!("{s1} meet at two.")),
+        );
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        assert!(*model.stopped.borrow());
+        assert!(live.guess.is_none());
+        // It ends the same: the guess goes on and is taken.
+        let r = live.guess(&model, "meet at three.", &|| {
+            Some(format!("{s1} meet at three."))
+        });
+        assert!(r.unwrap());
+        let out = live
+            .finish(&model, &format!("{s1} meet at three."))
+            .unwrap();
+        assert_eq!(out, format!("W[{s1}] G[meet at three.]"));
+    }
+
+    #[test]
+    fn cleaning_ahead_with_nothing_open_stops_too() {
+        // A short dictation with no live step: the end is cleaned whole,
+        // and that stops as well (second review): the stop comes while the
+        // model writes (the first look before the request, the second
+        // before the whole cleaning).
+        let model = Watching {
+            stopped: RefCell::new(false),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess();
+        let r = live.guess(
+            &model,
+            "meet at three.",
+            &stops_after(2, "meet at two.".to_string()),
+        );
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        assert!(*model.stopped.borrow());
+        // Skipped or given up (an empty final transcript): stop at once.
+        let model = Watching {
+            stopped: RefCell::new(false),
+        };
+        let r = live.guess(&model, "meet at three.", &stops_after(2, String::new()));
+        assert!(r.is_err() && *model.stopped.borrow());
+    }
+
+    #[test]
+    fn going_on_that_failed_while_cleaning_ahead_stays_off() {
+        let model = NoGoingOn {
+            tries: RefCell::new(0),
+            whole: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        // A live step without going on (nothing open yet), then a guess
+        // that tries it and fails.
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.guess(&model, "Done now.", &|| None).unwrap();
+        assert_eq!(*model.tries.borrow(), 1);
+        // The guess is not taken; going on is not tried again.
+        live.finish(&model, &format!("{s1} Something else said."))
+            .unwrap();
+        assert_eq!(*model.tries.borrow(), 1);
+    }
+
+    /// A one-shot HTTP server answering with `body`, for [`Chat`]; the
+    /// request lines it got go into the returned list.
+    fn serve(body: &'static str) -> (String, Arc<Mutex<Vec<String>>>) {
+        let listener = std::net::TcpListener::bind("127.0.0.1:0").unwrap();
+        let port = listener.local_addr().unwrap().port();
+        let seen = Arc::new(Mutex::new(Vec::new()));
+        let seen_t = Arc::clone(&seen);
+        std::thread::spawn(move || {
+            use std::io::{Read, Write};
+            for _ in 0..2 {
+                let Ok((mut sock, _)) = listener.accept() else {
+                    return;
+                };
+                // The whole request: headers, then Content-Length bytes.
+                let mut buf = Vec::new();
+                let mut chunk = [0u8; 4096];
+                loop {
+                    let n = sock.read(&mut chunk).unwrap_or(0);
+                    if n == 0 {
+                        break;
+                    }
+                    buf.extend_from_slice(&chunk[..n]);
+                    let head = String::from_utf8_lossy(&buf).to_string();
+                    if let Some(end) = head.find("\r\n\r\n") {
+                        let len = head[..end]
+                            .lines()
+                            .find_map(|l| {
+                                l.to_ascii_lowercase()
+                                    .strip_prefix("content-length:")
+                                    .map(|v| v.trim().parse::<usize>().unwrap_or(0))
+                            })
+                            .unwrap_or(0);
+                        if buf.len() >= end + 4 + len {
+                            break;
+                        }
+                    }
+                }
+                let req = String::from_utf8_lossy(&buf);
+                seen_t
+                    .lock()
+                    .unwrap()
+                    .push(req.lines().next().unwrap_or("").to_string());
+                let reply = if req.starts_with("POST /apply-template") {
+                    r#"{"prompt":"<p>"}"#.to_string()
+                } else {
+                    body.to_string()
+                };
+                let _ = write!(
+                    sock,
+                    "HTTP/1.1 200 OK\r\nContent-Type: text/event-stream\r\nConnection: close\r\nContent-Length: {}\r\n\r\n{reply}",
+                    reply.len()
+                );
+            }
+        });
+        (format!("http://127.0.0.1:{port}/v1"), seen)
+    }
+
+    #[test]
+    fn a_streamed_reply_cut_off_before_its_end_is_an_error() {
+        // The server stopped mid-reply (a meeting began): a part of the
+        // piece must not pass as the whole of it (second review).
+        let (url, _) = serve("data: {\"content\":\" eins zwei\",\"stop\":false}\n\n");
+        let chat = Chat::new(&url, "k", "m");
+        assert!(chat.go_on_until("s", "u", "Start.", &|| false).is_err());
+        let (url, _) = serve(
+            "data: {\"content\":\" eins zwei\",\"stop\":false}\n\ndata: {\"content\":\" drei.\",\"stop\":true,\"timings\":{}}\n\n",
+        );
+        let chat = Chat::new(&url, "k", "m");
+        assert_eq!(
+            chat.go_on_until("s", "u", "Start.", &|| false).unwrap(),
+            " eins zwei drei."
+        );
+    }
+
+    #[test]
+    fn a_stoppable_whole_cleaning_stays_on_the_chat_endpoint() {
+        // Where going on fails, the whole cleaning must not use the same
+        // endpoints (second review).
+        let (url, seen) = serve(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Eins zwei.\"},\"finish_reason\":null}]}\n\ndata: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n",
+        );
+        let chat = Chat::new(&url, "k", "m");
+        assert_eq!(chat.clean_until("s", "u", &|| false).unwrap(), "Eins zwei.");
+        assert_eq!(
+            seen.lock().unwrap().as_slice(),
+            ["POST /v1/chat/completions HTTP/1.1"]
+        );
+    }
+
+    #[test]
+    fn a_continuation_far_shorter_than_the_piece_does_not_hold() {
+        let piece = "eins zwei drei vier fünf sechs sieben acht neun zehn";
+        assert!(!holds("eins zwei drei", piece));
+        assert!(holds("eins zwei drei vier", piece));
+    }
+
+    /// A model that fails every request.
+    struct Broken;
+
+    impl Model for Broken {
+        fn clean(&self, _: &str, _: &str) -> Result<String> {
+            bail!("the cleanup model answered 500")
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn an_end_that_failed_to_clean_ahead_is_not_tried_again() {
+        let mut live = Live::new(&[]).going_on().with_guess();
+        assert!(live.guess(&Broken, "Done now.", &|| None).is_err());
+        assert_eq!(live.tail("Done now."), None);
+        // Something new is tried.
+        assert_eq!(
+            live.tail("Done now. And more."),
+            Some("Done now. And more.")
+        );
+    }
+
+    #[test]
+    fn a_short_open_paragraph_said_again_at_the_pieces_start_is_kept() {
+        // "Ja." open, and the piece starts with "Ja" too: that word was said
+        // (fourth review), it is no copy of the start.
+        let piece = "ja das machen wir morgen";
+        assert_eq!(
+            joined_reply("Ja.", "Ja, das machen wir morgen.", piece),
+            "Ja. Ja, das machen wir morgen."
+        );
+        // Written once more before the piece, it is taken off.
+        assert_eq!(
+            joined_reply("Ja.", "Ja. Ja, das machen wir morgen.", piece),
+            "Ja. Ja, das machen wir morgen."
+        );
+        // And it goes on without a second, whole request (tenth review).
+        assert!(continues("Ja.", "Ja, das machen wir morgen.", piece));
+    }
+
+    #[test]
+    fn a_continuation_that_repeats_the_last_sentence_is_cleaned_whole() {
+        // Thirteenth review: only the last sentence written again.
+        let open = "Wir treffen uns am Montag. Dann gehen wir essen.";
+        let piece = "Und danach äh ins Kino.";
+        assert!(!continues(
+            open,
+            " Dann gehen wir essen. Und danach ins Kino.",
+            piece
+        ));
+        assert!(continues(open, " Und danach ins Kino.", piece));
+    }
+
+    #[test]
+    fn a_piece_that_starts_with_a_correction_is_cleaned_whole_with_the_open_paragraph() {
+        // "Nein, am Dienstag." must be able to change the open "Montag".
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        live.step(&model, "Nein, am Dienstag um zehn.", false)
+            .unwrap();
+        assert!(model.starts.borrow().is_empty(), "no going on");
+        assert_eq!(*model.whole.borrow(), 2);
+    }
+
+    #[test]
+    fn a_step_whose_going_on_timed_out_sends_no_second_request() {
+        // A stalled server: a whole request would wait its full timeout too
+        // (twelfth review, second round).
+        struct Stalls {
+            whole: RefCell<usize>,
+        }
+        impl Model for Stalls {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                *self.whole.borrow_mut() += 1;
+                Ok(format!("W[{}]", part(user)))
+            }
+            fn goes_on(&self) -> bool {
+                true
+            }
+            fn go_on(&self, _: &str, _: &str, _: &str) -> Result<String> {
+                Err(anyhow::Error::new(std::io::Error::new(
+                    std::io::ErrorKind::TimedOut,
+                    "timed out",
+                )))
+            }
+        }
+        let model = Stalls {
+            whole: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).going_on().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 10));
+        let mut r = Ok(());
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            r = live.step(&model, &p, false);
+        }
+        assert!(r.is_err(), "the timed-out step fails");
+        assert_eq!(
+            *model.whole.borrow(),
+            1,
+            "only the first step cleaned whole"
+        );
+    }
+
+    #[test]
+    fn a_repeated_sentence_with_a_word_corrected_keeps_the_correction() {
+        // "Montag" open, "Dienstag" said again: the correction stays
+        // (twelfth review).
+        let open = "Wir treffen uns am Montag um zehn Uhr.";
+        let piece = format!(
+            "Wir treffen uns am Dienstag um zehn Uhr. {}",
+            sentence("b", 20)
+        );
+        let more = format!(
+            " Wir treffen uns am Dienstag um zehn Uhr. {}",
+            sentence("b", 20)
+        );
+        assert!(joined_reply(open, &more, &piece).contains("Dienstag"));
+    }
+
+    #[test]
+    fn a_live_step_cleans_whole_with_the_plain_request() {
+        // Not streamed: a reply the stream would turn down (token limit)
+        // must not fail the dictation's live cleaning (twelfth review).
+        struct PlainOnly;
+        impl Model for PlainOnly {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                Ok(format!("W[{}]", part(user)))
+            }
+            fn goes_on(&self) -> bool {
+                true
+            }
+            fn clean_until(&self, _: &str, _: &str, _: &dyn Fn() -> bool) -> Result<String> {
+                bail!("the cleanup model's reply hit the token limit")
+            }
+        }
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&PlainOnly, &p, false).unwrap();
+        }
+        assert_eq!(live.finish(&PlainOnly, &s1).unwrap(), format!("W[{s1}]"));
+    }
+
+    #[test]
+    fn cleaning_ahead_is_off_unless_asked_for() {
+        let live = Live::new(&[]).going_on();
+        assert_eq!(live.tail("Done now."), None);
+        assert_eq!(live.with_guess().tail("Done now."), Some("Done now."));
+    }
+
+    #[test]
+    fn a_server_error_inside_the_stream_is_named() {
+        let (url, _) = serve("data: {\"error\":{\"code\":400,\"message\":\"context full\"}}\n\n");
+        let chat = Chat::new(&url, "k", "m");
+        let e = chat.go_on_until("s", "u", "Start.", &|| false).unwrap_err();
+        assert!(format!("{e:#}").contains("context full"), "{e:#}");
+    }
+
+    #[test]
+    fn a_copy_of_the_start_before_a_piece_without_its_fillers_is_taken_off() {
+        // The piece shrinks by its fillers, so the reply is as long as the
+        // piece alone: the copy must go anyway (eleventh review).
+        let piece = "Äh also ähm wir treffen uns äh morgen um zehn.";
+        assert_eq!(
+            joined_reply(
+                "Das passt so.",
+                "Das passt so. Wir treffen uns morgen um zehn.",
+                piece
+            ),
+            "Das passt so. Wir treffen uns morgen um zehn."
+        );
+    }
+
+    #[test]
+    fn a_copy_of_the_open_paragraph_with_one_word_changed_is_taken_off() {
+        let open = "Wir treffen uns morgen um drei Uhr im Büro.";
+        assert_eq!(
+            joined_reply(
+                open,
+                "Wir treffen uns morgen um zwei Uhr im Büro. Bring bitte die Unterlagen mit.",
+                "bring bitte die unterlagen mit"
+            ),
+            format!("{open} Bring bitte die Unterlagen mit.")
+        );
+    }
+
+    /// A model whose going on is always stopped (the speaker went on while
+    /// it wrote).
+    struct StoppedEveryTime;
+
+    impl Model for StoppedEveryTime {
+        fn clean(&self, _: &str, _: &str) -> Result<String> {
+            Err(anyhow::Error::new(Cancelled))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+    }
+
+    #[test]
+    fn an_end_whose_cleaning_ahead_was_stopped_is_tried_again() {
+        let mut live = Live::new(&[]).going_on().with_guess();
+        let r = live.guess(&StoppedEveryTime, "Done now.", &|| None);
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        assert_eq!(live.tail("Done now."), Some("Done now."));
+    }
+
+    #[test]
+    fn a_live_made_without_going_on_cleans_every_step_whole() {
+        // `sokki cleanup` builds its own: going on is not measured there.
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 10));
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert!(model.starts.borrow().is_empty());
+        assert_eq!(*model.whole.borrow(), 2);
+    }
+
+    #[test]
+    fn an_end_no_longer_wanted_sends_no_request() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let before = calls(&model);
+        assert!(!live
+            .guess(&model, "Done now.", &|| Some(String::new()))
+            .unwrap());
+        assert_eq!(calls(&model), before);
+    }
+
+    /// A model whose going on fails once (a timeout), then works.
+    struct FailsOnce {
+        failed: RefCell<bool>,
+        starts: RefCell<usize>,
+    }
+
+    impl Model for FailsOnce {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            Ok(format!("W[{}]", part(user).replace("\n\n", " ")))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, user: &str, start: &str) -> Result<String> {
+            if !self.failed.replace(true) {
+                bail!("the cleanup model timed out");
+            }
+            *self.starts.borrow_mut() += 1;
+            Ok(format!(
+                " G[{}]",
+                part(user).strip_prefix(start).unwrap().trim()
+            ))
+        }
+    }
+
+    #[test]
+    fn going_on_that_failed_for_a_passing_reason_is_tried_again() {
+        let model = FailsOnce {
+            failed: RefCell::new(false),
+            starts: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2, s3) = (sentence("a", 10), sentence("b", 10), sentence("c", 10));
+        for p in live.ready(&format!("{s1} {s2} {s3} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert_eq!(*model.starts.borrow(), 1, "the third step went on again");
+    }
+
+    #[test]
+    fn a_step_stopped_while_going_on_does_not_clean_whole_after_it() {
+        // The continuation is too short, and the stop came meanwhile: no
+        // second, whole request (fifth review).
+        let model = GoesOn::new(|_| String::new());
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 8));
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let before = *model.whole.borrow();
+        let r = live.step_until(&model, &s2, false, &|| true);
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        assert_eq!(*model.whole.borrow(), before);
+    }
+
+    #[test]
+    fn a_stopped_request_is_not_sent() {
+        let (url, seen) = serve("data: [DONE]\n\n");
+        let chat = Chat::new(&url, "k", "m");
+        let r = chat.go_on_until("s", "u", "Start.", &|| true);
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        assert!(seen.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_guess_taken_at_the_stop_keeps_going_on_off() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 6));
+        for p in live.ready(&format!("{s1} {s2}")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert!(live.guess(&model, &s2, &|| None).unwrap());
+        // Later the server turned out not to go on.
+        live.go_on_off = true;
+        let rest = format!("{s2} {}", sentence("c", 4));
+        assert!(live.take_guess(&rest).is_some());
+        assert!(live.go_on_off);
+    }
+
+    #[test]
+    fn a_late_stop_keeps_what_was_cleaned_live() {
+        // The stop's step had not begun (a guess still ran): the paragraphs
+        // cleaned live stay (sixth review).
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 10));
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let text = format!("{s1} {s2} {}", sentence("c", 5));
+        let late = late_text(None, &live.view(), &text);
+        assert!(late.starts_with(&format!("W[{s1}]")), "{late}");
+        assert_eq!(
+            late_text(Some("so far".into()), &live.view(), &text),
+            "so far"
+        );
+    }
+
+    #[test]
+    fn a_guess_whose_sentence_went_on_is_not_taken() {
+        let model = GoesOn::new(|piece| format!(" G[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert!(live
+            .guess(&model, "Wir treffen uns morgen.", &|| None)
+            .unwrap());
+        let consumed = live.consumed.clone();
+        let tail = keys("Wir treffen uns morgen.");
+        let final_text = format!("{s1} Wir treffen uns morgen um zehn Uhr.");
+        assert!(!ends_with_tail(&final_text, &consumed, &tail));
+        assert!(live
+            .take_guess("Wir treffen uns morgen um zehn Uhr.")
+            .is_none());
+    }
+
+    /// A model that writes only the start again (as the chat prefill did).
+    struct Repeats {
+        whole: RefCell<usize>,
+    }
+
+    impl Model for Repeats {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            *self.whole.borrow_mut() += 1;
+            Ok(format!("W[{}]", part(user).replace("\n\n", " ")))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, _: &str, start: &str) -> Result<String> {
+            Ok(format!(" {start}"))
+        }
+    }
+
+    #[test]
+    fn a_continuation_that_only_repeats_the_open_paragraph_is_cleaned_whole() {
+        let model = Repeats {
+            whole: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(20);
+        let (s1, s2) = (sentence("a", 20), sentence("b", 30));
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        assert_eq!(*model.whole.borrow(), 2, "the second step cleaned whole");
+        assert!(
+            live.view().cleaned.contains("b29q."),
+            "{}",
+            live.view().cleaned
+        );
+    }
+
+    #[test]
+    fn a_preview_that_changes_only_punctuation_does_not_stop_cleaning_ahead() {
+        let ahead = Ahead::default();
+        *ahead.latest.lock().unwrap() = keys("One. Two,");
+        assert_eq!(ahead.final_text(false, &keys("One. Two.")), None);
+    }
+
+    #[test]
+    fn an_empty_reply_leaves_no_step_behind() {
+        let mut live = Live::new(&[]);
+        let empty = Fake {
+            reply: |_: &str| "   ".to_string(),
+            calls: RefCell::new(Vec::new()),
+        };
+        assert!(live.step(&empty, "eins zwei.", false).is_err());
+        assert_eq!((live.steps, live.snaps.len()), (0, 0));
+    }
+
+    #[test]
+    fn a_copy_of_a_long_open_paragraph_with_four_words_changed_is_taken_off() {
+        // 40 words, 4 changed: a quarter allows 10 (seventh review).
+        let open = sentence("a", 40);
+        let reworded = open
+            .replacen("a1q", "x1", 1)
+            .replacen("a5q", "x5", 1)
+            .replacen("a9q", "x9", 1)
+            .replacen("a13q", "x13", 1);
+        let piece = sentence("b", 30);
+        assert_eq!(
+            joined_reply(&open, &format!("{reworded} {piece}"), &piece),
+            format!("{open} {piece}")
+        );
+        assert!(!continues(&open, &reworded, &piece));
+    }
+
+    #[test]
+    fn a_guess_ends_only_where_sentences_end() {
+        // As `sentences` counts it: "…" ends none, so "gut … und dann" is
+        // one sentence (ninth review); a mark after the end is no matter.
+        assert!(after_tail("Das ist gut … und dann", &keys("Das ist gut …")).is_none());
+        assert!(after_tail("Das ist gut und mehr", &keys("Das ist gut …")).is_none());
+        let tail = keys("Wir treffen uns morgen.");
+        assert!(after_tail("Wir treffen uns morgen. – Und dann", &tail).is_some());
+        assert!(after_tail(
+            "Wir treffen uns morgen ! Gut.",
+            &keys("Wir treffen uns morgen !")
+        )
+        .is_some());
+    }
+
+    /// A server without going on, while a guess runs: the whole cleaning
+    /// after it must still stop.
+    struct NoGoingOnStoppable {
+        stopped: RefCell<bool>,
+    }
+
+    impl Model for NoGoingOnStoppable {
+        fn clean(&self, _: &str, user: &str) -> Result<String> {
+            Ok(format!("W[{}]", part(user)))
+        }
+        fn goes_on(&self) -> bool {
+            true
+        }
+        fn go_on(&self, _: &str, _: &str, _: &str) -> Result<String> {
+            Err(anyhow::Error::new(Unsupported(404)))
+        }
+        fn clean_until(&self, s: &str, user: &str, stop: &dyn Fn() -> bool) -> Result<String> {
+            if stop() {
+                *self.stopped.borrow_mut() = true;
+                return Err(anyhow::Error::new(Cancelled));
+            }
+            self.clean(s, user)
+        }
+    }
+
+    #[test]
+    fn a_guess_on_a_server_without_going_on_still_stops() {
+        let model = NoGoingOnStoppable {
+            stopped: RefCell::new(false),
+        };
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let s1 = sentence("a", 10);
+        for p in live.ready(&format!("{s1} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let r = live.guess(&model, "meet at three.", &stops_after(1, String::new()));
+        assert!(r.unwrap_err().downcast_ref::<Cancelled>().is_some());
+        // Stopped before the whole request even went out.
+        assert!(!*model.stopped.borrow());
+    }
+
+    #[test]
+    fn after_the_stop_only_the_final_transcript_decides() {
+        // A last preview after the guess began: the final transcript may
+        // still end with the guess's words (ninth review).
+        let ahead = Ahead::default();
+        *ahead.latest.lock().unwrap() = keys("One. Two. Three");
+        *ahead.finished.lock().unwrap() = Some("One. Two. Three".to_string());
+        assert_eq!(
+            ahead.final_text(false, &keys("One. Two.")),
+            Some("One. Two. Three".to_string())
+        );
+    }
+
+    #[test]
+    fn a_copy_of_the_start_that_ends_mid_sentence_is_not_cut_there() {
+        // "passt" copied, then "so." added: cutting after "passt" would
+        // leave "passt. so." (eighth review).
+        let open = "Okay, das passt.";
+        let more = "Okay, das passt so. Dann machen wir weiter.";
+        let piece = "dann machen wir weiter";
+        assert!(!joined_reply(open, more, piece).contains("passt. so."));
+        assert!(!continues(open, more, piece));
+    }
+
+    #[test]
+    fn a_reworded_start_of_the_length_of_start_and_piece_is_cleaned_whole() {
+        let open = "Also wir treffen uns dann morgen früh.";
+        let piece = "ich bringe die unterlagen mit und den laptop";
+        let more = "Wir treffen uns morgen früh. Ich bringe die Unterlagen und den Laptop mit.";
+        assert!(!continues(open, more, piece));
+        // A continuation of the piece's length still holds.
+        assert!(continues(
+            open,
+            "Ich bringe die Unterlagen und den Laptop mit.",
+            piece
+        ));
+    }
+
+    #[test]
+    fn a_tail_ending_in_a_date_is_no_sentence_end() {
+        let live = Live::new(&[]).going_on().with_guess();
+        assert_eq!(live.tail("Wir sehen uns am 3."), None);
+        assert!(after_tail("am 3. Mai.", &keys("am 3.")).is_none());
+    }
+
+    #[test]
+    fn a_live_without_going_on_cleans_with_the_plain_request() {
+        // `sokki cleanup` as before: no streaming (eighth review).
+        struct Plain {
+            plain: RefCell<usize>,
+        }
+        impl Model for Plain {
+            fn clean(&self, _: &str, user: &str) -> Result<String> {
+                *self.plain.borrow_mut() += 1;
+                Ok(format!("W[{}]", part(user)))
+            }
+            fn goes_on(&self) -> bool {
+                true
+            }
+            fn clean_until(&self, _: &str, _: &str, _: &dyn Fn() -> bool) -> Result<String> {
+                bail!("streamed")
+            }
+        }
+        let model = Plain {
+            plain: RefCell::new(0),
+        };
+        let mut live = Live::new(&[]).with_piece_words(10);
+        let s1 = sentence("a", 10);
+        let out = live.finish(&model, &s1).unwrap();
+        assert_eq!(out, format!("W[{s1}]"));
+        assert_eq!(*model.plain.borrow(), 1);
+    }
+
+    #[test]
+    fn a_reply_that_hit_the_token_limit_is_an_error() {
+        let (url, _) = serve(
+            "data: {\"content\":\" eins zwei\",\"stop\":true,\"stop_type\":\"limit\",\"timings\":{}}\n\n",
+        );
+        let chat = Chat::new(&url, "k", "m");
+        assert!(chat.go_on_until("s", "u", "Start.", &|| false).is_err());
+        let (url, _) = serve(
+            "data: {\"choices\":[{\"delta\":{\"content\":\"Eins\"},\"finish_reason\":\"length\"}]}\n\ndata: [DONE]\n\n",
+        );
+        let chat = Chat::new(&url, "k", "m");
+        assert!(chat.clean_until("s", "u", &|| false).is_err());
+        let (url, _) = serve(
+            "{\"choices\":[{\"message\":{\"content\":\"Eins\"},\"finish_reason\":\"length\"}]}",
+        );
+        // Not on the plain chat request writing mode uses: a long rewrite
+        // comes back cut short there, as before (fifth review).
+        let chat = Chat::new(&url, "k", "m");
+        assert_eq!(chat.clean("s", "u").unwrap(), "Eins");
+    }
+
+    #[test]
+    fn cleaning_ahead_stops_when_speech_goes_on_but_not_when_the_stop_is_long_past() {
+        let ahead = Ahead::default();
+        *ahead.latest.lock().unwrap() = keys("One. Two.");
+        assert_eq!(ahead.final_text(false, &keys("One. Two.")), None);
+        assert_eq!(
+            ahead.final_text(true, &keys("One. Two.")),
+            Some(String::new())
+        );
+        // A newer preview with other words: the speaker went on.
+        *ahead.latest.lock().unwrap() = keys("One. Two. Three");
+        assert_eq!(
+            ahead.final_text(false, &keys("One. Two.")),
+            Some(String::new())
+        );
+        // Stopped, with the same words: wanted however long ago the stop
+        // was; it runs to the deadline, which sets `quit` (fifth review).
+        *ahead.latest.lock().unwrap() = keys("One. Two.");
+        *ahead.finished.lock().unwrap() = Some("One. Two.".to_string());
+        assert_eq!(
+            ahead.final_text(false, &keys("One. Two.")),
+            Some("One. Two.".to_string())
+        );
+    }
+
+    #[test]
+    fn going_on_may_start_a_new_paragraph() {
+        let model = GoesOn::new(|piece| format!("\n\nG[{piece}]"));
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 5));
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let out = live.finish(&model, &format!("{s1} {s2}")).unwrap();
+        assert_eq!(out, format!("W[{s1}]\n\nG[{s2}]"));
+    }
+
+    #[test]
+    fn a_continuation_that_drops_the_piece_is_cleaned_whole_instead() {
+        // The model ends its reply at once: the piece would be lost.
+        let model = GoesOn::new(|_| String::new());
+        let mut live = Live::new(&[]).going_on().with_guess().with_piece_words(10);
+        let (s1, s2) = (sentence("a", 10), sentence("b", 8));
+        for p in live.ready(&format!("{s1} {s2} x")) {
+            live.step(&model, &p, false).unwrap();
+        }
+        let out = live.finish(&model, &format!("{s1} {s2}")).unwrap();
+        assert_eq!(*model.whole.borrow(), 2);
+        assert!(out.contains("b7q."), "{out}");
+    }
+
+    #[test]
+    fn a_continuation_is_joined_with_a_space_unless_it_starts_a_line_or_with_punctuation() {
+        assert_eq!(joined_reply("Eins.", "Zwei.", "zwei"), "Eins. Zwei.");
+        assert_eq!(joined_reply("Eins.", " Zwei. ", "zwei"), "Eins. Zwei.");
+        assert_eq!(
+            joined_reply("Liste:\n- a", "\n- b", "b"),
+            "Liste:\n- a\n- b"
+        );
+        assert_eq!(
+            joined_reply("Ich komme", ", wenn ich kann.", "wenn ich kann"),
+            "Ich komme, wenn ich kann."
+        );
+        // The start written once more is taken out.
+        assert_eq!(joined_reply("Eins.", "Eins. Zwei.", "zwei"), "Eins. Zwei.");
+        assert!(holds("eins zwei drei", "eins zwei drei vier fünf"));
+        assert!(!holds("", "eins zwei drei vier fünf"));
+        // A copy of the start with another comma is taken off, by words.
+        assert_eq!(
+            without_start("Ja genau.", "Ja, genau. Wir sehen uns.", "wir sehen uns"),
+            " Wir sehen uns."
+        );
+        assert_eq!(
+            joined_reply("Ja genau.", "Ja, genau. Wir sehen uns.", "wir sehen uns"),
+            "Ja genau. Wir sehen uns."
+        );
+        // An empty continuation loses even a short piece.
+        assert!(!holds("", "ja."));
+        // Far more than the piece is let through: the upper bound is off
+        // until a recording needs it (`UPPER_BOUND`).
+        assert_eq!(
+            holds(&"w ".repeat(40), "eins zwei drei vier fünf"),
+            !UPPER_BOUND
+        );
+    }
+
     #[test]
     fn a_short_dictation_is_cleaned_once_at_the_end() {
         let model = Fake::new(|u| format!("CLEAN[{}]", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let text = "Also ähm das ist kurz.";
         assert!(live.ready(text).is_empty());
         assert_eq!(
@@ -1799,7 +3901,7 @@ mod tests {
 
     #[test]
     fn live_pieces_are_shorter_than_the_pieces_at_the_stop() {
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let (s1, s2, s3) = (sentence("a", 20), sentence("b", 15), sentence("c", 40));
         // 35 words make a live piece; the 40 after it wait for their end.
         let ps = live.ready(&format!("{s1} {s2} {s3} not yet ended"));
@@ -1867,7 +3969,7 @@ mod tests {
                 .collect::<Vec<_>>()
                 .join("\n\n")
         });
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let (s1, s2, s3) = (sentence("a", 35), sentence("b", 35), sentence("c", 12));
         // Two live pieces: s1 is final after the second, s2 stays open.
         for p in live.ready(&format!("{s1} {s2} not yet")) {
@@ -1894,7 +3996,7 @@ mod tests {
     #[test]
     fn a_stopped_finish_returns_what_is_cleaned_and_the_raw_rest() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let (s1, s2, s3) = (sentence("a", 61), sentence("b", 61), sentence("c", 61));
         let text = format!("{s1} {s2} {s3}");
         let done = std::cell::Cell::new(0);
@@ -1922,8 +4024,13 @@ mod tests {
     fn an_unstopped_finish_is_the_same_as_before() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
         let text = format!("{} {}", sentence("a", 61), sentence("b", 61));
-        let a = Live::new(&[]).finish(&model, &text).unwrap();
+        let a = Live::new(&[])
+            .going_on()
+            .with_guess()
+            .finish(&model, &text)
+            .unwrap();
         let b = Live::new(&[])
+            .going_on()
             .finish_until(&model, &text, &mut |_| {}, &mut |_| {}, &|| false)
             .unwrap();
         assert_eq!(a, b);
@@ -1932,7 +4039,7 @@ mod tests {
     #[test]
     fn a_dictation_without_live_steps_drafts_the_transcript() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let mut draft = None;
         live.finish_with_draft(&model, "Kurz und roh.", &mut |d| draft = Some(d))
             .unwrap();
@@ -1944,7 +4051,7 @@ mod tests {
     #[test]
     fn the_view_shows_cleaned_paragraphs_and_the_raw_rest() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         assert_eq!(live.view(), View::default());
         let s1 = sentence("a", 60);
         let ps = live.ready(&s1);
@@ -1972,11 +4079,13 @@ mod tests {
         ] {
             model.calls.borrow_mut().clear();
             let text = Live::new(&[])
+                .going_on()
                 .after(before)
                 .finish(&model, "und Käse.")
                 .unwrap();
             assert_eq!(text, "- Käse", "the heading is not written again");
             let text = Live::new(&[])
+                .going_on()
                 .after(before)
                 .finish(&model, "und Eier.")
                 .unwrap();
@@ -1996,7 +4105,7 @@ mod tests {
                 "Wir brauchen:\n\n- Grill\n- Bier".to_string()
             }
         });
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let s1 = sentence("a", 60);
         assert_eq!(live.ready(&s1), vec![s1.clone()]);
         live.step(&model, &s1, false).unwrap();
@@ -2011,7 +4120,7 @@ mod tests {
     #[test]
     fn a_changed_piece_is_cleaned_again_from_that_piece_only() {
         let model = Fake::new(|u| format!("<{}>", part(u).replace("\n\n", " ")));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let (s1, s2, s3) = (sentence("a", 60), sentence("b", 60), sentence("c", 10));
         for p in live.ready(&format!("{s1} {s2} Weiter.")) {
             live.step(&model, &p, false).unwrap();
@@ -2042,7 +4151,7 @@ mod tests {
     #[test]
     fn a_live_text_that_changes_is_followed_not_given_up() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let s1 = sentence("a", 60);
         for p in live.ready(&s1) {
             live.step(&model, &p, false).unwrap();
@@ -2062,7 +4171,7 @@ mod tests {
     #[test]
     fn a_final_transcript_that_differs_is_cleaned_from_the_start() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let s1 = sentence("a", 60);
         let ps = live.ready(&s1);
         live.step(&model, &ps[0], false).unwrap();
@@ -2074,7 +4183,7 @@ mod tests {
     #[test]
     fn the_final_transcript_may_differ_in_case_and_punctuation() {
         let model = Fake::new(|u| format!("<{}>", part(u)));
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let s1 = sentence("a", 60);
         let ps = live.ready(&s1);
         live.step(&model, &ps[0], false).unwrap();
@@ -2179,7 +4288,7 @@ mod tests {
             Und ein dritter Satz kommt noch dazu, damit es wirklich lang genug wird für zwei. "
             .repeat(3);
         let text = text.trim();
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         let out = live.finish(&m, text).unwrap();
         assert!(
             m.0.lock().unwrap().iter().any(|&n| n >= 2),
@@ -2204,12 +4313,15 @@ mod tests {
             }
         }
         let text = [sentence("a", 60), sentence("b", 60), sentence("c", 60)].join(" ");
-        let mut live = Live::new(&[]).after("Einkaufen:\n\n- Brot");
+        let mut live = Live::new(&[])
+            .going_on()
+            .with_guess()
+            .after("Einkaufen:\n\n- Brot");
         let out = live.finish(&Heads, &text).unwrap();
         assert!(live.steps > 1, "sent in parallel");
         assert!(out.starts_with("- Käse"), "{out}");
         // In a dictation, what is said twice stays twice.
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         live.committed.push("Einkaufen:".into());
         let out = live.finish(&Heads, &text).unwrap();
         assert_eq!(out.matches("Einkaufen:").count(), 2, "{out}");
@@ -2223,7 +4335,7 @@ mod tests {
                 bail!("down")
             }
         }
-        let mut live = Live::new(&[]);
+        let mut live = Live::new(&[]).going_on().with_guess();
         assert!(live.finish(&Down, "Hallo.").is_err());
     }
 

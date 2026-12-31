@@ -3,7 +3,7 @@
 > Sokki: everything you say or type. A free, open-source app for Mac, Windows and Omarchy (Linux) for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.178 (30 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.179 (31 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -96,7 +96,7 @@ Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install
 
 | Command | What it does |
 |---|---|
-| `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model (needs `ffmpeg`). |
+| `sokki transcribe FILE [--json]` | An audio or video file (m4a, mp4, mov, mp3, wav, ogg, opus, flac, mkv, webm and other common formats) to text with Sokki's speech model; needs `ffmpeg`, which on macOS runs sandboxed: it reads only that file, writes only its temporary folder and has no network (on Linux under Landlock). Playlists and lists of other files are refused. |
 | `sokki cleanup [--local\|--web] < TEXT` | Raw transcript in, readable text out; `--web` lets your Claude Code look up misheard names on the web. |
 | `sokki ask [--local] [--think] "PROMPT"` | Answer from the language model Sokki uses for summaries: the built-in model, or your Claude Code, Codex or GitHub Copilot. `--local` always uses the built-in model, so the text never leaves the computer. Piped text is appended. Add `< /dev/null` when not piping. |
 | `sokki search QUERY [--person P] [--since 14d] [--json]` | Search meetings, summaries, decisions, tasks, own notes and dictations. Works while the app is closed. |

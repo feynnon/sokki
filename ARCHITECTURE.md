@@ -204,7 +204,11 @@ Short records of choices that are not obvious from the code.
   and cleans each one with the built-in model in its own `llama-server` (MTP
   speculative decoding: about 53 tokens/s on an M1 Pro), keeping the last
   paragraph open for the next piece; at the stop only the rest is left
-  (about 1 s for 30–60 words, 1.6–4.6 s for 140–484). The server stays up
+  (about 1 s for 30–60 words, 1.6–4.6 s for 140–484). For dictations, with the built-in model a step goes on after the open
+  paragraph instead of writing it again (`/apply-template` + `/completion`)
+  (`docs/research/dictation-cleanup-fast-2026-12.md`). Cleaning the
+  unsettled end ahead in a pause exists but is off
+  (`dictation_cleanup::CLEAN_AHEAD`): it brought nothing measurable. The server stays up
   between dictations and stops after 2 minutes without one. It never runs
   next to a meeting: not while one records or is processed, not while a
   local summary model is open (it is stopped when one of those begins).

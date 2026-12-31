@@ -23,8 +23,13 @@ so the GPU has less to do while dictating, Intel Macs, Windows, Android) and mea
 - **Accuracy is the weak point.** The author's own benchmark (beam 4): German FLEURS 7.67 %
   WER against Parakeet v3 5.57 %, Cohere 2 nano 4.00 %, Cohere 2 2.73 %; English FLEURS 7.77 %
   against 4.85 / 4.42 / 3.31 %; English meetings (AMI IHM) 27.7 % against 18.3 / 14.7 / 12.3 %.
-  About 1.4–2× Parakeet's errors and 2–3× Cohere 2's. Parakeet Ultra, Sokki's default, is a
-  little better than v3 and isn't in that table.
+  Over the author's four German sets TinyASR has 1.3× Parakeet v3's errors (geometric mean;
+  on MLS TinyASR is better, 7.75 vs 9.77 %), over the six English sets 1.8×; against Cohere 2
+  2.3×. Parakeet Ultra, Sokki's default, is a little better than v3 and isn't in that table.
+  (Corrected 30 Dec: the first version said "1.4–2×" from FLEURS and AMI alone.)
+- **Why Durov's chart shows TinyASR "same as" Parakeet v3** (section 2b): it averages over all
+  of Parakeet's 25 languages, and TinyASR wins on the smaller ones; on German and English
+  Parakeet v3 has 0.64× TinyASR's errors.
 - **Decision (Robin, 30 Dec 2026): not interested.** "Bitte dokumentieren, aber not
   interested then!" Needing a second runtime next to transcribe-cpp alone rules it out ("das
   hat sich damit dann eh schon disqualifiziert"); for the live text he declined too ("ne
@@ -74,6 +79,28 @@ WER %, the author's runs (beam 4; others with their own runtimes). Parakeet Ultr
 On Sokki's own FLEURS sample (40 de + 20 en sentences, `transcription-quality-2026-12.md`)
 Parakeet Ultra had 3.3 % (de) and 6.0 % (en), Cohere 2 2.0 / 4.8 %.
 
+## 2b. Durov's chart: "same as tinyasr" (checked 30 Dec 2026)
+
+Pavel Durov posted on 29 Dec 2026 (https://x.com/durov/status/2137949554876313742, read via
+api.fxtwitter.com) "the best on-device speech-to-text model in 75 languages" with a chart: download
+size against errors relative to TinyASR. Parakeet v3 sits on the "Same as tinyasr" line, Cohere 2
+near "Half the errors". The chart is `benchmark.svg` in the repo; the page doesn't say how it is
+computed. Recomputed from the benchmark table: the geometric mean of WER(model) / WER(tinyasr)
+over the benchmarks both have gives exactly the chart's places (Parakeet v3 1.01 over 82 benchmarks,
+Cohere 2 0.52 over 60, Cohere 2 nano 0.73, Apple Speech 0.87).
+
+Parakeet v3 against TinyASR, by language (geometric mean of the ratio; below 1: Parakeet better):
+English 0.56, Spanish 0.59, Russian 0.65, Italian 0.66, French 0.66, Polish 0.73, Ukrainian 0.73,
+Dutch 0.74, Portuguese 0.75, **German 0.77**; about even: Hungarian 1.01, Finnish 1.11, Romanian 1.13;
+TinyASR better: Croatian 1.22, Czech 1.26, Danish 1.34, Swedish 1.47, Estonian 1.67, Bulgarian 1.71,
+Lithuanian 1.82, Slovak 2.01, Greek 2.44, Slovenian 3.61, Latvian 4.66. German and English
+together (10 benchmarks): 0.64, Parakeet better on 9 of 10.
+
+So both are right: on average over Parakeet's 25 languages they are even, because TinyASR is much
+better on the small EU languages; for Sokki's languages Parakeet v3 makes about a third fewer
+errors (German a quarter fewer, English almost half), Parakeet Ultra a little fewer still. The chart
+also doesn't show that one TinyASR pack covers 1–7 languages and a session only one of them.
+
 ## 3. Measurement (prepared, not run)
 
 Set `asr-noise`, fixed sample `asr-noise-v1` (`docs/evals.md`): FLEURS 40 de + 20 en, six
@@ -115,3 +142,5 @@ the night slot. To run it: the header of `run-tinyasr.sh` (from 23:30 on Robin's
 4. `docs/research/transcription-quality-2026-12.md`, `machine-model-choice-2026-12.md`,
    `intel-mac-2026-12.md`, KNOWN_ISSUES C20, K14.
 5. YODAS v3: https://huggingface.co/datasets/espnet/yodas3.
+6. Pavel Durov on X, 29 Dec 2026: https://x.com/durov/status/2137949554876313742 (text and chart
+   via https://api.fxtwitter.com/durov/status/2137949554876313742).

@@ -790,6 +790,8 @@ impl ShortcutAction for TranscribeAction {
                 crate::writing::begin(app);
             }
             crate::hooks::dictation_started();
+            // The field the text goes into, in case its app moves the focus meanwhile.
+            crate::instant_paste::remember_field(app);
         } else {
             // Starting failed (for example due to blocked microphone permissions).
             // Revert UI state so we don't stay stuck in the recording overlay.
@@ -856,6 +858,8 @@ impl ShortcutAction for TranscribeAction {
         // Taken now, before the next dictation can begin its own. Dropped
         // unused on every early return below, which cancels it.
         let cleanup = crate::dictation_cleanup::take();
+        // This dictation's field, before a new dictation can start (`instant_paste`).
+        let paste_field = crate::instant_paste::PasteField::at_stop();
         let this_session = RECORDING_SESSION.load(Ordering::SeqCst);
         let finishing = Finishing::new(this_session);
 
@@ -967,8 +971,13 @@ impl ShortcutAction for TranscribeAction {
                             let instant = match cleaning {
                                 true => {
                                     let ah = ah.clone();
+                                    let paste_field = paste_field.clone();
                                     tauri::async_runtime::spawn_blocking(move || {
-                                        crate::instant_paste::InstantPaste::at_stop(&ah, stop_time)
+                                        crate::instant_paste::InstantPaste::at_stop(
+                                            &ah,
+                                            stop_time,
+                                            &paste_field,
+                                        )
                                     })
                                     .await
                                     .ok()
@@ -1137,6 +1146,9 @@ impl ShortcutAction for TranscribeAction {
                                                         stop_time.elapsed()
                                                     );
                                                 }
+                                                // the focus back on the dictation's field
+                                                // (`instant_paste::PasteField::refocus`)
+                                                paste_field.refocus(&ah_clone, stop_time);
                                                 utils::paste(final_text, ah_clone.clone())
                                             }
                                         };

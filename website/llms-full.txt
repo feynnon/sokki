@@ -3,7 +3,7 @@
 > Sokki: everything you say or type. A free, open-source app for Mac and Windows for dictation, meeting notes and autocorrect. Speech recognition and speaker detection run on the computer, and summaries can too, with no account and no bot in the call. Open source: MIT, the autocorrect GPL-3.0. macOS 14.2 or later, Apple silicon or Intel; Windows 10 or 11, 64-bit (beta).
 
 Website: https://sokki.org · Code: https://github.com/feynnon/sokki · Contact: hello@sokki.org
-Facts as of release 0.2.178 (30 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
+Facts as of release 0.2.179 (31 Dec 2026). Each fact names where it can be checked. Planned work is marked as planned.
 
 ## At a glance
 
@@ -96,7 +96,7 @@ Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install
 
 | Command | What it does |
 |---|---|
-| `sokki transcribe FILE [--json]` | Any audio or video file to text with Sokki's speech model (needs `ffmpeg`). |
+| `sokki transcribe FILE [--json]` | An audio or video file (m4a, mp4, mov, mp3, wav, ogg, opus, flac, mkv, webm and other common formats) to text with Sokki's speech model; needs `ffmpeg`, which on macOS runs sandboxed: it reads only that file, writes only its temporary folder and has no network (on Linux under Landlock). Playlists and lists of other files are refused. |
 | `sokki cleanup [--local\|--web] < TEXT` | Raw transcript in, readable text out; `--web` lets your Claude Code look up misheard names on the web. |
 | `sokki ask [--local] [--think] "PROMPT"` | Answer from the language model Sokki uses for summaries: the built-in model, or your Claude Code, Codex or GitHub Copilot. `--local` always uses the built-in model, so the text never leaves the computer. Piped text is appended. Add `< /dev/null` when not piping. |
 | `sokki search QUERY [--person P] [--since 14d] [--json]` | Search meetings, summaries, decisions, tasks, own notes and dictations. Works while the app is closed. |
@@ -105,7 +105,7 @@ Sokki has a command-line tool, `sokki`, that agents can call. On a Mac, `install
 | `sokki sql "SELECT …"`, `sokki db path`, `sokki db schema` | Read-only SQL on the SQLite index (views: meetings, turns, tasks, decisions, own_notes, dictations, people). |
 | `sokki note append`, `sokki item add` | Write back into a meeting's note (for hooks). |
 | `sokki config [KEY [VALUE]]` | Read or change any setting; the running app applies it. |
-| `sokki doctor [--json]` | Says what keeps Sokki from working (its own microphone, Accessibility and Screen Recording permissions, models, shortcut, disk space, version) and the command that fixes each; exits 0 once Sokki is ready. The app keeps the same list, codes only, in `readiness.json` in its data folder. |
+| `sokki doctor [--json]`, `sokki doctor --fix CODE` | Says what keeps Sokki from working (its own microphone, Accessibility and Screen Recording permissions, models, shortcut, disk space, version) and the command that fixes each; `--fix` has Sokki do that fix. Exits 0 once Sokki is ready. The app keeps the same list, codes only, in `readiness.json` in its data folder. |
 | `sokki prompt list\|get\|set\|reset [NAME]` | The prompts the user can replace: summary, coach, coach-week, tasks. |
 | `sokki coach profile [--week] [--again]` | The coach's page "Who you are" (`--week`: "This week"). |
 | `sokki status`, `sokki events` | What Sokki is doing; `events` streams JSON lines. |

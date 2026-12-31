@@ -38,6 +38,45 @@ use tauri::AppHandle;
 /// dictation, so speaking hides most of it.
 pub const IDLE: Duration = Duration::from_secs(2 * 60);
 
+/// How long the model stays loaded on a Mac with [`ROOMY`] memory or more:
+/// a short dictation after a pause waited for the model (3.2 s instead of
+/// 0.2–0.7 s, 29.12.2026, `docs/research/dictation-cleanup-fast-2026-12.md`).
+/// It still stops at once for a meeting or a local summary model.
+pub const IDLE_ROOMY: Duration = Duration::from_secs(15 * 60);
+
+/// Memory from which the model may stay loaded for [`IDLE_ROOMY`]: 24 GB
+/// computers, with room for what Windows reports below the installed
+/// memory (hardware-reserved, 2 GB or more with a built-in GPU); no common
+/// size lies between 16 and 24 GB.
+const ROOMY: u64 = 20 << 30;
+
+/// Whether the unsettled end is cleaned ahead in a pause
+/// (`cleanup::Live::guess`). Off: at night on 31.12.2026 (10 dictations,
+/// `docs/research/dictation-cleanup-fast-2026-12.md`) it brought nothing
+/// measurable on top of going on (1,281 and 1,530 ms from stop to text,
+/// going on alone 1,247 ms): the live text still catches up 1–2 s after the
+/// speech ends, so guesses start late, and the stop waits behind one still
+/// running. Robin (31.12.2026) took going on alone. `SOKKI_TEST_GUESS=1`
+/// turns it on in test mode, to measure a reworked version.
+const CLEAN_AHEAD: bool = false;
+
+fn clean_ahead() -> bool {
+    CLEAN_AHEAD || test_flag("SOKKI_TEST_GUESS")
+}
+
+/// Off (second review, 31.12.2026): 15 min is not measured against
+/// `sokki ask` and `sokki cleanup`, which start their own llama-server next
+/// to it (C19), and Robin has not OK'd it.
+const STAY_LONGER: bool = false;
+
+fn idle() -> Duration {
+    if STAY_LONGER && crate::machine_profile::memory_bytes() >= ROOMY {
+        IDLE_ROOMY
+    } else {
+        IDLE
+    }
+}
+
 /// Longest wait for a phone dictation's cleanup. Expected: about 1 s for
 /// 30–60 words, 1.6–4.6 s for 140–484 words (M1 Pro, 24.11.2026); a model
 /// still loading adds a few seconds.
@@ -52,7 +91,7 @@ const FINISH_TIMEOUT: Duration = Duration::from_secs(20);
 /// (docs/research/dictation-cancel-and-speed-2026-12.md).
 pub const STOP_DEADLINE: Duration = Duration::from_secs(3);
 
-static ENGINE: Lazy<Arc<Engine>> = Lazy::new(|| Engine::new(CLEANUP_MODEL, IDLE));
+static ENGINE: Lazy<Arc<Engine>> = Lazy::new(|| Engine::new(CLEANUP_MODEL, idle()));
 
 /// Claude's model for the dictation cleanup when the setting names none.
 pub const DEFAULT_CLI_MODEL: &str = "sonnet";
@@ -85,8 +124,6 @@ fn cleanup_cli(settings: &crate::settings::AppSettings) -> Option<CliCleanup> {
 
 struct Current {
     session: Session,
-    /// The last text handed to the cleanup, so a repeat is not sent again.
-    last: String,
     /// The live text's final part, as last emitted.
     committed: String,
     /// Its tentative part, for redrawing the panel after a step, and the
@@ -149,6 +186,12 @@ fn test_piece_words() -> Option<usize> {
         .ok()
         .filter(|_| crate::test_mic::active())
         .and_then(|s| s.parse().ok())
+}
+
+/// Test mode only: whether the switch `name` is set to 1, to measure the
+/// cleanup's variants on recorded dictations (night bench, 29.12.2026).
+fn test_flag(name: &str) -> bool {
+    crate::test_mic::active() && std::env::var(name).is_ok_and(|v| v == "1")
 }
 
 /// Test mode: how many words the panel shows cleaned and raw (counts only),
@@ -217,10 +260,15 @@ pub fn begin(app: &AppHandle) {
         info!("Dictation cleanup is on, but its model is not downloaded");
         return;
     }
-    let live = sokki_engine::cleanup::Live::new(&settings.custom_words);
+    let live = sokki_engine::cleanup::Live::new(&settings.custom_words).going_on();
     let live = match test_piece_words() {
         Some(n) => live.with_piece_words(n),
         None => live,
+    };
+    let live = if clean_ahead() {
+        live.with_guess()
+    } else {
+        live
     };
     if let Some(c) = &cli {
         info!("Dictation cleanup with Claude Code ({})", c.model);
@@ -231,7 +279,6 @@ pub fn begin(app: &AppHandle) {
     // A session left from an earlier dictation is dropped, which cancels it.
     *current() = Some(Current {
         session,
-        last: String::new(),
         committed: String::new(),
         tentative: String::new(),
         previous_tentative: String::new(),
@@ -258,9 +305,11 @@ pub fn live_text(committed: &str, tentative: &str) -> StreamTextEvent {
     c.committed = committed.to_string();
     let settled = sokki_engine::cleanup::settled(&c.previous_tentative, tentative);
     let text = format!("{committed} {settled}").trim().to_string();
-    if c.last != text && !text.is_empty() {
-        c.last = text.clone();
-        c.session.text(&text);
+    let whole = format!("{committed} {tentative}").trim().to_string();
+    // Every preview, also one that changed nothing: the same text twice is
+    // the pause in which the end is cleaned ahead (`Session::live`).
+    if !whole.is_empty() {
+        c.session.live(&text, &whole);
     }
     let (cleaned, committed, tentative) = c.panel(committed);
     log_panel(&cleaned, &committed, &tentative);
@@ -304,7 +353,6 @@ fn redraw() {
 /// dictation and its overlay. Same model, settings and live steps.
 pub struct PhoneCleanup {
     session: Session,
-    last: String,
     committed: String,
     tentative: String,
     previous_tentative: String,
@@ -355,13 +403,17 @@ pub fn begin_for_phone(app: &AppHandle) -> Option<PhoneCleanup> {
     }
     let stepped = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let flag = stepped.clone();
-    let live = sokki_engine::cleanup::Live::new(&settings.custom_words);
+    let live = sokki_engine::cleanup::Live::new(&settings.custom_words).going_on();
+    let live = if clean_ahead() {
+        live.with_guess()
+    } else {
+        live
+    };
     let session = ENGINE.begin_cli(live, "a phone dictation started", cli, move || {
         flag.store(true, std::sync::atomic::Ordering::SeqCst)
     });
     Some(PhoneCleanup {
         session,
-        last: String::new(),
         committed: String::new(),
         tentative: String::new(),
         previous_tentative: String::new(),
@@ -378,9 +430,9 @@ impl PhoneCleanup {
         self.committed = committed.to_string();
         let settled = sokki_engine::cleanup::settled(&self.previous_tentative, tentative);
         let text = format!("{committed} {settled}").trim().to_string();
-        if self.last != text && !text.is_empty() {
-            self.last = text.clone();
-            self.session.text(&text);
+        let whole = format!("{committed} {tentative}").trim().to_string();
+        if !whole.is_empty() {
+            self.session.live(&text, &whole);
         }
     }
 

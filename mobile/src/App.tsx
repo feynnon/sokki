@@ -5,6 +5,8 @@ import { DictateView } from "./DictateView";
 import { KeyboardSetup } from "./KeyboardSetup";
 import { GetComputerCard } from "./GetComputerCard";
 import { JournalView, journalAvailable } from "./JournalView";
+import { LicensesView } from "./LicensesView";
+import { isIos, iosState, leftRecordings, NativeRecorder } from "./ios";
 
 /** "https://sokki.org/p#sokki1:…" or "sokki1:…" → the ticket. */
 function ticketOf(text: string) {
@@ -100,6 +102,7 @@ type View =
   | { name: "list" }
   | { name: "setup"; link?: number }
   | { name: "detail"; id: string }
+  | { name: "licenses" }
   | { name: "journal" };
 
 function clock(s: number) {
@@ -272,7 +275,7 @@ export default function App() {
   const [elapsed, setElapsed] = useState(0);
   const [silenced, setSilenced] = useState(false);
   const [micError, setMicError] = useState<string | null>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
+  const recorder = useRef<MediaRecorder | NativeRecorder | null>(null);
   const starting = useRef(false);
   const openedToRecord = useRef(false);
   const started = useRef<Date | null>(null);
@@ -533,8 +536,11 @@ export default function App() {
     starting.current = true;
     setMicError(null);
     try {
-      const stream =
-        from ?? (await navigator.mediaDevices.getUserMedia({ audio: true }));
+      // iPhone: the app records, not the page (tests still bring a stream).
+      const native = isIos() && !from ? await NativeRecorder.open() : null;
+      const stream = native
+        ? null
+        : (from ?? (await navigator.mediaDevices.getUserMedia({ audio: true })));
       const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
         ? "audio/webm;codecs=opus"
         : "";
@@ -542,14 +548,16 @@ export default function App() {
       // it), and a quarter of the browser's default, so the audio keeps up
       // with the link while it's sent live (the emulator's relay managed
       // ~5 KB/s; 128 kbit/s needs 16).
-      const rec = new MediaRecorder(stream, {
-        ...(type ? { mimeType: type } : {}),
-        audioBitsPerSecond: 32_000,
-      });
+      const rec =
+        native ??
+        new MediaRecorder(stream!, {
+          ...(type ? { mimeType: type } : {}),
+          audioBitsPerSecond: 32_000,
+        });
       const chunks: Blob[] = [];
-      rec.ondataavailable = (e) => e.data.size && chunks.push(e.data);
+      rec.ondataavailable = (e: { data: Blob }) => e.data.size && chunks.push(e.data);
       rec.onstop = () => {
-        stream.getTracks().forEach((tr) => tr.stop());
+        stream?.getTracks().forEach((tr) => tr.stop());
         const at = started.current ?? new Date();
         const dur = (Date.now() - at.getTime()) / 1000;
         const l = live.current;
@@ -559,9 +567,9 @@ export default function App() {
           at,
           dur,
           l && l.id && !l.off ? l.id : null,
-        );
+        ).then(() => native?.saved());
       };
-      started.current = new Date();
+      started.current = native?.startedAt ?? new Date();
       setElapsed(0);
       rec.start(1000);
       if (pairingRef.current) {
@@ -609,7 +617,20 @@ export default function App() {
     };
     (window as unknown as { __sokkiRecord: unknown }).__sokkiRecord = record;
     record();
+    // iPhone: iOS ended this page, but not the app and its recording.
+    if (iosState()?.recording) {
+      openedToRecord.current = true;
+      setMode("meeting");
+      void controls.current.start();
+    }
   }, []);
+  // iPhone: recordings the app kept when it ended in the middle.
+  const askedForLeft = useRef(false);
+  useEffect(() => {
+    if (askedForLeft.current) return;
+    askedForLeft.current = true;
+    void leftRecordings((audio, at, seconds) => add(audio, at, seconds));
+  }, [add]);
   useEffect(() => {
     tile()?.recording(recording);
   }, [recording]);
@@ -646,6 +667,10 @@ export default function App() {
         }}
       />
     );
+  }
+
+  if (view.name === "licenses") {
+    return <LicensesView onBack={() => setView({ name: "list" })} />;
   }
 
   if (view.name === "journal") {
@@ -726,8 +751,8 @@ export default function App() {
             </p>
             {recording && silenced && (
               <p className="error">
-                Android mutes the microphone during calls: this part stays
-                silent
+                {isIos() ? "iOS" : "Android"} mutes the microphone during calls:
+                this part stays silent
               </p>
             )}
             {micError && <p className="error">{micError}</p>}
@@ -779,6 +804,14 @@ export default function App() {
             ))}
           </section>
         </>
+      )}
+      {isIos() && (
+        <button
+          className="link dev-link"
+          onClick={() => setView({ name: "licenses" })}
+        >
+          Licenses
+        </button>
       )}
     </main>
   );
@@ -955,7 +988,7 @@ function Setup({
         No Sokki on your Mac yet?{" "}
         <button
           className="link"
-          onClick={() => void openUrl(inviteMailto("android"))}
+          onClick={() => void openUrl(inviteMailto(isIos() ? "iphone" : "android"))}
         >
           Email me the setup
         </button>

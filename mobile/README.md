@@ -4,6 +4,8 @@ Record a meeting on the phone; Sokki on the Mac turns it into a note
 (speakers, summary, tasks, transcript) and sends it back. Dictate on the
 phone itself (Dictate tab, offline).
 
+The same app for the iPhone: [ios/README.md](ios/README.md).
+
 **Link to the Mac** (`crates/sokki-link`, iroh): direct and end-to-end
 encrypted, from any network. The phone dials the Mac by its public key;
 iroh finds it through n0's DNS, connects directly (hole punching) or
@@ -54,6 +56,7 @@ silences the recording, a line under the clock says so
 **Calls can't be recorded on the phone** (Robin, 2026-11-24): Android
 gives no app the call audio, and Sokki doesn't try to get around that.
 These ways around it were looked at and dropped:
+
 - rooting the phone (BCR, phone calls only);
 - the Mac posing as the phone's Bluetooth headset (you would talk to the
   Mac, not the phone);
@@ -89,7 +92,8 @@ HeliBoard are marked "Sokki" in the code:
   over with the audio so far.
 - Typing is plain, like Gboard without its extras (defaults in
   `latin/settings/Defaults.kt`): no word suggestions (the strip holds only
-  the mic and the dictation status), no double-space period, no symbol
+  the mic and the dictation status; the iPhone has a switch for them, off by
+  default), no double-space period, no symbol
   hints on letters. Auto-capitalisation stays on.
 - Autocorrect fixes typos only (`dev.verbatim.sokki.Typos`) and puts in German
   capitals (die liste -> Liste, den link -> Link; not in English sentences, not

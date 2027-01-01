@@ -143,3 +143,17 @@ h3 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: 
   border-radius: 12px;
 }
 .grow { flex: 1; }
+.kb-try {
+  width: 100%; font: inherit; color: inherit; resize: none;
+  padding: 10px 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 10px;
+}
+
+/* The licenses of everything inside (LicensesView.tsx). */
+.licenses { gap: 12px; font-size: 14px; color: var(--ink2); overflow-wrap: anywhere; }
+.licenses p { margin: 0; }
+.licenses h1, .licenses h2 { color: var(--text); }
+.licenses h2 { font-size: 17px; margin: 16px 0 0; }
+.licenses a { text-decoration: none; }
+.licenses details + details { margin-top: -12px; }
+.licenses summary { padding: 10px 0; color: var(--text); }
+.licenses .transcript { font-size: 12px; }

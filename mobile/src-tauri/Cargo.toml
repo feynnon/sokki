@@ -22,9 +22,7 @@ tauri = { version = "2", features = [] }
 tauri-plugin-opener = "2"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-# On-device dictation: Parakeet via transcribe-cpp (CPU), read in pieces
-# cut at pauses (dictation-core).
-transcribe-cpp = { version = "0.4.2", default-features = false }
+# On-device dictation, read in pieces cut at pauses.
 dictation-core = { path = "../dictation-core" }
 base64 = "0.22"
 # Model download (TLS without system certificates, works on Android).
@@ -32,6 +30,10 @@ ureq = { version = "3", default-features = false, features = ["rustls"] }
 # Link to Sokki on the Mac: direct, end-to-end encrypted (iroh).
 sokki-link = { path = "../../crates/sokki-link" }
 tokio = { version = "1", features = ["sync", "rt-multi-thread", "time"] }
+
+[target.'cfg(not(target_os = "ios"))'.dependencies]
+# Parakeet via transcribe-cpp (CPU). iOS: Core ML (src/speech.rs).
+transcribe-cpp = { version = "0.4.2", default-features = false }
 
 [target.'cfg(target_os = "android")'.dependencies]
 # The Sokki keyboard calls dictation over JNI (keyboard_voice.rs).

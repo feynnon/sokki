@@ -1,0 +1,5 @@
+// Whose app this is. Your own values go into Local.xcconfig (not in git):
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   SOKKI_ID = com.example.sokki
+SOKKI_ID = org.sokki.mobile
+#include? "Local.xcconfig"

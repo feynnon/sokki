@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { feedWav, startMic } from "./dictate";
+import { isIos } from "./ios";
 
 interface ModelInfo {
   present: boolean;
@@ -156,7 +157,9 @@ export function DictateView() {
   const text = pieces.filter(Boolean).join(" ");
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(text);
+      // An app's page has no clipboard of its own on iOS.
+      if (isIos()) await invoke("ios_call", { name: "copy", args: { text } });
+      else await navigator.clipboard.writeText(text);
       setCopied(true);
       setTimeout(() => setCopied(false), 1500);
     } catch {
@@ -168,8 +171,9 @@ export function DictateView() {
     return (
       <section className="dictate">
         <p className="muted">
-          Dictation on the phone needs the speech model once (740 MB). It then
-          works without the Mac and without internet.
+          Dictation on the phone needs the speech model once (
+          {isIos() ? "630 MB" : "740 MB"}). It then works without the Mac and
+          without internet.
         </p>
         <button
           className="primary"

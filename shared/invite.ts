@@ -14,7 +14,7 @@ export const INSTALL = {
     "curl -fsSL https://raw.githubusercontent.com/feynnon/sokki/main/install.sh | bash",
 };
 
-export function inviteEmail(from: "mac" | "android"): {
+export function inviteEmail(from: "mac" | "android" | "iphone"): {
   subject: string;
   body: string;
 } {
@@ -39,7 +39,7 @@ More: ${INSTALL.repo}#install
 
 /** A mailto: link that opens the person's mail app with the email filled in.
  * The recipient stays empty: they put in their own address. */
-export function inviteMailto(from: "mac" | "android"): string {
+export function inviteMailto(from: "mac" | "android" | "iphone"): string {
   const { subject, body } = inviteEmail(from);
   return `mailto:?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

@@ -7,7 +7,7 @@
 //! "dictation-done" {after_stop_ms}, "dictation-download" {done, total}.
 
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{channel, Sender};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
@@ -20,7 +20,15 @@ use tauri::{AppHandle, Emitter, Manager, State};
 /// stream, Parakeet can't), but on Robin's own dictations it got 17 % of
 /// words different from the references against Parakeet's 10–12 %; Robin:
 /// "I'd rather have high quality than a bit faster latency."
+///
+/// On iOS the same model as Core ML files, a folder (`speech.rs`) with the
+/// name FluidAudio gives it: under another one it finds nothing and fetches
+/// the model again.
+#[cfg(not(target_os = "ios"))]
 pub const MODEL_FILE: &str = "parakeet-ultra-Q8_0.gguf";
+#[cfg(target_os = "ios")]
+pub const MODEL_FILE: &str = "parakeet-ultra";
+#[cfg(not(target_os = "ios"))]
 const MODEL_URL: &str = "https://huggingface.co/handy-computer/parakeet-ultra-gguf/resolve/39eeb55181f0d354fd934f06e92fd8d5037fed8e/parakeet-ultra-Q8_0.gguf";
 /// The model before (Nemotron Streaming): deleted once Parakeet is in, and
 /// a reason to fetch Parakeet by itself (the person chose on-device
@@ -116,11 +124,7 @@ pub struct Dictation {
 }
 
 fn model_path(app: &AppHandle) -> Result<PathBuf, String> {
-    let dir = app
-        .path()
-        .app_data_dir()
-        .map_err(|e| e.to_string())?
-        .join("models");
+    let dir = crate::data_dir(app)?.join("models");
     std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
     Ok(dir.join(MODEL_FILE))
 }
@@ -150,6 +154,7 @@ static DOWNLOADING: Mutex<()> = Mutex::new(());
 
 /// Downloads the speech model (740 MB) into the app's storage, then
 /// deletes the previous one.
+#[cfg(not(target_os = "ios"))]
 fn download(app: &AppHandle, path: &Path) -> Result<(), String> {
     use std::io::{Read, Write};
     let _one = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
@@ -189,6 +194,25 @@ fn download(app: &AppHandle, path: &Path) -> Result<(), String> {
     // A process still using the old file keeps it until it lets go.
     let _ = std::fs::remove_file(path.with_file_name(OLD_MODEL_FILE));
     Ok(())
+}
+
+/// The same on iOS, where Swift fetches the Core ML files.
+#[cfg(target_os = "ios")]
+fn download(app: &AppHandle, path: &Path) -> Result<(), String> {
+    let _one = DOWNLOADING.lock().unwrap_or_else(|e| e.into_inner());
+    if path.exists() {
+        return Ok(());
+    }
+    let mut last: Option<Instant> = None;
+    crate::speech::download(path, |done, total| {
+        if last.is_none_or(|t| t.elapsed().as_millis() > 300) {
+            let _ = app.emit(
+                "dictation-download",
+                json!({ "done": done, "total": total }),
+            );
+            last = Some(Instant::now());
+        }
+    })
 }
 
 #[tauri::command]
@@ -331,6 +355,11 @@ pub fn dictation_push(state: State<'_, Dictation>, pcm: String) -> Result<(), St
         .chunks_exact(2)
         .map(|b| i16::from_le_bytes([b[0], b[1]]) as f32 / 32768.0)
         .collect();
+    push(&state, samples)
+}
+
+/// Hands the running dictation audio (16 kHz mono).
+pub fn push(state: &Dictation, samples: Vec<f32>) -> Result<(), String> {
     let feed = state.feed.lock().unwrap();
     let tx = feed.as_ref().ok_or("Not dictating.")?;
     let _ = tx.send(Msg::Audio(samples));

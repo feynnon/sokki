@@ -1,5 +1,6 @@
 /** Microphone → 16 kHz 16-bit PCM in ~200 ms blocks (base64), for on-device dictation. */
 import { invoke } from "@tauri-apps/api/core";
+import { isIos, startNativeMic } from "./ios";
 
 const RATE = 16_000;
 const BLOCK = RATE / 5; // 200 ms
@@ -30,6 +31,7 @@ registerProcessor("tap", Tap);
 
 /** Starts the microphone; returns a function that stops it. */
 export async function startMic(): Promise<() => Promise<void>> {
+  if (isIos()) return startNativeMic();
   const stream = await navigator.mediaDevices.getUserMedia({
     audio: {
       echoCancellation: false,

@@ -176,4 +176,4 @@ Sokki is a fork of **[Handy](https://github.com/cjpais/Handy)** by CJ Pais. Hand
 ## License
 
 - **Mac and Windows apps and shared code** (everything outside `mobile/`): [MIT](LICENSE) © 2025 CJ Pais, © 2026 Robin Dehde, except the autocorrect (`crates/sokki-typos`, `crates/sokki-autocorrect`), which is GPL-3.0-only because it is ported from the Android keyboard. The Mac and Windows apps link it, so both apps as shipped are GPL-3.0.
-- **Android app** (`mobile/`): [GPL-3.0](mobile/LICENSE), because its keyboard is built on [HeliBoard](https://github.com/HeliBorg/HeliBoard). The other shared Rust crates it uses (`crates/`) stay MIT.
+- **Android app and iPhone app** (`mobile/`): [GPL-3.0](mobile/LICENSE), because the Android keyboard is built on [HeliBoard](https://github.com/HeliBorg/HeliBoard). The other shared Rust crates it uses (`crates/`) stay MIT.

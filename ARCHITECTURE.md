@@ -102,19 +102,19 @@ These hold everywhere; a change that breaks one is a bug.
 
 ## Platforms
 
-| | macOS | Windows | Linux (Omarchy) | Android |
-|---|---|---|---|---|
-| Host | `src-tauri` | `src-tauri` (`cfg(meetings)` as on the Mac) | `crates/sokki` | `mobile/src-tauri` |
-| UI | Tauri window, recording pill | Tauri window, recording pill, tray icon | Omarchy shell plugin, notifications, CLI | Tauri mobile, keyboard |
-| Mic | cpal | cpal (WASAPI) | `pw-record` | Android audio |
-| Call audio | Core Audio process tap (from Mandy) | WASAPI loopback of the default output (`sokki_recorder::loopback`) | `pw-record` on the default output's monitor (only the call app's stream: possible, off) | — |
-| Call detection | Core Audio mic clients (from Lark) | the microphone's consent store in the registry (`meeting-detect`) | `pw-dump --monitor` (events) + Hyprland windows for browser calls | later |
-| Prompt | macOS dialog | the same window as on the Mac | Omarchy shell panel, else a notification with actions | — |
-| Typing | Accessibility | enigo (SendInput), clipboard | paste through Omarchy's `omarchy-clipboard-paste-text` (else `wl-copy` + Shift+Insert), `wtype` on request | keyboard |
-| Speech models | transcribe.cpp, Metal | transcribe.cpp, Vulkan + CPU | transcribe.cpp, Vulkan + CPU | transcribe.cpp, CPU |
-| Built-in language model | `llama-server`, Metal | `llama-server.exe`, CPU (llama.cpp's own build) | a local server (Ollama) | — |
-| Settings | `settings_store.json` | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage |
-| Data | `~/Library/Application Support/org.sokki.app` | `%APPDATA%\org.sokki.app` | `~/.local/share/sokki` | app storage |
+| | macOS | Windows | Linux (Omarchy) | Android | iPhone (`mobile/ios`) |
+|---|---|---|---|---|---|
+| Host | `src-tauri` | `src-tauri` (`cfg(meetings)` as on the Mac) | `crates/sokki` | `mobile/src-tauri` | `mobile/src-tauri` in a Swift app |
+| UI | Tauri window, recording pill | Tauri window, recording pill, tray icon | Omarchy shell plugin, notifications, CLI | Tauri mobile, keyboard | the Android page, keyboard in Swift |
+| Mic | cpal | cpal (WASAPI) | `pw-record` | Android audio | AVAudioEngine; keyboard: web view (`WebMic.swift`) |
+| Call audio | Core Audio process tap (from Mandy) | WASAPI loopback of the default output (`sokki_recorder::loopback`) | `pw-record` on the default output's monitor (only the call app's stream: possible, off) | — | — |
+| Call detection | Core Audio mic clients (from Lark) | the microphone's consent store in the registry (`meeting-detect`) | `pw-dump --monitor` (events) + Hyprland windows for browser calls | later | — |
+| Prompt | macOS dialog | the same window as on the Mac | Omarchy shell panel, else a notification with actions | — | — |
+| Typing | Accessibility | enigo (SendInput), clipboard | paste through Omarchy's `omarchy-clipboard-paste-text` (else `wl-copy` + Shift+Insert), `wtype` on request | keyboard | keyboard |
+| Speech models | transcribe.cpp, Metal | transcribe.cpp, Vulkan + CPU | transcribe.cpp, Vulkan + CPU | transcribe.cpp, CPU | FluidAudio, Neural Engine |
+| Built-in language model | `llama-server`, Metal | `llama-server.exe`, CPU (llama.cpp's own build) | a local server (Ollama) | — | — |
+| Settings | `settings_store.json` | `settings_store.json` | `~/.config/sokki/sokki.toml` | app storage | app storage |
+| Data | `~/Library/Application Support/org.sokki.app` | `%APPDATA%\org.sokki.app` | `~/.local/share/sokki` | app storage | App Group folder |
 
 ## The local API (macOS, Windows and Linux)
 

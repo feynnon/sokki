@@ -1,0 +1,6 @@
+/Sokki.xcodeproj/
+/generated/
+/build/
+/Local.xcconfig
+.build/
+.swiftpm/

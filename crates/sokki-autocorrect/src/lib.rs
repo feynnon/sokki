@@ -29,7 +29,7 @@
 
 pub mod fixlog;
 pub mod tail;
-mod text;
+pub mod text;
 
 #[cfg(target_os = "macos")]
 pub mod mac;

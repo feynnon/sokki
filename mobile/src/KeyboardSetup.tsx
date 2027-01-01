@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { isIos } from "./ios";
+import { KeyboardSetupIos } from "./KeyboardSetupIos";
 
 /** Native side: MainActivity.KeyboardSetup (Android only). */
 interface Bridge {
@@ -34,6 +36,7 @@ export function KeyboardSetup() {
     };
   }, [b]);
 
+  if (isIos()) return <KeyboardSetupIos />;
   if (!b) return null;
   if (state === "active" && mic) {
     return (

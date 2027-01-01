@@ -1,7 +1,8 @@
 //! Dictation for the Sokki keyboard (`mobile/keyboard`,
 //! `dev.verbatim.sokki.SokkiVoice`). The keyboard records the microphone
-//! itself and calls these functions over JNI: start, push audio, stop, and
-//! poll for text.
+//! itself and calls these functions over JNI (`android` below): start, push
+//! audio, stop, and poll for text. The iOS keyboard compiles this same file
+//! into its own library and calls them from Swift (`mobile/ios/keyboard-core`).
 //!
 //! Through the Mac first, when it's reachable: the keyboard keeps a link to the
 //! paired Mac open (`sokki-link`, opened when the keyboard opens) and
@@ -25,13 +26,10 @@
 
 use std::path::Path;
 use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::mpsc::{channel, Receiver, Sender};
+use std::sync::mpsc::{Receiver, Sender, channel};
 use std::sync::{Arc, Mutex};
 use std::time::Instant;
 
-use jni::objects::{JClass, JShortArray, JString};
-use jni::sys::jstring;
-use jni::JNIEnv;
 use transcribe_cpp::Session;
 
 use crate::dictation::{engine_at, threads, warm};
@@ -54,6 +52,11 @@ const PARTS: &str = "\u{0}parts:";
 /// dictation at the stop, ready to send (typed for good); "\0final:" then
 /// brings the cleaned text, swapped in where it changed.
 const DRAFT: &str = "\u{0}draft:";
+
+/// The model still has to load, or is loading, and the audio waits for it;
+/// then "\0ready". Only the iPhone's keyboard shows it so far.
+const LOADING: &str = "\u{0}loading";
+const READY: &str = "\u{0}ready";
 
 const RATE: usize = 16_000;
 enum Msg {
@@ -79,12 +82,6 @@ fn send(mine: usize, msg: String) {
     }
 }
 
-fn to_jstring(env: &mut JNIEnv, s: &str) -> jstring {
-    env.new_string(s)
-        .map(|j| j.into_raw())
-        .unwrap_or(std::ptr::null_mut())
-}
-
 /// Logcat (tag "SokkiVoice"). Lengths and timings only: what people say
 /// stays out of the log.
 #[cfg(target_os = "android")]
@@ -98,7 +95,11 @@ fn log(msg: &str) {
         unsafe { __android_log_write(4, c"SokkiVoice".as_ptr().cast(), text.as_ptr().cast()) };
     }
 }
-#[cfg(not(target_os = "android"))]
+#[cfg(target_os = "ios")]
+fn log(msg: &str) {
+    crate::speech::log(msg);
+}
+#[cfg(not(any(target_os = "android", target_os = "ios")))]
 fn log(msg: &str) {
     eprintln!("SokkiVoice: {msg}");
 }
@@ -153,16 +154,8 @@ fn session(path: &str) -> Result<Arc<Mutex<Session>>, String> {
 
 /// The keyboard opened: load the model and warm up, or, when it is loaded
 /// already, bring it back into memory, so the first words don't wait.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWarmUp(
-    mut env: JNIEnv,
-    _class: JClass,
-    model_path: JString,
-) {
-    let Ok(path) = env.get_string(&model_path).map(String::from) else {
-        return;
-    };
-    mac::up(&path);
+pub fn warm_up(path: &str) {
+    mac::up(path);
     let loaded = SESSION.lock().unwrap().clone();
     match loaded {
         Some(s) => {
@@ -175,7 +168,7 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWarmUp(
             }
         }
         None => {
-            if let Err(e) = session(&path) {
+            if let Err(e) = session(path) {
                 log(&format!("warm-up failed: {e}"));
             }
         }
@@ -186,6 +179,12 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWarmUp(
 /// (`pieces.rs`) and hands the keyboard the text whenever it changes.
 fn transcribe(mine: usize, path: &str, rx: Receiver<Msg>, started: Instant) {
     use std::sync::mpsc::{RecvTimeoutError, TryRecvError};
+    // Held by whoever loads it, empty before.
+    let waits = !SESSION.try_lock().is_ok_and(|s| s.is_some());
+    if waits {
+        send(mine, LOADING.to_string());
+    }
+    let loading = Instant::now();
     let s = match session(path) {
         Ok(s) => s,
         Err(e) => {
@@ -194,6 +193,13 @@ fn transcribe(mine: usize, path: &str, rx: Receiver<Msg>, started: Instant) {
             return;
         }
     };
+    if waits {
+        log(&format!(
+            "the dictation waited {} ms for the model",
+            loading.elapsed().as_millis()
+        ));
+        send(mine, READY.to_string());
+    }
     let mut guard = s.lock().unwrap();
     let mut live = Live::default();
     let (mut shown, mut first, mut slowest, mut reads) = (String::new(), None, 0u128, 0usize);
@@ -260,16 +266,7 @@ fn transcribe(mine: usize, path: &str, rx: Receiver<Msg>, started: Instant) {
 /// Starts listening right away; the thread loads the model if needed
 /// (audio waits meanwhile). A failure arrives through `poll` as
 /// "\0error:<message>".
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeStart(
-    mut env: JNIEnv,
-    _class: JClass,
-    model_path: JString,
-) {
-    let path: String = env
-        .get_string(&model_path)
-        .map(String::from)
-        .unwrap_or_default();
+pub fn start(path: String) {
     let mine = {
         let mut out = OUT.lock().unwrap();
         out.clear();
@@ -294,35 +291,18 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeStart(
 
 /// The keyboard opened: open the link to the paired Mac in the background,
 /// if it isn't open, so the next dictation can go through the Mac.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeLinkUp(
-    mut env: JNIEnv,
-    _class: JClass,
-    model_path: JString,
-) {
-    if let Ok(path) = env.get_string(&model_path).map(String::from) {
-        mac::up(&path);
-    }
+pub fn link_up(path: &str) {
+    mac::up(path);
 }
 
 /// The keyboard's words it left as typed (`items`: JSON `[{word, context}]`)
 /// go to the Mac's word judge; the answer is every rule the Mac has, as JSON
-/// `{words, fixes}` (`sokki_link::WordRules`), or null when the link isn't
+/// `{words, fixes}` (`sokki_link::WordRules`), or `None` when the link isn't
 /// open or the Mac can't take them. Blocks for at most 10 s: call it off the
 /// keyboard's main thread.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWords(
-    mut env: JNIEnv,
-    _class: JClass,
-    items: JString,
-) -> jstring {
-    let Ok(items) = env.get_string(&items).map(String::from) else {
-        return std::ptr::null_mut();
-    };
-    match mac::words(&items) {
-        Some(answer) => to_jstring(&mut env, &answer),
-        None => std::ptr::null_mut(),
-    }
+#[cfg_attr(not(target_os = "android"), allow(dead_code))]
+pub fn words(items: &str) -> Option<String> {
+    mac::words(items)
 }
 
 /// The phone takes over a dictation the Mac didn't finish: the audio so far,
@@ -359,8 +339,8 @@ fn take_over(
 /// Dictation through the paired Mac.
 mod mac {
     use super::*;
-    use std::sync::atomic::{AtomicBool, AtomicU8};
     use std::sync::OnceLock;
+    use std::sync::atomic::{AtomicBool, AtomicU8};
     use std::time::Duration;
 
     use sokki_link::iroh::endpoint::Connection;
@@ -510,7 +490,7 @@ mod mac {
         });
     }
 
-    /// [`Java_dev_verbatim_sokki_SokkiVoice_nativeWords`] over the open link.
+    /// [`words`](super::words) over the open link.
     pub(super) fn words(items: &str) -> Option<String> {
         // the header stays under the link's 64 KB: at most 60 words, 250 characters each
         let mut items: Vec<sokki_link::WordToJudge> = serde_json::from_str(items).ok()?;
@@ -721,20 +701,8 @@ mod mac {
 }
 
 /// Microphone audio: 16 kHz mono, 16-bit.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePush(
-    env: JNIEnv,
-    _class: JClass,
-    pcm: JShortArray,
-) {
-    let Ok(len) = env.get_array_length(&pcm) else {
-        return;
-    };
-    let mut buf = vec![0i16; len as usize];
-    if env.get_short_array_region(&pcm, 0, &mut buf).is_err() {
-        return;
-    }
-    let samples: Vec<f32> = buf.iter().map(|&v| v as f32 / 32768.0).collect();
+pub fn push(pcm: &[i16]) {
+    let samples: Vec<f32> = pcm.iter().map(|&v| v as f32 / 32768.0).collect();
     if let Some(tx) = FEED.lock().unwrap().as_ref() {
         let _ = tx.send(Msg::Audio(samples));
     }
@@ -742,24 +710,19 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePush(
 
 /// The person stopped: the stream reads the rest and `poll` returns the
 /// final text, then the done marker.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeStop(_env: JNIEnv, _class: JClass) {
+pub fn stop() {
     if let Some(tx) = FEED.lock().unwrap().take() {
         let _ = tx.send(Msg::End);
     }
 }
 
 /// The next message: "\0text:<text>", "\0live:<text>", "\0final:<text>", "\0done",
-/// "\0error:<message>", or null. Of several "\0text:" in a row only the
+/// "\0error:<message>", or `None`. Of several "\0text:" in a row only the
 /// newest counts, so the older ones are skipped.
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePoll(
-    mut env: JNIEnv,
-    _class: JClass,
-) -> jstring {
+pub fn poll() -> Option<String> {
     let mut out = OUT.lock().unwrap();
     if out.is_empty() {
-        return std::ptr::null_mut();
+        return None;
     }
     while out.len() > 1
         && ((out[0].starts_with(TEXT) && out[1].starts_with(TEXT))
@@ -768,6 +731,94 @@ pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePoll(
     {
         out.remove(0);
     }
-    let s = out.remove(0);
-    to_jstring(&mut env, &s)
+    Some(out.remove(0))
+}
+
+/// The functions above for `SokkiVoice.kt`, over JNI.
+#[cfg(target_os = "android")]
+mod android {
+    use jni::JNIEnv;
+    use jni::objects::{JClass, JShortArray, JString};
+    use jni::sys::jstring;
+
+    fn string(env: &mut JNIEnv, s: &JString) -> Option<String> {
+        env.get_string(s).map(String::from).ok()
+    }
+
+    fn to_jstring(env: &mut JNIEnv, s: Option<String>) -> jstring {
+        s.and_then(|s| env.new_string(s).ok())
+            .map_or(std::ptr::null_mut(), |j| j.into_raw())
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWarmUp(
+        mut env: JNIEnv,
+        _class: JClass,
+        model_path: JString,
+    ) {
+        if let Some(path) = string(&mut env, &model_path) {
+            super::warm_up(&path);
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeStart(
+        mut env: JNIEnv,
+        _class: JClass,
+        model_path: JString,
+    ) {
+        super::start(string(&mut env, &model_path).unwrap_or_default());
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeLinkUp(
+        mut env: JNIEnv,
+        _class: JClass,
+        model_path: JString,
+    ) {
+        if let Some(path) = string(&mut env, &model_path) {
+            super::link_up(&path);
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeWords(
+        mut env: JNIEnv,
+        _class: JClass,
+        items: JString,
+    ) -> jstring {
+        let answer = string(&mut env, &items).and_then(|items| super::words(&items));
+        to_jstring(&mut env, answer)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePush(
+        env: JNIEnv,
+        _class: JClass,
+        pcm: JShortArray,
+    ) {
+        let Ok(len) = env.get_array_length(&pcm) else {
+            return;
+        };
+        let mut buf = vec![0i16; len as usize];
+        if env.get_short_array_region(&pcm, 0, &mut buf).is_ok() {
+            super::push(&buf);
+        }
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativeStop(
+        _env: JNIEnv,
+        _class: JClass,
+    ) {
+        super::stop();
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_sokki_SokkiVoice_nativePoll(
+        mut env: JNIEnv,
+        _class: JClass,
+    ) -> jstring {
+        to_jstring(&mut env, super::poll())
+    }
 }

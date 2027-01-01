@@ -28,3 +28,6 @@ src-tauri/target
 src-tauri/gen/schemas
 asr-bench/target
 asr-bench/android-stubs
+
+# Made by scripts/licenses.ts in every iPhone build
+public/licenses.json

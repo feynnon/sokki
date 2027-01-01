@@ -5,18 +5,15 @@
 //!
 //! The job calls `nativeStatus` over JNI with the app's data folder (where
 //! `link.rs` keeps this phone's key and the pairing) and the Mac's meeting
-//! ids. One attempt per id, at most 30 s in all; when the Mac is off every
+//! ids. On iOS a background refresh asks the same (`ios.rs`). One attempt per id, at most 30 s in all; when the Mac is off every
 //! answer is an error and the job tries again next time.
 
 use std::path::Path;
 use std::time::Duration;
 
-use jni::objects::{JClass, JString};
-use jni::sys::jstring;
-use jni::JNIEnv;
-use serde_json::{json, Value};
-use sokki_link::iroh::EndpointId;
+use serde_json::{Value, json};
 use sokki_link::Request;
+use sokki_link::iroh::EndpointId;
 
 /// This phone's key and the paired Mac (`link.rs`).
 fn pairing(dir: &Path) -> Result<(sokki_link::iroh::SecretKey, EndpointId), String> {
@@ -56,27 +53,42 @@ async fn statuses(dir: &Path, ids: Vec<String>) -> Vec<Value> {
     out
 }
 
-#[unsafe(no_mangle)]
-pub extern "system" fn Java_dev_verbatim_mobile_NoteCheck_nativeStatus(
-    mut env: JNIEnv,
-    _class: JClass,
-    data_dir: JString,
-    ids: JString,
-) -> jstring {
-    let dir: String = env.get_string(&data_dir).map(String::from).unwrap_or_default();
-    let ids: String = env.get_string(&ids).map(String::from).unwrap_or_default();
-    let ids: Vec<String> = serde_json::from_str(&ids).unwrap_or_default();
-    let rt = match tokio::runtime::Builder::new_current_thread().enable_all().build() {
-        Ok(rt) => rt,
-        Err(_) => return std::ptr::null_mut(),
-    };
+/// The answers for `ids` (a JSON list) as JSON, after at most `limit`.
+pub fn check(dir: &Path, ids: &str, limit: Duration) -> Option<String> {
+    let ids: Vec<String> = serde_json::from_str(ids).unwrap_or_default();
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()
+        .ok()?;
     let all = ids.clone();
     let out = rt.block_on(async {
-        tokio::time::timeout(Duration::from_secs(30), statuses(Path::new(&dir), ids))
+        tokio::time::timeout(limit, statuses(dir, ids))
             .await
             .unwrap_or_else(|_| fail(&all, "timeout"))
     });
-    env.new_string(Value::Array(out).to_string())
-        .map(|s| s.into_raw())
-        .unwrap_or(std::ptr::null_mut())
+    Some(Value::Array(out).to_string())
+}
+
+#[cfg(target_os = "android")]
+mod android {
+    use jni::JNIEnv;
+    use jni::objects::{JClass, JString};
+    use jni::sys::jstring;
+
+    #[unsafe(no_mangle)]
+    pub extern "system" fn Java_dev_verbatim_mobile_NoteCheck_nativeStatus(
+        mut env: JNIEnv,
+        _class: JClass,
+        data_dir: JString,
+        ids: JString,
+    ) -> jstring {
+        let dir: String = env
+            .get_string(&data_dir)
+            .map(String::from)
+            .unwrap_or_default();
+        let ids: String = env.get_string(&ids).map(String::from).unwrap_or_default();
+        super::check(dir.as_ref(), &ids, std::time::Duration::from_secs(30))
+            .and_then(|s| env.new_string(s).ok())
+            .map_or(std::ptr::null_mut(), |s| s.into_raw())
+    }
 }

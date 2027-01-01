@@ -443,6 +443,17 @@ impl Lexicon {
         out
     }
 
+    /// Every word that goes on from these folded letters: folded, spelling.
+    fn starting_with<'a>(&'a self, folded: &'a str) -> impl Iterator<Item = (&'a str, &'a str)> {
+        let first = self
+            .lines
+            .partition_point(|&s| &self.buf[s as usize..] < folded);
+        (first..self.lines.len())
+            .map(|i| self.line(i))
+            .take_while(move |(f, _, _)| f.starts_with(folded))
+            .map(|(f, w, _)| (f, w))
+    }
+
     pub fn load(dir: &Path) -> std::io::Result<Lexicon> {
         let mut de = std::fs::read_to_string(dir.join("lexicon-de.txt"))?;
         // words the phone's German dictionary lacks (`extra-de.txt`, by hand)
@@ -1809,6 +1820,60 @@ impl Typos {
     /// ([`Typos::known`]): no new word to learn and no typo.
     pub fn is_word(&self, w: &str) -> bool {
         !self.lexicon.spellings(w).is_empty() || self.known(w)
+    }
+
+    /// The most common words that go on from the letters typed so far, at most
+    /// `max`: for a keyboard that offers words. `prev`: the word before it.
+    /// Nothing for a single letter.
+    pub fn completions(&self, typed: &str, prev: Option<&str>, max: usize) -> Vec<String> {
+        let folded = fold(typed);
+        if folded.chars().count() < 2 {
+            return Vec::new();
+        }
+        let mut found: Vec<(f64, &str, &str)> = self
+            .lexicon
+            .starting_with(&folded)
+            .filter(|(f, _)| *f != folded)
+            .map(|(f, w)| {
+                // The table takes some rare long words for very common ones
+                // (Beinfreiheit); really common words are short.
+                let long = f.chars().count() > 10;
+                let z = self.table.zipf(f);
+                (if long { z.min(4.75) } else { z }, f, w)
+            })
+            .filter(|(z, _, _)| *z >= COMMON)
+            .collect();
+        // On a tie the shorter word.
+        found.sort_by(|a, b| {
+            b.0.total_cmp(&a.0)
+                .then(a.1.len().cmp(&b.1.len()))
+                .then(a.1.cmp(b.1))
+                // "morgen" and "Morgen": the capital only for a noun.
+                .then_with(|| {
+                    let (x, y) = (a.2.cmp(b.2), self.table.noun(a.1));
+                    if y {
+                        x
+                    } else {
+                        x.reverse()
+                    }
+                })
+        });
+        found.dedup_by(|b, a| a.1 == b.1);
+        // What fits the word before, among the most common ones.
+        found.truncate(60);
+        let prev = prev.map(|p| if p == BOS { p.to_string() } else { fold(p) });
+        found.sort_by_cached_key(|(z, f, _)| {
+            // At most 30 times as likely: the pair table says yes to a rare
+            // word by accident now and then ("guten Modernisierung").
+            let alone = z - 9.0;
+            let score = self.lm(f, *z, prev.as_deref()).min(alone + 1.5);
+            (score * -1000.0) as i64
+        });
+        found
+            .into_iter()
+            .take(max)
+            .map(|(_, _, w)| w.to_string())
+            .collect()
     }
 
     /// How common a word is on the web (zipf; 0 = not in the table), for measurements.

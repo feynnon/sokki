@@ -2,6 +2,7 @@
  * network (Rust side: src-tauri/src/link.rs, protocol: crates/sokki-link).
  * Every call is one attempt; when the Mac is off it fails with a message. */
 import { invoke } from "@tauri-apps/api/core";
+import { iosState } from "./ios";
 
 export interface Pairing {
   mac: string; // the Mac's key
@@ -21,8 +22,10 @@ export interface RemoteStatus {
 
 export const pairing = () => invoke<Pairing | null>("link_pairing");
 
-/** "Pixel 7" from the WebView's user agent, else "Phone". */
+/** "Pixel 7" from the WebView's user agent, "iPhone", else "Phone". */
 export function deviceName(): string {
+  const ios = iosState();
+  if (ios) return ios.device;
   const m = navigator.userAgent.match(/Android [\d.]+; ([^;)]+?)(?: Build|\))/);
   return m?.[1]?.trim() || "Phone";
 }

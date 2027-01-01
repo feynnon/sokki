@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
+import { isIos } from "./ios";
 
 /** The download page; `s` tells sokki.org which surface the visit came from. */
-const GET_URL = "https://sokki.org/get?s=android";
+const GET_URL = `https://sokki.org/get?s=${isIos() ? "ios" : "android"}`;
 const DICTATIONS_NEEDED = 20;
 const DISMISSED = "sokki.getComputerDismissed";
 

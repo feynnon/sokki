@@ -155,10 +155,13 @@ const NOT_STARTED_MARGIN_US: u64 = 1_000_000;
 /// `max_chunk_s` plus the merge gap).
 const TURN_MARGIN_S: f64 = 30.0;
 
-/// At most this many pieces wait for the transcriber (while dictation
-/// holds it, say); later ones are left for the end instead of filling the
-/// memory.
-const MAX_QUEUED: usize = 20;
+/// At most this much audio (seconds, both tracks) waits for the
+/// transcriber (while dictation holds it, say); later pieces are left for
+/// the end instead of filling the memory (about 38 MB). It holds an auto
+/// meeting's start, which arrives at once (up to `TRIAL_MAX_S` + `PREROLL_S`,
+/// 335 s): with a limit of 20 pieces, a 190 s start lost a piece on
+/// 30.12.2026.
+const MAX_QUEUED_S: f64 = 600.0;
 
 enum Msg {
     Audio(TrackKind, Vec<f32>),
@@ -299,6 +302,12 @@ impl Heard {
         v
     }
 
+    /// How far each track's windows reach (seconds; 0 before the first).
+    fn windows_reach(&self) -> [f64; 2] {
+        let l = self.labels.lock().unwrap_or_else(|e| e.into_inner());
+        [l[0].stream.view_until(), l[1].stream.view_until()]
+    }
+
     /// The live text with speakers: each piece split where its speaker
     /// changes, in the order it was said.
     pub fn speaker_lines(&self) -> Vec<HeardLine> {
@@ -404,6 +413,26 @@ struct LiveSpeakerCheck {
     by_stream: usize,
     /// Named, and the same speaker afterwards.
     kept: usize,
+    /// Of `by_stream`, the same speaker afterwards.
+    stream_kept: usize,
+}
+
+/// Lines without a speaker whose middle lies inside their track's
+/// windows' reach, and after it.
+fn unnamed_by_reach(lines: &[HeardLine], reach: [f64; 2]) -> (usize, usize) {
+    lines
+        .iter()
+        .filter(|l| l.speaker.is_none())
+        .fold((0, 0), |(inside, after), l| {
+            let r = reach[usize::from(l.track == TrackKind::System)];
+            // By the line's middle: a line across the reach goes where most
+            // of it is.
+            if (l.start_s + l.end_s) / 2.0 < r {
+                (inside + 1, after)
+            } else {
+                (inside, after + 1)
+            }
+        })
 }
 
 impl LiveSpeakerCheck {
@@ -425,6 +454,9 @@ impl LiveSpeakerCheck {
                 .max_by(|a, b| a.start_s.total_cmp(&b.start_s));
             if later.and_then(|a| a.speaker.as_ref()) == Some(who) {
                 k.kept += 1;
+                if l.sure == Some(Sure::Quick) {
+                    k.stream_kept += 1;
+                }
             }
         }
         k
@@ -667,31 +699,31 @@ impl SpeakerLane {
     }
 
     /// Adds audio and diarizes the window it completes, if any. Returns the
-    /// seconds the diarizer took.
-    fn push(&mut self, diarizer: &dyn Diarizer, samples: &[f32]) -> f64 {
+    /// seconds the diarizer took, when a window (or a provisional one) ran.
+    fn push(&mut self, diarizer: &dyn Diarizer, samples: &[f32]) -> Option<f64> {
         if self.failed {
-            return 0.0;
+            return None;
         }
         self.audio.extend_from_slice(samples);
         let cfg = *self.stitcher.config();
         if let Some((a, b)) = cfg.next_window(self.stitcher.last_end_s(), self.len_s()) {
             self.spec = None;
-            return self.window(diarizer, a, b, false);
+            return Some(self.window(diarizer, a, b, false));
         }
         let last = self.stitcher.last_end_s();
         let from = self.spec.as_ref().map_or(last.unwrap_or(0.0), |s| s.1);
         let end = self.len_s();
         if end - from < SPEC_EVERY_S {
-            return 0.0;
+            return None;
         }
         let a = last.map_or(0.0, |e| (e - cfg.overlap_s).max(0.0));
         let t0 = Instant::now();
-        match diarizer.diarize(self.slice(a, end)) {
+        match diarize_unless_silent(diarizer, self.slice(a, end)) {
             Ok(turns) => self.spec = Some((a, end, turns)),
             // Only a head start: the stop diarizes the rest itself.
             Err(e) => log::info!("Live speakers: a provisional window failed: {e:#}"),
         }
-        t0.elapsed().as_secs_f64()
+        Some(t0.elapsed().as_secs_f64())
     }
 
     fn slice(&self, a: f64, b: f64) -> &[f32] {
@@ -739,7 +771,7 @@ impl SpeakerLane {
             .saturating_sub(self.start)
             .min(self.audio.len());
         let t0 = Instant::now();
-        match diarizer.diarize(&self.audio[i..j.max(i)]) {
+        match diarize_unless_silent(diarizer, &self.audio[i..j.max(i)]) {
             Ok(turns) => self.stitcher.add_window(a, b, turns, last),
             Err(e) => {
                 log::warn!(
@@ -787,6 +819,8 @@ struct Worker {
     reference_at: usize,
     aec: Option<EchoCanceller>,
     queued: Vec<(TrackKind, usize, Vec<f32>)>,
+    /// Samples in `queued`.
+    queued_samples: usize,
     /// The lined-up tracks so far (mic echo-cancelled): the turns' audio.
     full: Vec<Track>,
     /// Turn slices to transcribe (track index, start, end), and those done.
@@ -829,6 +863,7 @@ impl Worker {
             reference_at: 0,
             aec: None,
             queued: Vec::new(),
+            queued_samples: 0,
             full: vec![
                 Track {
                     kind: TrackKind::Mic,
@@ -878,6 +913,7 @@ impl Worker {
                     self.try_align();
                     self.flow();
                     if let Some(p) = (!self.queued.is_empty()).then(|| self.queued.remove(0)) {
+                        self.queued_samples -= p.2.len();
                         let audio_s = p.2.len() as f64 / SAMPLE_RATE as f64;
                         self.transcribe(p);
                         self.live.live_audio_s += audio_s;
@@ -1146,12 +1182,21 @@ impl Worker {
 
     fn enqueue(&mut self, kind: TrackKind, pieces: Vec<(usize, Vec<f32>)>) {
         for (at, audio) in pieces {
-            if self.queued.len() >= MAX_QUEUED {
+            // Silence goes to no transcriber (`transcribe`): it needn't wait,
+            // nor take room from speech (an in-person auto start: 335 s of
+            // system zeros next to 335 s of mic).
+            if is_silent(&audio) {
+                continue;
+            }
+            if (self.queued_samples + audio.len()) as f64 > MAX_QUEUED_S * SAMPLE_RATE as f64 {
                 // Left for the end: no piece there, so the turns are
                 // transcribed after the call as before.
                 log::warn!("Live transcript: falling behind, a piece is left for the end");
-                continue;
+                // The rest of this batch too (a later batch may get in
+                // again once the queue has room).
+                break;
             }
+            self.queued_samples += audio.len();
             self.queued.push((kind, at, audio));
         }
     }
@@ -1198,6 +1243,7 @@ impl Worker {
         // The live text's speakers as the person saw them at the stop, to
         // log how many the last windows kept.
         let shown = self.speakers.as_ref().map(|_| self.heard.speaker_lines());
+        let reach = self.heard.windows_reach();
         self.try_align();
         // No system audio until the end: none was recorded, as the run at the
         // end will see it.
@@ -1206,6 +1252,7 @@ impl Worker {
         let n = self.mic.queue.len();
         self.filter_mic(n, true);
         let mut tail: Vec<(TrackKind, usize, Vec<f32>)> = std::mem::take(&mut self.queued);
+        self.queued_samples = 0;
         for (kind, lane) in [
             (TrackKind::Mic, &mut self.mic),
             (TrackKind::System, &mut self.sys),
@@ -1247,11 +1294,25 @@ impl Worker {
             let k = LiveSpeakerCheck::of(&shown, &self.heard.speaker_lines());
             log::info!(
                 "Live speakers at the stop: {} of {} lines named ({} by the stream), \
-                 {} of them kept their speaker after the last windows",
+                 {} of them kept their speaker after the last windows ({} of the stream's)",
                 k.named,
                 k.lines,
                 k.by_stream,
-                k.kept
+                k.kept,
+                k.stream_kept
+            );
+            // Where the lines without a name are: inside the windows' reach
+            // (the windows heard nobody there) or after it (the stream had
+            // nothing yet).
+            let (inside, after) = unnamed_by_reach(&shown, reach);
+            log::info!(
+                "Live speakers at the stop: {inside} lines without a name inside the windows' \
+                 reach, {after} after it (windows up to {:.0} of {:.0} s on the mic, \
+                 {:.0} of {:.0} s on the system track)",
+                reach[0],
+                self.full[0].samples.len() as f64 / SAMPLE_RATE as f64,
+                reach[1],
+                self.full[1].samples.len() as f64 / SAMPLE_RATE as f64
             );
         }
         // Hand the tracks over: the run at the end needn't cancel the echo
@@ -1298,8 +1359,7 @@ impl Speakers {
                         Ok(None) => break,
                         Err(_) => return found,
                     };
-                    let spent = lanes[k].push(diarizer.as_ref(), &samples);
-                    if spent > 0.0 {
+                    if let Some(spent) = lanes[k].push(diarizer.as_ref(), &samples) {
                         found.live_s += spent;
                         let st = lanes[k].provisional();
                         let v = (!lanes[k].failed).then(|| (st.committed_s(), st.turns()));
@@ -1511,6 +1571,24 @@ impl Drop for Streams {
 /// a quiet speaker (the same level `meeting_core::aec` calls a silent
 /// system track; speech at a normal level is above 0.01).
 const SILENT_PIECE_RMS: f64 = 1e-4;
+
+/// Speakers of a window; none, without the diarizer, when no sample of it
+/// reaches [`DEAD_PEAK`]. A system track that stays silent (an in-person
+/// meeting, a tap that delivers only zeros) costs a whole window each time
+/// otherwise, and the windows of both tracks run one after the other: on
+/// 30.12.2026 the silent system track had as many windows as the
+/// microphone, which waited behind them. By the peak, not the window's
+/// RMS: a few seconds of faint speech in a quiet window still count.
+fn diarize_unless_silent(d: &dyn Diarizer, audio: &[f32]) -> anyhow::Result<Vec<SpeakerTurn>> {
+    if !audio.is_empty() && audio.iter().all(|x| x.abs() < DEAD_PEAK) {
+        return Ok(Vec::new());
+    }
+    d.diarize(audio)
+}
+
+/// A window whose every sample stays under this is dead air (a real
+/// microphone's noise floor is above it).
+const DEAD_PEAK: f32 = 1e-4;
 
 fn is_silent(audio: &[f32]) -> bool {
     if audio.is_empty() {
@@ -1861,6 +1939,60 @@ mod tests {
         }
     }
 
+    /// An in-person meeting: the system track stays silent. Its windows
+    /// cost no speaker detection, so the microphone's don't wait behind
+    /// them (30.12.2026).
+    #[test]
+    fn a_silent_system_track_costs_no_speaker_windows() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        struct Counting(Arc<AtomicUsize>);
+        impl Diarizer for Counting {
+            fn diarize(&self, s: &[f32]) -> anyhow::Result<Vec<SpeakerTurn>> {
+                if is_silent(s) {
+                    self.0.fetch_add(1, Ordering::Relaxed);
+                }
+                OneVoice.diarize(s)
+            }
+        }
+        let silent_calls = Arc::new(AtomicUsize::new(0));
+        let n = 400 * SR;
+        let mic = voice(n, 2.0);
+        let system = vec![0.0f32; n];
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 5,
+        };
+        let s = LiveSession::start(
+            Arc::new(Words::default()),
+            LiveOptions {
+                with_system: true,
+                timing: Box::new(move || timing),
+                on_start: Box::new(|| {}),
+                now_us: Box::new(|| u64::MAX / 2),
+                cut: CutConfig::default(),
+                diarizer: Some(Box::new(Counting(silent_calls.clone()))),
+                stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
+            },
+        )
+        .unwrap();
+        for (m, y) in mic.chunks(16_000).zip(system.chunks(16_000)) {
+            s.feed().push(TrackKind::Mic, m);
+            s.feed().push(TrackKind::System, y);
+        }
+        let live = s.finish().unwrap();
+        assert_eq!(silent_calls.load(Ordering::Relaxed), 0);
+        // The microphone still has its speaker.
+        let mic_turns = live
+            .speakers
+            .iter()
+            .find(|(k, _)| *k == TrackKind::Mic)
+            .map(|(_, t)| t.len());
+        assert_eq!(mic_turns, Some(1));
+    }
+
     #[test]
     fn speakers_are_found_window_by_window() {
         let mic = voice(700 * SR, 2.0);
@@ -2172,8 +2304,15 @@ mod tests {
                 named: 3,
                 by_stream: 2,
                 kept: 2,
+                stream_kept: 1,
             }
         );
+        assert_eq!(
+            unnamed_by_reach(&shown, [25.0, 0.0]),
+            (0, 1),
+            "the line at 30 s is after the windows"
+        );
+        assert_eq!(unnamed_by_reach(&shown, [40.0, 0.0]), (1, 0));
     }
 
     /// Two voices taking turns every 7 s, in whatever window it is given:
@@ -2223,6 +2362,194 @@ mod tests {
         ) -> anyhow::Result<Option<Vec<meeting_core::TimedWord>>> {
             Ok(None)
         }
+    }
+
+    /// An auto meeting's start (what was heard before it) arrives as one
+    /// block: every piece of it waits for the transcriber, none is left for
+    /// the end (30.12.2026: a 190 s start hit a limit of 20 pieces).
+    #[test]
+    fn a_long_start_arriving_at_once_loses_no_piece() {
+        let n = 335 * SR;
+        let mic = voice(n, 2.0);
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 0,
+        };
+        let words = Arc::new(Words::default());
+        let s = session(false, timing, words.clone());
+        s.feed().push(TrackKind::Mic, &mic);
+        let live = s.finish().unwrap();
+        assert!(live.pieces.len() > 20, "{} pieces", live.pieces.len());
+        let covered: f64 = live.pieces.iter().map(|p| p.end_s - p.start_s).sum();
+        assert!(
+            (covered - n as f64 / SR as f64).abs() < 1.0,
+            "{covered:.0} s of {} s in pieces",
+            n / SR
+        );
+    }
+
+    /// An in-person auto meeting: its start arrives at once on both tracks,
+    /// speech on the mic and zeros on the system track. The zeros take no
+    /// room in the queue, so no mic piece is left for the end.
+    #[test]
+    fn a_silent_system_start_takes_no_room_from_the_mic() {
+        let n = 335 * SR;
+        let mic = voice(n, 2.0);
+        let system = vec![0.0f32; n];
+        let timing = TrackTiming {
+            mic_first_us: 5,
+            system_first_us: 5,
+        };
+        let words = Arc::new(Words::default());
+        let s = session(true, timing, words.clone());
+        s.feed().push(TrackKind::System, &system);
+        s.feed().push(TrackKind::Mic, &mic);
+        let live = s.finish().unwrap();
+        let covered: f64 = live
+            .pieces
+            .iter()
+            .filter(|p| p.track == TrackKind::Mic)
+            .map(|p| p.end_s - p.start_s)
+            .sum();
+        assert!(
+            (covered - n as f64 / SR as f64).abs() < 1.0,
+            "{covered:.0} s of {} s of mic in pieces",
+            n / SR
+        );
+    }
+
+    /// The system tap started 40 s late and delivered only zeros, as in three
+    /// calls on 30.12.2026: the call filtered the mic against that silence,
+    /// the run at the end finds the system track silent. The live mic
+    /// transcript is still used, so the mic isn't transcribed again.
+    #[test]
+    fn a_silent_late_system_track_keeps_the_live_mic() {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        let mic_first: u64 = 1_000_000_000;
+        let late_us: u64 = 40_000_000;
+        let n = 120 * SR;
+        let mic = voice(n, 4.0);
+        let system = vec![0.0f32; n - (late_us as usize * SR / 1_000_000)];
+        let fed = Arc::new(AtomicU64::new(0));
+        let system_first = Arc::new(AtomicU64::new(0));
+        let (f, sf) = (fed.clone(), system_first.clone());
+        let words = Arc::new(Words::default());
+        let s = LiveSession::start(
+            words.clone(),
+            LiveOptions {
+                with_system: true,
+                timing: Box::new(move || TrackTiming {
+                    mic_first_us: mic_first,
+                    system_first_us: sf.load(Ordering::Relaxed),
+                }),
+                on_start: Box::new(|| {}),
+                now_us: Box::new(move || mic_first + f.load(Ordering::Relaxed)),
+                cut: CutConfig::default(),
+                diarizer: None,
+                stitch: StitchConfig::default(),
+                voices: None,
+                quick: QuickConfig::default(),
+                stream: None,
+            },
+        )
+        .unwrap();
+        let feed = s.feed();
+        let block = SR / 10;
+        let mut sys_sent = 0;
+        for (k, b) in mic.chunks(block).enumerate() {
+            let t_us = (k + 1) as u64 * 100_000;
+            fed.store(t_us, Ordering::Relaxed);
+            feed.push(TrackKind::Mic, b);
+            if t_us > late_us {
+                system_first.store(mic_first + late_us, Ordering::Relaxed);
+                let due = ((t_us - late_us).saturating_sub(2_000_000) as usize * SR / 1_000_000)
+                    .min(system.len());
+                if due > sys_sent {
+                    feed.push(TrackKind::System, &system[sys_sent..due]);
+                    sys_sent = due;
+                }
+            }
+            std::thread::sleep(Duration::from_micros(200));
+        }
+        feed.push(TrackKind::System, &system[sys_sent..]);
+        let live = s.finish().unwrap();
+        let pad = (late_us as usize) * SR / 1_000_000;
+        assert_eq!(live.echo_from, Some(pad), "the call filtered the mic");
+        assert!(!live.echo_broken);
+        let during = words.seen.lock().unwrap().len();
+        assert!(during > 0);
+
+        let timing = TrackTiming {
+            mic_first_us: mic_first,
+            system_first_us: mic_first + late_us,
+        };
+        let dir = std::env::temp_dir().join(format!("sokki-live-silent-{}", std::process::id()));
+        let settings = crate::Settings {
+            summary: false,
+            notes_dir: dir.clone(),
+            ..Default::default()
+        };
+        let progress = |_s: crate::Stage, _p: Option<f32>| {};
+        // Counts the calls on audio with sound (the mic; the system is zeros).
+        #[derive(Default)]
+        struct Calls(std::sync::atomic::AtomicUsize);
+        impl Transcriber for Calls {
+            fn transcribe(&self, s: &[f32]) -> anyhow::Result<String> {
+                if !is_silent(s) {
+                    self.0.fetch_add(1, Ordering::Relaxed);
+                }
+                Ok("w".into())
+            }
+            fn transcribe_words(&self, s: &[f32]) -> anyhow::Result<Option<Vec<TimedWord>>> {
+                self.transcribe(s)?;
+                Words::default().transcribe_words(s)
+            }
+        }
+        let after = Calls::default();
+        let result = crate::run(
+            crate::Input {
+                tracks: vec![
+                    meeting_core::Track {
+                        kind: TrackKind::Mic,
+                        samples: mic.clone(),
+                    },
+                    meeting_core::Track {
+                        kind: TrackKind::System,
+                        samples: system.clone(),
+                    },
+                ],
+                timing: Some(timing),
+                started_at: "2026-11-23T10:00:00+01:00".into(),
+                source_app: None,
+                previous_note: None,
+                own_notes: None,
+                warnings: vec![],
+                live: Some(live),
+                id: None,
+                meeting_dir: None,
+            },
+            crate::Deps {
+                transcriber: &after,
+                diarizer: Box::new(TwoVoices),
+                diarizer_notes: None,
+                namer: None,
+                progress: &progress,
+                hold_summary: None,
+                transcript_ready: None,
+                own_notes_now: None,
+                is_word: None,
+            },
+            &settings,
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+        result.unwrap();
+        // Without the call's pieces 6 mic turns were transcribed again
+        // (measured 31.12.2026, before the fix); with them at most the last.
+        let again = after.0.load(Ordering::Relaxed);
+        assert!(
+            again <= 2,
+            "{again} mic turns transcribed again after the stop"
+        );
     }
 
     #[test]

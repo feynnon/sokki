@@ -316,13 +316,40 @@ pub fn run(input: Input, deps: Deps, settings: &Settings) -> Result<Output> {
     // Remove the remote voices the mic picked up from the speakers, so they
     // are not found as an extra speaker on the mic. From where the system
     // track's audio starts: before it nothing played.
-    let echo_from = echo_from.filter(|f| meeting_core::aec::echo_applies(&tracks, *f));
+    let lined_up = echo_from;
+    let mut echo_from = echo_from.filter(|f| meeting_core::aec::echo_applies(&tracks, *f));
+    // A system track that started but stayed silent (RMS under 1e-4 from
+    // its start; the tap delivered only zeros, 30.12.2026: three in-person
+    // meetings, its first sample 39–80 s after the start): the call couldn't know
+    // and filtered the mic against that silence, which keeps the speech
+    // (`keeps_near_speech_when_the_far_end_is_silent`). Take its mic rather
+    // than throw its transcript away and transcribe the whole mic again.
+    let mut live = live;
+    // Silent, not missing: a system track that reaches past `from`, with a
+    // mic that does too (else `echo_applies` says no for another reason).
+    let reaches =
+        |k: TrackKind, f: usize| tracks.iter().any(|t| t.kind == k && t.samples.len() > f);
+    let silent_reference = echo_from.is_none()
+        && lined_up.is_some_and(|f| reaches(TrackKind::System, f) && reaches(TrackKind::Mic, f))
+        && live
+            .as_ref()
+            .is_some_and(|l| l.echo_from == lined_up && !l.echo_broken);
+    if silent_reference {
+        echo_from = lined_up;
+    }
     // The call cleaned the mic the same way already, when it lined it up
     // alike: take that instead of filtering it again.
-    let mut live = live;
     let taken = live
         .as_mut()
         .is_some_and(|l| crate::live::take_mic(l, timing, echo_from, &mut tracks));
+    if silent_reference {
+        if taken {
+            log::info!("Live microphone taken although the system audio stayed silent");
+        } else {
+            // Not taken: the mic stays as recorded, as without the call.
+            echo_from = None;
+        }
+    }
     if let (Some(f), false) = (echo_from, taken) {
         meeting_core::aec::cancel_echo_in_tracks(&mut tracks, f);
         clock.step("echo cancellation");
